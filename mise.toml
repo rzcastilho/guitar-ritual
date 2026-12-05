@@ -1,0 +1,6 @@
+# Toolchain versions: the single source for Erlang, Elixir and Node, used by
+# developers locally and by the autonomous target image (.autonomous.toml).
+[tools]
+erlang = "28.5.0.9"
+elixir = "1.20.5-otp-28"
+node = "24.23.0"
