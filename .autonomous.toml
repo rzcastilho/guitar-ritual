@@ -1,10 +1,66 @@
 version = 1
 
+# ---------------------------------------------------------------------------
+# Target image: what every agent session runs on.
+# Erlang, Elixir and Node come from mise.toml (the single version source);
+# PostgreSQL runs as a Docker Compose service through the container engine.
+# ---------------------------------------------------------------------------
+[image]
+apt = [
+  # Erlang is compiled from source by mise (docs off, no ODBC/wx).
+  "autoconf",
+  "m4",
+  "libncurses-dev",
+  "libssl-dev",
+  "unzip",
+  # Phoenix live reload file watcher on Linux.
+  "inotify-tools",
+  # No postgresql-client: Debian's is older than the server and pg_dump refuses a newer
+  # server; psql/pg_dump/pg_restore run in the `db` container (`docker compose exec db …`).
+]
+
+[image.capabilities]
+# Rootless container engine: `docker compose up -d db` for local runtime and tests.
+docker = true
+# Browsers for end-to-end and client tests; the project's @playwright/test MUST pin this version.
+web = { playwright = "1.65.2" }
+
+[[image.manager]]
+name = "mise"
+install = ["curl -fsSL https://mise.run | MISE_INSTALL_PATH=/opt/mise/bin/mise sh"]
+run = [
+  "mise trust mise.toml",
+  "mise install",
+  "mise exec -- mix local.hex --force",
+  "mise exec -- mix local.rebar --force",
+]
+files = ["mise.toml"]
+path = ["/opt/mise/bin", "/opt/mise/shims"]
+env = { MISE_DATA_DIR = "/opt/mise", MIX_HOME = "/opt/mix", KERL_BUILD_DOCS = "no", KERL_CONFIGURE_OPTIONS = "--without-javac --without-odbc --without-wx" }
+
+# ---------------------------------------------------------------------------
+# Caches that survive container restarts (never deps/_build: worktrees differ).
+# ---------------------------------------------------------------------------
+[[volume]]
+name = "hex-cache"
+path = "/var/lib/autonomous/volumes/hex-cache"
+env = { HEX_HOME = "/var/lib/autonomous/volumes/hex-cache" }
+
+[[volume]]
+name = "npm-cache"
+path = "/var/lib/autonomous/volumes/npm-cache"
+env = { npm_config_cache = "/var/lib/autonomous/volumes/npm-cache" }
+
+# ---------------------------------------------------------------------------
+# Run defaults.
+# ---------------------------------------------------------------------------
 [run]
 plan_stack = [
-  "Elixir + Phoenix",
+  "Elixir 1.20 / Erlang OTP 28 + Phoenix (versions pinned in mise.toml)",
   "Phoenix LiveView",
-  "PostgreSQL",
-  "TypeScript (client practice engine as a LiveView hook)",
+  "PostgreSQL 18, run locally and in tests as a Docker Compose service (compose.yaml, service `db`, port 5432 on localhost, `pg_isready` healthcheck so `docker compose up --wait` returns only when it accepts connections); psql, pg_dump and pg_restore run via `docker compose exec db`",
+  "TypeScript (client practice engine as a LiveView hook), Node 24 from mise.toml",
   "Oban",
+  "Playwright 1.65.2 for browser tests (@playwright/test pinned to the image's version)",
+  "mise for every toolchain version; Docker Compose for every local service",
 ]
