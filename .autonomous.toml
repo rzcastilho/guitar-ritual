@@ -1,0 +1,10 @@
+version = 1
+
+[run]
+plan_stack = [
+  "Elixir + Phoenix",
+  "Phoenix LiveView",
+  "PostgreSQL",
+  "TypeScript (client practice engine as a LiveView hook)",
+  "Oban",
+]
