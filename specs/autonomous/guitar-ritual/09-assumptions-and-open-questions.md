@@ -1,99 +1,99 @@
-# Premissas e questões em aberto
+# Assumptions and open questions
 
-## 1. Decisões confirmadas na entrevista
+## 1. Decisions confirmed in the interview
 
-Registradas aqui para separar o que foi decidido do que foi assumido.
+Recorded here to separate what was decided from what was assumed.
 
-| Tema | Decisão |
+| Topic | Decision |
 |---|---|
-| Público | Iniciantes, autodidatas intermediários, avançados e profissionais. Usuários compartilham planos. |
-| Plataforma | Web responsivo. |
-| Modelo de negócio | Gratuito. |
-| Sucesso | Constância de estudo, evolução de andamento, retenção, crescimento de cadastros. |
-| Compartilhamento | Galeria pública. A cópia leva o plano e os exercícios completos. |
-| Áudio | Somente links para arquivos externos. Sem envio de arquivos. |
-| Planos prontos | Sim, feitos pela equipe. |
-| Outros papéis | Nenhum dentro do produto. |
-| Escala | Até mil usuários no primeiro ano. |
-| Idiomas | Português e inglês. |
-| Microfone | Afinador e gravador funcionam na primeira versão. |
-| Conteúdo impróprio | Denúncia por qualquer usuário; remoção pela equipe fora do produto. |
-| Acesso | Obrigatório, por rede social; inicialmente Google. |
-| Produto | Novo e separado, chamado Guitar Ritual. |
+| Audience | Beginners, self-taught intermediate players, advanced players, and professionals. Users share plans. |
+| Platform | Responsive web. |
+| Business model | Free. |
+| Success | Study consistency, tempo progress, retention, growth in sign-ups. |
+| Sharing | Public gallery. A copy brings the complete plan and exercises. |
+| Audio | Links to external files only. No file uploads. |
+| Ready-made plans | Yes, made by the Team. |
+| Other roles | None inside the product. |
+| Scale | Up to one thousand users in the first year. |
+| Languages | Portuguese and English. |
+| Microphone | Tuner and recorder work in the first version. |
+| Inappropriate content | Reported by any user; removed by the Team outside the product. |
+| Access | Required, via social network; initially Google. |
+| Product | New and separate, called Guitar Ritual. |
 
-## 2. Premissas
+## 2. Assumptions
 
-Cada premissa foi adotada para completar a especificação e precisa de confirmação.
+Each assumption was adopted to complete the specification and needs confirmation.
 
-| ID | Premissa | Onde aparece |
+| ID | Assumption | Where it appears |
 |---|---|---|
-| A-1 | A galeria só é visível a quem está conectado. Não há página pública de um plano para visitantes. | FR-1.4 |
-| A-2 | Excluir a conta apaga tudo do usuário, inclusive as publicações, e não afeta as cópias feitas por terceiros. | FR-1.11 |
-| A-3 | Excluir um exercício remove os blocos que o usam, depois de uma confirmação que informa quantos são. | FR-2.9 |
-| A-4 | O histórico de andamento sobrevive à exclusão do exercício. | FR-2.10 |
-| A-5 | Nomes de exercício podem se repetir na mesma conta. | FR-3.12 |
-| A-6 | Links de áudio diretos para arquivo tocam dentro do produto; os demais abrem em outra aba. | FR-5.6 |
-| A-7 | O usuário pode ter vários planos, com um ativo. O design mostra um único plano; a galeria com cópia torna vários planos necessários. | FR-8.1 |
-| A-8 | Em dia de descanso, o usuário pode praticar os blocos de outro dia. | FR-9.3 |
-| A-9 | O usuário pode silenciar o metrônomo enquanto vídeo ou áudio toca. Não está no design. | FR-9.17 |
-| A-10 | Exercício sem desenho de braço mostra um aviso na prática. No protótipo, aparece uma escala de exemplo. | FR-12.3 |
-| A-11 | Gravações ficam só no dispositivo. Decorre da decisão de não haver envio de áudio. | FR-13.5 |
-| A-12 | Há uma duração máxima por gravação, a definir. | FR-13.6 |
-| A-13 | A tela Progresso permite consultar semanas anteriores. O design mostra só a semana atual. | FR-14.10 |
-| A-14 | A galeria ordena por data de publicação. | FR-15.8 |
-| A-15 | Um plano retirado pela equipe só pode ser republicado depois de alterado. | FR-17.7 |
-| A-16 | Uma publicação denunciada continua visível até a equipe decidir. | FR-17.8 |
-| A-17 | A semana começa na segunda-feira e "hoje" segue o fuso do usuário. | DR-8 |
-| A-18 | O nome de exibição nas publicações é o nome recebido do provedor; o usuário não escolhe outro. | DM-1 |
-| A-19 | A publicação é um retrato do plano; não acompanha as edições do autor automaticamente. | FR-15.12 |
-| A-20 | A lista de assuntos da galeria é definida pelo produto, não digitada livremente. | FR-15.2 |
-| A-21 | A tablatura aceita casas de 0 a 24; o braço mostra casas de 0 a 17, como no design. | FR-6.6, FR-7.13 |
-| A-22 | O usuário pode obter uma cópia dos próprios dados. Não está no design; decorre da legislação de proteção de dados. | FR-1.14 |
-| A-23 | As personas foram escritas para esta especificação e não vêm de pesquisa. | `01-personas-and-jobs.md` |
-| A-24 | Os números dos requisitos não funcionais são propostas, não medições. | `06-non-functional-requirements.md` |
-| A-25 | Quem copia um plano não é avisado quando o original muda ou é retirado. | FR-15.14 |
+| A-1 | The gallery is visible only to signed-in users. There is no public page for a plan for visitors. | FR-1.4 |
+| A-2 | Deleting the account erases everything belonging to the user, including publications, and does not affect copies made by others. | FR-1.11 |
+| A-3 | Deleting an exercise removes the blocks that use it, after a confirmation stating how many there are. | FR-2.9 |
+| A-4 | Tempo history survives the deletion of the exercise. | FR-2.10 |
+| A-5 | Exercise names may repeat within the same account. | FR-3.12 |
+| A-6 | Direct audio file links play inside the product; others open in another tab. | FR-5.6 |
+| A-7 | The user can have several plans, with one active. The design shows a single plan; the gallery with copying makes several plans necessary. | FR-8.1 |
+| A-8 | On a rest day, the user can practice another day's blocks. | FR-9.3 |
+| A-9 | The user can mute the metronome while video or audio plays. Not in the design. | FR-9.17 |
+| A-10 | An exercise without a fretboard diagram shows a notice in practice. In the prototype, a sample scale appears. | FR-12.3 |
+| A-11 | Recordings stay only on the device. Follows from the decision not to allow audio uploads. | FR-13.5 |
+| A-12 | There is a maximum duration per recording, to be defined. | FR-13.6 |
+| A-13 | The Progress screen allows viewing previous weeks. The design shows only the current week. | FR-14.10 |
+| A-14 | The gallery sorts by publication date. | FR-15.8 |
+| A-15 | A plan withdrawn by the Team can only be republished after being changed. | FR-17.7 |
+| A-16 | A reported publication remains visible until the Team decides. | FR-17.8 |
+| A-17 | The week starts on Monday and "today" follows the user's time zone. | DR-8 |
+| A-18 | The display name on publications is the name received from the provider; the user doesn't choose another. | DM-1 |
+| A-19 | A publication is a snapshot of the plan; it does not automatically follow the author's edits. | FR-15.12 |
+| A-20 | The gallery's list of topics is defined by the product, not typed freely. | FR-15.2 |
+| A-21 | The tablature accepts frets 0 to 24; the fretboard shows frets 0 to 17, as in the design. | FR-6.6, FR-7.13 |
+| A-22 | The user can get a copy of their own data. Not in the design; follows from data protection law. | FR-1.14 |
+| A-23 | The personas were written for this specification and do not come from research. | `01-personas-and-jobs.md` |
+| A-24 | The numbers in the non-functional requirements are proposals, not measurements. | `06-non-functional-requirements.md` |
+| A-25 | Whoever copies a plan is not notified when the original changes or is withdrawn. | FR-15.14 |
 
-## 3. Questões em aberto
+## 3. Open questions
 
-Ordenadas por impacto: as primeiras bloqueiam decisões de projeto.
+Ordered by impact: the first ones block design decisions.
 
-| ID | Questão | Por que importa |
+| ID | Question | Why it matters |
 |---|---|---|
-| Q-1 | Como a equipe opera sem telas no produto? Falta definir o canal que recebe as denúncias, a ferramenta para retirar publicações e carregar conteúdo, quem é responsável e o prazo de resposta. | A galeria pública distribui links de terceiros sem análise prévia. Sem operação definida, conteúdo impróprio fica no ar por tempo indeterminado. É o maior risco do escopo. |
-| Q-2 | Quais são os textos dos termos de uso e da política de privacidade? | São exigidos antes do primeiro acesso (NFR-8.2) e definem o que pode ser publicado. |
-| Q-3 | Quais provedores vêm depois do Google, e como unir contas da mesma pessoa em provedores diferentes? O que acontece com quem perde a conta no provedor? | Afeta o modelo de identidade desde o início. |
-| Q-4 | Quais são os limites por usuário: exercícios, planos, trechos por exercício, compassos por tablatura, publicações? | Sem limites, um único usuário pode degradar a galeria e a busca. |
-| Q-5 | Qual é a lista de assuntos da galeria? | Define os filtros (FR-15.6). |
-| Q-6 | A galeria deve ordenar ou destacar por popularidade (número de cópias)? | Muda a descoberta e cria incentivo para publicar. |
-| Q-7 | Quem copiou um plano deve ser avisado de atualizações do original e poder puxá-las? | Hoje a cópia é independente (A-25). |
-| Q-8 | As gravações devem, no futuro, acompanhar o usuário entre dispositivos? Qual a duração máxima de cada uma? | Reabre a decisão de não guardar áudio. |
-| Q-9 | As formas CAGED devem ser uma região de casas, como no design, ou a digitação exata de cada forma? | A região aproximada pode incluir ou excluir notas que um professor esperaria ver. |
-| Q-10 | O produto deve verificar links de áudio e vídeo ao serem informados e periodicamente nas publicações? | Links quebrados degradam a galeria com o tempo. |
-| Q-11 | Além da legislação brasileira, quais outras se aplicam, dado que a interface existe em inglês? | Pode exigir consentimentos e prazos diferentes. |
-| Q-12 | Qual é a idade mínima de uso? | O produto atrai iniciantes, muitos deles menores de idade; a galeria é pública. |
-| Q-13 | Uma publicação deve ser ocultada automaticamente depois de certo número de denúncias? | Reduz o tempo de exposição enquanto a equipe não responde, ao custo de permitir derrubadas por má-fé. |
-| Q-14 | Quais são as metas numéricas de M-1 a M-4? | Sem meta, as métricas não orientam decisões. |
-| Q-15 | Os números de desempenho, disponibilidade e precisão propostos em NFR-1, NFR-2 e NFR-9 são aceitos? | Viram critérios de aceite. |
-| Q-16 | A tela Progresso deve mostrar dias seguidos de estudo? | Apareceu na ferramenta de referência; não está no design atual. |
-| Q-17 | Praticar os blocos de outro dia conta como sessão do dia em que foi praticado? Pode haver mais de uma sessão concluída por dia? | Afeta M-1 e os minutos por dia. |
-| Q-18 | O conteúdo da equipe terá quantos planos e exercícios no lançamento, e quem os escreve? | É o caminho de entrada do iniciante (J-2). |
-| Q-19 | O produto deve ter tema claro, além do escuro do design? | Não foi decidido. |
+| Q-1 | How does the Team operate without screens in the product? Still to be defined: the channel that receives reports, the tool for withdrawing publications and loading content, who is responsible, and the response time. | The public gallery distributes third-party links without prior review. Without defined operations, inappropriate content stays up indefinitely. This is the biggest risk in the scope. |
+| Q-2 | What are the texts of the terms of use and the privacy policy? | They are required before first access (NFR-8.2) and define what can be published. |
+| Q-3 | Which providers come after Google, and how are accounts of the same person at different providers merged? What happens to someone who loses their account at the provider? | Affects the identity model from the start. |
+| Q-4 | What are the per-user limits: exercises, plans, clips per exercise, measures per tablature, publications? | Without limits, a single user can degrade the gallery and search. |
+| Q-5 | What is the gallery's list of topics? | Defines the filters (FR-15.6). |
+| Q-6 | Should the gallery sort or highlight by popularity (number of copies)? | Changes discovery and creates an incentive to publish. |
+| Q-7 | Should someone who copied a plan be notified of updates to the original and be able to pull them? | Currently the copy is independent (A-25). |
+| Q-8 | Should recordings, in the future, follow the user across devices? What is the maximum duration of each? | Reopens the decision not to store audio. |
+| Q-9 | Should the CAGED shapes be a fret region, as in the design, or the exact fingering of each shape? | The approximate region may include or exclude notes a teacher would expect to see. |
+| Q-10 | Should the product check audio and video links when they are entered and periodically in publications? | Broken links degrade the gallery over time. |
+| Q-11 | Besides Brazilian law, which others apply, given that the interface exists in English? | May require different consents and deadlines. |
+| Q-12 | What is the minimum age of use? | The product attracts beginners, many of them minors; the gallery is public. |
+| Q-13 | Should a publication be hidden automatically after a certain number of reports? | Reduces exposure time while the Team hasn't responded, at the cost of allowing bad-faith takedowns. |
+| Q-14 | What are the numeric targets for M-1 to M-4? | Without targets, the metrics don't guide decisions. |
+| Q-15 | Are the performance, availability, and accuracy numbers proposed in NFR-1, NFR-2, and NFR-9 accepted? | They become acceptance criteria. |
+| Q-16 | Should the Progress screen show consecutive days of study? | It appeared in the reference tool; it is not in the current design. |
+| Q-17 | Does practicing another day's blocks count as a session for the day it was practiced? Can there be more than one completed session per day? | Affects M-1 and minutes per day. |
+| Q-18 | How many plans and exercises will the Team content have at launch, and who writes them? | It is the beginner's entry path (J-2). |
+| Q-19 | Should the product have a light theme, in addition to the design's dark one? | Not decided. |
 
-## 4. Divergências entre o design e esta especificação
+## 4. Discrepancies between the design and this specification
 
-O design foi feito antes da entrevista. Os pontos abaixo estão especificados, mas ainda não desenhados, ou estão desenhados de forma diferente.
+The design was made before the interview. The points below are specified but not yet designed, or are designed differently.
 
-| ID | Divergência |
+| ID | Discrepancy |
 |---|---|
-| G-1 | O editor de exercício do design ainda tem a área de anexar arquivos de áudio. A especificação aceita só links (FR-5.1). |
-| G-2 | Não há telas para a galeria: lista, página da publicação, publicar, copiar, denunciar. |
-| G-3 | Não há lista de planos nem troca de plano ativo. O design tem um único plano. |
-| G-4 | Não há estado vazio do Plano para o primeiro acesso. |
-| G-5 | Afinador e gravador são apenas visuais no design. Faltam os estados de permissão, de escuta, de gravação e de lista de gravações. |
-| G-6 | O menu de conta não tem troca de idioma, exportação de dados nem exclusão de conta. |
-| G-7 | O menu principal do design não tem o item Galeria. |
-| G-8 | A sessão do design é sempre a de sexta-feira; a especificação usa o dia atual. |
-| G-9 | No design, os áudios por link só abrem em outra aba; a especificação prevê player incorporado quando possível (FR-5.6). |
-| G-10 | O design não mostra o aviso de alterações não salvas, o aviso de exercício em uso ao excluir, nem os estados sem conexão. |
-| G-11 | O design existe só em português. |
-| G-12 | A pré-visualização do trecho de vídeo no editor (FR-4.7) não está desenhada; a lista mostra um marcador no lugar da miniatura. |
+| G-1 | The design's exercise editor still has the area for attaching audio files. The specification accepts only links (FR-5.1). |
+| G-2 | There are no screens for the gallery: list, publication page, publish, copy, report. |
+| G-3 | There is no plan list or switching of the active plan. The design has a single plan. |
+| G-4 | There is no empty state of the Plan for first access. |
+| G-5 | Tuner and recorder are visual only in the design. The permission, listening, recording, and recordings-list states are missing. |
+| G-6 | The account menu has no language switch, data export, or account deletion. |
+| G-7 | The design's main menu has no Gallery item. |
+| G-8 | The design's session is always Friday's; the specification uses the current day. |
+| G-9 | In the design, linked audio only opens in another tab; the specification provides an embedded player when possible (FR-5.6). |
+| G-10 | The design does not show the unsaved-changes notice, the exercise-in-use notice when deleting, or the offline states. |
+| G-11 | The design exists only in Portuguese. |
+| G-12 | The video clip preview in the editor (FR-4.7) is not designed; the list shows a placeholder instead of the thumbnail. |

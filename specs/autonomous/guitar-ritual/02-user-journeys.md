@@ -1,174 +1,174 @@
-# Jornadas do usuário
+# User journeys
 
-Cada jornada lista os passos principais, os pontos de decisão e os caminhos alternativos. Os identificadores entre parênteses apontam para `03-functional-requirements.md`.
+Each journey lists the main steps, decision points, and alternative paths. The identifiers in parentheses point to `03-functional-requirements.md`.
 
-## J-1. Primeiro acesso e entrada
+## J-1. First access and sign-in
 
-**Persona:** todas. **Gatilho:** o usuário abre qualquer endereço do produto sem estar conectado.
+**Persona:** all. **Trigger:** the user opens any product address without being signed in.
 
-1. O sistema mostra a tela de entrada com uma apresentação curta do produto e o botão "Entrar com Google" (FR-1.1).
-2. Se o usuário chegou por um endereço interno, a tela avisa que a área é só para quem está conectado (FR-1.3).
-3. O usuário aciona o botão. O provedor pede a confirmação da conta.
-4. O provedor confirma a identidade. O sistema cria a conta no primeiro acesso, com nome, e-mail e foto (FR-1.5).
-5. O sistema leva o usuário ao destino: o endereço que ele tentou abrir ou, se não houver, o Plano (FR-1.6).
+1. The system shows the sign-in screen with a short product introduction and the "Sign in with Google" button (FR-1.1).
+2. If the user arrived through an internal address, the screen notes that the area is only for signed-in users (FR-1.3).
+3. The user activates the button. The provider asks to confirm the account.
+4. The provider confirms the identity. The system creates the account on first access, with name, email, and photo (FR-1.5).
+5. The system takes the user to the destination: the address they tried to open or, if there is none, the Plan (FR-1.6).
 
-**Caminhos alternativos**
+**Alternative paths**
 
-- **4a. O usuário fecha a janela do provedor.** A tela de entrada mostra "Login cancelado" e o botão passa a "Tentar de novo com Google" (FR-1.7).
-- **4b. O provedor não confirma o acesso.** A tela mostra "Não foi possível entrar" com orientação para tentar de novo (FR-1.8).
-- **5a. Primeiro acesso sem nenhum plano.** O Plano mostra o estado vazio com dois caminhos: começar por um plano pronto ou montar do zero (FR-8.2).
+- **4a. The user closes the provider window.** The sign-in screen shows "Sign-in canceled" and the button changes to "Try again with Google" (FR-1.7).
+- **4b. The provider does not confirm access.** The screen shows "Couldn't sign in" with guidance to try again (FR-1.8).
+- **5a. First access with no plan.** The Plan shows the empty state with two paths: start from a ready-made plan or build from scratch (FR-8.2).
 
 ```mermaid
 flowchart TD
-    A[Abre o produto] --> B{Conectado?}
-    B -- sim --> F[Destino pedido ou Plano]
-    B -- não --> C[Tela de entrada]
-    C --> D[Entrar com Google]
-    D --> E{Resultado}
-    E -- confirmado --> F
-    E -- cancelado --> C1[Aviso: login cancelado] --> C
-    E -- falhou --> C2[Aviso: não foi possível entrar] --> C
+    A[Opens the product] --> B{Signed in?}
+    B -- yes --> F[Requested destination or Plan]
+    B -- no --> C[Sign-in screen]
+    C --> D[Sign in with Google]
+    D --> E{Result}
+    E -- confirmed --> F
+    E -- canceled --> C1[Notice: sign-in canceled] --> C
+    E -- failed --> C2[Notice: couldn't sign in] --> C
 ```
 
-## J-2. Começar por um plano pronto
+## J-2. Start from a ready-made plan
 
-**Persona:** P-1. **Gatilho:** a usuária não tem plano ou quer trocar de rotina.
+**Persona:** P-1. **Trigger:** the user has no plan or wants to switch routines.
 
-1. A usuária abre a galeria e escolhe a aba de planos da equipe (FR-16.2).
-2. Filtra por nível e lê a descrição: dias por semana, minutos por dia, assuntos (FR-15.5, FR-15.6).
-3. Abre um plano e vê a semana completa, bloco a bloco, sem poder editar (FR-15.7).
-4. Aciona "Copiar para minha conta". O sistema copia o plano e todos os exercícios usados (FR-15.9).
-5. O sistema pergunta se o plano copiado passa a ser o plano ativo (FR-15.11).
-6. A usuária confirma e segue para "Praticar hoje".
+1. The user opens the gallery and picks the team plans tab (FR-16.2).
+2. She filters by level and reads the description: days per week, minutes per day, topics (FR-15.5, FR-15.6).
+3. She opens a plan and sees the full week, block by block, without being able to edit (FR-15.7).
+4. She activates "Copy to my account". The system copies the plan and all the exercises it uses (FR-15.9).
+5. The system asks whether the copied plan should become the active plan (FR-15.11).
+6. The user confirms and goes on to "Practice today".
 
-**Caminhos alternativos**
+**Alternative paths**
 
-- **4a. Ela já tem um exercício com o mesmo nome.** O sistema mantém os dois e diferencia o copiado pelo nome (FR-15.10).
-- **5a. Ela não quer trocar de plano agora.** O plano copiado fica guardado na lista de planos, inativo (FR-8.4).
+- **4a. She already has an exercise with the same name.** The system keeps both and distinguishes the copied one by name (FR-15.10).
+- **5a. She doesn't want to switch plans now.** The copied plan is kept in the plan list, inactive (FR-8.4).
 
-## J-3. Criar um exercício completo
+## J-3. Create a complete exercise
 
-**Persona:** P-2, P-3. **Gatilho:** o usuário quer transformar um trecho de material em exercício.
+**Persona:** P-2, P-3. **Trigger:** the user wants to turn a piece of material into an exercise.
 
-1. Na lista de exercícios, aciona "Novo exercício" (FR-2.6).
-2. Preenche nome, categoria, duração padrão, andamento inicial e alvo, e instruções (FR-3.1 a FR-3.5).
-3. Cola o link de um vídeo do YouTube, informa início, fim e nome do trecho, e adiciona. Repete para outros trechos (FR-4.1 a FR-4.6).
-4. Informa o link de um áudio de apoio, com início e fim opcionais, e escolhe o tipo: backing track ou referência (FR-5.1 a FR-5.5).
-5. Escreve a tablatura: escolhe compasso e afinação, clica na corda e na posição, digita a casa, marca técnicas (FR-6.1 a FR-6.12).
-6. Configura o braço: escolhe escala, acorde ou os dois; tônica; graus a destacar; região do braço (FR-7.1 a FR-7.20).
-7. Confere o resumo lateral, que mostra como o exercício aparece no plano e que material tem (FR-3.7).
-8. Salva. O exercício entra na biblioteca (FR-3.8).
+1. In the exercise list, activates "New exercise" (FR-2.6).
+2. Fills in name, category, default duration, starting and target tempo, and instructions (FR-3.1 to FR-3.5).
+3. Pastes a YouTube video link, enters the clip's start, end, and name, and adds it. Repeats for other clips (FR-4.1 to FR-4.6).
+4. Enters a backing audio link, with optional start and end, and chooses the type: backing track or reference (FR-5.1 to FR-5.5).
+5. Writes the tablature: chooses time signature and tuning, clicks the string and position, types the fret, marks techniques (FR-6.1 to FR-6.12).
+6. Configures the fretboard: chooses a scale, a chord, or both; root; degrees to highlight; fretboard region (FR-7.1 to FR-7.20).
+7. Checks the side summary, which shows how the exercise appears in the plan and what material it has (FR-3.7).
+8. Saves. The exercise goes into the library (FR-3.8).
 
-**Caminhos alternativos**
+**Alternative paths**
 
-- **3a. Link não reconhecido, tempos inválidos ou fim antes do início.** O formulário mostra a mensagem específica e não adiciona o trecho (FR-4.3).
-- **8a. Nome vazio.** O sistema pede o nome e não salva (FR-3.9).
-- **8b. O usuário sai sem salvar.** O sistema avisa que há alterações não salvas (FR-3.10).
-- **Qualquer passo de 3 a 6 é opcional.** Um exercício só com nome e instruções é válido (FR-3.6).
+- **3a. Unrecognized link, invalid times, or end before start.** The form shows the specific message and does not add the clip (FR-4.3).
+- **8a. Empty name.** The system asks for the name and does not save (FR-3.9).
+- **8b. The user leaves without saving.** The system warns that there are unsaved changes (FR-3.10).
+- **Any step from 3 to 6 is optional.** An exercise with only a name and instructions is valid (FR-3.6).
 
-## J-4. Montar o plano da semana
+## J-4. Build the weekly plan
 
-**Persona:** P-2, P-3. **Gatilho:** início de um ciclo de estudo.
+**Persona:** P-2, P-3. **Trigger:** start of a study cycle.
 
-1. O usuário abre o Plano. A semana aparece de segunda a domingo, com o dia de hoje marcado (FR-8.5, FR-8.6).
-2. Seleciona um dia. Busca ou filtra a biblioteca e aciona um exercício; o sistema cria um bloco no fim desse dia (FR-8.8, FR-8.9).
-3. Seleciona o bloco e ajusta duração, andamento inicial e alvo; liga as ferramentas que quer ver na prática; escreve notas (FR-8.11 a FR-8.14).
-4. Reordena blocos, move para outro dia, duplica ou remove (FR-8.15 a FR-8.18).
-5. Acompanha o total da semana e de cada dia enquanto monta (FR-8.7).
-6. Dias sem blocos aparecem como descanso (FR-8.19).
+1. The user opens the Plan. The week appears from Monday to Sunday, with today marked (FR-8.5, FR-8.6).
+2. Selects a day. Searches or filters the library and activates an exercise; the system creates a block at the end of that day (FR-8.8, FR-8.9).
+3. Selects the block and adjusts duration, starting and target tempo; turns on the tools they want to see during practice; writes notes (FR-8.11 to FR-8.14).
+4. Reorders blocks, moves them to another day, duplicates or removes them (FR-8.15 to FR-8.18).
+5. Follows the week's total and each day's total while building (FR-8.7).
+6. Days without blocks appear as rest days (FR-8.19).
 
-**Ponto de decisão:** os valores do bloco começam iguais aos padrões do exercício. Alterar no bloco não muda o exercício nem os outros blocos (FR-8.12).
+**Decision point:** the block's values start out equal to the exercise defaults. Changing them in the block does not change the exercise or the other blocks (FR-8.12).
 
-## J-5. Praticar a sessão do dia
+## J-5. Practice the day's session
 
-**Persona:** todas. **Gatilho:** "Praticar hoje" no Plano ou "Praticar" no menu.
+**Persona:** all. **Trigger:** "Practice today" in the Plan or "Practice" in the menu.
 
-1. O sistema monta a sessão com os blocos do dia atual, na ordem do plano, e mostra blocos, minutos e progresso (FR-9.1, FR-9.2).
-2. O primeiro bloco pendente fica em foco: categoria, nome, instruções, notas do bloco e cronômetro com a duração do bloco (FR-9.4, FR-9.5).
-3. O usuário consulta o material: tablatura, trecho de vídeo no player incorporado, áudio de apoio (FR-9.10 a FR-9.16).
-4. Liga o metrônomo, que já está no último andamento limpo registrado para o exercício (FR-10.2).
-5. Inicia o cronômetro e pratica. Pode pausar e retomar (FR-9.6).
-6. Ao tocar limpo, registra o andamento atual (FR-14.1).
-7. Quando o tempo acaba, o sistema avisa com som e mensagem (FR-9.8).
-8. O usuário conclui o bloco. O sistema avança para o próximo pendente (FR-9.9).
-9. Ao concluir o último bloco, o sistema mostra o resumo da sessão e grava a sessão como concluída (FR-9.18, FR-9.19).
+1. The system builds the session from the current day's blocks, in plan order, and shows blocks, minutes, and progress (FR-9.1, FR-9.2).
+2. The first pending block is in focus: category, name, instructions, block notes, and a timer set to the block's duration (FR-9.4, FR-9.5).
+3. The user consults the material: tablature, video clip in the embedded player, backing audio (FR-9.10 to FR-9.16).
+4. Turns on the metronome, which is already at the last clean tempo logged for the exercise (FR-10.2).
+5. Starts the timer and practices. Can pause and resume (FR-9.6).
+6. When playing cleanly, logs the current tempo (FR-14.1).
+7. When time runs out, the system alerts with a sound and a message (FR-9.8).
+8. The user completes the block. The system advances to the next pending one (FR-9.9).
+9. On completing the last block, the system shows the session summary and saves the session as completed (FR-9.18, FR-9.19).
 
-**Caminhos alternativos**
+**Alternative paths**
 
-- **1a. Hoje é dia de descanso.** O sistema informa e oferece praticar os blocos de outro dia (FR-9.3).
-- **5a. O usuário quer mais tempo.** Reinicia o cronômetro do bloco (FR-9.7).
-- **8a. Quer pular um bloco.** Vai para o seguinte sem concluir; o bloco fica pendente (FR-9.9).
-- **9a. Sai antes de terminar.** O estado da sessão do dia fica guardado; ao voltar no mesmo dia, continua de onde parou (FR-9.20).
+- **1a. Today is a rest day.** The system says so and offers to practice another day's blocks (FR-9.3).
+- **5a. The user wants more time.** Restarts the block's timer (FR-9.7).
+- **8a. Wants to skip a block.** Moves to the next one without completing it; the block stays pending (FR-9.9).
+- **9a. Leaves before finishing.** The state of the day's session is saved; on returning the same day, it continues where it left off (FR-9.20).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pendente
-    Pendente --> EmAndamento: usuário seleciona o bloco
-    EmAndamento --> EmAndamento: iniciar, pausar, reiniciar cronômetro
-    EmAndamento --> Pendente: usuário vai para outro bloco
-    EmAndamento --> Concluido: concluir bloco
-    Concluido --> EmAndamento: reiniciar cronômetro
-    Concluido --> [*]
+    [*] --> Pending
+    Pending --> InProgress: user selects the block
+    InProgress --> InProgress: start, pause, restart timer
+    InProgress --> Pending: user goes to another block
+    InProgress --> Completed: complete block
+    Completed --> InProgress: restart timer
+    Completed --> [*]
 ```
 
-## J-6. Acompanhar o progresso
+## J-6. Track progress
 
-**Persona:** todas. **Gatilho:** fim de sessão ou consulta pelo menu.
+**Persona:** all. **Trigger:** end of a session or access through the menu.
 
-1. O usuário abre Progresso (FR-14.5).
-2. Vê minutos estudados na semana, sessões concluídas e andamentos registrados (FR-14.6).
-3. Vê os minutos por dia, de segunda a domingo, com o dia atual destacado (FR-14.7).
-4. Vê, por exercício, o primeiro e o último andamento limpo, o alvo e quanto falta (FR-14.8).
-5. Decide ajustar o plano: sobe o alvo de um bloco ou troca o exercício.
+1. The user opens Progress (FR-14.5).
+2. Sees minutes studied in the week, completed sessions, and logged tempos (FR-14.6).
+3. Sees minutes per day, Monday to Sunday, with the current day highlighted (FR-14.7).
+4. Sees, per exercise, the first and last clean tempo, the target, and how far there is to go (FR-14.8).
+5. Decides to adjust the plan: raises a block's target or swaps the exercise.
 
-**Caminho alternativo:** sem nenhuma sessão ou registro, a tela explica como os dados aparecem e leva à prática (FR-14.9).
+**Alternative path:** with no sessions or log entries, the screen explains how the data appears and leads to practice (FR-14.9).
 
-## J-7. Publicar um plano na galeria
+## J-7. Publish a plan to the gallery
 
-**Persona:** P-4. **Gatilho:** o usuário quer compartilhar um plano.
+**Persona:** P-4. **Trigger:** the user wants to share a plan.
 
-1. No Plano, aciona "Publicar na galeria" (FR-15.1).
-2. Informa título, descrição, nível e assuntos (FR-15.2).
-3. O sistema mostra o que se torna público: os blocos, os exercícios completos com links de vídeo e áudio, tablatura e braço, e o nome de exibição do autor. Notas pessoais dos blocos e o histórico de andamento não são publicados (FR-15.3).
-4. O usuário confirma. O plano aparece na galeria (FR-15.4).
+1. In the Plan, activates "Publish to gallery" (FR-15.1).
+2. Enters title, description, level, and topics (FR-15.2).
+3. The system shows what becomes public: the blocks, the complete exercises with video and audio links, tablature and fretboard, and the author's display name. Personal block notes and tempo history are not published (FR-15.3).
+4. The user confirms. The plan appears in the gallery (FR-15.4).
 
-**Caminhos alternativos**
+**Alternative paths**
 
-- **3a. O plano não tem nenhum bloco.** O sistema não permite publicar (FR-15.1).
-- **Depois de publicado.** O autor pode atualizar a publicação com o estado atual do plano ou retirá-la da galeria (FR-15.12, FR-15.13).
+- **3a. The plan has no blocks.** The system does not allow publishing (FR-15.1).
+- **After publishing.** The author can update the publication with the plan's current state or withdraw it from the gallery (FR-15.12, FR-15.13).
 
-## J-8. Encontrar e copiar um plano de outra pessoa
+## J-8. Find and copy someone else's plan
 
-**Persona:** P-1, P-2. **Gatilho:** busca por uma rotina nova.
+**Persona:** P-1, P-2. **Trigger:** looking for a new routine.
 
-1. O usuário abre a galeria, busca por texto e filtra por nível e assunto (FR-15.5, FR-15.6).
-2. Abre um plano para ver a semana e os exercícios, sem editar (FR-15.7).
-3. Copia para a conta (FR-15.9). A cópia é independente do original (FR-15.14).
-4. Decide se o plano copiado passa a ser o ativo (FR-15.11).
+1. The user opens the gallery, searches by text, and filters by level and topic (FR-15.5, FR-15.6).
+2. Opens a plan to see the week and the exercises, without editing (FR-15.7).
+3. Copies it to their account (FR-15.9). The copy is independent of the original (FR-15.14).
+4. Decides whether the copied plan becomes the active one (FR-15.11).
 
-Continua em J-5.
+Continues in J-5.
 
-## J-9. Denunciar um plano
+## J-9. Report a plan
 
-**Persona:** todas. **Gatilho:** o usuário encontra na galeria um plano impróprio ou com links para conteúdo que não deveria ser distribuído.
+**Persona:** all. **Trigger:** the user finds a plan in the gallery that is inappropriate or links to content that should not be distributed.
 
-1. Na página do plano, aciona "Denunciar" (FR-17.1).
-2. Escolhe o motivo e pode escrever um comentário (FR-17.2).
-3. O sistema confirma o recebimento e encaminha a denúncia à equipe por canal externo (FR-17.3, FR-17.4).
-4. A equipe analisa e, se for o caso, remove o plano da galeria por fora do produto (FR-17.6).
-5. O autor do plano removido vê, no próprio plano, que a publicação foi retirada pela equipe (FR-17.7).
+1. On the plan's page, activates "Report" (FR-17.1).
+2. Chooses the reason and may write a comment (FR-17.2).
+3. The system confirms receipt and forwards the report to the team through an external channel (FR-17.3, FR-17.4).
+4. The team reviews it and, if warranted, removes the plan from the gallery outside the product (FR-17.6).
+5. The author of the removed plan sees, on the plan itself, that the publication was withdrawn by the team (FR-17.7).
 
-## J-10. Usar afinador e gravador pela primeira vez
+## J-10. Use the tuner and recorder for the first time
 
-**Persona:** todas. **Gatilho:** o usuário abre o afinador ou o gravador em um bloco que tem essa ferramenta ligada.
+**Persona:** all. **Trigger:** the user opens the tuner or the recorder in a block that has that tool turned on.
 
-1. O sistema explica por que precisa do microfone antes de pedir a permissão (FR-11.1).
-2. O usuário concede. O afinador mostra a nota detectada e o desvio; o gravador fica pronto para gravar (FR-11.2, FR-13.1).
-3. No gravador, o usuário grava um trecho, ouve e decide manter ou descartar (FR-13.2 a FR-13.4).
+1. The system explains why it needs the microphone before asking for permission (FR-11.1).
+2. The user grants it. The tuner shows the detected note and the deviation; the recorder is ready to record (FR-11.2, FR-13.1).
+3. In the recorder, the user records a passage, listens, and decides to keep or discard it (FR-13.2 to FR-13.4).
 
-**Caminho alternativo:** permissão negada ou sem microfone. A ferramenta mostra o motivo e como resolver; o resto da sessão não é afetado (FR-11.6, FR-13.7).
+**Alternative path:** permission denied or no microphone. The tool shows the reason and how to fix it; the rest of the session is unaffected (FR-11.6, FR-13.7).
 
-## J-11. Sair e encerrar a conta
+## J-11. Sign out and close the account
 
-1. O usuário abre o menu de conta, que mostra foto, nome e e-mail, e aciona "Sair". O sistema encerra a sessão de acesso e volta à tela de entrada (FR-1.9, FR-1.10).
-2. Para encerrar a conta, aciona "Excluir conta" no menu, lê o que será apagado e confirma (FR-1.11).
+1. The user opens the account menu, which shows photo, name, and email, and activates "Sign out". The system ends the sign-in session and returns to the sign-in screen (FR-1.9, FR-1.10).
+2. To close the account, activates "Delete account" in the menu, reads what will be erased, and confirms (FR-1.11).

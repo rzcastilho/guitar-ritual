@@ -1,93 +1,93 @@
-# Personas e trabalhos a realizar
+# Personas and jobs to be done
 
-Todas as personas usam o mesmo produto, com as mesmas permissões. Não há perfis de acesso diferentes na primeira versão. As personas são descrições de uso, criadas para esta especificação a partir do público definido na entrevista; não vêm de pesquisa com usuários.
+All personas use the same product with the same permissions. There are no distinct access profiles in the first version. The personas are usage descriptions created for this specification from the audience defined in the interview; they do not come from user research.
 
-## 1. Personas primárias
+## 1. Primary personas
 
-### P-1. A iniciante
+### P-1. The beginner
 
-**Quem é.** Começou a tocar há menos de um ano. Aprende com vídeos gratuitos e não tem professor.
+**Who she is.** Started playing less than a year ago. Learns from free videos and has no teacher.
 
-**Contexto.** Estuda de 15 a 30 minutos por dia, em horários irregulares, muitas vezes pelo celular apoiado na estante.
+**Context.** Studies 15 to 30 minutes a day, at irregular times, often on a phone propped on a shelf.
 
-**O que quer.** Saber o que estudar hoje sem ter de decidir. Entender o que cada exercício desenvolve.
+**What she wants.** To know what to study today without having to decide. To understand what each exercise develops.
 
-**O que a atrapalha.** Não conhece o vocabulário (CAGED, tríade, andamento alvo). Desiste quando a ferramenta exige muita configuração antes do primeiro uso.
+**What gets in her way.** She doesn't know the vocabulary (CAGED, triad, target tempo). She gives up when a tool demands a lot of setup before first use.
 
-**O que o produto precisa garantir.** Um caminho de entrada que não passa pela criação de exercícios: copiar um plano pronto da equipe e praticar no mesmo dia.
+**What the product must guarantee.** An entry path that doesn't go through creating exercises: copy a ready-made plan from the team and practice the same day.
 
-### P-2. O autodidata intermediário
+### P-2. The self-taught intermediate player
 
-**Quem é.** Toca há alguns anos. Estuda com um método (livro e vídeo), cursos gravados e transcrições.
+**Who he is.** Has been playing for a few years. Studies with a method (book and video), recorded courses, and transcriptions.
 
-**Contexto.** Sessões de 45 a 60 minutos, quatro a seis dias por semana, no computador.
+**Context.** Sessions of 45 to 60 minutes, four to six days a week, on a computer.
 
-**O que quer.** Transformar o material que já tem em uma rotina semanal com rotação de assuntos. Abrir cada vídeo exatamente no trecho que interessa. Subir o andamento com método.
+**What he wants.** To turn the material he already has into a weekly routine with rotating topics. To open each video exactly at the clip that matters. To raise the tempo methodically.
 
-**O que o atrapalha.** Perde tempo no início de cada exercício procurando o ponto do vídeo e o andamento em que parou.
+**What gets in his way.** He wastes time at the start of each exercise hunting for the point in the video and the tempo where he left off.
 
-**O que o produto precisa garantir.** Exercícios com trecho de vídeo, tablatura e desenho no braço; o metrônomo já posicionado no último andamento limpo.
+**What the product must guarantee.** Exercises with a video clip, tablature, and fretboard diagram; the metronome already set to the last clean tempo.
 
-É a persona que o design tomou como referência principal.
+This is the persona the design took as its main reference.
 
-### P-3. A avançada ou profissional
+### P-3. The advanced or professional player
 
-**Quem é.** Toca profissionalmente ou estuda em nível avançado. Tem material próprio e metas de andamento exatas.
+**Who she is.** Plays professionally or studies at an advanced level. Has her own material and exact tempo goals.
 
-**Contexto.** Sessões longas, com vários blocos técnicos e de repertório. Usa afinações alternativas e canhotos existem nesse grupo como em qualquer outro.
+**Context.** Long sessions with several technique and repertoire blocks. Uses alternate tunings, and left-handed players exist in this group as in any other.
 
-**O que quer.** Controle fino: quais graus destacar no braço, compasso do metrônomo, velocidade do vídeo, gravação para ouvir depois.
+**What she wants.** Fine control: which degrees to highlight on the fretboard, the metronome's time signature, video speed, recording to listen back later.
 
-**O que a atrapalha.** Ferramentas que simplificam demais e não deixam configurar.
+**What gets in her way.** Tools that oversimplify and don't allow configuration.
 
-**O que o produto precisa garantir.** Configuração completa do braço e da tablatura, sem obrigar quem não precisa a passar por ela.
+**What the product must guarantee.** Full configuration of the fretboard and tablature, without forcing those who don't need it to go through it.
 
-### P-4. Quem compartilha
+### P-4. The sharer
 
-**Quem é.** Qualquer uma das personas acima no momento em que publica um plano na galeria. Pode ser um autodidata orgulhoso da própria rotina ou alguém que ensina informalmente.
+**Who they are.** Any of the personas above at the moment they publish a plan to the gallery. Could be a self-taught player proud of their routine or someone who teaches informally.
 
-**O que quer.** Publicar o plano com pouco esforço e saber que quem copiar recebe tudo: blocos, exercícios, vídeos, links de áudio, tablatura e braço.
+**What they want.** To publish the plan with little effort and know that whoever copies it gets everything: blocks, exercises, videos, audio links, tablature, and fretboard.
 
-**O que o produto precisa garantir.** Publicação em poucos passos, com aviso claro do que se torna público, e a possibilidade de retirar o plano da galeria.
+**What the product must guarantee.** Publication in a few steps, with a clear notice of what becomes public, and the ability to withdraw the plan from the gallery.
 
-## 2. Personas secundárias
+## 2. Secondary personas
 
-### P-5. A equipe do produto
+### P-5. The product team
 
-Não usa telas próprias dentro do produto na primeira versão. Atua em dois pontos:
+Has no screens of its own inside the product in the first version. Acts in two areas:
 
-- **Conteúdo.** Prepara os exercícios modelo e os planos prontos, carregados no produto por fora da interface do usuário.
-- **Denúncias.** Recebe as denúncias de planos da galeria por um canal externo e remove o que for impróprio, também por fora da interface.
+- **Content.** Prepares the template exercises and ready-made plans, loaded into the product outside the user interface.
+- **Reports.** Receives reports about gallery plans through an external channel and removes anything inappropriate, also outside the interface.
 
-A ausência de telas para a equipe é uma decisão da entrevista e está registrada como risco em `09-assumptions-and-open-questions.md` (Q-1).
+The absence of screens for the team is an interview decision and is recorded as a risk in `09-assumptions-and-open-questions.md` (Q-1).
 
-## 3. Trabalhos a realizar
+## 3. Jobs to be done
 
-Prioridade: **A** indispensável na primeira versão, **B** importante, **C** desejável.
+Priority: **A** essential in the first version, **B** important, **C** nice to have.
 
-| ID | Quando... | quero... | para... | Personas | Prioridade |
+| ID | When... | I want to... | so that... | Personas | Priority |
 |---|---|---|---|---|---|
-| JTBD-1 | sento para estudar | saber o que praticar hoje e por quanto tempo | não gastar o tempo de estudo decidindo | todas | A |
-| JTBD-2 | começo um exercício | ter vídeo, tablatura, braço e metrônomo prontos na mesma tela | praticar em vez de procurar material | P-2, P-3 | A |
-| JTBD-3 | consigo tocar limpo em um andamento | registrar esse andamento | começar do ponto certo na próxima vez e ver a evolução | P-2, P-3 | A |
-| JTBD-4 | planejo a semana | distribuir exercícios pelos dias com duração definida | equilibrar técnica, teoria e repertório | P-2, P-3 | A |
-| JTBD-5 | não sei montar uma rotina | começar por um plano pronto | praticar já no primeiro dia | P-1 | A |
-| JTBD-6 | encontro um trecho útil em um vídeo | guardar o intervalo exato dentro de um exercício | voltar a ele sem procurar | P-2, P-3 | A |
-| JTBD-7 | estudo uma escala ou arpejo | ver no braço as notas, com os graus que importam destacados | entender o desenho, não só decorar | todas | B |
-| JTBD-8 | termino a semana | ver quanto estudei e o que evoluiu | manter a motivação e ajustar o plano | todas | B |
-| JTBD-9 | tenho um plano que funciona | publicá-lo para outras pessoas | ajudar quem estuda o mesmo assunto | P-4 | B |
-| JTBD-10 | procuro uma rotina nova | achar e copiar o plano de outra pessoa | não partir do zero | P-1, P-2 | B |
-| JTBD-11 | toco um trecho | gravar e ouvir | perceber erros que não noto enquanto toco | P-3 | C |
-| JTBD-12 | pego a guitarra | afinar sem sair da tela | começar o estudo afinado | todas | C |
+| JTBD-1 | I sit down to study | know what to practice today and for how long | I don't spend study time deciding | all | A |
+| JTBD-2 | I start an exercise | have video, tablature, fretboard, and metronome ready on one screen | I practice instead of looking for material | P-2, P-3 | A |
+| JTBD-3 | I can play cleanly at a tempo | log that tempo | I start from the right point next time and see my progress | P-2, P-3 | A |
+| JTBD-4 | I plan the week | spread exercises across the days with a set duration | I balance technique, theory, and repertoire | P-2, P-3 | A |
+| JTBD-5 | I don't know how to build a routine | start from a ready-made plan | I can practice on day one | P-1 | A |
+| JTBD-6 | I find a useful clip in a video | save the exact interval inside an exercise | I can go back to it without searching | P-2, P-3 | A |
+| JTBD-7 | I study a scale or arpeggio | see the notes on the fretboard, with the degrees that matter highlighted | I understand the shape, not just memorize it | all | B |
+| JTBD-8 | I finish the week | see how much I studied and what improved | I stay motivated and adjust the plan | all | B |
+| JTBD-9 | I have a plan that works | publish it for other people | I help those who study the same topic | P-4 | B |
+| JTBD-10 | I'm looking for a new routine | find and copy someone else's plan | I don't start from scratch | P-1, P-2 | B |
+| JTBD-11 | I play a passage | record and listen | I catch mistakes I don't notice while playing | P-3 | C |
+| JTBD-12 | I pick up the guitar | tune without leaving the screen | I start studying in tune | all | C |
 
-## 4. Usuários de borda
+## 4. Edge users
 
-| Caso | O que muda |
+| Case | What changes |
 |---|---|
-| Canhotos | O desenho do braço pode ser espelhado por exercício (FR-7.19). |
-| Uso em celular | Todas as telas funcionam em largura estreita; tabelas largas rolam dentro de uma caixa (NFR-5.6). |
-| Uso só com teclado ou com leitor de tela | Todos os controles são alcançáveis por teclado e têm nome acessível (NFR-5.1 a NFR-5.4). |
-| Baixa visão e daltonismo | Graus destacados no braço nunca dependem só de cor: há texto dentro da nota e legenda (NFR-5.5). |
-| Uso ocasional | Quem volta depois de semanas encontra o plano, os exercícios e o histórico como deixou. |
-| Usuário intensivo | Dezenas de exercícios e vários planos; a biblioteca tem busca e filtro (FR-2.4). |
-| Sem microfone ou com permissão negada | Afinador e gravador explicam o motivo e o restante da sessão segue normal (FR-11.6, FR-13.7). |
+| Left-handed players | The fretboard diagram can be mirrored per exercise (FR-7.19). |
+| Phone use | All screens work at narrow widths; wide tables scroll inside a box (NFR-5.6). |
+| Keyboard-only or screen reader use | All controls are keyboard-reachable and have an accessible name (NFR-5.1 to NFR-5.4). |
+| Low vision and color blindness | Highlighted degrees on the fretboard never rely on color alone: there is text inside the note and a legend (NFR-5.5). |
+| Occasional use | Someone returning after weeks finds the plan, exercises, and history as they left them. |
+| Heavy user | Dozens of exercises and several plans; the library has search and filters (FR-2.4). |
+| No microphone or permission denied | Tuner and recorder explain why and the rest of the session continues normally (FR-11.6, FR-13.7). |

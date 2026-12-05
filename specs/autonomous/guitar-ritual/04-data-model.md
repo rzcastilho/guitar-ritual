@@ -1,237 +1,237 @@
-# Modelo lógico de dados
+# Logical data model
 
-Entidades, atributos e relacionamentos em nível lógico. Os tipos são descritivos (identificador, texto, número inteiro, data e hora, valor enumerado, endereço, lista). Nenhuma escolha de armazenamento está implícita.
+Entities, attributes, and relationships at the logical level. Types are descriptive (identifier, text, integer, date and time, enumerated value, address, list). No storage choice is implied.
 
-## 1. Visão geral
+## 1. Overview
 
 ```mermaid
 erDiagram
-    USUARIO ||--o{ EXERCICIO : possui
-    USUARIO ||--o{ PLANO : possui
-    USUARIO ||--o{ REGISTRO_DE_ANDAMENTO : faz
-    USUARIO ||--o{ SESSAO_CONCLUIDA : conclui
-    USUARIO ||--o{ DENUNCIA : envia
-    EXERCICIO ||--o{ TRECHO_DE_VIDEO : tem
-    EXERCICIO ||--o{ AUDIO : tem
-    EXERCICIO ||--o| TABLATURA : tem
-    EXERCICIO ||--o| DESENHO_DO_BRACO : tem
-    EXERCICIO ||--o{ REGISTRO_DE_ANDAMENTO : recebe
-    PLANO ||--o{ BLOCO : contem
-    BLOCO }o--|| EXERCICIO : usa
-    PLANO ||--o| PUBLICACAO : origina
-    PUBLICACAO ||--o{ DENUNCIA : recebe
-    PUBLICACAO ||--o{ PLANO : "é copiada como"
+    USER ||--o{ EXERCISE : owns
+    USER ||--o{ PLAN : owns
+    USER ||--o{ TEMPO_LOG_ENTRY : makes
+    USER ||--o{ COMPLETED_SESSION : completes
+    USER ||--o{ REPORT : submits
+    EXERCISE ||--o{ VIDEO_CLIP : has
+    EXERCISE ||--o{ AUDIO : has
+    EXERCISE ||--o| TABLATURE : has
+    EXERCISE ||--o| FRETBOARD_DIAGRAM : has
+    EXERCISE ||--o{ TEMPO_LOG_ENTRY : receives
+    PLAN ||--o{ BLOCK : contains
+    BLOCK }o--|| EXERCISE : uses
+    PLAN ||--o| PUBLICATION : originates
+    PUBLICATION ||--o{ REPORT : receives
+    PUBLICATION ||--o{ PLAN : "is copied as"
 ```
 
-## 2. Entidades
+## 2. Entities
 
-### DM-1. Usuário
+### DM-1. User
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Identificador | identificador | |
-| Identidade no provedor | identificador externo | Quem a pessoa é no provedor de acesso. |
-| Provedor | valor enumerado | Na primeira versão, um único valor. |
-| Nome de exibição | texto | Vem do provedor; aparece nas publicações. |
-| E-mail | texto | Vem do provedor; nunca é publicado. |
-| Foto | endereço | Vem do provedor. |
-| Idioma | valor enumerado | Português ou inglês. |
-| Plano ativo | referência a Plano | Pode estar vazio. |
-| Criado em | data e hora | |
-| Último acesso | data e hora | |
+| Identifier | identifier | |
+| Provider identity | external identifier | Who the person is at the sign-in provider. |
+| Provider | enumerated value | In the first version, a single value. |
+| Display name | text | Comes from the provider; appears on publications. |
+| Email | text | Comes from the provider; never published. |
+| Photo | address | Comes from the provider. |
+| Language | enumerated value | Portuguese or English. |
+| Active plan | reference to Plan | May be empty. |
+| Created at | date and time | |
+| Last access | date and time | |
 
-### DM-2. Exercício
+### DM-2. Exercise
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Identificador | identificador | |
-| Dono | referência a Usuário | Vazio para exercício modelo da equipe. |
-| Origem | valor enumerado | Próprio, modelo da equipe, copiado de publicação. |
-| Copiado de | referência a Publicação | Só quando a origem é cópia. |
-| Nome | texto | Obrigatório. |
-| Categoria | valor enumerado | Aquecimento, Técnica, Teoria, Repertório, Improviso, Ouvido. |
-| Duração padrão | número inteiro de minutos | 5 a 120. |
-| Andamento inicial padrão | número inteiro | 40 a 240. |
-| Andamento alvo padrão | número inteiro | 40 a 240. |
-| Instruções | texto livre | |
-| Afinação | valor enumerado | Padrão, drop D, meio tom abaixo. Vale para tablatura e braço. |
-| Criado em, alterado em | data e hora | |
+| Identifier | identifier | |
+| Owner | reference to User | Empty for Team template exercises. |
+| Origin | enumerated value | Own, Team template, copied from a publication. |
+| Copied from | reference to Publication | Only when the origin is a copy. |
+| Name | text | Required. |
+| Category | enumerated value | Warm-up, Technique, Theory, Repertoire, Improvisation, Ear training. |
+| Default duration | integer minutes | 5 to 120. |
+| Default starting tempo | integer | 40 to 240. |
+| Default target tempo | integer | 40 to 240. |
+| Instructions | free text | |
+| Tuning | enumerated value | Standard, Drop D, half-step down. Applies to tablature and fretboard. |
+| Created at, updated at | date and time | |
 
-Exercícios modelo têm nome e instruções em cada idioma suportado.
+Template exercises have a name and instructions in each supported language.
 
-### DM-3. Trecho de vídeo
+### DM-3. Video clip
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Exercício | referência a Exercício | |
-| Ordem | número inteiro | Posição na lista. |
-| Vídeo | identificador externo | O vídeo na plataforma de vídeo. |
-| Início | número de segundos | |
-| Fim | número de segundos | Maior que o início. |
-| Nome | texto | |
-| Repetir | sim ou não | |
+| Exercise | reference to Exercise | |
+| Order | integer | Position in the list. |
+| Video | external identifier | The video on the video platform. |
+| Start | number of seconds | |
+| End | number of seconds | Greater than the start. |
+| Name | text | |
+| Loop | yes or no | |
 
-### DM-4. Áudio
+### DM-4. Audio
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Exercício | referência a Exercício | |
-| Ordem | número inteiro | |
-| Endereço | endereço | Link para arquivo externo. O sistema não guarda o arquivo. |
-| Início | número de segundos | Opcional. |
-| Fim | número de segundos | Opcional; maior que o início. |
-| Nome | texto | |
-| Tipo | valor enumerado | Backing track, referência. |
+| Exercise | reference to Exercise | |
+| Order | integer | |
+| Address | address | Link to an external file. The system does not store the file. |
+| Start | number of seconds | Optional. |
+| End | number of seconds | Optional; greater than the start. |
+| Name | text | |
+| Type | enumerated value | Backing track, reference. |
 
-### DM-5. Tablatura
+### DM-5. Tablature
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Exercício | referência a Exercício | No máximo uma por exercício. |
-| Compasso | valor enumerado | 4/4, 3/4, 6/8. |
-| Número de compassos | número inteiro | Mínimo 1. |
-| Notas | lista | Cada nota: corda (1 a 6), posição na pauta, casa (0 a 24) ou abafada, técnica opcional (hammer-on, pull-off, slide, bend, vibrato). |
+| Exercise | reference to Exercise | At most one per exercise. |
+| Time signature | enumerated value | 4/4, 3/4, 6/8. |
+| Number of measures | integer | Minimum 1. |
+| Notes | list | Each note: string (1 to 6), position on the staff, fret (0 to 24) or muted, optional technique (hammer-on, pull-off, slide, bend, vibrato). |
 
-### DM-6. Desenho do braço
+### DM-6. Fretboard diagram
 
-Guarda a configuração, não só o resultado, para que o editor possa restaurá-la (FR-7.23).
+Stores the configuration, not just the result, so the editor can restore it (FR-7.23).
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Exercício | referência a Exercício | No máximo um por exercício. |
-| Modo | valor enumerado | Escala, acorde, camadas, manual. |
-| Tônica | valor enumerado | Uma das doze notas. |
-| Escala | valor enumerado | Uma das doze escalas de FR-7.3. |
-| Acorde | valor enumerado | Um dos dezesseis acordes de FR-7.4. |
-| Tônica do acorde | valor enumerado | Só em camadas. |
-| Intervalos extras | lista de intervalos | |
-| Intervalos destacados | lista de intervalos | |
-| Região | valor enumerado | Braço todo, faixa, CAGED, notas por corda. |
-| Primeira e última casa | números inteiros | Só em faixa. 0 a 17. |
-| Forma CAGED | valor enumerado | C, A, G, E, D. |
-| Posição | número inteiro | Só em notas por corda. |
-| Cordas usadas | lista de seis valores sim ou não | |
-| Texto das notas | valor enumerado | Intervalo, nome da nota, nenhum. |
-| Espelhado | sim ou não | |
-| Marcas manuais | lista | Cada marca: corda, casa, tipo (nota, tônica, terça, quinta, sétima, destaque). |
-| Nome do desenho manual | texto | |
+| Exercise | reference to Exercise | At most one per exercise. |
+| Mode | enumerated value | Scale, chord, layers, manual. |
+| Root | enumerated value | One of the twelve notes. |
+| Scale | enumerated value | One of the twelve scales in FR-7.3. |
+| Chord | enumerated value | One of the sixteen chords in FR-7.4. |
+| Chord root | enumerated value | Layers only. |
+| Extra intervals | list of intervals | |
+| Highlighted intervals | list of intervals | |
+| Region | enumerated value | Whole fretboard, fret range, CAGED, notes per string. |
+| First and last fret | integers | Fret range only. 0 to 17. |
+| CAGED shape | enumerated value | C, A, G, E, D. |
+| Position | integer | Notes per string only. |
+| Strings used | list of six yes-or-no values | |
+| Note labels | enumerated value | Interval, note name, none. |
+| Mirrored | yes or no | |
+| Manual marks | list | Each mark: string, fret, type (note, root, third, fifth, seventh, highlight). |
+| Manual drawing name | text | |
 
-### DM-7. Plano
+### DM-7. Plan
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Identificador | identificador | |
-| Dono | referência a Usuário | Vazio para plano pronto da equipe. |
-| Nome | texto | |
-| Origem | valor enumerado | Próprio, pronto da equipe, copiado de publicação. |
-| Copiado de | referência a Publicação | |
-| Criado em, alterado em | data e hora | |
+| Identifier | identifier | |
+| Owner | reference to User | Empty for Team ready-made plans. |
+| Name | text | |
+| Origin | enumerated value | Own, Team ready-made, copied from a publication. |
+| Copied from | reference to Publication | |
+| Created at, updated at | date and time | |
 
-### DM-8. Bloco
+### DM-8. Block
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Plano | referência a Plano | |
-| Dia | valor enumerado | Segunda a domingo. |
-| Ordem | número inteiro | Posição dentro do dia. |
-| Exercício | referência a Exercício | |
-| Duração | número inteiro de minutos | Começa igual ao padrão do exercício. |
-| Andamento inicial, andamento alvo | números inteiros | Começam iguais aos padrões do exercício. |
-| Ferramentas | conjunto de valores enumerados | Metrônomo, afinador, braço e escalas, gravador. |
-| Notas | texto livre | Pessoais; não são publicadas. |
+| Plan | reference to Plan | |
+| Day | enumerated value | Monday to Sunday. |
+| Order | integer | Position within the day. |
+| Exercise | reference to Exercise | |
+| Duration | integer minutes | Starts equal to the exercise default. |
+| Starting tempo, target tempo | integers | Start equal to the exercise defaults. |
+| Tools | set of enumerated values | Metronome, tuner, fretboard & scales, recorder. |
+| Notes | free text | Personal; not published. |
 
-### DM-9. Estado da sessão do dia
+### DM-9. Day's session state
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Usuário, data | referência, data | Um por usuário por dia. |
-| Plano | referência a Plano | |
-| Por bloco | lista | Tempo restante e estado (pendente, concluído). |
+| User, date | reference, date | One per user per day. |
+| Plan | reference to Plan | |
+| Per block | list | Time remaining and state (pending, completed). |
 
-Descartado quando o dia termina.
+Discarded when the day ends.
 
-### DM-10. Sessão concluída
+### DM-10. Completed session
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Usuário | referência a Usuário | |
-| Data | data | No fuso do usuário. |
-| Minutos | número inteiro | Soma das durações dos blocos concluídos. |
-| Blocos | número inteiro | |
-| Plano | referência a Plano | Pode apontar para um plano já excluído. |
+| User | reference to User | |
+| Date | date | In the user's time zone. |
+| Minutes | integer | Sum of the durations of completed blocks. |
+| Blocks | integer | |
+| Plan | reference to Plan | May point to a plan that has been deleted. |
 
-### DM-11. Registro de andamento
+### DM-11. Tempo log entry
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Usuário | referência a Usuário | |
-| Exercício | referência a Exercício | |
-| Nome do exercício no momento | texto | Preserva a leitura do histórico se o exercício for excluído. |
-| Andamento | número inteiro | |
-| Data e hora | data e hora | |
+| User | reference to User | |
+| Exercise | reference to Exercise | |
+| Exercise name at the time | text | Keeps the history readable if the exercise is deleted. |
+| Tempo | integer | |
+| Date and time | date and time | |
 
-### DM-12. Publicação
+### DM-12. Publication
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Identificador | identificador | |
-| Plano de origem | referência a Plano | |
-| Autor | referência a Usuário | Vazio para publicações da equipe. |
-| Título, descrição | texto | |
-| Nível | valor enumerado | Iniciante, intermediário, avançado. |
-| Assuntos | lista de valores enumerados | Lista definida pelo produto. |
-| Conteúdo publicado | retrato | Cópia do plano, dos blocos (sem notas) e dos exercícios no momento da publicação ou da última atualização. |
-| Estado | valor enumerado | Publicada, retirada pelo autor, retirada pela equipe. |
-| Publicada em, atualizada em | data e hora | |
-| Número de cópias | número inteiro | |
+| Identifier | identifier | |
+| Source plan | reference to Plan | |
+| Author | reference to User | Empty for Team publications. |
+| Title, description | text | |
+| Level | enumerated value | Beginner, Intermediate, Advanced. |
+| Topics | list of enumerated values | List defined by the product. |
+| Published content | snapshot | Copy of the plan, the blocks (without notes), and the exercises at the time of publication or of the last update. |
+| State | enumerated value | Published, withdrawn by the author, withdrawn by the Team. |
+| Published at, updated at | date and time | |
+| Number of copies | integer | |
 
-### DM-13. Denúncia
+### DM-13. Report
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Publicação | referência a Publicação | |
-| Denunciante | referência a Usuário | Uma denúncia por usuário por publicação. |
-| Motivo | valor enumerado | Impróprio, direito autoral, link quebrado ou malicioso, outro. |
-| Comentário | texto livre | Opcional. |
-| Enviada em | data e hora | |
-| Encaminhada | sim ou não | Se já chegou ao canal da equipe. |
+| Publication | reference to Publication | |
+| Reporter | reference to User | One report per user per publication. |
+| Reason | enumerated value | Inappropriate, copyright, broken or malicious link, other. |
+| Comment | free text | Optional. |
+| Submitted at | date and time | |
+| Forwarded | yes or no | Whether it has reached the Team's channel. |
 
-### DM-14. Gravação
+### DM-14. Recording
 
-Existe apenas no dispositivo do usuário (FR-13.5). O sistema central não tem essa entidade.
+Exists only on the user's device (FR-13.5). The central system has no such entity.
 
-| Atributo | Tipo lógico | Observações |
+| Attribute | Logical type | Notes |
 |---|---|---|
-| Exercício | referência a Exercício | |
-| Áudio | conteúdo de áudio | |
-| Duração | número de segundos | |
-| Gravada em | data e hora | |
+| Exercise | reference to Exercise | |
+| Audio | audio content | |
+| Duration | number of seconds | |
+| Recorded at | date and time | |
 
-## 3. Ciclos de vida
+## 3. Lifecycles
 
-**Publicação**
+**Publication**
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Publicada: autor publica
-    Publicada --> Publicada: autor atualiza
-    Publicada --> RetiradaPeloAutor: autor retira
-    RetiradaPeloAutor --> Publicada: autor publica de novo
-    Publicada --> RetiradaPelaEquipe: equipe remove
-    RetiradaPelaEquipe --> Publicada: autor altera o plano e publica de novo
+    [*] --> Published: author publishes
+    Published --> Published: author updates
+    Published --> WithdrawnByAuthor: author withdraws
+    WithdrawnByAuthor --> Published: author publishes again
+    Published --> WithdrawnByTeam: Team removes
+    WithdrawnByTeam --> Published: author changes the plan and publishes again
 ```
 
-**Bloco na sessão:** pendente, em andamento, concluído (diagrama em `02-user-journeys.md`, J-5).
+**Block in the session:** pending, in progress, completed (diagram in `02-user-journeys.md`, J-5).
 
-## 4. Regras de integridade
+## 4. Integrity rules
 
-| ID | Regra |
+| ID | Rule |
 |---|---|
-| DR-1 | Um usuário tem no máximo um plano ativo, e o plano ativo é dele. |
-| DR-2 | Um bloco sempre aponta para um exercício do mesmo dono do plano ou para um exercício modelo. |
-| DR-3 | Excluir um exercício remove os blocos que o usam (FR-2.9) e mantém os registros de andamento (FR-2.10). |
-| DR-4 | Uma publicação é um retrato: editar o plano de origem não a altera até o autor atualizar (FR-15.12). |
-| DR-5 | Copiar uma publicação cria exercícios e plano novos, do usuário que copia, sem vínculo de atualização com o original (FR-15.14). |
-| DR-6 | Excluir a conta apaga usuário, exercícios, planos, blocos, registros, sessões e publicações, e mantém as cópias feitas por outros usuários (FR-1.11). |
-| DR-7 | Notas de bloco, registros de andamento, sessões e e-mail nunca fazem parte de uma publicação. |
-| DR-8 | Datas de sessão e o conceito de "hoje" usam o fuso do usuário; a semana começa na segunda-feira. |
+| DR-1 | A user has at most one active plan, and the active plan belongs to them. |
+| DR-2 | A block always points to an exercise owned by the plan's owner or to a template exercise. |
+| DR-3 | Deleting an exercise removes the blocks that use it (FR-2.9) and keeps the tempo log entries (FR-2.10). |
+| DR-4 | A publication is a snapshot: editing the source plan does not change it until the author updates it (FR-15.12). |
+| DR-5 | Copying a publication creates new exercises and a new plan, owned by the user who copies, with no update link to the original (FR-15.14). |
+| DR-6 | Deleting the account erases the user, exercises, plans, blocks, entries, sessions, and publications, and keeps the copies made by other users (FR-1.11). |
+| DR-7 | Block notes, tempo log entries, sessions, and email are never part of a publication. |
+| DR-8 | Session dates and the concept of "today" use the user's time zone; the week starts on Monday. |
