@@ -79,6 +79,22 @@ disso MUST ser justificada no plano.
 **Racional:** mantém as especificações válidas se a stack mudar por emenda, e evita infraestrutura
 dimensionada para uma escala que o produto não tem.
 
+### VII. Desenvolvimento autônomo por padrão
+
+Toda funcionalidade do backlog MUST ser desenvolvida pela ferramenta de desenvolvimento autônomo
+([rzcastilho/autonomous](https://github.com/rzcastilho/autonomous)) sempre que ela conseguir
+concluí-la. Desenvolvimento manual só é permitido para resolver uma escalação da ferramenta, para
+trabalho fora do backlog (emendas, configuração do repositório) ou quando a ferramenta não consegue
+executar a funcionalidade; nesse caso, o trabalho manual MUST produzir os mesmos artefatos Spec Kit
+(`spec.md`, `plan.md`, `tasks.md`) para que o histórico continue auditável. Como um agente revisor
+responde o `clarify` no lugar de uma pessoa, cada prompt de breakdown MUST ser autossuficiente:
+valores concretos, cenários de aceite e fronteira de escopo, sem depender de contexto fora do
+arquivo e da especificação de produto. Esta constituição é entrada do gate `analyze`; cada regra
+MUST ser verificável a partir de `spec.md`, `plan.md` e `tasks.md`.
+
+**Racional:** o gargalo humano fica na revisão de PR, não na execução; prompts ambíguos ou regras
+vagas fazem o pipeline escalar ou, pior, decidir sozinho.
+
 ## Stack Tecnológico
 
 Obrigatório para todo `plan.md`. Desvios exigem emenda desta constituição.
@@ -106,12 +122,23 @@ Versões de bibliotecas são fixadas em lockfiles e escolhidas no plano da prime
 
 ## Fluxo de Desenvolvimento e Portões de Qualidade
 
-- Funcionalidades seguem a ordem de `specs/autonomous/breakdown/README.md`: ondas em ordem, arquivos
-  em ordem dentro da onda. Uma onda MUST estar entregável antes de a seguinte começar.
-- Cada funcionalidade percorre `/speckit-specify` → `/speckit-clarify` (quando houver ambiguidade)
-  → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
-- O "Constitution Check" do plano MUST verificar os princípios I a VI e a stack. Violações MUST ser
-  registradas na tabela de complexidade com justificativa, ou o plano é recusado.
+- O backlog vive em `specs/autonomous/breakdown/`: cada pasta de onda é um pacote do autonomous e
+  cada arquivo `NNN-slug.md` é uma funcionalidade. O número no nome do arquivo é a ordem de
+  execução dentro do pacote; a seção **Prerequisites** é prosa para humanos e não reordena nada.
+  Números existentes MUST NOT ser reaproveitados; mudar a ordem é renumerar por decisão explícita.
+- Pacotes rodam na ordem das ondas de `specs/autonomous/breakdown/README.md`. Uma onda MUST estar
+  entregável e com todos os PRs integrados antes de o pacote seguinte começar.
+- Cada funcionalidade percorre `specify → clarify → plan → tasks → analyze → implement → converge`,
+  em worktree própria, e termina em um pull request empilhado. O merge de cada PR é humano e é o
+  portão de aceite da funcionalidade.
+- Todo ferramental (Elixir, Erlang, Node, PostgreSQL, navegador para testes) MUST estar declarado
+  em `.autonomous.toml` antes de a funcionalidade rodar. Sessões MUST NOT instalar ferramentas à
+  mão; dependência faltando é escalação, e a correção é uma alteração em `.autonomous.toml`.
+- A versão do Spec Kit em `.specify/` MUST ser a versão fixada pela ferramenta autônoma.
+  `specify init --force` MUST NOT ser executado em worktree, porque sobrescreve esta constituição.
+- O "Constitution Check" do plano e o gate `analyze` MUST verificar os princípios I a VII e a
+  stack. Violações MUST ser registradas na tabela de complexidade com justificativa, ou o plano é
+  recusado.
 - Lógica de domínio no servidor MUST ter testes automatizados; o módulo de teoria musical e o motor
   de prática MUST ter testes automatizados no cliente, incluindo os cenários de aceite da spec.
 - Funcionalidades que tocam tempo ou áudio MUST demonstrar os limites do Princípio III antes do
@@ -131,8 +158,9 @@ Versionamento semântico: MAJOR para remoção ou redefinição incompatível de
 item da stack; MINOR para princípio ou seção nova ou orientação materialmente ampliada; PATCH para
 esclarecimentos e redação.
 
-Todo plano e todo PR MUST verificar conformidade. A especificação de produto em
+Todo plano e todo PR MUST verificar conformidade; no desenvolvimento autônomo, essa verificação é o
+gate `analyze`, e emendas passam a valer para funcionalidades que ainda não chegaram a `plan`. A especificação de produto em
 `specs/autonomous/guitar-ritual/` é a referência de comportamento; números de requisitos não
 funcionais citados aqui seguem a versão confirmada dela.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
