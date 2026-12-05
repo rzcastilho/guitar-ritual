@@ -1,19 +1,19 @@
-# 006-galeria-comunitaria / 004 — Moderação pela equipe
+# 006-community-gallery / 004 — Team moderation
 
-**Source:** [§ FR-17 Denúncias](../../guitar-ritual/03-functional-requirements.md#fr-17-denúncias), [§ INT-7 Operação da equipe](../../guitar-ritual/05-integrations.md#int-7-operação-da-equipe), [§ P-5 A equipe do produto](../../guitar-ritual/01-personas-and-jobs.md#p-5-a-equipe-do-produto), [§ 3 Ciclos de vida](../../guitar-ritual/04-data-model.md#3-ciclos-de-vida), [§ NFR-3 Segurança](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-segurança), [§ NFR-7 Observabilidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observabilidade), [§ NFR-8 Conformidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-conformidade)
+**Source:** [§ FR-17 Reports](../../guitar-ritual/03-functional-requirements.md#fr-17-reports), [§ INT-7 Team operations](../../guitar-ritual/05-integrations.md#int-7-team-operations), [§ P-5 The product team](../../guitar-ritual/01-personas-and-jobs.md#p-5-the-product-team), [§ 3 Lifecycles](../../guitar-ritual/04-data-model.md#3-lifecycles), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-7 Observability](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observability), [§ NFR-8 Compliance](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-compliance)
 
-**Prerequisites:** 001-mvp/009-exercicios-modelo (operação da equipe), 006-galeria-comunitaria/003-denunciar-publicacao.
+**Prerequisites:** 001-mvp/009-template-exercises (team operations), 006-community-gallery/003-report-publication.
 
 ## Prompt
 
-> A equipe precisa tirar do ar, rápido, o que for impróprio na galeria — sem telas dentro do produto. Pela mesma operação restrita usada para carregar conteúdo modelo (identidade própria, autorização explícita, separada das contas comuns), a equipe consulta as denúncias de uma publicação, retira uma publicação da galeria e restaura uma retirada feita por engano. A retirada vale imediatamente: a publicação some da galeria para todos. Toda operação gera um registro permanente com quem fez, quando e sobre qual publicação. O autor de uma publicação retirada pela equipe vê, junto ao plano, que a publicação foi retirada pela equipe, e não consegue republicá-la sem antes alterar o plano. Cópias já feitas por outros usuários não são afetadas. A mesma operação atende pedidos de retirada feitos por titulares de direitos, recebidos por procedimento fora do produto.
+> The team must take down anything inappropriate in the gallery quickly — without screens inside the product. Through the same restricted operation used to load template content (its own identity, explicit authorization, separate from regular accounts), the team checks a publication's reports, withdraws a publication from the gallery and restores one withdrawn by mistake. Withdrawal takes effect immediately: the publication disappears from the gallery for everyone. Every operation creates a permanent record of who did it, when, and on which publication. The author of a publication withdrawn by the team sees, next to the plan, that the team withdrew it, and cannot republish without first changing the plan. Copies other users already made are not affected. The same operation serves takedown requests from rights holders, received through a procedure outside the product.
 >
-> Cenários: quando a equipe retira uma publicação denunciada por direito autoral, ela some da galeria na hora e o registro de operação mostra quem retirou e quando. Quando o autor abre o plano, vê "publicação retirada pela equipe" e a ação de publicar fica indisponível até ele alterar algum bloco. Quando a equipe restaura uma publicação retirada por engano, ela volta à galeria como estava. Quando alguém sem autorização tenta executar uma operação da equipe, recebe recusa e a tentativa fica registrada.
+> Scenarios: when the team withdraws a publication reported for copyright, it leaves the gallery at once and the operation record shows who withdrew it and when. When the author opens the plan, they see "publication withdrawn by the team" and publishing stays unavailable until they change some block. When the team restores a publication withdrawn by mistake, it returns to the gallery as it was. When someone without authorization tries a team operation, they are refused and the attempt is recorded.
 
 ## Scope boundary
 
-Não inclui telas de administração ou papel de moderador dentro do produto — fora do escopo da primeira versão.
+Does not include admin screens or an in-product moderator role — out of scope for the first version.
 
 ## Open questions
 
-- Ferramenta, responsáveis e prazo de resposta (Q-1).
+- Tooling, owners and response time (Q-1).

@@ -2,165 +2,166 @@
 
 ## Core Principles
 
-### I. A prática nunca trava
+### I. Practice never stalls
 
-A sessão de prática MUST continuar funcionando quando vídeo, áudio externo, microfone ou conexão
-falham. Cronômetro, metrônomo, tablatura, braço, afinador e gravador MUST operar sem conexão
-depois que a sessão foi carregada. Fatos produzidos durante a prática (bloco concluído, andamento
-registrado, sessão concluída, estado da sessão do dia) MUST ser enfileirados no dispositivo,
-mostrados como pendentes e reenviados ao reconectar, sem duplicar nem perder registros.
-Mensagens de falha MUST dizer o que aconteceu e o que fazer, sem códigos de erro.
+The practice session MUST keep working when video, external audio, microphone or connection fail.
+Timer, metronome, tablature, fretboard, tuner and recorder MUST work offline once the session has
+loaded. Facts produced during practice (block completed, tempo logged, session completed, day's
+session state) MUST be queued on the device, shown as pending and resent on reconnect, without
+duplicating or losing entries. Failure messages MUST say what happened and what to do, without
+error codes.
 
-**Racional:** o produto existe para que o guitarrista pratique em vez de procurar material; uma
-falha periférica que interrompe a prática anula o propósito (`08-edge-cases-and-error-handling.md`,
-Princípios e § 5).
+**Rationale:** the product exists so guitarists practice instead of hunting for material; a
+peripheral failure that interrupts practice defeats the purpose (`08-edge-cases-and-error-handling.md`,
+Principles and § 5).
 
-### II. Dados duráveis no servidor, tempo e áudio no dispositivo
+### II. Durable data on the server, timing and audio on the device
 
-Contas, exercícios, planos, histórico, galeria, denúncias e conteúdo da equipe MUST ter o servidor
-como fonte da verdade. Tudo que depende de tempo preciso ou de áudio local (cronômetro, metrônomo,
-afinador, gravador, controle do player) MUST rodar no dispositivo e MUST NOT depender de ida e
-volta ao servidor por evento. O cliente envia ao servidor apenas fatos duráveis. A parte central
-MUST conferir a quem pertence cada dado em toda chamada; um usuário só lê e altera os próprios
-dados, e conteúdo de terceiros só é acessível por publicações da galeria.
+Accounts, exercises, plans, history, gallery, reports and team content MUST have the server as
+their source of truth. Everything that depends on precise timing or local audio (timer, metronome,
+tuner, recorder, player control) MUST run on the device and MUST NOT depend on a server round trip
+per event. The client sends the server only durable facts. The central part MUST check who owns
+each piece of data on every call; a user reads and changes only their own data, and other users'
+content is reachable only through gallery publications.
 
-**Racional:** é a divisão de responsabilidades definida em `07-architecture-overview.md`; latência
-de rede é incompatível com NFR-9, e a autorização por dono é exigida por NFR-3.3.
+**Rationale:** this is the split of responsibilities defined in `07-architecture-overview.md`;
+network latency is incompatible with NFR-9, and owner-based authorization is required by NFR-3.3.
 
-### III. Precisão de tempo e de áudio (NÃO NEGOCIÁVEL)
+### III. Timing and audio accuracy (NON-NEGOTIABLE)
 
-O metrônomo MUST manter o intervalo entre cliques dentro de 5 ms do andamento definido, inclusive
-com a aba em segundo plano e vídeo tocando, e MUST NOT acumular desvio de um clique ou mais em
-10 minutos. O cronômetro MUST mostrar o tempo correto ao voltar de segundo plano ou de tela
-bloqueada. O afinador MUST detectar as seis cordas nas três afinações suportadas com erro inferior
-a 3 centésimos e reagir em menos de 200 ms. Trechos de vídeo MUST começar e parar ou repetir a
-menos de 1 s dos limites definidos. Cada um desses limites MUST ter verificação automatizada ou
-procedimento de medição documentado antes de a funcionalidade ser considerada pronta.
+The metronome MUST keep the interval between clicks within 5 ms of the set tempo, including with
+the tab in the background and video playing, and MUST NOT accumulate drift of one click or more over
+10 minutes. The timer MUST show the correct time when returning from the background or a locked
+screen. The tuner MUST detect all six strings in the three supported tunings with error under
+3 cents and react in under 200 ms. Video clips MUST start, and stop or loop, within 1 s of the
+defined limits. Each of these limits MUST have automated verification or a documented measurement
+procedure before the feature is considered done.
 
-**Racional:** "uma ferramenta de estudo musical com tempo impreciso é pior do que nenhuma"
-(NFR-9). Os números são propostas da especificação (Q-15) e podem ser ajustados por emenda, nunca
-ignorados.
+**Rationale:** "a music practice tool with inaccurate timing is worse than none" (NFR-9). The
+numbers are proposals from the specification (Q-15) and may be adjusted by amendment, never ignored.
 
-### IV. Privacidade e conteúdo não confiável
+### IV. Privacy and untrusted content
 
-O áudio do microfone MUST NOT sair do dispositivo; gravações MUST ficar só no armazenamento local
-e MUST NOT ser enviadas, publicadas, exportadas nem copiadas com planos. O produto MUST coletar do
-provedor apenas nome, e-mail e foto, e o e-mail MUST NOT ser exibido a outros usuários. Notas de
-bloco, registros de andamento, sessões e e-mail MUST NOT fazer parte de publicações. Todo texto e
-endereço informado por usuários MUST ser tratado como não confiável e exibido como texto simples;
-endereços de áudio só com protocolo seguro. Medição de uso MUST NOT conter conteúdo de exercícios,
-notas ou planos. A identidade do denunciante MUST NOT ser mostrada ao autor.
+Microphone audio MUST NOT leave the device; recordings MUST stay in local storage only and MUST NOT
+be uploaded, published, exported or copied with plans. The product MUST collect only name, email
+and photo from the provider, and the email MUST NOT be shown to other users. Block notes, tempo log
+entries, sessions and email MUST NOT be part of publications. All user-supplied text and addresses
+MUST be treated as untrusted and displayed as plain text; audio addresses only over a secure
+protocol. Usage measurement MUST NOT contain the content of exercises, notes or plans. The
+reporter's identity MUST NOT be shown to the author.
 
-**Racional:** NFR-3.5, NFR-4 e a decisão de não receber áudio (C-3); a galeria distribui conteúdo
-de terceiros sem análise prévia.
+**Rationale:** NFR-3.5, NFR-4 and the decision not to receive audio (C-3); the gallery distributes
+third-party content without prior review.
 
-### V. Acessível e bilíngue por construção
+### V. Accessible and bilingual by construction
 
-Toda tela MUST atender WCAG 2.x nível AA: operação completa por teclado com foco visível, nome
-acessível em todo controle, estado de alternâncias anunciado, contraste mínimo de 4,5:1, alvos de
-toque de 44 pontos (exceto células de tablatura e braço, que têm alternativa por teclado) e
-respeito a movimento reduzido. Nenhuma informação MUST depender só de cor. Todas as telas MUST
-funcionar de 320 a 1920 pontos de largura. Nenhum texto de interface MUST ficar fixo no código:
-todo texto vem de catálogo, com plural e interpolação corretos em português e inglês, e incluir um
-terceiro idioma MUST exigir apenas novos textos.
+Every screen MUST meet WCAG 2.x level AA: full keyboard operation with visible focus, an accessible
+name on every control, toggle state announced, minimum 4.5:1 contrast, 44-point touch targets
+(except tablature and fretboard cells, which have a keyboard alternative) and respect for reduced
+motion. No information MUST depend on color alone. Every screen MUST work from 320 to 1920 points
+wide. No interface text MUST be hard-coded: every string comes from a catalog, with correct plurals
+and interpolation in Portuguese and English, and adding a third language MUST require only new
+texts.
 
-**Racional:** NFR-5 e NFR-6; acessibilidade e internacionalização adicionadas depois custam
-retrabalho em todas as telas já entregues.
+**Rationale:** NFR-5 and NFR-6; accessibility and internationalization added later cost rework on
+every screen already delivered.
 
-### VI. Especificação agnóstica, decisão técnica no plano
+### VI. Agnostic specs, technical decisions in the plan
 
-Arquivos de especificação (`spec.md`, prompts em `specs/autonomous/breakdown/`) MUST descrever
-comportamento observável, sem framework, linguagem ou fornecedor, exceto as restrições fixadas na
-fonte (Google como provedor, YouTube como plataforma de vídeo). Decisões técnicas MUST ficar em
-`plan.md` e MUST respeitar a seção Stack Tecnológico desta constituição. A solução MUST ser a mais
-simples que atende a escala alvo (um nó, até mil usuários e cem simultâneos); complexidade além
-disso MUST ser justificada no plano.
+Specification files (`spec.md`, prompts in `specs/autonomous/breakdown/`) MUST describe observable
+behavior, with no framework, language or vendor, except the constraints fixed in the source (Google
+as the provider, YouTube as the video platform). Technical decisions MUST live in `plan.md` and MUST
+follow the Technology Stack section of this constitution. The solution MUST be the simplest that
+meets the target scale (one node, up to one thousand users and one hundred concurrent); complexity
+beyond that MUST be justified in the plan.
 
-**Racional:** mantém as especificações válidas se a stack mudar por emenda, e evita infraestrutura
-dimensionada para uma escala que o produto não tem.
+**Rationale:** keeps specifications valid if the stack changes by amendment, and avoids
+infrastructure sized for a scale the product does not have.
 
-### VII. Desenvolvimento autônomo por padrão
+### VII. Autonomous development by default
 
-Toda funcionalidade do backlog MUST ser desenvolvida pela ferramenta de desenvolvimento autônomo
-([rzcastilho/autonomous](https://github.com/rzcastilho/autonomous)) sempre que ela conseguir
-concluí-la. Desenvolvimento manual só é permitido para resolver uma escalação da ferramenta, para
-trabalho fora do backlog (emendas, configuração do repositório) ou quando a ferramenta não consegue
-executar a funcionalidade; nesse caso, o trabalho manual MUST produzir os mesmos artefatos Spec Kit
-(`spec.md`, `plan.md`, `tasks.md`) para que o histórico continue auditável. Como um agente revisor
-responde o `clarify` no lugar de uma pessoa, cada prompt de breakdown MUST ser autossuficiente:
-valores concretos, cenários de aceite e fronteira de escopo, sem depender de contexto fora do
-arquivo e da especificação de produto. Esta constituição é entrada do gate `analyze`; cada regra
-MUST ser verificável a partir de `spec.md`, `plan.md` e `tasks.md`.
+Every backlog feature MUST be built by the autonomous development tool
+([rzcastilho/autonomous](https://github.com/rzcastilho/autonomous)) whenever it can complete it.
+Manual development is allowed only to resolve a tool escalation, for work outside the backlog
+(amendments, repository configuration) or when the tool cannot carry out the feature; in that case
+the manual work MUST produce the same Spec Kit artifacts (`spec.md`, `plan.md`, `tasks.md`) so the
+history stays auditable. Because a reviewer agent answers `clarify` instead of a person, every
+breakdown prompt MUST be self-sufficient: concrete values, acceptance scenarios and a scope
+boundary, with no dependency on context outside the file and the product specification. This
+constitution is an input to the `analyze` gate; every rule MUST be verifiable from `spec.md`,
+`plan.md` and `tasks.md`.
 
-**Racional:** o gargalo humano fica na revisão de PR, não na execução; prompts ambíguos ou regras
-vagas fazem o pipeline escalar ou, pior, decidir sozinho.
+**Rationale:** the human bottleneck sits at PR review, not execution; ambiguous prompts or vague
+rules make the pipeline escalate or, worse, decide on its own.
 
-## Stack Tecnológico
+## Technology Stack
 
-Obrigatório para todo `plan.md`. Desvios exigem emenda desta constituição.
+Mandatory for every `plan.md`. Deviations require an amendment to this constitution.
 
-| Área | Escolha obrigatória |
+| Area | Mandatory choice |
 |---|---|
-| Backend | Elixir + Phoenix, organizado em contexts por componente da arquitetura lógica |
-| Banco de dados | PostgreSQL; busca da galeria com recursos nativos de busca textual |
-| Telas de CRUD | Phoenix LiveView: Plano, Exercícios, Galeria, Progresso, menu de conta |
-| Motor de prática | TypeScript no cliente, montado como hook LiveView com `phx-update="ignore"`, usando os callbacks `disconnected`/`reconnected`; MUST NOT depender de ida e volta ao servidor por evento |
-| Metrônomo | Web Audio API com agendamento antecipado no relógio de áudio; `setInterval`/`setTimeout` MUST NOT marcar cliques |
-| Afinador | AudioWorklet + detecção de altura (YIN ou McLeod), processada no dispositivo |
-| Gravador | MediaRecorder + IndexedDB; gravações nunca saem do dispositivo |
-| Vídeo | YouTube IFrame Player API (início, fim, repetição, velocidade) |
-| Fila offline | IndexedDB para fatos pendentes (bloco concluído, andamento registrado, sessão concluída, estado do dia), com reenvio ao reconectar e idempotência no servidor |
-| Editores de tablatura e braço | Componentes de cliente com resposta imediata e gravação em segundo plano |
-| Teoria musical | Módulo TypeScript único (escalas, acordes, graus, CAGED, notas por corda, afinações), compartilhado entre editor e sessão |
-| Tarefas em segundo plano | Oban, com reenvio até confirmação (encaminhamento de denúncias, eventos de medição) |
-| Identidade | OAuth com Google; conta identificada por provedor + identificador no provedor, nunca por e-mail |
-| Idiomas | Gettext no servidor e catálogo de textos no cliente, PT e EN |
-| Implantação | Um nó de aplicação + PostgreSQL gerenciado, comunicação cifrada, cópia de segurança diária com recuperação testada |
+| Backend | Elixir + Phoenix, organized into contexts by component of the logical architecture |
+| Database | PostgreSQL; gallery search with native full-text search features |
+| CRUD screens | Phoenix LiveView: Plan, Exercises, Gallery, Progress, account menu |
+| Practice engine | TypeScript on the client, mounted as a LiveView hook with `phx-update="ignore"`, using the `disconnected`/`reconnected` callbacks; MUST NOT depend on a server round trip per event |
+| Metronome | Web Audio API with look-ahead scheduling on the audio clock; `setInterval`/`setTimeout` MUST NOT time clicks |
+| Tuner | AudioWorklet + pitch detection (YIN or McLeod), processed on the device |
+| Recorder | MediaRecorder + IndexedDB; recordings never leave the device |
+| Video | YouTube IFrame Player API (start, end, loop, speed) |
+| Offline queue | IndexedDB for pending facts (block completed, tempo logged, session completed, day's state), resent on reconnect, idempotent on the server |
+| Tablature and fretboard editors | Client components with immediate response and background saving |
+| Music theory | A single TypeScript module (scales, chords, degrees, CAGED, notes per string, tunings), shared by editor and session |
+| Background jobs | Oban, with retry until confirmed (report forwarding, measurement events) |
+| Identity | OAuth with Google; account identified by provider + provider identifier, never by email |
+| Languages | Gettext on the server and a text catalog on the client, PT and EN |
+| Deployment | One application node + managed PostgreSQL, encrypted communication, daily backup with tested restore |
 
-Versões de bibliotecas são fixadas em lockfiles e escolhidas no plano da primeira funcionalidade
-(`001-mvp/001-esqueleto`).
+Library versions are pinned in lockfiles and chosen in the plan of the first feature
+(`001-mvp/001-skeleton`).
 
-## Fluxo de Desenvolvimento e Portões de Qualidade
+## Development Workflow and Quality Gates
 
-- O backlog vive em `specs/autonomous/breakdown/`: cada pasta de onda é um pacote do autonomous e
-  cada arquivo `NNN-slug.md` é uma funcionalidade. O número no nome do arquivo é a ordem de
-  execução dentro do pacote; a seção **Prerequisites** é prosa para humanos e não reordena nada.
-  Números existentes MUST NOT ser reaproveitados; mudar a ordem é renumerar por decisão explícita.
-- Pacotes rodam na ordem das ondas de `specs/autonomous/breakdown/README.md`. Uma onda MUST estar
-  entregável e com todos os PRs integrados antes de o pacote seguinte começar.
-- Cada funcionalidade percorre `specify → clarify → plan → tasks → analyze → implement → converge`,
-  em worktree própria, e termina em um pull request empilhado. O merge de cada PR é humano e é o
-  portão de aceite da funcionalidade.
-- Todo ferramental (Elixir, Erlang, Node, PostgreSQL, navegador para testes) MUST estar declarado
-  em `.autonomous.toml` antes de a funcionalidade rodar. Sessões MUST NOT instalar ferramentas à
-  mão; dependência faltando é escalação, e a correção é uma alteração em `.autonomous.toml`.
-- A versão do Spec Kit em `.specify/` MUST ser a versão fixada pela ferramenta autônoma.
-  `specify init --force` MUST NOT ser executado em worktree, porque sobrescreve esta constituição.
-- O "Constitution Check" do plano e o gate `analyze` MUST verificar os princípios I a VII e a
-  stack. Violações MUST ser registradas na tabela de complexidade com justificativa, ou o plano é
-  recusado.
-- Lógica de domínio no servidor MUST ter testes automatizados; o módulo de teoria musical e o motor
-  de prática MUST ter testes automatizados no cliente, incluindo os cenários de aceite da spec.
-- Funcionalidades que tocam tempo ou áudio MUST demonstrar os limites do Princípio III antes do
-  merge.
-- Revisão de PR MUST conferir acessibilidade (Princípio V) e exposição de dados (Princípio IV) em
-  toda tela nova.
-- A onda 006 (galeria comunitária) MUST NOT ir ao público sem denúncia e moderação pela equipe
-  prontas.
+- **Repository language:** every specification, plan, task list, checklist, breakdown prompt,
+  research or data-model artifact, this constitution and every other governance document MUST be
+  written in en-US, as MUST commit messages and pull request descriptions for them. The product UI
+  stays bilingual (Principle V); Portuguese UI strings live in the text catalog, not in specs.
+- The backlog lives in `specs/autonomous/breakdown/`: each wave folder is an autonomous package and
+  each `NNN-slug.md` file is a feature. The number in the file name is the execution order within
+  the package; the **Prerequisites** section is prose for humans and reorders nothing. Existing
+  numbers MUST NOT be reused; changing the order means renumbering by explicit decision.
+- Packages run in the wave order of `specs/autonomous/breakdown/README.md`. A wave MUST be shippable
+  with all its PRs merged before the next package starts.
+- Each feature goes through `specify → clarify → plan → tasks → analyze → implement → converge`, in
+  its own worktree, and ends in a stacked pull request. Merging each PR is a human decision and is
+  the feature's acceptance gate.
+- All tooling (Elixir, Erlang, Node, PostgreSQL, a browser for tests) MUST be declared in
+  `.autonomous.toml` before the feature runs. Sessions MUST NOT install tools by hand; a missing
+  dependency is an escalation, and the fix is a change to `.autonomous.toml`.
+- The Spec Kit version in `.specify/` MUST be the version pinned by the autonomous tool.
+  `specify init --force` MUST NOT be run in a worktree, because it overwrites this constitution.
+- The plan's "Constitution Check" and the `analyze` gate MUST verify Principles I to VII, the stack
+  and the repository language rule. Violations MUST be recorded in the complexity table with a
+  justification, or the plan is rejected.
+- Server domain logic MUST have automated tests; the music-theory module and the practice engine
+  MUST have automated client tests, including the spec's acceptance scenarios.
+- Features that touch timing or audio MUST demonstrate the Principle III limits before merge.
+- PR review MUST check accessibility (Principle V) and data exposure (Principle IV) on every new
+  screen.
+- Wave 006 (community gallery) MUST NOT go public without reporting and team moderation ready.
 
 ## Governance
 
-Esta constituição prevalece sobre qualquer outra prática do projeto. Emendas são feitas por PR que
-altera `.specify/memory/constitution.md`, com justificativa, avaliação de impacto nas
-funcionalidades já planejadas e plano de migração quando um princípio ou a stack mudarem.
+This constitution supersedes every other project practice. Amendments are made by a PR that
+changes `.specify/memory/constitution.md`, with a rationale, an impact assessment on features
+already planned and a migration plan when a principle or the stack changes.
 
-Versionamento semântico: MAJOR para remoção ou redefinição incompatível de princípio ou troca de
-item da stack; MINOR para princípio ou seção nova ou orientação materialmente ampliada; PATCH para
-esclarecimentos e redação.
+Semantic versioning: MAJOR for removing or incompatibly redefining a principle or replacing a stack
+item; MINOR for a new principle or section or materially expanded guidance; PATCH for
+clarifications and wording.
 
-Todo plano e todo PR MUST verificar conformidade; no desenvolvimento autônomo, essa verificação é o
-gate `analyze`, e emendas passam a valer para funcionalidades que ainda não chegaram a `plan`. A especificação de produto em
-`specs/autonomous/guitar-ritual/` é a referência de comportamento; números de requisitos não
-funcionais citados aqui seguem a versão confirmada dela.
+Every plan and every PR MUST verify compliance; in autonomous development that verification is the
+`analyze` gate, and amendments apply to features that have not yet reached `plan`. The product
+specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
+numbers cited here follow its confirmed version.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.2.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04

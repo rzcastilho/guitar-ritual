@@ -1,19 +1,19 @@
-# 005-conta-e-idiomas / 001 — Interface em inglês
+# 005-account-and-languages / 001 — English interface
 
-**Source:** [§ FR-18 Idioma](../../guitar-ritual/03-functional-requirements.md#fr-18-idioma), [§ NFR-6 Internacionalização](../../guitar-ritual/06-non-functional-requirements.md#nfr-6-internacionalização), [§ FR-16 Conteúdo da equipe](../../guitar-ritual/03-functional-requirements.md#fr-16-conteúdo-da-equipe), [§ 9 Idioma](../../guitar-ritual/08-edge-cases-and-error-handling.md#9-idioma), [§ 6 Restrições](../../guitar-ritual/00-overview.md#6-restrições)
+**Source:** [§ FR-18 Language](../../guitar-ritual/03-functional-requirements.md#fr-18-language), [§ NFR-6 Internationalization](../../guitar-ritual/06-non-functional-requirements.md#nfr-6-internationalization), [§ FR-16 Team content](../../guitar-ritual/03-functional-requirements.md#fr-16-team-content), [§ 9 Language](../../guitar-ritual/08-edge-cases-and-error-handling.md#9-language), [§ 6 Constraints](../../guitar-ritual/00-overview.md#6-constraints)
 
-**Prerequisites:** 001-mvp/001-esqueleto (catálogo de textos), 002-planos-prontos/002-galeria-de-planos-prontos.
+**Prerequisites:** 001-mvp/001-skeleton (text catalog), 002-ready-made-plans/002-ready-made-plans-gallery.
 
 ## Prompt
 
-> O Guitar Ritual passa a existir em português e em inglês, como exige a restrição de lançamento. No primeiro acesso, o idioma segue a preferência do navegador; se não for nenhum dos dois, usa inglês. O usuário troca o idioma no menu de conta e a escolha fica gravada na conta, valendo em qualquer dispositivo. Todo texto da interface existe nos dois idiomas, inclusive mensagens de erro, avisos e textos com plural e valores inseridos ("3 exercícios de 11" / "3 of 11 exercises"). Datas, horas e números seguem o formato do idioma. Nomes de escalas, acordes, categorias e dias da semana são traduzidos; nomes de notas em cifra (C, D, E...) e intervalos (1, ♭3, 5...) são iguais nos dois. O conteúdo da equipe (exercícios modelo e planos prontos) aparece no idioma da interface. O conteúdo criado por usuários aparece como foi escrito. A interface acomoda textos até 40% mais longos sem cortar nem sobrepor. Incluir um terceiro idioma não exige mudar o comportamento do produto, só fornecer os textos.
+> Guitar Ritual becomes available in Portuguese and English, as the launch constraint requires. On first visit, the language follows the browser preference; if it is neither, English is used. The user switches language in the account menu and the choice is saved to the account, applying on any device. Every interface string exists in both languages, including error messages, notices, and strings with plurals and inserted values ("3 of 11 exercises" / "3 exercícios de 11"). Dates, times and numbers follow the language's format. Names of scales, chords, categories and weekdays are translated; note names (C, D, E…) and intervals (1, ♭3, 5…) are the same in both. Team content (template exercises and ready-made plans) appears in the interface language. User-created content appears as written. The interface accommodates text up to 40% longer without truncation or overlap. Adding a third language requires no behavior change, only new texts.
 >
-> Cenários: quando um navegador em espanhol abre o produto pela primeira vez, a interface aparece em inglês. Quando o usuário troca para inglês com o editor de exercício aberto, o que já digitou é preservado. Quando um exercício modelo ainda não tem tradução para inglês, aparece em português, sem deixar a tela vazia. Quando um usuário de língua inglesa abre um exercício escrito em português por ele mesmo, o texto continua em português.
+> Scenarios: when a browser set to Spanish opens the product for the first time, the interface appears in English. When the user switches to English with the exercise editor open, what they already typed is preserved. When a template exercise has no English translation yet, it appears in Portuguese rather than leaving the screen empty. When an English-speaking user opens an exercise they wrote in Portuguese, the text stays in Portuguese.
 
 ## Scope boundary
 
-Não inclui tradução de conteúdo criado por usuários.
+Does not include translating user-created content.
 
 ## Open questions
 
-- Se o lançamento público ocorrer antes desta onda, a restrição C-6 (dois idiomas desde o lançamento) não é atendida — ver README.
+- If public launch happens before this wave, constraint C-6 (both languages at launch) is not met — see README.

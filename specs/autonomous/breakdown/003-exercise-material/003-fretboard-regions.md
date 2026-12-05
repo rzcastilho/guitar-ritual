@@ -1,19 +1,19 @@
-# 003-material-do-exercicio / 003 — Regiões do braço
+# 003-exercise-material / 003 — Fretboard regions
 
-**Source:** [§ FR-7 Região e apresentação](../../guitar-ritual/03-functional-requirements.md#região-e-apresentação), [§ DM-6 Desenho do braço](../../guitar-ritual/04-data-model.md#dm-6-desenho-do-braço), [§ 2 Exercícios](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercícios)
+**Source:** [§ FR-7 Region and display](../../guitar-ritual/03-functional-requirements.md#region-and-display), [§ DM-6 Fretboard diagram](../../guitar-ritual/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
 
-**Prerequisites:** 003-material-do-exercicio/002-braco-escalas-e-acordes.
+**Prerequisites:** 003-exercise-material/002-fretboard-scales-and-chords.
 
 ## Prompt
 
-> Estudar uma escala no braço inteiro é confuso; o guitarrista quer recortar a região que está trabalhando. Além do braço todo (casas 0 a 17), o usuário escolhe três outras regiões para o desenho do exercício. Em faixa de casas, define a primeira e a última casa entre 0 e 17. Em CAGED, escolhe a forma — C, A, G, E ou D — e o sistema mostra a região correspondente em torno da tônica, informando as casas abrangidas. Em notas por corda, escolhe a posição: escalas de sete notas usam três notas por corda e pentatônicas usam duas; a opção fica indisponível para acordes e para a escala blues. A região faz parte da configuração guardada e é restaurada ao reabrir o exercício; na prática, o braço é recortado conforme a região, com no mínimo cinco casas mostradas.
+> Studying a scale across the whole neck is confusing; the guitarist wants to crop the region they are working on. Besides the whole neck (frets 0 to 17), the user chooses among three other regions for the exercise diagram. With a fret range, they set the first and last fret between 0 and 17. With CAGED, they choose the shape — C, A, G, E or D — and the system shows the corresponding region around the root, stating the frets it covers. With notes per string, they choose the position: seven-note scales use three notes per string and pentatonics use two; the option is unavailable for chords and the blues scale. The region is part of the saved configuration and is restored when the exercise is reopened; in practice, the fretboard is cropped to the region, with at least five frets shown.
 >
-> Cenários: quando o usuário escolhe G maior, CAGED forma E, o braço mostra a região em torno da tônica na casa 3 e a linha de estado informa as casas abrangidas. Quando escolhe faixa de casas 5 a 8 com uma escala que tem poucas notas ali, só essas notas aparecem; se nenhuma, a linha de estado diz "nenhuma nota marcada". Quando muda de pentatônica menor para blues com "notas por corda" selecionado, a opção fica indisponível e a região volta a uma opção válida, com aviso. Quando escolhe um acorde, "notas por corda" não é oferecido.
+> Scenarios: when the user picks G major, CAGED shape E, the fretboard shows the region around the root at fret 3 and the status line states the frets covered. When they pick fret range 5 to 8 with a scale that has few notes there, only those notes appear; if none, the status line says "no notes marked". When they switch from minor pentatonic to blues with "notes per string" selected, the option becomes unavailable and the region falls back to a valid option, with a notice. When they pick a chord, "notes per string" is not offered.
 
 ## Scope boundary
 
-Não inclui digitação exata de cada forma CAGED — só a região aproximada, até a decisão de Q-9.
+Does not include the exact fingering of each CAGED shape — only the approximate region, until Q-9 is decided.
 
 ## Open questions
 
-- CAGED como região de casas (design) ou como digitação exata de cada forma (Q-9)?
+- CAGED as a fret region (design) or as the exact fingering of each shape (Q-9)?

@@ -1,22 +1,22 @@
-# 002-planos-prontos / 002 — Galeria de planos prontos
+# 002-ready-made-plans / 002 — Ready-made plans gallery
 
-**Source:** [§ FR-15 Galeria pública — Encontrar e copiar](../../guitar-ritual/03-functional-requirements.md#encontrar-e-copiar), [§ FR-16 Conteúdo da equipe](../../guitar-ritual/03-functional-requirements.md#fr-16-conteúdo-da-equipe), [§ J-2 Começar por um plano pronto](../../guitar-ritual/02-user-journeys.md#j-2-começar-por-um-plano-pronto), [§ P-1 A iniciante](../../guitar-ritual/01-personas-and-jobs.md#p-1-a-iniciante), [§ DM-12 Publicação](../../guitar-ritual/04-data-model.md#dm-12-publicação), [§ INT-7 Operação da equipe](../../guitar-ritual/05-integrations.md#int-7-operação-da-equipe), [§ 8 Galeria](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-galeria)
+**Source:** [§ FR-15 Public gallery — Find and copy](../../guitar-ritual/03-functional-requirements.md#find-and-copy), [§ FR-16 Team content](../../guitar-ritual/03-functional-requirements.md#fr-16-team-content), [§ J-2 Start from a ready-made plan](../../guitar-ritual/02-user-journeys.md#j-2-start-from-a-ready-made-plan), [§ P-1 The beginner](../../guitar-ritual/01-personas-and-jobs.md#p-1-the-beginner), [§ DM-12 Publication](../../guitar-ritual/04-data-model.md#dm-12-publication), [§ INT-7 Team operations](../../guitar-ritual/05-integrations.md#int-7-team-operations), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
 
-**Prerequisites:** 001-mvp/009-exercicios-modelo, 002-planos-prontos/001-varios-planos.
+**Prerequisites:** 001-mvp/009-template-exercises, 002-ready-made-plans/001-multiple-plans.
 
 ## Prompt
 
-> A iniciante não sabe montar uma rotina e desiste quando a ferramenta exige configuração. Aqui ela encontra planos prontos feitos pela equipe. O menu principal ganha o destino Galeria; nesta onda a galeria mostra apenas os planos da equipe, numa área própria identificada como "da equipe". Cada plano aparece com título, autor (a equipe), nível (iniciante, intermediário, avançado), assuntos, dias de estudo por semana e minutos por semana. Ela busca por texto no título e na descrição, com resultados enquanto digita, filtra por nível e por assunto, e a lista vem da mais recente para a mais antiga. Abrir um plano mostra a semana completa, bloco a bloco, e cada exercício em modo de leitura, com instruções e trechos de vídeo — sem poder editar. A galeria só é visível para quem está conectado. Busca e filtro respondem em até 2 segundos com milhares de publicações.
+> The beginner does not know how to build a routine and gives up when a tool demands setup. Here she finds ready-made plans written by the team. The main menu gains the Gallery destination; in this wave the gallery shows only the team's plans, in an area of their own labeled "from the team". Each plan appears with title, author (the team), level (beginner, intermediate, advanced), topics, study days per week and minutes per week. She searches the title and description as she types, filters by level and topic, and the list is ordered newest first. Opening a plan shows the full week, block by block, and each exercise read-only, with instructions and video clips — no editing. The gallery is visible only to signed-in users. Search and filtering respond within 2 seconds across thousands of publications.
 >
-> A equipe carrega e atualiza os planos prontos por fora das telas do produto, pela mesma operação restrita e registrada dos exercícios modelo. Atualizações não alteram cópias já feitas.
+> The team loads and updates ready-made plans outside the product screens, through the same restricted and audited operation used for template exercises. Updates do not change copies already made.
 >
-> Cenários: quando a iniciante filtra "iniciante", vê só planos desse nível, com "4 dias por semana · 80 min por semana". Quando a busca por "pentatônica" não encontra nada, a galeria sugere limpar os filtros. Quando a tela Plano está vazia no primeiro acesso, ela mostra dois caminhos — escolher um plano pronto na galeria ou criar um plano vazio — e o primeiro leva direto a esta área.
+> Scenarios: when the beginner filters by "beginner", she sees only plans at that level, showing "4 days a week · 80 min a week". When a search for "pentatonic" finds nothing, the gallery suggests clearing filters. When the Plan screen is empty on first visit, it shows two paths — pick a ready-made plan from the gallery or create an empty plan — and the first one leads straight to this area.
 
 ## Scope boundary
 
-Não inclui copiar o plano para a conta (002-planos-prontos/003) nem planos publicados por usuários (onda 006-galeria-comunitaria).
+Does not include copying the plan into the account (002-ready-made-plans/003) nor plans published by users (wave 006-community-gallery).
 
 ## Open questions
 
-- Lista de assuntos da galeria (Q-5) e se a galeria deve ordenar por popularidade (Q-6).
-- Quantos planos prontos no lançamento e quem os escreve (Q-18).
+- Gallery topic list (Q-5) and whether the gallery should sort by popularity (Q-6).
+- How many ready-made plans at launch and who writes them (Q-18).

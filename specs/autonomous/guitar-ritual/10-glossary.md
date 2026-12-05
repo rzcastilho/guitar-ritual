@@ -1,51 +1,51 @@
-# Glossário
+# Glossary
 
-Termos usados nesta especificação, com o sentido que têm aqui.
+Terms used in this specification, with the meaning they have here.
 
-| Termo | Definição |
+| Term | Definition |
 |---|---|
-| Afinação | As notas das seis cordas soltas. O produto suporta padrão (E A D G B E, da sexta à primeira), drop D (sexta corda em D) e meio tom abaixo. |
-| Andamento | Velocidade da música, em batidas por minuto (bpm). |
-| Andamento alvo | O andamento que o usuário quer alcançar em um exercício. |
-| Andamento inicial | O andamento em que o usuário começa a praticar um exercício. |
-| Andamento limpo | O andamento mais alto em que o usuário tocou o exercício sem erros, por julgamento próprio, e registrou. |
-| Arpejo | As notas de um acorde tocadas uma de cada vez. |
-| Backing track | Gravação de acompanhamento sobre a qual o guitarrista toca. |
-| Biblioteca | O conjunto de exercícios do usuário mais os exercícios modelo. |
-| Bloco | Um exercício colocado em um dia do plano, com duração, andamentos, ferramentas e notas próprios. |
-| Braço | A parte da guitarra onde ficam as casas. No produto, também o diagrama que mostra notas sobre cordas e casas. |
-| CAGED | Sistema que divide o braço em cinco regiões, cada uma nomeada pela forma de acorde aberto a que se assemelha: C, A, G, E, D. |
-| Camadas | Modo do braço que mostra um acorde em primeiro plano sobre as notas de uma escala. |
-| Casa | Cada divisão do braço entre dois trastes. A casa 0 é a corda solta. |
-| Categoria | Classificação fixa do exercício: Aquecimento, Técnica, Teoria, Repertório, Improviso, Ouvido. |
-| Compasso | Agrupamento regular de tempos. O metrônomo oferece 2/4, 3/4, 4/4 e 6/8; a tablatura, 4/4, 3/4 e 6/8. |
-| Cópia | Plano e exercícios criados na conta de um usuário a partir de uma publicação, independentes do original. |
-| Denúncia | Aviso de um usuário à equipe sobre uma publicação. |
-| Desenho do braço | O que o braço de um exercício mostra, definido por configuração (escala, acorde, graus, região) ou à mão. |
-| Destacar | Dar cor própria a um grau no braço. |
-| Equipe | As pessoas que mantêm o produto. Não têm telas próprias na primeira versão. |
-| Exercício | Unidade de estudo na biblioteca: nome, categoria, padrões de duração e andamento, instruções e material. |
-| Exercício modelo | Exercício criado pela equipe, disponível a todos, que pode ser personalizado e não pode ser editado. |
-| Ferramentas | Metrônomo, afinador, braço e escalas, gravador. São ligadas por bloco. |
-| Galeria | Lista pública, para usuários conectados, de planos publicados e planos prontos. |
-| Grau | A posição de uma nota em relação à tônica: tônica, segunda, terça, quarta, quinta, sexta, sétima, com suas alterações. |
-| Gravação | Trecho de áudio captado pelo gravador, guardado no dispositivo do usuário. |
-| Intervalo | A distância entre duas notas. No braço, é escrito como 1, ♭2, 2, ♭3, 3, 4, ♭5, 5, ♭6, 6, ♭7, 7. |
-| Material | Trechos de vídeo, áudios, tablatura e desenho do braço de um exercício. |
-| Notas do bloco | Anotações pessoais do usuário em um bloco. Nunca são publicadas. |
-| Notas por corda | Forma de dividir uma escala em posições com o mesmo número de notas em cada corda: três para escalas de sete notas, duas para pentatônicas. |
-| Plano | Semana de estudo, de segunda a domingo, formada por blocos. Repete-se toda semana. |
-| Plano ativo | O plano usado em "Praticar". |
-| Plano pronto | Plano criado pela equipe e mostrado na galeria. |
-| Provedor | O serviço de rede social que confirma a identidade do usuário. Na primeira versão, o Google. |
-| Publicação | Retrato de um plano e de seus exercícios, visível na galeria. |
-| Referência | Áudio que serve de modelo do que o exercício deve soar. |
-| Registro de andamento | Anotação de um andamento limpo, com exercício, data e hora. |
-| Sessão de acesso | O período em que o usuário permanece conectado ao produto depois de entrar. |
-| Sessão de prática | A execução dos blocos de um dia. Nesta especificação, "sessão" sem complemento é a sessão de prática. |
-| Sessão concluída | Sessão de prática em que todos os blocos foram concluídos. |
-| Tablatura | Notação para guitarra em que seis linhas representam as cordas e números indicam as casas. |
-| Tap | Definir o andamento tocando um botão no ritmo desejado. |
-| Técnica | Na tablatura, marca sobre uma nota: hammer-on, pull-off, slide, bend, vibrato ou nota abafada. |
-| Tônica | A nota de referência de uma escala ou acorde. |
-| Trecho de vídeo | Intervalo de um vídeo, com início e fim, guardado em um exercício. |
+| Active plan | The plan used in "Practice". |
+| Arpeggio | The notes of a chord played one at a time. |
+| Backing track | An accompaniment recording the guitarist plays over. |
+| Block | An exercise placed on a day of the plan, with its own duration, tempos, tools, and notes. |
+| Block notes | The user's personal notes on a block. Never published. |
+| CAGED | A system that divides the fretboard into five regions, each named after the open chord shape it resembles: C, A, G, E, D. |
+| Category | Fixed classification of an exercise: Warm-up, Technique, Theory, Repertoire, Improvisation, Ear training. |
+| Clean tempo | The highest tempo at which the user played the exercise without mistakes, by their own judgment, and logged it. |
+| Completed session | A practice session in which all blocks were completed. |
+| Copy | A plan and exercises created in a user's account from a publication, independent of the original. |
+| Degree | The position of a note relative to the root: root, second, third, fourth, fifth, sixth, seventh, with their alterations. |
+| Exercise | Unit of study in the library: name, category, default duration and tempo, instructions, and material. |
+| Fret | Each division of the fretboard between two fret wires. Fret 0 is the open string. |
+| Fretboard | The part of the guitar where the frets are. In the product, also the diagram that shows notes on strings and frets. |
+| Fretboard diagram | What an exercise's fretboard shows, defined by configuration (scale, chord, degrees, region) or by hand. |
+| Gallery | A public list, for signed-in users, of published plans and ready-made plans. |
+| Highlight | Give a degree on the fretboard its own color. |
+| Interval | The distance between two notes. On the fretboard, written as 1, ♭2, 2, ♭3, 3, 4, ♭5, 5, ♭6, 6, ♭7, 7. |
+| Layers | A fretboard mode that shows a chord in the foreground over the notes of a scale. |
+| Library | The user's set of exercises plus the template exercises. |
+| Material | An exercise's video clips, audio, tablature, and fretboard diagram. |
+| Notes per string | A way of dividing a scale into positions with the same number of notes on each string: three for seven-note scales, two for pentatonics. |
+| Plan | A study week, Monday to Sunday, made up of blocks. Repeats every week. |
+| Practice session | Running through a day's blocks. In this specification, "session" on its own means the practice session. |
+| Provider | The social network service that confirms the user's identity. In the first version, Google. |
+| Publication | A snapshot of a plan and its exercises, visible in the gallery. |
+| Ready-made plan | A plan created by the Team and shown in the gallery. |
+| Recording | An audio clip captured by the recorder, stored on the user's device. |
+| Reference | Audio that serves as a model of how the exercise should sound. |
+| Report | A notice from a user to the Team about a publication. |
+| Root | The reference note of a scale or chord. |
+| Sign-in session | The period during which the user stays connected to the product after signing in. |
+| Starting tempo | The tempo at which the user starts practicing an exercise. |
+| Tablature | Guitar notation in which six lines represent the strings and numbers indicate the frets. |
+| Tap | Setting the tempo by tapping a button at the desired rhythm. |
+| Target tempo | The tempo the user wants to reach on an exercise. |
+| Team | The people who maintain the product. They have no screens of their own in the first version. |
+| Technique | In tablature, a mark on a note: hammer-on, pull-off, slide, bend, vibrato, or muted note. |
+| Template exercise | An exercise created by the Team, available to everyone, that can be customized and cannot be edited. |
+| Tempo | The speed of the music, in beats per minute (bpm). |
+| Tempo log entry | A record of a clean tempo, with exercise, date, and time. |
+| Time signature | A regular grouping of beats. The metronome offers 2/4, 3/4, 4/4, and 6/8; the tablature, 4/4, 3/4, and 6/8. |
+| Tools | Metronome, tuner, fretboard & scales, recorder. Turned on per block. |
+| Tuning | The notes of the six open strings. The product supports standard (E A D G B E, sixth to first string), Drop D (sixth string tuned to D), and half-step down. |
+| Video clip | A segment of a video, with a start and end, stored in an exercise. |

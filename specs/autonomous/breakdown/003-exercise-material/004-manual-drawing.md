@@ -1,15 +1,15 @@
-# 003-material-do-exercicio / 004 — Desenho manual no braço
+# 003-exercise-material / 004 — Manual fretboard drawing
 
-**Source:** [§ FR-7 Desenho manual](../../guitar-ritual/03-functional-requirements.md#desenho-manual), [§ FR-7 Conteúdo](../../guitar-ritual/03-functional-requirements.md#conteúdo), [§ DM-6 Desenho do braço](../../guitar-ritual/04-data-model.md#dm-6-desenho-do-braço), [§ 2 Exercícios](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercícios)
+**Source:** [§ FR-7 Manual drawing](../../guitar-ritual/03-functional-requirements.md#manual-drawing), [§ FR-7 Content](../../guitar-ritual/03-functional-requirements.md#content), [§ DM-6 Fretboard diagram](../../guitar-ritual/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
 
-**Prerequisites:** 003-material-do-exercicio/002-braco-escalas-e-acordes.
+**Prerequisites:** 003-exercise-material/002-fretboard-scales-and-chords.
 
 ## Prompt
 
-> A guitarrista avançada tem desenhos que nenhuma escala pronta descreve — um lick, uma digitação própria, um shape de acorde específico. No editor do braço, ela escolhe o modo "desenho manual". Escolhe o tipo de marca — nota, tônica, terça, quinta, sétima ou destaque — e clica nas casas para aplicá-la; clicar de novo com a mesma marca remove a nota. Dá um nome ao desenho (por exemplo "Lick 1 — Am"), pode partir da configuração automática anterior (a escala ou acorde que estava montado vira marcas manuais editáveis) e pode limpar o braço. Cordas ligadas/desligadas, texto nas notas e espelhamento para canhotos continuam valendo. As marcas têm texto e legenda, nunca só cor, e cada casa é operável pelo teclado, anunciando corda, casa e marca. Reabrir o exercício restaura o modo manual com todas as marcas e o nome. Na prática, a ferramenta "Braço e escalas" mostra o desenho manual identificado pelo nome.
+> The advanced guitarist has shapes no ready-made scale describes — a lick, her own fingering, a specific chord voicing. In the fretboard editor, she chooses "manual drawing" mode. She picks the mark type — note, root, third, fifth, seventh or highlight — and clicks frets to apply it; clicking again with the same mark removes the note. She names the drawing (for example "Lick 1 — Am"), can start from the previous automatic configuration (the scale or chord that was set up becomes editable manual marks) and can clear the fretboard. Strings on/off, note text and left-handed mirroring still apply. Marks carry text and a legend, never color alone, and every fret is keyboard-operable, announcing string, fret and mark. Reopening the exercise restores manual mode with all marks and the name. In practice, the "Fretboard & scales" tool shows the manual drawing identified by its name.
 >
-> Cenários: quando a usuária parte de "A pentatônica menor" e adiciona uma marca de destaque na casa 7 da terceira corda, o desenho mantém todas as notas da escala e a nova marca. Quando muda a afinação do exercício para meio tom abaixo, as marcas manuais ficam nas mesmas casas e o sistema avisa que as notas resultantes mudaram. Quando clica "Limpar", o braço fica vazio e a linha de estado diz "nenhuma nota marcada".
+> Scenarios: when the user starts from "A minor pentatonic" and adds a highlight mark on fret 7 of the third string, the drawing keeps every scale note plus the new mark. When she changes the exercise tuning to half-step down, manual marks stay on the same frets and the system warns that the resulting notes changed. When she clicks "Clear", the fretboard is empty and the status line says "no notes marked".
 
 ## Scope boundary
 
-Não inclui reprodução sonora do desenho nem exportação como imagem — não fazem parte da especificação.
+Does not include audio playback of the drawing or exporting it as an image — they are not in the specification.

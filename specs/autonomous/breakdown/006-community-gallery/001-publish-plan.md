@@ -1,20 +1,20 @@
-# 006-galeria-comunitaria / 001 — Publicar plano na galeria
+# 006-community-gallery / 001 — Publish a plan to the gallery
 
-**Source:** [§ FR-15 Galeria pública — Publicar](../../guitar-ritual/03-functional-requirements.md#publicar), [§ J-7 Publicar um plano na galeria](../../guitar-ritual/02-user-journeys.md#j-7-publicar-um-plano-na-galeria), [§ P-4 Quem compartilha](../../guitar-ritual/01-personas-and-jobs.md#p-4-quem-compartilha), [§ DM-12 Publicação](../../guitar-ritual/04-data-model.md#dm-12-publicação), [§ 4 Regras de integridade](../../guitar-ritual/04-data-model.md#4-regras-de-integridade), [§ NFR-3 Segurança](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-segurança), [§ NFR-4 Privacidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacidade)
+**Source:** [§ FR-15 Public gallery — Publish](../../guitar-ritual/03-functional-requirements.md#publish), [§ J-7 Publish a plan to the gallery](../../guitar-ritual/02-user-journeys.md#j-7-publish-a-plan-to-the-gallery), [§ P-4 The sharer](../../guitar-ritual/01-personas-and-jobs.md#p-4-the-sharer), [§ DM-12 Publication](../../guitar-ritual/04-data-model.md#dm-12-publication), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy)
 
-**Prerequisites:** 002-planos-prontos/003-copiar-plano, 005-conta-e-idiomas/003-excluir-conta. A onda 006 só vai ao público inteira, com a moderação (006/004) pronta.
+**Prerequisites:** 002-ready-made-plans/003-copy-plan, 005-account-and-languages/003-delete-account. Wave 006 goes public only as a whole, with team moderation (006/004) ready.
 
 ## Prompt
 
-> Quem tem um plano que funciona quer publicá-lo para ajudar quem estuda o mesmo assunto, com pouco esforço. Na tela Plano, "Publicar na galeria" pede título, descrição, nível (iniciante, intermediário, avançado) e assuntos de uma lista definida pelo produto. Antes de confirmar, o sistema mostra exatamente o que se torna público: a semana com seus blocos, os exercícios completos (instruções, links de vídeo e de áudio, tablatura, braço) e o nome de exibição do autor (o nome do Google). Notas dos blocos, histórico de andamento, gravações e e-mail nunca são publicados. Confirmada, a publicação aparece na galeria para todos os usuários conectados, ao lado dos planos da equipe, com filtro que separa planos da equipe de planos de usuários. A publicação é um retrato do plano naquele momento. Na galeria, os próprios planos do usuário aparecem identificados como seus. Todo texto e endereço publicado é tratado como não confiável e exibido como texto simples. O produto limita a frequência de publicações por usuário. Quem copia um plano publicado usa o fluxo de cópia já existente.
+> Someone with a plan that works wants to publish it to help people studying the same subject, with little effort. On the Plan screen, "Publish to gallery" asks for title, description, level (beginner, intermediate, advanced) and topics from a product-defined list. Before confirming, the system shows exactly what becomes public: the week with its blocks, the complete exercises (instructions, video and audio links, tablature, fretboard) and the author's display name (their Google name). Block notes, tempo history, recordings and email are never published. Once confirmed, the publication appears in the gallery for all signed-in users, next to the team's plans, with a filter separating team plans from user plans. A publication is a snapshot of the plan at that moment. In the gallery, the user's own plans are marked as theirs. All published text and addresses are treated as untrusted and displayed as plain text. The product rate-limits publications per user. People who copy a published plan use the existing copy flow.
 >
-> Cenários: quando o plano não tem nenhum bloco, "Publicar" fica indisponível com a explicação. Quando o usuário confirma, outro usuário encontra o plano buscando pelo título e vê "4 dias · 180 min por semana" e o nome do autor, sem o e-mail. Quando a descrição contém marcação ou script, aparece como texto literal. Quando o autor exclui a conta, suas publicações saem da galeria e as cópias já feitas permanecem.
+> Scenarios: when the plan has no blocks, "Publish" is unavailable with an explanation. When the user confirms, another user finds the plan by searching its title and sees "4 days · 180 min a week" and the author's name, without the email. When the description contains markup or script, it appears as literal text. When the author deletes their account, their publications leave the gallery and copies already made remain.
 
 ## Scope boundary
 
-Não inclui atualizar ou retirar a publicação (006-galeria-comunitaria/002) nem denúncias (006-galeria-comunitaria/003).
+Does not include updating or withdrawing the publication (006-community-gallery/002) nor reports (006-community-gallery/003).
 
 ## Open questions
 
-- Lista de assuntos (Q-5); limites por usuário de publicações (Q-4).
-- Termos de uso precisam definir o que não pode ser publicado (Q-2).
+- Topic list (Q-5); per-user publication limits (Q-4).
+- The terms of use must define what cannot be published (Q-2).

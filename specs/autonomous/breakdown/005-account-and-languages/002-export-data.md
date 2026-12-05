@@ -1,19 +1,19 @@
-# 005-conta-e-idiomas / 002 — Exportar meus dados
+# 005-account-and-languages / 002 — Export my data
 
-**Source:** [§ FR-1 Acesso e conta](../../guitar-ritual/03-functional-requirements.md#fr-1-acesso-e-conta), [§ NFR-4 Privacidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacidade), [§ NFR-8 Conformidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-conformidade)
+**Source:** [§ FR-1 Access and account](../../guitar-ritual/03-functional-requirements.md#fr-1-access-and-account), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ NFR-8 Compliance](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-compliance)
 
-**Prerequisites:** 001-mvp/002-entrada-com-google, 004-progresso/001-tela-de-progresso.
+**Prerequisites:** 001-mvp/002-google-sign-in, 004-progress/001-progress-screen.
 
 ## Prompt
 
-> O usuário obtém, sozinho e sem depender de atendimento, uma cópia dos próprios dados, como prevê a Lei Geral de Proteção de Dados. No menu de conta, a ação "Exportar meus dados" gera um arquivo legível com tudo o que o produto guarda sobre ele: dados da conta (nome, e-mail, foto, idioma), exercícios com todo o material (instruções, trechos de vídeo, links de áudio, tablatura, configuração do braço), planos com blocos e notas, registros de andamento e sessões concluídas. Gravações do gravador não entram, porque existem só no dispositivo. A tela explica o que o arquivo contém antes de gerar.
+> The user gets a copy of their own data, on their own and without contacting support, as Brazil's General Data Protection Law (LGPD) requires. In the account menu, "Export my data" produces a readable file with everything the product keeps about them: account data (name, email, photo, language), exercises with all material (instructions, video clips, audio links, tablature, fretboard configuration), plans with blocks and notes, tempo log entries and completed sessions. Recorder recordings are not included, because they exist only on the device. The screen explains what the file contains before generating it.
 >
-> Cenários: quando um usuário com 40 exercícios e 3 planos exporta os dados, recebe um arquivo com os 40 exercícios, os 3 planos com seus blocos e o histórico completo de andamentos e sessões. Quando o usuário não tem nenhum exercício próprio, o arquivo vem com a conta e listas vazias, sem erro. Quando a geração falha, a tela informa e permite tentar de novo. Quando outro usuário tenta obter a exportação de alguém, recebe recusa: cada um só exporta os próprios dados.
+> Scenarios: when a user with 40 exercises and 3 plans exports their data, they get a file with the 40 exercises, the 3 plans with their blocks, and the full history of tempos and sessions. When the user has no exercises of their own, the file contains the account and empty lists, with no error. When generation fails, the screen says so and allows retrying. When another user tries to obtain someone's export, they are refused: each person exports only their own data.
 
 ## Scope boundary
 
-Não inclui importar dados de volta para o produto.
+Does not include importing data back into the product.
 
 ## Open questions
 
-- Quais legislações além da brasileira se aplicam (Q-11)?
+- Which laws beyond Brazil's apply (Q-11)?

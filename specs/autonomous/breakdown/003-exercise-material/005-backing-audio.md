@@ -1,21 +1,21 @@
-# 003-material-do-exercicio / 005 — Áudios de apoio por link
+# 003-exercise-material / 005 — Backing audio by link
 
-**Source:** [§ FR-5 Editor de exercício: áudios](../../guitar-ritual/03-functional-requirements.md#fr-5-editor-de-exercício-áudios), [§ FR-9 Sessão de prática — Material do exercício](../../guitar-ritual/03-functional-requirements.md#material-do-exercício), [§ INT-3 Áudios externos](../../guitar-ritual/05-integrations.md#int-3-áudios-externos), [§ DM-4 Áudio](../../guitar-ritual/04-data-model.md#dm-4-áudio), [§ 2 Exercícios](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercícios), [§ 6 Fronteiras de confiança](../../guitar-ritual/07-architecture-overview.md#6-fronteiras-de-confiança)
+**Source:** [§ FR-5 Exercise editor: audio](../../guitar-ritual/03-functional-requirements.md#fr-5-exercise-editor-audio), [§ FR-9 Practice session — Exercise material](../../guitar-ritual/03-functional-requirements.md#exercise-material), [§ INT-3 External audio](../../guitar-ritual/05-integrations.md#int-3-external-audio), [§ DM-4 Audio](../../guitar-ritual/04-data-model.md#dm-4-audio), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises), [§ 6 Trust boundaries](../../guitar-ritual/07-architecture-overview.md#6-trust-boundaries)
 
-**Prerequisites:** 001-mvp/003-biblioteca-de-exercicios, 001-mvp/008-metronomo-e-andamento-limpo.
+**Prerequisites:** 001-mvp/003-exercise-library, 001-mvp/008-metronome-and-clean-tempo.
 
 ## Prompt
 
-> O guitarrista toca sobre uma backing track ou compara com uma gravação de referência sem sair da sessão. No editor, ele adiciona um áudio informando o link de um arquivo externo e, opcionalmente, início, fim (minutos:segundos) e nome. O produto não recebe nem armazena arquivos de áudio: guarda só o endereço, intervalo, nome e tipo. Sem início e fim, vale o áudio inteiro; só com início, vale dali em diante. Cada áudio tem tipo "Backing track" ou "Referência", alternável na lista, e aparece com nome, origem (o domínio do link) e intervalo; áudio sem nome recebe o domínio como nome. O resumo do exercício conta os áudios. Endereços só são aceitos com protocolo seguro e são sempre exibidos como texto, nunca executados.
+> The guitarist plays over a backing track or compares against a reference recording without leaving the session. In the editor, they add audio by giving the link to an external file and, optionally, start, end (minutes:seconds) and name. The product never receives or stores audio files: it keeps only the address, interval, name and type. With no start or end, the whole audio applies; with only a start, it applies from there on. Each audio item has a type, "Backing track" or "Reference", switchable in the list, and appears with name, source (the link's domain) and interval; audio with no name takes the domain as its name. The exercise summary counts the audio items. Addresses are accepted only over a secure protocol and are always displayed as text, never executed.
 >
-> Na sessão, os áudios aparecem com nome, tipo e intervalo. Quando o link aponta direto para um arquivo que o navegador toca, o áudio toca em player incorporado respeitando início e fim; senão, abre em outra aba. A opção de silenciar o metrônomo durante a mídia passa a valer também para áudios. Cópias de planos levam os links de áudio.
+> In the session, audio items appear with name, type and interval. When the link points directly at a file the browser can play, it plays in an embedded player that honors start and end; otherwise it opens in another tab. The option to mute the metronome during media now applies to audio as well. Plan copies carry the audio links.
 >
-> Cenários: quando o usuário informa "www.site.com/track.mp3" sem protocolo, ou com protocolo inseguro, o editor recusa com "informe um link completo e seguro". Quando informa início 1:30 e fim 0:45, recusa porque o fim não vem depois do início. Quando o link é uma página e não um arquivo, ou o servidor de origem não permite tocar em outro site, a sessão mostra "não foi possível tocar aqui" e um botão para abrir em outra aba. Quando o link deixa de existir, o mesmo aviso aparece.
+> Scenarios: when the user enters "www.site.com/track.mp3" without a protocol, or with an insecure one, the editor refuses with "enter a complete, secure link". When they enter start 1:30 and end 0:45, it refuses because the end does not come after the start. When the link is a web page rather than a file, or the origin server does not allow playback on another site, the session shows "couldn't play here" and a button to open it in another tab. When the link stops existing, the same notice appears.
 
 ## Scope boundary
 
-Não inclui envio de arquivos de áudio pelo usuário — fora do escopo do produto.
+Does not include uploading audio files — out of the product's scope.
 
 ## Open questions
 
-- O produto deve verificar links de áudio e vídeo ao serem informados e periodicamente (Q-10)?
+- Should the product check audio and video links when entered and periodically (Q-10)?

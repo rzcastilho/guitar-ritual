@@ -1,19 +1,19 @@
-# 004-progresso / 003 — Métricas de uso para a equipe
+# 004-progress / 003 — Usage metrics for the team
 
-**Source:** [§ 5 Métricas de sucesso](../../guitar-ritual/00-overview.md#5-métricas-de-sucesso), [§ INT-8 Medição de uso](../../guitar-ritual/05-integrations.md#int-8-medição-de-uso), [§ NFR-7 Observabilidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observabilidade), [§ NFR-4 Privacidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacidade), [§ 4 Componentes da parte central](../../guitar-ritual/07-architecture-overview.md#4-componentes-da-parte-central)
+**Source:** [§ 5 Success metrics](../../guitar-ritual/00-overview.md#5-success-metrics), [§ INT-8 Usage measurement](../../guitar-ritual/05-integrations.md#int-8-usage-measurement), [§ NFR-7 Observability](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observability), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ 4 Central part components](../../guitar-ritual/07-architecture-overview.md#4-central-part-components)
 
-**Prerequisites:** 001-mvp/002-entrada-com-google, 001-mvp/006-sessao-do-dia, 001-mvp/008-metronomo-e-andamento-limpo, 002-planos-prontos/003-copiar-plano.
+**Prerequisites:** 001-mvp/002-google-sign-in, 001-mvp/006-daily-session, 001-mvp/008-metronome-and-clean-tempo, 002-ready-made-plans/003-copy-plan.
 
 ## Prompt
 
-> A equipe do produto precisa saber se o Guitar Ritual está funcionando para quem estuda, sem consultar dados brutos. O produto registra eventos de uso — conta criada, sessão concluída, andamento registrado e plano copiado (plano publicado e denúncia enviada entram quando essas ações existirem) — com apenas identificador do usuário, tipo do evento e data, nunca o conteúdo de exercícios, notas ou planos. A medição é assíncrona e nunca atrasa uma ação do usuário. A partir desses eventos, a equipe acompanha quatro sinais: constância (sessões concluídas por usuário ativo por semana), evolução de andamento (variação entre primeiro e último andamento limpo por exercício, em relação ao alvo), retenção (proporção de usuários que concluem ao menos uma sessão entre o 30º e o 37º dia após o cadastro) e crescimento (contas novas por mês). O consentimento segue a política de privacidade.
+> The product team needs to know whether Guitar Ritual works for people who study, without querying raw data. The product records usage events — account created, session completed, tempo logged and plan copied (plan published and report sent are added when those actions exist) — with only user identifier, event type and date, never the content of exercises, notes or plans. Measurement is asynchronous and never delays a user action. From these events, the team follows four signals: consistency (completed sessions per active user per week), tempo progress (change between first and last clean tempo per exercise, relative to the target), retention (share of users who complete at least one session between day 30 and day 37 after sign-up) and growth (new accounts per month). Consent follows the privacy policy.
 >
-> Cenários: quando um usuário conclui uma sessão, um evento "sessão concluída" é registrado com o identificador e a data, e a constância da semana é atualizada. Quando a medição está fora do ar, o usuário conclui a sessão normalmente, sem espera nem erro. Quando a equipe consulta a retenção, vê a proporção por coorte de cadastro sem ver nomes, e-mails ou conteúdo. Quando um usuário exclui a conta, seus eventos deixam de identificá-lo.
+> Scenarios: when a user completes a session, a "session completed" event is recorded with the identifier and date, and the week's consistency is updated. When measurement is down, the user completes the session normally, with no wait and no error. When the team checks retention, they see the share per sign-up cohort without names, emails or content. When a user deletes their account, their events no longer identify them.
 
 ## Scope boundary
 
-Não inclui metas numéricas das métricas (Q-14) nem telas de métricas para usuários.
+Does not include numeric targets for the metrics (Q-14) or metric screens for users.
 
 ## Open questions
 
-- Metas numéricas de M-1 a M-4 (Q-14).
+- Numeric targets for M-1 to M-4 (Q-14).

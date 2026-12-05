@@ -1,20 +1,20 @@
-# 006-galeria-comunitaria / 003 — Denunciar publicação
+# 006-community-gallery / 003 — Report a publication
 
-**Source:** [§ FR-17 Denúncias](../../guitar-ritual/03-functional-requirements.md#fr-17-denúncias), [§ J-9 Denunciar um plano](../../guitar-ritual/02-user-journeys.md#j-9-denunciar-um-plano), [§ INT-6 Canal de denúncias](../../guitar-ritual/05-integrations.md#int-6-canal-de-denúncias), [§ DM-13 Denúncia](../../guitar-ritual/04-data-model.md#dm-13-denúncia), [§ NFR-2 Escala e disponibilidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-2-escala-e-disponibilidade), [§ NFR-4 Privacidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacidade), [§ 8 Galeria](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-galeria)
+**Source:** [§ FR-17 Reports](../../guitar-ritual/03-functional-requirements.md#fr-17-reports), [§ J-9 Report a plan](../../guitar-ritual/02-user-journeys.md#j-9-report-a-plan), [§ INT-6 Report channel](../../guitar-ritual/05-integrations.md#int-6-report-channel), [§ DM-13 Report](../../guitar-ritual/04-data-model.md#dm-13-report), [§ NFR-2 Scale and availability](../../guitar-ritual/06-non-functional-requirements.md#nfr-2-scale-and-availability), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
 
-**Prerequisites:** 006-galeria-comunitaria/001-publicar-plano.
+**Prerequisites:** 006-community-gallery/001-publish-plan.
 
 ## Prompt
 
-> A galeria distribui links de terceiros sem análise prévia, então qualquer usuário precisa poder avisar a equipe sobre um plano impróprio. Toda publicação de usuário tem a ação "Denunciar". O denunciante escolhe um motivo — conteúdo impróprio, violação de direito autoral, link quebrado ou malicioso, ou outro — e pode escrever um comentário. O sistema confirma o recebimento e encaminha a denúncia à equipe por um canal externo, com título e endereço da publicação, autor, motivo, comentário, denunciante e data. Nenhuma denúncia se perde: se o encaminhamento falha, a denúncia fica guardada e é reenviada até a confirmação, e a equipe é alertada quando pendências se acumulam. A identidade do denunciante é conhecida pela equipe e nunca mostrada ao autor. A publicação denunciada continua visível até a decisão da equipe. O produto limita a frequência de denúncias por usuário.
+> The gallery distributes third-party links without prior review, so any user must be able to alert the team about an inappropriate plan. Every user publication has a "Report" action. The reporter picks a reason — inappropriate content, copyright infringement, broken or malicious link, or other — and may write a comment. The system confirms receipt and forwards the report to the team through an external channel, with the publication's title and address, author, reason, comment, reporter and date. No report is lost: if forwarding fails, the report is kept and resent until confirmed, and the team is alerted when a backlog builds up. The reporter's identity is known to the team and never shown to the author. A reported publication stays visible until the team decides. The product rate-limits reports per user.
 >
-> Cenários: quando o usuário denuncia um plano por "link quebrado ou malicioso", vê a confirmação e a ação passa a indicar "denúncia enviada"; ele não consegue denunciar a mesma publicação de novo. Quando o canal da equipe está fora do ar, o denunciante recebe a confirmação normalmente e o envio é refeito automaticamente. Quando o usuário vê o próprio plano na galeria, a ação "Denunciar" não é oferecida. Quando a publicação é um plano da equipe, a ação também não aparece.
+> Scenarios: when the user reports a plan for "broken or malicious link", they see the confirmation and the action changes to "report sent"; they cannot report the same publication again. When the team channel is down, the reporter gets the confirmation as usual and delivery is retried automatically. When the user views their own plan in the gallery, "Report" is not offered. When the publication is a team plan, the action does not appear either.
 
 ## Scope boundary
 
-Não inclui o tratamento da denúncia pela equipe (006-galeria-comunitaria/004) nem ocultação automática após várias denúncias (Q-13).
+Does not include how the team handles the report (006-community-gallery/004) nor automatic hiding after several reports (Q-13).
 
 ## Open questions
 
-- Forma concreta do canal, responsáveis e prazo de resposta (Q-1) — maior risco do escopo.
-- Ocultar automaticamente após N denúncias (Q-13)?
+- Concrete form of the channel, owners and response time (Q-1) — the biggest risk in scope.
+- Hide automatically after N reports (Q-13)?

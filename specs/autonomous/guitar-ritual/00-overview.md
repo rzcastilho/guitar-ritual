@@ -1,97 +1,97 @@
-# Guitar Ritual: visão geral
+# Guitar Ritual: overview
 
-Macroespecificação de produto, independente de tecnologia. Fonte: o design das sete telas (Entrar, Entrar com erro, Plano, Sessão, Criar exercício, Lista de exercícios, Progresso) e as respostas da entrevista de 4 de dezembro de 2026.
+Technology-agnostic product macro-specification. Source: the design of the seven screens (Sign in, Sign in with error, Plan, Session, Create exercise, Exercise list, Progress) and the interview answers of December 4, 2026.
 
-## 1. Visão
+## 1. Vision
 
-O Guitar Ritual é o lugar onde o guitarrista organiza o que vai estudar, pratica com tudo o que precisa na mesma tela e vê se está evoluindo.
+Guitar Ritual is the place where guitarists organize what they will study, practice with everything they need on one screen, and see whether they are improving.
 
-## 2. Problema
+## 2. Problem
 
-Quem estuda guitarra por conta própria espalha o estudo em vários lugares: o método em um livro ou vídeo, o metrônomo em um aplicativo, a tablatura em outro, as anotações de andamento em um caderno. Três coisas se perdem nesse arranjo:
+Self-taught guitarists scatter their study across many places: the method in a book or video, the metronome in one app, the tablature in another, tempo notes in a notebook. Three things get lost in this arrangement:
 
-1. **O plano.** Sem uma rotina escrita, o guitarrista toca o que já sabe e adia o que precisa trabalhar.
-2. **O contexto na hora de praticar.** A cada exercício ele precisa reabrir o vídeo no ponto certo, achar a tablatura, ajustar o metrônomo e lembrar em que andamento parou.
-3. **A noção de progresso.** Sem registro, não há como saber se o andamento limpo de um exercício subiu nas últimas semanas.
+1. **The plan.** Without a written routine, the guitarist plays what they already know and puts off what they need to work on.
+2. **Context at practice time.** For every exercise they have to reopen the video at the right point, find the tablature, set the metronome, and remember the tempo where they left off.
+3. **A sense of progress.** Without a log, there is no way to know whether an exercise's clean tempo has gone up over the last few weeks.
 
-## 3. Público-alvo
+## 3. Target audience
 
-- **Iniciantes.** Estão começando e não sabem montar uma rotina. Precisam de planos prontos e de instruções claras em cada exercício.
-- **Autodidatas intermediários.** Já tocam, estudam com métodos, vídeos e livros, e querem transformar esse material em uma rotina semanal.
-- **Avançados e profissionais.** Mantêm rotina técnica e repertório, com metas de andamento precisas e material próprio.
-- **Quem compartilha.** Qualquer usuário pode publicar um plano na galeria pública para outros copiarem.
+- **Beginners.** Just starting out and don't know how to build a routine. They need ready-made plans and clear instructions in each exercise.
+- **Self-taught intermediate players.** Already play, study with methods, videos, and books, and want to turn that material into a weekly routine.
+- **Advanced players and professionals.** Keep up a technique and repertoire routine, with precise tempo goals and their own material.
+- **The sharer.** Any user can publish a plan to the public gallery for others to copy.
 
-Detalhes em `01-personas-and-jobs.md`.
+Details in `01-personas-and-jobs.md`.
 
-## 4. Escopo da primeira versão
+## 4. Scope of the first version
 
-### 4.1 Dentro do escopo
+### 4.1 In scope
 
-| Área | O que inclui |
+| Area | What it includes |
 |---|---|
-| Acesso | Entrada obrigatória com conta de rede social; na primeira versão, apenas Google. |
-| Exercícios | Biblioteca pessoal, exercícios modelo da equipe, criação e edição com instruções, trechos de vídeo, links de áudio, tablatura e desenho no braço. |
-| Plano de estudos | Plano semanal em blocos, com duração, andamento inicial e alvo, ferramentas e notas por bloco. |
-| Sessão de prática | Execução do plano do dia com cronômetro por bloco, material do exercício e ferramentas de apoio. |
-| Ferramentas | Metrônomo, afinador pelo microfone, braço da guitarra, gravador de trechos. |
-| Progresso | Registro de andamento limpo por exercício, minutos estudados, sessões concluídas. |
-| Galeria pública | Publicar um plano, buscar planos de outros usuários, copiar um plano completo. |
-| Planos prontos | Planos e exercícios modelo criados pela equipe. |
-| Denúncia | Qualquer usuário denuncia um plano da galeria; a equipe trata fora do produto. |
-| Idiomas | Português e inglês. |
+| Access | Mandatory sign-in with a social account; in the first version, Google only. |
+| Exercises | Personal library, team template exercises, creation and editing with instructions, video clips, audio links, tablature, and fretboard diagram. |
+| Study plan | Weekly plan in blocks, with duration, starting and target tempo, tools, and notes per block. |
+| Practice session | Running the day's plan with a timer per block, the exercise material, and supporting tools. |
+| Tools | Metronome, microphone tuner, guitar fretboard, clip recorder. |
+| Progress | Clean tempo log per exercise, minutes studied, completed sessions. |
+| Public gallery | Publish a plan, search other users' plans, copy a complete plan. |
+| Ready-made plans | Plans and template exercises created by the team. |
+| Report | Any user can report a gallery plan; the team handles it outside the product. |
+| Languages | Portuguese and English. |
 
-### 4.2 Fora do escopo
+### 4.2 Out of scope
 
-- Envio de arquivos de áudio ou vídeo pelo usuário. Toda mídia de áudio e vídeo é um link para conteúdo externo.
-- Cobrança, assinatura ou qualquer forma de pagamento.
-- Papéis de administrador ou moderador dentro do produto.
-- Relação professor e aluno (atribuir plano a outra pessoa, acompanhar o progresso de terceiros).
-- Aplicativo instalado em celular. O produto é web responsivo.
-- Uso sem conexão.
-- Outros instrumentos, guitarras de sete ou oito cordas, afinações personalizadas.
-- Notação rítmica na tablatura (duração de notas, pausas, quiálteras) e reprodução sonora da tablatura.
-- Comentários, curtidas, seguidores ou mensagens entre usuários.
-- Lembretes e notificações.
+- User uploads of audio or video files. All audio and video media is a link to external content.
+- Billing, subscriptions, or any form of payment.
+- Administrator or moderator roles inside the product.
+- Teacher–student relationships (assigning a plan to someone else, tracking other people's progress).
+- Installed mobile app. The product is responsive web.
+- Offline use.
+- Other instruments, seven- or eight-string guitars, custom tunings.
+- Rhythmic notation in the tablature (note durations, rests, tuplets) and audio playback of the tablature.
+- Comments, likes, followers, or messages between users.
+- Reminders and notifications.
 
-## 5. Métricas de sucesso
+## 5. Success metrics
 
-| ID | Sinal | Como se observa |
+| ID | Signal | How it is observed |
 |---|---|---|
-| M-1 | Constância de estudo | Número de sessões concluídas por usuário ativo por semana. |
-| M-2 | Evolução de andamento | Variação entre o primeiro e o último andamento limpo registrado por exercício, em relação ao alvo. |
-| M-3 | Retenção | Proporção de usuários que concluem ao menos uma sessão entre o 30º e o 37º dia após o cadastro. |
-| M-4 | Crescimento de cadastros | Contas novas por mês. |
+| M-1 | Study consistency | Number of completed sessions per active user per week. |
+| M-2 | Tempo progress | Change between the first and the last clean tempo logged per exercise, relative to the target. |
+| M-3 | Retention | Share of users who complete at least one session between day 30 and day 37 after sign-up. |
+| M-4 | Sign-up growth | New accounts per month. |
 
-As metas numéricas de cada métrica ainda não foram definidas (ver `09-assumptions-and-open-questions.md`, Q-14).
+Numeric targets for each metric have not been defined yet (see `09-assumptions-and-open-questions.md`, Q-14).
 
-## 6. Restrições
+## 6. Constraints
 
-| ID | Restrição |
+| ID | Constraint |
 |---|---|
-| C-1 | O acesso a qualquer funcionalidade exige que o usuário esteja conectado com uma conta de rede social. Na primeira versão o único provedor é o Google. Outros provedores entram depois. |
-| C-2 | Os trechos de vídeo são vídeos do YouTube, reproduzidos em player incorporado. |
-| C-3 | O produto não recebe nem armazena arquivos de áudio enviados pelo usuário. Áudios de apoio são links para arquivos externos. |
-| C-4 | O produto é gratuito na primeira versão. |
-| C-5 | O produto funciona em navegador, em computador, tablet e celular. |
-| C-6 | A interface existe em português e em inglês desde o lançamento. |
-| C-7 | A capacidade prevista para o primeiro ano é de até mil usuários. |
-| C-8 | O produto é novo e independente; não se integra a nenhum sistema existente. |
+| C-1 | Access to any feature requires the user to be signed in with a social account. In the first version the only provider is Google. Other providers come later. |
+| C-2 | Video clips are YouTube videos, played in an embedded player. |
+| C-3 | The product does not receive or store audio files uploaded by the user. Backing audio is a link to external files. |
+| C-4 | The product is free in the first version. |
+| C-5 | The product runs in the browser, on desktop, tablet, and phone. |
+| C-6 | The interface is available in Portuguese and English from launch. |
+| C-7 | The expected capacity for the first year is up to one thousand users. |
+| C-8 | The product is new and standalone; it does not integrate with any existing system. |
 
-## 7. Contexto
+## 7. Context
 
-O Guitar Ritual nasce do zero. O design tomou como referência visual uma ferramenta anterior do mesmo autor, mas os dois produtos são separados e não compartilham dados, contas ou navegação.
+Guitar Ritual starts from scratch. The design took visual reference from an earlier tool by the same author, but the two products are separate and share no data, accounts, or navigation.
 
-## 8. Mapa dos arquivos
+## 8. File map
 
-| Arquivo | Conteúdo |
+| File | Contents |
 |---|---|
-| `01-personas-and-jobs.md` | Personas e o que cada uma quer resolver |
-| `02-user-journeys.md` | Jornadas de ponta a ponta |
-| `03-functional-requirements.md` | Requisitos funcionais numerados |
-| `04-data-model.md` | Modelo lógico de dados |
-| `05-integrations.md` | Sistemas externos |
-| `06-non-functional-requirements.md` | Requisitos não funcionais |
-| `07-architecture-overview.md` | Componentes lógicos |
-| `08-edge-cases-and-error-handling.md` | Casos de borda e tratamento de erros |
-| `09-assumptions-and-open-questions.md` | Premissas e questões em aberto |
-| `10-glossary.md` | Glossário |
+| `01-personas-and-jobs.md` | Personas and what each one wants to accomplish |
+| `02-user-journeys.md` | End-to-end journeys |
+| `03-functional-requirements.md` | Numbered functional requirements |
+| `04-data-model.md` | Logical data model |
+| `05-integrations.md` | External systems |
+| `06-non-functional-requirements.md` | Non-functional requirements |
+| `07-architecture-overview.md` | Logical components |
+| `08-edge-cases-and-error-handling.md` | Edge cases and error handling |
+| `09-assumptions-and-open-questions.md` | Assumptions and open questions |
+| `10-glossary.md` | Glossary |

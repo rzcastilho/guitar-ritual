@@ -1,109 +1,109 @@
-# Requisitos não funcionais
+# Non-functional requirements
 
-Os números deste arquivo são propostas desta especificação, dimensionadas para a escala informada na entrevista (até mil usuários no primeiro ano). Nenhum deles foi medido. Todos devem ser confirmados pela equipe antes de virar critério de aceite (Q-15).
+The numbers in this file are proposals of this specification, sized for the scale given in the interview (up to one thousand users in the first year). None of them has been measured. All must be confirmed by the Team before becoming acceptance criteria (Q-15).
 
-## NFR-1. Desempenho
+## NFR-1. Performance
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-1.1 | As telas Plano, Exercícios, Galeria e Progresso ficam utilizáveis em até 2 segundos em uma conexão doméstica comum. |
-| NFR-1.2 | A sessão de prática fica utilizável em até 2 segundos. O player de vídeo e os áudios carregam depois, sem bloquear cronômetro e metrônomo. |
-| NFR-1.3 | Alterações no plano e no editor de exercício aparecem na tela imediatamente; a gravação acontece em segundo plano. |
-| NFR-1.4 | A busca na biblioteca e na galeria responde enquanto o usuário digita, sem ação de confirmar. |
+| NFR-1.1 | The Plan, Exercises, Gallery, and Progress screens become usable within 2 seconds on a typical home connection. |
+| NFR-1.2 | The practice session becomes usable within 2 seconds. The video player and audio load afterward, without blocking the timer and metronome. |
+| NFR-1.3 | Changes to the plan and in the exercise editor appear on screen immediately; saving happens in the background. |
+| NFR-1.4 | Search in the library and the gallery responds as the user types, with no confirm action. |
 
-## NFR-2. Escala e disponibilidade
+## NFR-2. Scale and availability
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-2.1 | O produto atende até mil usuários cadastrados e cem usuários simultâneos sem degradação perceptível. |
-| NFR-2.2 | Por usuário, o produto suporta ao menos 500 exercícios, 50 planos e cinco anos de histórico de andamento. |
-| NFR-2.3 | A galeria suporta ao menos 5 mil publicações com busca e filtro dentro de NFR-1.1. |
-| NFR-2.4 | O produto fica disponível 99,5% do tempo em cada mês, fora janelas de manutenção anunciadas. |
-| NFR-2.5 | Nenhuma denúncia é perdida: denúncias cujo encaminhamento falha são reenviadas até a confirmação. |
-| NFR-2.6 | Os dados dos usuários têm cópia de segurança diária, com recuperação testada. |
+| NFR-2.1 | The product serves up to one thousand registered users and one hundred concurrent users without noticeable degradation. |
+| NFR-2.2 | Per user, the product supports at least 500 exercises, 50 plans, and five years of tempo history. |
+| NFR-2.3 | The gallery supports at least 5,000 publications with search and filtering within NFR-1.1. |
+| NFR-2.4 | The product is available 99.5% of the time each month, excluding announced maintenance windows. |
+| NFR-2.5 | No report is lost: reports whose forwarding fails are resent until confirmed. |
+| NFR-2.6 | User data has a daily backup, with tested recovery. |
 
-## NFR-3. Segurança
+## NFR-3. Security
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-3.1 | Toda comunicação entre o dispositivo e o produto é cifrada. |
-| NFR-3.2 | O produto não guarda senha de usuário. A identidade é sempre confirmada pelo provedor (INT-1). |
-| NFR-3.3 | Um usuário só lê e altera os próprios exercícios, planos, registros e sessões. O conteúdo de outros usuários só é acessível por meio de publicações na galeria. |
-| NFR-3.4 | A sessão de acesso expira após um período de inatividade e pode ser encerrada pelo usuário (FR-1.10). |
-| NFR-3.5 | Todo texto e todo endereço informado por usuários é tratado como dado não confiável ao ser exibido a outros usuários, em especial na galeria. Endereços de áudio só são aceitos com protocolo seguro. |
-| NFR-3.6 | As operações da equipe (INT-7) exigem identidade própria e autorização explícita, separadas das contas de usuário comuns. |
-| NFR-3.7 | O produto limita a frequência de ações que podem ser abusadas: publicações, cópias e denúncias por usuário por período. |
+| NFR-3.1 | All communication between the device and the product is encrypted. |
+| NFR-3.2 | The product does not store user passwords. Identity is always confirmed by the provider (INT-1). |
+| NFR-3.3 | A user can only read and change their own exercises, plans, entries, and sessions. Other users' content is accessible only through publications in the gallery. |
+| NFR-3.4 | The sign-in session expires after a period of inactivity and can be ended by the user (FR-1.10). |
+| NFR-3.5 | All text and every address entered by users is treated as untrusted data when displayed to other users, especially in the gallery. Audio addresses are accepted only with a secure protocol. |
+| NFR-3.6 | Team operations (INT-7) require their own identity and explicit authorization, separate from regular user accounts. |
+| NFR-3.7 | The product limits the frequency of actions that can be abused: publications, copies, and reports per user per period. |
 
-## NFR-4. Privacidade
+## NFR-4. Privacy
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-4.1 | O produto coleta do provedor apenas nome, e-mail e foto. |
-| NFR-4.2 | O e-mail nunca é exibido a outros usuários. |
-| NFR-4.3 | Publicar um plano exige confirmação depois de o usuário ver exatamente o que se torna público (FR-15.3). |
-| NFR-4.4 | O áudio do microfone não sai do dispositivo (INT-4). |
-| NFR-4.5 | O usuário obtém uma cópia dos próprios dados e exclui a conta sem depender de atendimento (FR-1.11). |
-| NFR-4.6 | Os dados de medição de uso (INT-8) não contêm o conteúdo de exercícios, notas ou planos. |
-| NFR-4.7 | A identidade do denunciante é conhecida pela equipe e nunca é mostrada ao autor da publicação. |
+| NFR-4.1 | The product collects only name, email, and photo from the provider. |
+| NFR-4.2 | The email is never shown to other users. |
+| NFR-4.3 | Publishing a plan requires confirmation after the user sees exactly what becomes public (FR-15.3). |
+| NFR-4.4 | Microphone audio does not leave the device (INT-4). |
+| NFR-4.5 | The user gets a copy of their own data and deletes their account without depending on support (FR-1.11). |
+| NFR-4.6 | Usage measurement data (INT-8) does not contain the content of exercises, notes, or plans. |
+| NFR-4.7 | The reporter's identity is known to the Team and never shown to the publication's author. |
 
-## NFR-5. Acessibilidade
+## NFR-5. Accessibility
 
-O produto atende às diretrizes internacionais de acessibilidade para conteúdo web no nível intermediário (AA).
+The product meets the international web content accessibility guidelines at the intermediate level (AA).
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-5.1 | Toda ação é possível só com teclado, com foco visível e ordem de navegação coerente com a leitura. |
-| NFR-5.2 | Todo controle tem nome acessível. Botões só com ícone têm rótulo textual. |
-| NFR-5.3 | Controles de alternância informam o estado (ligado ou desligado, selecionado ou não) às tecnologias assistivas. |
-| NFR-5.4 | A pauta da tablatura e o braço são operáveis por teclado: cada posição informa corda, compasso ou casa, e conteúdo. |
-| NFR-5.5 | Nenhuma informação depende só de cor. Categorias têm nome; graus no braço têm texto e legenda; estados de bloco têm texto. |
-| NFR-5.6 | Todas as telas funcionam de 320 a 1920 pontos de largura. Em telas estreitas, colunas empilham e áreas largas (semana, tablatura, braço, grade de graus) rolam dentro da própria caixa. |
-| NFR-5.7 | Texto tem contraste mínimo de 4,5 para 1 com o fundo; texto grande e elementos gráficos essenciais, 3 para 1. |
-| NFR-5.8 | Alvos de toque têm no mínimo 44 pontos, exceto as células da tablatura e do braço, que têm alternativa por teclado e pelo teclado numérico na tela. |
-| NFR-5.9 | Avisos que surgem sem ação do usuário (tempo do bloco esgotado, erro de validação, login cancelado) são anunciados às tecnologias assistivas. |
-| NFR-5.10 | O aviso de tempo esgotado é sonoro e visual. O clique do metrônomo tem equivalente visual (FR-10.3). |
-| NFR-5.11 | O produto respeita a preferência do sistema por movimento reduzido. |
+| NFR-5.1 | Every action is possible with the keyboard alone, with visible focus and a navigation order consistent with reading order. |
+| NFR-5.2 | Every control has an accessible name. Icon-only buttons have a text label. |
+| NFR-5.3 | Toggle controls report their state (on or off, selected or not) to assistive technologies. |
+| NFR-5.4 | The tablature staff and the fretboard are keyboard-operable: each position reports string, measure or fret, and content. |
+| NFR-5.5 | No information depends on color alone. Categories have names; degrees on the fretboard have text and a legend; block states have text. |
+| NFR-5.6 | All screens work from 320 to 1920 points wide. On narrow screens, columns stack and wide areas (week, tablature, fretboard, degree grid) scroll within their own box. |
+| NFR-5.7 | Text has a minimum contrast of 4.5 to 1 with the background; large text and essential graphic elements, 3 to 1. |
+| NFR-5.8 | Touch targets are at least 44 points, except the tablature and fretboard cells, which have a keyboard alternative and an on-screen numeric keypad. |
+| NFR-5.9 | Notices that appear without user action (block time up, validation error, sign-in canceled) are announced to assistive technologies. |
+| NFR-5.10 | The time-up notice is both audible and visual. The metronome click has a visual equivalent (FR-10.3). |
+| NFR-5.11 | The product respects the system preference for reduced motion. |
 
-## NFR-6. Internacionalização
+## NFR-6. Internationalization
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-6.1 | Todo texto da interface existe em português e em inglês. Nenhum texto fica fixo em um idioma. |
-| NFR-6.2 | Datas, horas e números seguem o formato do idioma escolhido. |
-| NFR-6.3 | Incluir um terceiro idioma não exige mudar o comportamento do produto, só fornecer os textos. |
-| NFR-6.4 | Textos com plural e com valores inseridos (por exemplo "3 exercícios de 11") são corretos nos dois idiomas. |
-| NFR-6.5 | A interface acomoda textos até 40% mais longos que os do design sem cortar nem sobrepor. |
+| NFR-6.1 | All interface text exists in Portuguese and in English. No text is hard-coded in one language. |
+| NFR-6.2 | Dates, times, and numbers follow the format of the chosen language. |
+| NFR-6.3 | Adding a third language does not require changing the product's behavior, only supplying the texts. |
+| NFR-6.4 | Texts with plurals and inserted values (for example "3 of 11 exercises") are correct in both languages. |
+| NFR-6.5 | The interface accommodates texts up to 40% longer than those in the design without truncating or overlapping. |
 
-## NFR-7. Observabilidade
+## NFR-7. Observability
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-7.1 | A equipe acompanha as métricas M-1 a M-4 sem consultar dados brutos. |
-| NFR-7.2 | Erros que impedem uma ação do usuário são registrados com contexto suficiente para reprodução, sem dados pessoais além do identificador do usuário. |
-| NFR-7.3 | A equipe é alertada quando a entrada pelo provedor falha acima de um limite ou quando o encaminhamento de denúncias acumula pendências. |
-| NFR-7.4 | Toda operação da equipe (INT-7) gera um registro permanente com autor, data e alvo. |
+| NFR-7.1 | The Team tracks metrics M-1 to M-4 without querying raw data. |
+| NFR-7.2 | Errors that prevent a user action are logged with enough context to reproduce them, with no personal data beyond the user identifier. |
+| NFR-7.3 | The Team is alerted when sign-in through the provider fails above a threshold or when report forwarding builds up a backlog. |
+| NFR-7.4 | Every Team operation (INT-7) generates a permanent record with author, date, and target. |
 
-## NFR-8. Conformidade
+## NFR-8. Compliance
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-8.1 | O tratamento de dados pessoais segue a Lei Geral de Proteção de Dados brasileira. Como a interface existe em inglês e o acesso é aberto, a equipe avalia a aplicação de legislações de outros países (Q-11). |
-| NFR-8.2 | Termos de uso e política de privacidade estão publicados e acessíveis a partir da tela de entrada antes do primeiro acesso. |
-| NFR-8.3 | Os termos de uso definem o que não pode ser publicado na galeria e a responsabilidade do usuário pelos links que publica. |
-| NFR-8.4 | Existe um procedimento, fora do produto, para receber e atender pedidos de retirada de conteúdo por titulares de direitos. |
-| NFR-8.5 | O uso do provedor de identidade e da plataforma de vídeo segue os termos de cada um. |
-| NFR-8.6 | A idade mínima de uso é definida nos termos (Q-12). |
+| NFR-8.1 | The processing of personal data follows Brazil's General Data Protection Law (LGPD). Since the interface exists in English and access is open, the Team evaluates whether other countries' laws apply (Q-11). |
+| NFR-8.2 | Terms of use and the privacy policy are published and accessible from the sign-in screen before first access. |
+| NFR-8.3 | The terms of use define what cannot be published in the gallery and the user's responsibility for the links they publish. |
+| NFR-8.4 | There is a procedure, outside the product, to receive and handle content takedown requests from rights holders. |
+| NFR-8.5 | Use of the identity provider and the video platform follows the terms of each. |
+| NFR-8.6 | The minimum age of use is defined in the terms (Q-12). |
 
-## NFR-9. Precisão de tempo e de áudio
+## NFR-9. Timing and audio accuracy
 
-Requisitos específicos do domínio. Uma ferramenta de estudo musical com tempo impreciso é pior do que nenhuma.
+Domain-specific requirements. A music study tool with inaccurate timing is worse than none.
 
-| ID | Requisito |
+| ID | Requirement |
 |---|---|
-| NFR-9.1 | O intervalo entre cliques do metrônomo não varia mais que 5 milissegundos em relação ao andamento definido, inclusive com a aba em segundo plano e com vídeo tocando. |
-| NFR-9.2 | O metrônomo não acumula atraso: depois de 10 minutos, o desvio total é inferior a um clique. |
-| NFR-9.3 | O cronômetro do bloco não se atrasa quando a aba fica em segundo plano ou o dispositivo bloqueia a tela; ao voltar, mostra o tempo correto. |
-| NFR-9.4 | O afinador detecta as notas das seis cordas nas três afinações suportadas, com resolução de 1 centésimo de semitom na exibição e erro inferior a 3 centésimos. |
-| NFR-9.5 | O afinador reage a uma corda tocada em menos de 200 milissegundos. |
-| NFR-9.6 | A reprodução de um trecho de vídeo começa a menos de 1 segundo do início definido e para ou repete a menos de 1 segundo do fim. |
-| NFR-9.7 | O indicador visual de tempo do metrônomo acende junto com o clique, sem atraso perceptível. |
+| NFR-9.1 | The interval between metronome clicks does not vary by more than 5 milliseconds from the set tempo, including with the tab in the background and with video playing. |
+| NFR-9.2 | The metronome does not accumulate delay: after 10 minutes, the total drift is less than one click. |
+| NFR-9.3 | The block timer does not fall behind when the tab is in the background or the device locks the screen; on return, it shows the correct time. |
+| NFR-9.4 | The tuner detects the notes of all six strings in the three supported tunings, with a display resolution of 1 cent and an error under 3 cents. |
+| NFR-9.5 | The tuner reacts to a plucked string in less than 200 milliseconds. |
+| NFR-9.6 | Playback of a video clip starts less than 1 second from the set start and stops or loops less than 1 second from the end. |
+| NFR-9.7 | The metronome's visual beat indicator lights up together with the click, with no noticeable delay. |

@@ -1,22 +1,22 @@
-# 001-mvp / 009 — Exercícios modelo da equipe
+# 001-mvp / 009 — Team template exercises
 
-**Source:** [§ FR-16 Conteúdo da equipe](../../guitar-ritual/03-functional-requirements.md#fr-16-conteúdo-da-equipe), [§ FR-2 Biblioteca de exercícios](../../guitar-ritual/03-functional-requirements.md#fr-2-biblioteca-de-exercícios), [§ INT-7 Operação da equipe](../../guitar-ritual/05-integrations.md#int-7-operação-da-equipe), [§ P-5 A equipe do produto](../../guitar-ritual/01-personas-and-jobs.md#p-5-a-equipe-do-produto), [§ NFR-3 Segurança](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-segurança), [§ NFR-7 Observabilidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observabilidade)
+**Source:** [§ FR-16 Team content](../../guitar-ritual/03-functional-requirements.md#fr-16-team-content), [§ FR-2 Exercise library](../../guitar-ritual/03-functional-requirements.md#fr-2-exercise-library), [§ INT-7 Team operations](../../guitar-ritual/05-integrations.md#int-7-team-operations), [§ P-5 The product team](../../guitar-ritual/01-personas-and-jobs.md#p-5-the-product-team), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-7 Observability](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observability)
 
-**Prerequisites:** 001-mvp/003-biblioteca-de-exercicios, 001-mvp/005-plano-semanal.
+**Prerequisites:** 001-mvp/003-exercise-library, 001-mvp/005-weekly-plan.
 
 ## Prompt
 
-> Quem chega ao Guitar Ritual não deveria começar com a biblioteca vazia. A equipe do produto prepara exercícios modelo — por exemplo aquecimentos cromáticos, escalas e exercícios de técnica, cada um com instruções claras do que desenvolve — e eles aparecem na biblioteca de todos os usuários, identificados como "modelo" ao lado dos marcados "seu exercício". Modelos podem ser colocados direto em blocos do plano e praticados, mas não podem ser editados nem excluídos. "Personalizar" em um modelo abre o editor com os dados dele; ao salvar, o sistema cria um exercício do usuário e o modelo permanece inalterado.
+> Someone new to Guitar Ritual should not start with an empty library. The product team prepares template exercises — for example chromatic warm-ups, scales and technique exercises, each with clear instructions on what it develops — and they appear in every user's library, labeled "template" next to those labeled "your exercise". Templates can be placed directly in plan blocks and practiced, but cannot be edited or deleted. "Customize" on a template opens the editor with its data; on save, the system creates a user exercise and the template stays unchanged.
 >
-> A equipe não tem telas dentro do produto: carrega e atualiza os modelos por fora da interface do usuário, por uma operação restrita a pessoas autorizadas, com identidade própria separada das contas comuns. Cada carga ou atualização gera um registro permanente com quem fez, quando e sobre o quê. Atualizar um modelo não altera exercícios que usuários já personalizaram a partir dele. Os modelos guardam nome e instruções por idioma (nesta onda, só português é mostrado).
+> The team has no screens inside the product: it loads and updates templates outside the user interface, through an operation restricted to authorized people, with its own identity separate from regular accounts. Every load or update creates a permanent record of who did it, when, and on what. Updating a template does not change exercises users already customized from it. Templates store name and instructions per language (in this wave, only Portuguese is shown).
 >
-> Cenários: quando um usuário novo abre Exercícios, vê a lista com os modelos e um convite para criar ou personalizar. Quando ele tenta excluir um modelo, a ação não é oferecida. Quando personaliza "Cromático 1-2-3-4", muda a duração para 10 minutos e salva, passa a ter um exercício seu com 10 minutos e o modelo continua com a duração original. Quando a equipe atualiza as instruções de um modelo, usuários veem o texto novo no modelo, e as versões personalizadas não mudam.
+> Scenarios: when a new user opens Exercises, they see the list with the templates and an invitation to create or customize. When they try to delete a template, the action is not offered. When they customize "Chromatic 1-2-3-4", change the duration to 10 minutes and save, they have their own exercise with 10 minutes and the template keeps its original duration. When the team updates a template's instructions, users see the new text on the template, and customized versions do not change.
 
 ## Scope boundary
 
-Não inclui planos prontos da equipe nem a galeria (002-planos-prontos), nem retirada de publicações (006-galeria-comunitaria/004).
+Does not include team ready-made plans or the gallery (002-ready-made-plans), nor withdrawal of publications (006-community-gallery/004).
 
 ## Open questions
 
-- Forma concreta da ferramenta da equipe e responsáveis (Q-1).
-- Quantos exercícios modelo no lançamento e quem os escreve (Q-18).
+- Concrete form of the team tool and who owns it (Q-1).
+- How many template exercises at launch and who writes them (Q-18).

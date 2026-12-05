@@ -1,22 +1,22 @@
-# 001-mvp / 002 — Entrada com Google
+# 001-mvp / 002 — Google sign-in
 
-**Source:** [§ FR-1 Acesso e conta](../../guitar-ritual/03-functional-requirements.md#fr-1-acesso-e-conta), [§ J-1 Primeiro acesso e entrada](../../guitar-ritual/02-user-journeys.md#j-1-primeiro-acesso-e-entrada), [§ J-11 Sair e encerrar a conta](../../guitar-ritual/02-user-journeys.md#j-11-sair-e-encerrar-a-conta), [§ INT-1 Provedor de identidade](../../guitar-ritual/05-integrations.md#int-1-provedor-de-identidade), [§ DM-1 Usuário](../../guitar-ritual/04-data-model.md#dm-1-usuário), [§ 1 Acesso](../../guitar-ritual/08-edge-cases-and-error-handling.md#1-acesso), [§ NFR-3 Segurança](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-segurança), [§ NFR-4 Privacidade](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacidade)
+**Source:** [§ FR-1 Access and account](../../guitar-ritual/03-functional-requirements.md#fr-1-access-and-account), [§ J-1 First access and sign-in](../../guitar-ritual/02-user-journeys.md#j-1-first-access-and-sign-in), [§ J-11 Sign out and close the account](../../guitar-ritual/02-user-journeys.md#j-11-sign-out-and-close-the-account), [§ INT-1 Identity provider](../../guitar-ritual/05-integrations.md#int-1-identity-provider), [§ DM-1 User](../../guitar-ritual/04-data-model.md#dm-1-user), [§ 1 Access](../../guitar-ritual/08-edge-cases-and-error-handling.md#1-access), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy)
 
-**Prerequisites:** 001-mvp/001-esqueleto.
+**Prerequisites:** 001-mvp/001-skeleton.
 
 ## Prompt
 
-> O guitarrista entra no Guitar Ritual com a conta Google, sem cadastro e sem senha, e todo o resto do produto passa a ser só para quem está conectado. A tela de entrada oferece um único botão "Entrar com Google", explica que o acesso é por conta de rede social (por enquanto só Google) e que o produto usa apenas nome, e-mail e foto. No primeiro acesso confirmado, o sistema cria a conta com esses três dados; nos seguintes, reconhece a conta pelo par provedor + identificador no provedor (não pelo e-mail) e atualiza nome e foto. Depois de entrar, a pessoa chega à tela que tentou abrir ou, sem destino, ao Plano. O e-mail nunca é mostrado a outros usuários.
+> The guitarist signs in to Guitar Ritual with their Google account, with no registration and no password, and the rest of the product becomes available only to signed-in users. The sign-in screen offers a single "Sign in with Google" button, explains that access uses a social account (Google only, for now) and that the product uses only name, email and photo. On the first confirmed sign-in, the system creates the account with those three values; afterwards it recognizes the account by the pair provider + provider identifier (never by email) and refreshes name and photo. After signing in, the person lands on the screen they tried to open or, with no destination, on the Plan. The email is never shown to other users.
 >
-> Todas as telas internas mostram no topo o menu de conta com foto e nome; aberto, mostra foto, nome, e-mail, o provedor e a ação "Sair", e fecha ao clicar de novo, ao clicar fora ou com Esc. "Sair" encerra a sessão de acesso neste dispositivo. A sessão de acesso expira após inatividade. A equipe é alertada quando falhas de entrada passam de um limite.
+> Every internal screen shows the account menu at the top with photo and name; when open, it shows photo, name, email, the provider and the "Sign out" action, and closes on a second click, on a click outside, or with Esc. "Sign out" ends the sign-in session on this device. The sign-in session expires after inactivity. The team is alerted when sign-in failures exceed a threshold.
 >
-> Cenários: quando um visitante não conectado abre o endereço do Plano, vai para a tela de entrada com o aviso de área restrita e, depois de entrar, cai no Plano. Quando o usuário fecha a janela do Google antes de concluir, a tela mostra "Login cancelado", diz que nada foi alterado e o botão vira "Tentar de novo com Google". Quando o Google recusa ou está fora do ar, a tela mostra "Não foi possível entrar" e orienta verificar a conexão. Quando o navegador bloqueia a janela do provedor, a tela explica como permitir. Quando a sessão expira durante o uso, o usuário volta à entrada e, após entrar, à tela em que estava, com as alterações pendentes enviadas.
+> Scenarios: when a signed-out visitor opens the Plan address, they go to the sign-in screen with the restricted-area notice and, after signing in, land on the Plan. When the user closes the Google window before finishing, the screen shows "Sign-in canceled", says nothing was changed, and the button becomes "Try again with Google". When Google refuses or is down, the screen shows "Couldn't sign in" and suggests checking the connection. When the browser blocks the provider window, the screen explains how to allow it. When the session expires during use, the user returns to sign-in and, after signing in, to the screen they were on, with pending changes sent.
 
 ## Scope boundary
 
-Não inclui excluir conta, exportar dados nem trocar idioma no menu de conta — ficam na onda 005-conta-e-idiomas.
+Does not include deleting the account, exporting data or switching language in the account menu — those are in wave 005-account-and-languages.
 
 ## Open questions
 
-- Como unir contas quando houver outros provedores, e o que fazer com quem perde a conta Google (Q-3).
-- Idade mínima de uso (Q-12).
+- How to merge accounts once other providers exist, and what to do for someone who loses their Google account (Q-3).
+- Minimum age of use (Q-12).

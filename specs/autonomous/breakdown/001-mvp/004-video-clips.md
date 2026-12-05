@@ -1,17 +1,17 @@
-# 001-mvp / 004 — Trechos de vídeo no exercício
+# 001-mvp / 004 — Video clips in the exercise
 
-**Source:** [§ FR-4 Editor de exercício: trechos de vídeo](../../guitar-ritual/03-functional-requirements.md#fr-4-editor-de-exercício-trechos-de-vídeo), [§ INT-2 Plataforma de vídeo](../../guitar-ritual/05-integrations.md#int-2-plataforma-de-vídeo), [§ DM-3 Trecho de vídeo](../../guitar-ritual/04-data-model.md#dm-3-trecho-de-vídeo), [§ 2 Exercícios](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercícios)
+**Source:** [§ FR-4 Exercise editor: video clips](../../guitar-ritual/03-functional-requirements.md#fr-4-exercise-editor-video-clips), [§ INT-2 Video platform](../../guitar-ritual/05-integrations.md#int-2-video-platform), [§ DM-3 Video clip](../../guitar-ritual/04-data-model.md#dm-3-video-clip), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
 
-**Prerequisites:** 001-mvp/003-biblioteca-de-exercicios.
+**Prerequisites:** 001-mvp/003-exercise-library.
 
 ## Prompt
 
-> Quem estuda por vídeo-aula perde tempo procurando o ponto certo do vídeo a cada exercício. Aqui o guitarrista guarda dentro do exercício o intervalo exato que interessa. No editor, ele cola o link de um vídeo do YouTube, informa início e fim em minutos e segundos (por exemplo 2:15; início vazio vale zero) e, se quiser, um nome para o trecho; trecho sem nome recebe um nome padrão numerado ("Trecho 1", "Trecho 2"). Um exercício pode ter vários trechos, do mesmo vídeo ou de vídeos diferentes. Cada trecho aparece na lista com miniatura do vídeo, nome, intervalo e duração, e tem a opção "Repetir trecho", que define se a reprodução volta ao início ao chegar ao fim. O usuário remove trechos da lista. O resumo do exercício e a biblioteca passam a contar os vídeos.
+> People who study from video lessons waste time hunting for the right point in the video for every exercise. Here the guitarist stores, inside the exercise, the exact interval that matters. In the editor, they paste a YouTube video link, enter start and end as minutes and seconds (for example 2:15; an empty start means zero) and, optionally, a name for the clip; a clip without a name gets a numbered default name ("Clip 1", "Clip 2"). An exercise can have several clips, from the same video or different videos. Each clip appears in the list with the video thumbnail, name, interval and duration, and has a "Loop clip" option that decides whether playback jumps back to the start on reaching the end. The user removes clips from the list. The exercise summary and the library now count the videos.
 >
-> O produto guarda apenas o identificador do vídeo, início, fim, nome e a opção de repetir; nunca guarda nem redistribui o vídeo. A restrição de plataforma é fixa: os vídeos são do YouTube, reproduzidos em player incorporado conforme os termos da plataforma.
+> The product stores only the video identifier, start, end, name and the loop option; it never stores or redistributes the video. The platform constraint is fixed: videos come from YouTube and play in an embedded player under the platform's terms.
 >
-> Cenários: quando o link não é reconhecido como vídeo do YouTube, o formulário mostra "link não reconhecido" e não adiciona. Quando o tempo é "2:7x", mostra que o formato esperado é minutos:segundos. Quando o fim (1:00) não vem depois do início (1:30), recusa com mensagem específica. Quando o link é válido mas o vídeo é privado, removido ou com incorporação bloqueada, o trecho é aceito e aparece marcado como indisponível, com opção de abrir na plataforma e de remover.
+> Scenarios: when the link is not recognized as a YouTube video, the form shows "link not recognized" and adds nothing. When a time is "2:7x", it shows that the expected format is minutes:seconds. When the end (1:00) does not come after the start (1:30), it refuses with a specific message. When the link is valid but the video is private, removed or has embedding blocked, the clip is accepted and marked unavailable, with options to open it on the platform and to remove it.
 
 ## Scope boundary
 
-Não inclui reproduzir o trecho (pré-visualização no editor e player da sessão ficam em 001-mvp/007-player-de-trechos).
+Does not include playing the clip (editor preview and session player are in 001-mvp/007-clip-player).

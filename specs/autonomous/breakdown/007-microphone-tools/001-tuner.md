@@ -1,15 +1,15 @@
-# 007-ferramentas-de-microfone / 001 — Afinador
+# 007-microphone-tools / 001 — Tuner
 
-**Source:** [§ FR-11 Afinador](../../guitar-ritual/03-functional-requirements.md#fr-11-afinador), [§ J-10 Usar afinador e gravador pela primeira vez](../../guitar-ritual/02-user-journeys.md#j-10-usar-afinador-e-gravador-pela-primeira-vez), [§ INT-4 Microfone do dispositivo](../../guitar-ritual/05-integrations.md#int-4-microfone-do-dispositivo), [§ NFR-9 Precisão de tempo e de áudio](../../guitar-ritual/06-non-functional-requirements.md#nfr-9-precisão-de-tempo-e-de-áudio), [§ 6 Microfone, afinador e gravador](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microfone-afinador-e-gravador)
+**Source:** [§ FR-11 Tuner](../../guitar-ritual/03-functional-requirements.md#fr-11-tuner), [§ J-10 Use the tuner and recorder for the first time](../../guitar-ritual/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../guitar-ritual/05-integrations.md#int-4-device-microphone), [§ NFR-9 Timing and audio accuracy](../../guitar-ritual/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 6 Microphone, tuner, and recorder](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
 
-**Prerequisites:** 001-mvp/006-sessao-do-dia, 003-material-do-exercicio/001-tablatura (afinação do exercício).
+**Prerequisites:** 001-mvp/006-daily-session, 003-exercise-material/001-tablature (exercise tuning).
 
 ## Prompt
 
-> O guitarrista pega a guitarra e afina sem sair da tela da sessão. No plano, o bloco passa a poder ligar a ferramenta "Afinador". Na primeira vez, antes de pedir o microfone, o sistema explica para que ele serve e que o áudio é analisado no próprio dispositivo, sem ser guardado nem enviado. Com o microfone liberado, o afinador mostra a nota detectada, a frequência e o desvio em relação à nota mais próxima, com um ponteiro que fica no centro quando afinado, e indica "afinado" também em texto. O usuário pode escolher a corda que está afinando; o afinador passa a comparar com a nota dessa corda, seguindo a afinação do exercício do bloco (padrão, drop D ou meio tom abaixo). Detecta as seis cordas nas três afinações, com resolução de 1 centésimo de semitom e erro menor que 3, e reage a uma corda tocada em menos de 200 ms.
+> The guitarist picks up the guitar and tunes without leaving the session screen. In the plan, a block can now turn on the "Tuner" tool. The first time, before asking for the microphone, the system explains what it is for and that audio is analyzed on the device itself, never stored or sent. With the microphone allowed, the tuner shows the detected note, the frequency and the deviation from the nearest note, with a needle that sits centered when in tune, and also states "in tune" in text. The user can pick the string they are tuning; the tuner then compares against that string's note, following the tuning of the block's exercise (standard, Drop D or half-step down). It detects all six strings in all three tunings, with 1-cent display resolution and error under 3 cents, and reacts to a plucked string in under 200 ms.
 >
-> Cenários: quando o exercício é em drop D e o usuário escolhe a sexta corda, a referência é D, não E. Quando a permissão é negada ou não há microfone, o afinador mostra o motivo e como liberar, e cronômetro, metrônomo e material continuam funcionando. Quando há ruído ou som sem altura definida, não mostra nota e orienta a tocar uma corda de cada vez. Quando o metrônomo ou vídeo está tocando, avisa que o som ambiente pode atrapalhar. Quando o microfone é desconectado, volta ao estado de espera.
+> Scenarios: when the exercise is in Drop D and the user picks the sixth string, the reference is D, not E. When permission is denied or there is no microphone, the tuner shows why and how to allow it, and timer, metronome and material keep working. When there is noise or unpitched sound, it shows no note and suggests playing one string at a time. When the metronome or a video is playing, it warns that ambient sound may interfere. When the microphone is disconnected, it returns to the idle state.
 
 ## Scope boundary
 
-Não inclui afinações personalizadas nem instrumentos de sete ou oito cordas — fora do escopo.
+Does not include custom tunings or seven- and eight-string instruments — out of scope.

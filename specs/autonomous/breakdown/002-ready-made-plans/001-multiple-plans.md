@@ -1,15 +1,15 @@
-# 002-planos-prontos / 001 — Vários planos e plano ativo
+# 002-ready-made-plans / 001 — Multiple plans and the active plan
 
-**Source:** [§ FR-8 Plano de estudos — Planos](../../guitar-ritual/03-functional-requirements.md#planos), [§ DM-1 Usuário](../../guitar-ritual/04-data-model.md#dm-1-usuário), [§ DM-7 Plano](../../guitar-ritual/04-data-model.md#dm-7-plano), [§ 4 Regras de integridade](../../guitar-ritual/04-data-model.md#4-regras-de-integridade), [§ 3 Plano](../../guitar-ritual/08-edge-cases-and-error-handling.md#3-plano)
+**Source:** [§ FR-8 Study plan — Plans](../../guitar-ritual/03-functional-requirements.md#plans), [§ DM-1 User](../../guitar-ritual/04-data-model.md#dm-1-user), [§ DM-7 Plan](../../guitar-ritual/04-data-model.md#dm-7-plan), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ 3 Plan](../../guitar-ritual/08-edge-cases-and-error-handling.md#3-plan)
 
-**Prerequisites:** 001-mvp/005-plano-semanal, 001-mvp/006-sessao-do-dia.
+**Prerequisites:** 001-mvp/005-weekly-plan, 001-mvp/006-daily-session.
 
 ## Prompt
 
-> O guitarrista passa a ter mais de uma rotina: por exemplo, um plano de técnica para o semestre e outro de repertório para um show, ou um plano copiado de outra pessoa guardado para depois. Ele vê a lista dos seus planos, com a indicação de qual é o ativo, e troca o plano ativo a qualquer momento; exatamente um plano é o ativo, e é ele que "Praticar" usa. Ele cria um plano novo vazio, renomeia, duplica (com todos os blocos, ferramentas e notas) e exclui planos, com confirmação. A tela Plano continua mostrando e editando a semana do plano selecionado. Um plano de um usuário é sempre dele: o ativo nunca aponta para plano de outra pessoa. O produto suporta ao menos 50 planos por usuário.
+> The guitarist can now have more than one routine: for example, a technique plan for the semester and a repertoire plan for a gig, or a plan copied from someone else and saved for later. They see the list of their plans, with an indication of which one is active, and switch the active plan at any time; exactly one plan is active, and that is the one "Practice" uses. They create a new empty plan, rename, duplicate (with all blocks, tools and notes) and delete plans, with confirmation. The Plan screen keeps showing and editing the week of the selected plan. A user's active plan is always their own: it never points to someone else's plan. The product supports at least 50 plans per user.
 >
-> Cenários: quando o usuário marca "Repertório" como ativo, "Praticar" passa a montar a sessão do dia com os blocos desse plano. Quando ele duplica "Técnica" e renomeia a cópia, os dois planos são independentes: alterar a cópia não muda o original. Quando exclui o plano ativo, fica sem plano ativo e o sistema oferece escolher outro; "Praticar" sem plano ativo leva a essa escolha. Quando exclui um plano, as sessões concluídas já gravadas continuam existindo no histórico, mesmo apontando para o plano excluído.
+> Scenarios: when the user marks "Repertoire" as active, "Practice" starts building the day's session from that plan's blocks. When they duplicate "Technique" and rename the copy, the two plans are independent: changing the copy does not change the original. When they delete the active plan, they are left with no active plan and the system offers to pick another; "Practice" with no active plan leads to that choice. When they delete a plan, completed sessions already recorded remain in the history, even when they point to the deleted plan.
 
 ## Scope boundary
 
-Não inclui começar por plano pronto ou copiar da galeria (002-planos-prontos/002 e 003) nem a indicação de plano publicado (006-galeria-comunitaria).
+Does not include starting from a ready-made plan or copying from the gallery (002-ready-made-plans/002 and 003), nor the published-plan indicator (006-community-gallery).

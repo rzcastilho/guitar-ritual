@@ -1,19 +1,19 @@
-# 007-ferramentas-de-microfone / 002 — Gravador de trechos
+# 007-microphone-tools / 002 — Clip recorder
 
-**Source:** [§ FR-13 Gravador](../../guitar-ritual/03-functional-requirements.md#fr-13-gravador), [§ J-10 Usar afinador e gravador pela primeira vez](../../guitar-ritual/02-user-journeys.md#j-10-usar-afinador-e-gravador-pela-primeira-vez), [§ INT-4 Microfone do dispositivo](../../guitar-ritual/05-integrations.md#int-4-microfone-do-dispositivo), [§ INT-5 Armazenamento no dispositivo](../../guitar-ritual/05-integrations.md#int-5-armazenamento-no-dispositivo), [§ DM-14 Gravação](../../guitar-ritual/04-data-model.md#dm-14-gravação), [§ 6 Microfone, afinador e gravador](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microfone-afinador-e-gravador)
+**Source:** [§ FR-13 Recorder](../../guitar-ritual/03-functional-requirements.md#fr-13-recorder), [§ J-10 Use the tuner and recorder for the first time](../../guitar-ritual/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../guitar-ritual/05-integrations.md#int-4-device-microphone), [§ INT-5 On-device storage](../../guitar-ritual/05-integrations.md#int-5-on-device-storage), [§ DM-14 Recording](../../guitar-ritual/04-data-model.md#dm-14-recording), [§ 6 Microphone, tuner, and recorder](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
 
-**Prerequisites:** 007-ferramentas-de-microfone/001-afinador (fluxo de permissão do microfone).
+**Prerequisites:** 007-microphone-tools/001-tuner (microphone permission flow).
 
 ## Prompt
 
-> Enquanto toca, o guitarrista não percebe todos os erros; gravar e ouvir resolve isso. No plano, o bloco passa a poder ligar a ferramenta "Gravador". Com o microfone liberado (mesma explicação prévia do afinador), o usuário inicia e encerra uma gravação; durante a gravação, a tela indica que está gravando e mostra o tempo decorrido. Encerrada, ele ouve na própria tela e decide manter ou descartar. Gravações mantidas ficam associadas ao exercício, com data e hora, e podem ser ouvidas e apagadas em sessões futuras neste mesmo dispositivo. As gravações ficam apenas no dispositivo: o sistema não as recebe, não as publica, não as exporta e não as inclui em cópias de planos. A tela informa que elas existem só neste dispositivo e podem ser perdidas se os dados do navegador forem apagados. Cada gravação tem duração máxima.
+> While playing, the guitarist does not notice every mistake; recording and listening back fixes that. In the plan, a block can now turn on the "Recorder" tool. With the microphone allowed (same upfront explanation as the tuner), the user starts and stops a recording; while recording, the screen shows that it is recording and the elapsed time. Once stopped, they listen on the same screen and decide to keep or discard it. Kept recordings are tied to the exercise, with date and time, and can be played and deleted in future sessions on this same device. Recordings stay on the device only: the system does not receive, publish or export them, nor include them in plan copies. The screen states that they exist only on this device and may be lost if browser data is cleared. Each recording has a maximum length.
 >
-> Cenários: quando a gravação atinge a duração máxima, é encerrada com aviso e fica disponível para ouvir. Quando o microfone é desconectado no meio, a gravação termina e o trecho gravado até ali é oferecido ao usuário. Quando o espaço do dispositivo acaba, o gravador informa e pede que o usuário apague gravações. Quando o usuário abre o mesmo exercício em outro dispositivo, as gravações não aparecem e a tela explica por quê. Quando a permissão é negada, o gravador mostra o motivo e como resolver, e a sessão segue normal.
+> Scenarios: when the recording reaches the maximum length, it stops with a notice and remains available to play. When the microphone is disconnected midway, the recording ends and what was captured so far is offered to the user. When device storage runs out, the recorder says so and asks the user to delete recordings. When the user opens the same exercise on another device, the recordings do not appear and the screen explains why. When permission is denied, the recorder shows why and how to fix it, and the session goes on normally.
 
 ## Scope boundary
 
-Não inclui sincronizar gravações entre dispositivos (Q-8).
+Does not include syncing recordings across devices (Q-8).
 
 ## Open questions
 
-- Duração máxima de cada gravação e se no futuro acompanham o usuário entre dispositivos (Q-8, A-12).
+- Maximum length of each recording and whether they should follow the user across devices in the future (Q-8, A-12).
