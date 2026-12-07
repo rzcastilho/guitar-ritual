@@ -1,0 +1,408 @@
+defmodule GuitarRitual.ExercisesTest do
+  # Not async: the fault-injection seam is global
+  use GuitarRitual.DataCase, async: false
+
+  import GuitarRitual.ExercisesFixtures
+
+  alias GuitarRitual.Exercises
+  alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection}
+
+  setup do
+    %{scope: scope_fixture()}
+  end
+
+  defp create(scope, attrs), do: Exercises.create_exercise(scope, valid_exercise_attrs(attrs))
+
+  defp field_errors(scope, attrs) do
+    {:error, changeset} = create(scope, attrs)
+    errors_on(changeset)
+  end
+
+  describe "defaults" do
+    test "new_exercise_defaults/0" do
+      assert Exercises.new_exercise_defaults() == %{
+               name: "",
+               category: :technique,
+               default_duration_minutes: 15,
+               default_start_bpm: 60,
+               default_target_bpm: 120,
+               instructions: ""
+             }
+    end
+
+    test "a name-only create takes the defaults", %{scope: scope} do
+      attrs = %{name: "Only a name"}
+
+      assert {:ok, exercise, []} =
+               Exercises.create_exercise(
+                 scope,
+                 Map.merge(Exercises.new_exercise_defaults(), attrs)
+               )
+
+      assert exercise.category == :technique
+      assert exercise.default_duration_minutes == 15
+      assert {exercise.default_start_bpm, exercise.default_target_bpm} == {60, 120}
+      assert exercise.lock_version == 1
+    end
+  end
+
+  describe "validation" do
+    test "whitespace-only name is required", %{scope: scope} do
+      assert %{name: ["exercise.error.name_required"]} = field_errors(scope, %{name: "   "})
+      assert Exercises.count_exercises(scope) == 0
+    end
+
+    test "name of 100 characters is accepted, 101 refused", %{scope: scope} do
+      assert {:ok, _, _} = create(scope, %{name: String.duplicate("a", 100)})
+      assert %{name: [_]} = field_errors(scope, %{name: String.duplicate("a", 101)})
+    end
+
+    test "names are counted in code points", %{scope: scope} do
+      assert {:ok, _, _} = create(scope, %{name: String.duplicate("é", 50)})
+      assert %{name: [_]} = field_errors(scope, %{name: String.duplicate("é", 50) <> "a"})
+      assert {:ok, _, _} = create(scope, %{name: String.duplicate("👍🏽", 25)})
+    end
+
+    test "the name is stored trimmed with its key", %{scope: scope} do
+      {:ok, exercise, _} = create(scope, %{name: "  Escalas maiores "})
+      assert exercise.name == "Escalas maiores"
+      assert exercise.name_key == "escalas maiores"
+    end
+
+    test "duration", %{scope: scope} do
+      for bad <- [0, 3, 7, 125] do
+        assert %{default_duration_minutes: [_]} =
+                 field_errors(scope, %{default_duration_minutes: bad})
+      end
+
+      for good <- [5, 120] do
+        assert {:ok, _, _} = create(scope, %{default_duration_minutes: good})
+      end
+    end
+
+    test "tempo range and whole numbers", %{scope: scope} do
+      for field <- [:default_start_bpm, :default_target_bpm], bad <- [39, 241] do
+        assert %{^field => ["exercise.error.tempo_range"]} = field_errors(scope, %{field => bad})
+      end
+
+      assert %{default_start_bpm: ["exercise.error.tempo_whole_number"]} =
+               field_errors(scope, %{default_start_bpm: "60.5"})
+    end
+
+    test "start above target is accepted", %{scope: scope} do
+      assert {:ok, _, _} = create(scope, %{default_start_bpm: 200, default_target_bpm: 80})
+    end
+
+    test "category must be one of the six", %{scope: scope} do
+      assert %{category: [_]} = field_errors(scope, %{category: "nope"})
+    end
+
+    test "instructions up to 10,000 characters, stored as typed", %{scope: scope} do
+      assert {:ok, exercise, _} = create(scope, %{instructions: "a\n\nb  "})
+      assert exercise.instructions == "a\n\nb  "
+      assert {:ok, _, _} = create(scope, %{instructions: String.duplicate("a", 10_000)})
+
+      assert %{instructions: [_]} =
+               field_errors(scope, %{instructions: String.duplicate("a", 10_001)})
+    end
+
+    test "empty instructions are kept as an empty string", %{scope: scope} do
+      assert {:ok, %{instructions: ""}, _} = create(scope, %{instructions: ""})
+    end
+
+    test "user_id, name_key and lock_version are not cast", %{scope: scope} do
+      other = scope_fixture()
+
+      {:ok, exercise, _} =
+        create(scope, %{
+          name: "Mine",
+          user_id: other.user.id,
+          name_key: "forged",
+          lock_version: 9
+        })
+
+      assert exercise.user_id == scope.user.id
+      assert exercise.name_key == "mine"
+      assert exercise.lock_version == 1
+    end
+  end
+
+  describe "database constraints" do
+    defp insert_raw(scope, overrides) do
+      row =
+        Map.merge(
+          %{
+            user_id: scope.user.id,
+            name: "x",
+            name_key: "x",
+            category: :technique,
+            default_duration_minutes: 15,
+            default_start_bpm: 60,
+            default_target_bpm: 120,
+            instructions: "",
+            lock_version: 1
+          },
+          overrides
+        )
+
+      struct!(Exercise, row)
+    end
+
+    test "each CHECK is surfaced as a changeset error", %{scope: scope} do
+      cases = [
+        {%{name: ""}, :name},
+        {%{name: String.duplicate("a", 101)}, :name},
+        {%{default_duration_minutes: 7}, :default_duration_minutes},
+        {%{default_start_bpm: 39}, :default_start_bpm},
+        {%{default_target_bpm: 241}, :default_target_bpm},
+        {%{instructions: String.duplicate("a", 10_001)}, :instructions}
+      ]
+
+      for {overrides, field} <- cases do
+        {:error, changeset} =
+          scope
+          |> insert_raw(overrides)
+          |> Ecto.Changeset.change()
+          |> constraint_for(field)
+          |> Repo.insert()
+
+        assert Keyword.has_key?(changeset.errors, field)
+      end
+    end
+
+    test "an unknown category is refused by the database", %{scope: scope} do
+      assert_raise Postgrex.Error, ~r/exercises_category_valid/, fn ->
+        Repo.query!(
+          "UPDATE exercises SET category = 'bogus' WHERE id = $1",
+          [Ecto.UUID.dump!(exercise_fixture(scope).id)]
+        )
+      end
+    end
+
+    defp constraint_for(changeset, field) do
+      names = %{
+        name: :exercises_name_length,
+        default_duration_minutes: :exercises_duration_valid,
+        default_start_bpm: :exercises_start_bpm_valid,
+        default_target_bpm: :exercises_target_bpm_valid,
+        instructions: :exercises_instructions_length
+      }
+
+      Ecto.Changeset.check_constraint(changeset, field, name: Map.fetch!(names, field))
+    end
+  end
+
+  describe "listing" do
+    test "orders by name without case or accent, ties by inserted_at", %{scope: scope} do
+      for name <- ["c", "b", "A", "É"], do: exercise_fixture(scope, %{name: name})
+      first = exercise_fixture(scope, %{name: "same"})
+      second = exercise_fixture(scope, %{name: "Same"})
+
+      names = scope |> Exercises.list_exercises() |> Enum.map(& &1.name)
+      assert names == ["A", "b", "c", "É", "same", "Same"]
+      ids = scope |> Exercises.list_exercises(q: "same") |> Enum.map(& &1.id)
+      assert ids == [first.id, second.id]
+    end
+
+    test "search ignores case, accents and surrounding whitespace", %{scope: scope} do
+      match = exercise_fixture(scope, %{name: "Ação rápida"})
+      exercise_fixture(scope, %{name: "Other"})
+
+      for q <- ["acao", "AÇÃO", "  rapida ", "ão r"] do
+        assert [%{id: id}] = Exercises.list_exercises(scope, q: q)
+        assert id == match.id
+      end
+
+      assert length(Exercises.list_exercises(scope, q: "   ")) == 2
+      assert length(Exercises.list_exercises(scope, q: nil)) == 2
+    end
+
+    test "wildcards in the search term are literal", %{scope: scope} do
+      exercise_fixture(scope, %{name: "100% scales"})
+      exercise_fixture(scope, %{name: "a_b"})
+      exercise_fixture(scope, %{name: "axb"})
+      exercise_fixture(scope, %{name: "back\\slash"})
+
+      assert [%{name: "100% scales"}] = Exercises.list_exercises(scope, q: "%")
+      assert [%{name: "a_b"}] = Exercises.list_exercises(scope, q: "a_b")
+      assert [%{name: "back\\slash"}] = Exercises.list_exercises(scope, q: "\\")
+    end
+
+    test "filters by category", %{scope: scope} do
+      exercise_fixture(scope, %{name: "t", category: :theory})
+      exercise_fixture(scope, %{name: "w", category: :warm_up})
+
+      assert [%{name: "t"}] = Exercises.list_exercises(scope, category: :theory)
+      assert [%{name: "w"}] = Exercises.list_exercises(scope, category: "warm_up")
+      assert length(Exercises.list_exercises(scope, category: nil)) == 2
+      assert length(Exercises.list_exercises(scope, category: "bogus")) == 2
+      assert [%{name: "t"}] = Exercises.list_exercises(scope, q: "t", category: :theory)
+    end
+
+    test "count_exercises counts only the user's", %{scope: scope} do
+      exercise_fixtures(scope, 3)
+      exercise_fixtures(scope_fixture(), 2)
+      assert Exercises.count_exercises(scope) == 3
+    end
+  end
+
+  describe "duplicate names" do
+    test "create warns about a same-key exercise", %{scope: scope} do
+      exercise_fixture(scope, %{name: "Escala"})
+      assert {:ok, _, [:duplicate_name]} = create(scope, %{name: "  ESCALA "})
+      assert {:ok, _, []} = create(scope, %{name: "Different"})
+    end
+
+    test "duplicate_name?/3 excludes itself and ignores other users", %{scope: scope} do
+      mine = exercise_fixture(scope, %{name: "Escala"})
+      exercise_fixture(scope_fixture(), %{name: "Outra"})
+
+      refute Exercises.duplicate_name?(scope, "Escala", mine.id)
+      assert Exercises.duplicate_name?(scope, "escála", nil)
+      refute Exercises.duplicate_name?(scope, "Outra", nil)
+    end
+  end
+
+  describe "update_exercise/4" do
+    test "bumps the version and reports duplicates", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "One"})
+      exercise_fixture(scope, %{name: "Two"})
+
+      assert {:ok, updated, [:duplicate_name]} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "two"})
+
+      assert updated.lock_version == 2
+      assert updated.name_key == "two"
+    end
+
+    test "a stale version returns the latest", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      {:ok, _, _} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "First"})
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "Second"})
+
+      assert latest.name == "First"
+      assert latest.lock_version == 2
+    end
+
+    test "overwrite with the latest version succeeds", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      {:ok, _, _} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "First"})
+
+      assert {:ok, %{name: "Second", lock_version: 3}, _} =
+               Exercises.update_exercise(scope, exercise.id, 2, %{name: "Second"})
+    end
+
+    test "invalid attrs are reported before the version check", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      {:ok, _, _} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "First"})
+
+      assert {:error, %Ecto.Changeset{}} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: ""})
+    end
+
+    test "a deleted exercise is not found", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      :ok = Exercises.delete_exercise(scope, exercise.id)
+      assert {:error, :not_found} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "x"})
+    end
+
+    test "deleted between read and write is not found", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      Repo.delete!(exercise)
+      assert {:error, :not_found} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "x"})
+    end
+  end
+
+  describe "delete_exercise/2" do
+    test "removes the exercise once", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      assert :ok = Exercises.delete_exercise(scope, exercise.id)
+      assert Exercises.get_exercise(scope, exercise.id) == nil
+      assert {:error, :not_found} = Exercises.delete_exercise(scope, exercise.id)
+    end
+  end
+
+  describe "ownership" do
+    setup %{scope: scope} do
+      %{own: exercise_fixture(scope, %{name: "Mine"}), other: scope_fixture()}
+    end
+
+    test "list and count", %{scope: scope, own: own, other: other} do
+      assert [%{id: id}] = Exercises.list_exercises(scope)
+      assert id == own.id
+      assert Exercises.list_exercises(other) == []
+      assert Exercises.count_exercises(other) == 0
+    end
+
+    test "get", %{scope: scope, own: own, other: other} do
+      assert %{id: id} = Exercises.get_exercise(scope, own.id)
+      assert id == own.id
+
+      for id <- [own.id, Ecto.UUID.generate(), "not-a-uuid", ""] do
+        assert Exercises.get_exercise(other, id) == nil
+      end
+
+      assert Exercises.get_exercise(scope, Ecto.UUID.generate()) == nil
+      assert Exercises.get_exercise(scope, "not-a-uuid") == nil
+    end
+
+    test "update", %{scope: scope, own: own, other: other} do
+      for id <- [own.id, Ecto.UUID.generate(), "not-a-uuid"] do
+        assert {:error, :not_found} = Exercises.update_exercise(other, id, 1, %{name: "Hijack"})
+      end
+
+      assert Exercises.get_exercise(scope, own.id).name == "Mine"
+    end
+
+    test "delete", %{scope: scope, own: own, other: other} do
+      for id <- [own.id, Ecto.UUID.generate(), "not-a-uuid"] do
+        assert {:error, :not_found} = Exercises.delete_exercise(other, id)
+      end
+
+      assert Exercises.get_exercise(scope, own.id)
+    end
+
+    test "duplicate_name?/3 does not see other users' names", %{own: _own, other: other} do
+      refute Exercises.duplicate_name?(other, "Mine", nil)
+    end
+  end
+
+  describe "fault injection" do
+    test "fails the next save once", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      FaultInjection.fail_next_save!()
+
+      assert_raise DBConnection.ConnectionError, fn -> create(scope, %{}) end
+      assert {:ok, _, _} = create(scope, %{})
+
+      FaultInjection.fail_next_save!()
+
+      assert_raise DBConnection.ConnectionError, fn ->
+        Exercises.update_exercise(scope, exercise.id, 1, %{name: "x"})
+      end
+
+      assert {:ok, _, _} = Exercises.update_exercise(scope, exercise.id, 1, %{name: "x"})
+    end
+  end
+
+  describe "category" do
+    test "parse/1 never makes new atoms and keeps display order" do
+      assert Category.parse("theory") == :theory
+      assert Category.parse("nope") == nil
+      assert Category.parse(nil) == nil
+
+      assert Category.all() == [
+               :warm_up,
+               :technique,
+               :theory,
+               :repertoire,
+               :improvisation,
+               :ear_training
+             ]
+
+      assert Category.css_token(:ear_training) == "--color-category-ear-training"
+    end
+  end
+end

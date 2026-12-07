@@ -34,6 +34,12 @@
   --color-offline-text: #1a1a1a;
   --color-offline-background: #fff4cc;
   --color-border: #1a1a1a;
+  --color-category-warm-up: #b45309;
+  --color-category-technique: #1d4ed8;
+  --color-category-theory: #6d28d9;
+  --color-category-repertoire: #047857;
+  --color-category-improvisation: #be123c;
+  --color-category-ear-training: #0e7490;
   --focus-width: 3px;
   --focus-offset: 2px;
   --target-size: 44px;
@@ -341,4 +347,381 @@ body:has(.phx-server-error) #server-error {
   .account-menu-trigger {
     transition: none;
   }
+}
+
+/* Exercise editor (US1): form beside a sticky summary on wide screens, stacked below. */
+.exercise-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .container:has(.exercise-editor) {
+    max-width: 64rem;
+  }
+
+  .exercise-editor {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+
+  .exercise-summary {
+    position: sticky;
+    inset-block-start: 1rem;
+  }
+}
+
+.exercise-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.exercise-form legend,
+.exercise-form label {
+  font-weight: 600;
+}
+
+.exercise-form input[type="text"],
+.exercise-form input[type="number"],
+.exercise-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target-size);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.exercise-form textarea {
+  resize: vertical;
+}
+
+.exercise-form input[aria-invalid="true"],
+.exercise-form textarea[aria-invalid="true"] {
+  border-style: dashed;
+  border-width: 3px;
+}
+
+.field-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-control input[type="number"] {
+  max-width: 10rem;
+}
+
+.field-error {
+  margin: 0;
+  color: #9b1c1c;
+  font-weight: 600;
+}
+
+#exercise-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#exercise-category legend {
+  width: 100%;
+}
+
+.category-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target-size);
+  padding-inline: 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 400;
+  transition: background-color 150ms ease;
+}
+
+/* The radio stretches over the whole option so its box meets the 44 px target; the checked
+   state shows as heavier border and weight, focus as an outline on the option. */
+.category-option input {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.category-option:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
+
+.category-option:hover,
+.category-option:has(input:checked) {
+  background: #f0f0f0;
+}
+
+.category-option:has(input:checked) {
+  font-weight: 700;
+  border-width: 3px;
+}
+
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.category-marker {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-block: 1.5rem 1rem;
+}
+
+.primary-button {
+  box-sizing: border-box;
+  padding-inline: 1.25rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.primary-button:hover {
+  background: #084a8c;
+}
+
+.exercise-status:empty {
+  display: none;
+}
+
+.exercise-alert:empty {
+  display: none;
+}
+
+.exercise-alert {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-offline-background);
+}
+
+.exercise-alert p {
+  margin: 0.25rem 0;
+  font-weight: 600;
+}
+
+.exercise-status p {
+  margin: 0.25rem 0;
+  font-weight: 600;
+}
+
+.flash-notice {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.exercise-warning {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-offline-background);
+}
+
+.exercise-summary {
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.exercise-summary h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.exercise-summary p {
+  margin: 0.25rem 0;
+}
+
+#summary-name {
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+/* Instructions keep the line breaks the user typed. */
+.exercise-instructions {
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-option,
+  .primary-button {
+    transition: none;
+  }
+}
+
+/* Exercise list (US2): single column at 320 px, one row per exercise from 768 px. */
+.exercises-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  text-decoration: none;
+}
+
+.exercise-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  margin-block: 1rem;
+}
+
+.exercise-filter .field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.exercise-filter input[type="search"],
+.exercise-filter select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.exercise-count {
+  margin-block: 0.5rem;
+  font-weight: 600;
+}
+
+.exercise-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-item {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.exercise-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: 0.75rem 0.25rem;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.exercise-link:hover {
+  background: var(--color-offline-background);
+}
+
+.exercise-name {
+  flex: 1 1 100%;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.exercise-panel {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.exercise-list:has(.exercise-item) + .exercise-panel {
+  margin-block-start: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .exercise-filter {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .exercise-name {
+    flex: 1 1 14rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-link {
+    transition: none;
+  }
+}
+
+.secondary-button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-inline: 1.25rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.confirm-dialog-actions button {
+  min-height: 44px;
 }

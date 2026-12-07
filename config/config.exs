@@ -102,6 +102,17 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Never log credentials, exercise content or search text (research R-14)
+config :phoenix, :filter_parameters, [
+  "password",
+  "secret",
+  "token",
+  "name",
+  "instructions",
+  "q",
+  "exercise"
+]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

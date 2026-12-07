@@ -48,3 +48,28 @@ msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr "Voltar ao início"
+
+msgid "exercise.error.name_required"
+msgstr "Informe um nome para o exercício."
+
+msgid "exercise.error.category_invalid"
+msgstr "Escolha uma das categorias."
+
+msgid "exercise.error.duration_invalid"
+msgstr "A duração deve ser de 5 a 120 minutos, em passos de 5."
+
+msgid "exercise.error.tempo_range"
+msgstr "O andamento deve ficar entre 40 e 240 bpm."
+
+msgid "exercise.error.tempo_whole_number"
+msgstr "O andamento deve ser um número inteiro."
+
+msgid "exercise.error.name_too_long"
+msgid_plural "exercise.error.name_too_long"
+msgstr[0] "O nome pode ter no máximo %{count} caractere."
+msgstr[1] "O nome pode ter no máximo %{count} caracteres."
+
+msgid "exercise.error.instructions_too_long"
+msgid_plural "exercise.error.instructions_too_long"
+msgstr[0] "As instruções podem ter no máximo %{count} caractere."
+msgstr[1] "As instruções podem ter no máximo %{count} caracteres."

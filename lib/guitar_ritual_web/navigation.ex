@@ -2,7 +2,8 @@ defmodule GuitarRitualWeb.Navigation do
   @moduledoc """
   The ordered main-menu destinations of the internal frame (data-model.md § 3).
 
-  Label and title keys are Gettext message ids resolved at render time.
+  Label and title keys are Gettext message ids resolved at render time. A destination
+  lists every LiveView that highlights it in `live_views`.
   """
 
   @destinations [
@@ -11,21 +12,21 @@ defmodule GuitarRitualWeb.Navigation do
       path: "/plan",
       label_key: "menu.plan",
       title_key: "page_title.plan",
-      live_view: GuitarRitualWeb.PlanLive
+      live_views: [GuitarRitualWeb.PlanLive]
     },
     %{
       id: :practice,
       path: "/practice",
       label_key: "menu.practice",
       title_key: "page_title.practice",
-      live_view: GuitarRitualWeb.PracticeLive
+      live_views: [GuitarRitualWeb.PracticeLive]
     },
     %{
       id: :exercises,
       path: "/exercises",
       label_key: "menu.exercises",
       title_key: "page_title.exercises",
-      live_view: GuitarRitualWeb.ExercisesLive
+      live_views: [GuitarRitualWeb.ExercisesLive, GuitarRitualWeb.ExerciseEditorLive]
     }
   ]
 
@@ -33,7 +34,8 @@ defmodule GuitarRitualWeb.Navigation do
   def destinations, do: @destinations
 
   @doc "The destination served by `live_view`, or `nil`."
-  def for_live_view(live_view), do: Enum.find(@destinations, &(&1.live_view == live_view))
+  def for_live_view(live_view),
+    do: Enum.find(@destinations, &(live_view in &1.live_views))
 
   @doc "Translated menu label of a destination."
   def label(destination), do: Gettext.gettext(GuitarRitualWeb.Gettext, destination.label_key)

@@ -47,3 +47,28 @@ msgstr ""
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr ""
+
+msgid "exercise.error.name_required"
+msgstr ""
+
+msgid "exercise.error.category_invalid"
+msgstr ""
+
+msgid "exercise.error.duration_invalid"
+msgstr ""
+
+msgid "exercise.error.tempo_range"
+msgstr ""
+
+msgid "exercise.error.tempo_whole_number"
+msgstr ""
+
+msgid "exercise.error.name_too_long"
+msgid_plural "exercise.error.name_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "exercise.error.instructions_too_long"
+msgid_plural "exercise.error.instructions_too_long"
+msgstr[0] ""
+msgstr[1] ""

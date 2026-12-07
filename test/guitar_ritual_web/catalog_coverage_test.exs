@@ -4,8 +4,10 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
   no translations Gettext returns the msgid, so every visible text must look
   like a catalog key (data-model.md § 2).
   """
-  use GuitarRitualWeb.ConnCase, async: true
+  # async: false: the failed-save test arms the global fault-injection seam (R-06).
+  use GuitarRitualWeb.ConnCase, async: false
 
+  import Phoenix.LiveViewTest
   import Phoenix.Template, only: [render_to_string: 4]
 
   @key_pattern ~r/^[a-z0-9_]+(\.[a-z0-9_]+)+$/
@@ -17,7 +19,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     :ok
   end
 
-  @internal [:plan, :practice, :exercises]
+  @internal [:plan, :practice, :exercises, :exercise_new]
 
   @screens [
     sign_in: "/",
@@ -27,6 +29,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     plan: "/plan",
     practice: "/practice",
     exercises: "/exercises",
+    exercise_new: "/exercises/new",
     not_found: "/no-such-page"
   ]
 
@@ -40,6 +43,122 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
         end
 
       assert_only_catalog_keys(conn.resp_body)
+    end
+  end
+
+  describe "exercise editor states" do
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      %{conn: log_in_user(conn, user_fixture())}
+    end
+
+    # A LiveView renders in its own process, whose locale the test cannot switch, so these
+    # states are checked in pt-BR: every text must be translated, none may be a bare key.
+    defp live_editor(conn) do
+      {:ok, view, _} = live(conn, "/exercises/new")
+      view
+    end
+
+    defp assert_translated(html) do
+      texts = html |> LazyHTML.from_document() |> LazyHTML.to_tree() |> collect([])
+      assert texts != []
+
+      for text <- texts, part <- text |> String.split("·") |> Enum.map(&String.trim/1) do
+        refute part =~ @key_pattern, "untranslated catalog key: #{inspect(part)}"
+      end
+    end
+
+    test "with field errors is fully translated", %{conn: conn} do
+      view = live_editor(conn)
+
+      html =
+        view
+        |> form("#exercise-form", exercise: %{name: " ", default_start_bpm: "7"})
+        |> render_submit()
+
+      assert has_element?(view, ".field-error")
+      assert_translated(html)
+    end
+
+    test "after save with a duplicate warning is fully translated", %{conn: conn} do
+      view = live_editor(conn)
+      view |> form("#exercise-form", exercise: %{name: "Same"}) |> render_submit()
+
+      other = live_editor(conn)
+      html = other |> form("#exercise-form", exercise: %{name: "same"}) |> render_submit()
+
+      assert has_element?(other, ".exercise-warning")
+      assert_translated(html)
+    end
+  end
+
+  describe "exercise editor dialogs and failed save" do
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      user = user_fixture()
+      scope = GuitarRitual.ExercisesFixtures.scope_fixture(user)
+      exercise = GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
+      %{conn: log_in_user(conn, user), exercise: exercise}
+    end
+
+    test "unsaved and delete dialogs are fully translated", %{conn: conn, exercise: exercise} do
+      {:ok, view, _} = live(conn, "/exercises/#{exercise.id}")
+
+      view |> element("#delete-exercise") |> render_click()
+
+      assert has_element?(view, "#unsaved-changes-dialog")
+      assert has_element?(view, "#delete-exercise-dialog")
+      assert_translated(render(view))
+    end
+
+    test "stale dialog is fully translated", %{conn: conn, exercise: exercise} do
+      {:ok, a, _} = live(conn, "/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, "/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+      html = b |> form("#exercise-form", exercise: %{name: "From B"}) |> render_submit()
+
+      assert has_element?(b, "#stale-exercise-dialog #stale-reload")
+      assert_translated(html)
+    end
+
+    test "failed-save state is fully translated", %{conn: conn, exercise: exercise} do
+      {:ok, view, _} = live(conn, "/exercises/#{exercise.id}")
+      GuitarRitual.Exercises.FaultInjection.fail_next_save!()
+
+      html = view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
+
+      assert has_element?(view, "#exercise-alert p")
+      assert_translated(html)
+    end
+  end
+
+  describe "exercise list states" do
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      user = user_fixture()
+      %{conn: log_in_user(conn, user), scope: GuitarRitual.ExercisesFixtures.scope_fixture(user)}
+    end
+
+    test "empty library is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/exercises")
+      assert has_element?(view, "#exercises-empty")
+      assert_translated(render(view))
+    end
+
+    test "with items is fully translated", %{conn: conn, scope: scope} do
+      GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
+      {:ok, view, _} = live(conn, "/exercises")
+      assert has_element?(view, "#exercises .exercise-link")
+      assert has_element?(view, "#exercise-count")
+      assert_translated(render(view))
+    end
+
+    test "no results is fully translated", %{conn: conn, scope: scope} do
+      GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
+      {:ok, view, _} = live(conn, "/exercises?q=zzz")
+      assert has_element?(view, "#exercises-no-results")
+      assert_translated(render(view))
     end
   end
 

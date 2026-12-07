@@ -1,0 +1,117 @@
+defmodule GuitarRitual.Exercises.Exercise do
+  @moduledoc """
+  An exercise in a user's personal library (data-model.md § 1).
+
+  `user_id`, `name_key` and `lock_version` are never cast: the owner comes from the
+  `Scope`, the key is derived from the name and the version belongs to the update path.
+  """
+  use Ecto.Schema
+
+  import Ecto.Changeset
+
+  alias GuitarRitual.Accounts.User
+  alias GuitarRitual.Exercises.{Category, NameKey}
+
+  @primary_key {:id, :binary_id, autogenerate: true}
+  @foreign_key_type :binary_id
+
+  @type t :: %__MODULE__{}
+
+  schema "exercises" do
+    belongs_to :user, User
+    field :name, :string
+    field :name_key, :string
+    field :category, Ecto.Enum, values: Category.values()
+    field :default_duration_minutes, :integer
+    field :default_start_bpm, :integer
+    field :default_target_bpm, :integer
+    field :instructions, :string, default: ""
+    field :lock_version, :integer, default: 1
+
+    timestamps(type: :utc_datetime_usec)
+  end
+
+  @doc "Validates user input; the stored `name` is trimmed and `instructions` kept as typed."
+  def changeset(%__MODULE__{} = exercise, attrs) do
+    exercise
+    |> cast(attrs, [:instructions], empty_values: [nil])
+    |> cast(attrs, [:name], empty_values: [nil])
+    |> cast(attrs, [:category], message: fn _, _ -> "exercise.error.category_invalid" end)
+    |> cast(attrs, [:default_duration_minutes],
+      message: fn _, _ -> "exercise.error.duration_invalid" end
+    )
+    |> cast(attrs, [:default_start_bpm, :default_target_bpm],
+      message: fn _, _ -> "exercise.error.tempo_whole_number" end
+    )
+    |> update_change(:name, &String.trim/1)
+    |> update_change(:instructions, &(&1 || ""))
+    |> validate_required([:name], message: "exercise.error.name_required")
+    |> validate_change(:name, fn
+      :name, "" -> [name: "exercise.error.name_required"]
+      :name, _ -> []
+    end)
+    |> validate_required([:category], message: "exercise.error.category_invalid")
+    |> validate_required([:default_duration_minutes],
+      message: "exercise.error.duration_invalid"
+    )
+    |> validate_required([:default_start_bpm, :default_target_bpm],
+      message: "exercise.error.tempo_range"
+    )
+    |> validate_length(:name,
+      max: 100,
+      count: :codepoints,
+      message: "exercise.error.name_too_long"
+    )
+    |> validate_length(:instructions,
+      max: 10_000,
+      count: :codepoints,
+      message: "exercise.error.instructions_too_long"
+    )
+    |> validate_inclusion(:default_duration_minutes, Enum.to_list(5..120//5),
+      message: "exercise.error.duration_invalid"
+    )
+    |> validate_number(:default_start_bpm,
+      greater_than_or_equal_to: 40,
+      less_than_or_equal_to: 240,
+      message: "exercise.error.tempo_range"
+    )
+    |> validate_number(:default_target_bpm,
+      greater_than_or_equal_to: 40,
+      less_than_or_equal_to: 240,
+      message: "exercise.error.tempo_range"
+    )
+    |> put_name_key()
+    |> check_constraint(:name,
+      name: :exercises_name_length,
+      message: "exercise.error.name_too_long"
+    )
+    |> check_constraint(:category,
+      name: :exercises_category_valid,
+      message: "exercise.error.category_invalid"
+    )
+    |> check_constraint(:default_duration_minutes,
+      name: :exercises_duration_valid,
+      message: "exercise.error.duration_invalid"
+    )
+    |> check_constraint(:default_start_bpm,
+      name: :exercises_start_bpm_valid,
+      message: "exercise.error.tempo_range"
+    )
+    |> check_constraint(:default_target_bpm,
+      name: :exercises_target_bpm_valid,
+      message: "exercise.error.tempo_range"
+    )
+    |> check_constraint(:instructions,
+      name: :exercises_instructions_length,
+      message: "exercise.error.instructions_too_long"
+    )
+    |> assoc_constraint(:user)
+  end
+
+  defp put_name_key(changeset) do
+    case {fetch_change(changeset, :name), Keyword.has_key?(changeset.errors, :name)} do
+      {{:ok, name}, false} -> put_change(changeset, :name_key, NameKey.normalize(name))
+      _ -> changeset
+    end
+  end
+end

@@ -63,6 +63,8 @@ defmodule GuitarRitualWeb.Router do
       live "/plan", PlanLive
       live "/practice", PracticeLive
       live "/exercises", ExercisesLive
+      live "/exercises/new", ExerciseEditorLive, :new
+      live "/exercises/:id", ExerciseEditorLive, :edit
     end
   end
 
@@ -106,6 +108,8 @@ defmodule GuitarRitualWeb.Router do
       live "/boom_live", BoomLive
       post "/sign-in-failures", TestSupportController, :sign_in_failures
       post "/session/age", TestSupportController, :age_session
+      post "/exercises/seed", TestSupportController, :seed_exercises
+      post "/exercises/fail-next-save", TestSupportController, :fail_next_save
     end
   end
 end

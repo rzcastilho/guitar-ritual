@@ -5,6 +5,8 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/guitar_ritual"
 import topbar from "../vendor/topbar"
+import {initDialogs} from "./dialog"
+import {ExerciseEditor} from "./exercise_editor"
 import {initOfflineIndicator} from "./offline_indicator"
 import {initSessionOwner} from "./session_owner"
 import {initSignIn} from "./sign_in"
@@ -13,7 +15,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, ExerciseEditor},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.
@@ -29,6 +31,8 @@ liveSocket.connect()
 initOfflineIndicator(liveSocket.getSocket())
 
 initSignIn()
+
+initDialogs()
 
 initSessionOwner()
 

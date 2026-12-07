@@ -10,10 +10,12 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     import Ecto.Query
 
     alias GuitarRitual.Accounts.{SignInMonitor, User, UserSession}
+    alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey}
     alias GuitarRitual.Repo
 
     @categories ~w(provider_error rejected account_error)
     @max_count 1_000
+    @max_seed_count 5_000
 
     @doc "`POST /__test__/sign-in-failures`: records `count` failures of `category`."
     def sign_in_failures(conn, %{"count" => count, "category" => category})
@@ -65,6 +67,53 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       else
         _ -> send_resp(conn, :bad_request, "")
       end
+    end
+
+    @doc """
+    `POST /__test__/exercises/seed`: inserts `count` exercises named `<prefix> 001`, …
+    for the signed-in user.
+    """
+    def seed_exercises(conn, %{"count" => count} = params) do
+      prefix = Map.get(params, "prefix", "Exercise")
+
+      with {count, ""} when count in 1..@max_seed_count <- Integer.parse(count),
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        now = DateTime.utc_now()
+
+        rows =
+          for n <- 1..count do
+            name = "#{prefix} #{n |> Integer.to_string() |> String.pad_leading(3, "0")}"
+
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              name: name,
+              name_key: NameKey.normalize(name),
+              category: :technique,
+              default_duration_minutes: 15,
+              default_start_bpm: 60,
+              default_target_bpm: 120,
+              instructions: "",
+              lock_version: 1,
+              inserted_at: now,
+              updated_at: now
+            }
+          end
+
+        rows
+        |> Enum.chunk_every(1_000)
+        |> Enum.each(&Repo.insert_all(Exercise, &1))
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc "`POST /__test__/exercises/fail-next-save`: the next exercise save fails once."
+    def fail_next_save(conn, _params) do
+      FaultInjection.fail_next_save!()
+      send_resp(conn, :no_content, "")
     end
   end
 end

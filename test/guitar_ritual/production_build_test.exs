@@ -19,6 +19,27 @@ defmodule GuitarRitual.ProductionBuildTest do
     test "has no test-only routes", %{app: app} do
       assert app[:test_routes] == false
     end
+
+    test "has neither exercise test-only route", %{app: app} do
+      # The routes are compiled under `:test_routes` only, which the production
+      # configuration turns off (http-routes.md).
+      assert app[:test_routes] == false
+
+      source = File.read!("lib/guitar_ritual_web/router.ex")
+
+      [_, guarded] =
+        String.split(source, "if Application.compile_env(:guitar_ritual, :test_routes, false) do")
+
+      for path <- ["/exercises/seed", "/exercises/fail-next-save"] do
+        assert guarded =~ ~s(post "#{path}")
+
+        refute String.split(
+                 source,
+                 "if Application.compile_env(:guitar_ritual, :test_routes, false) do"
+               )
+               |> hd() =~ path
+      end
+    end
   end
 
   describe "booting without Google credentials (FR-020)" do

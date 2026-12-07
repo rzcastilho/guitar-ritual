@@ -54,6 +54,7 @@ defmodule GuitarRitualWeb.Layouts do
   """
   attr :current_scope, GuitarRitual.Accounts.Scope, required: true
   attr :current_destination, :atom, default: nil
+  attr :flash, :map, default: %{}
   slot :inner_block, required: true
 
   def frame(assigns) do
@@ -76,6 +77,9 @@ defmodule GuitarRitualWeb.Layouts do
       <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
     </header>
     <main id="main" tabindex="-1" class="container">
+      <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
+        {Phoenix.Flash.get(@flash, :info)}
+      </p>
       {render_slot(@inner_block)}
     </main>
     """

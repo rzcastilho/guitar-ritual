@@ -12,7 +12,15 @@ defmodule GuitarRitualWeb.NavigationTest do
     for d <- Navigation.destinations() do
       assert d.label_key == "menu.#{d.id}"
       assert d.title_key == "page_title.#{d.id}"
-      assert Navigation.for_live_view(d.live_view) == d
+      for live_view <- d.live_views, do: assert(Navigation.for_live_view(live_view) == d)
     end
+  end
+
+  test "the exercise editor highlights Exercises" do
+    assert Navigation.for_live_view(GuitarRitualWeb.ExerciseEditorLive).id == :exercises
+  end
+
+  test "an unknown LiveView has no destination" do
+    assert Navigation.for_live_view(GuitarRitualWeb.NoSuchLive) == nil
   end
 end
