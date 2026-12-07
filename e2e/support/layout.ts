@@ -1,0 +1,48 @@
+import { expect, type Page } from "@playwright/test";
+
+// No horizontal scroll, no overlapping boxes, no clipped text.
+export async function expectLayoutSound(page: Page) {
+  const report = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const overflow = doc.scrollWidth - doc.clientWidth;
+
+    const visible = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+    };
+
+    const leaves = Array.from(document.body.querySelectorAll("h1,h2,h3,p,li,a,button,span,label"))
+      .filter(visible)
+      // Skip the focus-revealed skip link, which sits off-screen until focused.
+      .filter((e) => !e.classList.contains("skip-link"));
+
+    const overlaps: string[] = [];
+    const boxes = leaves
+      .filter((e) => !leaves.some((o) => o !== e && e.contains(o)))
+      .map((e) => ({ e, r: e.getBoundingClientRect() }));
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].r;
+        const b = boxes[j].r;
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > 1 && h > 1) overlaps.push(`${boxes[i].e.outerHTML.slice(0, 60)} x ${boxes[j].e.outerHTML.slice(0, 60)}`);
+      }
+    }
+
+    const clipped = leaves
+      .filter((e) => {
+        const s = getComputedStyle(e);
+        const clips = s.overflow !== "visible" || s.overflowX !== "visible" || s.overflowY !== "visible";
+        return clips && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1);
+      })
+      .map((e) => e.outerHTML.slice(0, 60));
+
+    return { overflow, overlaps, clipped };
+  });
+
+  expect(report.overflow, "horizontal scroll").toBeLessThanOrEqual(0);
+  expect(report.overlaps, "overlapping boxes").toEqual([]);
+  expect(report.clipped, "clipped text").toEqual([]);
+}

@@ -1,0 +1,7 @@
+{
+  "offline.indicator": "Você está sem conexão. Algumas ações podem não funcionar até que a internet volte.",
+  "offline.pending_retry": {
+    "one": "{count} item aguarda nova tentativa",
+    "other": "{count} itens aguardam nova tentativa"
+  }
+}

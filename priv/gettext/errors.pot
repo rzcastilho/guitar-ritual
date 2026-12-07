@@ -1,0 +1,49 @@
+## This is a PO Template file.
+##
+## `msgid`s here are often extracted from source code.
+## Add new translations manually only if they're dynamic
+## translations that can't be statically extracted.
+##
+## Run `mix gettext.extract` to bring this file up to
+## date. Leave `msgstr`s empty as changing them here has no
+## effect: edit them in PO (`.po`) files instead.
+msgid ""
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#, elixir-autogen
+msgid "page_title.not_found"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#, elixir-autogen
+msgid "page_title.server_error"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#, elixir-autogen
+msgid "errors.not_found.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#, elixir-autogen
+msgid "errors.not_found.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#, elixir-autogen
+msgid "errors.server_error.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#, elixir-autogen
+msgid "errors.server_error.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#, elixir-autogen
+msgid "errors.back_to_start"
+msgstr ""

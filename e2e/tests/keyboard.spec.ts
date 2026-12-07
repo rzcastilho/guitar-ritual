@@ -1,0 +1,54 @@
+import { test, expect } from "@playwright/test";
+
+const focusRing = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => {
+    const s = getComputedStyle(document.activeElement as Element);
+    return { width: parseFloat(s.outlineWidth), style: s.outlineStyle };
+  });
+
+test("sign-in: Tab reaches terms then privacy with a visible focus ring", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+
+  await page.keyboard.press("Tab");
+  await expect(page.locator("main a[href='/terms']")).toBeFocused();
+  const ring = await focusRing(page);
+  expect(ring.style).not.toBe("none");
+  expect(ring.width).toBeGreaterThanOrEqual(3);
+
+  await page.keyboard.press("Tab");
+  await expect(page.locator("main a[href='/privacy']")).toBeFocused();
+  expect((await focusRing(page)).width).toBeGreaterThanOrEqual(3);
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/privacy$/);
+});
+
+test("frame: skip link first, then every menu item reachable and activatable", async ({ page }) => {
+  await page.goto("/plan");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+  const box = await page.locator(".skip-link").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+
+  for (const id of ["plan", "practice", "exercises"]) {
+    await page.keyboard.press("Tab");
+    const item = page.locator(`nav a[href='/${id}']`);
+    await expect(item).toBeFocused();
+    expect((await item.innerText()).trim().length).toBeGreaterThan(0);
+    expect((await focusRing(page)).width).toBeGreaterThanOrEqual(3);
+  }
+
+  // Enter activates the focused menu item.
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/exercises$/);
+  await expect(page.locator("nav a[href='/exercises']")).toHaveAttribute("aria-current", "page");
+});
+
+test("skip link moves focus to the main content", async ({ page }) => {
+  await page.goto("/plan");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+});

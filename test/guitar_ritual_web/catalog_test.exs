@@ -1,0 +1,107 @@
+defmodule GuitarRitualWeb.CatalogTest do
+  use ExUnit.Case, async: true
+
+  alias Expo.Message
+
+  @priv "priv/gettext"
+  @key_pattern ~r/^[a-z0-9_]+(\.[a-z0-9_]+)+$/
+
+  describe "pt_BR catalog" do
+    for domain <- ["default", "errors"] do
+      test "#{domain}: every msgid is a semantic key with a non-empty translation" do
+        template = Expo.PO.parse_file!("#{@priv}/#{unquote(domain)}.pot")
+        translated = Expo.PO.parse_file!("#{@priv}/pt_BR/LC_MESSAGES/#{unquote(domain)}.po")
+
+        by_id =
+          Map.new(translated.messages, fn message ->
+            {IO.iodata_to_binary(message.msgid), message}
+          end)
+
+        assert template.messages != []
+
+        for message <- template.messages do
+          id = IO.iodata_to_binary(message.msgid)
+          assert id =~ @key_pattern, "msgid is not a semantic key: #{inspect(id)}"
+
+          assert %{} = found = by_id[id], "#{id} is missing in pt_BR"
+          assert texts(found) != []
+
+          for text <- texts(found) do
+            assert String.trim(text) != "", "#{id} has an empty pt_BR translation"
+          end
+        end
+      end
+    end
+  end
+
+  describe "server plurals and interpolation" do
+    alias GuitarRitual.GettextStub, as: Stub
+
+    test "pt_BR: 0 and 1 are singular, 2 is plural" do
+      Gettext.with_locale(Stub, "pt_BR", fn ->
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 0) == "0 item"
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 1) == "1 item"
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 2) == "2 itens"
+      end)
+    end
+
+    test "en stub: 1 is singular, 0 and 2 are plural" do
+      Gettext.with_locale(Stub, "en", fn ->
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 1) == "1 item"
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 0) == "0 items"
+        assert Gettext.ngettext(Stub, "stub.items", "stub.items.plural", 2) == "2 items"
+      end)
+    end
+
+    test "interpolates %{name}" do
+      assert Gettext.with_locale(Stub, "pt_BR", fn ->
+               Gettext.gettext(Stub, "stub.greeting", name: "Ana")
+             end) == "Olá, Ana"
+
+      assert Gettext.with_locale(Stub, "en", fn ->
+               Gettext.gettext(Stub, "stub.greeting", name: "Ana")
+             end) == "Hello, Ana"
+    end
+  end
+
+  describe "changing a catalog entry changes the screen (US6-2)" do
+    @tag :tmp_dir
+    test "an edited msgstr is what the screen text shows", %{tmp_dir: dir} do
+      source = File.read!("#{@priv}/pt_BR/LC_MESSAGES/default.po")
+      assert source =~ ~s(msgid "menu.plan"\nmsgstr "Plano")
+
+      render = fn suffix, po ->
+        locale_dir = Path.join([dir, suffix, "pt_BR", "LC_MESSAGES"])
+        File.mkdir_p!(locale_dir)
+        File.write!(Path.join(locale_dir, "default.po"), po)
+
+        module = Module.concat(__MODULE__, "Backend#{suffix}")
+
+        Code.compile_string("""
+        defmodule #{inspect(module)} do
+          use Gettext.Backend, otp_app: :guitar_ritual, priv: #{inspect(Path.join(dir, suffix))},
+            default_locale: "pt_BR", locales: ~w(pt_BR)
+        end
+        """)
+
+        Gettext.with_locale(module, "pt_BR", fn -> Gettext.gettext(module, "menu.plan") end)
+      end
+
+      assert render.("before", source) == "Plano"
+
+      edited =
+        String.replace(
+          source,
+          ~s(msgid "menu.plan"\nmsgstr "Plano"),
+          ~s(msgid "menu.plan"\nmsgstr "Roteiro")
+        )
+
+      assert render.("after", edited) == "Roteiro"
+    end
+  end
+
+  defp texts(%Message.Singular{msgstr: msgstr}), do: [IO.iodata_to_binary(msgstr)]
+
+  defp texts(%Message.Plural{msgstr: forms}),
+    do: forms |> Map.values() |> Enum.map(&IO.iodata_to_binary/1)
+end

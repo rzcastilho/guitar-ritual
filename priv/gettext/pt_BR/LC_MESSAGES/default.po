@@ -1,0 +1,167 @@
+## "msgid"s in this file come from POT (.pot) files.
+##
+## Do not add, change, or remove "msgid"s manually here as
+## they're tied to the ones in the corresponding POT file
+## (with the same domain).
+##
+## Use "mix gettext.extract --merge" or "mix gettext.merge"
+## to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: lib/guitar_ritual_web/components/layouts.ex:27
+#: lib/guitar_ritual_web/components/layouts.ex:47
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:7
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:12
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:12
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:7
+#, elixir-autogen
+msgid "app.name"
+msgstr "Guitar Ritual"
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:10
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:10
+#, elixir-autogen
+msgid "layout.skip_to_content"
+msgstr "Ir para o conteúdo"
+
+#: lib/guitar_ritual_web/components/layouts.ex:48
+#, elixir-autogen
+msgid "menu.label"
+msgstr "Menu principal"
+
+msgid "menu.plan"
+msgstr "Plano"
+
+msgid "menu.practice"
+msgstr "Prática"
+
+msgid "menu.exercises"
+msgstr "Exercícios"
+
+#: lib/guitar_ritual_web/controllers/page_controller.ex:4
+#, elixir-autogen
+msgid "page_title.sign_in"
+msgstr "Entrar"
+
+#: lib/guitar_ritual_web/controllers/page_controller.ex:5
+#, elixir-autogen
+msgid "page_title.terms"
+msgstr "Termos de uso"
+
+#: lib/guitar_ritual_web/controllers/page_controller.ex:6
+#, elixir-autogen
+msgid "page_title.privacy"
+msgstr "Política de privacidade"
+
+msgid "page_title.plan"
+msgstr "Plano"
+
+msgid "page_title.practice"
+msgstr "Prática"
+
+msgid "page_title.exercises"
+msgstr "Exercícios"
+
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:7
+#, elixir-autogen
+msgid "page_title.offline"
+msgstr "Sem conexão"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:2
+#, elixir-autogen
+msgid "sign_in.heading"
+msgstr "Bem-vindo ao Guitar Ritual"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:3
+#, elixir-autogen
+msgid "sign_in.introduction"
+msgstr "Guitar Ritual é um espaço para organizar e praticar seus exercícios de guitarra com constância. A entrada com sua conta chegará em breve."
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:5
+#, elixir-autogen
+msgid "legal.terms_link"
+msgstr "Termos de uso"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:6
+#, elixir-autogen
+msgid "legal.privacy_link"
+msgstr "Política de privacidade"
+
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:5
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:5
+#, elixir-autogen
+msgid "legal.back_to_start"
+msgstr "Voltar ao início"
+
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:2
+#, elixir-autogen
+msgid "terms.heading"
+msgstr "Termos de uso"
+
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:3
+#, elixir-autogen
+msgid "terms.provisional_notice"
+msgstr "Aviso: este texto é provisório e será substituído pelos termos de uso definitivos antes do lançamento."
+
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:4
+#, elixir-autogen
+msgid "terms.body"
+msgstr "Os termos de uso descreverão as regras de utilização do Guitar Ritual. Enquanto o produto estiver em construção, nenhum dado pessoal é coletado ou armazenado."
+
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:2
+#, elixir-autogen
+msgid "privacy.heading"
+msgstr "Política de privacidade"
+
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:3
+#, elixir-autogen
+msgid "privacy.provisional_notice"
+msgstr "Aviso: este texto é provisório e será substituído pela política de privacidade definitiva antes do lançamento."
+
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:4
+#, elixir-autogen
+msgid "privacy.body"
+msgstr "A política de privacidade explicará quais dados o Guitar Ritual coleta e como eles são usados. Enquanto o produto estiver em construção, nenhum dado pessoal é coletado ou armazenado."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:9
+#, elixir-autogen
+msgid "placeholder.plan.heading"
+msgstr "Plano"
+
+#: lib/guitar_ritual_web/live/practice_live.ex:9
+#, elixir-autogen
+msgid "placeholder.practice.heading"
+msgstr "Prática"
+
+#: lib/guitar_ritual_web/live/exercises_live.ex:9
+#, elixir-autogen
+msgid "placeholder.exercises.heading"
+msgstr "Exercícios"
+
+#: lib/guitar_ritual_web/live/exercises_live.ex:10
+#: lib/guitar_ritual_web/live/plan_live.ex:10
+#: lib/guitar_ritual_web/live/practice_live.ex:10
+#, elixir-autogen
+msgid "placeholder.coming_soon"
+msgstr "Esta área ainda está em construção e chegará em breve."
+
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:24
+#, elixir-autogen
+msgid "offline.notice.heading"
+msgstr "Você está sem conexão"
+
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:25
+#, elixir-autogen
+msgid "offline.notice.body"
+msgstr "O Guitar Ritual não pode ser aberto sem internet. Verifique sua conexão e tente novamente."
+
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:26
+#, elixir-autogen
+msgid "offline.notice.try_again"
+msgstr "Tentar novamente"

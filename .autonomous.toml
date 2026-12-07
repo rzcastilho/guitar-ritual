@@ -63,4 +63,5 @@ plan_stack = [
   "Oban",
   "Playwright 1.65.2 for browser tests (@playwright/test pinned to the image's version)",
   "mise for every toolchain version; Docker Compose for every local service",
+  "Google sign-in (features that touch it): OpenID Connect authorization code flow in a popup window, scopes openid email profile, callback path /auth/google/callback, credentials read at runtime from GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (documented in docs/operations/production-config.md); no real credentials exist in the pipeline, so provider endpoints are configurable and tests use a local fake provider, which a production deployment must never trust by default",
 ]

@@ -1,0 +1,215 @@
+/* See the Tailwind configuration guide for advanced usage
+   https://tailwindcss.com/docs/configuration */
+
+@import "tailwindcss" source(none);
+@import "phoenix-colocated/guitar_ritual/colocated.css";
+@source "../css";
+@source "../js";
+@source "../../lib/guitar_ritual_web";
+/* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
+@source "../../_build/dev/phoenix-colocated/guitar_ritual/*/";
+
+/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
+   The heroicons installation itself is managed by your mix.exs */
+@plugin "../vendor/heroicons";
+
+/* Add variants based on LiveView classes */
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+/* Make LiveView wrapper divs transparent for layout */
+[data-phx-session], [data-phx-teleported-src] { display: contents }
+
+/* ---------------------------------------------------------------------------
+   Design tokens (research R-12): one light theme, contrast verified by axe.
+   text on background ≈ 17:1, muted ≈ 8.9:1, accent on white ≈ 6.6:1,
+   offline banner text on banner background ≈ 15:1.
+   --------------------------------------------------------------------------- */
+:root {
+  --color-text: #1a1a1a;
+  --color-background: #ffffff;
+  --color-muted: #4a4a4a;
+  --color-accent: #0b5cad;
+  --color-offline-text: #1a1a1a;
+  --color-offline-background: #fff4cc;
+  --color-border: #1a1a1a;
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --target-size: 44px;
+  --container-width: 48rem;
+  --gutter: 1rem;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Text containers never overflow at 320 px and have no fixed heights. */
+h1, h2, h3, p, li, a, button, label, span {
+  overflow-wrap: anywhere;
+}
+
+.container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: 1.5rem;
+}
+
+.container:focus {
+  outline: none;
+}
+
+.site-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: 0.5rem;
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.main-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Links and buttons: accent color, underlined, 44 x 44 px minimum target. */
+a, button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+p, li {
+  color: var(--color-text);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
+
+/* Skip link: first focusable element, visually hidden until focused. */
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--gutter);
+  inset-block-start: 0;
+  padding-inline: 1rem;
+  background: var(--color-background);
+  color: var(--color-accent);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  z-index: 10;
+}
+
+/* Offline indicator: in flow at the top, never overlays content. */
+#offline-indicator {
+  box-sizing: border-box;
+  padding: 0.5rem var(--gutter);
+  color: var(--color-offline-text);
+  background: var(--color-offline-background);
+  border-bottom: 2px solid var(--color-border);
+  font-weight: 600;
+}
+
+#offline-indicator[hidden] {
+  display: none;
+}
+
+/* Server error of a LiveView: shown when LiveView marks its container as failed. */
+#server-error {
+  box-sizing: border-box;
+  padding: 0.5rem var(--gutter);
+  color: var(--color-offline-text);
+  background: var(--color-offline-background);
+  border-bottom: 2px solid var(--color-border);
+  font-weight: 600;
+}
+
+#server-error p {
+  margin: 0.25rem 0;
+}
+
+body:has(.phx-server-error) #server-error {
+  display: block;
+}
+
+/* Reduced motion: no animation or transition longer than a single frame. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Provisional legal notice: bordered box plus text, never color alone. */
+.provisional-notice {
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-block: 1rem;
+  font-weight: 600;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin-block: 1.5rem 0;
+}
+
+/* Main menu: current item has a heavier weight and a 3 px bar, not color alone. */
+.menu-link {
+  box-sizing: border-box;
+  padding-inline: 0.25rem;
+  border-bottom: 3px solid transparent;
+  font-weight: 400;
+}
+
+.menu-link-current {
+  font-weight: 800;
+  border-bottom-color: currentColor;
+}
