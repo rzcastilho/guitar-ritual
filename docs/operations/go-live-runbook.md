@@ -52,7 +52,25 @@ Open `https://<host>/` in a browser: the introduction shows; `/terms`, `/privacy
 Load balancer probes must use HTTPS (or send `X-Forwarded-Proto: https` with
 `TRUST_FORWARDED_PROTO=true`), otherwise they receive `301`.
 
-## 7. Record
+## 7. Google sign-in
+
+With `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` set and the redirect URI
+`https://<host>/auth/google/callback` registered (see
+[`production-config.md`](./production-config.md)), verify against real Google once
+per browser — Chrome, Firefox and Safari:
+
+1. Open `https://<host>/` and press the Google button; the consent popup opens.
+2. Choose an account: the popup closes and the window lands on `/plan`.
+3. Open the account menu and sign out; you return to `/`.
+4. Open `/plan` signed out: you go to `/` and, after signing in, return to `/plan`.
+5. Cancel the consent popup: the page shows the cancelled notice, no error.
+
+Monitoring rule: alert on the log line `event=sign_in_failure_spike` (error level,
+`alert=true`). It is emitted once when more than 10 counted sign-in failures occur
+in 15 minutes and re-arms after a quiet 15 minutes. Also alert on
+`event=google_credentials_missing` after a deploy.
+
+## 8. Record
 
 Fill in [`go-live-log.md`](./go-live-log.md). The product is not
 live until every field there is completed.

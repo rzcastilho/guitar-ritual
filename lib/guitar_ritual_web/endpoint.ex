@@ -1,12 +1,14 @@
 defmodule GuitarRitualWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :guitar_ritual
 
-  # The session is stored in a signed cookie that carries no user data in this
-  # slice. It is `secure` in production (set in config/prod.exs).
+  # The session is stored in a signed and encrypted cookie: it carries the
+  # session token and the sign-in attempt (PKCE verifier). It is `secure` in
+  # production (set in config/prod.exs).
   @session_options [
     store: :cookie,
     key: "_guitar_ritual_key",
     signing_salt: "3KEeGTjI",
+    encryption_salt: "Zk7vQm2sXe4Rw9Ld",
     same_site: "Lax",
     http_only: true,
     secure: Application.compile_env(:guitar_ritual, :secure_cookie, false)

@@ -5,6 +5,8 @@ defmodule GuitarRitualWeb.FrameTest do
 
   @paths ["/plan", "/practice", "/exercises"]
 
+  setup :register_and_sign_in
+
   test "menu has exactly three links in order", %{conn: conn} do
     {:ok, view, _} = live(conn, "/plan")
 
@@ -16,7 +18,7 @@ defmodule GuitarRitualWeb.FrameTest do
       |> LazyHTML.attribute("href")
 
     assert hrefs == @paths
-    refute has_element?(view, "[data-account-menu], #account-menu")
+    assert has_element?(view, "#account-menu")
   end
 
   test "only the current item has aria-current, per destination", %{conn: conn} do

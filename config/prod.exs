@@ -15,7 +15,20 @@ config :guitar_ritual, :secure_cookie, true
 # One-line entries; the allow-list of metadata keeps the blocking-error log
 # complete without printing anything else (contracts/observability.md).
 config :logger, :default_formatter,
-  metadata: [:request_id, :route, :action, :error_kind, :message, :params, :user_id]
+  metadata: [
+    :request_id,
+    :route,
+    :action,
+    :error_kind,
+    :message,
+    :params,
+    :user_id,
+    :event,
+    :outcome,
+    :alert,
+    :count,
+    :window_seconds
+  ]
 
 # Do not print debug messages in production
 config :logger, level: :info

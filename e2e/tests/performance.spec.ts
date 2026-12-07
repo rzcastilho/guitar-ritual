@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
+import { signIn } from "../support/auth";
 
 // SC-009: sign-in and each placeholder are usable in under 2000 ms against the production build.
 const BUDGET_MS = 2000;
@@ -9,8 +10,16 @@ const SCREENS = ["/", "/plan", "/practice", "/exercises"];
 test("sign-in and each placeholder are usable in under 2 s", async ({ browser }) => {
   const context = await browser.newContext();
   const timings: Record<string, number> = {};
+  let signedIn = false;
 
   for (const path of SCREENS) {
+    // Sign in (untimed) once the sign-in screen is measured; the gated screens need it.
+    if (path !== "/" && !signedIn) {
+      const auth = await context.newPage();
+      await signIn(auth);
+      await auth.close();
+      signedIn = true;
+    }
     const page = await context.newPage();
     const started = Date.now();
     await page.goto(path, { waitUntil: "load" });

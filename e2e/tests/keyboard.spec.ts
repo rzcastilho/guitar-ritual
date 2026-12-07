@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "../support/auth";
 
 const focusRing = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {
@@ -6,10 +7,14 @@ const focusRing = (page: import("@playwright/test").Page) =>
     return { width: parseFloat(s.outlineWidth), style: s.outlineStyle };
   });
 
-test("sign-in: Tab reaches terms then privacy with a visible focus ring", async ({ page }) => {
+test("sign-in: Tab reaches the Google button, terms, then privacy with a visible focus ring", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip-link")).toBeFocused();
+
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#google-sign-in")).toBeFocused();
+  expect((await focusRing(page)).width).toBeGreaterThanOrEqual(3);
 
   await page.keyboard.press("Tab");
   await expect(page.locator("main a[href='/terms']")).toBeFocused();
@@ -26,6 +31,7 @@ test("sign-in: Tab reaches terms then privacy with a visible focus ring", async 
 });
 
 test("frame: skip link first, then every menu item reachable and activatable", async ({ page }) => {
+  await signIn(page);
   await page.goto("/plan");
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip-link")).toBeFocused();
@@ -47,6 +53,7 @@ test("frame: skip link first, then every menu item reachable and activatable", a
 });
 
 test("skip link moves focus to the main content", async ({ page }) => {
+  await signIn(page);
   await page.goto("/plan");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");

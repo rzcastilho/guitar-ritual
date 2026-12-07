@@ -16,6 +16,8 @@ git-ignored.
 | `TLS_CERT_PATH` | no | – | Certificate file for in-app TLS (needs `TLS_KEY_PATH`) |
 | `TLS_KEY_PATH` | no | – | Private key file for in-app TLS |
 | `HTTPS_PORT` | no | `443` | Port of the in-app HTTPS listener, used only when the two TLS paths are set |
+| `GOOGLE_CLIENT_ID` | no | – | OAuth client ID of the Google sign-in client |
+| `GOOGLE_CLIENT_SECRET` | no | – | OAuth client secret of the same client; never commit it |
 | `PHX_SERVER` | no | set by `bin/server` | Starts the HTTP server inside the release |
 | `ECTO_IPV6` | no | `false` | Connect to the database over IPv6 |
 
@@ -31,6 +33,22 @@ Choose one setup:
   and make sure the proxy always sets `X-Forwarded-Proto`.
 - **TLS inside the app**: set `TLS_CERT_PATH`, `TLS_KEY_PATH` (and `HTTPS_PORT`).
   The `PORT` listener stays up only to redirect.
+
+## Google sign-in
+
+Sign-in uses a Google OAuth web client created by hand in Google Cloud Console.
+Register this authorized redirect URI on it (exact match, HTTPS only):
+
+```text
+https://<PHX_HOST>/auth/google/callback
+```
+
+The two variables are optional so the app still boots without them: if either is
+missing, the boot logs one `event=google_credentials_missing` error, `/health`,
+`/terms` and `/privacy` keep working, and pressing the Google button shows the
+"sign-in failed" notice (counted as a provider error). The simulated Google
+screen (`/__simulated_google/*`) is not compiled into the production image and
+answers `404` there; `scripts/release/build_image.sh` asserts it.
 
 ## Running the image
 

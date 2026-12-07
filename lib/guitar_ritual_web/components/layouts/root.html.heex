@@ -11,7 +11,7 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-  <body>
+  <body data-user-id={assigns[:current_scope] && @current_scope.user.id}>
     <a href="#main" class="skip-link">{gettext("layout.skip_to_content")}</a>
     <div id="offline-indicator" role="status" aria-live="polite" hidden></div>
     <div id="server-error" role="alert" hidden>

@@ -213,3 +213,132 @@ body:has(.phx-server-error) #server-error {
   font-weight: 800;
   border-bottom-color: currentColor;
 }
+
+/* Google sign-in button (R-16): brand colors are fixed by Google's guidelines. */
+.google-button {
+  box-sizing: border-box;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  min-height: var(--target-size);
+  color: #1f1f1f;
+  background: #ffffff;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.google-button:hover {
+  background: #f6f6f6;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3);
+}
+
+.google-button:active {
+  background: #eeeeee;
+}
+
+.google-button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+/* Sign-in notices live in one polite region; empty when nothing is shown. */
+#sign-in-notice:empty {
+  display: none;
+}
+
+.sign-in-notice {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.sign-in-notice-title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+/* The popup outcome page: a centered, quiet "finishing sign-in" message. */
+#sign-in-outcome {
+  text-align: center;
+}
+
+/* Account menu: a disclosure at the end of the header. */
+.account-menu {
+  position: relative;
+  margin-inline-start: auto;
+}
+
+.account-menu-trigger {
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.account-menu-trigger:hover {
+  background: #f0f0f0;
+}
+
+.account-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 100%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 16rem;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+}
+
+.account-menu-panel[hidden] {
+  display: none;
+}
+
+.account-photo {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-name {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.account-email,
+.account-provider {
+  margin: 0;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-button,
+  .account-menu-trigger {
+    transition: none;
+  }
+}

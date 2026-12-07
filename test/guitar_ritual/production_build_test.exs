@@ -1,0 +1,63 @@
+defmodule GuitarRitual.ProductionBuildTest do
+  use GuitarRitualWeb.ConnCase, async: false
+
+  import ExUnit.CaptureLog
+
+  alias GuitarRitual.Application, as: App
+
+  describe "the production configuration (FR-019)" do
+    setup do
+      config = Config.Reader.read!("config/config.exs", env: :prod)
+      %{app: Keyword.fetch!(config, :guitar_ritual)}
+    end
+
+    test "talks to the real Google only", %{app: app} do
+      assert app[:identity_provider] == GuitarRitual.Accounts.Google
+      assert app[:simulated_google] == false
+    end
+
+    test "has no test-only routes", %{app: app} do
+      assert app[:test_routes] == false
+    end
+  end
+
+  describe "booting without Google credentials (FR-020)" do
+    setup do
+      previous = Application.get_env(:guitar_ritual, GuitarRitual.Accounts.Google)
+
+      Application.put_env(:guitar_ritual, GuitarRitual.Accounts.Google,
+        client_id: nil,
+        client_secret: nil
+      )
+
+      on_exit(fn ->
+        Application.put_env(:guitar_ritual, GuitarRitual.Accounts.Google, previous || [])
+      end)
+    end
+
+    test "logs one google_credentials_missing error" do
+      log = capture_log([level: :error], fn -> App.log_missing_credentials(false) end)
+
+      assert log =~ "[error] google_credentials_missing"
+      assert length(String.split(log, "google_credentials_missing")) == 2
+    end
+
+    test "logs nothing for a build with the simulator" do
+      assert capture_log([level: :error], fn -> App.log_missing_credentials(true) end) == ""
+    end
+
+    test "logs nothing once both credentials are set" do
+      Application.put_env(:guitar_ritual, GuitarRitual.Accounts.Google,
+        client_id: "id",
+        client_secret: "secret"
+      )
+
+      assert capture_log([level: :error], fn -> App.log_missing_credentials(false) end) == ""
+    end
+
+    test "the app keeps serving /health and /terms", %{conn: conn} do
+      assert text_response(get(conn, ~p"/health"), 200)
+      assert html_response(get(conn, ~p"/terms"), 200)
+    end
+  end
+end

@@ -43,7 +43,7 @@ if config_env() == :dev do
     ]
 end
 
-if config_env() == :prod do
+if config_env() in [:prod, :e2e] do
   truthy? = fn name, default -> System.get_env(name, default) in ~w(true 1) end
 
   database_url =
@@ -71,6 +71,11 @@ if config_env() == :prod do
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6
+
+  # Optional: the simulated Google is used when these are unset
+  config :guitar_ritual, GuitarRitual.Accounts.Google,
+    client_id: System.get_env("GOOGLE_CLIENT_ID"),
+    client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
 
   # In-app TLS: when a certificate is configured the endpoint also listens on
   # HTTPS_PORT, while the plain `http` listener (PORT) only redirects (R-06).

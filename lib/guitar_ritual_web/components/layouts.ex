@@ -33,11 +33,26 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
+  Layout of the sign-in outcome page shown in the popup: no header, no menu,
+  no user data.
+  """
+  slot :inner_block, required: true
+
+  def popup(assigns) do
+    ~H"""
+    <main id="main" tabindex="-1" class="container">
+      {render_slot(@inner_block)}
+    </main>
+    """
+  end
+
+  @doc """
   Layout of the internal frame: brand header, main menu and `<main>`.
 
   The menu is built from `GuitarRitualWeb.Navigation.destinations/0`; the item
   matching `current_destination` carries `aria-current="page"`.
   """
+  attr :current_scope, GuitarRitual.Accounts.Scope, required: true
   attr :current_destination, :atom, default: nil
   slot :inner_block, required: true
 
@@ -58,6 +73,7 @@ defmodule GuitarRitualWeb.Layouts do
           </li>
         </ul>
       </nav>
+      <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
     </header>
     <main id="main" tabindex="-1" class="container">
       {render_slot(@inner_block)}

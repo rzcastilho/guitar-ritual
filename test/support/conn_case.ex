@@ -28,11 +28,32 @@ defmodule GuitarRitualWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import GuitarRitualWeb.ConnCase
+      import GuitarRitual.AccountsFixtures
     end
   end
 
   setup tags do
     GuitarRitual.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
+  end
+
+  @doc """
+  Setup helper: creates a user and signs the test connection in.
+
+      setup :register_and_sign_in
+  """
+  def register_and_sign_in(%{conn: conn} = context) do
+    user = GuitarRitual.AccountsFixtures.user_fixture(context[:identity] || %{})
+    %{conn: log_in_user(conn, user), user: user}
+  end
+
+  @doc "Puts a fresh session token of `user` in the test session cookie."
+  def log_in_user(conn, user) do
+    token = GuitarRitual.AccountsFixtures.session_token_fixture(user)
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> Plug.Conn.put_session(:user_token, token)
+    |> Plug.Conn.put_session(:live_socket_id, GuitarRitual.Accounts.live_socket_id(token))
   end
 end

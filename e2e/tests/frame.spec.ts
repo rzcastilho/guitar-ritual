@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "../support/auth";
 
 // US2: navigate the frame of the internal screens.
 const items = ["plan", "practice", "exercises"];
 
 test("menu highlight moves with a non-color cue", async ({ page }) => {
+  await signIn(page);
   await page.goto("/plan");
   for (const id of items) {
     await page.locator(`nav a[href='/${id}']`).click();
@@ -28,6 +30,7 @@ test("menu highlight moves with a non-color cue", async ({ page }) => {
 for (const width of [320, 768, 1920]) {
   test(`menu visible and not collapsed at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
     await page.goto("/plan");
     for (const id of items) await expect(page.locator(`nav a[href='/${id}']`)).toBeVisible();
   });

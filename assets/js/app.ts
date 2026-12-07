@@ -6,6 +6,8 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/guitar_ritual"
 import topbar from "../vendor/topbar"
 import {initOfflineIndicator} from "./offline_indicator"
+import {initSessionOwner} from "./session_owner"
+import {initSignIn} from "./sign_in"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -25,6 +27,16 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 liveSocket.connect()
 
 initOfflineIndicator(liveSocket.getSocket())
+
+initSignIn()
+
+initSessionOwner()
+
+// A signed-in page restored from the back/forward cache is reloaded, so it is
+// re-validated and a signed-out browser never sees internal content (R-15).
+window.addEventListener("pageshow", event => {
+  if (event.persisted && document.body.dataset.userId) window.location.reload()
+})
 
 // The service worker answers navigations with the offline notice once the network fails.
 if ("serviceWorker" in navigator) {

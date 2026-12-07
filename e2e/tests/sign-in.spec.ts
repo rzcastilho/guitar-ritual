@@ -10,7 +10,7 @@ for (const width of [320, 768, 1920]) {
     await expect(page.locator("#introduction")).toBeVisible();
     await expect(page.locator("main a[href='/terms']")).toBeVisible();
     await expect(page.locator("main a[href='/privacy']")).toBeVisible();
-    await expect(page.locator("main button, main form")).toHaveCount(0);
+    await expect(page.locator("#google-sign-in")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

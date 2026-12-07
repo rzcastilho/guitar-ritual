@@ -7,7 +7,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-export MIX_ENV=prod
+export MIX_ENV=e2e
 runner=()
 if command -v mise >/dev/null 2>&1; then
   runner=(mise exec --)
@@ -46,7 +46,7 @@ export PHX_SERVER=true
 "${runner[@]}" mix assets.deploy >&2
 "${runner[@]}" mix release --overwrite >&2
 
-release=_build/prod/rel/guitar_ritual/bin
+release=_build/e2e/rel/guitar_ritual/bin
 "$release/guitar_ritual" eval GuitarRitual.Release.migrate >&2
 
 exec "$release/guitar_ritual" start

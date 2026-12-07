@@ -5,7 +5,7 @@ defmodule GuitarRitualWeb.PracticeLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.frame current_destination={@current_destination}>
+    <Layouts.frame current_scope={@current_scope} current_destination={@current_destination}>
       <h1>{gettext("placeholder.practice.heading")}</h1>
       <p>{gettext("placeholder.coming_soon")}</p>
       <%!-- Reserved for the future practice engine hook. --%>

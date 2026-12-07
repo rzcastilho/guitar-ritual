@@ -1,0 +1,8 @@
+<Layouts.popup>
+  <div id="sign-in-outcome" data-outcome={@outcome} data-destination={@destination}>
+    <p id="sign-in-outcome-text">{gettext("sign_in.popup.working")}</p>
+    <.link id="sign-in-outcome-continue" href={continue_href(@outcome, @destination)}>
+      {gettext("sign_in.popup.continue")}
+    </.link>
+  </div>
+</Layouts.popup>

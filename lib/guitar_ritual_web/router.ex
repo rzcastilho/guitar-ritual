@@ -1,6 +1,8 @@
 defmodule GuitarRitualWeb.Router do
   use GuitarRitualWeb, :router
 
+  import GuitarRitualWeb.UserAuth, only: [fetch_current_scope: 2]
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -8,6 +10,24 @@ defmodule GuitarRitualWeb.Router do
     plug :put_root_layout, html: {GuitarRitualWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug :fetch_current_scope
+  end
+
+  # Signed-in visitors skip the sign-in screen.
+  pipeline :redirect_if_authenticated do
+    plug GuitarRitualWeb.UserAuth, :redirect_if_authenticated
+  end
+
+  # Signed-out visitors are sent to sign in; responses are never cached.
+  pipeline :require_authenticated do
+    plug GuitarRitualWeb.UserAuth, :require_authenticated
+  end
+
+  # Machine-facing JSON that needs the session but no CSRF or layout.
+  pipeline :auth_json do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :fetch_current_scope
   end
 
   # Machine-facing: no session, no CSRF, plain text.
@@ -24,15 +44,56 @@ defmodule GuitarRitualWeb.Router do
   scope "/", GuitarRitualWeb do
     pipe_through :browser
 
-    get "/", PageController, :sign_in
     get "/terms", PageController, :terms
     get "/privacy", PageController, :privacy
     get "/offline", PageController, :offline
+  end
 
-    live_session :frame, on_mount: GuitarRitualWeb.FrameHooks do
+  scope "/", GuitarRitualWeb do
+    pipe_through [:browser, :redirect_if_authenticated]
+
+    get "/", PageController, :sign_in
+  end
+
+  scope "/", GuitarRitualWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    live_session :frame,
+      on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
       live "/plan", PlanLive
       live "/practice", PracticeLive
       live "/exercises", ExercisesLive
+    end
+  end
+
+  # Signing out works signed in or out (idempotent), so it sits outside the gate.
+  scope "/", GuitarRitualWeb do
+    pipe_through :browser
+
+    delete "/sign-out", SessionController, :delete
+  end
+
+  # The sign-in flow runs in the popup; the outcome page is controller-rendered.
+  scope "/", GuitarRitualWeb do
+    pipe_through :browser
+
+    get "/auth/google", AuthController, :request
+    get "/auth/google/callback", AuthController, :callback
+  end
+
+  scope "/", GuitarRitualWeb do
+    pipe_through :auth_json
+
+    get "/auth/status", AuthController, :status
+  end
+
+  # The simulated Google consent screen, compiled only into dev, test and e2e builds.
+  if Application.compile_env(:guitar_ritual, :simulated_google, false) do
+    scope "/__simulated_google", GuitarRitualWeb do
+      pipe_through :browser
+
+      get "/authorize", SimulatedGoogleController, :authorize
+      post "/authorize", SimulatedGoogleController, :decide
     end
   end
 
@@ -43,6 +104,8 @@ defmodule GuitarRitualWeb.Router do
 
       get "/boom", BoomController, :show
       live "/boom_live", BoomLive
+      post "/sign-in-failures", TestSupportController, :sign_in_failures
+      post "/session/age", TestSupportController, :age_session
     end
   end
 end

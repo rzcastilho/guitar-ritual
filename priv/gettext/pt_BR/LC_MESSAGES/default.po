@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: lib/guitar_ritual_web/components/layouts.ex:27
-#: lib/guitar_ritual_web/components/layouts.ex:47
+#: lib/guitar_ritual_web/components/layouts.ex:62
 #: lib/guitar_ritual_web/components/layouts/root.html.heex:7
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:12
@@ -30,7 +30,7 @@ msgstr "Guitar Ritual"
 msgid "layout.skip_to_content"
 msgstr "Ir para o conteúdo"
 
-#: lib/guitar_ritual_web/components/layouts.ex:48
+#: lib/guitar_ritual_web/components/layouts.ex:63
 #, elixir-autogen
 msgid "menu.label"
 msgstr "Menu principal"
@@ -44,17 +44,17 @@ msgstr "Prática"
 msgid "menu.exercises"
 msgstr "Exercícios"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:4
+#: lib/guitar_ritual_web/controllers/page_controller.ex:11
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:5
+#: lib/guitar_ritual_web/controllers/page_controller.ex:19
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:6
+#: lib/guitar_ritual_web/controllers/page_controller.ex:20
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
@@ -83,12 +83,12 @@ msgstr "Bem-vindo ao Guitar Ritual"
 msgid "sign_in.introduction"
 msgstr "Guitar Ritual é um espaço para organizar e praticar seus exercícios de guitarra com constância. A entrada com sua conta chegará em breve."
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:5
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:38
 #, elixir-autogen
 msgid "legal.terms_link"
 msgstr "Termos de uso"
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:6
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:39
 #, elixir-autogen
 msgid "legal.privacy_link"
 msgstr "Política de privacidade"
@@ -165,3 +165,94 @@ msgstr "O Guitar Ritual não pode ser aberto sem internet. Verifique sua conexã
 #, elixir-autogen
 msgid "offline.notice.try_again"
 msgstr "Tentar novamente"
+
+#: lib/guitar_ritual/accounts.ex:85
+#, elixir-autogen, elixir-format
+msgid "account.default_name"
+msgstr "Pessoa"
+
+#: lib/guitar_ritual_web/controllers/auth_controller.ex:152
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_outcome"
+msgstr "Concluindo o login"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:5
+#, elixir-autogen, elixir-format
+msgid "sign_in.data_used"
+msgstr "Usamos somente o nome, o e-mail e a foto da sua conta Google."
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:28
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:34
+#, elixir-autogen, elixir-format
+msgid "sign_in.google_button"
+msgstr "Entrar com o Google"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:29
+#, elixir-autogen, elixir-format
+msgid "sign_in.google_button_retry"
+msgstr "Tentar novamente com o Google"
+
+#: lib/guitar_ritual_web/controllers/auth_html/outcome.html.heex:5
+#, elixir-autogen, elixir-format
+msgid "sign_in.popup.continue"
+msgstr "Continuar"
+
+#: lib/guitar_ritual_web/controllers/auth_html/outcome.html.heex:3
+#, elixir-autogen, elixir-format
+msgid "sign_in.popup.working"
+msgstr "Concluindo o login…"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "sign_in.social_only"
+msgstr "O acesso é feito com uma conta social. Por enquanto, apenas com o Google."
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.restricted"
+msgstr "Entre com sua conta para acessar esta tela."
+
+#: lib/guitar_ritual_web/components/account_menu.ex:35
+#, elixir-autogen, elixir-format
+msgid "account.menu.open"
+msgstr "Menu da conta de %{name}"
+
+#: lib/guitar_ritual_web/components/account_menu.ex:69
+#, elixir-autogen, elixir-format
+msgid "account.provider.google"
+msgstr "Google"
+
+#: lib/guitar_ritual_web/components/account_menu.ex:71
+#, elixir-autogen, elixir-format
+msgid "account.sign_out"
+msgstr "Sair"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.canceled.title"
+msgstr "Login cancelado"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.canceled.body"
+msgstr "Nada foi alterado. Você pode tentar novamente quando quiser."
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.failed.title"
+msgstr "Não foi possível entrar"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:16
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.failed.body"
+msgstr "Verifique sua conexão e tente novamente."
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:19
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.blocked.title"
+msgstr "A janela de login foi bloqueada"
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:20
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.blocked.body"
+msgstr "Permita pop-ups para este site no navegador e pressione o botão novamente."

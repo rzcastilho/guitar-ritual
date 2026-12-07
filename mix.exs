@@ -62,7 +62,8 @@ defmodule GuitarRitual.MixProject do
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:bandit, "~> 1.7"},
-      {:oban, "~> 2.20"}
+      {:oban, "~> 2.20"},
+      {:req, "~> 0.5"}
     ]
   end
 

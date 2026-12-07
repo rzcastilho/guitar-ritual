@@ -22,14 +22,36 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
   pubsub_server: GuitarRitual.PubSub,
   live_view: [signing_salt: "DNDCATnE"]
 
-# Background jobs (no workers ship in the skeleton)
+# Background jobs
 config :guitar_ritual, Oban,
   repo: GuitarRitual.Repo,
   queues: [default: 10],
-  plugins: [Oban.Plugins.Pruner]
+  plugins: [
+    Oban.Plugins.Pruner,
+    # Expired sessions are pruned once a day
+    {Oban.Plugins.Cron, crontab: [{"0 3 * * *", GuitarRitual.Accounts.Workers.PruneSessions}]}
+  ]
+
+# Sign-in and session lifetimes (data-model.md section 6)
+config :guitar_ritual, GuitarRitual.Accounts,
+  session_inactivity: {14, :day},
+  session_renew_after: {1, :hour},
+  attempt_ttl: {10, :minute}
+
+# Alert when sign-in failures exceed the threshold within the window
+config :guitar_ritual, GuitarRitual.Accounts.SignInMonitor,
+  threshold: 10,
+  window: {15, :minute}
+
+# Identity provider (injectable); the simulated Google is off unless enabled per env
+config :guitar_ritual, :identity_provider, GuitarRitual.Accounts.Google
+config :guitar_ritual, :simulated_google, false
 
 # Health check implementation (injectable so tests can simulate failures)
 config :guitar_ritual, :health_checker, GuitarRitual.Health
+
+# Test-only routes (blocking-error and simulated-Google support); enabled in test/e2e
+config :guitar_ritual, :test_routes, false
 
 # Encrypted-transport options are only set in production (config/runtime.exs)
 config :guitar_ritual, :force_ssl, nil

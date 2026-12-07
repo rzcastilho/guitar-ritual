@@ -1,0 +1,205 @@
+defmodule GuitarRitual.Accounts do
+  @moduledoc """
+  Accounts and browser sessions: identity normalisation, the sign-in upsert
+  and the server-side session lifecycle (data-model.md, R-05 … R-07).
+  """
+  use Gettext, backend: GuitarRitualWeb.Gettext
+
+  import Ecto.Query
+
+  require Logger
+
+  alias GuitarRitual.Accounts.{Scope, User, UserSession}
+  alias GuitarRitual.{Clock, Repo}
+
+  @max_name 200
+  @max_photo_url 2048
+
+  @doc """
+  Signs a provider identity in: normalises it (R-06) and upserts the account
+  on `[:provider, :provider_uid]` (R-05).
+
+  A missing `sub` or email, or any database error, yields
+  `{:error, :account_error}` and writes nothing.
+  """
+  def sign_in_with_identity(identity) when is_map(identity) do
+    now = Clock.utc_now()
+
+    with sub when is_binary(sub) <- clean(identity[:sub]),
+         email when is_binary(email) <- clean(identity[:email]),
+         {:ok, user} <- upsert_user(sub, email, identity, now) do
+      {:ok, user}
+    else
+      _ -> {:error, :account_error}
+    end
+  end
+
+  defp upsert_user(sub, email, identity, now) do
+    attrs = %{
+      name: identity[:name] |> clean() |> truncate(@max_name),
+      email: email,
+      photo_url: normalise_photo(identity[:picture])
+    }
+
+    changeset =
+      %User{provider: :google, provider_uid: sub, last_access_at: now}
+      |> User.identity_changeset(attrs)
+
+    Repo.insert(changeset,
+      on_conflict: {:replace, [:name, :email, :photo_url, :last_access_at, :updated_at]},
+      conflict_target: [:provider, :provider_uid],
+      returning: true
+    )
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  defp clean(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp clean(_), do: nil
+
+  defp truncate(nil, _max), do: nil
+  defp truncate(value, max), do: String.slice(value, 0, max)
+
+  defp normalise_photo(value) do
+    with url when is_binary(url) <- clean(value),
+         true <- byte_size(url) <= @max_photo_url,
+         {:ok, %URI{scheme: "https", host: host}} when is_binary(host) and host != "" <-
+           URI.new(url) do
+      url
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The name to show for `user`: the provider name, or the catalog default
+  when the provider gave none. The email is never a fallback (R-06).
+  """
+  def display_name(%User{name: name}) when is_binary(name) and name != "", do: name
+  def display_name(%User{}), do: gettext("account.default_name")
+
+  ## Sessions
+
+  @doc """
+  Creates a session row for `user` and returns the raw token to keep in the
+  cookie. Only the SHA-256 of the token is stored (R-07).
+  """
+  def create_session(%User{id: user_id}) do
+    token = :crypto.strong_rand_bytes(32)
+
+    row = %UserSession{
+      user_id: user_id,
+      token_hash: hash_token(token),
+      last_active_at: Clock.utc_now()
+    }
+
+    case Repo.insert(row) do
+      {:ok, session} -> {:ok, token, session}
+      {:error, _} -> {:error, :account_error}
+    end
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :account_error}
+  end
+
+  @doc """
+  Resolves a cookie token to a `Scope`, or `nil` when the session is unknown,
+  revoked or idle past the inactivity limit (the expired row is deleted).
+
+  A valid session is renewed when its last activity is at least
+  `:session_renew_after` old, so renewal costs at most one write per hour.
+  """
+  def fetch_scope_by_token(token) when is_binary(token) do
+    now = Clock.utc_now()
+
+    query =
+      from s in UserSession,
+        where: s.token_hash == ^hash_token(token),
+        join: u in assoc(s, :user),
+        preload: [user: u]
+
+    case Repo.one(query) do
+      nil ->
+        nil
+
+      %UserSession{} = session ->
+        cond do
+          expired?(session, now) ->
+            Logger.info("session_expired", event: "session_expired", user_id: session.user_id)
+            Repo.delete_all(from s in UserSession, where: s.id == ^session.id)
+            nil
+
+          renew?(session, now) ->
+            session |> renew(now) |> Scope.for_session()
+
+          true ->
+            Scope.for_session(session)
+        end
+    end
+  end
+
+  def fetch_scope_by_token(_), do: nil
+
+  defp expired?(session, now),
+    do:
+      DateTime.compare(session.last_active_at, DateTime.add(now, -seconds(:session_inactivity))) !=
+        :gt
+
+  defp renew?(session, now),
+    do: DateTime.diff(now, session.last_active_at) >= seconds(:session_renew_after)
+
+  defp renew(session, now) do
+    {:ok, session} =
+      Repo.transaction(fn ->
+        Repo.update_all(from(s in UserSession, where: s.id == ^session.id),
+          set: [last_active_at: now]
+        )
+
+        Repo.update_all(from(u in User, where: u.id == ^session.user_id),
+          set: [last_access_at: now]
+        )
+
+        %{session | last_active_at: now, user: %{session.user | last_access_at: now}}
+      end)
+
+    session
+  end
+
+  @doc "Deletes every session idle past the inactivity limit; returns how many were removed."
+  def prune_expired_sessions do
+    cutoff = DateTime.add(Clock.utc_now(), -seconds(:session_inactivity))
+    {count, _} = Repo.delete_all(from s in UserSession, where: s.last_active_at <= ^cutoff)
+    count
+  end
+
+  @doc "Deletes the session of `token` (sign-out). Idempotent."
+  def delete_session(token) when is_binary(token) do
+    Repo.delete_all(from s in UserSession, where: s.token_hash == ^hash_token(token))
+    :ok
+  end
+
+  def delete_session(_), do: :ok
+
+  @doc "How long, in seconds, a started sign-in attempt stays valid."
+  def attempt_ttl_seconds, do: seconds(:attempt_ttl)
+
+  @doc "The LiveView socket id that groups every socket of the session of `token`."
+  def live_socket_id(token) when is_binary(token),
+    do: "user_sessions:" <> Base.url_encode64(hash_token(token))
+
+  defp hash_token(token), do: :crypto.hash(:sha256, token)
+
+  defp seconds(key) do
+    {amount, unit} = :guitar_ritual |> Application.fetch_env!(__MODULE__) |> Keyword.fetch!(key)
+    amount * unit_seconds(unit)
+  end
+
+  defp unit_seconds(:minute), do: 60
+  defp unit_seconds(:hour), do: 3_600
+  defp unit_seconds(:day), do: 86_400
+end

@@ -17,6 +17,8 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     :ok
   end
 
+  @internal [:plan, :practice, :exercises]
+
   @screens [
     sign_in: "/",
     terms: "/terms",
@@ -30,7 +32,13 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
   for {name, path} <- @screens do
     test "#{name} shows only catalog keys", %{conn: conn} do
-      conn = get(conn, unquote(path))
+      conn =
+        if unquote(name) in @internal do
+          conn |> log_in_user(user_fixture()) |> get(unquote(path))
+        else
+          get(conn, unquote(path))
+        end
+
       assert_only_catalog_keys(conn.resp_body)
     end
   end
@@ -62,12 +70,19 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
   defp collect({tag, _attrs, _children}, acc) when tag in @skipped_tags, do: acc
 
+  # The visitor's own name and email are data, not interface text.
   defp collect({_tag, attrs, children}, acc) do
+    if List.keymember?(attrs, "data-user-data", 0),
+      do: acc,
+      else: collect_element(attrs, children, acc)
+  end
+
+  defp collect(_other, acc), do: acc
+
+  defp collect_element(attrs, children, acc) do
     attr_texts =
       for {name, value} <- attrs, name in @text_attributes, String.trim(value) != "", do: value
 
     collect(children, attr_texts ++ acc)
   end
-
-  defp collect(_other, acc), do: acc
 end

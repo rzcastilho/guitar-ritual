@@ -57,6 +57,11 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :guitar_ritual, dev_routes: true
 
+# Sign in against the simulated Google instead of the real one
+config :guitar_ritual,
+  simulated_google: true,
+  identity_provider: GuitarRitual.Accounts.SimulatedGoogle
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
 

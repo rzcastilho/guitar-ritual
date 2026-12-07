@@ -20,11 +20,21 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
   secret_key_base: "V5UlRoKP2vczczi/5evDDiBOHxY+8xY+B3cJOqmaV/0R4fXu9KLHSbtVrWJ6scjs",
   server: false
 
-# Routes that raise on purpose, for the blocking-error log tests
-config :guitar_ritual, :test_routes, true
+# Routes that raise on purpose, for the blocking-error log tests, plus the
+# simulated Google
+config :guitar_ritual,
+  test_routes: true,
+  simulated_google: true,
+  identity_provider: GuitarRitual.Accounts.SimulatedGoogle
+
+# Back-channel calls of the real Google adapter go to Req.Test stubs
+config :guitar_ritual,
+  google_req_options: [plug: {Req.Test, GuitarRitual.Accounts.Google}]
 
 # Oban never runs jobs on its own in tests
-config :guitar_ritual, Oban, testing: :manual
+# The daily PruneSessions cron entry is left out until that worker exists (T070),
+# since Oban refuses to start with a crontab worker it cannot load.
+config :guitar_ritual, Oban, testing: :manual, plugins: [Oban.Plugins.Pruner]
 
 # Print only warnings and errors during test
 config :logger, level: :warning
