@@ -10,12 +10,21 @@ import {ExerciseEditor} from "./exercise_editor"
 import {initOfflineIndicator} from "./offline_indicator"
 import {initSessionOwner} from "./session_owner"
 import {initSignIn} from "./sign_in"
+import {bindClipEvents} from "./video_clips"
+
+const ClipEditor = {
+  ...ExerciseEditor,
+  mounted(this: Parameters<typeof bindClipEvents>[0]) {
+    ExerciseEditor.mounted.call(this as never)
+    bindClipEvents(this)
+  },
+}
 
 const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ExerciseEditor},
+  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

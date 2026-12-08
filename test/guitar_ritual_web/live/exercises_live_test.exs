@@ -157,6 +157,75 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
     end
   end
 
+  describe "material text" do
+    defp material(view, ex),
+      do:
+        view
+        |> element("#exercises-#{ex.id} .exercise-material")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+        |> String.trim()
+
+    defp videos(n),
+      do:
+        Gettext.ngettext(
+          GuitarRitualWeb.Gettext,
+          "exercise.material.videos.one",
+          "exercise.material.videos.other",
+          n,
+          count: n
+        )
+
+    defp with_clips(scope, count, attrs) do
+      {:ok, ex, _} =
+        GuitarRitual.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_clips(count, attrs)
+        )
+
+      ex
+    end
+
+    test "shows instructions only, 1 video and 3 videos", %{conn: conn, scope: scope} do
+      none = exercise_fixture(scope, %{name: "None"})
+      one = with_clips(scope, 1, %{name: "One"})
+      three = with_clips(scope, 3, %{name: "Three"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert material(view, none) ==
+               Gettext.gettext(GuitarRitualWeb.Gettext, "exercise.material.instructions_only")
+
+      assert material(view, one) == videos(1)
+      assert material(view, three) == videos(3)
+      assert videos(1) != videos(3)
+    end
+
+    test "two clips from one video count twice", %{conn: conn, scope: scope} do
+      attrs =
+        exercise_attrs_with_clips(2, %{name: "Same"})
+        |> Map.update!("clips", fn clips ->
+          Map.new(clips, fn {k, c} -> {k, Map.put(c, "video_id", "vid00000001")} end)
+        end)
+
+      {:ok, ex, _} = GuitarRitual.Exercises.create_exercise(scope, attrs)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert material(view, ex) == videos(2)
+    end
+
+    test "pt-BR plural", %{scope: scope} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      _ = scope
+
+      text = &GuitarRitualWeb.ExerciseComponents.material_text/1
+      assert text.(1) == "1 vídeo"
+      assert text.(2) == "2 vídeos"
+
+      assert text.(0) ==
+               Gettext.gettext(GuitarRitualWeb.Gettext, "exercise.material.instructions_only")
+    end
+  end
+
   test "the count uses the singular for one exercise", %{conn: conn, scope: scope} do
     exercise_fixture(scope, %{name: "Only"})
     {:ok, view, _} = live(conn, ~p"/exercises")

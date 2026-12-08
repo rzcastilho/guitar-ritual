@@ -72,3 +72,31 @@ msgid "exercise.error.instructions_too_long"
 msgid_plural "exercise.error.instructions_too_long"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "clip.error.link_required"
+msgstr ""
+
+msgid "clip.error.link_not_recognized"
+msgstr ""
+
+msgid "clip.error.time_format"
+msgstr ""
+
+msgid "clip.error.time_too_long"
+msgstr ""
+
+msgid "clip.error.end_required"
+msgstr ""
+
+msgid "clip.error.end_after_start"
+msgstr ""
+
+msgid "clip.error.name_too_long"
+msgid_plural "clip.error.name_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "clip.error.limit"
+msgid_plural "clip.error.limit"
+msgstr[0] ""
+msgstr[1] ""

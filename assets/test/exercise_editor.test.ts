@@ -20,12 +20,14 @@ function page() {
       data-categories='${JSON.stringify(CATEGORIES)}'
       data-untitled="Untitled exercise"
       data-duration-template="{count} min"
-      data-tempo-template="{start} → {target} bpm">
+      data-tempo-template="{start} → {target} bpm"
+      data-material-counts='${JSON.stringify({"0": "Instructions only", "1": "1 video", "2": "2 videos"})}'>
       <p id="summary-category"><span class="category-badge">
         <span class="category-marker"></span><span class="category-name"></span></span></p>
       <p id="summary-name"></p>
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
+      <p id="summary-material"></p>
     </aside>`
   return {
     form: document.getElementById("exercise-form") as HTMLFormElement,
@@ -162,6 +164,81 @@ describe("dirty tracking and leave guard", () => {
     hook.cleanup?.()
   })
 
+  describe("clips", () => {
+    const row = (key: string, name: string) => `
+      <li class="clip-row" id="clip-row-${key}">
+        <input type="hidden" name="exercise[clips][0][key]" value="${key}">
+        <input type="hidden" name="exercise[clips][0][video_id]" value="dQw4w9WgXcQ">
+        <input type="hidden" name="exercise[clips][0][start_seconds]" value="135">
+        <input type="hidden" name="exercise[clips][0][end_seconds]" value="180">
+        <input type="hidden" name="exercise[clips][0][name]" value="${name}">
+        <input type="hidden" name="exercise[clips][0][loop]" value="false">
+      </li>`
+
+    it("adding a clip makes the editor dirty", () => {
+      const {form, hook} = editor()
+      expect(isDirty(form)).toBe(false)
+      form.insertAdjacentHTML("beforeend", `<ol id="clip-list">${row("c-1", "Clip 1")}</ol>`)
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("is clean when the clips match the stored list", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="clip-list">${row("c-1", "Clip 1")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, clips: [["dQw4w9WgXcQ", 135, 180, "Clip 1", false]]})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    const loopRow = (checked: boolean) => `
+      <li class="clip-row" id="clip-row-c-1">
+        <input type="hidden" name="exercise[clips][0][key]" value="c-1">
+        <input type="hidden" name="exercise[clips][0][video_id]" value="dQw4w9WgXcQ">
+        <input type="hidden" name="exercise[clips][0][start_seconds]" value="135">
+        <input type="hidden" name="exercise[clips][0][end_seconds]" value="180">
+        <input type="hidden" name="exercise[clips][0][name]" value="Clip 1">
+        <input type="hidden" name="exercise[clips][0][loop]" value="false">
+        <input type="checkbox" id="clip-loop-c-1" name="exercise[clips][0][loop]" value="true" ${checked ? "checked" : ""}>
+      </li>`
+
+    it("toggling loop makes the editor dirty and toggling back makes it clean", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="clip-list">${loopRow(false)}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, clips: [["dQw4w9WgXcQ", 135, 180, "Clip 1", false]]})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+
+      const toggle = document.getElementById("clip-loop-c-1") as HTMLInputElement
+      toggle.checked = true
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+
+      toggle.checked = false
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("removing a stored clip makes the editor dirty", () => {
+      const {form, hook} = editor()
+      form.dataset.baseline = JSON.stringify({...BASELINE, clips: [["dQw4w9WgXcQ", 135, 180, "Clip 1", false]]})
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("text typed in the add-clip fields alone does not make it dirty", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML(
+        "beforeend",
+        `<fieldset id="clip-fields"><input id="clip_url" name="clip[url]" form="clip-form"></fieldset>`,
+      )
+      const url = document.getElementById("clip_url") as HTMLInputElement
+      url.value = "https://youtu.be/dQw4w9WgXcQ"
+      url.dispatchEvent(new Event("input", {bubbles: true}))
+      expect(hook.dirty).toBe(false)
+    })
+  })
+
   it("prevents beforeunload only when dirty", () => {
     const {hook} = editor()
     const clean = new Event("beforeunload", {cancelable: true})
@@ -250,5 +327,67 @@ describe("dirty tracking and leave guard", () => {
       expect(text("exercise-alert")).toBe("")
       hook.cleanup?.()
     })
+
+    it("blocks adding a clip while disconnected, keeps the typed values and clears on reconnect", () => {
+      const {hook} = offlineEditor()
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<form id="clip-form"></form>
+         <input id="clip_url" form="clip-form" value="https://youtu.be/dQw4w9WgXcQ">
+         <div id="clip-alert" role="alert"></div>
+         <template id="clip-offline-message">Clip not added: no connection.</template>`,
+      )
+      hook.disconnected()
+      let reachedLiveView = false
+      window.addEventListener("submit", () => (reachedLiveView = true))
+      const event = new Event("submit", {bubbles: true, cancelable: true})
+      document.getElementById("clip-form")!.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      expect(reachedLiveView).toBe(false)
+      expect(text("clip-alert")).toBe("Clip not added: no connection.")
+      expect((document.getElementById("clip_url") as HTMLInputElement).value).toContain("dQw4w9WgXcQ")
+
+      hook.reconnected()
+      expect(text("clip-alert")).toBe("")
+      hook.cleanup?.()
+    })
+  })
+})
+
+describe("summary material", () => {
+  beforeEach(() => page())
+
+  const addRow = (form: HTMLFormElement) => {
+    const row = document.createElement("div")
+    row.className = "clip-row"
+    form.appendChild(row)
+  }
+
+  it("follows the number of clip rows on mount and updated()", () => {
+    const {form, panel} = page()
+    renderSummary(form, panel)
+    expect(text("summary-material")).toBe("Instructions only")
+
+    const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
+    addRow(form)
+    hook.updated()
+    expect(text("summary-material")).toBe("1 video")
+
+    addRow(form)
+    hook.updated()
+    expect(text("summary-material")).toBe("2 videos")
+
+    form.querySelector(".clip-row")?.remove()
+    hook.updated()
+    expect(text("summary-material")).toBe("1 video")
+  })
+
+  it("writes the text on mount", () => {
+    const {form} = page()
+    addRow(form)
+    const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
+    hook.mounted()
+    expect(text("summary-material")).toBe("1 video")
+    hook.cleanup?.()
   })
 })

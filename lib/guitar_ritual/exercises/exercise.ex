@@ -10,7 +10,7 @@ defmodule GuitarRitual.Exercises.Exercise do
   import Ecto.Changeset
 
   alias GuitarRitual.Accounts.User
-  alias GuitarRitual.Exercises.{Category, NameKey}
+  alias GuitarRitual.Exercises.{Category, NameKey, VideoClip}
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -27,6 +27,9 @@ defmodule GuitarRitual.Exercises.Exercise do
     field :default_target_bpm, :integer
     field :instructions, :string, default: ""
     field :lock_version, :integer, default: 1
+    field :clip_count, :integer, virtual: true
+
+    has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -81,6 +84,7 @@ defmodule GuitarRitual.Exercises.Exercise do
       message: "exercise.error.tempo_range"
     )
     |> put_name_key()
+    |> put_clips(attrs)
     |> check_constraint(:name,
       name: :exercises_name_length,
       message: "exercise.error.name_too_long"
@@ -106,6 +110,17 @@ defmodule GuitarRitual.Exercises.Exercise do
       message: "exercise.error.instructions_too_long"
     )
     |> assoc_constraint(:user)
+  end
+
+  # Absent `clips` leaves the stored list untouched; present replaces it (R-03).
+  defp put_clips(changeset, attrs) do
+    if Map.has_key?(attrs, "clips") or Map.has_key?(attrs, :clips) do
+      changeset
+      |> cast_assoc(:clips, with: &VideoClip.changeset/3, sort_param: nil)
+      |> validate_length(:clips, max: 20, message: "clip.error.limit")
+    else
+      changeset
+    end
   end
 
   defp put_name_key(changeset) do

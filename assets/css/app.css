@@ -725,3 +725,164 @@ body:has(.phx-server-error) #server-error {
 .confirm-dialog-actions button {
   min-height: 44px;
 }
+
+.clips-section {
+  margin: 0 0 1.5rem;
+}
+
+.clip-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.clip-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.clip-thumb {
+  box-sizing: border-box;
+  width: 8rem;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.clip-thumb-placeholder {
+  display: block;
+  border: 2px dashed var(--color-border);
+}
+
+.clip-details p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.clip-name {
+  font-weight: 600;
+}
+
+.clip-fields button {
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+}
+
+.clip-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target-size);
+  margin-right: 0.75rem;
+  cursor: pointer;
+}
+
+.clip-loop-input {
+  position: absolute;
+  opacity: 0;
+  width: var(--target-size);
+  height: var(--target-size);
+  margin: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.clip-loop {
+  position: relative;
+}
+
+.clip-loop-switch {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
+}
+
+.clip-loop-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 0.15s ease;
+}
+
+.clip-loop-input:checked + .clip-loop-switch::after {
+  transform: translateX(1rem);
+}
+
+.clip-loop-input:checked + .clip-loop-switch {
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.clip-loop-input:focus-visible + .clip-loop-switch {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.clip-unavailable {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.clip-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+  margin-right: 0.75rem;
+}
+
+.clip-remove {
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+}
+
+.clip-fields button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.clip-row :focus-visible,
+.clip-fields :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.clip-fields {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 479px) {
+  .clip-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clip-thumb {
+    width: 100%;
+    max-width: 16rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .clip-row,
+  .clip-thumb-placeholder {
+    border-color: CanvasText;
+  }
+}

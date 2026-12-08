@@ -134,7 +134,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
               )}
             </span>
             <span class="exercise-material">
-              {gettext("exercise.material.instructions_only")}
+              {material_text(exercise.clip_count)}
             </span>
           </a>
         </li>

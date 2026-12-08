@@ -50,6 +50,21 @@ missing, the boot logs one `event=google_credentials_missing` error, `/health`,
 screen (`/__simulated_google/*`) is not compiled into the production image and
 answers `404` there; `scripts/release/build_image.sh` asserts it.
 
+## Video clips (YouTube)
+
+Exercises can carry YouTube clips. Nothing about them needs configuration, but the network
+must allow:
+
+- **Outbound HTTPS from the app to `www.youtube.com`** (port 443): a display-only availability
+  and title lookup (`/oembed`) when a clip is added and when an exercise with clips is opened.
+  It times out after 3 s and a failure only shows the clip as "unknown"; adding and saving
+  never wait for it or fail because of it. Nothing from the lookup is stored.
+- **Browsers loading thumbnails from `i.ytimg.com`** over HTTPS. No Content-Security-Policy
+  `img-src` restriction is set today; add `https://i.ytimg.com` if one is introduced. A missing
+  thumbnail only leaves the placeholder.
+
+Clip names, links, video ids and titles are never logged.
+
 ## Running the image
 
 ```text

@@ -32,6 +32,11 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
     if (name) name.textContent = info.label
   }
 
+  const counts = JSON.parse(panel.dataset.materialCounts ?? "{}") as Record<string, string>
+  const clipCount = form.querySelectorAll(".clip-row").length
+  const material = counts[String(clipCount)]
+  if (material !== undefined) set("summary-material", material)
+
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
     "summary-duration",
@@ -63,6 +68,19 @@ export function formValues(form: HTMLFormElement): Record<string, string> {
   return values
 }
 
+type ClipTuple = [string, number, number, string, boolean]
+
+/** The clips of the list as `[video_id, start, end, name, loop]`, in order (R-05). */
+export function clipTuples(form: HTMLFormElement): ClipTuple[] {
+  return Array.from(form.querySelectorAll<HTMLElement>(".clip-row")).map(row => {
+    const value = (key: string) =>
+      row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+    const toggle = row.querySelector<HTMLInputElement>('input[type="checkbox"][name$="[loop]"]')
+    const loop = toggle ? toggle.checked : value("loop") === "true"
+    return [value("video_id"), Number(value("start_seconds")), Number(value("end_seconds")), value("name"), loop]
+  })
+}
+
 /** True when the form differs from the stored values in `data-baseline`. */
 export function isDirty(form: HTMLFormElement): boolean {
   if (!form.dataset.baseline) return false
@@ -73,6 +91,8 @@ export function isDirty(form: HTMLFormElement): boolean {
     return false
   }
   const current = formValues(form)
+  const stored = (baseline as unknown as {clips?: unknown}).clips ?? []
+  if (JSON.stringify(clipTuples(form)) !== JSON.stringify(stored)) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
 }
 
@@ -93,6 +113,19 @@ export function showOfflineMessage(form: HTMLFormElement): void {
   const template = form.querySelector<HTMLTemplateElement>("#exercise-offline-message")
   const alert = document.getElementById("exercise-alert")
   if (!template || !alert) return
+  const message = document.createElement("p")
+  message.textContent = template.content.textContent?.trim() ?? ""
+  alert.replaceChildren(message)
+}
+
+/**
+ * Shows the server-rendered "clip not added" message in `#clip-alert`; the typed values
+ * stay where they are (R-16).
+ */
+export function showClipOfflineMessage(): void {
+  const template = document.getElementById("clip-offline-message")
+  const alert = document.getElementById("clip-alert")
+  if (!(template instanceof HTMLTemplateElement) || !alert) return
   const message = document.createElement("p")
   message.textContent = template.content.textContent?.trim() ?? ""
   alert.replaceChildren(message)
@@ -131,10 +164,13 @@ export const ExerciseEditor = {
     const onSubmit = (event: Event) => {
       // The socket can stay open for a while after the network drops, so the browser's own
       // online state counts too.
-      if (!(this.offline || !navigator.onLine) || event.target !== this.el) return
+      if (!(this.offline || !navigator.onLine)) return
+      const clipForm = event.target instanceof HTMLFormElement && event.target.id === "clip-form"
+      if (event.target !== this.el && !clipForm) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      showOfflineMessage(this.el)
+      if (clipForm) showClipOfflineMessage()
+      else showOfflineMessage(this.el)
     }
     window.addEventListener("submit", onSubmit, true)
 
@@ -217,8 +253,10 @@ export const ExerciseEditor = {
 
   reconnected(this: HookContext) {
     this.offline = false
-    const alert = document.getElementById("exercise-alert")
-    if (alert) alert.textContent = ""
+    for (const id of ["exercise-alert", "clip-alert"]) {
+      const alert = document.getElementById(id)
+      if (alert) alert.textContent = ""
+    }
   },
 
   updated(this: HookContext) {

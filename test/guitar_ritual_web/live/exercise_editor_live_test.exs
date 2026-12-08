@@ -349,6 +349,620 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
     end
   end
 
+  describe "adding clips" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      %{scope: scope_fixture(user)}
+    end
+
+    @link "https://youtu.be/dQw4w9WgXcQ"
+
+    defp default_name(n),
+      do: Gettext.dgettext(GuitarRitualWeb.Gettext, "default", "clip.default_name", n: n)
+
+    defp add_clip(view, attrs \\ %{}) do
+      clip = Map.merge(%{"url" => @link, "start" => "", "end" => "1:00", "name" => ""}, attrs)
+      view |> element("#clip-form") |> render_submit(%{"clip" => clip})
+    end
+
+    test "starts empty", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#clips-section")
+      assert has_element?(view, "#clips-empty")
+      assert has_element?(view, "#clip-form")
+      assert has_element?(view, "#clip_url")
+      assert has_element?(view, "#clip_start")
+      assert has_element?(view, "#clip_end")
+      assert has_element?(view, "#clip_name")
+      assert has_element?(view, "#add-clip")
+      refute has_element?(view, ".clip-row")
+    end
+
+    test "add appends a row, clears the form and moves focus", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view)
+
+      assert has_element?(view, "#clip-list .clip-row", default_name(1))
+      assert has_element?(view, ".clip-row .clip-times", "0:00–1:00")
+      assert has_element?(view, ".clip-row .clip-times", "1:00")
+      refute has_element?(view, "#clips-empty")
+      assert has_element?(view, "#clip_url[value='']")
+      assert has_element?(view, "#clip_end[value='']")
+      assert has_element?(view, "#clip-status p")
+      assert_push_event(view, "clip:focus", %{id: "clip_url"})
+      assert Exercises.count_exercises(scope) == 0
+    end
+
+    test "a typed name is kept and default names count up", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"name" => "Intro riff"})
+      add_clip(view)
+      add_clip(view)
+
+      assert has_element?(view, ".clip-name", "Intro riff")
+      assert has_element?(view, ".clip-name", default_name(1))
+      assert has_element?(view, ".clip-name", default_name(2))
+    end
+
+    test "the same video can be added twice", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view)
+      add_clip(view, %{"start" => "0:10", "end" => "0:20"})
+
+      assert view
+             |> render()
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query(".clip-row")
+             |> Enum.count() == 2
+    end
+
+    test "the lookup updates the row status", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view)
+      render_async(view)
+
+      assert has_element?(view, ".clip-row[data-status='available']")
+      assert has_element?(view, ".clip-title", "Looked up")
+      assert has_element?(view, ".clip-row img.clip-thumb")
+    end
+
+    test "an unavailable video keeps its row", %{conn: conn} do
+      Req.Test.stub(GuitarRitual.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view)
+      render_async(view)
+
+      assert has_element?(view, ".clip-row[data-status='unavailable']")
+    end
+
+    test "a refused add shows the errors and keeps the typed values", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"url" => "nope", "end" => "1:00"})
+
+      refute has_element?(view, ".clip-row")
+      assert has_element?(view, "#clip_url_error")
+      assert has_element?(view, "#clip_url[aria-invalid]")
+      assert has_element?(view, "#clip_end[value='1:00']")
+      assert_push_event(view, "clip:focus_invalid", %{})
+    end
+
+    test "each invalid field gets its own message beside it and nothing is added", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"url" => "https://example.com/x", "start" => "2:7x", "end" => ""})
+
+      refute has_element?(view, ".clip-row")
+      assert has_element?(view, "#clip_url_error.field-error")
+      assert has_element?(view, "#clip_start_error.field-error")
+      assert has_element?(view, "#clip_end_error.field-error")
+      refute has_element?(view, "#clip_name_error")
+
+      assert has_element?(
+               view,
+               "#clip_url[aria-invalid='true'][aria-describedby~='clip_url_error']"
+             )
+
+      assert has_element?(view, "#clip_start[aria-invalid='true']")
+      assert has_element?(view, "#clip_start[value='2:7x']")
+      assert has_element?(view, "#clip_url[value='https://example.com/x']")
+      assert_push_event(view, "clip:focus_invalid", %{})
+      refute has_element?(view, "#exercise-status p")
+    end
+
+    test "an end before the start is reported on the end field", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"start" => "1:30", "end" => "1:00"})
+
+      refute has_element?(view, ".clip-row")
+      assert has_element?(view, "#clip_end_error")
+      refute has_element?(view, "#clip_start_error")
+      assert has_element?(view, "#clip_start[value='1:30']")
+    end
+
+    test "a refusal leaves the clips already in the list", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view)
+      add_clip(view, %{"end" => "x"})
+
+      assert has_element?(view, ".clip-row", default_name(1))
+      assert has_element?(view, "#clip_end_error")
+
+      assert render(view)
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query(".clip-row")
+             |> Enum.count() == 1
+    end
+
+    test "errors show only after an attempt, then follow the typing", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view |> element("#clip-form") |> render_change(%{"clip" => %{"url" => "nope", "end" => ""}})
+      refute has_element?(view, ".field-error")
+      assert has_element?(view, "#clip_url[value='nope']")
+
+      add_clip(view, %{"url" => "nope", "end" => ""})
+      assert has_element?(view, "#clip_url_error")
+      assert has_element?(view, "#clip_end_error")
+
+      view
+      |> element("#clip-form")
+      |> render_change(%{"clip" => %{"url" => @link, "end" => ""}})
+
+      refute has_element?(view, "#clip_url_error")
+      assert has_element?(view, "#clip_end_error")
+    end
+
+    test "clips are stored on the first save and restored on reopen", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"start" => "2:15", "end" => "3:00"})
+      add_clip(view, %{"name" => "Second"})
+
+      view |> form("#exercise-form", exercise: %{name: "With clips"}) |> render_submit()
+
+      assert [exercise] = Exercises.list_exercises(scope)
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Enum.map(stored.clips, &{&1.video_id, &1.start_seconds, &1.end_seconds, &1.name}) ==
+               [{"dQw4w9WgXcQ", 135, 180, default_name(1)}, {"dQw4w9WgXcQ", 0, 60, "Second"}]
+
+      {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(reopened, ".clip-row .clip-times", "2:15–3:00")
+      assert has_element?(reopened, ".clip-row .clip-times", "0:45")
+      assert has_element?(reopened, ".clip-name", "Second")
+    end
+
+    test "saving an exercise with no clips leaves none", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(1))
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, ".clip-row")
+      view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
+
+      assert Exercises.get_exercise(scope, exercise.id).clips |> length() == 1
+    end
+  end
+
+  describe "loop and remove clips" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      %{scope: scope_fixture(user)}
+    end
+
+    defp clip_keys(view) do
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(".clip-row")
+      |> Enum.map(fn row ->
+        row |> LazyHTML.attribute("id") |> List.first() |> String.replace_prefix("clip-row-", "")
+      end)
+    end
+
+    defp toggle_loop(view, index, value) do
+      view
+      |> element("#exercise-form")
+      |> render_change(%{"exercise" => %{"clips" => loop_params(view, index, value)}})
+    end
+
+    defp loop_params(view, index, value) do
+      for {key, i} <- Enum.with_index(clip_keys(view)), into: %{} do
+        {"#{i}", %{"key" => key, "loop" => if(i == index, do: value, else: "false")}}
+      end
+    end
+
+    test "a new clip has loop off", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+
+      [key] = clip_keys(view)
+      assert has_element?(view, "#clip-loop-#{key}")
+      refute has_element?(view, "#clip-loop-#{key}[checked]")
+      assert has_element?(view, "#clip-loop-#{key}[aria-describedby='clip-name-#{key}']")
+    end
+
+    test "toggling loop syncs by key and neither adds nor drops clips", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      add_clip(view)
+      [first, second] = clip_keys(view)
+
+      toggle_loop(view, 0, "true")
+
+      assert clip_keys(view) == [first, second]
+      assert has_element?(view, "#clip-loop-#{first}[checked]")
+      refute has_element?(view, "#clip-loop-#{second}[checked]")
+    end
+
+    test "loop is stored on save and restored on reopen", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      add_clip(view, %{"start" => "0:10", "end" => "0:20"})
+      toggle_loop(view, 0, "true")
+      view |> form("#exercise-form", exercise: %{name: "Looping"}) |> render_submit()
+
+      assert [exercise] = Exercises.list_exercises(scope)
+
+      assert Enum.map(Exercises.get_exercise(scope, exercise.id).clips, & &1.loop) == [
+               true,
+               false
+             ]
+
+      {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      [first, second] = clip_keys(reopened)
+      assert has_element?(reopened, "#clip-loop-#{first}[checked]")
+      refute has_element?(reopened, "#clip-loop-#{second}[checked]")
+    end
+
+    test "removing a clip keeps the order of the others and announces it", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view, %{"name" => "A"})
+      add_clip(view, %{"name" => "B"})
+      add_clip(view, %{"name" => "C"})
+      [first, second, third] = clip_keys(view)
+
+      view |> element("#clip-remove-#{second}") |> render_click()
+
+      assert clip_keys(view) == [first, third]
+      assert has_element?(view, "#clip-status p")
+      assert render(view) =~ "B"
+      expected = "clip-remove-#{third}"
+      assert_push_event(view, "clip:focus", %{id: ^expected})
+    end
+
+    test "focus goes to the previous remove button, then to the link field", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      add_clip(view)
+      [first, second] = clip_keys(view)
+
+      view |> element("#clip-remove-#{second}") |> render_click()
+      expected = "clip-remove-#{first}"
+      assert_push_event(view, "clip:focus", %{id: ^expected})
+
+      view |> element("#clip-remove-#{first}") |> render_click()
+      assert_push_event(view, "clip:focus", %{id: "clip_url"})
+      assert has_element?(view, "#clips-empty")
+    end
+
+    test "an unknown key is a no-op", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      before = clip_keys(view)
+
+      render_click(view, "remove_clip", %{"key" => "c-missing"})
+
+      assert clip_keys(view) == before
+    end
+
+    test "removing is stored on save", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view, %{"name" => "A"})
+      add_clip(view, %{"name" => "B"})
+      [first, _second] = clip_keys(view)
+      view |> element("#clip-remove-#{first}") |> render_click()
+      view |> form("#exercise-form", exercise: %{name: "Removing"}) |> render_submit()
+
+      assert [exercise] = Exercises.list_exercises(scope)
+      assert Enum.map(Exercises.get_exercise(scope, exercise.id).clips, & &1.name) == ["B"]
+    end
+
+    test "a default name does not reuse a number still shown", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      add_clip(view)
+      [first, _second] = clip_keys(view)
+
+      view |> element("#clip-remove-#{first}") |> render_click()
+      add_clip(view)
+
+      names =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(".clip-name")
+        |> Enum.map(&LazyHTML.text/1)
+
+      assert length(names) == 2
+      assert length(Enum.uniq(names)) == 2
+    end
+
+    test "at 20 clips add is disabled, forged adds are refused and removing re-enables",
+         %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      for _ <- 1..20, do: add_clip(view)
+
+      assert has_element?(view, "#add-clip[disabled]")
+      assert has_element?(view, "#clip-limit")
+
+      add_clip(view)
+      assert length(clip_keys(view)) == 20
+
+      [first | _] = clip_keys(view)
+      view |> element("#clip-remove-#{first}") |> render_click()
+
+      refute has_element?(view, "#add-clip[disabled]")
+      refute has_element?(view, "#clip-limit")
+    end
+  end
+
+  describe "unavailable and unknown videos" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      %{scope: scope_fixture(user)}
+    end
+
+    defp add_link(view, id, attrs \\ %{}) do
+      clip =
+        Map.merge(
+          %{"url" => "https://youtu.be/#{id}", "start" => "", "end" => "1:00", "name" => ""},
+          attrs
+        )
+
+      view |> element("#clip-form") |> render_submit(%{"clip" => clip})
+    end
+
+    defp row_key(view, index), do: view |> clip_keys() |> Enum.at(index)
+
+    for status <- [401, 404] do
+      test "a #{status} answer marks the clip unavailable with a way to open it", %{conn: conn} do
+        Req.Test.stub(GuitarRitual.YouTube, &Plug.Conn.send_resp(&1, unquote(status), ""))
+        {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+        add_link(view, "unavail0001")
+        render_async(view)
+        key = row_key(view, 0)
+
+        assert has_element?(view, "#clip-row-#{key}[data-status='unavailable']")
+        assert has_element?(view, "#clip-row-#{key} .clip-unavailable")
+        refute has_element?(view, "#clip-row-#{key} .clip-title")
+
+        assert has_element?(
+                 view,
+                 "#clip-open-#{key}[href='https://www.youtube.com/watch?v=unavail0001'][target='_blank'][rel~='noopener']"
+               )
+
+        assert has_element?(view, "#clip-remove-#{key}")
+      end
+    end
+
+    test "an available clip has neither the mark nor the link", %{conn: conn} do
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => "Fine"}))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_link(view, "fine0000001")
+      render_async(view)
+
+      refute has_element?(view, ".clip-unavailable")
+      refute has_element?(view, "[id^='clip-open-']")
+    end
+
+    test "a slow platform degrades to unknown after the add returned", %{conn: conn} do
+      Req.Test.stub(GuitarRitual.YouTube, fn conn ->
+        Process.sleep(1_000)
+        Req.Test.json(conn, %{"title" => "Late"})
+      end)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_link(view, "slowvid0001")
+      assert has_element?(view, ".clip-row[data-status='unknown']")
+
+      render_async(view, 3_000)
+
+      assert has_element?(view, ".clip-row[data-status='unknown']")
+      refute has_element?(view, ".clip-unavailable")
+      refute has_element?(view, ".clip-title")
+    end
+
+    test "a server error is unknown, not unavailable", %{conn: conn} do
+      Req.Test.stub(GuitarRitual.YouTube, &Plug.Conn.send_resp(&1, 500, ""))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_link(view, "brokenx0001")
+      render_async(view)
+
+      assert has_element?(view, ".clip-row[data-status='unknown']")
+      refute has_element?(view, ".clip-unavailable")
+    end
+
+    test "opening a stored exercise looks each distinct video up once", %{
+      conn: conn,
+      scope: scope
+    } do
+      test_pid = self()
+
+      Req.Test.stub(GuitarRitual.YouTube, fn conn ->
+        send(test_pid, {:lookup, conn.params["url"] || conn.query_string})
+        Plug.Conn.send_resp(conn, 404, "")
+      end)
+
+      clip = fn id, name ->
+        %{"video_id" => id, "start_seconds" => 0, "end_seconds" => 30, "name" => name}
+      end
+
+      {:ok, exercise, _} =
+        GuitarRitual.Exercises.create_exercise(
+          scope,
+          Map.put(exercise_attrs_with_clips(0), "clips", %{
+            "0" => clip.("aaaaaaaaaaa", "A"),
+            "1" => clip.("aaaaaaaaaaa", "B"),
+            "2" => clip.("bbbbbbbbbbb", "C")
+          })
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      render_async(view)
+
+      assert has_element?(view, ".clip-row[data-status='unavailable']", "C")
+      assert_received {:lookup, _}
+      assert_received {:lookup, _}
+      refute_received {:lookup, _}
+    end
+
+    test "a clip name and a video title are rendered as text", %{conn: conn} do
+      xss = "<script>alert(1)</script>"
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => xss}))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_link(view, "fine0000001", %{"name" => "<img src=x onerror=alert(1)>"})
+      render_async(view)
+
+      html = render(view)
+      refute html =~ "<script>alert"
+      refute html =~ "<img src=x"
+      assert has_element?(view, ".clip-name", "<img src=x onerror=alert(1)>")
+      assert has_element?(view, ".clip-title", xss)
+    end
+
+    test "recover rebuilds the fields and the clip list and starts the lookups", %{conn: conn} do
+      Req.Test.stub(GuitarRitual.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      params = %{
+        "name" => "Recovered",
+        "clips" => %{
+          "0" => %{
+            "key" => "c-recovered-1",
+            "video_id" => "unavail0001",
+            "start_seconds" => "5",
+            "end_seconds" => "65",
+            "name" => "Kept",
+            "loop" => "true"
+          },
+          "1" => %{"key" => "c-bad", "video_id" => "short", "start_seconds" => "x"}
+        }
+      }
+
+      render_hook(view, "recover", %{"exercise" => params})
+      render_async(view)
+
+      assert has_element?(view, "#clip-row-c-recovered-1[data-status='unavailable']")
+      assert has_element?(view, "#clip-loop-c-recovered-1[checked]")
+      assert has_element?(view, "#exercise_name[value='Recovered']")
+      assert clip_keys(view) == ["c-recovered-1"]
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Recovered"}})
+      assert clip_keys(view) == []
+      assert has_element?(view, "#clips-empty")
+    end
+  end
+
+  describe "ownership and stale versions with clips" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      %{scope: scope_fixture(user)}
+    end
+
+    test "a foreign exercise with clips is not found", %{conn: conn} do
+      foreign =
+        GuitarRitual.AccountsFixtures.user_fixture()
+        |> scope_fixture()
+        |> then(&Exercises.create_exercise(&1, exercise_attrs_with_clips(2)))
+        |> then(fn {:ok, exercise, _} -> exercise end)
+
+      assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/exercises/#{foreign.id}") end
+    end
+
+    test "forged clip identifiers in a save are ignored", %{conn: conn, scope: scope} do
+      other = scope_fixture(GuitarRitual.AccountsFixtures.user_fixture())
+      {:ok, theirs, _} = Exercises.create_exercise(other, exercise_attrs_with_clips(1))
+      [their_clip] = theirs.clips
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+
+      [key] = clip_keys(view)
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{
+        "exercise" => %{
+          "name" => "Mine",
+          "clips" => %{
+            "0" => %{
+              "key" => key,
+              "id" => their_clip.id,
+              "exercise_id" => theirs.id,
+              "position" => "9"
+            }
+          }
+        }
+      })
+
+      [mine] = Exercises.list_exercises(scope)
+      stored = Exercises.get_exercise(scope, mine.id)
+      assert [%{position: 0} = clip] = stored.clips
+      assert clip.id != their_clip.id
+      assert [%{id: id}] = Exercises.get_exercise(other, theirs.id).clips
+      assert id == their_clip.id
+    end
+
+    test "a clip-only change elsewhere makes this editor's save stale; overwrite replaces clips",
+         %{conn: conn, scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+
+      {:ok, first, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, second, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      [gone | _] = clip_keys(second)
+      second |> element("#clip-remove-#{gone}") |> render_click()
+      second |> form("#exercise-form") |> render_submit()
+      assert length(Exercises.get_exercise(scope, exercise.id).clips) == 1
+
+      first |> form("#exercise-form", exercise: %{instructions: "Mine"}) |> render_submit()
+      assert has_element?(first, "#stale-exercise-dialog")
+      assert length(Exercises.get_exercise(scope, exercise.id).clips) == 1
+
+      first |> element("#stale-overwrite") |> render_click()
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert length(stored.clips) == 2
+      assert stored.instructions == "Mine"
+    end
+  end
+
   test "signed-out visitors are sent to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/exercises/new")
     assert to == "/" or String.starts_with?(to, "/?")

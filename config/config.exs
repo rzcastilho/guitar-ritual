@@ -110,8 +110,18 @@ config :phoenix, :filter_parameters, [
   "name",
   "instructions",
   "q",
-  "exercise"
+  "exercise",
+  "clip",
+  "clips",
+  "url"
 ]
+
+# YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)
+config :guitar_ritual, :youtube,
+  oembed_url: "https://www.youtube.com/oembed",
+  thumbnail_base: "https://i.ytimg.com/vi",
+  lookup_timeout: 3000,
+  req_options: []
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

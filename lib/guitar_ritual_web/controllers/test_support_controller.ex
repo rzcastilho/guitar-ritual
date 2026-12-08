@@ -115,5 +115,60 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       FaultInjection.fail_next_save!()
       send_resp(conn, :no_content, "")
     end
+
+    @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/
+    # 1×1 neutral PNG
+    @pixel Base.decode64!(
+             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+           )
+
+    @doc """
+    `GET /__test__/youtube/oembed`: fake oEmbed whose answer depends on the video id
+    (contracts/http-routes.md).
+    """
+    def youtube_oembed(conn, params) do
+      case video_id_from(params["url"]) do
+        "unavail0001" ->
+          send_resp(conn, 401, "")
+
+        "missing0001" ->
+          send_resp(conn, 404, "")
+
+        "brokenx0001" ->
+          send_resp(conn, 500, "")
+
+        "slowvid0001" ->
+          Process.sleep(5_000)
+          ok_oembed(conn, "slowvid0001")
+
+        nil ->
+          send_resp(conn, 400, "")
+
+        id ->
+          ok_oembed(conn, id)
+      end
+    end
+
+    @doc "`GET /__test__/youtube/thumb/:id/mqdefault.jpg`: a 1×1 PNG."
+    def youtube_thumb(conn, _params) do
+      conn
+      |> put_resp_content_type("image/png")
+      |> send_resp(200, @pixel)
+    end
+
+    defp ok_oembed(conn, id),
+      do: json(conn, %{"title" => "Test video #{id}"})
+
+    defp video_id_from(url) when is_binary(url) do
+      with %URI{query: query} when is_binary(query) <- URI.parse(url),
+           %{"v" => id} <- URI.decode_query(query),
+           true <- Regex.match?(@video_id_format, id) do
+        id
+      else
+        _ -> nil
+      end
+    end
+
+    defp video_id_from(_), do: nil
   end
 end

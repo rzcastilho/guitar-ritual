@@ -49,3 +49,8 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# YouTube lookups go to Req.Test stubs, with a short ceiling
+config :guitar_ritual, :youtube,
+  req_options: [plug: {Req.Test, GuitarRitual.YouTube}],
+  lookup_timeout: 500

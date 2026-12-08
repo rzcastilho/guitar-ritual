@@ -162,6 +162,89 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     end
   end
 
+  describe "exercise editor clip section" do
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(GuitarRitual.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
+      %{conn: log_in_user(conn, user_fixture())}
+    end
+
+    defp submit_clip(view, clip) do
+      base = %{
+        "url" => "https://youtu.be/dQw4w9WgXcQ",
+        "start" => "",
+        "end" => "1:00",
+        "name" => ""
+      }
+
+      view |> element("#clip-form") |> render_submit(%{"clip" => Map.merge(base, clip)})
+    end
+
+    test "empty section is fully translated", %{conn: conn} do
+      view = live_editor(conn)
+      assert has_element?(view, "#clips-empty")
+      assert_translated(render(view))
+    end
+
+    test "rows, unavailable mark and status are fully translated", %{conn: conn} do
+      view = live_editor(conn)
+      submit_clip(view, %{"name" => "Intro"})
+      submit_clip(view, %{})
+      render_async(view)
+
+      assert has_element?(view, ".clip-row[data-status='unavailable']")
+      assert has_element?(view, "[id^='clip-open-']")
+      assert has_element?(view, "#clip-status p")
+      assert_translated(render(view))
+    end
+
+    test "every clip error is fully translated", %{conn: conn} do
+      view = live_editor(conn)
+
+      for clip <- [
+            %{"url" => ""},
+            %{"url" => "nope"},
+            %{"start" => "2:7x", "end" => ""},
+            %{"start" => "999:00", "end" => "1:00"},
+            %{"start" => "1:30", "end" => "1:00"},
+            %{"name" => String.duplicate("a", 101)}
+          ] do
+        html = submit_clip(view, clip)
+        assert has_element?(view, ".field-error")
+        assert_translated(html)
+      end
+    end
+
+    test "limit state is fully translated", %{conn: conn} do
+      view = live_editor(conn)
+      for _ <- 1..20, do: submit_clip(view, %{})
+
+      assert has_element?(view, "#clip-limit")
+      assert_translated(render(view))
+
+      html = submit_clip(view, %{})
+      assert_translated(html)
+    end
+
+    test "library counts are fully translated", %{conn: conn} do
+      user = user_fixture()
+      scope = GuitarRitual.ExercisesFixtures.scope_fixture(user)
+
+      for count <- [0, 1, 3] do
+        {:ok, _, _} =
+          GuitarRitual.Exercises.create_exercise(
+            scope,
+            GuitarRitual.ExercisesFixtures.exercise_attrs_with_clips(count, %{name: "N#{count}"})
+          )
+      end
+
+      {:ok, view, _} = live(log_in_user(conn, user), "/exercises")
+      assert has_element?(view, ".exercise-material")
+      assert_translated(render(view))
+    end
+  end
+
   test "server error page shows only catalog keys" do
     html = render_to_string(GuitarRitualWeb.ErrorHTML, "500", "html", [])
     assert_only_catalog_keys(html)

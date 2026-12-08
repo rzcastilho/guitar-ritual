@@ -60,4 +60,83 @@ defmodule GuitarRitualWeb.ExercisesLoggingTest do
 
     refute log =~ sentinel
   end
+
+  test "clip names and video ids never reach the logs", %{conn: conn, user: user} do
+    name = "SENTINEL-CLIP-NAME"
+    id = "SENTINELx01"
+    scope = scope_fixture(user)
+    Req.Test.set_req_test_to_shared(%{})
+    Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => name}))
+
+    add = fn view, video_id ->
+      clip = %{
+        "url" => "https://youtu.be/#{video_id}",
+        "start" => "",
+        "end" => "1:00",
+        "name" => name
+      }
+
+      view |> element("#clip-form") |> render_submit(%{"clip" => clip})
+    end
+
+    log =
+      capture_log([level: :debug], fn ->
+        {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+        # add, toggle, save
+        add.(view, id)
+        render_async(view)
+
+        key = view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query(".clip-row")
+        [row_id] = key |> LazyHTML.attribute("id")
+
+        view
+        |> element("#exercise-form")
+        |> render_change(%{
+          "exercise" => %{
+            "clips" => %{
+              "0" => %{"key" => String.replace_prefix(row_id, "clip-row-", ""), "loop" => "true"}
+            }
+          }
+        })
+
+        view |> form("#exercise-form", exercise: %{name: "Clips"}) |> render_submit()
+        [exercise] = Exercises.list_exercises(scope)
+
+        # failed save
+        FaultInjection.fail_next_save!()
+        view |> form("#exercise-form", exercise: %{name: "Clips 2"}) |> render_submit()
+
+        # stale overwrite
+        {:ok, other, _} = live(conn, ~p"/exercises/#{exercise.id}")
+        render_async(other)
+        {:ok, stale, _} = live(conn, ~p"/exercises/#{exercise.id}")
+        render_async(stale)
+        other |> form("#exercise-form", exercise: %{name: "Clips 3"}) |> render_submit()
+        stale |> form("#exercise-form", exercise: %{name: "Clips 4"}) |> render_submit()
+        stale |> element("#stale-overwrite") |> render_click()
+
+        # lookup timeout
+        Req.Test.stub(GuitarRitual.YouTube, fn conn ->
+          Process.sleep(1_000)
+          Req.Test.json(conn, %{"title" => name})
+        end)
+
+        add.(view, id)
+        render_async(view, 3_000)
+
+        # remove
+        for remove <-
+              view
+              |> render()
+              |> LazyHTML.from_fragment()
+              |> LazyHTML.query("[id^='clip-remove-']")
+              |> LazyHTML.attribute("id") do
+          view |> element("##{remove}") |> render_click()
+        end
+      end)
+
+    refute log =~ name
+    refute log =~ id
+  end
 end

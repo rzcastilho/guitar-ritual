@@ -35,6 +35,11 @@ defmodule GuitarRitualWeb.Router do
     plug :accepts, ["text"]
   end
 
+  # Machine-facing: no session, JSON in and out.
+  pipeline :health_json do
+    plug :accepts, ["json"]
+  end
+
   scope "/", GuitarRitualWeb do
     pipe_through :health
 
@@ -110,6 +115,14 @@ defmodule GuitarRitualWeb.Router do
       post "/session/age", TestSupportController, :age_session
       post "/exercises/seed", TestSupportController, :seed_exercises
       post "/exercises/fail-next-save", TestSupportController, :fail_next_save
+      get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
+    end
+
+    # The oEmbed client asks for JSON, which the browser pipeline would refuse.
+    scope "/__test__", GuitarRitualWeb do
+      pipe_through :health_json
+
+      get "/youtube/oembed", TestSupportController, :youtube_oembed
     end
   end
 end

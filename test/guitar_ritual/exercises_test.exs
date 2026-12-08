@@ -405,4 +405,246 @@ defmodule GuitarRitual.ExercisesTest do
       assert Category.css_token(:ear_training) == "--color-category-ear-training"
     end
   end
+
+  describe "clips" do
+    defp clip_rows(exercise_id) do
+      GuitarRitual.Repo.query!(
+        "SELECT position, video_id, start_seconds, end_seconds, name, loop " <>
+          "FROM video_clips WHERE exercise_id = $1 ORDER BY position",
+        [Ecto.UUID.dump!(exercise_id)]
+      ).rows
+    end
+
+    test "create keeps order and fields", %{scope: scope} do
+      attrs = exercise_attrs_with_clips(3)
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      assert Enum.map(exercise.clips, & &1.position) == [0, 1, 2]
+      assert Enum.map(exercise.clips, & &1.name) == ["Clip 1", "Clip 2", "Clip 3"]
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Enum.map(stored.clips, & &1.video_id) == [
+               "vid00000001",
+               "vid00000002",
+               "vid00000003"
+             ]
+
+      assert Enum.map(stored.clips, &{&1.start_seconds, &1.end_seconds, &1.loop}) ==
+               List.duplicate({0, 60, false}, 3)
+    end
+
+    test "the same video twice and another video are all kept", %{scope: scope} do
+      clips = %{
+        "0" => %{
+          "video_id" => "aaaaaaaaaaa",
+          "start_seconds" => 0,
+          "end_seconds" => 30,
+          "name" => "A"
+        },
+        "1" => %{
+          "video_id" => "aaaaaaaaaaa",
+          "start_seconds" => 40,
+          "end_seconds" => 90,
+          "name" => "B"
+        },
+        "2" => %{
+          "video_id" => "bbbbbbbbbbb",
+          "start_seconds" => 0,
+          "end_seconds" => 10,
+          "name" => "C"
+        }
+      }
+
+      assert {:ok, exercise, _} =
+               Exercises.create_exercise(
+                 scope,
+                 Map.put(exercise_attrs_with_clips(0), "clips", clips)
+               )
+
+      assert Enum.map(exercise.clips, &{&1.video_id, &1.name}) ==
+               [{"aaaaaaaaaaa", "A"}, {"aaaaaaaaaaa", "B"}, {"bbbbbbbbbbb", "C"}]
+    end
+
+    test "another user's exercise cannot be opened or updated with clips", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+      other = scope_fixture()
+
+      assert Exercises.get_exercise(other, exercise.id) == nil
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(other, exercise.id, exercise.lock_version, %{
+                 "clips" => clip_attrs(1, %{"name" => "Hijack"})
+               })
+
+      assert Enum.map(clip_rows(exercise.id), &Enum.at(&1, 4)) == ["Clip 1", "Clip 2"]
+    end
+
+    test "clip ids, exercise_id and position in params are ignored", %{scope: scope} do
+      other = scope_fixture()
+      {:ok, theirs, _} = Exercises.create_exercise(other, exercise_attrs_with_clips(1))
+      [their_clip] = theirs.clips
+
+      {:ok, mine, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(0))
+
+      forged =
+        for {i, clip} <- clip_attrs(2), into: %{} do
+          {i,
+           Map.merge(clip, %{
+             "id" => their_clip.id,
+             "exercise_id" => theirs.id,
+             "position" => "7"
+           })}
+        end
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, mine.id, mine.lock_version, %{"clips" => forged})
+
+      assert Enum.map(updated.clips, & &1.position) == [0, 1]
+      refute their_clip.id in Enum.map(updated.clips, & &1.id)
+      assert Enum.all?(updated.clips, &(&1.exercise_id == mine.id))
+
+      untouched = Exercises.get_exercise(other, theirs.id)
+      assert [%{id: id, position: 0}] = untouched.clips
+      assert id == their_clip.id
+      assert length(clip_rows(mine.id)) == 2
+    end
+
+    test "update replaces the whole list", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(3))
+
+      replacement = %{
+        "0" => %{
+          "video_id" => "zzzzzzzzzzz",
+          "start_seconds" => 5,
+          "end_seconds" => 15,
+          "name" => "New",
+          "loop" => true
+        }
+      }
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 "clips" => replacement
+               })
+
+      assert [%{video_id: "zzzzzzzzzzz", position: 0, loop: true}] = updated.clips
+      assert [[0, "zzzzzzzzzzz", 5, 15, "New", true]] = clip_rows(exercise.id)
+    end
+
+    test "an absent clips key leaves the list untouched", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 "name" => "Renamed"
+               })
+
+      assert length(updated.clips) == 2
+      assert length(clip_rows(exercise.id)) == 2
+    end
+
+    test "an empty clips map removes every clip", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+
+      assert {:ok, %{clips: []}, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 "clips" => %{}
+               })
+
+      assert clip_rows(exercise.id) == []
+    end
+
+    test "20 clips are accepted and 21 refused", %{scope: scope} do
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(20))
+      assert length(exercise.clips) == 20
+
+      assert {:error, changeset} = Exercises.create_exercise(scope, exercise_attrs_with_clips(21))
+      refute changeset.valid?
+
+      assert [%{position: ["clip.error.limit"]}] =
+               errors_on(changeset).clips |> Enum.reject(&(&1 == %{}))
+
+      assert Exercises.count_exercises(scope) == 1
+    end
+
+    test "the database refuses a position outside 0..19", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert_raise Postgrex.Error, ~r/video_clips_position_range/, fn ->
+        GuitarRitual.Repo.query!(
+          "INSERT INTO video_clips (id, exercise_id, position, video_id, start_seconds, end_seconds, name, loop, inserted_at, updated_at) " <>
+            "VALUES (gen_random_uuid(), $1, 20, 'aaaaaaaaaaa', 0, 10, 'x', false, now(), now())",
+          [Ecto.UUID.dump!(exercise.id)]
+        )
+      end
+    end
+
+    test "deleting the exercise deletes its clips", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+      assert :ok = Exercises.delete_exercise(scope, exercise.id)
+      assert clip_rows(exercise.id) == []
+    end
+
+    test "only the FR-011 columns are stored" do
+      assert GuitarRitual.Repo.query!(
+               "SELECT column_name FROM information_schema.columns WHERE table_name = 'video_clips' ORDER BY column_name"
+             ).rows
+             |> List.flatten() ==
+               ~w(end_seconds exercise_id id inserted_at loop name position start_seconds updated_at video_id)
+    end
+
+    test "invalid clips are refused and nothing is stored", %{scope: scope} do
+      attrs = exercise_attrs_with_clips(1)
+      bad = put_in(attrs, ["clips", "0", "end_seconds"], 0)
+
+      assert {:error, changeset} = Exercises.create_exercise(scope, bad)
+      refute changeset.valid?
+      assert Exercises.count_exercises(scope) == 0
+    end
+
+    test "list_exercises/2 carries clip_count", %{scope: scope} do
+      {:ok, with_clips, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_clips(3, %{name: "A"}))
+
+      without = exercise_fixture(scope, %{name: "B"})
+
+      counts = Map.new(Exercises.list_exercises(scope), &{&1.id, &1.clip_count})
+      assert counts == %{with_clips.id => 3, without.id => 0}
+    end
+
+    test "a failed save stores neither the fields nor the clips", %{scope: scope} do
+      FaultInjection.fail_next_save!()
+
+      assert_raise DBConnection.ConnectionError, fn ->
+        Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+      end
+
+      assert Exercises.count_exercises(scope) == 0
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
+      assert length(clip_rows(exercise.id)) == 2
+    end
+  end
+
+  describe "next_default_clip_name/2" do
+    defp english, do: &"Clip #{&1}"
+
+    defp portuguese,
+      do: &Gettext.dgettext(GuitarRitualWeb.Gettext, "default", "clip.default_name", n: &1)
+
+    test "picks the smallest number not shown" do
+      assert Exercises.next_default_clip_name([], english()) == "Clip 1"
+      assert Exercises.next_default_clip_name(["Clip 2"], english()) == "Clip 1"
+      assert Exercises.next_default_clip_name(["Clip 1"], english()) == "Clip 2"
+      assert Exercises.next_default_clip_name(["Riff", "Clip 1"], english()) == "Clip 2"
+
+      assert Exercises.next_default_clip_name(["Clip 1", "Clip 2", "Clip 3"], english()) ==
+               "Clip 4"
+    end
+
+    test "uses the catalog text of the locale" do
+      assert Exercises.next_default_clip_name([], portuguese()) == "Trecho 1"
+      assert Exercises.next_default_clip_name(["Trecho 1"], portuguese()) == "Trecho 2"
+    end
+  end
 end

@@ -33,4 +33,34 @@ defmodule GuitarRitual.ExercisesFixtures do
       exercise_fixture(scope, %{name: "#{prefix} #{number}"})
     end
   end
+
+  @doc """
+  Params for `count` clips (string keys, index → clip map as a form would send),
+  with deterministic video ids `vid00000001`, `vid00000002`, …
+  """
+  def clip_attrs(count, overrides \\ %{}) when is_integer(count) and count >= 0 do
+    for n <- 1..count//1, into: %{} do
+      clip =
+        Map.merge(
+          %{
+            "video_id" => "vid" <> String.pad_leading(Integer.to_string(n), 8, "0"),
+            "start_seconds" => 0,
+            "end_seconds" => 60,
+            "name" => "Clip #{n}",
+            "loop" => false
+          },
+          overrides
+        )
+
+      {Integer.to_string(n - 1), clip}
+    end
+  end
+
+  @doc "Exercise attrs (string keys) carrying `count` clips."
+  def exercise_attrs_with_clips(count, attrs \\ %{}) do
+    attrs
+    |> valid_exercise_attrs()
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.put("clips", clip_attrs(count))
+  end
 end

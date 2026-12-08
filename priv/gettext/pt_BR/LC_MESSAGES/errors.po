@@ -73,3 +73,31 @@ msgid "exercise.error.instructions_too_long"
 msgid_plural "exercise.error.instructions_too_long"
 msgstr[0] "As instruções podem ter no máximo %{count} caractere."
 msgstr[1] "As instruções podem ter no máximo %{count} caracteres."
+
+msgid "clip.error.link_required"
+msgstr "Cole o link de um vídeo do YouTube."
+
+msgid "clip.error.link_not_recognized"
+msgstr "Link não reconhecido. Use o link de um vídeo do YouTube, como youtube.com/watch?v=… ou youtu.be/…."
+
+msgid "clip.error.time_format"
+msgstr "O formato esperado é minutos:segundos, como 2:15."
+
+msgid "clip.error.time_too_long"
+msgstr "O tempo não pode passar de 720:00."
+
+msgid "clip.error.end_required"
+msgstr "O fim é obrigatório."
+
+msgid "clip.error.end_after_start"
+msgstr "O fim deve vir depois do início."
+
+msgid "clip.error.name_too_long"
+msgid_plural "clip.error.name_too_long"
+msgstr[0] "O nome pode ter no máximo %{count} caractere."
+msgstr[1] "O nome pode ter no máximo %{count} caracteres."
+
+msgid "clip.error.limit"
+msgid_plural "clip.error.limit"
+msgstr[0] "Um exercício pode ter no máximo %{count} trecho."
+msgstr[1] "Um exercício pode ter no máximo %{count} trechos."

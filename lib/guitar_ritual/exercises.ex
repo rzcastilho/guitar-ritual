@@ -9,7 +9,7 @@ defmodule GuitarRitual.Exercises do
   import Ecto.Query
 
   alias GuitarRitual.Accounts.Scope
-  alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection, NameKey}
+  alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection, NameKey, VideoClip}
   alias GuitarRitual.Repo
 
   # Bound parameters hold names, instructions and search text, so queries are never logged.
@@ -41,7 +41,13 @@ defmodule GuitarRitual.Exercises do
     |> filter_by_name(Keyword.get(opts, :q))
     |> filter_by_category(Keyword.get(opts, :category))
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
+    |> select_merge([e], %{clip_count: subquery(clip_count_query())})
     |> Repo.all(@repo_opts)
+  end
+
+  # Correlated count so the list never loads the clips themselves (R-12).
+  defp clip_count_query do
+    from(c in VideoClip, where: c.exercise_id == parent_as(:exercise).id, select: count())
   end
 
   @doc "The total number of the user's exercises."
@@ -51,8 +57,15 @@ defmodule GuitarRitual.Exercises do
   @doc "The user's exercise, or `nil` when missing, foreign or `id` is not a UUID."
   def get_exercise(%Scope{} = scope, id) do
     case Ecto.UUID.cast(id) do
-      {:ok, uuid} -> scope |> owned() |> where([e], e.id == ^uuid) |> Repo.one(@repo_opts)
-      :error -> nil
+      {:ok, uuid} ->
+        scope
+        |> owned()
+        |> where([e], e.id == ^uuid)
+        |> preload(:clips)
+        |> Repo.one(@repo_opts)
+
+      :error ->
+        nil
     end
   end
 
@@ -68,8 +81,12 @@ defmodule GuitarRitual.Exercises do
     |> Exercise.changeset(attrs)
     |> Repo.insert(@repo_opts)
     |> case do
-      {:ok, exercise} -> {:ok, exercise, warnings(scope, exercise)}
-      {:error, changeset} -> {:error, changeset}
+      {:ok, exercise} ->
+        exercise = Repo.preload(exercise, :clips, @repo_opts)
+        {:ok, exercise, warnings(scope, exercise)}
+
+      {:error, changeset} ->
+        {:error, changeset}
     end
   end
 
@@ -118,6 +135,16 @@ defmodule GuitarRitual.Exercises do
     end
   end
 
+  @doc """
+  The smallest `Clip n` name (`n ≥ 1`, rendered by `namer`) not already in `names`.
+  """
+  def next_default_clip_name(names, namer) when is_list(names) and is_function(namer, 1) do
+    1
+    |> Stream.iterate(&(&1 + 1))
+    |> Stream.map(namer)
+    |> Enum.find(&(&1 not in names))
+  end
+
   @doc "Whether another exercise of the user (not `except_id`) has the same normalised name."
   def duplicate_name?(%Scope{} = scope, name, except_id) do
     key = NameKey.normalize(name)
@@ -132,7 +159,8 @@ defmodule GuitarRitual.Exercises do
   defp warnings(scope, exercise),
     do: if(duplicate_name?(scope, exercise.name, exercise.id), do: [:duplicate_name], else: [])
 
-  defp owned(%Scope{user: user}), do: from(e in Exercise, where: e.user_id == ^user.id)
+  defp owned(%Scope{user: user}),
+    do: from(e in Exercise, as: :exercise, where: e.user_id == ^user.id)
 
   defp exclude_id(query, nil), do: query
   defp exclude_id(query, id), do: where(query, [e], e.id != ^id)

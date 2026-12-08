@@ -12,7 +12,10 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   import GuitarRitualWeb.ExerciseComponents
 
   alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.{Category, Exercise}
+  alias GuitarRitual.Exercises.{Category, ClipInput, Exercise}
+  alias GuitarRitual.YouTube
+
+  @max_clips 20
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,8 +29,13 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
        confirm: nil,
        save_state: nil,
        last_params: nil,
-       warnings: []
-     )}
+       warnings: [],
+       clips: [],
+       clip_seq: 0,
+       clip_attempted?: false,
+       clip_announcement: nil
+     )
+     |> assign_clip_form(%{})}
   end
 
   @impl true
@@ -47,6 +55,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     |> assign(page_title: gettext("page_title.exercise_new"))
     |> assign(exercise: nil, lock_version: nil, attempted?: false, saved?: false, warnings: [])
     |> assign(confirm: nil, save_state: nil, last_params: nil)
+    |> assign_clips([])
     |> assign_form(Exercises.change_exercise(exercise))
   end
 
@@ -65,22 +74,78 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
         |> assign(attempted?: false, saved?: false, warnings: [])
         |> assign(confirm: nil, save_state: nil, last_params: nil)
+        |> assign_clips(draft_clips(exercise))
         |> assign_form(Exercises.change_exercise(exercise))
     end
   end
 
   @impl true
   def handle_event("validate", %{"exercise" => params}, socket) do
-    changeset = Exercises.change_exercise(base(socket), params)
+    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
 
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
+     |> update(:clips, &sync_loops(&1, params))
+     |> assign_form(changeset, socket.assigns.attempted?)}
+  end
+
+  # The recovered form is the draft: fields and clips come from its params, and the lookups
+  # (not part of the form) start again.
+  def handle_event("recover", params, socket) do
+    params = Map.get(params, "exercise", %{})
+    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
+    clips = recovered_clips(params)
+
+    {:noreply,
+     socket
+     |> assign(saved?: false, warnings: [], last_params: params)
+     |> assign_clips(clips)
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
 
   def handle_event("save", %{"exercise" => params}, socket),
     do: {:noreply, attempt_save(socket, params, socket.assigns.lock_version)}
+
+  def handle_event("validate_clip", %{"clip" => params}, socket),
+    do: {:noreply, assign_clip_form(socket, params, socket.assigns.clip_attempted?)}
+
+  # The 20-clip limit is also enforced here, since the disabled button can be bypassed.
+  def handle_event("add_clip", _params, %{assigns: %{clips: clips}} = socket)
+      when length(clips) >= @max_clips,
+      do: {:noreply, socket}
+
+  def handle_event("add_clip", %{"clip" => params}, socket) do
+    case params |> ClipInput.changeset() |> ClipInput.apply() do
+      {:ok, values} ->
+        {:noreply, append_clip(socket, values)}
+
+      {:error, _changeset} ->
+        {:noreply,
+         socket
+         |> assign(clip_attempted?: true, clip_announcement: nil)
+         |> assign_clip_form(params, true)
+         |> push_event("clip:focus_invalid", %{})}
+    end
+  end
+
+  def handle_event("remove_clip", %{"key" => key}, socket) do
+    clips = socket.assigns.clips
+
+    case Enum.find_index(clips, &(&1.key == key)) do
+      nil ->
+        {:noreply, socket}
+
+      index ->
+        removed = Enum.at(clips, index)
+        remaining = List.delete_at(clips, index)
+
+        {:noreply,
+         socket
+         |> assign(clips: remaining, clip_announcement: {:removed, removed.name})
+         |> push_event("clip:focus", %{id: focus_after_remove(remaining, index)})}
+    end
+  end
 
   def handle_event("reload", _params, %{assigns: %{exercise: %Exercise{} = exercise}} = socket) do
     case Exercises.get_exercise(socket.assigns.current_scope, exercise.id) do
@@ -93,6 +158,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
          |> assign(exercise: latest, lock_version: latest.lock_version)
          |> assign(attempted?: false, saved?: false, warnings: [])
          |> assign(confirm: nil, save_state: nil, last_params: nil)
+         |> assign_clips(draft_clips(latest))
          |> assign_form(Exercises.change_exercise(latest))}
     end
   end
@@ -140,7 +206,20 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   def handle_event(event, _params, socket) when event in ~w(confirm_delete request_delete),
     do: {:noreply, socket}
 
+  @impl true
+  def handle_async({:lookup, video_id}, result, socket) do
+    info =
+      case result do
+        {:ok, info} -> info
+        {:exit, _reason} -> :unknown
+      end
+
+    {:noreply, assign(socket, :clips, apply_lookup(socket.assigns.clips, video_id, info))}
+  end
+
+  # A missing `clips` key would leave the stored list untouched; an empty form means none.
   defp attempt_save(socket, params, version) do
+    params = Map.put_new(params, "clips", %{})
     socket = assign(socket, last_params: params, save_state: nil)
 
     case persist(socket, params, version) do
@@ -201,6 +280,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       socket
       |> assign(exercise: exercise, lock_version: exercise.lock_version)
       |> assign(attempted?: false, saved?: true, warnings: warnings)
+      |> assign(:clips, stored_clips(socket.assigns.clips, exercise))
       |> assign_form(Exercises.change_exercise(exercise))
 
     if created?,
@@ -211,6 +291,165 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         ),
       else: socket
   end
+
+  # The next row's Remove button, else the previous one, else the link field.
+  defp focus_after_remove(remaining, index) do
+    case Enum.at(remaining, index) || List.last(remaining) do
+      nil -> "clip_url"
+      clip -> "clip-remove-#{clip.key}"
+    end
+  end
+
+  # Only the flag of clips already in the list changes; keys unknown to the draft are ignored.
+  defp sync_loops(clips, %{"clips" => submitted}) when is_map(submitted) do
+    loops =
+      for {_index, %{"key" => key} = row} <- submitted,
+          into: %{},
+          do: {key, row["loop"] == "true"}
+
+    for clip <- clips, do: %{clip | loop: Map.get(loops, clip.key, clip.loop)}
+  end
+
+  defp sync_loops(clips, _params), do: clips
+
+  defp append_clip(socket, values) do
+    clips = socket.assigns.clips
+    namer = &gettext("clip.default_name", n: &1)
+    name = values.name || Exercises.next_default_clip_name(Enum.map(clips, & &1.name), namer)
+
+    clip = %{
+      key: new_key(),
+      video_id: values.video_id,
+      start_seconds: values.start_seconds,
+      end_seconds: values.end_seconds,
+      name: name,
+      loop: false,
+      status: :pending,
+      title: nil
+    }
+
+    {clip, lookup?} = inherit_lookup(clip, clips)
+
+    socket
+    |> assign(clips: clips ++ [clip], clip_attempted?: false, clip_announcement: :added)
+    |> update(:clip_seq, &(&1 + 1))
+    |> then(&assign_clip_form(&1, %{}))
+    |> start_lookups(if lookup?, do: [clip.video_id], else: [])
+    |> push_event("clip:focus", %{id: "clip_url"})
+  end
+
+  # A video already in the list shares its lookup result (or its pending lookup).
+  defp inherit_lookup(clip, clips) do
+    case Enum.find(clips, &(&1.video_id == clip.video_id)) do
+      nil -> {clip, true}
+      sibling -> {%{clip | status: sibling.status, title: sibling.title}, false}
+    end
+  end
+
+  # Rows with a missing or malformed value are dropped; a missing `clips` means none.
+  defp recovered_clips(%{"clips" => rows}) when is_map(rows) do
+    rows
+    |> Enum.flat_map(fn {index, row} ->
+      with {position, ""} <- Integer.parse(to_string(index)),
+           {:ok, clip} <- recovered_clip(row) do
+        [{position, clip}]
+      else
+        _ -> []
+      end
+    end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
+    |> Enum.uniq_by(& &1.key)
+    |> Enum.take(@max_clips)
+  end
+
+  defp recovered_clips(_params), do: []
+
+  defp recovered_clip(%{"key" => key, "video_id" => video_id, "name" => name} = row)
+       when is_binary(key) and is_binary(video_id) and is_binary(name) do
+    with true <- String.match?(video_id, ~r/\A[A-Za-z0-9_-]{11}\z/),
+         {start, ""} <- Integer.parse(to_string(row["start_seconds"])),
+         {stop, ""} <- Integer.parse(to_string(row["end_seconds"])),
+         true <- start >= 0 and stop > start do
+      {:ok,
+       %{
+         key: key,
+         video_id: video_id,
+         start_seconds: start,
+         end_seconds: stop,
+         name: String.slice(name, 0, 100),
+         loop: row["loop"] == "true",
+         status: :pending,
+         title: nil
+       }}
+    else
+      _ -> :error
+    end
+  end
+
+  defp recovered_clip(_row), do: :error
+
+  defp draft_clips(%Exercise{clips: clips}) when is_list(clips) do
+    for clip <- clips do
+      %{
+        key: new_key(),
+        video_id: clip.video_id,
+        start_seconds: clip.start_seconds,
+        end_seconds: clip.end_seconds,
+        name: clip.name,
+        loop: clip.loop,
+        status: :pending,
+        title: nil
+      }
+    end
+  end
+
+  defp draft_clips(_), do: []
+
+  # After a save the draft keeps its keys and lookup results; only the values come from storage.
+  defp stored_clips(draft, %Exercise{clips: stored}) when length(draft) == length(stored) do
+    for {clip, row} <- Enum.zip(draft, stored) do
+      %{clip | video_id: row.video_id, loop: row.loop, name: row.name}
+    end
+  end
+
+  defp stored_clips(_draft, exercise), do: draft_clips(exercise)
+
+  defp assign_clips(socket, clips) do
+    socket
+    |> assign(clips: clips, clip_attempted?: false, clip_announcement: nil)
+    |> assign_clip_form(%{})
+    |> start_lookups(clips |> Enum.map(& &1.video_id) |> Enum.uniq())
+  end
+
+  defp start_lookups(socket, video_ids) do
+    if connected?(socket) do
+      Enum.reduce(video_ids, socket, fn video_id, acc ->
+        start_async(acc, {:lookup, video_id}, fn -> YouTube.video_info(video_id) end)
+      end)
+    else
+      socket
+    end
+  end
+
+  defp apply_lookup(clips, video_id, info) do
+    for clip <- clips do
+      cond do
+        clip.video_id != video_id -> clip
+        match?({:available, _}, info) -> %{clip | status: :available, title: elem(info, 1).title}
+        true -> %{clip | status: info, title: nil}
+      end
+    end
+  end
+
+  defp assign_clip_form(socket, params, show_errors? \\ false) do
+    changeset = ClipInput.changeset(params)
+    changeset = if show_errors?, do: %{changeset | action: :validate}, else: changeset
+    form = to_form(changeset, as: :clip, id: "clip-#{socket.assigns.clip_seq}")
+    assign(socket, :clip_form, form)
+  end
+
+  defp new_key, do: "c-" <> Ecto.UUID.generate()
 
   defp base(%{assigns: %{exercise: nil}}),
     do: struct(Exercise, Exercises.new_exercise_defaults())
@@ -228,9 +467,15 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       "default_duration_minutes" => to_string(exercise.default_duration_minutes),
       "default_start_bpm" => to_string(exercise.default_start_bpm),
       "default_target_bpm" => to_string(exercise.default_target_bpm),
-      "instructions" => exercise.instructions || ""
+      "instructions" => exercise.instructions || "",
+      "clips" => baseline_clips(exercise)
     })
   end
+
+  defp baseline_clips(%Exercise{clips: clips}) when is_list(clips),
+    do: Enum.map(clips, &[&1.video_id, &1.start_seconds, &1.end_seconds, &1.name, &1.loop])
+
+  defp baseline_clips(_), do: []
 
   defp assign_form(socket, changeset, show_errors? \\ false) do
     changeset = if show_errors?, do: %{changeset | action: :validate}, else: changeset
@@ -268,6 +513,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           novalidate
           phx-change="validate"
           phx-submit="save"
+          phx-auto-recover="recover"
           phx-hook="ExerciseEditor"
           data-baseline={baseline_json(@exercise)}
         >
@@ -337,6 +583,12 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             <.field_errors field={@form[:instructions]} />
           </div>
 
+          <.clip_section
+            clips={@clips}
+            clip_form={@clip_form}
+            announcement={@clip_announcement}
+          />
+
           <div class="form-actions">
             <button
               type="submit"
@@ -405,6 +657,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             <% end %>
           </div>
         </.form>
+        <form id="clip-form" phx-change="validate_clip" phx-submit="add_clip" novalidate></form>
 
         <.confirm_dialog
           id="unsaved-changes-dialog"
@@ -483,6 +736,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         </.confirm_dialog>
 
         <.summary_panel
+          clip_count={length(@clips)}
           category={summary_category(@form)}
           name={to_string(@form[:name].value)}
           duration={summary_number(@form[:default_duration_minutes])}
