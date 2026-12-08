@@ -65,11 +65,21 @@ defmodule GuitarRitualWeb.Router do
 
     live_session :frame,
       on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
-      live "/plan", PlanLive
       live "/practice", PracticeLive
       live "/exercises", ExercisesLive
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
+    end
+  end
+
+  # The Plan screen has its own session so every exit goes through a full page load that
+  # the leave guard can intercept (R-13).
+  scope "/", GuitarRitualWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    live_session :plan,
+      on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
+      live "/plan", PlanLive
     end
   end
 
@@ -115,6 +125,8 @@ defmodule GuitarRitualWeb.Router do
       post "/session/age", TestSupportController, :age_session
       post "/exercises/seed", TestSupportController, :seed_exercises
       post "/exercises/fail-next-save", TestSupportController, :fail_next_save
+      post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
+      post "/plans/seed", TestSupportController, :seed_plan
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
     end
 

@@ -8,6 +8,8 @@ import topbar from "../vendor/topbar"
 import {initDialogs} from "./dialog"
 import {ExerciseEditor} from "./exercise_editor"
 import {initOfflineIndicator} from "./offline_indicator"
+import {PlanBoard} from "./plan/board"
+import {PlanLibrary} from "./plan/library"
 import {initSessionOwner} from "./session_owner"
 import {initSignIn} from "./sign_in"
 import {bindClipEvents} from "./video_clips"
@@ -24,7 +26,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor},
+  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

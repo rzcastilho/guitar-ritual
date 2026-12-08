@@ -143,6 +143,43 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
     end
   end
 
+  describe "from the plan library" do
+    setup :register_and_sign_in
+
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    test "back goes to the plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?from=plan")
+
+      assert has_element?(view, "#back-to-list[href='/plan']")
+    end
+
+    test "a successful first save returns to the plan", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?from=plan")
+
+      view
+      |> form("#exercise-form", exercise: %{name: "From the plan", category: "technique"})
+      |> render_submit()
+
+      assert_redirect(view, "/plan")
+      assert [%{name: "From the plan"}] = Exercises.list_exercises(scope)
+    end
+
+    test "any other value is ignored", %{conn: conn} do
+      for value <- ["//evil.example", "/plan", "PLAN", "plan/../x", ""] do
+        {:ok, view, _} = live(conn, "/exercises/new?" <> URI.encode_query(%{"from" => value}))
+        assert has_element?(view, "#back-to-list[href='/exercises']")
+      end
+    end
+
+    test "is not carried by an existing exercise", %{conn: conn, scope: scope} do
+      exercise = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}?from=plan")
+
+      assert has_element?(view, "#back-to-list[href='/exercises']")
+    end
+  end
+
   describe "edit exercise" do
     setup :register_and_sign_in
 
@@ -208,6 +245,33 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#delete-exercise-dialog #confirm-delete")
       refute has_element?(view, "#delete-exercise-dialog script")
       assert render(view) =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
+    end
+
+    test "the dialog states how many blocks use the exercise", %{
+      conn: conn,
+      scope: scope,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view |> element("#delete-exercise") |> render_click()
+      refute has_element?(view, "#delete-blocks-impact")
+      view |> element("#cancel-delete") |> render_click()
+
+      plan = GuitarRitual.PlansFixtures.plan_fixture(scope)
+      block_fixture = &GuitarRitual.PlansFixtures.block_fixture(scope, plan, exercise, &1)
+      block_fixture.(%{day: 1})
+
+      view |> element("#delete-exercise") |> render_click()
+      assert has_element?(view, "#delete-blocks-impact", "usado em 1 bloco")
+      refute has_element?(view, "#delete-blocks-impact", "1 blocos")
+      view |> element("#cancel-delete") |> render_click()
+
+      block_fixture.(%{day: 2})
+      block_fixture.(%{day: 3})
+
+      view |> element("#delete-exercise") |> render_click()
+      assert has_element?(view, "#delete-blocks-impact", "usado em 3 blocos")
     end
 
     test "cancel removes nothing", %{conn: conn, scope: scope, exercise: exercise} do

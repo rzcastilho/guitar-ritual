@@ -45,6 +45,30 @@ defmodule GuitarRitualWeb.FrameTest do
     refute has_element?(view, "nav a[aria-current='page'][href='/plan']")
   end
 
+  test "the plan lives in its own live session: entering and leaving are document navigations",
+       %{conn: conn} do
+    {:ok, view, _} = live(conn, "/practice")
+
+    # The test client reports the link as a live redirect; the router has no live session
+    # shared with `/plan`, so the browser falls back to a full page load.
+    assert {:error, {:live_redirect, %{to: "/plan"}}} =
+             view |> element("nav a[href='/plan']") |> render_click()
+
+    {:ok, plan, _} = live(conn, "/plan")
+
+    assert {:error, {:live_redirect, %{to: "/exercises"}}} =
+             plan |> element("nav a[href='/exercises']") |> render_click()
+
+    sessions =
+      for %{path: path, metadata: %{phoenix_live_view: {_, _, _, %{name: name}}}} <-
+            GuitarRitualWeb.Router.__routes__(),
+          path in ["/plan", "/practice"],
+          into: %{},
+          do: {path, name}
+
+    assert sessions == %{"/plan" => :plan, "/practice" => :frame}
+  end
+
   test "skip link comes first and titles are distinct", %{conn: conn} do
     titles =
       for path <- @paths do

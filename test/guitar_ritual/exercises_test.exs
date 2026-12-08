@@ -324,6 +324,36 @@ defmodule GuitarRitual.ExercisesTest do
     end
   end
 
+  describe "delete_exercise/2 with plan blocks" do
+    import GuitarRitual.PlansFixtures
+
+    alias GuitarRitual.Plans.Block
+
+    test "removes exactly the blocks of the exercise and keeps the rest contiguous", %{
+      scope: scope
+    } do
+      plan = plan_fixture(scope)
+      doomed = exercise_fixture(scope, %{name: "Doomed"})
+      other = exercise_fixture(scope, %{name: "Other"})
+
+      kept_first = block_fixture(scope, plan, other, %{day: 1})
+      block_fixture(scope, plan, doomed, %{day: 1})
+      kept_second = block_fixture(scope, plan, other, %{day: 1})
+      block_fixture(scope, plan, doomed, %{day: 2})
+      block_fixture(scope, plan, doomed, %{day: 3})
+
+      assert GuitarRitual.Plans.count_blocks_using_exercise(scope, doomed.id) == 3
+      assert :ok = Exercises.delete_exercise(scope, doomed.id)
+
+      assert Exercises.get_exercise(scope, doomed.id) == nil
+      assert GuitarRitual.Plans.count_blocks_using_exercise(scope, doomed.id) == 0
+
+      remaining = Repo.all(from(b in Block, where: b.plan_id == ^plan.id, order_by: b.position))
+      assert Enum.map(remaining, & &1.id) == [kept_first.id, kept_second.id]
+      assert Enum.all?(remaining, &(&1.exercise_id == other.id))
+    end
+  end
+
   describe "ownership" do
     setup %{scope: scope} do
       %{own: exercise_fixture(scope, %{name: "Mine"}), other: scope_fixture()}

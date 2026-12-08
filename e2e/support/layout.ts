@@ -14,8 +14,9 @@ export async function expectLayoutSound(page: Page) {
 
     const leaves = Array.from(document.body.querySelectorAll("h1,h2,h3,p,li,a,button,span,label"))
       .filter(visible)
-      // Skip the focus-revealed skip link, which sits off-screen until focused.
-      .filter((e) => !e.classList.contains("skip-link"));
+      // Skip the focus-revealed skip link, which sits off-screen until focused, and the
+      // screen-reader-only text, which is clipped to a pixel by design.
+      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"));
 
     const overlaps: string[] = [];
     const boxes = leaves

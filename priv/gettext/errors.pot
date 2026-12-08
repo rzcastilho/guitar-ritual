@@ -100,3 +100,26 @@ msgid "clip.error.limit"
 msgid_plural "clip.error.limit"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "plan.error.notes_too_long"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plan_live.ex:80
+#, elixir-autogen
+msgid "plan.error.day_full"
+msgstr ""
+
+msgid "plan.error.tool_unavailable"
+msgstr ""
+
+msgid "plan.error.day_invalid"
+msgstr ""
+
+msgid "plan.error.change_invalid"
+msgstr ""
+
+msgid "plan.error.name_invalid"
+msgstr ""
+
+msgid "plan.error.origin_invalid"
+msgstr ""

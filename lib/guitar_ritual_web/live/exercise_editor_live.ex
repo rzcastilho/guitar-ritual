@@ -13,6 +13,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
   alias GuitarRitual.Exercises
   alias GuitarRitual.Exercises.{Category, ClipInput, Exercise}
+  alias GuitarRitual.Plans
   alias GuitarRitual.YouTube
 
   @max_clips 20
@@ -24,9 +25,11 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
        exercise: nil,
        lock_version: nil,
        list_query: %{},
+       from: nil,
        attempted?: false,
        saved?: false,
        confirm: nil,
+       block_count: 0,
        save_state: nil,
        last_params: nil,
        warnings: [],
@@ -40,13 +43,21 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    socket = assign(socket, :list_query, list_query(params))
+    socket = assign(socket, list_query: list_query(params), from: from(socket, params))
 
     case socket.assigns.live_action do
       :new -> {:noreply, load_new(socket)}
       :edit -> {:noreply, load_stored(socket, params["id"])}
     end
   end
+
+  # Only the literal `plan` is recognised, and only when creating (R-14): a fixed token,
+  # never a path, so it cannot become an open redirect.
+  defp from(%{assigns: %{live_action: :new}}, %{"from" => "plan"}), do: :plan
+  defp from(_socket, _params), do: nil
+
+  defp back_path(:plan, _list_query), do: ~p"/plan"
+  defp back_path(nil, list_query), do: ~p"/exercises?#{list_query}"
 
   defp load_new(socket) do
     exercise = struct(Exercise, Exercises.new_exercise_defaults())
@@ -179,8 +190,15 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   def handle_event(event, _params, socket) when event in ~w(reload overwrite save_as_new),
     do: {:noreply, socket}
 
-  def handle_event("request_delete", _params, %{assigns: %{exercise: %Exercise{}}} = socket),
-    do: {:noreply, assign(socket, :confirm, :delete)}
+  # The count is read each time the dialog opens, so it reflects the plan as it is now.
+  def handle_event(
+        "request_delete",
+        _params,
+        %{assigns: %{exercise: %Exercise{id: id}}} = socket
+      ) do
+    count = Plans.count_blocks_using_exercise(socket.assigns.current_scope, id)
+    {:noreply, assign(socket, confirm: :delete, block_count: count)}
+  end
 
   def handle_event("cancel_delete", _params, socket),
     do: {:noreply, assign(socket, :confirm, nil)}
@@ -283,13 +301,19 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       |> assign(:clips, stored_clips(socket.assigns.clips, exercise))
       |> assign_form(Exercises.change_exercise(exercise))
 
-    if created?,
-      do:
+    cond do
+      created? and socket.assigns.from == :plan ->
+        push_navigate(socket, to: ~p"/plan")
+
+      created? ->
         push_patch(socket,
           to: ~p"/exercises/#{exercise.id}?#{socket.assigns.list_query}",
           replace: true
-        ),
-      else: socket
+        )
+
+      true ->
+        socket
+    end
   end
 
   # The next row's Remove button, else the previous one, else the link field.
@@ -599,7 +623,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
               {gettext("exercise.save")}
             </button>
             <.link
-              navigate={~p"/exercises?#{@list_query}"}
+              navigate={back_path(@from, @list_query)}
               id="back-to-list"
               class="secondary-link"
             >
@@ -637,7 +661,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
                     {gettext("exercise.save_as_new")}
                   </button>
                   <.link
-                    navigate={~p"/exercises?#{@list_query}"}
+                    navigate={back_path(@from, @list_query)}
                     id="deleted-elsewhere-back"
                     class="secondary-link"
                   >
@@ -680,6 +704,13 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           title={gettext("exercise.delete_confirm.title")}
           body={gettext("exercise.delete_confirm.body", name: @exercise.name)}
         >
+          <:extra :if={@block_count >= 1}>
+            <span id="delete-blocks-impact">
+              {ngettext("plan.used_in_blocks.one", "plan.used_in_blocks.other", @block_count,
+                count: @block_count
+              )}
+            </span>
+          </:extra>
           <:actions>
             <button
               type="button"

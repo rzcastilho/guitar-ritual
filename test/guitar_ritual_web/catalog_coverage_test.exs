@@ -245,6 +245,94 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     end
   end
 
+  describe "plan catalog coverage" do
+    @plan_key ~r/["'](plan\.[a-z_]+(?:\.[a-z_]+)*)["']/
+    @po_files [
+      "priv/gettext/pt_BR/LC_MESSAGES/default.po",
+      "priv/gettext/pt_BR/LC_MESSAGES/errors.po"
+    ]
+
+    defp plan_keys(root, extensions) do
+      for path <- Path.wildcard(Path.join(root, "**/*")),
+          Path.extname(path) in extensions,
+          not String.contains?(path, "/locales/"),
+          [_, key] <- Regex.scan(@plan_key, File.read!(path)),
+          uniq: true,
+          do: key
+    end
+
+    defp server_messages do
+      for file <- @po_files,
+          %{msgid: msgid} = message <- Expo.PO.parse_file!(file).messages,
+          into: %{} do
+        {IO.iodata_to_binary(msgid), message}
+      end
+    end
+
+    defp filled?(parts), do: parts |> IO.iodata_to_binary() |> String.trim() != ""
+
+    test "every plan key used in lib/ has a pt-BR text with its plural forms" do
+      messages = server_messages()
+      keys = plan_keys("lib", [".ex", ".heex"])
+      assert keys != []
+
+      for key <- keys, not String.ends_with?(key, ".md") do
+        message = Map.get(messages, key)
+
+        case message do
+          nil ->
+            # A key only ever sent to the client lives in the client catalog.
+            assert Map.has_key?(client_catalog(), key) or plural_key?(key, messages),
+                   "plan key without a pt-BR text: #{key}"
+
+          %Expo.Message.Singular{msgstr: msgstr} ->
+            assert filled?(msgstr), "empty pt-BR text: #{key}"
+
+          %Expo.Message.Plural{msgstr: forms} ->
+            assert map_size(forms) >= 2, "plural key needs both forms: #{key}"
+            for {_index, form} <- forms, do: assert(filled?(form), "empty plural form: #{key}")
+        end
+      end
+    end
+
+    test "every plan key used in assets/js has a pt-BR text with its plural forms" do
+      catalog = client_catalog()
+      keys = plan_keys("assets/js", [".ts"])
+      assert keys != []
+
+      for key <- keys, not String.ends_with?(key, ".md") do
+        case Map.fetch(catalog, key) do
+          {:ok, text} when is_binary(text) ->
+            assert String.trim(text) != "", "empty pt-BR text: #{key}"
+
+          {:ok, %{"one" => one, "other" => other}} ->
+            assert String.trim(one) != "" and String.trim(other) != "",
+                   "empty plural form: #{key}"
+
+          {:ok, _} ->
+            flunk("plural key needs one and other: #{key}")
+
+          :error ->
+            flunk("plan key without a pt-BR text: #{key}")
+        end
+      end
+    end
+
+    defp client_catalog do
+      "assets/js/i18n/locales/pt-BR.json" |> File.read!() |> Jason.decode!()
+    end
+
+    defp plural_key?(key, messages) do
+      Enum.any?(messages, fn
+        {_, %Expo.Message.Plural{msgid: id, msgid_plural: plural}} ->
+          key in [IO.iodata_to_binary(id), IO.iodata_to_binary(plural)]
+
+        _ ->
+          false
+      end)
+    end
+  end
+
   test "server error page shows only catalog keys" do
     html = render_to_string(GuitarRitualWeb.ErrorHTML, "500", "html", [])
     assert_only_catalog_keys(html)

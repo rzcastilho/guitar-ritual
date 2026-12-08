@@ -101,3 +101,26 @@ msgid "clip.error.limit"
 msgid_plural "clip.error.limit"
 msgstr[0] "Um exercício pode ter no máximo %{count} trecho."
 msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
+
+msgid "plan.error.notes_too_long"
+msgstr "As anotações podem ter no máximo 2.000 caracteres."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:80
+#, elixir-autogen
+msgid "plan.error.day_full"
+msgstr "Este dia já tem 30 blocos."
+
+msgid "plan.error.tool_unavailable"
+msgstr "Esta ferramenta ainda não pode ser ligada pelo plano."
+
+msgid "plan.error.day_invalid"
+msgstr "Escolha um dia da semana."
+
+msgid "plan.error.change_invalid"
+msgstr "Não foi possível aplicar esta alteração."
+
+msgid "plan.error.name_invalid"
+msgstr "O nome do plano é inválido."
+
+msgid "plan.error.origin_invalid"
+msgstr "A origem do plano é inválida."

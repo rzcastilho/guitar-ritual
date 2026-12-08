@@ -9,6 +9,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
   alias GuitarRitual.Exercises.{Category, ClipTime, YouTubeLink}
   alias GuitarRitual.YouTube
+  alias Phoenix.LiveView.JS
 
   @doc """
   A category name with its colour marker. The marker is decorative (`aria-hidden`);
@@ -99,6 +100,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   attr :id, :string, required: true
   attr :title, :string, required: true
   attr :body, :string, required: true
+  slot :extra
   slot :actions, required: true
 
   def confirm_dialog(assigns) do
@@ -106,11 +108,12 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     <dialog
       id={@id}
       class="confirm-dialog"
+      phx-mounted={JS.ignore_attributes(["open"])}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={"#{@id}-body"}
     >
       <h2 id={"#{@id}-title"}>{@title}</h2>
-      <p id={"#{@id}-body"}>{@body}</p>
+      <p id={"#{@id}-body"}>{@body} {render_slot(@extra)}</p>
       <div class="confirm-dialog-actions">
         {render_slot(@actions)}
       </div>

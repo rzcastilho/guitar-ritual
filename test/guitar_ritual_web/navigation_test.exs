@@ -20,6 +20,18 @@ defmodule GuitarRitualWeb.NavigationTest do
     assert Navigation.for_live_view(GuitarRitualWeb.ExerciseEditorLive).id == :exercises
   end
 
+  test "the plan is in its own live session so entering and leaving are document navigations" do
+    sessions =
+      for %{path: path, metadata: %{phoenix_live_view: {_, _, _, %{name: name}}}} <-
+            GuitarRitualWeb.Router.__routes__(),
+          path in ["/plan", "/practice", "/exercises"],
+          into: %{},
+          do: {path, name}
+
+    assert sessions == %{"/plan" => :plan, "/practice" => :frame, "/exercises" => :frame}
+    assert Navigation.for_live_view(GuitarRitualWeb.PlanLive).id == :plan
+  end
+
   test "an unknown LiveView has no destination" do
     assert Navigation.for_live_view(GuitarRitualWeb.NoSuchLive) == nil
   end

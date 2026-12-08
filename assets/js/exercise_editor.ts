@@ -1,4 +1,5 @@
-import {closeDialog, openDialog} from "./dialog"
+import {openDialog} from "./dialog"
+import {installLeaveGuard} from "./leave_guard"
 
 type CategoryInfo = {label: string; token: string}
 
@@ -131,11 +132,6 @@ export function showClipOfflineMessage(): void {
   alert.replaceChildren(message)
 }
 
-function dialog(): HTMLDialogElement | null {
-  const el = document.getElementById("unsaved-changes-dialog")
-  return el instanceof HTMLDialogElement ? el : null
-}
-
 /** LiveView hook of the exercise form (contracts/ui-screens.md § 2). */
 export const ExerciseEditor = {
   mounted(this: HookContext & {updated(): void}) {
@@ -174,76 +170,19 @@ export const ExerciseEditor = {
     }
     window.addEventListener("submit", onSubmit, true)
 
-    let pending: {href: string; trigger: Element} | null = null
-    let bypass = false
-
-    const onClick = (event: MouseEvent) => {
-      if (bypass || !this.dirty || event.defaultPrevented || event.button !== 0) return
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      const origin = event.target instanceof Element ? event.target : null
-      const link = origin?.closest("a[href]") as HTMLAnchorElement | null
-      const signOut = origin?.closest("form")
-      const submit = origin?.closest("button, input[type=submit]")
-      const leavingForm =
-        signOut && signOut !== this.el && submit && signOut.method.toLowerCase() === "post"
-      const leavingLink =
-        link && link.target !== "_blank" && !link.getAttribute("href")?.startsWith("#") && !link.hasAttribute("download")
-      const dlg = dialog()
-      if (!dlg || (!leavingLink && !leavingForm)) return
-
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      pending = {href: link?.href ?? "", trigger: (leavingLink ? link : submit) as Element}
-      if (leavingForm) pending = {href: "", trigger: submit as Element}
-      openDialog(dlg, pending.trigger)
-    }
-
-    const onStay = () => {
-      const dlg = dialog()
-      if (dlg) closeDialog(dlg)
-      pending = null
-    }
-
-    const onDiscard = () => {
-      const dlg = dialog()
-      const leave = pending
-      pending = null
-      this.dirty = false
-      if (dlg) dlg.close()
-      if (!leave) return
-      bypass = true
-      try {
-        if (leave.trigger instanceof HTMLAnchorElement) {
-          const href = leave.trigger.getAttribute("href") ?? leave.href
-          if (leave.trigger.hasAttribute("data-phx-link") && this.js) this.js().navigate(href)
-          else leave.trigger.click()
-        } else if (leave.trigger instanceof HTMLElement) {
-          leave.trigger.click()
-        }
-      } finally {
-        bypass = false
-      }
-    }
-
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!this.dirty) return
-      event.preventDefault()
-      event.returnValue = ""
-    }
-
-    document.addEventListener("click", onClick, true)
-    window.addEventListener("beforeunload", onBeforeUnload)
-    const stay = document.getElementById("unsaved-stay")
-    const discard = document.getElementById("unsaved-discard")
-    stay?.addEventListener("click", onStay)
-    discard?.addEventListener("click", onDiscard)
+    const uninstallGuard = installLeaveGuard({
+      isDirty: () => Boolean(this.dirty),
+      dialogId: "unsaved-changes-dialog",
+      ignoreForm: this.el,
+      onDiscard: () => {
+        this.dirty = false
+      },
+      navigate: href => this.js?.().navigate(href),
+    })
 
     this.cleanup = () => {
-      document.removeEventListener("click", onClick, true)
-      window.removeEventListener("beforeunload", onBeforeUnload)
+      uninstallGuard()
       window.removeEventListener("submit", onSubmit, true)
-      stay?.removeEventListener("click", onStay)
-      discard?.removeEventListener("click", onDiscard)
     }
   },
 

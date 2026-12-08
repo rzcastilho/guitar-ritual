@@ -11,6 +11,8 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
 
     alias GuitarRitual.Accounts.{SignInMonitor, User, UserSession}
     alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey}
+    alias GuitarRitual.Plans
+    alias GuitarRitual.Plans.Block
     alias GuitarRitual.Repo
 
     @categories ~w(provider_error rejected account_error)
@@ -114,6 +116,94 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     def fail_next_save(conn, _params) do
       FaultInjection.fail_next_save!()
       send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/plans/fail-next-change`: the next plan change fails once."
+    def fail_next_plan_change(conn, _params) do
+      FaultInjection.fail_next!(:plan_change)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
+
+    Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
+    (each group uses its own exercise named `Seeded exercise <day>`). No `blocks` → empty plan.
+    """
+    def seed_plan(conn, params) do
+      groups = params |> Map.get("blocks", []) |> seed_group_list()
+
+      with %{user: %User{id: user_id}} = scope <- conn.assigns[:current_scope],
+           true <- is_list(groups),
+           {:ok, specs} <- parse_seed_groups(groups) do
+        {:ok, plan} = Plans.create_plan(scope)
+        now = DateTime.utc_now()
+
+        for {day, count, minutes} <- specs do
+          exercise =
+            Repo.insert!(%Exercise{
+              user_id: user_id,
+              name: "Seeded exercise #{day}",
+              name_key: NameKey.normalize("Seeded exercise #{day}"),
+              category: :technique,
+              default_duration_minutes: minutes,
+              default_start_bpm: 60,
+              default_target_bpm: 120,
+              instructions: ""
+            })
+
+          rows =
+            for position <- 0..(count - 1) do
+              %{
+                id: Ecto.UUID.generate(),
+                plan_id: plan.id,
+                exercise_id: exercise.id,
+                day: day,
+                position: position,
+                duration_minutes: minutes,
+                start_bpm: 60,
+                target_bpm: 120,
+                tools: [],
+                notes: "",
+                inserted_at: now,
+                updated_at: now
+              }
+            end
+
+          Repo.insert_all(Block, rows)
+        end
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    # Form-encoded `blocks[0][day]` arrives as a map keyed by index.
+    defp seed_group_list(groups) when is_map(groups) do
+      groups
+      |> Enum.sort_by(fn {index, _} -> index |> Integer.parse() |> elem(0) end)
+      |> Enum.map(&elem(&1, 1))
+    end
+
+    defp seed_group_list(groups), do: groups
+
+    defp parse_seed_groups(groups) do
+      Enum.reduce_while(groups, {:ok, []}, fn group, {:ok, acc} ->
+        with %{"day" => day, "count" => count} <- group,
+             {day, ""} when day in 1..7 <- Integer.parse(to_string(day)),
+             {count, ""} when count in 1..30 <- Integer.parse(to_string(count)),
+             {minutes, ""} when minutes in 5..120//5 <-
+               Integer.parse(to_string(Map.get(group, "duration_minutes", 15))) do
+          {:cont, {:ok, [{day, count, minutes} | acc]}}
+        else
+          _ -> {:halt, :error}
+        end
+      end)
+      |> case do
+        {:ok, specs} -> {:ok, Enum.reverse(specs)}
+        :error -> :error
+      end
     end
 
     @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/

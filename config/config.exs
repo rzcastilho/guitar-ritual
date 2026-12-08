@@ -28,8 +28,12 @@ config :guitar_ritual, Oban,
   queues: [default: 10],
   plugins: [
     Oban.Plugins.Pruner,
-    # Expired sessions are pruned once a day
-    {Oban.Plugins.Cron, crontab: [{"0 3 * * *", GuitarRitual.Accounts.Workers.PruneSessions}]}
+    # Expired sessions and old plan changes are pruned once a day
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 3 * * *", GuitarRitual.Accounts.Workers.PruneSessions},
+       {"30 3 * * *", GuitarRitual.Plans.Workers.PruneChanges}
+     ]}
   ]
 
 # Sign-in and session lifetimes (data-model.md section 6)
@@ -113,7 +117,10 @@ config :phoenix, :filter_parameters, [
   "exercise",
   "clip",
   "clips",
-  "url"
+  "url",
+  "notes",
+  # plan changes carry the typed value (notes, durations) under this key
+  "value"
 ]
 
 # YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)
