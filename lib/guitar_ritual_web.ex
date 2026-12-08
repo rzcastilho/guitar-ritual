@@ -86,6 +86,7 @@ defmodule GuitarRitualWeb do
       import Phoenix.HTML
       # Core UI components
       import GuitarRitualWeb.CoreComponents
+      import GuitarRitualWeb.ShellComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -170,9 +170,10 @@ export function dayName(day: DayNumber): string {
   return t(DAY_KEYS[day])
 }
 
-/** The CSS custom property holding a category colour (`warm_up` → `--color-category-warm-up`). */
+/** The CSS custom property holding a category colour (`warm_up` → `--gr-color-category-warmup`). */
 export function categoryToken(category: string): string {
-  return `--color-category-${category.replaceAll("_", "-")}`
+  const suffix = category === "warm_up" ? "warmup" : category === "ear_training" ? "ear" : category
+  return `--gr-color-category-${suffix}`
 }
 
 /** Appends `block` to the end of `day` and selects it (an add changes the selection, FR-004). */

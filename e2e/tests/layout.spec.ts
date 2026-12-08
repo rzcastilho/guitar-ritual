@@ -44,3 +44,62 @@ for (const width of [320, 768, 1024, 1280, 1920]) {
     await expectTargetsLargeEnough(page);
   });
 }
+
+// US3 / SC-003 / FR-012: the shared page structure on the five screens, 1920 down to 320.
+const FIVE = [
+  { path: "/", header: "#sign-in-header" },
+  { path: "/plan", header: "#plan-header" },
+  { path: "/practice", header: "#practice-page-header" },
+  { path: "/exercises", header: "#exercises-header" },
+  { path: "/exercises/new", header: "#exercise-editor-header" },
+];
+
+for (const { path, header } of FIVE) {
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    test(`${path} at ${width}px: shared page structure`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      if (isGated(path)) await signIn(page);
+      await page.goto(path);
+
+      await expectLayoutSound(page);
+      await expectTargetsLargeEnough(page);
+
+      const geometry = await page.evaluate((header) => {
+        const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        const container = document.querySelector("main.gr-container")!;
+        const cs = getComputedStyle(container);
+        const topBar = document.querySelector(".top-bar")!.getBoundingClientRect();
+        const main = container.getBoundingClientRect();
+        const aside = document.querySelector(`${header} .page-header-aside`);
+        const title = document.querySelector(`${header} .page-header-main`)!.getBoundingClientRect();
+        const asideRect = aside?.getBoundingClientRect();
+        return {
+          vw: document.documentElement.clientWidth,
+          topBarWidth: topBar.width,
+          mainWidth: main.width,
+          mainLeft: main.left,
+          mainRight: main.right,
+          paddingLeft: parseFloat(cs.paddingLeft),
+          h1Count: document.querySelectorAll("h1").length,
+          headerExists: !!document.querySelector(header),
+          asideHasContent: !!aside && aside.children.length > 0 && asideRect!.width > 0,
+          asideBesideTitle: !!asideRect && asideRect.left >= title.right - 1,
+          asideBelowTitle: !!asideRect && asideRect.top >= title.bottom - 1,
+        };
+      }, header);
+
+      expect(geometry.headerExists, "page header present").toBe(true);
+      expect(geometry.h1Count, "one level-1 heading").toBe(1);
+      expect(geometry.topBarWidth, "top-bar line spans the viewport").toBeCloseTo(geometry.vw, 0);
+      expect(geometry.mainWidth).toBeLessThanOrEqual(1360 + 0.5);
+      // Centered.
+      expect(Math.abs(geometry.mainLeft - (geometry.vw - geometry.mainRight))).toBeLessThanOrEqual(1);
+      expect(geometry.paddingLeft).toBe(width <= 480 ? 16 : 32);
+
+      if (geometry.asideHasContent) {
+        if (width >= 768) expect(geometry.asideBesideTitle, "aside on the right").toBe(true);
+        if (width === 320) expect(geometry.asideBelowTitle, "aside stacked below").toBe(true);
+      }
+    });
+  }
+}

@@ -63,10 +63,10 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <p><.origin_badge origin={:template} id="template-origin" /></p>
       <h1 id="template-name" data-user-data>{@template.name}</h1>
       <p id="template-category"><.category_badge category={@template.category} /></p>
-      <p id="template-duration">
+      <p id="template-duration" class="gr-numeral">
         {gettext("exercise.duration_minutes", count: @template.default_duration_minutes)}
       </p>
-      <p id="template-tempos">
+      <p id="template-tempos" class="gr-numeral">
         {gettext("exercise.tempo_range",
           start: @template.default_start_bpm,
           target: @template.default_target_bpm
@@ -168,8 +168,10 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <p id="summary-name" data-user-data>
         {if String.trim(@name) == "", do: gettext("exercise.summary.untitled"), else: @name}
       </p>
-      <p id="summary-duration">{gettext("exercise.duration_minutes", count: @duration)}</p>
-      <p id="summary-tempo">
+      <p id="summary-duration" class="gr-numeral">
+        {gettext("exercise.duration_minutes", count: @duration)}
+      </p>
+      <p id="summary-tempo" class="gr-numeral">
         {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
       </p>
       <p id="summary-material">{material_text(@clip_count)}</p>
@@ -256,9 +258,15 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         </p>
         <p class="clip-times">
           <span class="sr-only">{gettext("clip.interval_label")}</span>
-          <span class="clip-interval">{ClipTime.interval(@clip.start_seconds, @clip.end_seconds)}</span>
+          <span class="clip-interval gr-numeral">{ClipTime.interval(
+            @clip.start_seconds,
+            @clip.end_seconds
+          )}</span>
           <span class="sr-only">{gettext("clip.duration_label")}</span>
-          <span class="clip-duration">{ClipTime.duration(@clip.start_seconds, @clip.end_seconds)}</span>
+          <span class="clip-duration gr-numeral">{ClipTime.duration(
+            @clip.start_seconds,
+            @clip.end_seconds
+          )}</span>
         </p>
         <p :if={@clip.status == :unavailable} class="clip-unavailable">
           <.icon name="hero-exclamation-triangle" class="size-5" />

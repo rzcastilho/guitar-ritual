@@ -1,5 +1,9 @@
 <Layouts.public>
-  <h1>{gettext("sign_in.heading")}</h1>
+  <.page_header id="sign-in-header">
+    <:title>
+      <h1>{gettext("sign_in.heading")}</h1>
+    </:title>
+  </.page_header>
   <p id="introduction">{gettext("sign_in.introduction")}</p>
   <p id="social-only">{gettext("sign_in.social_only")}</p>
   <p id="data-used">{gettext("sign_in.data_used")}</p>

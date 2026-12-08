@@ -98,7 +98,11 @@ defmodule GuitarRitualWeb.PracticeLive do
   def render(assigns) do
     ~H"""
     <Layouts.frame current_scope={@current_scope} current_destination={@current_destination}>
-      <h1 id="practice-heading">{PracticeMessages.heading()}</h1>
+      <.page_header id="practice-page-header">
+        <:title>
+          <h1 id="practice-heading">{PracticeMessages.heading()}</h1>
+        </:title>
+      </.page_header>
       <div :if={!@plan?} id="practice-no-plan" class="practice-no-plan">
         <p>{PracticeMessages.no_plan()}</p>
         <.link navigate={~p"/plan"} id="practice-no-plan-link" class="practice-link">

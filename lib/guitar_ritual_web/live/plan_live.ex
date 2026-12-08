@@ -118,17 +118,21 @@ defmodule GuitarRitualWeb.PlanLive do
       flash={@flash}
     >
       <%= if @plan do %>
-        <div id="plan-header" class="exercises-header">
-          <h1 id="plan-heading">{@plan.name}</h1>
-          <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
-            {gettext("plan.practice_today")}
-          </.link>
-        </div>
+        <.page_header id="plan-header">
+          <:title>
+            <h1 id="plan-heading">{@plan.name}</h1>
+          </:title>
+          <:aside>
+            <p id="plan-summary" class="plan-summary gr-numeral" phx-update="ignore">
+              <span id="week-total"></span>
+              <span id="study-days"></span>
+            </p>
+          </:aside>
+        </.page_header>
 
-        <p id="plan-summary" class="plan-summary" phx-update="ignore">
-          <span id="week-total"></span>
-          <span id="study-days"></span>
-        </p>
+        <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
+          {gettext("plan.practice_today")}
+        </.link>
 
         <div class="plan-layout">
           <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
@@ -168,7 +172,11 @@ defmodule GuitarRitualWeb.PlanLive do
           </:actions>
         </.confirm_dialog>
       <% else %>
-        <h1 id="plan-heading">{gettext("page_title.plan")}</h1>
+        <.page_header id="plan-header">
+          <:title>
+            <h1 id="plan-heading">{gettext("page_title.plan")}</h1>
+          </:title>
+        </.page_header>
         <.empty_state />
       <% end %>
     </Layouts.frame>

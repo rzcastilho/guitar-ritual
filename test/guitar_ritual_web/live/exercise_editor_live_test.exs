@@ -1105,8 +1105,8 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
         refute has_element?(view, "##{id}"), id
       end
 
-      refute has_element?(view, "form")
-      refute has_element?(view, "button[type=submit]")
+      refute has_element?(view, "main form")
+      refute has_element?(view, "main button[type=submit]")
     end
 
     test "every mutating event is refused and changes nothing", %{conn: conn, template: t} do

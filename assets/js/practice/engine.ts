@@ -911,7 +911,7 @@ export class Engine {
       header.append(practicing)
     }
     header.append(
-      el("p", {class: "practice-meta"}),
+      el("p", {class: "practice-meta gr-numeral"}),
       progress,
       progressText,
     )
@@ -954,7 +954,7 @@ export class Engine {
       button.append(
         el("span", {class: "practice-block-name"}, block.exerciseName),
         category,
-        el("span", {class: "practice-block-duration"}, t("practice.block.duration", {minutes: block.durationMinutes})),
+        el("span", {class: "practice-block-duration gr-numeral"}, t("practice.block.duration", {minutes: block.durationMinutes})),
         state,
         el("span", {class: "practice-remaining"}, this.remainingLabel(block)),
         pendingMark(block.id),
@@ -986,7 +986,7 @@ export class Engine {
       area.append(notes)
     }
 
-    const timer = el("output", {id: "practice-timer", class: "practice-timer", "aria-live": "off"})
+    const timer = el("output", {id: "practice-timer", class: "practice-timer gr-numeral", "aria-live": "off"})
     const controls = el("div", {class: "practice-controls"})
     if (entry.completed) {
       controls.append(el("p", {class: "practice-completed"}, t("practice.timer.completed")))
@@ -1112,7 +1112,7 @@ export class Engine {
     )
 
     const tempo = el("p", {class: "metronome-tempo"})
-    const bpm = el("output", {id: "metronome-bpm", class: "metronome-bpm", "data-bpm": String(this.metroBpm)}, String(this.metroBpm))
+    const bpm = el("output", {id: "metronome-bpm", class: "metronome-bpm gr-numeral", "data-bpm": String(this.metroBpm)}, String(this.metroBpm))
     tempo.append(bpm, el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`))
 
     const steps = el("div", {class: "metronome-steps", role: "group", "aria-label": t("practice.metronome.heading")})
@@ -1240,7 +1240,7 @@ export class Engine {
     for (const entry of entries) {
       const item = el("li", {id: `tempo-entry-${entry.id}`, class: "tempo-entry"})
       const when = this.entryDate(entry, {dateStyle: "medium", timeStyle: "short"})
-      item.append(el("span", {class: "tempo-entry-text"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")} — ${when}`))
+      item.append(el("span", {class: "tempo-entry-text gr-numeral"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")} — ${when}`))
       if (entry.pending) item.append(this.pendingText())
       item.append(
         el(

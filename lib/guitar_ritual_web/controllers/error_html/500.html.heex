@@ -1,17 +1,21 @@
 <!DOCTYPE html>
-<html lang={GuitarRitualWeb.Layouts.html_lang()}>
+<html lang={GuitarRitualWeb.Layouts.html_lang()} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{dgettext("errors", "page_title.server_error")} · {gettext("app.name")}</title>
+    <link rel="icon" type="image/svg+xml" href={~p"/images/icon.svg"} />
+    <link rel="icon" sizes="32x32" href={~p"/favicon.ico"} />
     <link rel="stylesheet" href={~p"/assets/css/app.css"} />
   </head>
   <body>
     <a href="#main" class="skip-link">{gettext("layout.skip_to_content")}</a>
-    <header class="site-header">
-      <span class="brand">{gettext("app.name")}</span>
+    <header id="top-bar" class="top-bar">
+      <div class="gr-container top-bar-inner">
+        <GuitarRitualWeb.ShellComponents.brand_lockup mode={:text} />
+      </div>
     </header>
-    <main id="main" tabindex="-1" class="container">
+    <main id="main" tabindex="-1" class="gr-container page-main">
       <h1>{dgettext("errors", "errors.server_error.heading")}</h1>
       <p>{dgettext("errors", "errors.server_error.body")}</p>
       <p>

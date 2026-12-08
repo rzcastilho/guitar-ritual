@@ -20,30 +20,30 @@ msgstr ""
 msgid "page_title.server_error"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:19
 #, elixir-autogen
 msgid "errors.not_found.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:20
 #, elixir-autogen
 msgid "errors.not_found.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:19
 #, elixir-autogen
 msgid "errors.server_error.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:35
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:22
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:22
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr ""

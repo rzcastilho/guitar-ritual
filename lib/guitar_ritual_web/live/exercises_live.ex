@@ -70,12 +70,16 @@ defmodule GuitarRitualWeb.ExercisesLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <div class="exercises-header">
-        <h1 id="exercises-heading">{gettext("exercises.heading")}</h1>
-        <a id="new-exercise" href={@new_path} class="primary-button action-link">
-          {gettext("exercises.new")}
-        </a>
-      </div>
+      <.page_header id="exercises-header">
+        <:title>
+          <h1 id="exercises-heading">{gettext("exercises.heading")}</h1>
+        </:title>
+        <:aside>
+          <a id="new-exercise" href={@new_path} class="primary-button action-link">
+            {gettext("exercises.new")}
+          </a>
+        </:aside>
+      </.page_header>
 
       <%= if @total_count > 0 do %>
         <.form

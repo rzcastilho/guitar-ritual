@@ -62,3 +62,19 @@ msgstr "Templates can't be changed. Use Customize to make your own copy."
 #, elixir-autogen, elixir-format
 msgid "page_title.template"
 msgstr "Exercise template"
+
+#, elixir-format
+msgid "app.name"
+msgstr "Guitar Ritual"
+
+#, elixir-format
+msgid "menu.label"
+msgstr "Main"
+
+#, elixir-format
+msgid "menu.practice"
+msgstr "Practice"
+
+#, elixir-format
+msgid "account.provider.google"
+msgstr "Signed in with Google"

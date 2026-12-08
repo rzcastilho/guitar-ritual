@@ -55,7 +55,7 @@ export function createClipPlayerView(
   video.append(frame, loading, failure)
 
   const title = el("p", {id: id("title"), class: "clip-player-title"})
-  const position = el("p", {id: id("position")})
+  const position = el("p", {id: id("position"), class: "gr-numeral"})
   const progress = el("progress", {
     id: id("progress"),
     max: "0",

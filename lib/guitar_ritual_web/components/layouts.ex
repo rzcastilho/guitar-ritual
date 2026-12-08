@@ -17,16 +17,19 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
-  Layout of the public screens (sign-in, terms, privacy): brand header and `<main>`.
+  Layout of the public screens (sign-in, terms, privacy): top bar with the text
+  lockup and `<main>`.
   """
   slot :inner_block, required: true
 
   def public(assigns) do
     ~H"""
-    <header class="site-header">
-      <span class="brand">{gettext("app.name")}</span>
+    <header id="top-bar" class="top-bar">
+      <div class="gr-container top-bar-inner">
+        <.brand_lockup mode={:text} />
+      </div>
     </header>
-    <main id="main" tabindex="-1" class="container">
+    <main id="main" tabindex="-1" class="gr-container page-main">
       {render_slot(@inner_block)}
     </main>
     """
@@ -47,10 +50,11 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
-  Layout of the internal frame: brand header, main menu and `<main>`.
+  Layout of the internal frame: top bar (lockup, main navigation, account menu)
+  and `<main>`.
 
-  The menu is built from `GuitarRitualWeb.Navigation.destinations/0`; the item
-  matching `current_destination` carries `aria-current="page"`.
+  The navigation is built from `GuitarRitualWeb.Navigation.destinations/0`; the
+  item matching `current_destination` carries `aria-current="page"`.
   """
   attr :current_scope, GuitarRitual.Accounts.Scope, required: true
   attr :current_destination, :atom, default: nil
@@ -59,24 +63,14 @@ defmodule GuitarRitualWeb.Layouts do
 
   def frame(assigns) do
     ~H"""
-    <header class="site-header">
-      <span class="brand">{gettext("app.name")}</span>
-      <nav aria-label={gettext("menu.label")} class="main-menu">
-        <ul>
-          <li :for={destination <- GuitarRitualWeb.Navigation.destinations()}>
-            <.link
-              navigate={destination.path}
-              class={["menu-link", @current_destination == destination.id && "menu-link-current"]}
-              aria-current={if(@current_destination == destination.id, do: "page")}
-            >
-              {GuitarRitualWeb.Navigation.label(destination)}
-            </.link>
-          </li>
-        </ul>
-      </nav>
-      <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
+    <header id="top-bar" class="top-bar">
+      <div class="gr-container top-bar-inner">
+        <.brand_lockup mode={:link} />
+        <.main_nav current={@current_destination} />
+        <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
+      </div>
     </header>
-    <main id="main" tabindex="-1" class="container">
+    <main id="main" tabindex="-1" class="gr-container page-main">
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
       </p>

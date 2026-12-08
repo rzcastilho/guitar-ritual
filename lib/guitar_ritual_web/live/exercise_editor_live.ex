@@ -588,11 +588,15 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <h1 id="exercise-editor-heading">
-        {if @live_action == :new,
-          do: gettext("exercise.editor.new_heading"),
-          else: gettext("exercise.editor.edit_heading")}
-      </h1>
+      <.page_header id="exercise-editor-header">
+        <:title>
+          <h1 id="exercise-editor-heading">
+            {if @live_action == :new,
+              do: gettext("exercise.editor.new_heading"),
+              else: gettext("exercise.editor.edit_heading")}
+          </h1>
+        </:title>
+      </.page_header>
 
       <div class="exercise-editor">
         <.form

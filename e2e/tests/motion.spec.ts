@@ -3,7 +3,7 @@ import { signIn } from "../support/auth";
 import { SCREENS, isGated, isServed } from "../support/screens";
 
 for (const path of SCREENS) {
-  test(`reduced motion on ${path}`, async ({ page, request }) => {
+  test(`120 ms control transitions are off under reduced motion on ${path}`, async ({ page, request }) => {
     test.skip(!(await isServed(request, path)), "screen not served yet");
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (isGated(path)) await signIn(page);
@@ -14,7 +14,7 @@ for (const path of SCREENS) {
       return Array.from(document.querySelectorAll("*")).flatMap((e) => {
         const s = getComputedStyle(e);
         const longest = Math.max(...toMs(s.animationDuration), ...toMs(s.transitionDuration));
-        return longest > 0.01 ? [`${e.tagName} ${longest}ms`] : [];
+        return longest > 0.01 || Math.max(...toMs(s.transitionDuration)) > 0 ? [`${e.tagName} ${longest}ms`] : [];
       });
     });
     expect(slow).toEqual([]);

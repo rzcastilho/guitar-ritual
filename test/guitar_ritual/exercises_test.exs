@@ -433,7 +433,7 @@ defmodule GuitarRitual.ExercisesTest do
                :ear_training
              ]
 
-      assert Category.css_token(:ear_training) == "--color-category-ear-training"
+      assert Category.css_token(:ear_training) == "--gr-color-category-ear"
     end
   end
 

@@ -102,10 +102,10 @@ defmodule GuitarRitualWeb.PlanComponents do
             <span class="exercise-name" data-user-data>{exercise.name}</span>
             <.origin_badge origin={Exercise.origin(exercise)} />
             <.category_badge category={exercise.category} />
-            <span class="exercise-duration">
+            <span class="exercise-duration gr-numeral">
               {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
             </span>
-            <span class="exercise-tempo">
+            <span class="exercise-tempo gr-numeral">
               {gettext("exercise.tempo_range",
                 start: exercise.default_start_bpm,
                 target: exercise.default_target_bpm

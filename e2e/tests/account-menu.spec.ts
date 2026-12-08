@@ -19,6 +19,7 @@ test("US3-1: the menu shows who is signed in", async ({ page }) => {
   await expect(page.locator("#account-email")).toHaveText("menu.person@example.test");
   await expect(page.locator("#account-provider")).toBeVisible();
   await expect(page.locator("#sign-out")).toBeVisible();
+  await expect(page.locator("form[action='/sign-out'] button#sign-out")).toHaveAttribute("type", "submit");
 });
 
 test("US3-2: the menu closes by trigger, outside click and Escape", async ({ page }) => {

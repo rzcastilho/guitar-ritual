@@ -1,0 +1,59 @@
+defmodule GuitarRitualWeb.StylesheetTokensTest do
+  use ExUnit.Case, async: true
+
+  # contracts/styles.md § 2
+
+  @css_files ["assets/css/app.css", "assets/css/fonts.css"]
+  @color_literal ~r/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
+  @named_color ~r/(?:^|[\s:(,])(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink)(?=[\s;,)])/i
+  @raw_unit ~r/(?<![\w.#-])-?\d*\.?\d+(?:px|rem|em|ms|s)\b/
+  @legacy ~r/--color-|--focus-width|--focus-offset|--target-size|--container-width|--gutter\b/
+
+  defp read(file), do: File.read!(file)
+
+  defp strip_comments(css), do: Regex.replace(~r{/\*.*?\*/}s, css, "")
+
+  defp tokens_only_sections(css) do
+    ~r{/\* @tokens-only begin (\S+) \*/(.*?)/\* @tokens-only end \1 \*/}s
+    |> Regex.scan(css)
+    |> Enum.map(fn [_, name, body] -> {name, body} end)
+  end
+
+  test "fonts.css has no color literal" do
+    assert_no_color_literal("assets/css/fonts.css")
+  end
+
+  test "app.css has no color literal outside the allowed primary-hover white" do
+    assert_no_color_literal("assets/css/app.css")
+  end
+
+  defp assert_no_color_literal(file) do
+    css = file |> read() |> strip_comments() |> String.replace("white 8%", "")
+    refute Regex.match?(@color_literal, css), "#{file} contains a color literal"
+    refute Regex.match?(@named_color, css), "#{file} contains a named color"
+  end
+
+  test "tokens-only sections use no raw lengths or durations" do
+    css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+    sections = tokens_only_sections(css)
+    assert sections != []
+
+    for {name, body} <- sections do
+      body = String.replace(body, "(max-width: 480px)", "")
+      # the reduced-motion rule is "no transition" (styles contract § 5), not a design value
+      body = String.replace(body, "transition-duration: 0s", "")
+      body = Regex.replace(~r/url\([^)]*\)/, body, "")
+      refute Regex.match?(@raw_unit, body), "section #{name} contains a raw length or time"
+    end
+  end
+
+  test "no legacy variables remain" do
+    for file <- @css_files do
+      refute Regex.match?(@legacy, read(file)), "#{file} still uses a legacy variable"
+    end
+  end
+
+  defp strip_comments_keep_markers(css) do
+    Regex.replace(~r{/\*(?! @tokens-only).*?\*/}s, css, "")
+  end
+end

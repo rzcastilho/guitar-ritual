@@ -100,6 +100,43 @@ defmodule GuitarRitualWeb.CatalogTest do
     end
   end
 
+  describe "shell catalog values (contracts/ui-shell.md § 6)" do
+    @expected %{
+      "pt_BR" => %{
+        "menu.label" => "Principal",
+        "menu.practice" => "Praticar",
+        "account.provider.google" => "Conectado com Google"
+      },
+      "en" => %{
+        "menu.label" => "Main",
+        "menu.practice" => "Practice",
+        "account.provider.google" => "Signed in with Google"
+      }
+    }
+
+    for {locale, values} <- @expected, {id, value} <- values do
+      test "#{locale}: #{id} is #{inspect(value)}" do
+        catalog = Expo.PO.parse_file!("#{@priv}/#{unquote(locale)}/LC_MESSAGES/default.po")
+
+        message =
+          Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == unquote(id)))
+
+        assert texts(message) == [unquote(value)]
+      end
+    end
+
+    test "app.name is identical in both locales" do
+      name = fn locale ->
+        catalog = Expo.PO.parse_file!("#{@priv}/#{locale}/LC_MESSAGES/default.po")
+        message = Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == "app.name"))
+        texts(message)
+      end
+
+      assert name.("pt_BR") == name.("en")
+      assert name.("en") == ["Guitar Ritual"]
+    end
+  end
+
   defp texts(%Message.Singular{msgstr: msgstr}), do: [IO.iodata_to_binary(msgstr)]
 
   defp texts(%Message.Plural{msgstr: forms}),

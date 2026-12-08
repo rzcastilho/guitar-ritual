@@ -12,3 +12,15 @@ export async function isServed(request: APIRequestContext, path: string): Promis
   const response = await request.get(path, { ignoreHTTPSErrors: true });
   return response.status() === 200;
 }
+
+// The five screens the visual-foundations specs (010) cover.
+export const FOUNDATION_SCREENS = [
+  { name: "sign-in", path: "/" },
+  { name: "plan", path: "/plan" },
+  { name: "practice", path: "/practice" },
+  { name: "exercises", path: "/exercises" },
+  { name: "exercise editor", path: "/exercises/new" },
+] as const;
+
+// Viewport widths (px) every foundation spec sweeps.
+export const FOUNDATION_WIDTHS = [320, 375, 768, 1024, 1440, 1920] as const;

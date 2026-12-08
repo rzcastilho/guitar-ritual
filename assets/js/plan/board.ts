@@ -743,7 +743,7 @@ export class Board {
             ),
           ]
         : []),
-      el("span", {class: "plan-block-duration"}, formatMinutes(block.duration)),
+      el("span", {class: "plan-block-duration gr-numeral"}, formatMinutes(block.duration)),
     )
     item.append(button)
     if (unsaved.has(block.id)) item.append(this.unsavedMarker(`block-${block.id}-unsaved`))

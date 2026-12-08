@@ -22,20 +22,38 @@ defmodule GuitarRitualWeb.AccountMenuTest do
         assert has_element?(view, "#account-menu-trigger[aria-expanded=false]")
         assert has_element?(view, "#account-menu-trigger[aria-controls=account-menu-panel]")
         assert has_element?(view, "#account-menu-panel[hidden] #account-photo")
-        assert has_element?(view, "#account-menu-avatar[referrerpolicy=no-referrer]")
+
+        assert has_element?(
+                 view,
+                 "#account-menu-trigger #account-menu-avatar[referrerpolicy=no-referrer]"
+               )
+
+        assert has_element?(view, "#account-menu-trigger .account-menu-chevron")
         assert has_element?(view, "#account-name", "Private Person")
         assert has_element?(view, "#account-email", @email)
         assert has_element?(view, "#account-provider")
-        assert has_element?(view, ~s(#sign-out[href="/sign-out"][data-method=delete]))
+        assert has_element?(view, ~s(#account-menu-panel form[action="/sign-out"][method=post]))
+        assert has_element?(view, ~s(#account-menu-panel form input[name=_method][value=delete]))
+        assert has_element?(view, ~s(#account-menu-panel form button#sign-out[type=submit]))
+        refute has_element?(view, "a#sign-out")
       end
+    end
+
+    test "the trigger announces the menu and its provider line is the new catalog value",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(view, "#account-menu-trigger[aria-label*='Private Person']")
+      assert has_element?(view, "#account-provider")
     end
 
     test "uses a placeholder when there is no photo", %{conn: conn} do
       conn = log_in_user(conn, user_fixture(%{picture: nil}))
       {:ok, view, _html} = live(conn, "/plan")
 
-      assert has_element?(view, "#account-menu-placeholder")
+      assert has_element?(view, "#account-menu-trigger #account-menu-placeholder .hero-user")
       assert has_element?(view, "#account-photo-placeholder")
+      refute has_element?(view, "#account-menu-avatar")
       refute has_element?(view, "#account-photo")
     end
 

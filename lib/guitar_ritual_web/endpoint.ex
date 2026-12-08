@@ -34,6 +34,8 @@ defmodule GuitarRitualWeb.Endpoint do
     from: :guitar_ritual,
     gzip: not code_reloading?,
     only: GuitarRitualWeb.static_paths(),
+    # `phx.digest` renames the tab icon to `favicon-<digest>.ico`, which `only` alone would not serve.
+    only_matching: ~w(favicon),
     raise_on_missing_only: code_reloading?
 
   # Code reloading can be explicitly enabled under the
