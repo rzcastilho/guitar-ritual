@@ -53,3 +53,39 @@ export function todayFor(
 ): DayNumber {
   return localDateFor(now, timeZone).weekday
 }
+
+/**
+ * `now` as ISO-8601 with the offset `timeZone` has at that instant (`2026-12-08T10:04:05.123-03:00`),
+ * so a logged entry keeps the wall-clock time the user saw. Falls back like `localDateFor`.
+ */
+export function isoWithOffset(
+  now: Date = new Date(),
+  timeZone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): string {
+  for (const zone of [timeZone, FALLBACK_TIME_ZONE]) {
+    if (!zone) continue
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).formatToParts(now)
+      const n = (type: string) => Number(parts.find(p => p.type === type)?.value ?? "0")
+      const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"))
+      const offsetMinutes = Math.round((wall - (now.getTime() - now.getMilliseconds())) / 60000)
+      const sign = offsetMinutes < 0 ? "-" : "+"
+      const abs = Math.abs(offsetMinutes)
+      const pad = (value: number, width = 2) => String(value).padStart(width, "0")
+      const local = new Date(wall + now.getMilliseconds()).toISOString().slice(0, 23)
+      return `${local}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+    }
+  }
+  return now.toISOString()
+}

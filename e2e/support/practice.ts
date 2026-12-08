@@ -53,3 +53,53 @@ export async function timerSeconds(page: Page): Promise<number> {
 export function practiceItems(page: Page) {
   return page.locator("#practice-blocks > li button");
 }
+
+export type RecordedTempoEntry = {
+  id: string;
+  exercise_id: string | null;
+  exercise_name: string;
+  bpm: number;
+  logged_at: string;
+  deleted: boolean;
+};
+
+/** The signed-in user's tempo entries, tombstones included, straight from the server. */
+export async function tempoEntries(page: Page): Promise<RecordedTempoEntry[]> {
+  const response = await page.request.get("/__test__/practice/tempo-entries");
+  expect(response.status()).toBe(200);
+  return (await response.json()) as RecordedTempoEntry[];
+}
+
+export type SeedTempoEntry = {
+  /** Linked to the user's exercise of this exact name when there is one (`Seeded exercise <day>`). */
+  exercise_name: string;
+  bpm: number;
+  /** ISO-8601; the seed uses now when missing. */
+  logged_at?: string;
+};
+
+/** Inserts tempo entries for the signed-in user (test-only endpoint of the e2e build). */
+export async function seedTempoEntries(page: Page, entries: SeedTempoEntry[]) {
+  const fields: [string, string][] = [["_csrf_token", await csrf(page)]];
+  entries.forEach((entry, index) => {
+    fields.push([`entries[${index}][exercise_name]`, entry.exercise_name], [`entries[${index}][bpm]`, String(entry.bpm)]);
+    if (entry.logged_at !== undefined) fields.push([`entries[${index}][logged_at]`, entry.logged_at]);
+  });
+  const response = await page.request.post("/__test__/practice/tempo-entries/seed", {
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    data: new URLSearchParams(fields).toString(),
+  });
+  expect(response.status()).toBe(204);
+}
+
+/** What the engine records when `#practice-engine` has `data-metronome-probe` (test builds only). */
+export type MetronomeProbe = { clicks: number[]; paints: number[]; late: number[] };
+
+/** Click times (scheduled) and indicator paint times in `performance.now()` ms; `late` is each paint minus the time its click is heard. */
+export async function metronomeProbe(page: Page): Promise<MetronomeProbe> {
+  const probe = await page.evaluate(
+    () => (window as unknown as { __metronomeProbe?: MetronomeProbe }).__metronomeProbe ?? null,
+  );
+  expect(probe, "window.__metronomeProbe is missing: is data-metronome-probe on #practice-engine?").not.toBeNull();
+  return probe as MetronomeProbe;
+}

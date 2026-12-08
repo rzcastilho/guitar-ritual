@@ -20,6 +20,14 @@ function blockCompleted(n: number): Fact {
   return {...dayState(n), kind: "block_completed", block_id: `block-${n}`}
 }
 
+function tempo(n: number, kind: "tempo_logged" | "tempo_deleted" = "tempo_logged", entryId = `entry-${n}`): Fact {
+  return {
+    ...dayState(n),
+    kind,
+    entry: {id: entryId, exercise_id: null, exercise_name: "Picking", bpm: 80, logged_at: "2026-12-08T10:00:00.000-03:00"},
+  }
+}
+
 type Call = {body: Fact; headers: Record<string, string>}
 
 /** A fake `fetch` that answers from a script of statuses (or errors / hangs). */
@@ -402,5 +410,125 @@ describe("Outbox", () => {
     window.dispatchEvent(clean)
     expect(clean.defaultPrevented).toBe(false)
     box.stop()
+  })
+
+  describe("tempo facts", () => {
+    it("never coalesces tempo facts, even right behind each other", async () => {
+      const box = outbox(fakeFetch(() => 200).fn, {visible: () => false})
+
+      await box.enqueue(tempo(1))
+      await box.enqueue(tempo(2))
+      await box.enqueue(tempo(3, "tempo_deleted", "entry-1"))
+      await box.enqueue(dayState(4))
+      await box.enqueue(dayState(5))
+
+      expect((await store.listFacts()).map(r => r.fact.id)).toEqual(["fact-1", "fact-2", "fact-3", "fact-5"])
+    })
+
+    it("withdraws an unsent tempo_logged without sending anything", async () => {
+      const http = fakeFetch(() => 200)
+      const box = outbox(http.fn, {visible: () => false})
+      await box.enqueue(tempo(1))
+      await box.enqueue(tempo(2))
+
+      const result = await box.withdraw("entry-1", () => tempo(9, "tempo_deleted", "entry-1"))
+
+      expect(result).toBe("withdrawn")
+      expect((await store.listFacts()).map(r => r.fact.id)).toEqual(["fact-2"])
+      expect(http.calls).toHaveLength(0)
+      expect([...box.pendingEntryIds()]).toEqual(["entry-2"])
+    })
+
+    it("queues a tempo_deleted when the log is not in the queue", async () => {
+      const http = fakeFetch(() => 200)
+      const box = outbox(http.fn)
+
+      const result = await box.withdraw("entry-7", () => tempo(7, "tempo_deleted", "entry-7"))
+      await settle()
+
+      expect(result).toBe("queued_delete")
+      expect(http.calls.map(c => c.body.kind)).toEqual(["tempo_deleted"])
+      expect(await store.listFacts()).toEqual([])
+    })
+
+    it("queues a tempo_deleted when the log is in flight, never removing it", async () => {
+      const http = fakeFetch(() => "hang")
+      const box = outbox(http.fn)
+      await box.enqueue(tempo(1))
+      await settle()
+      expect(http.calls).toHaveLength(1)
+
+      const result = await box.withdraw("entry-1", () => tempo(2, "tempo_deleted", "entry-1"))
+
+      expect(result).toBe("queued_delete")
+      expect((await store.listFacts()).map(r => r.fact.id)).toEqual(["fact-1", "fact-2"])
+    })
+
+    it("keeps the other owner's facts out of withdraw and pendingEntryIds", async () => {
+      const box = outbox(fakeFetch(() => 200).fn, {visible: () => false})
+      await box.enqueue(tempo(1))
+      owner = "owner-2"
+      await box.enqueue(tempo(2))
+
+      expect([...box.pendingEntryIds()]).toEqual(["entry-2"])
+      expect(await box.withdraw("entry-1", () => tempo(3, "tempo_deleted", "entry-1"))).toBe("queued_delete")
+      expect((await store.listFacts()).map(r => r.fact.id)).toEqual(["fact-1", "fact-2", "fact-3"])
+    })
+
+    it("refreshes pendingEntryIds on change and clears it once confirmed", async () => {
+      let status = 500
+      const box = outbox(fakeFetch(() => status).fn)
+      await box.enqueue(tempo(1))
+      await settle()
+
+      expect([...box.pendingEntryIds()]).toEqual(["entry-1"])
+      expect(events.at(-1)).toMatchObject({type: "change", pending: 1})
+
+      status = 200
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(box.pendingEntryIds().size).toBe(0)
+      expect(events.at(-1)).toMatchObject({type: "change", pending: 0})
+    })
+
+    it("serializes withdraw under the outbox Web Lock", async () => {
+      const held: string[] = []
+      const locks = {
+        request: async <T,>(name: string, callback: () => Promise<T>) => {
+          held.push(name)
+          return callback()
+        },
+      }
+      const box = outbox(fakeFetch(() => 200).fn, {locks, visible: () => false})
+      await box.enqueue(tempo(1))
+      await box.withdraw("entry-1", () => tempo(2, "tempo_deleted", "entry-1"))
+
+      expect(held).toContain("guitar-ritual-outbox")
+    })
+
+    it("resends a tempo_logged with the same fact id after an interrupted send", async () => {
+      const http = fakeFetch((_call, index) => (index === 0 ? new TypeError("offline") : 200))
+      const box = outbox(http.fn)
+      await box.enqueue(tempo(1))
+      await settle()
+      expect(box.hasPending()).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(http.calls.map(c => c.body.id)).toEqual(["fact-1", "fact-1"])
+      expect(await store.listFacts()).toEqual([])
+    })
+
+    it("delivers mixed tempo_* and 006 facts in the order they were queued", async () => {
+      const http = fakeFetch(() => 200)
+      const box = outbox(http.fn)
+      await box.enqueue(blockCompleted(1))
+      await box.enqueue(tempo(2))
+      await box.enqueue(tempo(3, "tempo_deleted", "entry-2"))
+      await box.enqueue(blockCompleted(4))
+      await box.flush()
+      await settle()
+
+      expect(http.calls.map(c => c.body.kind)).toEqual(["block_completed", "tempo_logged", "tempo_deleted", "block_completed"])
+      expect(http.inflight.max).toBe(1)
+    })
   })
 })

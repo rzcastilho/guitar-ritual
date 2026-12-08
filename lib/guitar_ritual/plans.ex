@@ -74,6 +74,8 @@ defmodule GuitarRitual.Plans do
               duration_minutes: b.duration_minutes,
               notes: b.notes,
               tools: b.tools,
+              start_bpm: b.start_bpm,
+              target_bpm: b.target_bpm,
               exercise_name: e.name,
               category: e.category,
               instructions: e.instructions

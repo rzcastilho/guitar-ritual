@@ -117,4 +117,81 @@ defmodule GuitarRitualWeb.PracticeFactControllerTest do
              |> get(~p"/__test__/practice/sessions", %{"date" => date})
              |> json_response(200)
   end
+
+  describe "tempo facts" do
+    test "200 ok then 200 duplicate for tempo_logged", ctx do
+      fact = tempo_fact("tempo_logged", ctx.plan_id)
+
+      assert %{"status" => "ok"} = ctx.conn |> post_fact(fact) |> json_response(200)
+      assert %{"status" => "duplicate"} = ctx.conn |> post_fact(fact) |> json_response(200)
+      assert [_one] = Practice.list_tempo_entries(ctx.scope)
+    end
+
+    test "200 ok for every tempo_deleted case", ctx do
+      own = tempo_fact("tempo_logged", ctx.plan_id)
+      assert ctx.conn |> post_fact(own) |> json_response(200)
+      own_id = own["entry"]["id"]
+
+      foreign_scope = GuitarRitual.ExercisesFixtures.scope_fixture()
+
+      foreign_id =
+        GuitarRitual.ExercisesFixtures.exercise_fixture(foreign_scope, %{})
+        |> then(&tempo_entry_fixture(foreign_scope, &1))
+
+      for id <- [Ecto.UUID.generate(), own_id, own_id, foreign_id] do
+        fact = tempo_fact("tempo_deleted", ctx.plan_id, %{"id" => id})
+        assert %{"status" => "ok"} = ctx.conn |> post_fact(fact) |> json_response(200)
+      end
+
+      assert [%{deleted_at: nil}] = Practice.list_tempo_entries(foreign_scope)
+    end
+
+    test "422 invalid entry for bad payloads", ctx do
+      for entry <- [%{"bpm" => 300}, %{"id" => "x"}, %{"extra" => 1}] do
+        fact = tempo_fact("tempo_logged", ctx.plan_id, entry)
+
+        assert %{"status" => "invalid", "field" => "entry"} =
+                 ctx.conn |> post_fact(fact) |> json_response(422)
+      end
+
+      assert Practice.list_tempo_entries(ctx.scope) == []
+    end
+
+    test "503 on a database failure, then the same fact applies", ctx do
+      fact = tempo_fact("tempo_logged", ctx.plan_id)
+      FaultInjection.fail_next!(:practice_fact)
+
+      assert %{"status" => "unavailable"} = ctx.conn |> post_fact(fact) |> json_response(503)
+      assert Practice.list_tempo_entries(ctx.scope) == []
+      assert %{"status" => "ok"} = ctx.conn |> post_fact(fact) |> json_response(200)
+    end
+
+    test "401 when signed out" do
+      conn = Plug.Test.init_test_session(build_conn(), %{}) |> with_csrf()
+
+      assert %{"status" => "unauthorized"} =
+               conn |> post_fact(tempo_fact("tempo_logged", nil)) |> json_response(401)
+    end
+
+    test "the test-only routes seed and list entries, tombstones included", ctx do
+      exercise = GuitarRitual.ExercisesFixtures.exercise_fixture(ctx.scope, %{name: "Seeded"})
+
+      assert ctx.conn
+             |> post(~p"/__test__/practice/tempo-entries/seed", %{
+               "entries" => [%{"exercise_name" => "Seeded", "bpm" => "92"}]
+             })
+             |> response(204)
+
+      deleted = tempo_fact("tempo_deleted", ctx.plan_id)
+      assert ctx.conn |> post_fact(deleted) |> json_response(200)
+
+      exercise_id = exercise.id
+
+      assert [
+               %{"bpm" => 92, "exercise_id" => ^exercise_id, "deleted" => false},
+               %{"deleted" => true}
+             ] =
+               ctx.conn |> get(~p"/__test__/practice/tempo-entries") |> json_response(200)
+    end
+  end
 end

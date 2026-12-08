@@ -158,11 +158,98 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     def practice_sessions(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
+    `GET /__test__/practice/tempo-entries`: every tempo entry of the signed-in user, tombstones
+    included.
+    """
+    def practice_tempo_entries(conn, _params) do
+      case conn.assigns[:current_scope] do
+        %{} = scope ->
+          json(
+            conn,
+            for t <- Practice.list_tempo_entries(scope) do
+              %{
+                id: t.id,
+                exercise_id: t.exercise_id,
+                exercise_name: t.exercise_name,
+                bpm: t.bpm,
+                logged_at: DateTime.to_iso8601(t.logged_at),
+                deleted: t.deleted_at != nil
+              }
+            end
+          )
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/practice/tempo-entries/seed`: inserts tempo entries for the signed-in user.
+
+    Params: `entries`, a list of `%{"exercise_name", "bpm", "logged_at"}` (ISO-8601, default now).
+    An entry is linked to the user's exercise of that exact name when there is one.
+    """
+    def seed_tempo_entries(conn, params) do
+      entries = params |> Map.get("entries", []) |> seed_group_list()
+
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           true <- is_list(entries),
+           {:ok, rows} <- parse_tempo_seeds(user_id, entries) do
+        Repo.insert_all(GuitarRitual.Practice.TempoEntry, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    defp parse_tempo_seeds(user_id, entries) do
+      now = DateTime.utc_now()
+
+      Enum.reduce_while(entries, {:ok, []}, fn entry, {:ok, acc} ->
+        with %{"exercise_name" => name, "bpm" => bpm} <- entry,
+             {bpm, ""} when bpm in 40..240 <- Integer.parse(to_string(bpm)),
+             {:ok, logged_at} <- seed_logged_at(Map.get(entry, "logged_at"), now) do
+          exercise_id =
+            Repo.one(
+              from(e in Exercise, where: e.user_id == ^user_id and e.name == ^name, select: e.id)
+            )
+
+          row = %{
+            id: Ecto.UUID.generate(),
+            user_id: user_id,
+            exercise_id: exercise_id,
+            exercise_name: name,
+            bpm: bpm,
+            logged_at: logged_at,
+            deleted_at: nil,
+            inserted_at: now,
+            updated_at: now
+          }
+
+          {:cont, {:ok, [row | acc]}}
+        else
+          _ -> {:halt, :error}
+        end
+      end)
+    end
+
+    defp seed_logged_at(nil, now), do: {:ok, now}
+
+    defp seed_logged_at(value, _now) when is_binary(value) do
+      case DateTime.from_iso8601(value) do
+        {:ok, datetime, _offset} -> {:ok, DateTime.add(datetime, 0, :microsecond)}
+        _ -> :error
+      end
+    end
+
+    defp seed_logged_at(_, _now), do: :error
+
+    @doc """
     `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
 
     Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
-    `"instructions"` (exercise), `"notes"` and `"tools"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
+    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -206,8 +293,8 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
                 day: day,
                 position: position,
                 duration_minutes: minutes,
-                start_bpm: 60,
-                target_bpm: 120,
+                start_bpm: extras.start_bpm,
+                target_bpm: extras.target_bpm,
                 tools: extras.tools,
                 notes: extras.notes,
                 inserted_at: now,
@@ -303,10 +390,19 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       end)
     end
 
+    defp seed_bpm(group, key, default) do
+      case Integer.parse(to_string(Map.get(group, key, default))) do
+        {bpm, ""} when bpm in 40..240 -> bpm
+        _ -> default
+      end
+    end
+
     defp seed_extras(group) do
       tools = group |> Map.get("tools", []) |> List.wrap() |> Enum.filter(&is_binary/1)
 
       %{
+        start_bpm: seed_bpm(group, "start_bpm", 60),
+        target_bpm: seed_bpm(group, "target_bpm", 120),
         instructions: group |> Map.get("instructions", "") |> to_string(),
         notes: group |> Map.get("notes", "") |> to_string(),
         clips: seed_clips(group),

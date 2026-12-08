@@ -1,5 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {PracticeAudio} from "../js/practice/audio"
 import {Chime} from "../js/practice/chime"
+import {Metronome} from "../js/practice/metronome"
+import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
 import {fakeFactory} from "./support/fake_video"
@@ -22,6 +25,7 @@ type SetupOptions = {
   dayReply?: DayReply
   online?: boolean
   clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
+  metronome?: Metronome
 }
 
 async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
@@ -46,6 +50,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       ownerId: () => "owner-1",
       online: () => options.online ?? true,
       clipAdapter: options.clipAdapter,
+      metronome: options.metronome,
       uuid: () => `uuid-${++n}`,
     },
   )
@@ -577,5 +582,330 @@ describe("clip material", () => {
     expect($("#practice-player")!.dataset.status).toBe("paused")
     engine.destroy()
     expect(fake.last().destroyed).toBe(true)
+  })
+})
+
+describe("metronome area (008)", () => {
+  const METRO_BLOCKS = [
+    {...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120},
+    {...BLOCKS[1], id: "m2", tools: ["metronome", "tuner"], exercise_id: "ex-2", start_bpm: 60, target_bpm: 80},
+    {...BLOCKS[2], id: "m3", tools: ["metronome"]}, // no tempos: 006 panel
+    {...BLOCKS[2], id: "m4", exercise_id: "ex-4"},
+  ]
+  const metro = () => okReply({blocks: METRO_BLOCKS})
+
+  it("renders only for blocks with the tool and both tempos, off on the first block", async () => {
+    await setup(metro())
+    expect($("#metronome")).not.toBeNull()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("90")
+    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+    expect($("#practice-tools-list")).toBeNull()
+
+    click("#practice-block-m3")
+    expect($("#metronome")).toBeNull()
+    expect($("#practice-tools-list")).not.toBeNull()
+    click("#practice-block-m4")
+    expect($("#metronome")).toBeNull()
+    expect($("#practice-tools-none")).not.toBeNull()
+  })
+
+  it("keeps the other tools' 006 line beside the metronome", async () => {
+    await setup(metro())
+    click("#practice-block-m2")
+    expect($("#metronome")).not.toBeNull()
+    expect($("#practice-tools-list [data-tool='tuner']")).not.toBeNull()
+    expect($("#practice-tools-list [data-tool='metronome']")).toBeNull()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
+  })
+
+  it("steps the tempo, disabling a step at the limit", async () => {
+    await setup(metro())
+    click("#metronome-step-p5")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("95")
+    click("#metronome-step-m1")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("94")
+    for (let i = 0; i < 40; i++) click("#metronome-step-p5")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("240")
+    expect($("#metronome-step-p5")!.getAttribute("aria-disabled")).toBe("true")
+    expect($("#metronome-step-p1")!.getAttribute("aria-disabled")).toBe("true")
+    click("#metronome-step-p1")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("240")
+  })
+
+  it("toggles on and off with aria-pressed and the visible state", async () => {
+    await setup(metro())
+    click("#metronome-toggle")
+    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("true")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#metronome-toggle")
+    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+  })
+
+  it("keeps the signature and stops when focus moves to a block without the metronome", async () => {
+    await setup(metro())
+    const radio = $("#metronome-signature-6-8") as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+    expect(document.querySelectorAll("#metronome-indicator li")).toHaveLength(6)
+    click("#metronome-toggle")
+    click("#practice-block-m2")
+    expect(($("#metronome-signature-6-8") as HTMLInputElement).checked).toBe(true)
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#practice-block-m4")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+    click("#practice-block-m1")
+    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("is independent of the timer", async () => {
+    await setup(metro())
+    click("#metronome-toggle")
+    click("#practice-start")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#practice-pause")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#metronome-toggle")
+    click("#practice-start")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+  })
+})
+
+describe("metronome blocked audio (008 US5)", () => {
+  it("shows the polite message and publishes data-metronome-sound, then clears on stop", async () => {
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: () => 1, cancelFrame: () => undefined})
+    await setup(okReply({blocks: [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120}]}), {metronome})
+    expect($("#practice-engine")!.dataset.metronomeSound).toBe("idle")
+    expect($("#metronome-sound-message")!.getAttribute("role")).toBe("status")
+    expect(text("#metronome-sound-message")).toBe("")
+    click("#metronome-toggle")
+    await flush()
+    expect($("#practice-engine")!.dataset.metronomeSound).toBe("blocked")
+    expect(text("#metronome-sound-message")).not.toBe("")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#metronome-toggle")
+    expect($("#practice-engine")!.dataset.metronomeSound).toBe("idle")
+    expect(text("#metronome-sound-message")).toBe("")
+  })
+})
+
+describe("metronome opening tempo (008 US2)", () => {
+  const BLOCKS_US2 = [
+    {...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120},
+    {...BLOCKS[1], id: "m2", tools: ["metronome"], exercise_id: "ex-1", start_bpm: 70, target_bpm: 100},
+    {...BLOCKS[1], id: "m3", tools: ["metronome"], exercise_id: "ex-2", start_bpm: 60, target_bpm: 80},
+    {...BLOCKS[2], id: "m4", exercise_id: "ex-4"},
+  ]
+  const entry = (id: string, exercise_id: string, bpm: number, logged_at: string) => ({id, exercise_id, exercise_name: "x", bpm, logged_at})
+  const reply = () =>
+    okReply({blocks: BLOCKS_US2, tempo_entries: [entry("e1", "ex-1", 85, "2026-12-01T12:00:00Z"), entry("e2", "ex-1", 92, "2026-12-05T12:00:00Z")]})
+
+  it("opens at the last clean tempo of the exercise, with origin and target", async () => {
+    await setup(reply())
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("92")
+    expect(text("#metronome-origin")).toContain("último andamento limpo")
+    expect(text("#metronome-target")).toContain("120")
+  })
+
+  it("uses the block's starting tempo when the exercise has no entries", async () => {
+    await setup(reply())
+    click("#practice-block-m3")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
+    expect(text("#metronome-origin")).toContain("Andamento inicial")
+    expect(text("#metronome-target")).toContain("80")
+  })
+
+  it("uses the entry logged from another block of the same exercise", async () => {
+    await setup(reply())
+    click("#practice-block-m2")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("92")
+  })
+
+  it("re-derives on every focus change but keeps an adjusted tempo while focused", async () => {
+    await setup(reply())
+    click("#metronome-step-p5")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("97")
+    click("#practice-start")
+    click("#practice-pause")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("97")
+    click("#practice-block-m3")
+    click("#practice-block-m1")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("92")
+  })
+
+  it("keeps playing between metronome blocks and stops on one without it", async () => {
+    await setup(reply())
+    click("#metronome-toggle")
+    click("#practice-block-m3")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#practice-block-m4")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+    click("#practice-block-m1")
+    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("uses a tempo above the target as logged", async () => {
+    await setup(okReply({blocks: BLOCKS_US2, tempo_entries: [entry("e3", "ex-1", 130, "2026-12-05T12:00:00Z")]}))
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("130")
+  })
+})
+
+describe("clean tempo log (008 US3)", () => {
+  const BLOCKS_US3 = [
+    {...BLOCKS[0], id: "m1", exercise_id: "ex-1", exercise_name: "Escala", start_bpm: 80, target_bpm: 120},
+    {...BLOCKS[1], id: "m2", tools: ["metronome"], exercise_id: "ex-1", exercise_name: "Escala", start_bpm: 80, target_bpm: 120},
+  ]
+  const entry = (id: string, bpm: number, logged_at: string) => ({id, exercise_id: "ex-1", exercise_name: "Escala", bpm, logged_at})
+
+  const open = (entries: ReturnType<typeof entry>[] = []) => setup(okReply({blocks: BLOCKS_US3, tempo_entries: entries}))
+  const ids = () => [...document.querySelectorAll("#tempo-log-list > li")].map(li => li.id)
+  const press = async () => {
+    click("#tempo-log-add")
+    await vi.advanceTimersByTimeAsync(1100)
+  }
+
+  it("shows the empty state and the add button with the current tempo", async () => {
+    await open()
+    expect($("#tempo-log-empty")).not.toBeNull()
+    expect(text("#tempo-log-add")).toContain("80")
+    click("#metronome-step-p5")
+    expect(text("#tempo-log-add")).toContain("85")
+  })
+
+  it("logs at once, enqueues tempo_logged with an offset timestamp, and lists pending", async () => {
+    const {facts} = await open()
+    click("#tempo-log-add")
+    expect(ids()).toHaveLength(1)
+    expect($("#tempo-log-empty")).toBeNull()
+    expect(text("#practice-status")).toContain("80")
+    const fact = facts.at(-1)!
+    expect(fact.kind).toBe("tempo_logged")
+    expect(fact.entry).toMatchObject({exercise_id: "ex-1", exercise_name: "Escala", bpm: 80})
+    expect(fact.entry!.logged_at).toMatch(/^2026-12-08T12:00:00\.000-03:00$/)
+    expect(document.querySelector("#tempo-log-list .tempo-entry-pending")).not.toBeNull()
+  })
+
+  it("ignores a second press within one second", async () => {
+    const {facts} = await open()
+    click("#tempo-log-add")
+    click("#tempo-log-add")
+    expect(facts.filter(f => f.kind === "tempo_logged")).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1100)
+    click("#tempo-log-add")
+    expect(ids()).toHaveLength(2)
+  })
+
+  it("lists the exercise's history oldest to newest, including other blocks", async () => {
+    await open([entry("e2", 90, "2026-12-05T12:00:00Z"), entry("e1", 85, "2026-12-01T12:00:00Z")])
+    expect(ids()).toEqual(["tempo-entry-e1", "tempo-entry-e2"])
+    await press()
+    expect(ids()).toEqual(["tempo-entry-e1", "tempo-entry-e2", expect.stringMatching(/^tempo-entry-/)])
+  })
+
+  it("deletes at once, announces, moves focus and calls withdraw", async () => {
+    document.body.innerHTML = ""
+    const {facts} = await open([entry("e1", 80, "2026-12-01T12:00:00Z"), entry("e2", 85, "2026-12-02T12:00:00Z"), entry("e3", 90, "2026-12-03T12:00:00Z")])
+    click("#tempo-entry-delete-e2")
+    expect(ids()).toEqual(["tempo-entry-e1", "tempo-entry-e3"])
+    expect(document.activeElement?.id).toBe("tempo-entry-delete-e3")
+    expect(text("#practice-status")).toContain("85")
+    expect(facts.at(-1)).toMatchObject({kind: "tempo_deleted", entry: {id: "e2"}})
+    click("#tempo-entry-delete-e3")
+    expect(document.activeElement?.id).toBe("tempo-entry-delete-e1")
+    click("#tempo-entry-delete-e1")
+    expect(document.activeElement?.id).toBe("tempo-log-add")
+    expect($("#tempo-log-empty")).not.toBeNull()
+  })
+
+  it("heading carries the plural count", async () => {
+    await open([entry("e1", 80, "2026-12-01T12:00:00Z")])
+    expect(text("#tempo-log-heading")).toContain("1 registro")
+    await press()
+    expect(text("#tempo-log-heading")).toContain("2 registros")
+  })
+
+  it("lists the day's tempos in the summary, or says none", async () => {
+    await open([entry("e1", 80, "2026-12-08T12:00:00Z"), entry("e0", 70, "2026-12-01T12:00:00Z")])
+    click("#practice-complete")
+    click("#practice-block-m2")
+    click("#practice-complete")
+    expect($("#practice-engine")!.dataset.view).toBe("summary")
+    expect($("#practice-summary-tempos-count")).not.toBeNull()
+    expect(document.querySelectorAll("#practice-summary-tempos-list li")).toHaveLength(1)
+  })
+
+  it("says none were logged when the day has no entries", async () => {
+    await open([entry("e0", 70, "2026-12-01T12:00:00Z")])
+    click("#practice-complete")
+    click("#practice-block-m2")
+    click("#practice-complete")
+    expect($("#practice-summary-no-tempos")).not.toBeNull()
+    expect($("#practice-summary-tempos-list")).toBeNull()
+  })
+})
+
+describe("mute while a clip plays (008)", () => {
+  const CLIP = {id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: false}
+  const blocks = () =>
+    okReply({
+      blocks: [
+        {...BLOCKS[0]!, id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, clips: [CLIP]},
+        {...BLOCKS[0]!, id: "m2", exercise_id: "ex-2", start_bpm: 60, target_bpm: 80, clips: [CLIP]},
+        BLOCKS[2]!,
+      ],
+    })
+
+  async function open(preference: boolean) {
+    localStorage.clear()
+    if (preference) localStorage.setItem(MutePreference.key("owner-1"), "1")
+    const metronome = new Metronome({audio: new PracticeAudio({createContext: () => null})})
+    const calls: boolean[] = []
+    const real = metronome.setMuted.bind(metronome)
+    metronome.setMuted = (reason, muted) => (calls.push(muted), real(reason, muted))
+    const fake = fakeFactory()
+    const env = await setup(blocks(), {clipAdapter: fake.factory, metronome})
+    await vi.advanceTimersByTimeAsync(100)
+    return {...env, metronome, calls, fake}
+  }
+
+  it("shows the switch off by default and never mutes", async () => {
+    const {metronome} = await open(false)
+    expect($("#metronome-mute-video")!.getAttribute("role")).toBe("switch")
+    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("false")
+    click("#practice-player-play")
+    expect($("#practice-player")!.dataset.status).toBe("playing")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("mutes while the clip plays and clears on pause", async () => {
+    const {metronome} = await open(true)
+    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("true")
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(true)
+    click("#practice-player-play")
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("toggling the switch persists the preference and applies at once", async () => {
+    const {metronome} = await open(false)
+    click("#metronome-mute-video")
+    expect(localStorage.getItem(MutePreference.key("owner-1"))).toBe("1")
+    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("true")
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(true)
+    click("#metronome-mute-video")
+    expect(metronome.muted).toBe(false)
+    expect(localStorage.getItem(MutePreference.key("owner-1"))).toBe("0")
+  })
+
+  it("clears the mute when the block changes", async () => {
+    const {metronome} = await open(true)
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(true)
+    click("#practice-block-m2")
+    expect(metronome.muted).toBe(false)
   })
 })

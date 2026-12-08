@@ -84,4 +84,44 @@ defmodule GuitarRitual.PracticeFixtures do
         })
       )
   end
+
+  @doc """
+  A `tempo_logged` / `tempo_deleted` fact (`kind`) for an entry; `entry_attrs` (string keys)
+  override the entry, `attrs` the fact.
+  """
+  def tempo_fact(kind, plan_id, entry_attrs \\ %{}, attrs \\ %{}) do
+    entry =
+      Map.merge(
+        %{
+          "id" => Ecto.UUID.generate(),
+          "exercise_id" => nil,
+          "exercise_name" => "Alternate picking",
+          "bpm" => 88,
+          "logged_at" => DateTime.to_iso8601(DateTime.utc_now())
+        },
+        entry_attrs
+      )
+
+    fact(kind, plan_id, Map.merge(%{"entry" => entry}, attrs))
+  end
+
+  @doc "Records a `tempo_logged` fact for `exercise` and returns the entry id."
+  def tempo_entry_fixture(%Scope{} = scope, exercise, attrs \\ %{}) do
+    id = Ecto.UUID.generate()
+
+    {:ok, :applied} =
+      Practice.record_fact(
+        scope,
+        tempo_fact(
+          "tempo_logged",
+          nil,
+          Map.merge(
+            %{"id" => id, "exercise_id" => exercise.id, "exercise_name" => exercise.name},
+            attrs
+          )
+        )
+      )
+
+    id
+  end
 end

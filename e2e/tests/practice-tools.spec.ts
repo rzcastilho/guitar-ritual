@@ -13,7 +13,8 @@ test.beforeEach(async ({ page }) => {
 test("a block with the metronome lists it by name", async ({ page }) => {
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["metronome"] }]);
   await openPractice(page);
-  await expect(page.locator("#practice-tools-list")).toContainText("Metrônomo");
+  // With both tempos the metronome area replaces the tools-list line (008).
+  await expect(page.locator("#metronome-heading")).toContainText("Metrônomo");
   await expect(page.locator("#practice-tools-plan-link")).toHaveCount(0);
 });
 

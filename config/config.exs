@@ -128,7 +128,9 @@ config :phoenix, :filter_parameters, [
   "value",
   # practice facts carry the day's timers and block list (research R-16)
   "state",
-  "blocks"
+  "blocks",
+  # tempo facts carry the logged exercise name and tempo (008)
+  "entry"
 ]
 
 # YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)

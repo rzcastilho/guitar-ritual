@@ -11,7 +11,23 @@ export type FactState = {
   saved_at: string
 }
 
-export type FactKind = "day_state" | "block_completed" | "block_restarted" | "session_completed"
+export type FactKind =
+  | "day_state"
+  | "block_completed"
+  | "block_restarted"
+  | "session_completed"
+  | "tempo_logged"
+  | "tempo_deleted"
+
+/** The `entry` of a tempo fact (008 data-model.md § 3). */
+export type TempoEntryPayload = {
+  id: string
+  exercise_id: string | null
+  exercise_name: string
+  bpm: number
+  /** ISO-8601 with the device's offset. */
+  logged_at: string
+}
 
 /** A pending fact as sent to the server (data-model.md § 5). */
 export type Fact = {
@@ -24,6 +40,7 @@ export type Fact = {
   block_id?: string
   session_id?: string
   blocks?: {block_id: string; duration_minutes: number}[]
+  entry?: TempoEntryPayload
 }
 
 /** The local mirror of one day's state; `running_since` is set while a timer runs. */

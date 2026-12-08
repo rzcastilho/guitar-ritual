@@ -86,6 +86,14 @@ defmodule GuitarRitualWeb.PracticeLive do
     Map.put(opening, :status, "ok")
   end
 
+  # The Playwright timing specs read the click and paint times the engine records when this
+  # attribute is present; it exists only in builds with the test-only routes (R-16).
+  if Application.compile_env(:guitar_ritual, :test_routes, false) do
+    defp metronome_probe, do: ""
+  else
+    defp metronome_probe, do: nil
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -113,6 +121,7 @@ defmodule GuitarRitualWeb.PracticeLive do
         phx-update="ignore"
         data-sound="idle"
         data-view="loading"
+        data-metronome-probe={metronome_probe()}
       >
         <p id="practice-loading" class="practice-notice">{PracticeMessages.loading()}</p>
       </div>

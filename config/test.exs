@@ -53,4 +53,4 @@ config :phoenix,
 # YouTube lookups go to Req.Test stubs, with a short ceiling
 config :guitar_ritual, :youtube,
   req_options: [plug: {Req.Test, GuitarRitual.YouTube}],
-  lookup_timeout: 500
+  lookup_timeout: 800

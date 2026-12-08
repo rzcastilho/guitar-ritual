@@ -671,7 +671,7 @@ msgid_plural "exercise.material.videos.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual/plans.ex:163
+#: lib/guitar_ritual/plans.ex:165
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr ""

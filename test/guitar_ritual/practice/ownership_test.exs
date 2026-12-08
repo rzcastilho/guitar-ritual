@@ -72,4 +72,60 @@ defmodule GuitarRitual.Practice.OwnershipTest do
     assert Practice.open_day(scope_fixture(), today(), 1) == :no_plan
     assert Practice.open(scope_fixture(), today(), 1) == :no_plan
   end
+
+  describe "tempo entries" do
+    alias GuitarRitual.Practice.TempoEntry
+
+    import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 2]
+
+    test "reads are scoped to the user", %{a: a, b: b} do
+      exercise_a = exercise_fixture(a, %{name: "Mine"})
+      id = tempo_entry_fixture(a, exercise_a)
+
+      assert [%{id: ^id}] = Practice.list_tempo_entries(a)
+      assert Practice.list_tempo_entries(b) == []
+
+      assert [%{id: ^id}] = Practice.tempo_entries_for(a, [exercise_a.id], today())
+      assert Practice.tempo_entries_for(b, [exercise_a.id], today()) == []
+    end
+
+    test "a log with another user's exercise_id is stored unlinked under the sender", %{
+      a: a,
+      b: b
+    } do
+      foreign = exercise_fixture(b, %{name: "Theirs"})
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 a,
+                 tempo_fact("tempo_logged", nil, %{
+                   "exercise_id" => foreign.id,
+                   "exercise_name" => "Theirs"
+                 })
+               )
+
+      a_id = a.user.id
+
+      assert [%TempoEntry{user_id: ^a_id, exercise_id: nil, exercise_name: "Theirs"}] =
+               Repo.all(TempoEntry)
+    end
+
+    test "deleting another user's entry id answers applied and changes nothing", %{a: a, b: b} do
+      id = tempo_entry_fixture(a, exercise_fixture(a, %{name: "Mine"}))
+
+      assert {:ok, :applied} =
+               Practice.record_fact(b, tempo_fact("tempo_deleted", nil, %{"id" => id}))
+
+      assert [%TempoEntry{id: ^id, deleted_at: nil}] = Repo.all(TempoEntry)
+      assert [%{id: ^id}] = Practice.tempo_entries_for(a, [], today())
+    end
+
+    test "a foreign id is the same as an unknown id to the sender", %{a: a, b: b} do
+      id = tempo_entry_fixture(a, exercise_fixture(a, %{name: "Mine"}))
+      unknown = Ecto.UUID.generate()
+
+      assert Practice.record_fact(b, tempo_fact("tempo_deleted", nil, %{"id" => id})) ==
+               Practice.record_fact(b, tempo_fact("tempo_deleted", nil, %{"id" => unknown}))
+    end
+  end
 end

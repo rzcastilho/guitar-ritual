@@ -1,5 +1,5 @@
 defmodule GuitarRitual.PracticeTest do
-  use GuitarRitual.DataCase, async: true
+  use GuitarRitual.DataCase, async: false
 
   alias GuitarRitual.Practice
   alias GuitarRitual.Practice.{CompletedSession, DayState}

@@ -36,6 +36,8 @@ export class Material {
   private readonly picker: HTMLElement
   private block: PracticeBlock | null = null
   private buttons = new Map<string, HTMLButtonElement>()
+  private readonly playbackListeners = new Set<(playing: boolean) => void>()
+  private playing = false
 
   constructor(deps: MaterialDeps = {}) {
     this.el = el("section", {
@@ -61,6 +63,25 @@ export class Material {
     this.controller.onChange = state => {
       render?.(state)
       this.markSelected(state.clip?.key ?? null)
+      this.setPlaying(state.status === "playing")
+    }
+  }
+
+  /** Reports whether a clip is really playing (never `cued`, loading or failed); returns the unsubscribe. */
+  onPlayback(cb: (playing: boolean) => void): () => void {
+    this.playbackListeners.add(cb)
+    return () => void this.playbackListeners.delete(cb)
+  }
+
+  private setPlaying(playing: boolean): void {
+    if (this.playing === playing) return
+    this.playing = playing
+    for (const cb of this.playbackListeners) {
+      try {
+        cb(playing)
+      } catch {
+        /* a listener must not break the player */
+      }
     }
   }
 
@@ -86,6 +107,7 @@ export class Material {
     this.block = null
     this.el.hidden = true
     this.guard(() => this.controller.stop())
+    this.setPlaying(false)
   }
 
   pause(): void {

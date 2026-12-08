@@ -11,9 +11,10 @@ defmodule GuitarRitual.Practice do
   import Ecto.Query
 
   alias GuitarRitual.Accounts.Scope
+  alias GuitarRitual.Exercises
   alias GuitarRitual.Exercises.FaultInjection
   alias GuitarRitual.Plans
-  alias GuitarRitual.Practice.{CompletedSession, DayState, Fact}
+  alias GuitarRitual.Practice.{CompletedSession, DayState, Fact, TempoEntry}
   alias GuitarRitual.Repo
 
   @repo_opts [log: false]
@@ -35,7 +36,7 @@ defmodule GuitarRitual.Practice do
       plan_id = own_plan_id(scope, fact.plan_id)
 
       {:ok, result} =
-        Repo.transaction(fn -> apply_fact(scope.user.id, plan_id, fact) end, @repo_opts)
+        Repo.transaction(fn -> apply_fact(scope.user.id, plan_id, fact, scope) end, @repo_opts)
 
       {:ok, result}
     end
@@ -69,6 +70,7 @@ defmodule GuitarRitual.Practice do
          day_counts: Plans.day_counts(scope),
          practiced_weekday: practiced,
          blocks: blocks,
+         tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
          state: practiced && state_view(scope, date, practiced)
        }}
     else
@@ -93,6 +95,7 @@ defmodule GuitarRitual.Practice do
            plan_id: plan_id,
            practiced_weekday: weekday,
            blocks: blocks,
+           tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
            state: state_view(scope, date, weekday)
          }}
       end
@@ -117,9 +120,130 @@ defmodule GuitarRitual.Practice do
     %{sessions: length(sessions), minutes: sessions |> Enum.map(& &1.minutes) |> Enum.sum()}
   end
 
+  @doc """
+  Non-deleted tempo entries of the scope that belong to one of `exercise_ids` or fall in the
+  summary window around `date` (protocol-delta § 1), oldest first. The name is the exercise's
+  current one while linked, the frozen one otherwise.
+  """
+  def tempo_entries_for(%Scope{user: user}, exercise_ids, %Date{} = date) do
+    window_start = DateTime.new!(Date.add(date, -1), ~T[00:00:00.000000], "Etc/UTC")
+    window_end = DateTime.new!(Date.add(date, 2), ~T[00:00:00.000000], "Etc/UTC")
+
+    from(t in TempoEntry,
+      left_join: e in assoc(t, :exercise),
+      where: t.user_id == ^user.id and is_nil(t.deleted_at),
+      where:
+        t.exercise_id in ^exercise_ids or
+          (t.logged_at >= ^window_start and t.logged_at < ^window_end),
+      order_by: [asc: t.logged_at, asc: t.inserted_at],
+      select: %{
+        id: t.id,
+        exercise_id: t.exercise_id,
+        exercise_name: coalesce(e.name, t.exercise_name),
+        bpm: t.bpm,
+        logged_at: t.logged_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  @doc """
+  Freezes the exercise's current name on its tempo entries; the foreign key then clears
+  `exercise_id` when the exercise row goes (R-03). Call inside the deletion transaction.
+  """
+  def detach_exercise_entries(%Scope{user: user}, exercise_id) do
+    from(t in TempoEntry,
+      join: e in assoc(t, :exercise),
+      where: t.user_id == ^user.id and t.exercise_id == ^exercise_id
+    )
+    |> Repo.update_all(
+      [set: [exercise_name: dynamic([_t, e], e.name), updated_at: DateTime.utc_now()]],
+      @repo_opts
+    )
+
+    :ok
+  end
+
+  @doc "All of the scope's tempo entries, tombstones included, by `logged_at`."
+  def list_tempo_entries(%Scope{user: user}) do
+    from(t in TempoEntry,
+      where: t.user_id == ^user.id,
+      order_by: [asc: t.logged_at, asc: t.inserted_at]
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  defp exercise_ids(blocks), do: blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
+
   ## Facts
 
-  defp apply_fact(user_id, plan_id, %{kind: :session_completed} = fact) do
+  defp apply_fact(user_id, _plan_id, %{kind: :tempo_logged, entry: entry}, scope) do
+    now = DateTime.utc_now()
+
+    exercise_id =
+      if entry.exercise_id &&
+           MapSet.member?(
+             Exercises.owned_exercise_ids(scope, [entry.exercise_id]),
+             entry.exercise_id
+           ),
+         do: entry.exercise_id
+
+    row = %{
+      id: entry.id,
+      user_id: user_id,
+      exercise_id: exercise_id,
+      exercise_name: entry.exercise_name,
+      bpm: entry.bpm,
+      logged_at: entry.logged_at,
+      deleted_at: nil,
+      inserted_at: now,
+      updated_at: now
+    }
+
+    case Repo.insert_all(
+           TempoEntry,
+           [row],
+           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
+         ) do
+      {1, _} -> :applied
+      {0, _} -> :duplicate
+    end
+  end
+
+  # Unknown ids get a tombstone; own active rows are marked; own deleted and foreign rows are
+  # left alone. All answer alike (FR-022).
+  defp apply_fact(user_id, _plan_id, %{kind: :tempo_deleted, entry: entry}, _scope) do
+    now = DateTime.utc_now()
+
+    row = %{
+      id: entry.id,
+      user_id: user_id,
+      exercise_id: nil,
+      exercise_name: entry.exercise_name,
+      bpm: entry.bpm,
+      logged_at: entry.logged_at,
+      deleted_at: now,
+      inserted_at: now,
+      updated_at: now
+    }
+
+    Repo.insert_all(
+      TempoEntry,
+      [row],
+      [
+        on_conflict:
+          from(t in TempoEntry,
+            where: t.user_id == ^user_id and is_nil(t.deleted_at),
+            update: [set: [deleted_at: ^now, updated_at: ^now]]
+          ),
+        conflict_target: :id
+      ] ++ @repo_opts
+    )
+
+    :applied
+  end
+
+  defp apply_fact(user_id, plan_id, %{kind: :session_completed} = fact, _scope) do
     ensure_day_state(user_id, plan_id, fact)
 
     state =
@@ -137,7 +261,7 @@ defmodule GuitarRitual.Practice do
     end
   end
 
-  defp apply_fact(user_id, plan_id, %{kind: kind} = fact) do
+  defp apply_fact(user_id, plan_id, %{kind: kind} = fact, _scope) do
     upsert_state(user_id, plan_id, fact)
 
     if kind == :block_restarted do

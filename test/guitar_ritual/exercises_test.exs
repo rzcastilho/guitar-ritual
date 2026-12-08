@@ -677,4 +677,55 @@ defmodule GuitarRitual.ExercisesTest do
       assert Exercises.next_default_clip_name(["Trecho 1"], portuguese()) == "Trecho 2"
     end
   end
+
+  describe "tempo entries on deletion (FR-021)" do
+    alias GuitarRitual.Practice
+    alias GuitarRitual.Practice.TempoEntry
+
+    import GuitarRitual.PracticeFixtures, only: [tempo_entry_fixture: 3]
+
+    test "delete_exercise/2 freezes the current name, unlinks and keeps the entries", %{
+      scope: scope
+    } do
+      {:ok, exercise, _} = create(scope, %{name: "Old name"})
+
+      {:ok, renamed, _} =
+        Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{name: "New name"})
+
+      id = tempo_entry_fixture(scope, renamed, %{"exercise_name" => "Old name"})
+
+      assert :ok = Exercises.delete_exercise(scope, exercise.id)
+
+      assert [%TempoEntry{id: ^id, exercise_id: nil, exercise_name: "New name", deleted_at: nil}] =
+               Repo.all(TempoEntry)
+
+      assert [%{id: ^id, exercise_name: "New name"}] =
+               Practice.tempo_entries_for(scope, [], Date.utc_today())
+    end
+
+    test "another user's exercise cannot be deleted and its entries stay linked", %{scope: scope} do
+      other = scope_fixture()
+      {:ok, exercise, _} = create(scope, %{})
+      id = tempo_entry_fixture(scope, exercise, %{})
+
+      assert {:error, :not_found} = Exercises.delete_exercise(other, exercise.id)
+      assert {:error, :not_found} = Exercises.delete_exercise(scope, "not-a-uuid")
+      assert [%TempoEntry{id: ^id, exercise_id: exercise_id}] = Repo.all(TempoEntry)
+      assert exercise_id == exercise.id
+    end
+  end
+
+  describe "owned_exercise_ids/2" do
+    test "returns only the scope's ids", %{scope: scope} do
+      other = scope_fixture()
+      {:ok, mine, _} = create(scope, %{})
+      {:ok, theirs, _} = create(other, %{})
+      missing = Ecto.UUID.generate()
+
+      assert Exercises.owned_exercise_ids(scope, [mine.id, theirs.id, missing]) ==
+               MapSet.new([mine.id])
+
+      assert Exercises.owned_exercise_ids(scope, []) == MapSet.new()
+    end
+  end
 end

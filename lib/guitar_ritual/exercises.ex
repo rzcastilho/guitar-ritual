@@ -10,6 +10,7 @@ defmodule GuitarRitual.Exercises do
 
   alias GuitarRitual.Accounts.Scope
   alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection, NameKey, VideoClip}
+  alias GuitarRitual.Practice
   alias GuitarRitual.Repo
 
   # Bound parameters hold names, instructions and search text, so queries are never logged.
@@ -125,14 +126,42 @@ defmodule GuitarRitual.Exercises do
     end
   end
 
-  @doc "Deletes an exercise for good."
+  @doc """
+  Deletes an exercise for good. Its tempo entries keep the exercise's current name and are
+  unlinked in the same transaction (FR-021).
+  """
   def delete_exercise(%Scope{} = scope, id) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),
-         {1, _} <- scope |> owned() |> where([e], e.id == ^uuid) |> Repo.delete_all(@repo_opts) do
+         {:ok, :ok} <- Repo.transaction(fn -> delete_owned(scope, uuid) end, @repo_opts) do
       :ok
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  defp delete_owned(scope, uuid) do
+    exercise =
+      scope |> owned() |> where([e], e.id == ^uuid) |> lock("FOR UPDATE") |> Repo.one(@repo_opts)
+
+    case exercise do
+      nil ->
+        Repo.rollback(:not_found)
+
+      %Exercise{} ->
+        :ok = Practice.detach_exercise_entries(scope, uuid)
+        {1, _} = scope |> owned() |> where([e], e.id == ^uuid) |> Repo.delete_all(@repo_opts)
+        :ok
+    end
+  end
+
+  @doc "The ids in `ids` that belong to the scope's user (one query)."
+  def owned_exercise_ids(%Scope{} = scope, ids) when is_list(ids) do
+    scope
+    |> owned()
+    |> where([e], e.id in ^ids)
+    |> select([e], e.id)
+    |> Repo.all(@repo_opts)
+    |> MapSet.new()
   end
 
   @doc """

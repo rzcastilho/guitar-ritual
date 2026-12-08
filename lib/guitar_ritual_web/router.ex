@@ -144,6 +144,8 @@ defmodule GuitarRitualWeb.Router do
       post "/plans/seed", TestSupportController, :seed_plan
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
       get "/practice/sessions", TestSupportController, :practice_sessions
+      get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
+      post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
     end
 

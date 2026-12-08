@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {Chime, type AudioContextLike, type OscillatorLike} from "../js/practice/chime"
+import {Chime} from "../js/practice/chime"
+import {PracticeAudio, type AudioContextLike, type OscillatorLike} from "../js/practice/audio"
 
 class FakeContext implements AudioContextLike {
   currentTime = 100
@@ -84,5 +85,59 @@ describe("Chime", () => {
     b.chime.unlock()
     b.chime.schedule(1000)
     expect(b.chime.status).toBe("blocked")
+  })
+
+  it("uses the shared audio context instead of creating its own", () => {
+    const ctx = new FakeContext("running")
+    const audio = new PracticeAudio({createContext: () => ctx})
+    const chime = new Chime({audio, createContext: () => null})
+    chime.unlock()
+    chime.schedule(1000)
+    expect(chime.status).toBe("scheduled")
+    expect(audio.context).toBe(ctx)
+  })
+})
+
+describe("PracticeAudio", () => {
+  it("creates the context lazily, once, and resumes it on unlock", async () => {
+    let created = 0
+    const ctx = new FakeContext("suspended")
+    const audio = new PracticeAudio({createContext: () => (created += 1, ctx)})
+    expect(audio.context).toBeNull()
+    expect(await audio.unlock()).toBe(true)
+    expect(await audio.unlock()).toBe(true)
+    expect(created).toBe(1)
+    expect(ctx.resumed).toBe(1)
+    expect(audio.running).toBe(true)
+  })
+
+  it("resolves false when the context never reaches running within the timeout", async () => {
+    const ctx = new FakeContext("suspended")
+    ctx.resume = () => new Promise(() => undefined)
+    const audio = new PracticeAudio({createContext: () => ctx})
+    expect(await audio.unlock(20)).toBe(false)
+    expect(audio.running).toBe(false)
+  })
+
+  it("resolves false without Web Audio", async () => {
+    expect(await new PracticeAudio({createContext: () => null}).unlock()).toBe(false)
+  })
+
+  it("reports statechange events until unsubscribed", async () => {
+    const ctx = new FakeContext("suspended") as FakeContext & {
+      addEventListener: (type: string, cb: () => void) => void
+    }
+    let fire = () => {}
+    ctx.addEventListener = (_type, cb) => void (fire = cb)
+    const audio = new PracticeAudio({createContext: () => ctx})
+    const seen: boolean[] = []
+    const off = audio.onStateChange(running => seen.push(running))
+    await audio.unlock()
+    fire()
+    ctx.state = "suspended"
+    fire()
+    off()
+    fire()
+    expect(seen).toEqual([true, false])
   })
 })

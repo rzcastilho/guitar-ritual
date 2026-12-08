@@ -107,4 +107,99 @@ defmodule GuitarRitual.Practice.ConstraintsTest do
       insert_session(scope.user.id, %{id: id})
     end
   end
+
+  describe "tempo entries" do
+    alias GuitarRitual.Practice
+    alias GuitarRitual.Practice.TempoEntry
+
+    import GuitarRitual.PracticeFixtures, only: [tempo_fact: 2, tempo_fact: 3]
+
+    defp insert_entry(user_id, attrs) do
+      Repo.insert!(
+        struct!(
+          TempoEntry,
+          Map.merge(
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              exercise_name: "Alternate picking",
+              bpm: 88,
+              logged_at: ~U[2026-12-08 10:00:00.000000Z]
+            },
+            attrs
+          )
+        )
+      )
+    end
+
+    test "CHECKs reject bad direct inserts", %{scope: scope} do
+      for {attrs, name} <- [
+            {%{bpm: 39}, "bpm_range"},
+            {%{bpm: 241}, "bpm_range"},
+            {%{logged_at: ~U[2025-12-31 23:59:59.000000Z]}, "logged_at_floor"},
+            {%{exercise_name: ""}, "name_length"},
+            {%{exercise_name: String.duplicate("a", 101)}, "name_length"}
+          ] do
+        assert_raise Ecto.ConstraintError, ~r/practice_tempo_entries_#{name}/, fn ->
+          insert_entry(scope.user.id, attrs)
+        end
+      end
+
+      insert_entry(scope.user.id, %{bpm: 40})
+      insert_entry(scope.user.id, %{bpm: 240, exercise_name: String.duplicate("a", 100)})
+    end
+
+    test "fact decoding bounds answer invalid entry", %{scope: scope} do
+      too_late = DateTime.utc_now() |> DateTime.add(25 * 3600) |> DateTime.to_iso8601()
+      soon = DateTime.utc_now() |> DateTime.add(23 * 3600) |> DateTime.to_iso8601()
+
+      for entry <- [
+            %{"bpm" => 39},
+            %{"bpm" => 241},
+            %{"bpm" => 88.0},
+            %{"bpm" => "88"},
+            %{"logged_at" => too_late},
+            %{"logged_at" => "2025-12-31T23:59:59Z"},
+            %{"logged_at" => "2026-12-08"},
+            %{"logged_at" => 1},
+            %{"id" => "nope"},
+            %{"exercise_id" => "nope"},
+            %{"exercise_name" => "   "},
+            %{"exercise_name" => String.duplicate("a", 101)},
+            %{"exercise_name" => 5},
+            %{"extra" => 1}
+          ] do
+        for kind <- ["tempo_logged", "tempo_deleted"] do
+          assert {:invalid, :entry} = Practice.record_fact(scope, tempo_fact(kind, nil, entry)),
+                 inspect(entry)
+        end
+      end
+
+      for key <- ~w(id exercise_id exercise_name bpm logged_at) do
+        bad = update_in(tempo_fact("tempo_logged", nil), ["entry"], &Map.delete(&1, key))
+        assert {:invalid, :entry} = Practice.record_fact(scope, bad)
+      end
+
+      assert {:invalid, :entry} =
+               Practice.record_fact(scope, Map.put(tempo_fact("tempo_logged", nil), "entry", nil))
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 tempo_fact("tempo_logged", nil, %{"logged_at" => soon})
+               )
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 tempo_fact("tempo_logged", nil, %{
+                   "bpm" => 40,
+                   "logged_at" => "2026-12-08T10:04:05.123-03:00"
+                 })
+               )
+
+      assert [%{logged_at: ~U[2026-12-08 13:04:05.123000Z]}] =
+               scope |> Practice.list_tempo_entries() |> Enum.filter(&(&1.bpm == 40))
+    end
+  end
 end

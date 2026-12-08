@@ -54,6 +54,37 @@ defmodule GuitarRitualWeb.PracticeLoggingTest do
     refute log =~ ~s("remaining_ms")
   end
 
+  test "tempo entry payloads never reach the logs", %{conn: conn, user: user} do
+    sentinel = "SENTINEL-#{System.unique_integer([:positive])}"
+    scope = scope_fixture(user)
+    entry = %{"exercise_name" => sentinel}
+
+    log =
+      capture_log([level: :debug], fn ->
+        conn = put_req_header(conn, "accept", "application/json")
+        logged = tempo_fact("tempo_logged", nil, entry)
+
+        post(conn, ~p"/practice/facts", logged)
+        post(conn, ~p"/practice/facts", logged)
+        post(conn, ~p"/practice/facts", tempo_fact("tempo_deleted", nil, entry))
+
+        post(
+          conn,
+          ~p"/practice/facts",
+          tempo_fact("tempo_logged", nil, %{"bpm" => 1, "exercise_name" => sentinel})
+        )
+
+        FaultInjection.fail_next!(:practice_fact)
+        post(conn, ~p"/practice/facts", tempo_fact("tempo_logged", nil, entry))
+
+        Practice.record_fact(scope, tempo_fact("tempo_logged", nil, entry))
+        Practice.tempo_entries_for(scope, [], today())
+        Practice.list_tempo_entries(scope)
+      end)
+
+    refute log =~ sentinel
+  end
+
   test "state and blocks parameters are filtered" do
     filtered =
       "config/config.exs"
@@ -63,5 +94,6 @@ defmodule GuitarRitualWeb.PracticeLoggingTest do
 
     assert "state" in filtered
     assert "blocks" in filtered
+    assert "entry" in filtered
   end
 end

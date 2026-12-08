@@ -15,6 +15,10 @@ export type PracticeBlock = {
   category: string
   instructions: string | null
   clips: Clip[]
+  exerciseId: string | null
+  /** Both `null` for a block the server sent without tempos: no metronome area (006 tools panel). */
+  startBpm: number | null
+  targetBpm: number | null
 }
 
 /** A clip as sent by the `load` reply. */
@@ -39,6 +43,22 @@ export type ServerBlock = {
   instructions?: string | null
   exercise_id?: string
   clips?: ServerClip[] | null
+  start_bpm?: number | null
+  target_bpm?: number | null
+}
+
+/** A tempo entry as sent by the `load` and `load_day` replies (008 protocol-delta § 1). */
+export type ServerTempoEntry = {
+  id: string
+  exercise_id: string | null
+  exercise_name: string
+  bpm: number
+  logged_at: string
+}
+
+/** The reply's `tempo_entries`; a missing key (an older server during a deploy) is `[]`. */
+export function toTempoEntries(reply: {tempo_entries?: ServerTempoEntry[] | null}): ServerTempoEntry[] {
+  return reply.tempo_entries ?? []
 }
 
 export type Entry = {remainingMs: number; completed: boolean}
@@ -73,6 +93,9 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     category: block.category,
     instructions: block.instructions ?? null,
     clips: (block.clips ?? []).map(toClip),
+    exerciseId: block.exercise_id ?? null,
+    startBpm: block.start_bpm ?? null,
+    targetBpm: block.target_bpm ?? null,
   }
 }
 

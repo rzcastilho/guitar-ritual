@@ -1,40 +1,15 @@
 // The sound at zero, scheduled on the audio clock (R-06). The audio clock keeps running in a
 // background tab, unlike timers; the context is created and resumed inside the Start click
-// handler so the browser allows it. No audio file: two short synthesized tones.
+// handler so the browser allows it (see audio.ts). No audio file: two short synthesized tones.
 
+import {PracticeAudio, type AudioContextLike, type GainLike, type OscillatorLike} from "./audio"
+
+export type {AudioContextLike, GainLike, OscillatorLike}
 export type SoundStatus = "idle" | "scheduled" | "played" | "blocked"
 
-/** The small part of the Web Audio API the chime uses (a fake in tests). */
-export type AudioContextLike = {
-  readonly currentTime: number
-  readonly state: string
-  readonly destination: unknown
-  resume(): Promise<void>
-  createOscillator(): OscillatorLike
-  createGain(): GainLike
-}
-
-export type OscillatorLike = {
-  frequency: {value: number}
-  type: string
-  onended: (() => void) | null
-  connect(node: unknown): unknown
-  disconnect(): void
-  start(when?: number): void
-  stop(when?: number): void
-}
-
-export type GainLike = {
-  gain: {
-    setValueAtTime(value: number, when: number): unknown
-    linearRampToValueAtTime(value: number, when: number): unknown
-    exponentialRampToValueAtTime?(value: number, when: number): unknown
-  }
-  connect(node: unknown): unknown
-  disconnect(): void
-}
-
 export type ChimeOptions = {
+  /** The shared audio; without it the chime owns one built from `createContext`. */
+  audio?: PracticeAudio
   createContext?: () => AudioContextLike | null
   onStatus?: (status: SoundStatus) => void
 }
@@ -45,24 +20,14 @@ const TONES = [
 ] as const
 const TONE_SECONDS = 0.6
 
-function defaultContext(): AudioContextLike | null {
-  const Ctor =
-    typeof window === "undefined"
-      ? undefined
-      : ((window as unknown as {AudioContext?: new () => AudioContextLike}).AudioContext ??
-        (window as unknown as {webkitAudioContext?: new () => AudioContextLike}).webkitAudioContext)
-  return Ctor ? new Ctor() : null
-}
-
 export class Chime {
-  private ctx: AudioContextLike | null = null
   private nodes: {osc: OscillatorLike; gain: GainLike}[] = []
   private current: SoundStatus = "idle"
-  private readonly createContext: () => AudioContextLike | null
+  private readonly audio: PracticeAudio
   private onStatus?: (status: SoundStatus) => void
 
   constructor(options: ChimeOptions = {}) {
-    this.createContext = options.createContext ?? defaultContext
+    this.audio = options.audio ?? new PracticeAudio({createContext: options.createContext})
     this.onStatus = options.onStatus
   }
 
@@ -77,14 +42,13 @@ export class Chime {
 
   /** Creates and resumes the audio context; call it from the Start click handler. */
   unlock(): void {
-    this.ctx ??= this.createContext()
-    if (this.ctx && this.ctx.state !== "running") void this.ctx.resume().catch(() => {})
+    void this.audio.unlock()
   }
 
   /** Schedules the chime `remainingMs` from now on the audio clock. */
   schedule(remainingMs: number): void {
     this.cancel()
-    const ctx = this.ctx
+    const ctx = this.audio.context
     if (!ctx || ctx.state !== "running") {
       this.set("blocked")
       return

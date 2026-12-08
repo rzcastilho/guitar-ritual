@@ -15,6 +15,7 @@ import {
   setRemaining,
   summaryOf,
   toPracticeBlock,
+  toTempoEntries,
   totalMinutes,
   viewOf,
   type PracticeBlock,
@@ -198,5 +199,25 @@ describe("clips mapping", () => {
     const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [withClips]})
     const merged = mergeState(session, {focus_block_id: "a", blocks: {a: {remaining_ms: 1000, completed: false}}, counted_block_ids: [], saved_at: "2026-12-08T10:00:00Z"})
     expect(merged.blocks[0]?.clips).toHaveLength(1)
+  })
+})
+
+describe("tempo mapping", () => {
+  const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
+
+  it("maps the exercise and tempos of a block", () => {
+    const mapped = toPracticeBlock({...server, exercise_id: "e1", start_bpm: 80, target_bpm: 120})
+    expect(mapped).toMatchObject({exerciseId: "e1", startBpm: 80, targetBpm: 120})
+  })
+
+  it("leaves tempos null when the server did not send them", () => {
+    expect(toPracticeBlock(server)).toMatchObject({exerciseId: null, startBpm: null, targetBpm: null})
+  })
+
+  it("maps a missing tempo_entries to []", () => {
+    const entry = {id: "t", exercise_id: null, exercise_name: "X", bpm: 90, logged_at: "2026-12-08T10:00:00.000000Z"}
+    expect(toTempoEntries({})).toEqual([])
+    expect(toTempoEntries({tempo_entries: null})).toEqual([])
+    expect(toTempoEntries({tempo_entries: [entry]})).toEqual([entry])
   })
 })

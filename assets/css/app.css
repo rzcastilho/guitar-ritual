@@ -1854,3 +1854,191 @@ body:has(.phx-server-error) #server-error {
     transition: none !important;
   }
 }
+
+/* Metronome (008) */
+.metronome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.metronome-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.metronome-note:empty {
+  display: none;
+}
+
+.metronome-tempo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.metronome-bpm {
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.metronome-unit {
+  color: var(--color-muted);
+}
+
+.metronome-mute {
+  align-self: flex-start;
+}
+
+.metronome-mute[aria-checked="true"] {
+  border-color: var(--color-ink, currentColor);
+  font-weight: 700;
+}
+
+.metronome-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.metronome-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.metronome-step,
+.metronome-tap,
+.metronome-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.metronome-state {
+  font-weight: 600;
+}
+
+.metronome-signature {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.metronome-legend {
+  width: 100%;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.metronome-signature-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.metronome-signature-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.metronome-indicator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metronome-mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  background: transparent;
+  transition: transform 0.08s ease, background-color 0.08s ease;
+}
+
+.metronome-mark--accent {
+  width: 2rem;
+  height: 2rem;
+  box-shadow: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-text);
+}
+
+.metronome-mark[data-current] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metronome-mark {
+    transition: none;
+  }
+}
+
+/* Clean tempo log (008) */
+.tempo-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.tempo-log-add {
+  min-height: 44px;
+}
+
+.tempo-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tempo-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempo-entry-text {
+  flex: 1 1 auto;
+}
+
+.tempo-entry-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.tempo-entry-delete {
+  min-width: 44px;
+  min-height: 44px;
+  transition: background-color 120ms ease;
+}

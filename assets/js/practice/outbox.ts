@@ -17,6 +17,9 @@ export type OutboxEvent =
   /** Refused for good (`422`): dropped, never resent. */
   | {type: "rejected"; fact: Fact}
 
+/** What `withdraw` did: dropped the unsent log, or queued a `tempo_deleted`. */
+export type WithdrawResult = "withdrawn" | "queued_delete"
+
 export type LockLike = {
   request<T>(name: string, callback: () => Promise<T>): Promise<T>
 }
@@ -57,6 +60,7 @@ export class Outbox {
 
   private listeners = new Set<(event: OutboxEvent) => void>()
   private pending = 0
+  private entryIds = new Set<string>()
   private held = false
   private running = false
   private rerun = false
@@ -85,6 +89,14 @@ export class Outbox {
   /** True while sending is paused by `401`/`403` until the next page load. */
   isHeld(): boolean {
     return this.held
+  }
+
+  /**
+   * Entry ids referenced by tempo facts still queued for the signed-in owner; refreshed
+   * before every `change` event (drives the "pending" markers).
+   */
+  pendingEntryIds(): Set<string> {
+    return new Set(this.entryIds)
   }
 
   subscribe(listener: (event: OutboxEvent) => void): () => void {
@@ -140,6 +152,42 @@ export class Outbox {
     void this.flush()
   }
 
+  /**
+   * Deletes a tempo entry without a round trip when the server never saw it: removes the
+   * unsent, not-in-flight `tempo_logged` of the owner and returns `"withdrawn"`; otherwise
+   * queues the fact built by `makeDelete` and returns `"queued_delete"`. Runs under the
+   * sender's Web Lock (or the in-tab serial queue), so a fact is never both removed and sent.
+   * Without a signed-in owner nothing is queued and the result is `"withdrawn"`.
+   */
+  async withdraw(entryId: string, makeDelete: () => Fact): Promise<WithdrawResult> {
+    const owner = this.ownerId()
+    if (!owner) return "withdrawn"
+
+    const run = () =>
+      this.serial<WithdrawResult>(async () => {
+        const all = await this.store.listFacts()
+        const unsent = all.find(
+          r =>
+            r.owner_id === owner &&
+            r.seq !== undefined &&
+            r.seq !== this.inflightSeq &&
+            r.fact.kind === "tempo_logged" &&
+            r.fact.entry?.id === entryId,
+        )
+        if (unsent) {
+          await this.store.removeFact(unsent.seq!)
+          return "withdrawn"
+        }
+        await this.store.addFact({owner_id: owner, attempts: 0, created_at: this.now(), fact: makeDelete()})
+        return "queued_delete"
+      })
+
+    const result = await (this.locks ? this.locks.request(LOCK_NAME, run) : run())
+    await this.refresh()
+    if (result === "queued_delete") void this.flush()
+    return result
+  }
+
   /** Retries now: the hook reconnected or the browser came back online. */
   retryNow(): void {
     if (this.backoffTimer) clearTimeout(this.backoffTimer)
@@ -174,7 +222,7 @@ export class Outbox {
 
       const next = await this.serial(async () => {
         const all = await this.store.listFacts()
-        this.setPending(all.length)
+        this.update(all)
         const found = all.find(r => r.owner_id === owner && r.seq !== undefined)
         this.inflightSeq = found?.seq ?? null
         return found
@@ -258,12 +306,21 @@ export class Outbox {
   }
 
   private async refresh(): Promise<void> {
-    this.setPending((await this.store.listFacts()).length)
+    this.update(await this.store.listFacts())
   }
 
-  private setPending(count: number): void {
-    if (count === this.pending) return
-    this.pending = count
+  // Count and tempo entry ids of the queue; `change` fires when either moved.
+  private update(all: OutboxRecord[]): void {
+    const owner = this.ownerId()
+    const ids = new Set<string>()
+    for (const record of all) {
+      const entry = record.fact.entry
+      if (record.owner_id === owner && entry && record.fact.kind.startsWith("tempo_")) ids.add(entry.id)
+    }
+    const idsChanged = ids.size !== this.entryIds.size || [...ids].some(id => !this.entryIds.has(id))
+    if (all.length === this.pending && !idsChanged) return
+    this.pending = all.length
+    this.entryIds = ids
     this.emitChange()
   }
 

@@ -454,6 +454,14 @@ defmodule GuitarRitual.PlansTest do
       assert Plans.day_counts(scope) == Map.new(1..7, &{&1, 0})
     end
 
+    test "returns each block's start_bpm and target_bpm", ctx do
+      %{scope: scope, plan: plan, exercise: exercise} = ctx
+      block = block_fixture(scope, plan, exercise, %{day: 4, start_bpm: 70, target_bpm: 130})
+
+      assert %{blocks: [%{id: id, start_bpm: 70, target_bpm: 130}]} = Plans.day_blocks(scope, 4)
+      assert id == block.id
+    end
+
     test "returns the weekday's blocks in position order with exercise data", ctx do
       %{scope: scope, plan: plan} = ctx
       one = exercise_fixture(scope, %{name: "One", instructions: "Do one"})

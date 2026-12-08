@@ -344,8 +344,42 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
     end
 
-    defp client_catalog do
-      "assets/js/i18n/locales/pt-BR.json" |> File.read!() |> Jason.decode!()
+    @metronome_keys ~w(practice.metronome.heading practice.metronome.origin_last
+                       practice.metronome.origin_start practice.metronome.target
+                       practice.metronome.bpm_unit practice.metronome.step_down
+                       practice.metronome.step_up practice.metronome.tap
+                       practice.metronome.turn_on practice.metronome.turn_off
+                       practice.metronome.state_on practice.metronome.state_off
+                       practice.metronome.signature_legend practice.metronome.signature_changed
+                       practice.metronome.beat_of practice.metronome.mute_video
+                       practice.metronome.sound_blocked practice.metronome.tempo_changed
+                       practice.tempo_log.heading practice.tempo_log.add practice.tempo_log.empty
+                       practice.tempo_log.pending practice.tempo_log.pending_announce
+                       practice.tempo_log.logged practice.tempo_log.deleted
+                       practice.tempo_log.delete practice.summary.no_tempos)
+    @metronome_plural_keys ~w(practice.tempo_log.count practice.summary.tempos)
+
+    for locale <- ["pt-BR", "en"] do
+      test "the metronome and tempo log texts exist in the #{locale} client catalog" do
+        catalog = client_catalog(unquote(locale))
+
+        for key <- @metronome_keys do
+          assert is_binary(catalog[key]) and String.trim(catalog[key]) != "",
+                 "missing #{unquote(locale)} text: #{key}"
+        end
+
+        for key <- @metronome_plural_keys do
+          assert %{"one" => one, "other" => other} = catalog[key],
+                 "plural key needs one and other (#{unquote(locale)}): #{key}"
+
+          assert String.trim(one) != "" and String.trim(other) != ""
+          assert one =~ "{count}" and other =~ "{count}"
+        end
+      end
+    end
+
+    defp client_catalog(locale \\ "pt-BR") do
+      "assets/js/i18n/locales/#{locale}.json" |> File.read!() |> Jason.decode!()
     end
 
     defp plural_key?(key, messages) do

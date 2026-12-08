@@ -11,13 +11,18 @@ defmodule GuitarRitual.Practice.Fact do
     "day_state" => :day_state,
     "block_completed" => :block_completed,
     "block_restarted" => :block_restarted,
-    "session_completed" => :session_completed
+    "session_completed" => :session_completed,
+    "tempo_logged" => :tempo_logged,
+    "tempo_deleted" => :tempo_deleted
   }
   @state_kinds ~w(day_state block_completed block_restarted)
   @max_state_blocks 60
   @max_remaining_ms 7_200_000
   @max_session_blocks 30
   @date_floor ~D[2026-01-01]
+  @logged_at_floor ~U[2026-01-01 00:00:00.000000Z]
+  @logged_at_ahead_seconds 86_400
+  @entry_keys ~w(id exercise_id exercise_name bpm logged_at)
 
   @type fact :: %{
           required(:kind) => atom,
@@ -27,6 +32,13 @@ defmodule GuitarRitual.Practice.Fact do
           optional(:state) => map,
           optional(:block_id) => binary,
           optional(:session_id) => binary,
+          optional(:entry) => %{
+            id: binary,
+            exercise_id: binary | nil,
+            exercise_name: String.t(),
+            bpm: 40..240,
+            logged_at: DateTime.t()
+          },
           optional(:blocks) => [%{block_id: binary, duration_minutes: pos_integer}]
         }
 
@@ -47,6 +59,10 @@ defmodule GuitarRitual.Practice.Fact do
   end
 
   def decode(_), do: {:invalid, :kind}
+
+  defp decode_kind(kind, map) when kind in ["tempo_logged", "tempo_deleted"] do
+    with {:ok, entry} <- cast_entry(Map.get(map, "entry")), do: {:ok, %{entry: entry}}
+  end
 
   defp decode_kind("session_completed", map) do
     with {:ok, session_id} <- cast_uuid(Map.get(map, "session_id"), :session_id),
@@ -162,6 +178,50 @@ defmodule GuitarRitual.Practice.Fact do
   end
 
   defp cast_session_blocks(_), do: {:invalid, :blocks}
+
+  defp cast_entry(%{"id" => id, "exercise_id" => exercise_id, "exercise_name" => name} = entry)
+       when is_map_key(entry, "bpm") and is_map_key(entry, "logged_at") do
+    with true <- entry |> Map.keys() |> Enum.sort() == Enum.sort(@entry_keys),
+         {:ok, id} <- Ecto.UUID.cast(id),
+         {:ok, exercise_id} <- cast_nullable_uuid(exercise_id),
+         {:ok, name} <- cast_entry_name(name),
+         {:ok, bpm} <- cast_bpm(entry["bpm"]),
+         {:ok, logged_at} <- cast_logged_at(entry["logged_at"]) do
+      {:ok,
+       %{id: id, exercise_id: exercise_id, exercise_name: name, bpm: bpm, logged_at: logged_at}}
+    else
+      _ -> {:invalid, :entry}
+    end
+  end
+
+  defp cast_entry(_), do: {:invalid, :entry}
+
+  defp cast_nullable_uuid(nil), do: {:ok, nil}
+  defp cast_nullable_uuid(value), do: Ecto.UUID.cast(value)
+
+  defp cast_entry_name(name) when is_binary(name) do
+    name = String.trim(name)
+    if String.length(name) in 1..100, do: {:ok, name}, else: :error
+  end
+
+  defp cast_entry_name(_), do: :error
+
+  defp cast_bpm(bpm) when is_integer(bpm) and bpm in 40..240, do: {:ok, bpm}
+  defp cast_bpm(_), do: :error
+
+  # `DateTime.from_iso8601/1` already normalizes to UTC; the column is microsecond precision.
+  defp cast_logged_at(value) when is_binary(value) do
+    with {:ok, datetime, _offset} <- DateTime.from_iso8601(value),
+         datetime = %{datetime | microsecond: {elem(datetime.microsecond, 0), 6}},
+         true <- DateTime.compare(datetime, @logged_at_floor) != :lt,
+         true <- DateTime.diff(datetime, GuitarRitual.Clock.utc_now()) <= @logged_at_ahead_seconds do
+      {:ok, datetime}
+    else
+      _ -> :error
+    end
+  end
+
+  defp cast_logged_at(_), do: :error
 
   defp cast_uuid(value, field) do
     case Ecto.UUID.cast(value) do

@@ -9,6 +9,9 @@ export type SeedGroup = {
   instructions?: string;
   notes?: string;
   tools?: string[];
+  /** Blocks' tempos (40-240); the seed's defaults are 60 and 120. */
+  start_bpm?: number;
+  target_bpm?: number;
   clips?: SeedClip[];
 };
 
@@ -47,6 +50,8 @@ export async function seedPlan(page: Page, blocks: SeedGroup[] = []) {
     form[`blocks[${index}][duration_minutes]`] = String(group.duration_minutes);
     if (group.instructions !== undefined) form[`blocks[${index}][instructions]`] = group.instructions;
     if (group.notes !== undefined) form[`blocks[${index}][notes]`] = group.notes;
+    if (group.start_bpm !== undefined) form[`blocks[${index}][start_bpm]`] = String(group.start_bpm);
+    if (group.target_bpm !== undefined) form[`blocks[${index}][target_bpm]`] = String(group.target_bpm);
   });
   const fields = Object.entries(form).map(([key, value]) => [key, value]);
   blocks.forEach((group, index) => {

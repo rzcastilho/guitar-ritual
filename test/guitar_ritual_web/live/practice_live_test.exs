@@ -51,6 +51,8 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
              )
 
       assert has_element?(view, "#practice-engine[data-sound][data-view='loading']")
+      # test builds only: the timing specs read what the engine records
+      assert has_element?(view, "#practice-engine[data-metronome-probe]")
       assert has_element?(view, "#practice-status[role='status']")
       assert has_element?(view, "#practice-alert[role='alert']")
       assert has_element?(view, "#practice-loading")
@@ -193,5 +195,46 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
     {:ok, view, _} = live(conn, ~p"/practice")
     render_hook(view, "load", today_params())
     assert_reply(view, %{status: "ok", rest_day: true})
+  end
+
+  describe "tempo data in load replies" do
+    setup %{scope: scope} do
+      %{plan: plan, blocks: blocks} = practice_plan_fixture(scope, %{3 => [10]})
+      [block] = blocks[3]
+
+      GuitarRitual.PlansFixtures.block_fixture(
+        scope,
+        plan,
+        GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Tempo drill"}),
+        %{day: 3, start_bpm: 70, target_bpm: 130}
+      )
+
+      %{plan: plan, plain_block: block}
+    end
+
+    test "load carries start_bpm, target_bpm and tempo_entries", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+      assert_reply(view, %{status: "ok", blocks: blocks, tempo_entries: []})
+      assert Enum.any?(blocks, &(&1.start_bpm == 70 and &1.target_bpm == 130))
+      assert Enum.all?(blocks, &(is_integer(&1.start_bpm) and is_integer(&1.target_bpm)))
+
+      exercise = GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Entry owner"})
+      id = tempo_entry_fixture(scope, exercise)
+
+      render_hook(view, "load", today_params(3))
+
+      assert_reply(view, %{
+        status: "ok",
+        tempo_entries: [%{id: ^id, bpm: 88, exercise_name: "Entry owner"}]
+      })
+    end
+
+    test "load_day carries start_bpm, target_bpm and tempo_entries", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load_day", today_params(3))
+      assert_reply(view, %{status: "ok", blocks: blocks, tempo_entries: []})
+      assert Enum.any?(blocks, &(&1.start_bpm == 70 and &1.target_bpm == 130))
+    end
   end
 end
