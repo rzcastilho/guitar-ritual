@@ -145,6 +145,15 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
 - Server domain logic MUST have automated tests; the music-theory module and the practice engine
   MUST have automated client tests, including the spec's acceptance scenarios.
 - Features that touch timing or audio MUST demonstrate the Principle III limits before merge.
+- Verification that needs a person or real hardware (manual walkthroughs, visual or legibility
+  judgments, real-device timing or audio measurements, real third-party platform checks) MUST NOT
+  be a checkbox task in `tasks.md`: no autonomous session can perform it, and an unchecked task
+  fails the feature. It MUST be listed under a `### Pre-merge manual verification` section at the
+  end of `tasks.md`, as plain bullets naming the steps and where results are recorded; the operator
+  performs it before merging the PR (it remains a merge gate). Sessions MUST NOT record "pending"
+  results for it and MUST NOT raise `## NEEDS HUMAN` for it. Everything automatable (ExUnit,
+  Vitest, Playwright against the browser and PostgreSQL declared in `.autonomous.toml`) stays a
+  task.
 - PR review MUST check accessibility (Principle V) and data exposure (Principle IV) on every new
   screen.
 - Wave 006 (community gallery) MUST NOT go public without reporting and team moderation ready.
@@ -164,4 +173,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.3.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-08
