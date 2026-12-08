@@ -9,6 +9,7 @@ Guitar Ritual is a free, responsive web product in Portuguese and English, with 
 | Document | Waves | Covers |
 |---|---|---|
 | [guitar-ritual/](../guitar-ritual/00-overview.md) (macro-spec in 11 files, `00-overview.md` to `10-glossary.md`) | 001–007 | The whole product, first version. Source: seven-screen design + interview of December 4, 2026. |
+| [docs/system-design/](../../../docs/system-design/README.md) (design system in 7 documents plus tokens, string catalogs and 14 screen sources) | 008 | Visual design applied to everything built in wave 001, plus theme preference, system states and the landing page. Canvas as published on December 8, 2026. Not copied here: the folder is canonical in the repo (4 MB of screens), and links point at it directly. |
 
 ## Wave sequence
 
@@ -76,9 +77,26 @@ Tuner and recorder (JTBD-11 and JTBD-12, priority C). They come last because the
 1. [001 — Tuner](007-microphone-tools/001-tuner.md) — note, frequency and deviation, following the exercise tuning.
 2. [002 — Clip recorder](007-microphone-tools/002-recorder.md) — record, listen, keep or discard, on the device only.
 
+### 008 — Design system (runs right after 001)
+
+Applies the published design system to everything wave 001 built — sign-in, exercise list and editor, plan, practice session — and adds what the design defines around them: dark and light themes with a per-account choice, consistent loading, saving and offline states, the pick brand and tab icon, and a public landing page in front of sign-in. It was sliced after waves 002–007 existed, so it carries the next free number, but it **runs right after 001-mvp**: every later wave builds new screens (gallery, my plans, progress, tuner, recorder, fretboard, tablature) that the design already draws, and building them on the old look would mean restyling them twice. The wave is shippable alone: stopping after it leaves the MVP feature set unchanged but fully on the new design. Foundations come first because every other file consumes its tokens and shell; the landing page comes last because it needs the sign-in screen at its own address. Copy on each restyled screen follows the design catalogs (Portuguese live, English kept in step for wave 005).
+
+1. [001 — Visual foundations and app shell](008-design-system/001-foundations-and-shell.md) — dark tokens, fonts, top bar with lockup, navigation, account menu, layout, interaction states, tab icon.
+2. [002 — Light theme and theme preference](008-design-system/002-theme-preference.md) — light values, system/dark/light choice per account, no flash on load.
+3. [003 — Loading, saving and offline states](008-design-system/003-system-states.md) — skeletons, save indicator, load failure, offline banner, pending items, video unavailable.
+4. [004 — Sign-in screen](008-design-system/004-sign-in-screen.md) — two-column sign-in with its three notices; terms, privacy and error pages on the new look.
+5. [005 — Exercise list and editor](008-design-system/005-exercise-screens.md) — exercise rows, two-step delete, editor form, steppers, clip rows and player.
+6. [006 — Plan screen](008-design-system/006-plan-screen.md) — week, blocks, side library and selected block editor.
+7. [007 — Practice session screen](008-design-system/007-practice-screen.md) — block list, timer, clip player, tempo log, metronome, summary.
+8. [008 — Public landing page](008-design-system/008-landing-page.md) — landing page at the root for visitors, limited to shipped features; sign-in moves to its own address.
+
+**Waves 002–007 and the design system.** Their files were written before the design system and stay unchanged. When running any of them, `/speckit.plan` must build to `docs/system-design/`: the screens already drawn there (Gallery, Published plan, My plans, Progress, the tuner and recorder states, fretboard, tablature, degree grid) are the reference for layout, and the landing page gains its feature card, fact and demo panel for each feature as it ships.
+
 ## How to use this folder
 
-Work through waves in order, and files in order within a wave. Open a file, copy the block under **Prompt**, and paste it after `/speckit.specify`. Each wave is shippable on its own — finish one before starting the next.
+Work through waves in order, and files in order within a wave — with one exception: run wave 008 right after 001, before 002. Open a file, copy the block under **Prompt**, and paste it after `/speckit.specify`. Each wave is shippable on its own — finish one before starting the next.
+
+Execution order: 001 → 008 → 002 → 003 → 004 → 005 → 006 → 007.
 
 ## Manual items (outside the autonomous backlog)
 
@@ -89,6 +107,7 @@ These need a person (accounts, credentials, spending). They have no numbered fil
 | First public go-live | After 001-mvp/001-skeleton is merged, and before the product is announced to anyone | [Go-live runbook](../../../docs/operations/go-live-runbook.md) | Every field of the [go-live log](../../../docs/operations/go-live-log.md) is filled |
 | Google OAuth client for development | Before trying real sign-in locally (001-mvp/002-google-sign-in merged) | Google Cloud console, Google Auth Platform: External, Testing, scopes `openid` `email` `profile`, web client with redirect address `http://localhost:4000/auth/google/callback`; keep `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in a git-ignored `.env` | Client created (done 2026-12-07) and a real local sign-in works |
 | Google OAuth client for production | With the first public go-live, once 001-mvp/002-google-sign-in is merged | Separate project and client with redirect address `https://<domain>/auth/google/callback`; verify the domain, publish real privacy policy and terms (Q-2), set publishing status to In production and verify branding | A real sign-in works at the public address |
+| Trademark check of the pick symbol | Before registering the brand or printing anything; not needed to ship 008-design-system | Search existing marks in music education and music software ([brand § 3](../../../docs/system-design/05-brand.md#3-not-defined)) | Result recorded next to `docs/system-design/05-brand.md` |
 
 ## Coverage map
 
@@ -272,6 +291,122 @@ Requirements in the same group may be split across files; the identifier in pare
 |---|---|
 | Glossary (whole document) | Not sliced — reference |
 
+### docs/system-design/
+
+Components the design defines for features not built yet are not sliced into wave 008; they apply when the wave that builds the feature runs (see the note under wave 008).
+
+#### README.md
+
+| Source section | Covered by |
+|---|---|
+| § Where the values come from | Not sliced — provenance |
+| § A note on language | Not sliced — documentation convention |
+| § Files | Not sliced — navigation |
+| § Principles | 008-design-system/001-foundations-and-shell.md (all six; "practice comes first" in 007) |
+| § Using the tokens | 008-design-system/001-foundations-and-shell.md |
+| § Status of the open points | Not sliced — status report; each item is mapped in its own section below |
+| § Decisions taken on December 8, 2026 | 008-design-system/001 (symbol, control borders); fretboard "No text" removal applies in 003-exercise-material/002; active-plan deletion applies in 002-ready-made-plans/001 |
+| § What is still open | 008-design-system/002 (theme location, light screens); 008-design-system/008 (landing phone width); 008-design-system/001 (tab icon); trademark check in Manual items; English review in 005-account-and-languages/001 |
+
+#### 01-foundations.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Color (1.1–1.7) | 008-design-system/001-foundations-and-shell.md (dark values, control borders, accent, data colors with text); 1.5 recording color applies in 007-microphone-tools/002; 1.6 instrument colors apply in wave 003 |
+| § 2 Typography | 008-design-system/001-foundations-and-shell.md |
+| § 3 Spacing | 008-design-system/001-foundations-and-shell.md |
+| § 4 Radii | 008-design-system/001-foundations-and-shell.md |
+| § 5 Borders and elevation | 008-design-system/001-foundations-and-shell.md |
+| § 6 Icons | 008-design-system/001-foundations-and-shell.md |
+| § 7 Motion | 008-design-system/001-foundations-and-shell.md |
+| § 8 Themes (8.1–8.4) | 008-design-system/002-theme-preference.md |
+
+#### 02-components.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Button | 008-design-system/001-foundations-and-shell.md; two-step delete in 008-design-system/005 |
+| § 2 Selection: the single rule | 008-design-system/001-foundations-and-shell.md; applied in 005, 006, 007 |
+| § 3 Text field | 008-design-system/001-foundations-and-shell.md; inline form and errors in 008-design-system/005 |
+| § 4 Stepper | 008-design-system/005-exercise-screens.md, 008-design-system/006-plan-screen.md |
+| § 5 Card and well | 008-design-system/005-exercise-screens.md, 006, 007 (emphasis card) |
+| § 6 Navigation | 008-design-system/001-foundations-and-shell.md |
+| § 7 Page header | 008-design-system/001-foundations-and-shell.md |
+| § 8 Notices | 008-design-system/003-system-states.md, 008-design-system/004-sign-in-screen.md |
+| § 9 Bars | 008-design-system/007-practice-screen.md (session progress, clip position); tempo meter applies in 004-progress/001 |
+| § 10 Stat | 008-design-system/006-plan-screen.md (inline stat); stat card applies in 004-progress/001 |
+| § 11 Small marks | 008-design-system/005-exercise-screens.md (category dot, definition list), 008-design-system/007-practice-screen.md (order number) |
+
+#### 03-domain-components.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Plan week | 008-design-system/006-plan-screen.md |
+| § 2 Plan block | 008-design-system/006-plan-screen.md |
+| § 3 Side library item | 008-design-system/006-plan-screen.md |
+| § 4 Selected block editor | 008-design-system/006-plan-screen.md |
+| § 5 Session block list | 008-design-system/007-practice-screen.md |
+| § 6 Block timer | 008-design-system/007-practice-screen.md |
+| § 7 Tempo log | 008-design-system/007-practice-screen.md |
+| § 8 Metronome | 008-design-system/007-practice-screen.md |
+| § 9 Tuner | Not sliced — applies in 007-microphone-tools/001-tuner.md |
+| § 10 Recorder | Not sliced — applies in 007-microphone-tools/002-recorder.md |
+| § 11 Guitar fretboard | Not sliced — applies in 003-exercise-material/002, 003, 004 |
+| § 12 Degree grid | Not sliced — applies in 003-exercise-material/002-fretboard-scales-and-chords.md |
+| § 13 Tablature | Not sliced — applies in 003-exercise-material/001-tablature.md |
+| § 14 Video clip player | 008-design-system/005-exercise-screens.md, 008-design-system/007-practice-screen.md |
+| § 15 Clip and audio lists (editor) | 008-design-system/005-exercise-screens.md (clips); audio rows apply in 003-exercise-material/005 |
+| § 16 Exercise row | 008-design-system/005-exercise-screens.md |
+| § 17 Minutes per day chart | Not sliced — applies in 004-progress/001-progress-screen.md |
+| § 18 Per-exercise tempo row | Not sliced — applies in 004-progress/001-progress-screen.md |
+| § 19 Sign-in screen | 008-design-system/004-sign-in-screen.md |
+| § 20 Gallery plan card | Not sliced — applies in 002-ready-made-plans/002 and 006-community-gallery/001 |
+| § 21 Published plan view | Not sliced — applies in 002-ready-made-plans/002 and 003 |
+| § 22 Report panel | Not sliced — applies in 006-community-gallery/003-report-publication.md |
+| § 23 Plan list row | Not sliced — applies in 002-ready-made-plans/001 and 006-community-gallery/002 |
+| § 24 Publish panel | Not sliced — applies in 006-community-gallery/001-publish-plan.md |
+| § 25 Landing page | 008-design-system/008-landing-page.md |
+| § 26 Tool and system states | 008-design-system/003-system-states.md |
+
+#### 04-patterns.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Layout | 008-design-system/001-foundations-and-shell.md (structure, widths); per-screen columns in 004–007 |
+| § 2 Action hierarchy | 008-design-system/001-foundations-and-shell.md |
+| § 3 Interaction states | 008-design-system/001-foundations-and-shell.md |
+| § 3.1 Loading and saving | 008-design-system/003-system-states.md |
+| § 3.2 Offline | 008-design-system/003-system-states.md (audio row state applies in 003-exercise-material/005) |
+| § 4 Accessibility | 008-design-system/001-foundations-and-shell.md (baseline), with screen-specific scenarios in 003–008 |
+| § 5 Copy | 008-design-system/004, 005, 006, 007 (copy aligned per screen) |
+| § 6 Language | 008-design-system/004–007 (Portuguese copy aligned, English kept in step); switching language stays in 005-account-and-languages/001 |
+| § 7 Checklist for a new component | Not sliced — review checklist for every later wave |
+
+#### 05-brand.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Wordmark | 008-design-system/001-foundations-and-shell.md, 008-design-system/004-sign-in-screen.md |
+| § 2 Symbol | 008-design-system/001-foundations-and-shell.md (lockup, tab icon), 008-design-system/008-landing-page.md (full symbol) |
+| § 3 Not defined | Manual items (trademark check); app icons and link preview not sliced — not designed |
+
+#### 06-screens.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 How to use this folder | Not sliced — guidance for `/speckit.plan` |
+| § 2 Screens | 008-design-system/004–008 (Sign in, Plan, Session, Exercise editor and list, Landing); remaining screens apply in waves 002, 004, 006, 007 |
+| § 3 What each source shows beyond the picture | 008-design-system/004–008 (states per screen) |
+| § 4 How the pictures were made | Not sliced — provenance |
+| § 5 Defects found while capturing, and fixed | 008-design-system/006-plan-screen.md (long names in day columns); tablature mark spacing applies in 003-exercise-material/001 |
+
+#### Token and string files
+
+| Source | Covered by |
+|---|---|
+| `tokens.json`, `tokens.light.json`, `tokens.css` | 008-design-system/001 (dark), 002 (light) |
+| `strings.pt-BR.json`, `strings.en-US.json` | 008-design-system/004–007 (copy aligned per screen) |
+
 ## Open questions
 
 1. **Q-1 — Team operations without screens** (report channel, withdrawal and loading tool, owners, response time) → gates 001-mvp/009, 002-ready-made-plans/002 and all of wave 006. The biggest risk in scope.
@@ -294,3 +429,8 @@ Requirements in the same group may be split across files; the identifier in pare
 18. **Q-18 — Volume and authorship of team content at launch** → 001-mvp/009, 002-ready-made-plans/002.
 19. **Q-19 — Light theme in addition to dark** → 001-mvp/001 (does not block; decide before the final design).
 20. **Constraint C-6 (both languages at launch)** — English is in wave 005, as agreed at calibration. If the public launch happens before wave 005, move 005-account-and-languages/001 ahead of the launch.
+21. **Where the theme choice lives** — not designed; 008-design-system/002 places it in the account menu panel. Q-19 is decided: dark default plus light, chosen per account.
+22. **Landing page claims before English ships** — the design says "in Portuguese and English"; interim copy must say Portuguese only until wave 005 → 008-design-system/008.
+23. **Landing page and light screens at phone width** — not designed or looked at → 008-design-system/002, 008-design-system/008.
+24. **Long exercise names in day columns** — known design defect, two-line clamp proposed → 008-design-system/006.
+25. **Proposed numbers** (300 ms skeleton delay, 16-point tab icon legibility) are untested → 008-design-system/003, 008-design-system/001.
