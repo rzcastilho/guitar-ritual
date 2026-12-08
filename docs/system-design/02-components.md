@@ -1,0 +1,233 @@
+# General components
+
+Each component lists anatomy, variants, measurements in tokens, states and accessibility requirements. Measurements are in points.
+
+Hover, focus and disabled states are not in the design. The general rules proposed for them are in `04-patterns.md`, section 3, and apply to every component below.
+
+## 1. Button
+
+A button is an action. Navigation between screens uses a link, even when it looks like a button.
+
+### 1.1 Variants with text
+
+All of them: pill shape (`radius.pill`), minimum height `size.target-min` (44), text at `font.size.body-small` (14) or 15.
+
+| Variant | Background | Border | Text | Weight | Padding | Use |
+|---|---|---|---|---|---|---|
+| Primary | `accent.default` | none | `text.on-accent` | 600 | 10 × 22 | The most important action on the page: "Practice today" (Praticar hoje), "Save exercise" (Salvar exercício), "New exercise" (Novo exercício). |
+| Secondary | `bg.raised` | `border.control` | `text.primary` | 500 | 8 × 16 to 18 | Supporting actions that change something: "Add clip" (Adicionar trecho), "Duplicate" (Duplicar), "Complete block" (Concluir bloco). |
+| Outline | transparent | `border.control` | `text.primary` | 500 | 8 × 16 to 18 | Exit or lower-weight actions: "Cancel" (Cancelar), "Clear" (Limpar), "Remove block" (Remover bloco), "Sign out" (Sair). |
+| Danger, on confirmation | transparent | `border.danger` | `text.danger` | 500 | 8 × 16 | Second step of a deletion: "Confirm deletion" (Confirmar exclusão). |
+| Light | `bg.inverse` | none | `text.on-accent` | 600 | 12 × 20 | Only the provider button on the sign-in screen. Height 52, text 16. |
+
+**Large primary.** On the timer: height `size.button-hero` (56), minimum width 160, padding 12 × 28, text 17, 16-point icon.
+
+**With icon.** Icon before the text, 12 to 16, spaced `space.4` (8).
+
+**Full width.** In narrow panels the button takes the whole row (for example "Start metronome" (Ligar metrônomo), height 48).
+
+### 1.2 Icon-only button
+
+| Variant | Size | Shape | Background | Border | Use |
+|---|---|---|---|---|---|
+| Circular | 44 | circle | `bg.raised` | `border.control` | Minus and plus on steppers. |
+| Large circular | 48 | circle | `bg.raised` | `border.control` | Previous and next block. |
+| Circular outline | 44 | circle | transparent | `border.control` | Remove a list item. |
+| Square | 44 | `radius.md` | `bg.raised` | `border.control` | Position arrows in tablature. |
+| Media | 72 | circle | `accent.default` | none | Play and pause over the video. 26-point icon in `text.on-accent`. |
+
+Every icon-only button has a text label for assistive technology.
+
+### 1.3 Key
+
+Used in the tablature numeric keypad.
+
+- 44 × 44, `radius.md`, background `bg.raised`, border `border.control`.
+- Text in `font.family.mono`, 16.
+- Spacing between keys: `space.3` (6).
+
+### 1.4 Rules
+
+- One primary button per visible area.
+- Button text starts with a verb and says what happens: "Log 96 bpm clean" (Registrar 96 bpm limpo), not "OK".
+- A destructive action takes two steps on the same button: the first press changes the text and color to the danger variant; the second executes.
+- Buttons that toggle a state expose that state to assistive technology (pressed or not).
+
+## 2. Selection: the single rule
+
+Three components represent a choice. All follow the same visual rule.
+
+> **Selected** = `bg.selected` background + `accent.default` border.
+> **Not selected** = transparent background (or `bg.raised` on keys) + `border.control` border (or `border.control` on keys).
+> Text does not change color in chips. In segmented controls, which have no per-item border, text goes from `text.secondary` to `text.on-selected`.
+
+The accent color as a background is reserved for actions (the primary button), never for a selected state.
+
+### 2.1 Toggle chip
+
+Turns an option on and off, or picks one of several.
+
+- Pill, minimum height 44, padding 8 × 14 to 16, text 14, weight 500.
+- **Compact:** height 40, padding 6 × 14 (long lists of scales and chords). **Minimum:** height 36, padding 4 × 12, text 13 (category filter in the side library).
+- With a color dot before the text when it represents a category or a mark type (dot of 10 to 14).
+- Spacing between chips: `space.3` to `space.4` (6 to 8), wrapping.
+
+Uses: block tools, exercise category, category filter, scales and chords, "Loop clip" (Repetir trecho), "Mirror for left-handed" (Espelhar para canhoto), mark type on the manual fretboard.
+
+### 2.2 Square chip
+
+For short values in the mono font.
+
+- 48 × 44, `radius.md`, mono text 14.
+- Not selected: `bg.raised` background, `border.control` border. Selected: the single rule.
+
+Uses: root note (twelve notes), CAGED shape, tuner string, strings in use (minimum width 64).
+
+### 2.3 Segmented control
+
+One choice among two to four options that switches content or mode.
+
+**Rectangular.**
+
+- Track: `bg.page` background, `radius.lg`, padding `space.2` (4), spacing between items `space.2`.
+- Item: minimum height 44, padding 6 × 16, `radius.sm`, text 14, weight 500.
+- Selected: `bg.selected` background, `text.on-selected` text. Others: transparent, `text.secondary`.
+- The track hugs its content; it does not span the full width, except for the tool tabs.
+
+Uses: what to show on the fretboard, fretboard region, note text, tablature time signature and tuning, tool tabs in the session.
+
+**Pill**, for use inside `raised` areas or next to other controls.
+
+- Track: `bg.raised` background, `radius.pill`, padding 4.
+- Item: height 36, minimum width 52 to 56, padding 4 × 10, text 13, weight 500.
+- Selected: `bg.selected-on-raised` background, `text.on-selected` text.
+
+Uses: video speed, metronome time signature.
+
+When a segmented control switches a content panel, it is exposed as a tab set to assistive technology. When it only picks a value, each item is a button that reports whether it is pressed.
+
+## 3. Text field
+
+- Label above the field: `font.size.caption` (13), `text.tertiary`, spaced `space.4` (8). Every field has a visible label.
+- Field: `bg.page` background inside a card, `bg.surface` directly on the page; 1-point `border.control` border; `radius.md`; padding 10 × 14; minimum height 44; text 15 in `text.primary`.
+- **Prominent field** (exercise name): height 48, padding 12 × 14, text 17.
+- **Text area:** padding 12 × 14, three initial rows, resizable vertically only.
+- **Time field** (start and end): tabular figures, with "0:00" as placeholder.
+- Placeholder text describes the format ("https://…", "e.g. slow demonstration"); it never replaces the label.
+
+**Error.** The message appears right below the field or the form, in `text.danger`, 14, and is announced to assistive technology. It says what is wrong and how to fix it.
+
+**Inline form.** Fields side by side, wrapping, bottom-aligned, spaced `space.6` (12); the add button is the last item. Proportions used: address 3, each time 1, name 2.
+
+## 4. Stepper
+
+For integer values with a fixed step: duration, tempos, frets, position.
+
+- Container: `bg.page` background, `border.subtle` border, `radius.lg`, padding `space.7` (14), inner spacing `space.4`.
+- Label: 13, `text.tertiary`.
+- Row: circular "−" button (44), value, circular "+" button (44), pushed to the ends.
+- Value: `font.family.display`, 26, weight 600. Unit beside it: 14, weight 500, `text.tertiary`.
+- Several steppers side by side: flex basis of 200 to 240, spaced `space.8` (16), wrapping.
+- The buttons have an accessible label that includes the stepper's name ("Increase Duration").
+- At a limit the value stops; the corresponding button becomes disabled.
+
+## 5. Card and well
+
+**Card.** Groups a section.
+
+- `bg.surface` background, 1-point `border.subtle` border, `radius.xl`.
+- Padding `space.10` (24). Side panels: `space.9` (20). Timer card: `space.11` (28). Sign-in card: `space.12` (32).
+- Spacing between inner blocks: `space.9` (20); in simple cards, `space.8` (16).
+- Header: `h2` heading and, optionally, one description line in 14 `text.tertiary`, spaced `space.2`. Header actions sit on the right and drop below when width runs out.
+- **Emphasis card:** `accent.default` border instead of `subtle`. Single use: completed session summary.
+
+**Well.** A recessed area inside a card.
+
+- `bg.page` background, 1-point `border.subtle` border, `radius.lg`, padding `space.7` to `space.8`.
+- Uses: stepper, degree grid, fretboard and tablature container, block notes.
+
+**List row.** A list item inside a card.
+
+- `bg.page` background, 1-point `border.subtle` border, `radius.lg` (or `md` for single-line items), padding 10 to 12.
+- Content: main text in weight 500 and, below, metadata in 13 `text.tertiary`; actions on the right.
+
+**Page list row.** An exercise list item, directly on the page: `bg.surface` background, `radius.xl`, padding 16 × 20, columns that wrap.
+
+## 6. Navigation
+
+### 6.1 Top bar
+
+- 1-point bottom line in `border.subtle`. No background of its own.
+- Container: maximum width `size.container`, padding 14 × 32, items vertically centered, spacing 12 × 32, wrapping.
+- Order: brand, main navigation (takes the free space), account menu.
+- **Brand:** the text "Guitar Ritual" in display 700, 18.
+
+### 6.2 Main navigation
+
+- Inline links, spaced `space.2` (4), wrapping.
+- Item: padding 12 × 14, `radius.sm`, weight 500, `text.secondary`, no underline.
+- Current item: `bg.nav-active` background, `text.on-selected`, weight 600, and marked as the current page for assistive technology.
+
+### 6.3 Account menu
+
+- **Trigger:** outline pill, height 44, padding 4 × 14 × 4 × 4, with a 36-point avatar, name in 14 weight 500 and a 14-point chevron down. It reports whether the panel is open.
+- **Panel:** width `size.menu-width` (280), never wider than the screen minus 32; `bg.surface` background, `border.default` border, `radius.xl`, `shadow.overlay`, padding 16, inner spacing 14; right-aligned to the trigger, 8 below it.
+- Content: 48-point avatar with name (weight 600) and email (13, `text.tertiary`, breaking anywhere); provider in 13 `text.secondary`; actions as full-width outline buttons.
+- **Avatar:** a circle with the photo; without a photo, `bg.selected` background with a person icon.
+- It closes with Esc, on an outside click, and when the trigger is activated again. On open, focus moves to the first item; on close, it returns to the trigger.
+
+### 6.4 Back link
+
+Above the page title, in 13, no underline, with an arrow: "← Back to exercises" (← Voltar aos exercícios).
+
+## 7. Page header
+
+- On the left: back link (optional), `h1` title, subtitle in `text.secondary`, stacked with `space.3` (6) spacing and a maximum width of `size.text-measure`.
+- On the right: the page's primary action or a summary (stats, progress bar).
+- The two sides align on the baseline and stack when width runs out.
+
+## 8. Notices
+
+A strip inside a card or form. Padding 12 × 14, `radius.md`, `bg.page` background, text 14.
+
+| Type | Border | Icon | Announcement | Use |
+|---|---|---|---|---|
+| Informational | `accent.default` | none | polite | Restricted area; block time is up. |
+| Neutral | `border.neutral-emphasis` | notice in a circle, `text.secondary` | polite | Sign-in canceled. |
+| Error | `border.danger` | warning triangle, `text.danger` | immediate | Sign-in failed. |
+
+The text starts with a short phrase in weight 600 that names the situation, followed by the explanation and what to do.
+
+**Inline confirmation.** Plain text in `text.success`, 14, next to the action: "Saved. View exercises" (Salvo. Ver exercícios).
+
+**Tag.** Outline pill, padding 4 × 12, text 13 `text.secondary`. Use: "Sample data" (Dados de exemplo).
+
+**Empty state.** A paragraph in `text.secondary` in place of the list, saying what is missing and how to resolve it. No illustration.
+
+## 9. Bars
+
+| Bar | Height | Track | Fill | Use |
+|---|---|---|---|---|
+| Progress | 8 | `bg.selected` | `accent.default` | Session progress. |
+| Thin progress | 6 | `bg.selected` | `accent.default` | Position within the video clip. |
+| Tempo meter | 8 | `bg.meter-track` | `accent.default` | The path from the first logged tempo to the target. |
+
+All are pills, with the value exposed to assistive technology and a text beside them carrying the numbers.
+
+## 10. Stat
+
+A card with one prominent number.
+
+- Padding `space.9` (20), inner spacing `space.3` (6).
+- Label: 13 `text.tertiary`. Value: display 600, 36, line height 1.1, tabular figures. Note below: 13 `text.tertiary`.
+- Laid out in an auto-fitting grid with a minimum column of 220.
+
+**Inline stat** (plan header): label in 13 and value in display 600, 24, with no card.
+
+## 11. Small marks
+
+| Mark | Measurements | Use |
+|---|---|---|
+| Category dot | circle of 8 (block), 10 (library) or 12 (list) | Always followed by the category name. |
+| Order number | 28-point circle, text 13 weight 600, `border.strong` border | Block position in the session. Completed: `accent.default` background, `text.on-accent` text, check mark. |
+| Inline definition list | label on the left, value in `text.secondary` on the right, 1-point `border.subtle` line below | Summary of attached material. |

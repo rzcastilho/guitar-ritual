@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Executar sessão de estudo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #14151c; color: #ececf4; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<header style="border-bottom: 1px solid #2c2e3d">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1">
+<a href="Main.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Plano</a>
+<a href="Sessao.dc.html" aria-current="page" style="padding: 12px 14px; border-radius: 8px; background: #25273a; color: #ffffff; text-decoration: none; font-weight: 600">Praticar</a>
+<a href="Exercicios.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Exercícios</a>
+<a href="Galeria.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Galeria</a>
+<a href="Progresso.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Progresso</a>
+</nav>
+<div style="position: relative">
+<button type="button" onClick="{{acctToggle}}" aria-expanded="{{acctExpanded}}" aria-haspopup="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 999px; background: transparent; border: 1px solid #767993">
+<span role="img" aria-label="Foto de perfil" style="width: 36px; height: 36px; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<span style="font-size: 14px; font-weight: 500">[Nome]</span>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 0; top: 52px; z-index: 20; width: 280px; max-width: calc(100vw - 32px); box-sizing: border-box; background: #1c1d27; border: 1px solid #3a3d50; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45)">
+<div style="display: flex; align-items: center; gap: 12px">
+<span role="img" aria-label="Foto de perfil" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">[Nome do usuário]</span>
+<span style="color: #a3a5b8; font-size: 13px; overflow-wrap: anywhere">[e-mail da conta Google]</span>
+</div>
+</div>
+<span style="color: #b9bbcc; font-size: 13px">Conectado com Google</span>
+<a href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">Sair</a>
+</div>
+</sc-if>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">Sessão de hoje</h1>
+<p style="margin: 0; color: #b9bbcc">{{sessionMeta}} · <a href="Main.dc.html">Editar plano</a></p>
+</div>
+<div style="flex: 0 1 360px; min-width: 240px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; color: #b9bbcc; font-size: 13px">
+<span>Progresso</span>
+<span>{{doneLabel}}</span>
+</div>
+<div role="progressbar" aria-label="Progresso da sessão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" style="height: 8px; border-radius: 999px; background: #2c2e3d; overflow: hidden">
+<div style="height: 100%; border-radius: 999px; background: {{accent}}; width: {{pct}}%"></div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<aside aria-label="Blocos da sessão" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{blocks}}" as="b" hint-placeholder-count="5">
+<button type="button" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}" style="display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; text-align: left; border-radius: 12px; background: {{b.bg}}; border: 2px solid {{b.border}}">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: {{b.badgeBg}}; color: {{b.badgeFg}}; border: 1px solid {{b.badgeBorder}}">{{b.badge}}</span>
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<span style="font-weight: 500">{{b.title}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{b.cat}} · {{b.min}} min · {{b.status}}</span>
+</span>
+</button>
+</sc-for>
+</aside>
+
+<div style="flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="sec-fim" style="background: #1c1d27; border: 1px solid {{accent}}; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-fim" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">Sessão concluída</h2>
+<p style="margin: 0; color: #b9bbcc">{{sumText}}</p>
+</div>
+<sc-if value="{{hasSumLogs}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Andamentos registrados hoje</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{sumLogs}}" as="e" hint-placeholder-count="2">
+<li style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px">
+<span>{{e.title}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600">{{e.bpm}} bpm</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Progresso.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; background: {{accent}}; color: #14151c; text-decoration: none; font-weight: 600">Ver progresso</a>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-weight: 500">Voltar ao plano</a>
+</div>
+</section>
+</sc-if>
+
+<section aria-label="Bloco atual" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 520px">
+<span style="color: #a3a5b8; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase">{{cur.cat}} · {{cur.min}} min</span>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">{{cur.title}}</h2>
+<p style="margin: 0; color: #b9bbcc">{{cur.desc}}</p>
+</div>
+<sc-if value="{{hasNotes}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 520px; padding: 12px 16px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px">
+<span style="color: #a3a5b8; font-size: 13px">Suas notas para este bloco</span>
+<span style="white-space: pre-line">{{cur.notes}}</span>
+</div>
+</sc-if>
+<div aria-live="off" style="font-family: 'Space Grotesk', sans-serif; font-size: 96px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums">{{timer}}</div>
+<div style="display: flex; align-items: center; gap: 16px">
+<button type="button" onClick="{{prev}}" aria-label="Bloco anterior" style="width: 48px; height: 48px; border-radius: 50%; background: #232532; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L9 12l10 7zM5 5v14"/></svg>
+</button>
+<button type="button" onClick="{{toggleRun}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 160px; min-height: 56px; padding: 12px 28px; border-radius: 999px; border: 0; background: {{accent}}; color: #14151c; font-weight: 600; font-size: 17px">
+<sc-if value="{{paused}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+</sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+</sc-if>
+{{runLabel}}
+</button>
+<button type="button" onClick="{{next}}" aria-label="Próximo bloco" style="width: 48px; height: 48px; border-radius: 50%; background: #232532; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>
+</button>
+</div>
+<sc-if value="{{timeUp}}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; padding: 10px 16px; border-radius: 10px; background: #14151c; border: 1px solid {{accent}}; color: #ececf4">O tempo deste bloco acabou. Conclua o bloco ou reinicie o cronômetro.</p>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+<button type="button" onClick="{{restart}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: transparent; border: 1px solid #767993">Reiniciar cronômetro</button>
+<button type="button" onClick="{{finish}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Concluir bloco</button>
+</div>
+</section>
+
+<sc-if value="{{hasMaterial}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="sec-material" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<h2 id="sec-material" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Material do exercício</h2>
+
+<sc-if value="{{hasTab}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Tablatura</h3>
+<div role="img" aria-label="Tablatura do exercício" style="overflow-x: auto; scrollbar-width: thin; scrollbar-color: #4a4d63 transparent; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 14px">
+<div style="min-width: 600px; display: flex; flex-direction: column; gap: 22px">
+<sc-for list="{{systems}}" as="sys" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; padding-left: 24px; height: 18px">
+<sc-for list="{{sys.beats}}" as="bt" hint-placeholder-count="32">
+<span style="flex: 0 0 3.125%; text-align: center; color: #a3a5b8; font-size: 11px">{{bt.label}}</span>
+</sc-for>
+</div>
+<sc-for list="{{sys.rows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center">
+<span style="flex: 0 0 24px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #b9bbcc">{{row.label}}</span>
+<div style="flex: 1 1 0; min-width: 0; display: flex">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="32">
+<span style="flex: 0 0 3.125%; min-width: 0; white-space: nowrap; height: 26px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-left: 1px solid {{c.barL}}; border-right: 1px solid {{c.barR}}; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
+<span style="padding: 0 1px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; line-height: 18px; color: #ececf4; background: {{c.chip}}">{{c.text}}<span style="font-size: 10px; color: {{accent}}">{{c.tech}}</span></span>
+</span>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasVideos}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Trechos de vídeo</h3>
+<div role="group" aria-label="Trechos" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{videos}}" as="v" hint-placeholder-count="1">
+<button type="button" onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" style="display: flex; flex-direction: column; align-items: flex-start; min-height: 48px; padding: 6px 14px; border-radius: 10px; text-align: left; background: {{v.bg}}; border: 1px solid {{v.border}}">
+<span style="font-weight: 500; font-size: 14px">{{v.label}}</span>
+<span style="color: #a3a5b8; font-size: 12px; font-variant-numeric: tabular-nums">{{v.range}}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; overflow: hidden">
+<div style="position: relative; aspect-ratio: 16 / 9; background: #0c0d12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+<span style="position: absolute; top: 12px; left: 14px; color: #b9bbcc; font-size: 13px">YouTube · {{vLabel}}</span>
+<button type="button" onClick="{{vToggle}}" aria-label="{{vPlayAria}}" style="width: 72px; height: 72px; border-radius: 50%; border: 0; background: {{accent}}; color: #14151c; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{vPaused}}" hint-placeholder-val="{{ true }}">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>
+</sc-if>
+<sc-if value="{{vPlaying}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+</sc-if>
+</button>
+<span style="color: #a3a5b8; font-size: 13px">Espaço do player incorporado do YouTube</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px">{{vNow}}</span>
+<div role="progressbar" aria-label="Posição no trecho" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{vPct}}" style="flex: 1 1 0; height: 6px; border-radius: 999px; background: #2c2e3d; overflow: hidden">
+<div style="height: 100%; background: {{accent}}; width: {{vPct}}%"></div>
+</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; color: #a3a5b8">{{vEnd}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button type="button" onClick="{{vRestart}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: #232532; border: 1px solid #767993">Voltar ao início do trecho</button>
+<button type="button" onClick="{{vToggleLoop}}" aria-pressed="{{vLoopPressed}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: {{vLoopBg}}; border: 1px solid {{vLoopBorder}}">Repetir trecho</button>
+<div role="group" aria-label="Velocidade" style="display: flex; gap: 4px; padding: 4px; background: #232532; border-radius: 999px">
+<sc-for list="{{vSpeeds}}" as="sp" hint-placeholder-count="3">
+<button type="button" onClick="{{sp.pick}}" aria-pressed="{{sp.pressed}}" style="min-width: 52px; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 500; background: {{sp.bg}}; color: {{sp.fg}}">{{sp.label}}</button>
+</sc-for>
+</div>
+<a href="{{vHref}}" target="_blank" rel="noopener" style="margin-left: auto; font-size: 13px">Abrir no YouTube</a>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasAudios}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Áudios</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{audios}}" as="a" hint-placeholder-count="1">
+<li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="overflow-wrap: anywhere">{{a.name}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{a.meta}}</span>
+</span>
+<sc-if value="{{a.isLink}}" hint-placeholder-val="{{ false }}">
+<a href="{{a.href}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+{{a.openLabel}}
+</a>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<section aria-label="Registro de andamento" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Registro de andamento</h2>
+<span style="color: #a3a5b8; font-size: 13px">{{tempoHint}}</span>
+</div>
+<button type="button" onClick="{{logTempo}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Registrar {{bpm}} bpm limpo</button>
+</div>
+<sc-if value="{{hasLog}}" hint-placeholder-val="{{ true }}">
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{log}}" as="e" hint-placeholder-count="3">
+<li style="display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px">
+<span style="color: #a3a5b8; font-size: 13px">{{e.when}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600">{{e.bpm}} bpm</span>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{noLog}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #b9bbcc">Nenhum andamento registrado para este bloco ainda.</p>
+</sc-if>
+</section>
+</div>
+
+<aside aria-label="Ferramentas" style="flex: 1 1 340px; min-width: 0; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Ferramentas do bloco</h2>
+<span style="color: #a3a5b8; font-size: 13px">Definidas no plano para este bloco</span>
+</div>
+
+<sc-if value="{{noTools}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #b9bbcc">Nenhuma ferramenta marcada para este bloco. Você pode escolher no plano.</p>
+</sc-if>
+
+<sc-if value="{{hasTools}}" hint-placeholder-val="{{ true }}">
+<div role="tablist" aria-label="Ferramentas" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 9px; font-size: 13px; font-weight: 500; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isMetro}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div style="display: flex; gap: 12px">
+<sc-for list="{{beats}}" as="bt" hint-placeholder-count="4">
+<span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: {{bt.bg}}; border: 1px solid #4a4d63"></span>
+</sc-for>
+</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums">{{bpm}}</span>
+<span style="color: #a3a5b8">bpm</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%">
+<button type="button" onClick="{{bpmM5}}" aria-label="Menos 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−5</button>
+<button type="button" onClick="{{bpmM1}}" aria-label="Menos 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−1</button>
+<button type="button" onClick="{{bpmP1}}" aria-label="Mais 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+1</button>
+<button type="button" onClick="{{bpmP5}}" aria-label="Mais 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+5</button>
+</div>
+<div style="display: flex; gap: 8px; width: 100%">
+<button type="button" onClick="{{toggleMetro}}" style="flex: 2 1 0; min-height: 48px; border-radius: 999px; border: 0; background: {{accent}}; color: #14151c; font-weight: 600">{{metroLabel}}</button>
+<button type="button" onClick="{{tap}}" style="flex: 1 1 0; min-height: 48px; border-radius: 999px; background: transparent; border: 1px solid #767993">Tap</button>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span id="lbl-sig" style="color: #a3a5b8; font-size: 13px">Compasso · acento no primeiro tempo</span>
+<div role="group" aria-labelledby="lbl-sig" style="display: flex; gap: 4px; padding: 4px; background: #232532; border-radius: 999px">
+<sc-for list="{{sigs}}" as="g" hint-placeholder-count="4">
+<button type="button" onClick="{{g.pick}}" aria-pressed="{{g.pressed}}" style="min-width: 56px; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 500; background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isTuner}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div style="position: relative; width: 100%; height: 72px; border-bottom: 1px solid #3a3d50">
+<span aria-hidden="true" style="position: absolute; left: 50%; bottom: 0; width: 2px; height: 64px; background: {{accent}}"></span>
+<span aria-hidden="true" style="position: absolute; left: 25%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
+<span aria-hidden="true" style="position: absolute; left: 75%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700">{{tuneNote}}</span>
+<span style="color: #a3a5b8">{{tuneHz}} Hz</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%">
+<sc-for list="{{strings}}" as="s" hint-placeholder-count="6">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" aria-label="Corda {{s.num}}, {{s.note}}" style="min-height: 44px; border-radius: 10px; font-weight: 600; background: {{s.bg}}; color: #ececf4; border: 1px solid {{s.border}}">{{s.note}}</button>
+</sc-for>
+</div>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Afinação padrão. Toque a corda escolhida e ajuste até o ponteiro ficar no centro.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{isFret}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">{{fretLabel}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{fretRange}}</span>
+</div>
+<div role="img" aria-label="Diagrama do braço: {{fretLabel}}" style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; padding: 10px 6px">
+<sc-for list="{{fretRows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; height: 26px; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="13">
+<span style="flex: 1 1 0; height: 26px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{c.fretLine}}">
+<span style="width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
+</span>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; padding-top: 6px">
+<sc-for list="{{fretNums}}" as="n" hint-placeholder-count="13">
+<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
+</sc-for>
+</div>
+</div>
+<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b9bbcc; font-size: 13px">
+<sc-for list="{{fretLegend}}" as="l" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 6px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
+{{l.label}}
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+
+<sc-if value="{{isRec}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+<button type="button" onClick="{{toggleRec}}" aria-pressed="{{recPressed}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 600">
+<span aria-hidden="true" style="width: 14px; height: 14px; background: #ff8a7a; border-radius: {{recRadius}}"></span>
+{{recLabel}}
+</button>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Grave um trecho do bloco para ouvir depois e comparar com os dias anteriores. Nenhuma gravação nesta sessão ainda.</p>
+</div>
+</sc-if>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+fretSets = {
+pent: { label: 'Pentatônica menor de lá', pcs: [9, 0, 2, 4, 7], root: 9 },
+triad: { label: 'Tríade menor de lá', pcs: [9, 0, 4], root: 9 },
+sweep: { label: 'Tríade menor de lá', pcs: [9, 0, 4], root: 9, from: 12, to: 17 },
+major: { label: 'Escala maior de dó', pcs: [0, 2, 4, 5, 7, 9, 11], root: 0 }
+};
+catalog = {
+'Cromático 1-2-3-4': { desc: 'Um dedo por casa, devagar e relaxado, sem tensão no polegar.' },
+'Alongamento e aranha': { desc: 'Abra os dedos aos poucos, sem forçar. Pare se sentir dor.' },
+'Palhetada alternada': { desc: 'Três notas por corda, movimento curto do punho. Suba o andamento só quando sair limpo.' },
+'Legato': { desc: 'Hammer-ons e pull-offs com volume igual ao da nota palhetada.' },
+'Sweep em arpejos': {
+desc: 'Um gesto contínuo da palheta, soltando cada nota para nada soar junto.',
+fret: 'sweep',
+videos: [{ vid: '[ID_DO_VIDEO]', start: 135, end: 220, label: 'Trecho de exemplo', loop: true }],
+tab: { measures: 2, notes: {
+'4-0': { f: '12', t: '' }, '3-1': { f: '14', t: '' }, '2-2': { f: '14', t: '' }, '1-3': { f: '13', t: '' },
+'0-4': { f: '12', t: 'h' }, '0-5': { f: '17', t: 'p' }, '0-6': { f: '12', t: '' },
+'1-7': { f: '13', t: '' }, '2-8': { f: '14', t: '' }, '3-9': { f: '14', t: '' }, '4-10': { f: '12', t: '' }
+} }
+},
+'Bends e vibrato': { desc: 'Confira a afinação do bend com a nota alvo antes de aplicar o vibrato.' },
+'Escala maior em 5 posições': { desc: 'Suba e desça cada posição, dizendo o nome da tônica.', fret: 'major' },
+'Tríades no braço': { desc: 'Maiores e menores nas três inversões, em grupos de três cordas.', fret: 'triad' },
+'Música em estudo': { desc: 'Trabalhe o trecho mais difícil primeiro, em andamento reduzido.' },
+'Improviso sobre backing track': { desc: 'Frases curtas com pausas, usando as tríades do bloco anterior.' },
+'Transcrição de solo': { desc: 'Tire uma frase por vez de ouvido antes de conferir no instrumento.' }
+};
+seedDay = [
+{ title: 'Cromático 1-2-3-4', cat: 'Aquecimento', min: 10, bpm: 60, target: 80, tools: { metro: true } },
+{ title: 'Palhetada alternada', cat: 'Técnica', min: 15, bpm: 96, target: 120, tools: { metro: true } },
+{ title: 'Sweep em arpejos', cat: 'Técnica', min: 10, bpm: 70, target: 90, tools: { metro: true, fret: true } },
+{ title: 'Tríades no braço', cat: 'Teoria', min: 10, bpm: 70, target: 90, tools: { fret: true } },
+{ title: 'Improviso sobre backing track', cat: 'Improviso', min: 15, bpm: 90, target: 90, tools: { rec: true } }
+];
+state = this.initial(this.seedDay, [], true);
+today() {
+const n = new Date(), p = (x) => (x < 10 ? '0' : '') + x;
+return n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+}
+sigN() {
+return { '2/4': 2, '3/4': 3, '4/4': 4, '6/8': 6 }[this.state.sig] || 4;
+}
+initial(planBlocks, custom, demo, hist) {
+hist = hist || [];
+const blocks = planBlocks.map((b) => {
+const base = this.catalog[b.title] || {};
+const own = custom.filter((c) => c.title === b.title)[0] || {};
+return {
+title: b.title, cat: b.cat, min: b.min, bpm: b.bpm, target: b.target,
+tools: b.tools || {}, notes: b.notes || '',
+desc: own.desc || base.desc || 'Sem instruções cadastradas para este exercício.',
+fret: base.fret || 'pent',
+fretCfg: own.fret || null,
+videos: own.videos || base.videos || [],
+audios: own.audios || [],
+tab: own.tab || base.tab || null
+};
+});
+const cur = demo ? 2 : 0;
+const logs = blocks.map((b, i) => {
+const own = hist.filter((e) => e && e.title === b.title && e.d).map((e) => ({ when: e.d.slice(8, 10) + '/' + e.d.slice(5, 7), bpm: e.bpm }));
+if (own.length) return own;
+return demo && i === 2 ? [{ when: 'Segunda', bpm: 70 }, { when: 'Quarta', bpm: 74 }] : [];
+});
+const starts = blocks.map((b, i) => (logs[i].length ? logs[i][logs[i].length - 1].bpm : b.bpm));
+return {
+blocks, cur,
+lefts: blocks.map((b, i) => (demo && i < 2 ? 0 : b.min * 60)),
+done: blocks.map((b, i) => demo && i < 2),
+logs, starts,
+running: false, bpm: starts[cur], sig: '4/4',
+metro: false, beat: -1, tool: null, tune: 5, rec: false,
+vSel: 0, vPos: null, vPlaying: false, vSpeed: 1, vLoop: null
+};
+}
+componentDidMount() {
+this.timer = setInterval(() => {
+const s = this.state;
+const upd = {};
+if (s.running) {
+const lefts = s.lefts.slice();
+if (lefts[s.cur] > 0) lefts[s.cur] -= 1;
+upd.lefts = lefts; upd.running = lefts[s.cur] > 0;
+if (lefts[s.cur] === 0) this.click(true);
+}
+const v = s.blocks[s.cur].videos[s.vSel];
+if (s.vPlaying && v) {
+let p = (s.vPos == null ? v.start : s.vPos) + s.vSpeed;
+if (p >= v.end) {
+if (s.vLoop == null ? v.loop : s.vLoop) p = v.start;
+else { p = v.end; upd.vPlaying = false; }
+}
+upd.vPos = p;
+}
+if (Object.keys(upd).length) this.setState(upd);
+}, 1000);
+try {
+const plan = JSON.parse(localStorage.getItem('fretlab.plan.v1') || 'null');
+const custom = JSON.parse(localStorage.getItem('fretlab.exercises.v1') || '[]') || [];
+const day = plan && plan[4] && Array.isArray(plan[4].blocks) && plan[4].blocks.length ? plan[4].blocks : null;
+const hist = JSON.parse(localStorage.getItem('fretlab.log.v1') || '[]') || [];
+if (day) this.setState(this.initial(day, custom, false, hist));
+else if (custom.length || hist.length) this.setState(this.initial(this.seedDay, custom, true, hist));
+} catch (e) {}
+}
+componentWillUnmount() {
+clearInterval(this.timer);
+clearTimeout(this.metroT);
+}
+click(accent) {
+try {
+if (!this.audio) this.audio = new (window.AudioContext || window.webkitAudioContext)();
+const o = this.audio.createOscillator(), g = this.audio.createGain();
+o.frequency.value = accent ? 1400 : 900;
+g.gain.setValueAtTime(0.25, this.audio.currentTime);
+g.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.06);
+o.connect(g); g.connect(this.audio.destination);
+o.start(); o.stop(this.audio.currentTime + 0.07);
+} catch (e) {}
+}
+tickMetro() {
+const beat = (this.state.beat + 1) % this.sigN();
+this.click(beat === 0);
+this.setState({ beat });
+this.metroT = setTimeout(() => this.tickMetro(), 60000 / this.state.bpm);
+}
+go(i) {
+if (i < 0 || i >= this.state.blocks.length) return;
+this.setState({ cur: i, running: false, bpm: this.state.starts[i], vSel: 0, vPos: null, vPlaying: false, vLoop: null });
+}
+clock(t) {
+const m = Math.floor(t / 60), r = t % 60;
+return m + ':' + (r < 10 ? '0' : '') + r;
+}
+renderVals() {
+const accent = this.props.accent ?? '#a5a8ff';
+const s = this.state;
+const B = s.blocks;
+const cur = B[s.cur];
+const left = s.lefts[s.cur];
+const mm = Math.floor(left / 60), ss = left % 60;
+const total = B.reduce((a, b) => a + b.min, 0);
+const doneMin = B.reduce((a, b, i) => a + (s.done[i] ? b.min : 0), 0);
+const sumLogs = [];
+s.logs.forEach((l, i) => l.forEach((e) => { if (e.when === 'Hoje') sumLogs.push({ title: B[i].title, bpm: e.bpm }); }));
+const setBpm = (d) => () => this.setState({ bpm: Math.max(40, Math.min(240, s.bpm + d)) });
+const tabDefs = [['metro', 'Metrônomo'], ['tuner', 'Afinador'], ['fret', 'Braço e escalas'], ['rec', 'Gravador']].filter((t) => cur.tools[t[0]]);
+const tool = tabDefs.some((t) => t[0] === s.tool) ? s.tool : (tabDefs[0] ? tabDefs[0][0] : null);
+const stringDefs = [['E', '82.4'], ['A', '110.0'], ['D', '146.8'], ['G', '196.0'], ['B', '246.9'], ['E', '329.6']];
+const open = [4, 11, 7, 2, 9, 4];
+const fs = this.fretSets[cur.fret] || this.fretSets.pent;
+const marks = { 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 15: 1, 17: 1 };
+let dots = {};
+if (cur.fretCfg && cur.fretCfg.dots && Object.keys(cur.fretCfg.dots).length) dots = cur.fretCfg.dots;
+else open.forEach((o, si) => {
+for (let f = fs.from || 0; f <= (fs.to || 12); f++) {
+const pc = (o + f) % 12;
+if (fs.pcs.indexOf(pc) >= 0) dots[si + '-' + f] = pc === fs.root ? 'r' : 'n';
+}
+});
+const usedFrets = Object.keys(dots).map((k) => Number(k.split('-')[1]));
+let lo = Math.min.apply(null, usedFrets), hi = Math.max.apply(null, usedFrets);
+if (lo <= 1) lo = 0;
+while (hi - lo < 4) hi++;
+const frets = [];
+for (let f = lo; f <= hi; f++) frets.push(f);
+if (cur.fretCfg && cur.fretCfg.lefty && dots === cur.fretCfg.dots) frets.reverse();
+const dotStyle = {
+r: [accent, accent, '#14151c'], 3: ['#f2b36b', '#f2b36b', '#14151c'], 5: ['#6fd3c7', '#6fd3c7', '#14151c'],
+7: ['#f39ab8', '#f39ab8', '#14151c'], h: ['#e0da74', '#e0da74', '#14151c'],
+n: ['#14151c', '#ececf4', '#ececf4'], s: ['#14151c', '#6a6d85', '#b9bbcc']
+};
+const kindNames = { r: 'Tônica', 3: '3ª', 5: '5ª', 7: '7ª', h: 'Outro grau destacado', n: 'Nota', s: 'Nota da escala' };
+const kindOf = (k) => { const x = dots[k]; return typeof x === 'string' ? x : x.c; };
+const fretLegend = ['r', '3', '5', '7', 'h', 'n', 's'].filter((c) => Object.keys(dots).some((k) => kindOf(k) === c))
+.map((c) => ({ label: kindNames[c], bg: dotStyle[c][0], border: dotStyle[c][1] }));
+const fretLabel = cur.fretCfg && cur.fretCfg.label && dots === cur.fretCfg.dots ? cur.fretCfg.label : fs.label;
+const names = ['e', 'B', 'G', 'D', 'A', 'E'];
+const vi = Math.min(s.vSel, Math.max(0, cur.videos.length - 1));
+const vid = cur.videos[vi] || null;
+const vPos = vid ? (s.vPos == null ? vid.start : s.vPos) : 0;
+const vLoop = vid ? (s.vLoop == null ? !!vid.loop : s.vLoop) : false;
+const tabNotes = cur.tab ? cur.tab.notes || {} : {};
+const hasTab = Object.keys(tabNotes).length > 0;
+const systems = [];
+if (hasTab) {
+const per = !cur.tab.sig || cur.tab.sig === '4/4' ? 16 : 12;
+const bstep = cur.tab.sig === '6/8' ? 2 : 4;
+const cols = (cur.tab.measures || 1) * per;
+const rowNames = Array.isArray(cur.tab.strings) && cur.tab.strings.length === 6 ? cur.tab.strings : names;
+for (let start = 0; start < cols; start += per * 2) {
+const idx = [];
+for (let i = 0; i < Math.min(per * 2, cols - start); i++) idx.push(start + i);
+systems.push({
+beats: idx.map((c) => ({ label: c % bstep === 0 ? String((c % per) / bstep + 1) : '' })),
+rows: rowNames.map((nm, si) => ({
+label: nm,
+cells: idx.map((c) => {
+const nt = tabNotes[si + '-' + c];
+return {
+text: nt ? nt.f : '', tech: nt ? nt.t : '',
+chip: nt ? '#14151c' : 'transparent',
+barL: c % per === 0 ? '#8a8da6' : 'transparent',
+barR: c === cols - 1 ? '#8a8da6' : 'transparent'
+};
+})
+}))
+});
+}
+}
+return {
+acctOpen: !!this.state.acctOpen, acctExpanded: this.state.acctOpen ? 'true' : 'false',
+acctToggle: () => this.setState({ acctOpen: !this.state.acctOpen }),
+accent,
+sessionMeta: 'Sexta · ' + B.length + (B.length === 1 ? ' bloco · ' : ' blocos · ') + total + ' minutos',
+blocks: B.map((b, i) => {
+const on = i === s.cur, done = s.done[i];
+return {
+title: b.title, cat: b.cat, min: b.min,
+status: done ? 'Concluído' : on ? 'Em andamento' : 'Pendente',
+badge: done ? '✓' : String(i + 1),
+badgeBg: done ? accent : 'transparent', badgeFg: done ? '#14151c' : '#ececf4', badgeBorder: done ? accent : '#4a4d63',
+pressed: on ? 'true' : 'false',
+bg: on ? '#20212e' : '#1c1d27', border: on ? accent : '#2c2e3d',
+pick: () => this.go(i)
+};
+}),
+cur,
+hasNotes: !!cur.notes,
+timer: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss,
+running: s.running, paused: !s.running,
+runLabel: s.running ? 'Pausar' : 'Iniciar',
+toggleRun: () => this.setState({ running: !s.running && left > 0 }),
+prev: () => this.go(s.cur - 1),
+next: () => this.go(s.cur + 1),
+finish: () => {
+const done = s.done.slice(); done[s.cur] = true;
+const n = Math.min(s.cur + 1, B.length - 1);
+this.setState({ done, running: false, cur: n, bpm: s.starts[n], vSel: 0, vPos: null, vPlaying: false, vLoop: null });
+if (done.every((x) => x)) {
+try {
+const d = this.today();
+const list = (JSON.parse(localStorage.getItem('fretlab.sessions.v1') || '[]') || []).filter((x) => x && x.d !== d);
+list.push({ d, min: total, blocks: B.length });
+localStorage.setItem('fretlab.sessions.v1', JSON.stringify(list));
+} catch (e) {}
+}
+},
+restart: () => {
+const lefts = s.lefts.slice(); lefts[s.cur] = cur.min * 60;
+const done = s.done.slice(); done[s.cur] = false;
+this.setState({ lefts, done, running: false });
+},
+timeUp: left === 0 && !s.done[s.cur],
+allDone: s.done.every((x) => x),
+sumText: B.length + (B.length === 1 ? ' bloco · ' : ' blocos · ') + total + ' minutos de estudo',
+sumLogs,
+hasSumLogs: sumLogs.length > 0,
+tempoHint: (s.starts[s.cur] !== cur.bpm
+? 'Metrônomo começa em ' + s.starts[s.cur] + ' bpm, seu último andamento limpo'
+: 'Metrônomo começa em ' + cur.bpm + ' bpm, como definido no plano') + ' · alvo ' + cur.target + ' bpm',
+sigs: ['2/4', '3/4', '4/4', '6/8'].map((g) => ({
+label: g, pressed: s.sig === g ? 'true' : 'false',
+bg: s.sig === g ? '#3a3d50' : 'transparent', fg: s.sig === g ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ sig: g, beat: -1 })
+})),
+doneLabel: doneMin + ' de ' + total + ' min',
+pct: total ? Math.round(doneMin / total * 100) : 0,
+hasMaterial: hasTab || cur.videos.length > 0 || cur.audios.length > 0,
+hasTab, systems,
+hasVideos: cur.videos.length > 0,
+videos: cur.videos.map((v, i) => ({
+label: v.label,
+range: this.clock(v.start) + ' – ' + this.clock(v.end),
+pressed: i === vi ? 'true' : 'false',
+bg: i === vi ? '#2c2e3d' : 'transparent', border: i === vi ? accent : '#767993',
+pick: () => this.setState({ vSel: i, vPos: null, vPlaying: false, vLoop: null })
+})),
+vLabel: vid ? vid.label : '',
+vPlaying: s.vPlaying, vPaused: !s.vPlaying,
+vPlayAria: s.vPlaying ? 'Pausar vídeo' : 'Reproduzir trecho',
+vToggle: () => this.setState({ vPlaying: !s.vPlaying, vPos: vid && vPos >= vid.end ? vid.start : vPos }),
+vNow: this.clock(Math.floor(vPos)),
+vEnd: vid ? this.clock(vid.end) : '0:00',
+vPct: vid && vid.end > vid.start ? Math.round((vPos - vid.start) / (vid.end - vid.start) * 100) : 0,
+vRestart: () => this.setState({ vPos: vid ? vid.start : null }),
+vLoopPressed: vLoop ? 'true' : 'false',
+vLoopBg: vLoop ? '#2c2e3d' : 'transparent', vLoopBorder: vLoop ? accent : '#767993',
+vToggleLoop: () => this.setState({ vLoop: !vLoop }),
+vSpeeds: [0.5, 0.75, 1].map((x) => ({
+label: String(x).replace('.', ',') + '×', pressed: s.vSpeed === x ? 'true' : 'false',
+bg: s.vSpeed === x ? '#3a3d50' : 'transparent', fg: s.vSpeed === x ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ vSpeed: x })
+})),
+vHref: vid ? 'https://youtu.be/' + vid.vid + '?t=' + vid.start : 'https://www.youtube.com/',
+hasAudios: cur.audios.length > 0,
+audios: cur.audios.map((a) => ({
+name: a.name,
+meta: (a.kind || 'Áudio') + (a.link
+? ' · link' + (a.end != null ? ' · ' + this.clock(a.start || 0) + ' – ' + this.clock(a.end) : a.start ? ' · a partir de ' + this.clock(a.start) : '')
+: ' · arquivo anexado'),
+isLink: !!a.link,
+href: a.link ? a.href + (a.start || a.end != null ? '#t=' + (a.start || 0) + (a.end != null ? ',' + a.end : '') : '') : '',
+openLabel: a.link && a.start ? 'Abrir em ' + this.clock(a.start) : 'Abrir'
+})),
+bpm: s.bpm,
+bpmM5: setBpm(-5), bpmM1: setBpm(-1), bpmP1: setBpm(1), bpmP5: setBpm(5),
+beats: Array.from({ length: this.sigN() }, (x, i) => ({ bg: i === s.beat ? accent : 'transparent' })),
+metroLabel: s.metro ? 'Parar metrônomo' : 'Ligar metrônomo',
+toggleMetro: () => {
+if (s.metro) { clearTimeout(this.metroT); this.setState({ metro: false, beat: -1 }); }
+else { this.setState({ metro: true }, () => this.tickMetro()); }
+},
+tap: () => {
+const now = Date.now();
+if (this.lastTap && now - this.lastTap < 2000) {
+this.setState({ bpm: Math.max(40, Math.min(240, Math.round(60000 / (now - this.lastTap)))) });
+}
+this.lastTap = now;
+},
+log: s.logs[s.cur],
+hasLog: s.logs[s.cur].length > 0, noLog: s.logs[s.cur].length === 0,
+logTempo: () => {
+const logs = s.logs.map((l) => l.slice());
+logs[s.cur].push({ when: 'Hoje', bpm: s.bpm });
+const starts = s.starts.slice(); starts[s.cur] = s.bpm;
+this.setState({ logs, starts });
+try {
+const list = JSON.parse(localStorage.getItem('fretlab.log.v1') || '[]') || [];
+list.push({ d: this.today(), title: cur.title, bpm: s.bpm });
+localStorage.setItem('fretlab.log.v1', JSON.stringify(list));
+} catch (e) {}
+},
+hasTools: tabDefs.length > 0, noTools: tabDefs.length === 0,
+tabs: tabDefs.map((t) => ({
+label: t[1], selected: tool === t[0] ? 'true' : 'false',
+bg: tool === t[0] ? '#2c2e3d' : 'transparent', fg: tool === t[0] ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ tool: t[0] })
+})),
+isMetro: tool === 'metro', isTuner: tool === 'tuner', isFret: tool === 'fret', isRec: tool === 'rec',
+tuneNote: stringDefs[s.tune][0], tuneHz: stringDefs[s.tune][1],
+strings: stringDefs.map((d, i) => ({
+note: d[0], num: 6 - i, pressed: i === s.tune ? 'true' : 'false',
+bg: i === s.tune ? '#2c2e3d' : '#232532', border: i === s.tune ? accent : '#767993',
+pick: () => this.setState({ tune: i })
+})),
+fretLabel,
+fretRange: 'Casas ' + lo + ' a ' + hi,
+fretLegend,
+fretRows: open.map((o, si) => ({
+cells: frets.map((f) => {
+const raw = dots[si + '-' + f];
+const d = raw ? (typeof raw === 'string' ? { c: raw, t: '' } : raw) : null;
+const st = d ? dotStyle[d.c] || dotStyle.n : ['transparent', 'transparent', 'transparent'];
+return {
+text: d ? d.t || '' : '', bg: st[0], border: st[1], fg: st[2],
+fretLine: f === 0 ? '#ececf4' : '#3a3d50'
+};
+})
+})),
+fretNums: frets.map((f) => ({ label: frets.length <= 9 || marks[f] ? String(f) : '' })),
+rec: s.rec, recPressed: s.rec ? 'true' : 'false',
+recLabel: s.rec ? 'Gravando… toque para parar' : 'Gravar trecho',
+recRadius: s.rec ? '3px' : '50%',
+toggleRec: () => this.setState({ rec: !s.rec })
+};
+}
+}
+</script>
+</body>
+</html>

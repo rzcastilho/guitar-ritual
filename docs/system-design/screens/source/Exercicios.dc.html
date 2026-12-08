@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lista de exercícios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #14151c; color: #ececf4; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<header style="border-bottom: 1px solid #2c2e3d">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1">
+<a href="Main.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Plano</a>
+<a href="Sessao.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Praticar</a>
+<a href="Exercicios.dc.html" aria-current="page" style="padding: 12px 14px; border-radius: 8px; background: #25273a; color: #ffffff; text-decoration: none; font-weight: 600">Exercícios</a>
+<a href="Galeria.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Galeria</a>
+<a href="Progresso.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Progresso</a>
+</nav>
+<div style="position: relative">
+<button type="button" onClick="{{acctToggle}}" aria-expanded="{{acctExpanded}}" aria-haspopup="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 999px; background: transparent; border: 1px solid #767993">
+<span role="img" aria-label="Foto de perfil" style="width: 36px; height: 36px; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<span style="font-size: 14px; font-weight: 500">[Nome]</span>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 0; top: 52px; z-index: 20; width: 280px; max-width: calc(100vw - 32px); box-sizing: border-box; background: #1c1d27; border: 1px solid #3a3d50; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45)">
+<div style="display: flex; align-items: center; gap: 12px">
+<span role="img" aria-label="Foto de perfil" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">[Nome do usuário]</span>
+<span style="color: #a3a5b8; font-size: 13px; overflow-wrap: anywhere">[e-mail da conta Google]</span>
+</div>
+</div>
+<span style="color: #b9bbcc; font-size: 13px">Conectado com Google</span>
+<a href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">Sair</a>
+</div>
+</sc-if>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">Exercícios</h1>
+<p style="margin: 0; color: #b9bbcc">Sua biblioteca. Cada exercício guarda instruções, vídeos, áudios, tablatura e desenho no braço, e pode virar um bloco em qualquer dia do plano.</p>
+</div>
+<a href="Exercicio.dc.html" onClick="{{clearEdit}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 10px 22px; border-radius: 999px; background: {{accent}}; color: #14151c; text-decoration: none; font-weight: 600">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+Novo exercício
+</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px">
+<div style="flex: 1 1 280px; max-width: 420px; display: flex; flex-direction: column; gap: 8px">
+<label for="ex-busca" style="color: #a3a5b8; font-size: 13px">Buscar exercício</label>
+<input id="ex-busca" type="search" value="{{q}}" onChange="{{setQ}}" placeholder="Nome do exercício" style="font: inherit; color: #ececf4; background: #1c1d27; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div role="group" aria-label="Filtrar por categoria" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="7">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; background: {{c.bg}}; border: 1px solid {{c.border}}">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<p role="status" style="margin: 0; color: #a3a5b8; font-size: 14px">{{countLabel}}</p>
+
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{items}}" as="x" hint-placeholder-count="6">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: {{x.color}}"></span>
+<div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">{{x.title}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{x.cat}} · {{x.origin}}</span>
+</div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-variant-numeric: tabular-nums">{{x.min}} min · {{x.bpm}}→{{x.target}} bpm</span>
+<span style="color: #a3a5b8; font-size: 13px">Duração e andamento padrão</span>
+</div>
+<div style="flex: 2 1 220px; display: flex; flex-direction: column; gap: 2px">
+<span>{{x.material}}</span>
+<span style="color: #a3a5b8; font-size: 13px">Material anexado</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Exercicio.dc.html" onClick="{{x.edit}}" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-weight: 500">{{x.editLabel}}</a>
+<sc-if value="{{x.mine}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{x.del}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: transparent; border: 1px solid {{x.delBorder}}; color: {{x.delFg}}">{{x.delLabel}}</button>
+</sc-if>
+</div>
+</li>
+</sc-for>
+</ul>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 24px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; color: #b9bbcc">Nenhum exercício com esse filtro. Limpe a busca ou crie um novo exercício.</p>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+state = { q: '', fcat: 'Todas', custom: [], confirm: null };
+componentDidMount() {
+try {
+const custom = JSON.parse(localStorage.getItem('fretlab.exercises.v1') || '[]') || [];
+this.setState({ custom: custom.filter((c) => c && c.title) });
+} catch (e) {}
+}
+seeds() {
+const sweepDots = {};
+[4, 11, 7, 2, 9, 4].forEach((o, si) => {
+for (let f = 12; f <= 17; f++) {
+const pc = (o + f) % 12;
+if ([9, 0, 4].indexOf(pc) >= 0) sweepDots[si + '-' + f] = pc === 9 ? 'r' : 'n';
+}
+});
+const base = [
+['Cromático 1-2-3-4', 'Aquecimento', 10, 60, 80, 'Um dedo por casa, devagar e relaxado, sem tensão no polegar.'],
+['Alongamento e aranha', 'Aquecimento', 5, 60, 60, 'Abra os dedos aos poucos, sem forçar. Pare se sentir dor.'],
+['Palhetada alternada', 'Técnica', 15, 90, 120, 'Três notas por corda, movimento curto do punho. Suba o andamento só quando sair limpo.'],
+['Legato', 'Técnica', 15, 80, 110, 'Hammer-ons e pull-offs com volume igual ao da nota palhetada.'],
+['Sweep em arpejos', 'Técnica', 10, 70, 90, 'Um gesto contínuo da palheta, soltando cada nota para nada soar junto.'],
+['Bends e vibrato', 'Técnica', 15, 70, 70, 'Confira a afinação do bend com a nota alvo antes de aplicar o vibrato.'],
+['Escala maior em 5 posições', 'Teoria', 15, 80, 100, 'Suba e desça cada posição, dizendo o nome da tônica.'],
+['Tríades no braço', 'Teoria', 10, 70, 90, 'Maiores e menores nas três inversões, em grupos de três cordas.'],
+['Música em estudo', 'Repertório', 20, 90, 120, 'Trabalhe o trecho mais difícil primeiro, em andamento reduzido.'],
+['Improviso sobre backing track', 'Improviso', 15, 90, 90, 'Frases curtas com pausas, usando as tríades do bloco anterior.'],
+['Transcrição de solo', 'Ouvido', 20, 80, 80, 'Tire uma frase por vez de ouvido antes de conferir no instrumento.']
+].map((x) => ({ title: x[0], cat: x[1], min: x[2], bpm: x[3], target: x[4], desc: x[5], videos: [], audios: [], tab: null, fret: null, seed: true }));
+const sw = base.filter((x) => x.title === 'Sweep em arpejos')[0];
+sw.videos = [{ vid: '[ID_DO_VIDEO]', start: 135, end: 220, label: 'Trecho de exemplo', loop: true }];
+sw.tab = { measures: 2, sig: '4/4', notes: {
+'4-0': { f: '12', t: '' }, '3-1': { f: '14', t: '' }, '2-2': { f: '14', t: '' }, '1-3': { f: '13', t: '' },
+'0-4': { f: '12', t: 'h' }, '0-5': { f: '17', t: 'p' }, '0-6': { f: '12', t: '' },
+'1-7': { f: '13', t: '' }, '2-8': { f: '14', t: '' }, '3-9': { f: '14', t: '' }, '4-10': { f: '12', t: '' }
+} };
+sw.fret = { label: 'Tríade menor de lá', dots: sweepDots };
+return base;
+}
+renderVals() {
+const accent = this.props.accent ?? '#a5a8ff';
+const s = this.state;
+const colors = { 'Aquecimento': '#f2b36b', 'Técnica': '#a5a8ff', 'Teoria': '#6fd3c7', 'Repertório': '#f39ab8', 'Improviso': '#8ec5ff', 'Ouvido': '#e0da74' };
+const custom = s.custom.filter((c) => colors[c.cat]);
+const all = custom.concat(this.seeds().filter((x) => !custom.some((c) => c.title === x.title)));
+const qn = s.q.trim().toLowerCase();
+const shown = all.filter((x) => (s.fcat === 'Todas' || x.cat === s.fcat) && x.title.toLowerCase().indexOf(qn) >= 0);
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const items = shown.map((x) => {
+const parts = [];
+const nv = (x.videos || []).length, na = (x.audios || []).length;
+if (nv) parts.push(plural(nv, 'vídeo', 'vídeos'));
+if (na) parts.push(plural(na, 'áudio', 'áudios'));
+if (x.tab && x.tab.notes && Object.keys(x.tab.notes).length) parts.push('tablatura');
+if (x.fret && x.fret.dots && Object.keys(x.fret.dots).length) parts.push('braço');
+const mine = !x.seed;
+const asking = s.confirm === x.title;
+return {
+title: x.title, cat: x.cat, min: x.min, bpm: x.bpm, target: x.target,
+color: colors[x.cat],
+origin: mine ? 'seu exercício' : 'modelo',
+material: parts.length ? parts.join(' · ') : 'Só instruções',
+mine,
+editLabel: mine ? 'Editar' : 'Personalizar',
+edit: () => {
+try {
+const copy = { ...x }; delete copy.seed;
+localStorage.setItem('fretlab.edit.v1', JSON.stringify(copy));
+} catch (e) {}
+},
+delLabel: asking ? 'Confirmar exclusão' : 'Excluir',
+delBorder: asking ? '#ffb4a8' : '#767993', delFg: asking ? '#ffb4a8' : '#ececf4',
+del: () => {
+if (!asking) { this.setState({ confirm: x.title }); return; }
+const left = s.custom.filter((c) => c.title !== x.title);
+try { localStorage.setItem('fretlab.exercises.v1', JSON.stringify(left)); } catch (e) {}
+this.setState({ custom: left, confirm: null });
+}
+};
+});
+return {
+acctOpen: !!this.state.acctOpen, acctExpanded: this.state.acctOpen ? 'true' : 'false',
+acctToggle: () => this.setState({ acctOpen: !this.state.acctOpen }),
+accent, items,
+empty: items.length === 0,
+countLabel: plural(items.length, 'exercício', 'exercícios') + (items.length === all.length ? '' : ' de ' + all.length),
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+cats: ['Todas'].concat(Object.keys(colors)).map((c) => ({
+label: c, pressed: s.fcat === c ? 'true' : 'false',
+bg: s.fcat === c ? '#2c2e3d' : 'transparent', border: s.fcat === c ? accent : '#767993',
+pick: () => this.setState({ fcat: c })
+})),
+clearEdit: () => { try { localStorage.removeItem('fretlab.edit.v1'); } catch (e) {} }
+};
+}
+}
+</script>
+</body>
+</html>
