@@ -10,3 +10,55 @@ msgstr "Preview"
 #, elixir-format
 msgid "clip.preview_named"
 msgstr "Preview %{name}"
+
+#, elixir-format
+msgid "exercise.origin.template"
+msgstr "Template"
+
+#, elixir-format
+msgid "exercise.origin.own"
+msgstr "Mine"
+
+#, elixir-format
+msgid "exercises.invitation.title"
+msgstr "Your library already has templates"
+
+#, elixir-format
+msgid "exercises.invitation.body"
+msgstr "Browse the templates below or create your first exercise."
+
+#, elixir-format
+msgid "exercises.invitation.new_exercise"
+msgstr "New exercise"
+
+#, elixir-format
+msgid "exercises.invitation.customize_hint"
+msgstr "Open a template and use Customize to make your own copy."
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.customize"
+msgstr "Customize"
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.customize_named"
+msgstr "Customize %{name}"
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.back"
+msgstr "Back to the library"
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.instructions_heading"
+msgstr "Instructions and points of attention"
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.no_instructions"
+msgstr "This template has no instructions."
+
+#, elixir-autogen, elixir-format
+msgid "exercise.template.read_only"
+msgstr "Templates can't be changed. Use Customize to make your own copy."
+
+#, elixir-autogen, elixir-format
+msgid "page_title.template"
+msgstr "Exercise template"

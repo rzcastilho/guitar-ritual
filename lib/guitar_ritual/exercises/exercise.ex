@@ -11,6 +11,7 @@ defmodule GuitarRitual.Exercises.Exercise do
 
   alias GuitarRitual.Accounts.User
   alias GuitarRitual.Exercises.{Category, NameKey, VideoClip}
+  alias GuitarRitual.Templates.TemplateText
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -27,9 +28,12 @@ defmodule GuitarRitual.Exercises.Exercise do
     field :default_target_bpm, :integer
     field :instructions, :string, default: ""
     field :lock_version, :integer, default: 1
+    field :team_key, :string
+    field :listed, :boolean, default: false
     field :clip_count, :integer, virtual: true
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
+    has_many :texts, TemplateText
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -110,6 +114,44 @@ defmodule GuitarRitual.Exercises.Exercise do
       message: "exercise.error.instructions_too_long"
     )
     |> assoc_constraint(:user)
+  end
+
+  @doc """
+  Whether the exercise is a team template or one of the user's own (derived from `team_key`).
+  """
+  @spec origin(t()) :: :template | :own
+  def origin(%__MODULE__{team_key: nil}), do: :own
+  def origin(%__MODULE__{}), do: :template
+
+  @doc """
+  Changeset used only by `GuitarRitual.Templates`: `attrs` come from validated team input
+  and hold the display copy, defaults, `team_key` and `listed`.
+  """
+  def template_changeset(%__MODULE__{} = exercise, attrs) do
+    exercise
+    |> cast(attrs, [
+      :team_key,
+      :listed,
+      :name,
+      :name_key,
+      :instructions,
+      :category,
+      :default_duration_minutes,
+      :default_start_bpm,
+      :default_target_bpm
+    ])
+    |> validate_required([
+      :team_key,
+      :name,
+      :name_key,
+      :category,
+      :default_duration_minutes,
+      :default_start_bpm,
+      :default_target_bpm
+    ])
+    |> unique_constraint(:team_key, name: :exercises_team_key_index)
+    |> check_constraint(:team_key, name: :exercises_team_key_format)
+    |> check_constraint(:team_key, name: :exercises_owner_xor_team_key)
   end
 
   # Absent `clips` leaves the stored list untouched; present replaces it (R-03).

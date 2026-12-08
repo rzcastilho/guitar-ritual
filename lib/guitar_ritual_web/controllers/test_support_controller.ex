@@ -245,6 +245,43 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     defp seed_logged_at(_, _now), do: :error
 
     @doc """
+    `POST /__test__/team/identities`: grants a team identity labelled `label` and returns its
+    plaintext token (`201 {"token": …}`).
+    """
+    def grant_team_identity(conn, params) do
+      label = if is_binary(params["label"]), do: params["label"], else: "e2e"
+
+      case GuitarRitual.Templates.grant_identity(label) do
+        {:ok, _identity, token} -> conn |> put_status(:created) |> json(%{token: token})
+        {:error, _changeset} -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `DELETE /__test__/team/templates`: removes every template, so specs that expect an empty
+    library start from one (the e2e `globalSetup` calls it).
+    """
+    def reset_templates(conn, _params) do
+      Repo.delete_all(from(e in Exercise, where: is_nil(e.user_id)))
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/team/starter-content`: applies `priv/content/templates.json` as a fresh
+    identity (the starter content is never applied by seeds or migrations).
+    """
+    def apply_starter_content(conn, _params) do
+      {:ok, identity, _token} = GuitarRitual.Templates.grant_identity("starter content")
+      body = :guitar_ritual |> :code.priv_dir() |> Path.join("content/templates.json")
+      params = body |> File.read!() |> Phoenix.json_library().decode!()
+
+      case GuitarRitual.Templates.apply_batch(identity, params) do
+        {:ok, results} -> json(conn, %{results: results})
+        {:error, errors} -> conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})
+      end
+    end
+
+    @doc """
     `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
 
     Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`

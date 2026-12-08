@@ -136,6 +136,17 @@ describe("week", () => {
     expect(document.querySelector("#block-a .plan-block-name")?.textContent).toBe(name)
     expect((window as unknown as {pwned?: number}).pwned).toBeUndefined()
   })
+
+  it("labels template blocks with an origin badge and own blocks with none", () => {
+    harness({
+      id: "p1",
+      name: "x",
+      blocks: [block("a", 1, 0, {origin: "template"}), block("b", 1, 1, {origin: "own"})],
+    })
+
+    expect(document.querySelector("#block-a [data-role=origin-badge][data-origin=template]")).not.toBeNull()
+    expect(document.querySelector("#block-b [data-role=origin-badge]")).toBeNull()
+  })
 })
 
 describe("adding from the library", () => {

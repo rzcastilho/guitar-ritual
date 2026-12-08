@@ -6,9 +6,10 @@ defmodule GuitarRitualWeb.PlanComponents do
   use Phoenix.Component
   use Gettext, backend: GuitarRitualWeb.Gettext
 
-  import GuitarRitualWeb.ExerciseComponents, only: [category_badge: 1]
+  import GuitarRitualWeb.ExerciseComponents,
+    only: [category_badge: 1, invitation: 1, origin_badge: 1]
 
-  alias GuitarRitual.Exercises.Category
+  alias GuitarRitual.Exercises.{Category, Exercise}
 
   @doc "Shown while the user has no plan; creating one is idempotent."
   def empty_state(assigns) do
@@ -38,6 +39,7 @@ defmodule GuitarRitualWeb.PlanComponents do
   attr :q, :string, required: true
   attr :category, :atom, default: nil
   attr :total_count, :integer, required: true
+  attr :own_count, :integer, default: 0
   attr :shown_count, :integer, required: true
 
   def library_panel(assigns) do
@@ -92,11 +94,13 @@ defmodule GuitarRitualWeb.PlanComponents do
             data-exercise-id={exercise.id}
             data-name={exercise.name}
             data-category={exercise.category}
+            data-origin={Exercise.origin(exercise)}
             data-duration={exercise.default_duration_minutes}
             data-start-bpm={exercise.default_start_bpm}
             data-target-bpm={exercise.default_target_bpm}
           >
             <span class="exercise-name" data-user-data>{exercise.name}</span>
+            <.origin_badge origin={Exercise.origin(exercise)} />
             <.category_badge category={exercise.category} />
             <span class="exercise-duration">
               {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
@@ -126,6 +130,13 @@ defmodule GuitarRitualWeb.PlanComponents do
           {gettext("plan.library.clear_filters")}
         </button>
       </div>
+
+      <.invitation
+        :if={@own_count == 0 and @total_count > 0}
+        id="library-invitation"
+        new_path="/exercises/new?from=plan"
+        new_id="library-invitation-new-exercise"
+      />
 
       <a id="library-new-exercise" href="/exercises/new?from=plan" class="secondary-link">
         {gettext("plan.library.new_exercise")}

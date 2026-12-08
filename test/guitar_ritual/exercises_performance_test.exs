@@ -3,6 +3,7 @@ defmodule GuitarRitual.ExercisesPerformanceTest do
 
   import Ecto.Query
   import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.TemplatesFixtures
 
   alias GuitarRitual.Exercises
   alias GuitarRitual.Exercises.Exercise
@@ -64,6 +65,75 @@ defmodule GuitarRitual.ExercisesPerformanceTest do
 
     assert length(Exercises.list_exercises(scope, q: "exercise 42")) == 10
     assert fastest(fn -> Exercises.list_exercises(scope, q: "exercise 42") end) < 100_000
+  end
+
+  describe "library with 100 templates" do
+    setup %{scope: scope} do
+      identity = team_identity_fixture()
+
+      for n <- 1..100 do
+        template_fixture(%{
+          identity: identity,
+          key: "perf-#{n}",
+          texts: %{
+            "pt" => %{
+              "name" => "Modelo #{n |> Integer.to_string() |> String.pad_leading(3, "0")}",
+              "instructions" => ""
+            }
+          }
+        })
+      end
+
+      Repo.query!("ANALYZE exercises")
+      %{scope: scope}
+    end
+
+    test "list, search and count are fast and return own plus templates", %{scope: scope} do
+      Exercises.list_library(scope)
+
+      assert length(Exercises.list_library(scope)) == 600
+      assert fastest(fn -> Exercises.list_library(scope) end) < 100_000
+
+      assert length(Exercises.list_library(scope, q: "modelo 04")) == 10
+      assert fastest(fn -> Exercises.list_library(scope, q: "modelo 04") end) < 100_000
+
+      assert Exercises.library_counts(scope) == %{own: 500, templates: 100}
+      assert fastest(fn -> Exercises.library_counts(scope) end) < 100_000
+    end
+
+    test "list and count are one query each", %{scope: scope} do
+      for fun <- [
+            fn -> Exercises.list_library(scope) end,
+            fn -> Exercises.list_library(scope, q: "modelo") end,
+            fn -> Exercises.library_counts(scope) end
+          ] do
+        assert query_count(fun) == 1
+      end
+    end
+  end
+
+  defp query_count(fun) do
+    ref = make_ref()
+    me = self()
+
+    :telemetry.attach(
+      ref,
+      [:guitar_ritual, :repo, :query],
+      fn _, _, _, _ -> if self() == me, do: send(me, {ref, :query}) end,
+      nil
+    )
+
+    fun.()
+    :telemetry.detach(ref)
+    count_messages(ref, 0)
+  end
+
+  defp count_messages(ref, n) do
+    receive do
+      {^ref, :query} -> count_messages(ref, n + 1)
+    after
+      0 -> n
+    end
   end
 
   defp fastest(fun), do: Enum.min(for _ <- 1..3, do: elem(:timer.tc(fun), 0))

@@ -42,10 +42,12 @@ defmodule GuitarRitual.Plans do
             on: e.id == b.exercise_id,
             where: b.plan_id == ^plan.id,
             order_by: [asc: b.day, asc: b.position],
-            select: {b, e.name, e.category}
+            select: {b, e.name, e.category, e.team_key}
           )
           |> Repo.all(@repo_opts)
-          |> Enum.map(fn {block, name, category} -> block_view(block, name, category) end)
+          |> Enum.map(fn {block, name, category, team_key} ->
+            block_view(block, name, category, team_key)
+          end)
 
         %{plan_id: plan.id, name: plan.name, blocks: blocks}
     end
@@ -78,6 +80,7 @@ defmodule GuitarRitual.Plans do
               target_bpm: b.target_bpm,
               exercise_name: e.name,
               category: e.category,
+              origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
               instructions: e.instructions
             }
           )
@@ -269,7 +272,7 @@ defmodule GuitarRitual.Plans do
           @repo_opts
         )
 
-      {:ok, %{block: block_view(block, exercise.name, exercise.category)}}
+      {:ok, %{block: block_view(block, exercise.name, exercise.category, exercise.team_key)}}
     end
   end
 
@@ -348,7 +351,7 @@ defmodule GuitarRitual.Plans do
         )
 
       exercise = Repo.get!(Exercise, copy.exercise_id, @repo_opts)
-      {:ok, %{block: block_view(copy, exercise.name, exercise.category)}}
+      {:ok, %{block: block_view(copy, exercise.name, exercise.category, exercise.team_key)}}
     end
   end
 
@@ -455,10 +458,15 @@ defmodule GuitarRitual.Plans do
     if Day.valid?(day), do: {:ok, day}, else: {:invalid, %{day: "plan.error.day_invalid"}}
   end
 
-  # Foreign and missing exercises are indistinguishable (FR-019).
+  # Own exercises and visible templates are usable; foreign, hidden and missing ones are
+  # indistinguishable (FR-019).
   defp fetch_exercise(%Plan{user_id: user_id}, exercise_id) do
     case Repo.one(
-           from(e in Exercise, where: e.id == ^exercise_id and e.user_id == ^user_id),
+           from(e in Exercise,
+             where:
+               e.id == ^exercise_id and
+                 (e.user_id == ^user_id or (is_nil(e.user_id) and e.listed))
+           ),
            @repo_opts
          ) do
       nil -> :gone
@@ -549,7 +557,7 @@ defmodule GuitarRitual.Plans do
     end
   end
 
-  defp block_view(%Block{} = block, exercise_name, category) do
+  defp block_view(%Block{} = block, exercise_name, category, team_key) do
     %{
       id: block.id,
       day: block.day,
@@ -557,6 +565,7 @@ defmodule GuitarRitual.Plans do
       exercise_id: block.exercise_id,
       exercise_name: exercise_name,
       category: category,
+      origin: if(is_nil(team_key), do: "own", else: "template"),
       duration_minutes: block.duration_minutes,
       start_bpm: block.start_bpm,
       target_bpm: block.target_bpm,

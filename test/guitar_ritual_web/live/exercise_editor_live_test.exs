@@ -4,6 +4,9 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.TemplatesFixtures
+
+  alias GuitarRitual.Repo
 
   alias GuitarRitual.Exercises
 
@@ -1071,5 +1074,159 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
   test "signed-out visitors are sent to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/exercises/new")
     assert to == "/" or String.starts_with?(to, "/?")
+  end
+
+  describe "template view" do
+    setup :register_and_sign_in
+
+    setup do
+      %{template: template_fixture()}
+    end
+
+    test "shows the read-only contents and no editing controls", %{conn: conn, template: t} do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{t.id}?q=abc")
+
+      for id <-
+            ~w(template-view template-origin template-name template-category template-duration
+               template-tempos template-instructions template-customize template-back) do
+        assert has_element?(view, "##{id}"), id
+      end
+
+      assert has_element?(view, "#template-name", t.name)
+
+      assert has_element?(
+               view,
+               "#template-customize[href='/exercises/new?q=abc&template=#{t.id}']"
+             )
+
+      assert has_element?(view, "#template-back[href='/exercises?q=abc']")
+
+      for id <- ~w(exercise-form delete-exercise clip-section exercise-summary) do
+        refute has_element?(view, "##{id}"), id
+      end
+
+      refute has_element?(view, "form")
+      refute has_element?(view, "button[type=submit]")
+    end
+
+    test "every mutating event is refused and changes nothing", %{conn: conn, template: t} do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{t.id}")
+
+      events = [
+        {"save", %{"exercise" => %{"name" => "Hacked"}}},
+        {"validate", %{"exercise" => %{"name" => "Hacked"}}},
+        {"confirm_delete", %{}},
+        {"request_delete", %{}},
+        {"add_clip", %{"clip" => %{"url" => "https://youtu.be/dQw4w9WgXcQ"}}},
+        {"remove_clip", %{"key" => "c-1"}},
+        {"overwrite", %{}},
+        {"save_as_new", %{}},
+        {"made_up_event", %{}}
+      ]
+
+      for {event, params} <- events do
+        html = render_hook(view, event, params)
+        assert html =~ "não podem ser alterados"
+        assert has_element?(view, "#flash-info")
+        assert has_element?(view, "#template-view")
+      end
+
+      assert Repo.get!(GuitarRitual.Exercises.Exercise, t.id) == t
+    end
+
+    test "hidden, unknown and malformed ids are not found", %{conn: conn} do
+      hidden = hidden_template_fixture()
+
+      for id <- [hidden.id, Ecto.UUID.generate(), "not-a-uuid"] do
+        assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/exercises/#{id}") end
+      end
+    end
+  end
+
+  describe "customize a template" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      %{scope: scope_fixture(user), template: template_fixture(%{default_duration_minutes: 15})}
+    end
+
+    defp baseline(view) do
+      view
+      |> element("#exercise-form")
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.attribute("data-baseline")
+      |> List.first()
+      |> Jason.decode!()
+    end
+
+    test "pre-fills the form and stores nothing before save", %{
+      conn: conn,
+      scope: scope,
+      template: t
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{t.id}")
+
+      assert has_element?(view, "#exercise-form")
+      assert has_element?(view, "#exercise_name[value='#{t.name}']")
+      assert has_element?(view, "#exercise_category_#{t.category}[checked]")
+      assert has_element?(view, "#exercise_default_duration_minutes[value='15']")
+      assert has_element?(view, "#exercise_default_start_bpm[value='#{t.default_start_bpm}']")
+      assert has_element?(view, "#exercise_default_target_bpm[value='#{t.default_target_bpm}']")
+      assert has_element?(view, "#exercise_instructions", t.instructions)
+      refute has_element?(view, "#delete-exercise")
+      refute has_element?(view, "#clips li")
+
+      assert Exercises.list_exercises(scope) == []
+      assert Repo.aggregate(Exercises.Exercise, :count) == 1
+    end
+
+    test "an unchanged form is its own baseline", %{conn: conn, template: t} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{t.id}")
+
+      assert %{"name" => name, "default_duration_minutes" => "15"} = baseline(view)
+      assert name == t.name
+      assert has_element?(view, "#unsaved-changes-dialog #unsaved-discard")
+    end
+
+    test "saving creates the user's own exercise and a second save updates it", %{
+      conn: conn,
+      scope: scope,
+      user: user,
+      template: t
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{t.id}")
+
+      view
+      |> form("#exercise-form", exercise: %{default_duration_minutes: "10"})
+      |> render_submit()
+
+      [own] = Exercises.list_exercises(scope)
+      assert_patch(view, ~p"/exercises/#{own.id}")
+      assert own.user_id == user.id
+      assert is_nil(own.team_key)
+      assert own.default_duration_minutes == 10
+      assert own.name == t.name
+      assert has_element?(view, "#delete-exercise")
+
+      view
+      |> form("#exercise-form", exercise: %{default_duration_minutes: "20"})
+      |> render_submit()
+
+      assert [again] = Exercises.list_exercises(scope)
+      assert again.id == own.id
+      assert again.default_duration_minutes == 20
+      assert baseline(view)["default_duration_minutes"] == "20"
+
+      assert Repo.get!(Exercises.Exercise, t.id) == t
+    end
+
+    test "unknown, malformed and hidden templates are not found", %{conn: conn} do
+      hidden = hidden_template_fixture()
+
+      for id <- [hidden.id, Ecto.UUID.generate(), "not-a-uuid"] do
+        assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/exercises/new?template=#{id}") end
+      end
+    end
   end
 end

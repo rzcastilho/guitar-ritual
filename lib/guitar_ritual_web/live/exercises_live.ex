@@ -11,7 +11,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
   import GuitarRitualWeb.ExerciseComponents
 
   alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.Category
+  alias GuitarRitual.Exercises.{Category, Exercise}
 
   @max_query_length 200
 
@@ -20,7 +20,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
     {:ok,
      socket
      |> assign(page_title: gettext("page_title.exercises"))
-     |> assign(q: "", category: nil, shown_count: 0, total_count: 0)
+     |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:exercises, [])}
   end
 
@@ -30,12 +30,13 @@ defmodule GuitarRitualWeb.ExercisesLive do
     category = params |> Map.get("category") |> Category.parse()
 
     scope = socket.assigns.current_scope
-    exercises = Exercises.list_exercises(scope, q: q, category: category)
+    exercises = Exercises.list_library(scope, q: q, category: category)
+    %{own: own, templates: templates} = Exercises.library_counts(scope)
 
     {:noreply,
      socket
      |> assign(q: q, category: category)
-     |> assign(shown_count: length(exercises), total_count: Exercises.count_exercises(scope))
+     |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
      |> stream(:exercises, exercises, reset: true)}
   end
 
@@ -114,7 +115,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
           </div>
         </.form>
 
-        <p id="exercise-count" role="status" aria-live="polite" class="exercise-count">
+        <p id="exercises-count" role="status" aria-live="polite" class="exercise-count">
           {ngettext("exercises.count.one", "exercises.count.other", @total_count, shown: @shown_count)}
         </p>
       <% end %>
@@ -123,6 +124,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
         <li :for={{id, exercise} <- @streams.exercises} id={id} class="exercise-item">
           <a href={exercise_path(exercise, @q, @category)} class="exercise-link">
             <span class="exercise-name">{exercise.name}</span>
+            <.origin_badge origin={Exercise.origin(exercise)} />
             <.category_badge category={exercise.category} />
             <span class="exercise-duration">
               {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
@@ -139,6 +141,8 @@ defmodule GuitarRitualWeb.ExercisesLive do
           </a>
         </li>
       </ul>
+
+      <.invitation :if={@own_count == 0 and @total_count > 0} new_path={@new_path} />
 
       <section :if={@total_count == 0} id="exercises-empty" class="exercise-panel">
         <h2>{gettext("exercises.empty.title")}</h2>

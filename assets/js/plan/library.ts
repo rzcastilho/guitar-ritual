@@ -20,6 +20,7 @@ export function requestOf(button: HTMLElement): AddRequest {
     exerciseId: button.dataset.exerciseId ?? "",
     name: button.dataset.name ?? "",
     category: button.dataset.category ?? "",
+    origin: button.dataset.origin,
     duration: Number(button.dataset.duration),
     startBpm: Number(button.dataset.startBpm),
     targetBpm: Number(button.dataset.targetBpm),

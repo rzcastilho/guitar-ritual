@@ -23,6 +23,8 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     {:ok,
      assign(socket,
        exercise: nil,
+       template: nil,
+       prefill: nil,
        lock_version: nil,
        list_query: %{},
        from: nil,
@@ -46,7 +48,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     socket = assign(socket, list_query: list_query(params), from: from(socket, params))
 
     case socket.assigns.live_action do
-      :new -> {:noreply, load_new(socket)}
+      :new -> {:noreply, load_new(socket, params["template"])}
       :edit -> {:noreply, load_stored(socket, params["id"])}
     end
   end
@@ -59,15 +61,42 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   defp back_path(:plan, _list_query), do: ~p"/plan"
   defp back_path(nil, list_query), do: ~p"/exercises?#{list_query}"
 
-  defp load_new(socket) do
-    exercise = struct(Exercise, Exercises.new_exercise_defaults())
+  # `?template=<id>` opens an unsaved copy of a visible template; nothing is stored until
+  # Save (FR-011), and an unknown or hidden id is not found.
+  defp load_new(socket, template_id) do
+    {prefill, exercise} = new_draft(socket.assigns.current_scope, template_id)
 
     socket
     |> assign(page_title: gettext("page_title.exercise_new"))
-    |> assign(exercise: nil, lock_version: nil, attempted?: false, saved?: false, warnings: [])
+    |> assign(template: nil, exercise: nil, prefill: prefill, lock_version: nil)
+    |> assign(attempted?: false, saved?: false, warnings: [])
     |> assign(confirm: nil, save_state: nil, last_params: nil)
     |> assign_clips([])
     |> assign_form(Exercises.change_exercise(exercise))
+  end
+
+  defp new_draft(_scope, nil), do: {nil, struct(Exercise, Exercises.new_exercise_defaults())}
+
+  defp new_draft(scope, id) do
+    case Exercises.get_visible_template(scope, id) do
+      %Exercise{} = template ->
+        prefill = struct(Exercise, template_values(template))
+        {prefill, prefill}
+
+      nil ->
+        raise Ecto.NoResultsError, queryable: Exercise
+    end
+  end
+
+  defp template_values(template) do
+    Map.take(template, [
+      :name,
+      :category,
+      :default_duration_minutes,
+      :default_start_bpm,
+      :default_target_bpm,
+      :instructions
+    ])
   end
 
   # After the first save the editor patches to the stored exercise; it already holds it.
@@ -75,12 +104,22 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     do: assign(socket, :page_title, gettext("page_title.exercise_edit"))
 
   defp load_stored(socket, id) do
-    case Exercises.get_exercise(socket.assigns.current_scope, id) do
+    case Exercises.get_library_item(socket.assigns.current_scope, id) do
       nil ->
         raise Ecto.NoResultsError, queryable: Exercise
 
-      exercise ->
+      {:template, template} ->
+        assign(socket,
+          page_title: gettext("page_title.template"),
+          template: template,
+          prefill: nil,
+          exercise: nil,
+          confirm: nil
+        )
+
+      {:own, exercise} ->
         socket
+        |> assign(template: nil, prefill: nil)
         |> assign(page_title: gettext("page_title.exercise_edit"))
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
         |> assign(attempted?: false, saved?: false, warnings: [])
@@ -90,7 +129,11 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     end
   end
 
+  # Templates are read-only: every event is refused here, whatever its name or payload.
   @impl true
+  def handle_event(_event, _params, %{assigns: %{template: %Exercise{}}} = socket),
+    do: {:noreply, put_flash(socket, :info, gettext("exercise.template.read_only"))}
+
   def handle_event("validate", %{"exercise" => params}, socket) do
     changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
 
@@ -212,6 +255,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       case Exercises.delete_exercise(socket.assigns.current_scope, exercise.id) do
         :ok -> gettext("exercise.deleted")
         {:error, :not_found} -> gettext("exercise.already_deleted")
+        {:error, :template} -> gettext("exercise.template.read_only")
       end
 
     {:noreply,
@@ -260,6 +304,9 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         socket
         |> assign(confirm: :deleted_elsewhere, saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+
+      {:error, :template} ->
+        put_flash(socket, :info, gettext("exercise.template.read_only"))
 
       :failed ->
         socket
@@ -475,6 +522,8 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
   defp new_key, do: "c-" <> Ecto.UUID.generate()
 
+  defp base(%{assigns: %{exercise: nil, prefill: %Exercise{} = prefill}}), do: prefill
+
   defp base(%{assigns: %{exercise: nil}}),
     do: struct(Exercise, Exercises.new_exercise_defaults())
 
@@ -516,6 +565,22 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   end
 
   @impl true
+  def render(%{template: %Exercise{}} = assigns) do
+    ~H"""
+    <Layouts.frame
+      current_scope={@current_scope}
+      current_destination={@current_destination}
+      flash={@flash}
+    >
+      <.template_view
+        template={@template}
+        customize_path={~p"/exercises/new?#{Map.put(@list_query, "template", @template.id)}"}
+        back_path={~p"/exercises?#{@list_query}"}
+      />
+    </Layouts.frame>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.frame
@@ -539,7 +604,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           phx-submit="save"
           phx-auto-recover="recover"
           phx-hook="ExerciseEditor"
-          data-baseline={baseline_json(@exercise)}
+          data-baseline={baseline_json(@exercise || @prefill)}
         >
           <template id="exercise-offline-message">{gettext("exercise.save.failed")}</template>
           <.text_field

@@ -3,6 +3,7 @@ defmodule GuitarRitual.ExercisesTest do
   use GuitarRitual.DataCase, async: false
 
   import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.TemplatesFixtures
 
   alias GuitarRitual.Exercises
   alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection}
@@ -726,6 +727,131 @@ defmodule GuitarRitual.ExercisesTest do
                MapSet.new([mine.id])
 
       assert Exercises.owned_exercise_ids(scope, []) == MapSet.new()
+    end
+  end
+
+  describe "library with templates" do
+    test "list_library/2 merges own and visible templates in list order", %{scope: scope} do
+      own = exercise_fixture(scope, %{name: "Bravo own"})
+      a = template_fixture(%{texts: %{"pt" => %{"name" => "Alfa modelo", "instructions" => "x"}}})
+
+      c =
+        template_fixture(%{texts: %{"pt" => %{"name" => "Charlie modelo", "instructions" => ""}}})
+
+      exercise_fixture(scope_fixture(), %{name: "Foreign"})
+
+      assert Enum.map(Exercises.list_library(scope), & &1.id) == [a.id, own.id, c.id]
+      assert Enum.all?(Exercises.list_library(scope), &is_integer(&1.clip_count))
+    end
+
+    test "hidden templates are excluded", %{scope: scope} do
+      hidden_template_fixture()
+      assert Exercises.list_library(scope) == []
+      assert Exercises.library_counts(scope) == %{own: 0, templates: 0}
+    end
+
+    test "search and category filter apply to templates", %{scope: scope} do
+      t =
+        template_fixture(%{
+          category: "theory",
+          texts: %{"pt" => %{"name" => "Escala maior", "instructions" => ""}}
+        })
+
+      exercise_fixture(scope, %{name: "Escala menor", category: :technique})
+
+      assert Enum.map(Exercises.list_library(scope, q: "ESCALA"), & &1.name) ==
+               ["Escala maior", "Escala menor"]
+
+      assert Enum.map(Exercises.list_library(scope, category: :theory), & &1.id) == [t.id]
+      assert Enum.map(Exercises.list_library(scope, q: "menor"), & &1.name) == ["Escala menor"]
+    end
+
+    test "list_exercises/2 and count_exercises/1 stay owner-only", %{scope: scope} do
+      template_fixture()
+      assert Exercises.list_exercises(scope) == []
+      assert Exercises.count_exercises(scope) == 0
+    end
+
+    test "library_counts/1", %{scope: scope} do
+      template_fixture()
+      template_fixture()
+      exercise_fixture(scope)
+      exercise_fixture(scope_fixture())
+
+      assert Exercises.library_counts(scope) == %{own: 1, templates: 2}
+    end
+
+    test "usable_exercise_ids/2", %{scope: scope} do
+      mine = exercise_fixture(scope)
+      theirs = exercise_fixture(scope_fixture())
+      t = template_fixture()
+      hidden = hidden_template_fixture()
+
+      assert Exercises.usable_exercise_ids(scope, [
+               mine.id,
+               theirs.id,
+               t.id,
+               hidden.id,
+               Ecto.UUID.generate()
+             ]) == MapSet.new([mine.id, t.id])
+
+      assert Exercises.usable_exercise_ids(scope, []) == MapSet.new()
+    end
+
+    test "get_library_item/2", %{scope: scope} do
+      mine = exercise_fixture(scope)
+      t = template_fixture()
+
+      assert {:own, %Exercise{id: id, clips: []}} = Exercises.get_library_item(scope, mine.id)
+      assert id == mine.id
+      assert {:template, %Exercise{id: tid}} = Exercises.get_library_item(scope, t.id)
+      assert tid == t.id
+    end
+
+    test "get_library_item/2 and get_visible_template/2 hide everything else", %{scope: scope} do
+      theirs = exercise_fixture(scope_fixture())
+      hidden = hidden_template_fixture()
+
+      for id <- [theirs.id, hidden.id, Ecto.UUID.generate(), "nope", nil, 42] do
+        assert Exercises.get_library_item(scope, id) == nil
+        assert Exercises.get_visible_template(scope, id) == nil
+      end
+
+      mine = exercise_fixture(scope)
+      assert Exercises.get_visible_template(scope, mine.id) == nil
+      t = template_fixture()
+      assert %Exercise{} = Exercises.get_visible_template(scope, t.id)
+    end
+  end
+
+  describe "templates are protected" do
+    test "update_exercise/4 refuses a template and leaves it unchanged", %{scope: scope} do
+      template = template_fixture()
+
+      assert {:error, :template} =
+               Exercises.update_exercise(scope, template.id, template.lock_version, %{
+                 name: "Hacked"
+               })
+
+      assert Repo.get!(Exercise, template.id) == template
+    end
+
+    test "delete_exercise/2 refuses a template and leaves it in place", %{scope: scope} do
+      template = template_fixture()
+
+      assert {:error, :template} = Exercises.delete_exercise(scope, template.id)
+      assert Repo.get!(Exercise, template.id) == template
+    end
+
+    test "hidden and unknown ids stay not found", %{scope: scope} do
+      hidden = hidden_template_fixture()
+
+      for id <- [hidden.id, Ecto.UUID.generate(), "nope"] do
+        assert {:error, :not_found} = Exercises.update_exercise(scope, id, 1, %{name: "x"})
+        assert {:error, :not_found} = Exercises.delete_exercise(scope, id)
+      end
+
+      assert Repo.get!(Exercise, hidden.id) == hidden
     end
   end
 end

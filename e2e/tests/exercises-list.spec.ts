@@ -13,15 +13,15 @@ test("filtering 11 exercises to 3 and clearing", async ({ page }) => {
   for (let n = 1; n <= 3; n++) await createExercise(page, { name: `Scale ${n}`, category: "theory" });
 
   await openList(page);
-  await expect(page.locator("#exercise-count")).toContainText("11 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("11 de 11");
 
   await page.locator("#exercise-category-filter").selectOption("theory");
-  await expect(page.locator("#exercise-count")).toContainText("3 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("3 de 11");
   await expect(page).toHaveURL(/category=theory/);
   await expect(page.locator("#exercises li")).toHaveCount(3);
 
   await page.locator("#exercise-category-filter").selectOption("");
-  await expect(page.locator("#exercise-count")).toContainText("11 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("11 de 11");
   await expect(page).not.toHaveURL(/category=/);
 });
 
@@ -32,7 +32,7 @@ test("nothing found offers to clear and to create", async ({ page }) => {
 
   await page.locator("#exercise-search").fill("zzzz");
   await expect(page.locator("#exercises-no-results")).toBeVisible();
-  await expect(page.locator("#exercise-count")).toContainText("0 de 1");
+  await expect(page.locator("#exercises-count")).toContainText("0 de 1");
   await expect(page.locator("#no-results-new-exercise")).toBeVisible();
 
   await page.locator("#clear-filters").click();
@@ -45,7 +45,7 @@ test("an empty library offers to create the first exercise", async ({ page }) =>
   await signInFresh(page);
   await openList(page);
   await expect(page.locator("#exercises-empty")).toBeVisible();
-  await expect(page.locator("#exercise-count")).toHaveCount(0);
+  await expect(page.locator("#exercises-count")).toHaveCount(0);
   await page.locator("#empty-new-exercise").click();
   await expect(page).toHaveURL(/\/exercises\/new/);
 });
@@ -64,7 +64,7 @@ test("search and category survive opening an exercise and returning", async ({ p
   await createExercise(page, { name: "Picking", category: "technique" });
 
   await openList(page, "?q=scale&category=theory");
-  await expect(page.locator("#exercise-count")).toContainText("2 de 3");
+  await expect(page.locator("#exercises-count")).toContainText("2 de 3");
 
   await page.locator("#exercises a.exercise-link").first().click();
   await expect(page.locator("#exercise-form")).toBeVisible();
@@ -82,7 +82,7 @@ test("search and category survive opening an exercise and returning", async ({ p
   await page.goBack();
   await expect(page.locator("#exercise-search")).toHaveValue("scale");
   await expect(page.locator("#exercise-category-filter")).toHaveValue("theory");
-  await expect(page.locator("#exercise-count")).toContainText("2 de 3");
+  await expect(page.locator("#exercises-count")).toContainText("2 de 3");
 });
 
 test("two browser contexts see only their own exercises", async ({ browser }) => {
@@ -96,7 +96,7 @@ test("two browser contexts see only their own exercises", async ({ browser }) =>
   for (const [index, page] of pages.entries()) {
     await openList(page);
     expect(await names(page)).toEqual([`Only user ${index}`]);
-    await expect(page.locator("#exercise-count")).toContainText("1 de 1");
+    await expect(page.locator("#exercises-count")).toContainText("1 de 1");
   }
   await Promise.all(contexts.map((context) => context.close()));
 });

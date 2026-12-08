@@ -114,7 +114,7 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   // The category filter is a native select: keyboard selection.
   await page.locator("#exercise-category-filter").focus();
   await page.locator("#exercise-category-filter").selectOption("theory");
-  await expect(page.locator("#exercise-count")).toContainText("1 de 2");
+  await expect(page.locator("#exercises-count")).toContainText("1 de 2");
 
   await page.locator("#exercises a.exercise-link").first().focus();
   await page.keyboard.press("Enter");
@@ -137,5 +137,5 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
   // The search and category filter are kept in the address, so only the other exercise remains.
-  await expect(page.locator("#exercise-count")).toContainText("0 de 1");
+  await expect(page.locator("#exercises-count")).toContainText("0 de 1");
 });

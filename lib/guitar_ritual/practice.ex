@@ -183,7 +183,7 @@ defmodule GuitarRitual.Practice do
     exercise_id =
       if entry.exercise_id &&
            MapSet.member?(
-             Exercises.owned_exercise_ids(scope, [entry.exercise_id]),
+             Exercises.usable_exercise_ids(scope, [entry.exercise_id]),
              entry.exercise_id
            ),
          do: entry.exercise_id

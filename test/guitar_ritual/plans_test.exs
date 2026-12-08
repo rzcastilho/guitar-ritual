@@ -575,4 +575,113 @@ defmodule GuitarRitual.PlansTest do
       assert Plans.day_blocks(other, 1) == %{plan_id: other_plan.id, blocks: []}
     end
   end
+
+  describe "templates in plan blocks" do
+    import GuitarRitual.TemplatesFixtures
+    alias GuitarRitual.{Exercises, Templates}
+
+    test "add accepts a visible template and copies its defaults", %{scope: scope} do
+      template =
+        template_fixture(%{
+          default_duration_minutes: 25,
+          default_start_bpm: 70,
+          default_target_bpm: 110
+        })
+
+      assert {:ok, %{block: block}} = add(scope, template, 2)
+
+      assert %{
+               exercise_id: id,
+               exercise_name: name,
+               origin: "template",
+               duration_minutes: 25,
+               start_bpm: 70,
+               target_bpm: 110
+             } = block
+
+      assert id == template.id
+      assert name == template.name
+    end
+
+    test "a hidden template and another user's exercise are not found", %{scope: scope} do
+      hidden = hidden_template_fixture()
+      foreign = exercise_fixture(scope_fixture())
+
+      assert :gone = add(scope, hidden, 1)
+      assert :gone = add(scope, foreign, 1)
+    end
+
+    test "own blocks carry origin own and snapshots and days carry origins", %{
+      scope: scope,
+      exercise: exercise
+    } do
+      template = template_fixture()
+      {:ok, %{block: own}} = add(scope, exercise, 4)
+      {:ok, %{block: tpl}} = add(scope, template, 4)
+
+      assert own.origin == "own"
+      assert tpl.origin == "template"
+
+      assert %{blocks: blocks} = Plans.snapshot(scope)
+      assert Enum.map(blocks, & &1.origin) == ["own", "template"]
+
+      assert %{blocks: day} = Plans.day_blocks(scope, 4)
+      assert Enum.map(day, & &1.origin) == ["own", "template"]
+    end
+
+    test "an unlisted template still renders its last pt copy", %{scope: scope} do
+      template = template_fixture()
+      {:ok, %{block: _}} = add(scope, template, 5)
+
+      template |> Ecto.Changeset.change(listed: false) |> Repo.update!()
+
+      assert %{blocks: [block]} = Plans.snapshot(scope)
+      assert block.exercise_name == template.name
+      assert block.origin == "template"
+    end
+
+    test "a template update shows in blocks but keeps block values and customized copies", %{
+      scope: scope
+    } do
+      identity = team_identity_fixture()
+      template = template_fixture(%{:identity => identity, "default_duration_minutes" => 20})
+      {:ok, %{block: block}} = add(scope, template, 3, %{"duration_minutes" => 12})
+
+      {:ok, copy, _warnings} =
+        Exercises.create_exercise(scope, %{
+          name: template.name,
+          category: template.category,
+          default_start_bpm: 60,
+          default_target_bpm: 100,
+          default_duration_minutes: 20,
+          instructions: template.instructions
+        })
+
+      item =
+        template_attrs(%{
+          "key" => template.team_key,
+          "category" => "theory",
+          "default_duration_minutes" => 45,
+          "texts" => %{"pt" => %{"name" => "Nome novo", "instructions" => "Texto novo"}}
+        })
+
+      assert {:ok, [%{status: :updated}]} =
+               Templates.apply_batch(identity, %{"templates" => [item]})
+
+      assert %{blocks: [seen]} = Plans.snapshot(scope)
+      assert seen.exercise_name == "Nome novo"
+      assert seen.category == :theory
+      assert seen.duration_minutes == block.duration_minutes
+      assert seen.start_bpm == block.start_bpm
+      assert seen.target_bpm == block.target_bpm
+
+      assert %{blocks: [day]} = Plans.day_blocks(scope, 3)
+      assert day.instructions == "Texto novo"
+
+      kept = Repo.get!(Exercises.Exercise, copy.id)
+      assert kept.name == template.name
+      assert kept.instructions == template.instructions
+      assert kept.default_duration_minutes == 20
+    end
+  end
 end

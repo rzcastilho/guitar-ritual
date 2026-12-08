@@ -4,6 +4,7 @@ defmodule GuitarRitualWeb.PlanLiveTest do
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.TemplatesFixtures
   import GuitarRitual.PlansFixtures, except: [change: 1, change: 2]
 
   alias GuitarRitual.Exercises.FaultInjection
@@ -377,6 +378,62 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       assert has_element?(view, "#library-empty")
       refute has_element?(view, "#library-no-results")
       assert has_element?(view, "#library-new-exercise")
+    end
+  end
+
+  describe "templates in the library" do
+    test "the picker lists templates with a badge and an invitation while own is 0",
+         %{conn: conn, scope: scope} do
+      template = template_fixture()
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      item = "#library-exercise-#{template.id}"
+      assert has_element?(view, item <> "[data-origin='template']")
+      assert has_element?(view, "#{item} [data-role=origin-badge][data-origin=template]")
+      assert has_element?(view, "#library-invitation")
+
+      assert has_element?(
+               view,
+               "#library-invitation-new-exercise[href='/exercises/new?from=plan']"
+             )
+
+      refute has_element?(view, "#library-empty")
+    end
+
+    test "no invitation once the user has an own exercise", %{conn: conn, scope: scope} do
+      template_fixture()
+      exercise = exercise_fixture(scope)
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      refute has_element?(view, "#library-invitation")
+      assert has_element?(view, "#library-exercise-#{exercise.id}[data-origin='own']")
+    end
+
+    test "hidden templates are not offered", %{conn: conn, scope: scope} do
+      hidden = hidden_template_fixture()
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      refute has_element?(view, "#library-exercise-#{hidden.id}")
+      assert has_element?(view, "#library-empty")
+    end
+
+    test "a template added to a day appears in the snapshot with origin and name",
+         %{conn: conn, scope: scope} do
+      template = template_fixture()
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      render_hook(view, "change", add_change(template))
+      assert_reply(view, %{status: "ok", block: %{origin: "template"}})
+
+      render_hook(view, "load", %{})
+      assert_reply(view, %{status: "ok", plan: %{blocks: [block]}})
+
+      assert block.origin == "template"
+      assert block.exercise_name == template.name
     end
   end
 end

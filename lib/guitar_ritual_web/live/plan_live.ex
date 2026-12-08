@@ -24,7 +24,7 @@ defmodule GuitarRitualWeb.PlanLive do
     {:ok,
      socket
      |> assign(plan: Plans.get_plan(scope))
-     |> assign(q: "", category: nil, shown_count: 0, total_count: 0)
+     |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:library, [])
      |> load_library()}
   end
@@ -100,10 +100,12 @@ defmodule GuitarRitualWeb.PlanLive do
     scope = socket.assigns.current_scope
 
     exercises =
-      Exercises.list_exercises(scope, q: socket.assigns.q, category: socket.assigns.category)
+      Exercises.list_library(scope, q: socket.assigns.q, category: socket.assigns.category)
+
+    %{own: own, templates: templates} = Exercises.library_counts(scope)
 
     socket
-    |> assign(shown_count: length(exercises), total_count: Exercises.count_exercises(scope))
+    |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
     |> stream(:library, exercises, reset: true)
   end
 
@@ -136,6 +138,7 @@ defmodule GuitarRitualWeb.PlanLive do
             q={@q}
             category={@category}
             total_count={@total_count}
+            own_count={@own_count}
             shown_count={@shown_count}
           />
         </div>

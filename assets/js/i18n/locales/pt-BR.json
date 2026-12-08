@@ -191,5 +191,7 @@
   "clip_player.status.finished": "Trecho terminou",
   "clip_player.failure.unavailable": "Este vídeo não pode ser reproduzido aqui. Ele pode ter sido removido, tornado privado ou bloqueado na sua região.",
   "clip_player.failure.load": "Não foi possível carregar o player de vídeo. Verifique sua conexão e tente de novo, ou abra o vídeo no YouTube.",
-  "clip_player.retry": "Tentar de novo"
+  "clip_player.retry": "Tentar de novo",
+  "exercise.origin.template": "Modelo",
+  "exercise.origin.own": "Meu"
 }

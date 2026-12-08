@@ -13,7 +13,18 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
     launchOptions: { args: ["--ignore-certificate-errors"] },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  globalSetup: "./support/reset-templates.ts",
+  // Templates are visible to every user, so the specs that load them run after the rest, which
+  // expect an empty template library (globalSetup clears it before the run).
+  projects: [
+    { name: "chromium", testIgnore: /templates-.*\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "templates",
+      testMatch: /templates-.*\.spec\.ts/,
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     command: "../scripts/e2e/start_prod.sh",
     url: `${baseURL}/health`,

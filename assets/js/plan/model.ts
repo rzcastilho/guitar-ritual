@@ -20,6 +20,7 @@ export type ServerBlock = {
   exercise_id: string
   exercise_name: string
   category: string
+  origin?: string
   duration_minutes: number
   start_bpm: number
   target_bpm: number
@@ -34,6 +35,7 @@ export type BlockView = {
   exerciseId: string
   exerciseName: string
   category: string
+  origin?: string
   duration: number
   startBpm: number
   targetBpm: number
@@ -77,6 +79,7 @@ export function toBlockView(block: ServerBlock): BlockView {
     exerciseId: block.exercise_id,
     exerciseName: block.exercise_name,
     category: block.category,
+    origin: block.origin,
     duration: block.duration_minutes,
     startBpm: block.start_bpm,
     targetBpm: block.target_bpm,

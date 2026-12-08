@@ -483,6 +483,19 @@ body:has(.phx-server-error) #server-error {
   gap: 0.4rem;
 }
 
+.origin-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.origin-badge[data-origin="template"] {
+  border-style: dashed;
+}
+
 .category-marker {
   display: inline-block;
   width: 0.875rem;

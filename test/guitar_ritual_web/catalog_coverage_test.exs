@@ -150,7 +150,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises")
       assert has_element?(view, "#exercises .exercise-link")
-      assert has_element?(view, "#exercise-count")
+      assert has_element?(view, "#exercises-count")
       assert_translated(render(view))
     end
 

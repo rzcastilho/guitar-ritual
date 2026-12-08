@@ -51,6 +51,74 @@ defmodule GuitarRitual.Exercises do
     from(c in VideoClip, where: c.exercise_id == parent_as(:exercise).id, select: count())
   end
 
+  @doc """
+  The user's exercises together with the visible team templates, in the order of
+  `list_exercises/2` and with the same `:q` and `:category` options (one query).
+  """
+  def list_library(%Scope{} = scope, opts \\ []) do
+    scope
+    |> library()
+    |> filter_by_name(Keyword.get(opts, :q))
+    |> filter_by_category(Keyword.get(opts, :category))
+    |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
+    |> select_merge([e], %{clip_count: subquery(clip_count_query())})
+    |> Repo.all(@repo_opts)
+  end
+
+  @doc """
+  The unfiltered sizes of the library: `%{own: n, templates: m}`. "N of M" uses
+  `M = own + templates`.
+  """
+  def library_counts(%Scope{user: user}) do
+    from(e in Exercise,
+      where: e.user_id == ^user.id or (is_nil(e.user_id) and e.listed),
+      select: %{
+        own: count(fragment("?", e.user_id)),
+        templates: count(e.id) - count(fragment("?", e.user_id))
+      }
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  @doc """
+  Resolves a library address: `{:own, exercise_with_clips}`, `{:template, exercise}` or `nil`
+  when the id is missing, malformed, hidden or someone else's.
+  """
+  def get_library_item(%Scope{} = scope, id) do
+    case get_exercise(scope, id) do
+      %Exercise{} = exercise ->
+        {:own, exercise}
+
+      nil ->
+        case get_visible_template(scope, id) do
+          %Exercise{} = template -> {:template, template}
+          nil -> nil
+        end
+    end
+  end
+
+  @doc "A visible team template, or `nil` when missing, malformed, hidden or not a template."
+  def get_visible_template(%Scope{}, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} ->
+        from(e in Exercise, where: e.id == ^uuid and is_nil(e.user_id) and e.listed)
+        |> Repo.one(@repo_opts)
+
+      :error ->
+        nil
+    end
+  end
+
+  @doc "The ids in `ids` the user can use: their own exercises and visible templates."
+  def usable_exercise_ids(%Scope{} = scope, ids) when is_list(ids) do
+    scope
+    |> library()
+    |> where([e], e.id in ^ids)
+    |> select([e], e.id)
+    |> Repo.all(@repo_opts)
+    |> MapSet.new()
+  end
+
   @doc "The total number of the user's exercises."
   def count_exercises(%Scope{} = scope),
     do: scope |> owned() |> Repo.aggregate(:count, :id, @repo_opts)
@@ -101,7 +169,7 @@ defmodule GuitarRitual.Exercises do
 
     case get_exercise(scope, id) do
       nil ->
-        {:error, :not_found}
+        if get_visible_template(scope, id), do: {:error, :template}, else: {:error, :not_found}
 
       exercise ->
         %{exercise | lock_version: expected_version}
@@ -135,6 +203,7 @@ defmodule GuitarRitual.Exercises do
          {:ok, :ok} <- Repo.transaction(fn -> delete_owned(scope, uuid) end, @repo_opts) do
       :ok
     else
+      {:error, :template} -> {:error, :template}
       _ -> {:error, :not_found}
     end
   end
@@ -145,7 +214,9 @@ defmodule GuitarRitual.Exercises do
 
     case exercise do
       nil ->
-        Repo.rollback(:not_found)
+        if get_visible_template(scope, uuid),
+          do: Repo.rollback(:template),
+          else: Repo.rollback(:not_found)
 
       %Exercise{} ->
         :ok = Practice.detach_exercise_entries(scope, uuid)
@@ -190,6 +261,13 @@ defmodule GuitarRitual.Exercises do
 
   defp owned(%Scope{user: user}),
     do: from(e in Exercise, as: :exercise, where: e.user_id == ^user.id)
+
+  defp library(%Scope{user: user}) do
+    from(e in Exercise,
+      as: :exercise,
+      where: e.user_id == ^user.id or (is_nil(e.user_id) and e.listed)
+    )
+  end
 
   defp exclude_id(query, nil), do: query
   defp exclude_id(query, id), do: where(query, [e], e.id != ^id)

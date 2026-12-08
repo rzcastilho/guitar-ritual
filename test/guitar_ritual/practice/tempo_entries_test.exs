@@ -159,4 +159,49 @@ defmodule GuitarRitual.Practice.TempoEntriesTest do
       assert entry_ids(scope) == [id]
     end
   end
+
+  describe "tempo_logged for templates (FR-022)" do
+    import GuitarRitual.TemplatesFixtures
+
+    test "a visible template is linked and the entry is the sender's", %{scope: scope} do
+      template = template_fixture()
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 tempo_fact("tempo_logged", nil, %{"exercise_id" => template.id})
+               )
+
+      assert [%{exercise_id: id, user_id: user_id}] = Practice.list_tempo_entries(scope)
+      assert id == template.id
+      assert user_id == scope.user.id
+    end
+
+    test "a hidden template is stored unlinked", %{scope: scope} do
+      hidden = hidden_template_fixture()
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 tempo_fact("tempo_logged", nil, %{"exercise_id" => hidden.id})
+               )
+
+      assert [%{exercise_id: nil}] = Practice.list_tempo_entries(scope)
+    end
+
+    test "the entry shows the template's current name and is private", %{scope: scope} do
+      template = template_fixture()
+      id = tempo_entry_fixture(scope, template, %{"exercise_id" => template.id})
+      today = Date.utc_today()
+
+      assert [%{id: ^id, exercise_name: name}] =
+               Practice.tempo_entries_for(scope, [template.id], today)
+
+      assert name == template.name
+
+      other = scope_fixture()
+      assert Practice.tempo_entries_for(other, [template.id], today) == []
+      assert Practice.list_tempo_entries(other) == []
+    end
+  end
 end

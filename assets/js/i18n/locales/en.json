@@ -191,5 +191,7 @@
   "clip_player.status.finished": "Clip finished",
   "clip_player.failure.unavailable": "This video can't be played here. It may have been removed, made private or blocked in your region.",
   "clip_player.failure.load": "The video player couldn't load. Check your connection and try again, or open the video on YouTube.",
-  "clip_player.retry": "Try again"
+  "clip_player.retry": "Try again",
+  "exercise.origin.template": "Template",
+  "exercise.origin.own": "Mine"
 }

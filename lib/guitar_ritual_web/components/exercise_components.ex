@@ -32,6 +32,102 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   end
 
   @doc """
+  The origin of a library row: a text label (never colour alone) telling a team template
+  from the user's own exercise.
+  """
+  attr :origin, :atom, values: [:own, :template], required: true
+  attr :rest, :global
+
+  def origin_badge(assigns) do
+    ~H"""
+    <span class="origin-badge" data-role="origin-badge" data-origin={@origin} {@rest}>
+      {origin_label(@origin)}
+    </span>
+    """
+  end
+
+  defp origin_label(:template), do: gettext("exercise.origin.template")
+  defp origin_label(:own), do: gettext("exercise.origin.own")
+
+  @doc """
+  The read-only view of a team template (contracts/ui-library.md § 2). Instructions are shown
+  as escaped plain text with their line breaks; there is no form, Save, Delete or clip list.
+  """
+  attr :template, :map, required: true
+  attr :customize_path, :string, required: true
+  attr :back_path, :string, required: true
+
+  def template_view(assigns) do
+    ~H"""
+    <section id="template-view" class="template-view" aria-labelledby="template-name">
+      <p><.origin_badge origin={:template} id="template-origin" /></p>
+      <h1 id="template-name" data-user-data>{@template.name}</h1>
+      <p id="template-category"><.category_badge category={@template.category} /></p>
+      <p id="template-duration">
+        {gettext("exercise.duration_minutes", count: @template.default_duration_minutes)}
+      </p>
+      <p id="template-tempos">
+        {gettext("exercise.tempo_range",
+          start: @template.default_start_bpm,
+          target: @template.default_target_bpm
+        )}
+      </p>
+      <h2 id="template-instructions-heading">{gettext("exercise.template.instructions_heading")}</h2>
+      <p
+        id="template-instructions"
+        class="whitespace-pre-line"
+        data-user-data
+        aria-labelledby="template-instructions-heading"
+      >
+        <%= if String.trim(@template.instructions || "") == "" do %>
+          {gettext("exercise.template.no_instructions")}
+        <% else %>
+          {@template.instructions}
+        <% end %>
+      </p>
+      <div class="template-actions flex flex-wrap gap-3">
+        <.link
+          id="template-customize"
+          navigate={@customize_path}
+          class="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold"
+          aria-label={gettext("exercise.template.customize_named", name: @template.name)}
+        >
+          {gettext("exercise.template.customize")}
+        </.link>
+        <.link
+          id="template-back"
+          navigate={@back_path}
+          class="inline-flex min-h-11 items-center px-4"
+        >
+          {gettext("exercise.template.back")}
+        </.link>
+      </div>
+    </section>
+    """
+  end
+
+  @doc """
+  The invitation shown when the user owns no exercise yet but templates are available:
+  a way to create one and a hint about Customize.
+  """
+  attr :id, :string, default: "exercises-invitation"
+  attr :new_path, :string, required: true
+  attr :new_id, :string, default: "invitation-new-exercise"
+
+  def invitation(assigns) do
+    ~H"""
+    <section id={@id} class="exercise-panel exercise-invitation">
+      <h2>{gettext("exercises.invitation.title")}</h2>
+      <p>{gettext("exercises.invitation.body")}</p>
+      <p class="muted">{gettext("exercises.invitation.customize_hint")}</p>
+      <a id={@new_id} href={@new_path} class="primary-button action-link">
+        {gettext("exercises.invitation.new_exercise")}
+      </a>
+    </section>
+    """
+  end
+
+  @doc """
   The live summary of the exercise being edited. Its content is written by the
   `ExerciseEditor` hook, so the panel is `phx-update="ignore"`; the formatting
   templates and category labels come from `data-*` attributes.

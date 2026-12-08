@@ -39,6 +39,12 @@ defmodule GuitarRitualWeb.Router do
     plug :fetch_current_scope
   end
 
+  # Team templates API: Bearer token only; the session is never fetched.
+  pipeline :team_api do
+    plug :accepts, ["json"]
+    plug GuitarRitualWeb.TeamAuth
+  end
+
   # Machine-facing: no session, no CSRF, plain text.
   pipeline :health do
     plug :accepts, ["text"]
@@ -98,6 +104,13 @@ defmodule GuitarRitualWeb.Router do
     post "/practice/facts", PracticeFactController, :create
   end
 
+  scope "/team", GuitarRitualWeb do
+    pipe_through :team_api
+
+    put "/templates", TeamTemplateController, :update, log: false
+    get "/templates/changes", TeamTemplateController, :changes, log: false
+  end
+
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
   scope "/", GuitarRitualWeb do
     pipe_through :browser
@@ -154,6 +167,9 @@ defmodule GuitarRitualWeb.Router do
       pipe_through :health_json
 
       get "/youtube/oembed", TestSupportController, :youtube_oembed
+      post "/team/identities", TestSupportController, :grant_team_identity
+      post "/team/starter-content", TestSupportController, :apply_starter_content
+      delete "/team/templates", TestSupportController, :reset_templates
     end
   end
 end

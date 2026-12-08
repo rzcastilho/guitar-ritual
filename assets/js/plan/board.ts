@@ -51,6 +51,7 @@ export type AddRequest = {
   exerciseId: string
   name: string
   category: string
+  origin?: string
   duration: number
   startBpm: number
   targetBpm: number
@@ -214,6 +215,7 @@ export class Board {
       exerciseId: request.exerciseId,
       exerciseName: request.name,
       category: request.category,
+      origin: request.origin,
       duration: request.duration,
       startBpm: request.startBpm,
       targetBpm: request.targetBpm,
@@ -732,6 +734,15 @@ export class Board {
       icon("check"),
       marker,
       el("span", {class: "plan-block-name"}, block.exerciseName),
+      ...(block.origin === "template"
+        ? [
+            el(
+              "span",
+              {class: "origin-badge", "data-role": "origin-badge", "data-origin": "template"},
+              t("exercise.origin.template"),
+            ),
+          ]
+        : []),
       el("span", {class: "plan-block-duration"}, formatMinutes(block.duration)),
     )
     item.append(button)

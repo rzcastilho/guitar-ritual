@@ -25,7 +25,7 @@ test("cancel keeps the exercise, confirm removes it and lowers the count", async
   await page.locator("#confirm-delete").click();
 
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
-  await expect(page.locator("#exercise-count")).toContainText("1 de 1");
+  await expect(page.locator("#exercises-count")).toContainText("1 de 1");
   await expect(page.locator("#exercises .exercise-name")).toHaveText(["Spider walk"]);
   await expect(page.locator("#flash-info")).toBeVisible();
 });
@@ -48,5 +48,5 @@ test("keyboard only: Esc cancels and returns focus, Tab reaches confirm", async 
   await expect(page.locator("#confirm-delete")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
-  await expect(page.locator("#exercise-count")).toContainText("1 de 1");
+  await expect(page.locator("#exercises-count")).toContainText("1 de 1");
 });
