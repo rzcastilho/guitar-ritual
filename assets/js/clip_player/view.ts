@@ -45,7 +45,7 @@ export function createClipPlayerView(
 
   const root = el("div", {id: prefix, class: "clip-player", "data-status": "idle"})
 
-  const video = el("div", {id: id("video"), class: "clip-player-video", "aria-busy": "true"})
+  const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
   const loading = el("p", {id: id("loading"), tabindex: "-1"}, t("clip_player.loading"))
   const failure = el("div", {id: id("failure"), hidden: ""})

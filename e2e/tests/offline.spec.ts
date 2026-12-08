@@ -46,3 +46,14 @@ test("a live indicator appears when the connection drops and goes away on restor
   await expect(indicator).toBeHidden();
   await expect(indicator).toBeEmpty();
 });
+
+test("the offline page follows the emulated color scheme in both directions", async ({ page }) => {
+  const color = () => page.evaluate(() => getComputedStyle(document.body.parentElement!).backgroundColor);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/offline");
+  expect(await color()).toBe("rgb(244, 244, 248)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(color).toBe("rgb(20, 21, 28)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(color).toBe("rgb(244, 244, 248)");
+});

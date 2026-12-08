@@ -125,6 +125,12 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc "`POST /__test__/account/fail-next-theme-save`: the next theme save fails once."
+    def fail_next_theme_save(conn, _params) do
+      FaultInjection.fail_next!(:theme_save)
+      send_resp(conn, :no_content, "")
+    end
+
     @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
     def fail_next_practice_fact(conn, _params) do
       FaultInjection.fail_next!(:practice_fact)

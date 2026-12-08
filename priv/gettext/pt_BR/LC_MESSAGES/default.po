@@ -914,3 +914,19 @@ msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia
 #, elixir-autogen, elixir-format
 msgid "page_title.template"
 msgstr "Modelo de exercício"
+
+#, elixir-format
+msgid "account.theme.label"
+msgstr "Tema"
+
+#, elixir-format
+msgid "account.theme.option.system"
+msgstr "Sistema"
+
+#, elixir-format
+msgid "account.theme.option.dark"
+msgstr "Escuro"
+
+#, elixir-format
+msgid "account.theme.option.light"
+msgstr "Claro"

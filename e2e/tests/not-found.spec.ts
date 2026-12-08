@@ -19,3 +19,14 @@ test("unknown address answers 404 with text and a link back", async ({ page }) =
   await page.locator("#back-link").click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("the 404 page follows the emulated color scheme in both directions", async ({ page }) => {
+  const color = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/this-path-does-not-exist");
+  expect(await color()).toBe("rgb(244, 244, 248)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(color).toBe("rgb(20, 21, 28)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(color).toBe("rgb(244, 244, 248)");
+});

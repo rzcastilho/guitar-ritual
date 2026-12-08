@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,6 +22,15 @@
         --gr-size-target-min: 44px;
         --gr-space-8: 16px;
         --gr-space-12: 32px;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --gr-color-bg-page: #f4f4f8;
+          --gr-color-text-primary: #14151c;
+          --gr-color-text-on-accent: #ffffff;
+          --gr-color-accent-default: #4f52c9;
+          --gr-focus-ring-color: #4f52c9;
+        }
       }
       html { font-family: var(--gr-font-family-body); font-size: var(--gr-font-size-body); line-height: 1.5; color: var(--gr-color-text-primary); background: var(--gr-color-bg-page); }
       body { margin: 0; padding: var(--gr-space-12); }

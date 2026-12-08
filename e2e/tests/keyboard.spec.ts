@@ -75,3 +75,21 @@ test("skip link moves focus to the main content", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main$/);
 });
+
+test("011 US2: Enter and Space select a theme option and Escape closes the panel", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/plan");
+  await page.locator("#account-menu-trigger").click();
+
+  await page.locator("#theme-option-dark").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#theme-option-dark")).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#theme-option-light").focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#theme-option-light")).toHaveAttribute("aria-pressed", "true");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#account-menu-panel")).toBeHidden();
+  await expect(page.locator("#account-menu-trigger")).toBeFocused();
+});

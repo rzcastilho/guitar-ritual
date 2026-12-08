@@ -103,3 +103,30 @@ for (const { path, header } of FIVE) {
     });
   }
 }
+
+// 011 SC-001: switching the theme moves no element.
+for (const width of [320, 1440]) {
+  for (const path of SCREENS) {
+    test(`${path} at ${width}px: identical element boxes in dark and light`, async ({ page, request }) => {
+      test.skip(!(await isServed(request, path)), "screen not served yet");
+      await page.setViewportSize({ width, height: 900 });
+      if (isGated(path)) await signIn(page);
+      await page.goto(path);
+      await page.locator("h1").first().waitFor();
+
+      const boxes = (theme: string) =>
+        page.evaluate((t) => {
+          document.documentElement.setAttribute("data-theme", t);
+          // The progress bar canvas is transient navigation chrome, not page layout.
+          return Array.from(document.body.querySelectorAll("*:not(canvas)")).map((el) => {
+            const r = el.getBoundingClientRect();
+            return [el.tagName, el.id, Math.round(r.x * 100) / 100, Math.round(r.y * 100) / 100, Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100];
+          });
+        }, theme);
+
+      const dark = await boxes("dark");
+      const light = await boxes("light");
+      expect(light).toEqual(dark);
+    });
+  }
+}

@@ -137,6 +137,36 @@ defmodule GuitarRitualWeb.CatalogTest do
     end
   end
 
+  describe "theme control catalog (data-model.md § 5)" do
+    @theme_ids ~w(account.theme.label account.theme.option.system account.theme.option.dark
+                  account.theme.option.light)
+
+    defp theme_text(locale, id) do
+      catalog = Expo.PO.parse_file!("#{@priv}/#{locale}/LC_MESSAGES/default.po")
+      message = Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == id))
+      assert message, "#{id} is missing in #{locale}"
+      message |> texts() |> hd()
+    end
+
+    test "every id exists in the template and both locales" do
+      template = Expo.PO.parse_file!("#{@priv}/default.pot")
+      ids = Enum.map(template.messages, &IO.iodata_to_binary(&1.msgid))
+
+      for id <- @theme_ids do
+        assert id in ids
+        assert theme_text("pt_BR", id) != ""
+        assert theme_text("en", id) != ""
+      end
+    end
+
+    test "each EN option label is no longer than its PT label" do
+      for option <- ~w(system dark light) do
+        id = "account.theme.option.#{option}"
+        assert String.length(theme_text("en", id)) <= String.length(theme_text("pt_BR", id))
+      end
+    end
+  end
+
   defp texts(%Message.Singular{msgstr: msgstr}), do: [IO.iodata_to_binary(msgstr)]
 
   defp texts(%Message.Plural{msgstr: forms}),

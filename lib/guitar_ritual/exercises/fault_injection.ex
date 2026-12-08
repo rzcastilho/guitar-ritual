@@ -2,7 +2,8 @@ defmodule GuitarRitual.Exercises.FaultInjection do
   @moduledoc """
   Test seam that makes the next save fail once (R-06).
 
-  Keys name the seam: `:exercise_save` (the default), `:plan_change` and `:practice_fact`. Only builds with
+  Keys name the seam: `:exercise_save` (the default), `:plan_change`, `:practice_fact`
+  and `:theme_save` (the account theme preference). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.
   """
 

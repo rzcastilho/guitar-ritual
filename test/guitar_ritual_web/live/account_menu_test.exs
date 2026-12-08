@@ -67,6 +67,84 @@ defmodule GuitarRitualWeb.AccountMenuTest do
     end
   end
 
+  describe "theme control" do
+    test "renders the labeled group with one pressed item before sign-out", %{conn: conn} do
+      {:ok, view, html} = live(conn, "/plan")
+
+      assert has_element?(view, "#account-menu-panel #theme-preference[phx-hook=ThemeControl]")
+      assert has_element?(view, "#theme-preference[phx-update=ignore]")
+      assert has_element?(view, "#theme-label")
+      assert has_element?(view, ~s(#theme-options[role=group][aria-labelledby=theme-label]))
+
+      for value <- ~w(system dark light) do
+        assert has_element?(
+                 view,
+                 ~s(#theme-option-#{value}[type=button][data-theme-value=#{value}][aria-pressed])
+               )
+      end
+
+      assert has_element?(view, "#theme-save-status")
+      assert has_element?(view, "#theme-announcement[role=status]")
+      assert has_element?(view, "#theme-option-system[aria-pressed=true]")
+      assert length(Regex.scan(~r/aria-pressed="true"/, html)) == 1
+
+      doc = LazyHTML.from_fragment(html)
+
+      ids =
+        doc
+        |> LazyHTML.query("#account-provider, #theme-preference, #sign-out")
+        |> LazyHTML.attribute("id")
+
+      assert ids == ["account-provider", "theme-preference", "sign-out"]
+    end
+
+    test "the stored preference is the pressed item", %{conn: conn} do
+      conn = log_in_user(conn, user_fixture(%{theme: :light}))
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(view, "#theme-option-light[aria-pressed=true]")
+      refute has_element?(view, "#theme-option-system[aria-pressed=true]")
+    end
+
+    test "theme:set persists, replies ok and updates the scope", %{conn: conn, user: user} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 1})
+      assert_reply(view, %{ok: true, theme: "dark", seq: 1})
+
+      assert GuitarRitual.Repo.reload!(user).theme == :dark
+    end
+
+    test "theme:set with an invalid value replies not ok and writes nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/plan")
+      render_hook(view, "theme:set", %{"theme" => "sepia", "seq" => 2})
+      assert_reply(view, %{ok: false, seq: 2})
+
+      assert GuitarRitual.Repo.reload!(user).theme == :system
+    end
+  end
+
+  describe "theme save failure" do
+    test "theme:set with the armed :theme_save fault replies not ok and writes nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      GuitarRitual.Exercises.FaultInjection.fail_next!(:theme_save)
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 7})
+      assert_reply(view, %{ok: false, seq: 7})
+      assert GuitarRitual.Repo.reload!(user).theme == :system
+
+      # The fault fires once: the next save goes through.
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 8})
+      assert_reply(view, %{ok: true, theme: "dark", seq: 8})
+    end
+  end
+
   describe "email exposure" do
     for path <- ["/", "/plan", "/practice", "/exercises", "/terms", "/privacy"] do
       test "GET #{path} shows the email only inside #account-email", %{conn: conn} do

@@ -107,3 +107,25 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("011 US2: Tab order in the open panel is the theme items, then Sign out", async ({ page }) => {
+  await signIn(page, { sub: "e2e-theme-tab" });
+  await page.locator(trigger).click();
+  // Opening the panel focuses its first control, the System item.
+  const order = ["theme-option-system", "theme-option-dark", "theme-option-light", "sign-out"];
+  for (const [index, id] of order.entries()) {
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    if (index < order.length - 1) await page.keyboard.press("Tab");
+  }
+});
+
+test("011 US2: the panel with the theme control has no axe violations in both themes", async ({ page }) => {
+  await signIn(page, { sub: "e2e-theme-axe" });
+  await page.locator(trigger).click();
+  for (const theme of ["dark", "light"]) {
+    await page.locator(`#theme-option-${theme}`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  }
+});

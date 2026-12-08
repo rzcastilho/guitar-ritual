@@ -33,6 +33,22 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     refute Regex.match?(@named_color, css), "#{file} contains a named color"
   end
 
+  test "the only data-theme rule in app.css is the data-theme-switching one" do
+    css = "assets/css/app.css" |> read() |> strip_comments()
+
+    rules =
+      ~r/[^{}]*data-theme[^{}]*\{/
+      |> Regex.scan(css)
+      |> List.flatten()
+
+    assert rules != []
+
+    for rule <- rules do
+      assert rule =~ "data-theme-switching",
+             "unexpected data-theme selector: #{String.trim(rule)}"
+    end
+  end
+
   test "tokens-only sections use no raw lengths or durations" do
     css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
     sections = tokens_only_sections(css)

@@ -4,6 +4,7 @@
 @import "tailwindcss" source(none);
 @import "phoenix-colocated/guitar_ritual/colocated.css";
 @import "./tokens.css";
+@import "./media-scope.css";
 @import "./fonts.css";
 @source "../css";
 @source "../js";
@@ -176,6 +177,13 @@ p, li {
 
 body:has(.phx-server-error) #server-error {
   display: block;
+}
+
+/* Theme switch: theme.ts sets data-theme-switching for two frames so no color animates. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 /* Reduced motion: no animation or transition longer than a single frame. */
@@ -2513,3 +2521,126 @@ body:has(.phx-server-error) #server-error {
   border-color: var(--gr-color-border-control);
 }
 /* @tokens-only end interaction-states */
+
+/* Theme control of the account menu (contracts/ui-theme-control.md §§ 2 – 3). */
+.theme-preference {
+  inline-size: 100%;
+}
+
+.theme-label {
+  margin: 0 0 var(--gr-space-3);
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+}
+
+.theme-options {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--gr-space-2);
+  inline-size: 100%;
+  padding: var(--gr-space-2);
+  border-radius: var(--gr-radius-lg);
+  background: var(--gr-color-bg-page);
+}
+
+.theme-option {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-block-size: var(--gr-size-target-min);
+  padding: var(--gr-space-3) var(--gr-space-6);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
+  border-radius: var(--gr-radius-sm);
+  background: transparent;
+  color: var(--gr-color-text-secondary);
+  font: inherit;
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-option:hover {
+  background: var(--gr-color-bg-raised);
+}
+
+/* The thicker border is the shape cue; padding shrinks by the 1-point difference so the outer size is unchanged. */
+.theme-option[aria-pressed="true"] {
+  padding: calc(var(--gr-space-3) - (var(--gr-border-width-emphasis) - var(--gr-border-width-default)))
+    calc(var(--gr-space-6) - (var(--gr-border-width-emphasis) - var(--gr-border-width-default)));
+  border-width: var(--gr-border-width-emphasis);
+  border-color: var(--gr-color-accent-default);
+  background: var(--gr-color-bg-selected);
+  color: var(--gr-color-text-on-selected);
+}
+
+.theme-save-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gr-space-4);
+  margin-block-start: var(--gr-space-3);
+  font-size: var(--gr-font-size-body-small);
+  color: var(--gr-color-text-secondary);
+}
+
+.theme-save-status:empty {
+  display: none;
+}
+
+.theme-save-status [data-state="saved"] {
+  color: var(--gr-color-text-success);
+}
+
+.theme-save-status [data-state="not-saved"] {
+  color: var(--gr-color-text-danger);
+}
+
+.theme-save-status [data-state] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gr-space-3);
+}
+
+.theme-save-status .theme-save-icon {
+  inline-size: var(--gr-space-7);
+  block-size: var(--gr-space-7);
+}
+
+.theme-save-spinner {
+  box-sizing: border-box;
+  inline-size: var(--gr-space-7);
+  block-size: var(--gr-space-7);
+  border: var(--gr-border-width-emphasis) solid var(--gr-color-border-default);
+  border-block-start-color: var(--gr-color-accent-default);
+  border-radius: var(--gr-radius-circle);
+  animation: theme-spin 0.9s linear infinite;
+}
+
+@keyframes theme-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-save-spinner {
+    animation: none;
+  }
+}
+
+#theme-save-retry {
+  min-block-size: var(--gr-size-target-min);
+  padding-inline: var(--gr-space-8);
+}
+
+.theme-announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -47,3 +47,29 @@ for (const width of [1440, 320]) {
     });
   }
 }
+
+// 011 US5 / SC-002: zero axe violations, including color-contrast, in both themes at 1440 and 320,
+// with the account panel open on the gated screens.
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [1440, 320]) {
+    for (const path of SCREENS) {
+      test(`axe finds no violations on ${path} in ${scheme} at ${width}`, async ({ page, request }) => {
+        test.skip(!(await isServed(request, path)), "screen not served yet");
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width, height: 900 });
+        if (isGated(path)) await signIn(page, { sub: `e2e-axe-theme-${scheme}-${width}` });
+        await page.goto(path);
+        await page.locator("h1").first().waitFor();
+        if (isGated(path)) {
+          await page.locator("#account-menu-trigger").click();
+          await expect(page.locator("#account-menu-panel")).toBeVisible();
+        }
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withRules(["color-contrast"])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
+    }
+  }
+}

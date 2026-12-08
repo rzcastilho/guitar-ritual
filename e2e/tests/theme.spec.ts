@@ -2,11 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import { signIn } from "../support/auth";
 import { FOUNDATION_SCREENS } from "../support/screens";
 
-// 010 US1-1/US1-2: every screen is dark and the accent is only used for its allowed roles.
+// 010 US1-1/US1-2 (dark, forced with data-theme) and 011 US1 (light): every screen follows its theme and the accent is only used for its allowed roles.
 const PAGE = "rgb(20, 21, 28)";
 const SURFACE = "rgb(28, 29, 39)";
 const RAISED = "rgb(35, 37, 50)";
 const ACCENT = "rgb(165, 168, 255)";
+const LIGHT_PAGE = "rgb(244, 244, 248)";
+const LIGHT_SURFACE = "rgb(255, 255, 255)";
+const LIGHT_RAISED = "rgb(236, 236, 242)";
 
 // Allowed fills of the accent (contracts/styles.md § 6): primary action, selected, progress, pick dot.
 const ACCENT_ALLOWED = [
@@ -34,9 +37,15 @@ const ACCENT_ALLOWED = [
   ".plan-block-marker",
 ];
 
-async function open(page: Page, path: string) {
+// The dark values are forced with `data-theme="dark"`: with no attribute the page follows the system.
+async function open(page: Page, path: string, theme: "dark" | "light" = "dark") {
   await page.goto(path);
   await page.locator("h1").first().waitFor();
+  // Transitions stay off (data-theme-switching) so no color is read mid-animation after the swap.
+  await page.evaluate((t) => {
+    document.documentElement.setAttribute("data-theme-switching", "");
+    document.documentElement.setAttribute("data-theme", t);
+  }, theme);
 }
 
 // The sign-in screen is shown signed out; the other four need a session.
@@ -84,11 +93,22 @@ test("the dark surfaces use the page, surface and raised tokens", async ({ page 
   expect([SURFACE, RAISED].some((color) => backgrounds.includes(color))).toBe(true);
 });
 
-test("pages stay dark under a light OS preference", async ({ page }) => {
+test("the light values apply with data-theme=light", async ({ page }) => {
+  await signIn(page);
+  await open(page, "/exercises/new", "light");
+  const backgrounds = await page.evaluate(() =>
+    [...new Set([...document.querySelectorAll("body, body *")].map((el) => getComputedStyle(el).backgroundColor))],
+  );
+  expect(backgrounds).toContain(LIGHT_PAGE);
+  expect(backgrounds).toContain(LIGHT_SURFACE);
+  expect(backgrounds).toContain(LIGHT_RAISED);
+});
+
+test("an explicit dark theme ignores a light OS preference", async ({ page }) => {
   await signIn(page);
   await page.emulateMedia({ colorScheme: "light" });
   for (const path of ["/plan", "/exercises"]) {
-    await open(page, path);
+    await open(page, path, "dark");
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(PAGE);
   }
 });

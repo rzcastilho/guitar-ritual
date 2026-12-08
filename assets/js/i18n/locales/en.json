@@ -193,5 +193,12 @@
   "clip_player.failure.load": "The video player couldn't load. Check your connection and try again, or open the video on YouTube.",
   "clip_player.retry": "Try again",
   "exercise.origin.template": "Template",
-  "exercise.origin.own": "Mine"
+  "exercise.origin.own": "Mine",
+  "theme.announce.dark": "Theme: dark",
+  "theme.announce.light": "Theme: light",
+  "theme.announce.system": "Theme: follows the system",
+  "state.saving": "Saving…",
+  "state.saved": "Saved",
+  "state.not_saved": "Not saved. Your changes are still on screen.",
+  "common.retry": "Try again"
 }

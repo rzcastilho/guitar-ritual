@@ -54,6 +54,7 @@ defmodule GuitarRitualWeb.AccountMenu do
         <p id="account-name" class="account-name" data-user-data>{@name}</p>
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
         <p id="account-provider" class="account-provider">{gettext("account.provider.google")}</p>
+        <.theme_control theme={Accounts.theme(@user)} />
         <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}
@@ -63,6 +64,38 @@ defmodule GuitarRitualWeb.AccountMenu do
     </div>
     """
   end
+
+  attr :theme, :atom, required: true
+
+  # Segmented System / Dark / Light control (contracts/ui-theme-control.md § 1). The
+  # `ThemeControl` hook owns the DOM after mount, hence `phx-update="ignore"`.
+  defp theme_control(assigns) do
+    assigns = assign(assigns, :options, [:system, :dark, :light])
+
+    ~H"""
+    <div id="theme-preference" class="theme-preference" phx-hook="ThemeControl" phx-update="ignore">
+      <p id="theme-label" class="theme-label">{gettext("account.theme.label")}</p>
+      <div id="theme-options" class="theme-options" role="group" aria-labelledby="theme-label">
+        <button
+          :for={option <- @options}
+          id={"theme-option-#{option}"}
+          type="button"
+          class="theme-option"
+          data-theme-value={option}
+          aria-pressed={to_string(option == @theme)}
+        >
+          {option_label(option)}
+        </button>
+      </div>
+      <div id="theme-save-status" class="theme-save-status"></div>
+      <p id="theme-announcement" class="theme-announcement" role="status"></p>
+    </div>
+    """
+  end
+
+  defp option_label(:system), do: gettext("account.theme.option.system")
+  defp option_label(:dark), do: gettext("account.theme.option.dark")
+  defp option_label(:light), do: gettext("account.theme.option.light")
 
   defp toggle do
     JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "#account-menu-trigger")

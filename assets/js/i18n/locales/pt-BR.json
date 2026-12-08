@@ -193,5 +193,12 @@
   "clip_player.failure.load": "Não foi possível carregar o player de vídeo. Verifique sua conexão e tente de novo, ou abra o vídeo no YouTube.",
   "clip_player.retry": "Tentar de novo",
   "exercise.origin.template": "Modelo",
-  "exercise.origin.own": "Meu"
+  "exercise.origin.own": "Meu",
+  "theme.announce.dark": "Tema: escuro",
+  "theme.announce.light": "Tema: claro",
+  "theme.announce.system": "Tema: segue o sistema",
+  "state.saving": "Salvando…",
+  "state.saved": "Salvo",
+  "state.not_saved": "Não salvo. Suas alterações continuam na tela.",
+  "common.retry": "Tentar de novo"
 }

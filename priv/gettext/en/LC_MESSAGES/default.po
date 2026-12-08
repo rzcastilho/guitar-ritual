@@ -78,3 +78,19 @@ msgstr "Practice"
 #, elixir-format
 msgid "account.provider.google"
 msgstr "Signed in with Google"
+
+#, elixir-format
+msgid "account.theme.label"
+msgstr "Theme"
+
+#, elixir-format
+msgid "account.theme.option.system"
+msgstr "System"
+
+#, elixir-format
+msgid "account.theme.option.dark"
+msgstr "Dark"
+
+#, elixir-format
+msgid "account.theme.option.light"
+msgstr "Light"

@@ -16,6 +16,7 @@ defmodule GuitarRitualWeb.UserAuth do
 
   @token_key "user_token"
   @socket_key "live_socket_id"
+  @visit_cookie "_gr_theme_visit"
 
   ## Plugs
 
@@ -40,8 +41,41 @@ defmodule GuitarRitualWeb.UserAuth do
         do: conn |> delete_session(@token_key) |> delete_session(@socket_key),
         else: conn
 
-    assign(conn, :current_scope, scope)
+    conn
+    |> assign(:current_scope, scope)
+    |> consume_theme_visit(scope)
   end
+
+  # The visit override (data-model.md § 3) carries an unsaved theme choice across one
+  # full-document navigation. It is accepted only for the signed-in user it names, and the
+  # response always deletes it.
+  defp consume_theme_visit(conn, scope) do
+    conn = fetch_cookies(conn)
+
+    case conn.req_cookies[@visit_cookie] do
+      nil ->
+        conn
+
+      value ->
+        conn = delete_resp_cookie(conn, @visit_cookie)
+
+        case theme_visit(value, scope) do
+          {:ok, theme} -> assign(conn, :theme_override, theme)
+          :error -> conn
+        end
+    end
+  end
+
+  defp theme_visit(value, %Accounts.Scope{user: %{id: id}}) when is_binary(value) do
+    with [user_id, theme] <- String.split(value, ".", parts: 2),
+         true <- user_id == to_string(id) do
+      Accounts.parse_theme(theme)
+    else
+      _ -> :error
+    end
+  end
+
+  defp theme_visit(_value, _scope), do: :error
 
   @doc "Sends a signed-in visitor to the Plan."
   def redirect_if_authenticated(%{assigns: %{current_scope: %{}}} = conn, _opts),

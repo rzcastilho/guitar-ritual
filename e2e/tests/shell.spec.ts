@@ -26,13 +26,13 @@ test("lockup leads to /plan and exactly one item is current on every page", asyn
   await expect(page).toHaveURL(/\/plan$/);
 });
 
-test("account menu: open focuses sign-out, re-activation and Escape return to the pill", async ({ page }) => {
+test("account menu: open focuses the first panel control, re-activation and Escape return to the pill", async ({ page }) => {
   await signIn(page, { sub: "e2e-shell-menu" });
 
   await page.locator(trigger).click();
   await expect(page.locator(trigger)).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(panel)).toBeVisible();
-  await expect(page.locator("#sign-out")).toBeFocused();
+  await expect(page.locator("#theme-option-system")).toBeFocused();
 
   await page.locator(trigger).click();
   await expect(page.locator(panel)).toBeHidden();

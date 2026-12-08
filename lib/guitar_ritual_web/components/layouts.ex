@@ -17,6 +17,32 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
+  The theme attributes of the `<html>` element (contracts/theme-application.md § 1).
+
+  Without a scope (signed out) there are none; with one, `data-theme-preference`
+  carries the stored preference and `data-theme` is set only for an explicit
+  `dark` or `light` (absent = follow the system). A valid visit `override` (an
+  unsaved choice, data-model.md § 3) replaces the stored preference and adds
+  `data-theme-unsaved`.
+  """
+  def theme_attrs(scope, override \\ nil)
+
+  def theme_attrs(%GuitarRitual.Accounts.Scope{user: user}, override) do
+    theme = override || GuitarRitual.Accounts.theme(user)
+    unsaved = if override, do: [{"data-theme-unsaved", ""}], else: []
+
+    case theme do
+      :system ->
+        [{"data-theme-preference", "system"}]
+
+      theme ->
+        [{"data-theme", Atom.to_string(theme)}, {"data-theme-preference", Atom.to_string(theme)}]
+    end ++ unsaved
+  end
+
+  def theme_attrs(_scope, _override), do: []
+
+  @doc """
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
   lockup and `<main>`.
   """

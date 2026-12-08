@@ -378,6 +378,20 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
     end
 
+    @theme_client_keys ~w(theme.announce.dark theme.announce.light theme.announce.system
+                          state.saving state.saved state.not_saved common.retry)
+
+    for locale <- ["pt-BR", "en"] do
+      test "the theme control texts exist in the #{locale} client catalog" do
+        catalog = client_catalog(unquote(locale))
+
+        for key <- @theme_client_keys do
+          assert is_binary(catalog[key]) and String.trim(catalog[key]) != "",
+                 "missing #{unquote(locale)} text: #{key}"
+        end
+      end
+    end
+
     defp client_catalog(locale \\ "pt-BR") do
       "assets/js/i18n/locales/#{locale}.json" |> File.read!() |> Jason.decode!()
     end

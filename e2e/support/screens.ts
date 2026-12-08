@@ -1,7 +1,17 @@
 import type { APIRequestContext } from "@playwright/test";
 
 // Every screen the baseline accessibility rules apply to (FR-013, FR-015).
-export const SCREENS = ["/", "/terms", "/privacy", "/plan", "/practice", "/exercises", "/exercises/new", "/offline", "/this-path-does-not-exist"];
+// `/__test__/boom` always raises, so it is the 500 page (test routes are compiled into e2e builds).
+export const SCREENS = ["/", "/terms", "/privacy", "/plan", "/practice", "/exercises", "/exercises/new", "/offline", "/this-path-does-not-exist", "/__test__/boom"];
+
+// Pages without a signed-in user, which follow the system color scheme (011 FR-008).
+export const SIGNED_OUT_SCREENS = [
+  { name: "sign-in", path: "/" },
+  { name: "terms", path: "/terms" },
+  { name: "privacy", path: "/privacy" },
+  { name: "404", path: "/this-path-does-not-exist" },
+  { name: "500", path: "/__test__/boom" },
+] as const;
 
 // Screens behind the sign-in gate (FR-001).
 export const isGated = (path: string) => ["/plan", "/practice", "/exercises", "/exercises/new"].includes(path);
