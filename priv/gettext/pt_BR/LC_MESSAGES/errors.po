@@ -124,3 +124,18 @@ msgstr "O nome do plano é inválido."
 
 msgid "plan.error.origin_invalid"
 msgstr "A origem do plano é inválida."
+
+#: lib/guitar_ritual_web/practice_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "practice.error.empty_day"
+msgstr "Este dia não tem blocos. Escolha outro dia."
+
+#: lib/guitar_ritual_web/practice_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "practice.error.invalid_date"
+msgstr "A data deste aparelho parece incorreta. Ajuste o relógio e recarregue a página."
+
+#: lib/guitar_ritual_web/practice_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "practice.error.load_failed"
+msgstr "Não foi possível carregar a sessão. Tentando de novo…"

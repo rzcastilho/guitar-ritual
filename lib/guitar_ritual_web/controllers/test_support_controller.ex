@@ -11,7 +11,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
 
     alias GuitarRitual.Accounts.{SignInMonitor, User, UserSession}
     alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey}
-    alias GuitarRitual.Plans
+    alias GuitarRitual.{Plans, Practice}
     alias GuitarRitual.Plans.Block
     alias GuitarRitual.Repo
 
@@ -124,11 +124,44 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
+    def fail_next_practice_fact(conn, _params) do
+      FaultInjection.fail_next!(:practice_fact)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `GET /__test__/practice/sessions?date=YYYY-MM-DD`: the signed-in user's completed
+    session records of that day.
+    """
+    def practice_sessions(conn, %{"date" => date}) do
+      with {:ok, date} <- Date.from_iso8601(date),
+           %{} = scope <- conn.assigns[:current_scope] do
+        sessions =
+          for s <- Practice.list_sessions(scope, date) do
+            %{
+              id: s.id,
+              date: Date.to_iso8601(s.date),
+              weekday: s.weekday,
+              minutes: s.minutes,
+              block_count: s.block_count
+            }
+          end
+
+        json(conn, sessions)
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def practice_sessions(conn, _params), do: send_resp(conn, :bad_request, "")
+
     @doc """
     `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
 
     Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
-    (each group uses its own exercise named `Seeded exercise <day>`). No `blocks` → empty plan.
+    (each group uses its own exercise named `Seeded exercise <day>`), plus optional per-group
+    `"instructions"` (exercise), `"notes"` and `"tools"` (blocks). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -139,7 +172,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
         {:ok, plan} = Plans.create_plan(scope)
         now = DateTime.utc_now()
 
-        for {day, count, minutes} <- specs do
+        for {day, count, minutes, extras} <- specs do
           exercise =
             Repo.insert!(%Exercise{
               user_id: user_id,
@@ -149,7 +182,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
               default_duration_minutes: minutes,
               default_start_bpm: 60,
               default_target_bpm: 120,
-              instructions: ""
+              instructions: extras.instructions
             })
 
           rows =
@@ -163,8 +196,8 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
                 duration_minutes: minutes,
                 start_bpm: 60,
                 target_bpm: 120,
-                tools: [],
-                notes: "",
+                tools: extras.tools,
+                notes: extras.notes,
                 inserted_at: now,
                 updated_at: now
               }
@@ -195,7 +228,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
              {count, ""} when count in 1..30 <- Integer.parse(to_string(count)),
              {minutes, ""} when minutes in 5..120//5 <-
                Integer.parse(to_string(Map.get(group, "duration_minutes", 15))) do
-          {:cont, {:ok, [{day, count, minutes} | acc]}}
+          {:cont, {:ok, [{day, count, minutes, seed_extras(group)} | acc]}}
         else
           _ -> {:halt, :error}
         end
@@ -204,6 +237,21 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
         {:ok, specs} -> {:ok, Enum.reverse(specs)}
         :error -> :error
       end
+    end
+
+    defp seed_extras(group) do
+      tools = group |> Map.get("tools", []) |> List.wrap() |> Enum.filter(&is_binary/1)
+
+      %{
+        instructions: group |> Map.get("instructions", "") |> to_string(),
+        notes: group |> Map.get("notes", "") |> to_string(),
+        tools:
+          for(
+            tool <- tools,
+            tool in ~w(metronome tuner fretboard_scales recorder),
+            do: String.to_existing_atom(tool)
+          )
+      }
     end
 
     @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/

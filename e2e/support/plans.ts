@@ -2,7 +2,14 @@ import { expect, type Page } from "@playwright/test";
 
 export { createExercise, signInFresh } from "./exercises";
 
-export type SeedGroup = { day: number; count: number; duration_minutes: number };
+export type SeedGroup = {
+  day: number;
+  count: number;
+  duration_minutes: number;
+  instructions?: string;
+  notes?: string;
+  tools?: string[];
+};
 
 async function csrf(page: Page) {
   return (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
@@ -35,8 +42,17 @@ export async function seedPlan(page: Page, blocks: SeedGroup[] = []) {
     form[`blocks[${index}][day]`] = String(group.day);
     form[`blocks[${index}][count]`] = String(group.count);
     form[`blocks[${index}][duration_minutes]`] = String(group.duration_minutes);
+    if (group.instructions !== undefined) form[`blocks[${index}][instructions]`] = group.instructions;
+    if (group.notes !== undefined) form[`blocks[${index}][notes]`] = group.notes;
   });
-  const response = await page.request.post("/__test__/plans/seed", { form });
+  const fields = Object.entries(form).map(([key, value]) => [key, value]);
+  blocks.forEach((group, index) => {
+    for (const tool of group.tools ?? []) fields.push([`blocks[${index}][tools][]`, tool]);
+  });
+  const response = await page.request.post("/__test__/plans/seed", {
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    data: new URLSearchParams(fields).toString(),
+  });
   expect(response.status()).toBe(204);
 }
 

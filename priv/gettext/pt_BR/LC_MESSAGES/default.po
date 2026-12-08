@@ -133,16 +133,6 @@ msgstr "Aviso: este texto é provisório e será substituído pela política de 
 msgid "privacy.body"
 msgstr "A política de privacidade explicará quais dados o Guitar Ritual coleta e como eles são usados. Enquanto o produto estiver em construção, nenhum dado pessoal é coletado ou armazenado."
 
-#: lib/guitar_ritual_web/live/practice_live.ex:9
-#, elixir-autogen
-msgid "placeholder.practice.heading"
-msgstr "Prática"
-
-#: lib/guitar_ritual_web/live/practice_live.ex:10
-#, elixir-autogen
-msgid "placeholder.coming_soon"
-msgstr "Esta área ainda está em construção e chegará em breve."
-
 #: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:24
 #, elixir-autogen
 msgid "offline.notice.heading"
@@ -682,7 +672,7 @@ msgid_plural "exercise.material.videos.other"
 msgstr[0] "%{count} vídeo"
 msgstr[1] "%{count} vídeos"
 
-#: lib/guitar_ritual/plans.ex:79
+#: lib/guitar_ritual/plans.ex:134
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -825,3 +815,23 @@ msgstr "Este item foi removido em outro lugar."
 #, elixir-autogen
 msgid "plan.error.generic"
 msgstr "Não foi possível salvar esta alteração."
+
+#: lib/guitar_ritual_web/practice_messages.ex:10
+#, elixir-autogen, elixir-format
+msgid "practice.heading"
+msgstr "Praticar"
+
+#: lib/guitar_ritual_web/practice_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "practice.loading"
+msgstr "Carregando a sessão…"
+
+#: lib/guitar_ritual_web/practice_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "practice.no_plan.body"
+msgstr "Você ainda não tem um plano de estudos. Monte o seu para praticar por aqui."
+
+#: lib/guitar_ritual_web/practice_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "practice.no_plan.link"
+msgstr "Montar meu plano"

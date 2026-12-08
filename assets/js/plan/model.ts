@@ -1,4 +1,7 @@
 import {t, tn} from "../i18n/catalog"
+import {todayFor} from "../time_zone"
+
+export {todayFor}
 
 export type DayNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
@@ -8,8 +11,6 @@ export const DAYS: readonly DayNumber[] = [1, 2, 3, 4, 5, 6, 7]
 export const OVER_LIMIT_MINUTES = 240
 
 export const MAX_BLOCKS_PER_DAY = 30
-
-const FALLBACK_TIME_ZONE = "America/Sao_Paulo"
 
 /** A block as the server sends it (contracts/plan-sync-protocol.md `load`). */
 export type ServerBlock = {
@@ -65,33 +66,6 @@ export type Change = {id: string} & (
 
 export type ChangeStatus = "pending" | "inflight" | "failed"
 export type QueuedChange = Change & {status: ChangeStatus}
-
-const WEEKDAYS: Record<string, DayNumber> = {Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7}
-
-function weekdayIn(now: Date, timeZone: string): DayNumber | undefined {
-  const short = new Intl.DateTimeFormat("en-US", {timeZone, weekday: "short"}).format(now)
-  return WEEKDAYS[short]
-}
-
-/**
- * Today's day number (Monday = 1) in the browser's time zone, falling back to
- * America/Sao_Paulo when the zone is empty or unknown (R-07).
- */
-export function todayFor(
-  now: Date = new Date(),
-  timeZone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone,
-): DayNumber {
-  for (const zone of [timeZone, FALLBACK_TIME_ZONE]) {
-    if (!zone) continue
-    try {
-      const day = weekdayIn(now, zone)
-      if (day) return day
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error
-    }
-  }
-  return 1
-}
 
 export function emptyDays(): Record<DayNumber, BlockView[]> {
   return {1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: []}

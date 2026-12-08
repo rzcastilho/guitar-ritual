@@ -245,8 +245,8 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     end
   end
 
-  describe "plan catalog coverage" do
-    @plan_key ~r/["'](plan\.[a-z_]+(?:\.[a-z_]+)*)["']/
+  describe "plan and practice catalog coverage" do
+    @plan_key ~r/["']((?:plan|practice)\.[a-z_]+(?:\.[a-z_]+)*)["']/
     @po_files [
       "priv/gettext/pt_BR/LC_MESSAGES/default.po",
       "priv/gettext/pt_BR/LC_MESSAGES/errors.po"
@@ -271,7 +271,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
     defp filled?(parts), do: parts |> IO.iodata_to_binary() |> String.trim() != ""
 
-    test "every plan key used in lib/ has a pt-BR text with its plural forms" do
+    test "every plan and practice key used in lib/ has a pt-BR text with its plural forms" do
       messages = server_messages()
       keys = plan_keys("lib", [".ex", ".heex"])
       assert keys != []
@@ -295,7 +295,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
     end
 
-    test "every plan key used in assets/js has a pt-BR text with its plural forms" do
+    test "every plan and practice key used in assets/js has a pt-BR text with its plural forms" do
       catalog = client_catalog()
       keys = plan_keys("assets/js", [".ts"])
       assert keys != []
@@ -315,6 +315,31 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
           :error ->
             flunk("plan key without a pt-BR text: #{key}")
         end
+      end
+    end
+
+    test "the practice texts of the screen contract exist in the client catalog" do
+      catalog = client_catalog()
+
+      for key <- ~w(practice.header.blocks practice.summary.line practice.timer.restart
+                    practice.zero.message practice.rest.title practice.status.saved
+                    practice.fact.sign_in practice.storage.unavailable practice.clock.invalid) do
+        assert Map.has_key?(catalog, key), "missing client text: #{key}"
+      end
+
+      for {key, %{"one" => one, "other" => other}} <- catalog,
+          String.starts_with?(key, "practice."),
+          do: assert(one != "" and other != "")
+    end
+
+    test "the practice server texts are translated" do
+      messages = server_messages()
+
+      for key <-
+            ~w(practice.heading practice.loading practice.no_plan.body practice.no_plan.link
+                    practice.error.invalid_date practice.error.load_failed practice.error.empty_day) do
+        assert %Expo.Message.Singular{msgstr: msgstr} = Map.fetch!(messages, key)
+        assert filled?(msgstr), "empty pt-BR text: #{key}"
       end
     end
 

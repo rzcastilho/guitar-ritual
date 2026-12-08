@@ -32,6 +32,20 @@ defmodule GuitarRitualWeb.NavigationTest do
     assert Navigation.for_live_view(GuitarRitualWeb.PlanLive).id == :plan
   end
 
+  test "the Practice destination is the session LiveView the plan's practice link targets" do
+    practice = Enum.find(Navigation.destinations(), &(&1.id == :practice))
+    assert practice.live_views == [GuitarRitualWeb.PracticeLive]
+    assert Navigation.for_live_view(GuitarRitualWeb.PracticeLive) == practice
+
+    assert Enum.any?(GuitarRitualWeb.Router.__routes__(), fn
+             %{path: "/practice", metadata: %{phoenix_live_view: {mod, _, _, _}}} ->
+               mod == GuitarRitualWeb.PracticeLive
+
+             _ ->
+               false
+           end)
+  end
+
   test "an unknown LiveView has no destination" do
     assert Navigation.for_live_view(GuitarRitualWeb.NoSuchLive) == nil
   end

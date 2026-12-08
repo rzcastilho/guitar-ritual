@@ -1,0 +1,261 @@
+// The client session model (data-model.md § 6): the plan's blocks of one day plus the state
+// of each. Pure functions over an immutable value; status, totals and progress are derived,
+// never stored (R-12).
+
+import {restoreRemaining} from "./timer"
+
+export type PracticeBlock = {
+  id: string
+  position: number
+  durationMinutes: number
+  notes: string | null
+  tools: string[]
+  exerciseName: string
+  category: string
+  instructions: string | null
+}
+
+/** A block as sent by the `load` reply. */
+export type ServerBlock = {
+  id: string
+  position: number
+  duration_minutes: number
+  notes?: string | null
+  tools?: string[] | null
+  exercise_name: string
+  category: string
+  instructions?: string | null
+}
+
+export type Entry = {remainingMs: number; completed: boolean}
+
+export type BlockStatus = "pending" | "in_progress" | "completed"
+
+export type ViewName = "session" | "summary"
+
+export type Session = {
+  date: string
+  weekday: number
+  planId: string | null
+  blocks: PracticeBlock[]
+  entries: Record<string, Entry>
+  focusBlockId: string | null
+  countedBlockIds: string[]
+}
+
+export type Completion = {
+  session_id: string
+  blocks: {block_id: string; duration_minutes: number}[]
+}
+
+export function toPracticeBlock(block: ServerBlock): PracticeBlock {
+  return {
+    id: block.id,
+    position: block.position,
+    durationMinutes: block.duration_minutes,
+    notes: block.notes ?? null,
+    tools: block.tools ?? [],
+    exerciseName: block.exercise_name,
+    category: block.category,
+    instructions: block.instructions ?? null,
+  }
+}
+
+const MS_PER_MINUTE = 60_000
+
+export function durationMs(block: PracticeBlock): number {
+  return block.durationMinutes * MS_PER_MINUTE
+}
+
+/** A fresh day: every block pending with its full duration, focus on the first pending. */
+export function createSession(input: {
+  date: string
+  weekday: number
+  planId: string | null
+  blocks: PracticeBlock[]
+}): Session {
+  const entries: Record<string, Entry> = {}
+  for (const block of input.blocks) entries[block.id] = {remainingMs: durationMs(block), completed: false}
+  const session: Session = {...input, entries, focusBlockId: null, countedBlockIds: []}
+  return {...session, focusBlockId: initialFocus(session)}
+}
+
+/** First pending block (the first block when none is pending), or `null` for no blocks. */
+export function initialFocus(session: Session): string | null {
+  const pending = session.blocks.find(block => !session.entries[block.id]?.completed)
+  return (pending ?? session.blocks[0])?.id ?? null
+}
+
+export function findBlock(session: Session, id: string | null): PracticeBlock | undefined {
+  return id === null ? undefined : session.blocks.find(block => block.id === id)
+}
+
+export function entryOf(session: Session, id: string): Entry {
+  return session.entries[id] ?? {remainingMs: 0, completed: false}
+}
+
+/** `completed` if flagged, `in_progress` if it is the block in focus, else `pending`. */
+export function blockStatus(session: Session, id: string): BlockStatus {
+  if (entryOf(session, id).completed) return "completed"
+  return session.focusBlockId === id ? "in_progress" : "pending"
+}
+
+/** Moves the focus to `id` (unknown ids change nothing). */
+export function selectBlock(session: Session, id: string): Session {
+  return findBlock(session, id) ? {...session, focusBlockId: id} : session
+}
+
+/** Records the time left of a block, kept in `[0, duration]`. */
+export function setRemaining(session: Session, id: string, remainingMs: number): Session {
+  const block = findBlock(session, id)
+  if (!block) return session
+  const value = Math.min(Math.max(Math.round(remainingMs), 0), durationMs(block))
+  return {...session, entries: {...session.entries, [id]: {...entryOf(session, id), remainingMs: value}}}
+}
+
+/** Marks a block completed and moves the focus to the next pending one (if any). */
+export function completeBlock(session: Session, id: string): Session {
+  if (!findBlock(session, id)) return session
+  const completed: Session = {
+    ...session,
+    entries: {...session.entries, [id]: {...entryOf(session, id), completed: true}},
+  }
+  const next = nextPending(completed, id)
+  return {...completed, focusBlockId: next?.id ?? id}
+}
+
+/**
+ * Full duration again, paused and not completed; the block leaves the counted set so its
+ * next completion is recorded (FR-015, FR-023). It becomes the block in focus.
+ */
+export function restartBlock(session: Session, id: string): Session {
+  const block = findBlock(session, id)
+  if (!block) return session
+  return {
+    ...session,
+    focusBlockId: id,
+    entries: {...session.entries, [id]: {remainingMs: durationMs(block), completed: false}},
+    countedBlockIds: session.countedBlockIds.filter(counted => counted !== id),
+  }
+}
+
+/** First pending block after `fromId` in plan order, wrapping to earlier ones; else `null`. */
+export function nextPending(session: Session, fromId: string | null): PracticeBlock | null {
+  const total = session.blocks.length
+  const start = session.blocks.findIndex(block => block.id === fromId)
+  for (let step = 1; step <= total; step++) {
+    const block = session.blocks[(start + step + total) % total]
+    if (block && block.id !== fromId && !entryOf(session, block.id).completed) return block
+  }
+  return null
+}
+
+export function totalMinutes(session: Session): number {
+  return session.blocks.reduce((sum, block) => sum + block.durationMinutes, 0)
+}
+
+export function completedMinutes(session: Session): number {
+  return session.blocks.reduce(
+    (sum, block) => sum + (entryOf(session, block.id).completed ? block.durationMinutes : 0),
+    0,
+  )
+}
+
+export function completedCount(session: Session): number {
+  return session.blocks.filter(block => entryOf(session, block.id).completed).length
+}
+
+/** The summary shows when there are blocks and none is pending. */
+export function viewOf(session: Session): ViewName {
+  return session.blocks.length > 0 && completedCount(session) === session.blocks.length
+    ? "summary"
+    : "session"
+}
+
+/** What the summary reports: completed blocks and their planned minutes. */
+export function summaryOf(session: Session): {blocks: number; minutes: number} {
+  return {blocks: completedCount(session), minutes: completedMinutes(session)}
+}
+
+/**
+ * The completion to record (R-10): when every block is completed, the completed blocks not yet
+ * in the counted set, with their full planned durations; `null` when there is nothing new.
+ */
+export function pendingCompletion(session: Session, uuid: () => string): Completion | null {
+  if (viewOf(session) !== "summary") return null
+  const counted = new Set(session.countedBlockIds)
+  const fresh = session.blocks.filter(block => !counted.has(block.id))
+  if (fresh.length === 0) return null
+  return {
+    session_id: uuid(),
+    blocks: fresh.map(block => ({block_id: block.id, duration_minutes: block.durationMinutes})),
+  }
+}
+
+/** Adds the blocks of a recorded completion to the counted set. */
+export function markCounted(session: Session, completion: Completion): Session {
+  const counted = new Set(session.countedBlockIds)
+  for (const {block_id} of completion.blocks) counted.add(block_id)
+  return {...session, countedBlockIds: [...counted]}
+}
+
+/** A saved day: the server's `state` of the `load` reply, or the local mirror record. */
+export type SavedState = {
+  focus_block_id: string | null
+  blocks: Record<string, {remaining_ms: number; completed: boolean}>
+  counted_block_ids: string[]
+  saved_at: string
+  /** Set only on the local mirror, while a timer was running at the last write. */
+  running_since?: number | null
+}
+
+/** The newer of two saved states by `saved_at`; the local one wins a tie (it knows more). */
+export function newerState(local: SavedState | undefined, server: SavedState | null | undefined): SavedState | null {
+  if (!local) return server ?? null
+  if (!server) return local
+  return Date.parse(server.saved_at) > Date.parse(local.saved_at) ? server : local
+}
+
+/**
+ * A timer that was running when the page died is restored paused, one second below its last
+ * checkpoint (R-07): it may show less than it really had, never more.
+ */
+export function restoreCheckpoint(saved: SavedState): SavedState {
+  const id = saved.focus_block_id
+  const entry = id === null ? undefined : saved.blocks[id]
+  if (saved.running_since == null || id === null || !entry || entry.completed) return saved
+  return {
+    ...saved,
+    running_since: null,
+    blocks: {...saved.blocks, [id]: {...entry, remaining_ms: restoreRemaining(entry.remaining_ms)}},
+  }
+}
+
+/**
+ * Lays saved progress over the plan's current blocks (R-11), starting from the fresh session
+ * of those blocks: blocks added since are pending, removed ones disappear, remaining time is
+ * capped to the new duration, completed blocks stay completed, and a focus that no longer
+ * exists falls back to the first pending block.
+ */
+export function mergeState(session: Session, saved: SavedState): Session {
+  const entries: Record<string, Entry> = {}
+  for (const block of session.blocks) {
+    const old = saved.blocks[block.id]
+    entries[block.id] = old
+      ? {remainingMs: Math.min(Math.max(old.remaining_ms, 0), durationMs(block)), completed: old.completed}
+      : entryOf(session, block.id)
+  }
+  const ids = new Set(session.blocks.map(block => block.id))
+  const merged: Session = {
+    ...session,
+    entries,
+    countedBlockIds: saved.counted_block_ids.filter(id => ids.has(id)),
+  }
+  const focus = saved.focus_block_id
+  return {...merged, focusBlockId: focus !== null && ids.has(focus) ? focus : initialFocus(merged)}
+}
+
+/** Union of two counted sets, so a completion still in the outbox is not recorded twice. */
+export function unionCounted(a: string[], b: string[]): string[] {
+  return [...new Set([...a, ...b])]
+}

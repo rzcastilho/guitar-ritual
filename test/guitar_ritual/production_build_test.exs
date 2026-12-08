@@ -75,6 +75,24 @@ defmodule GuitarRitual.ProductionBuildTest do
     end
   end
 
+  describe "the practice test routes" do
+    test "are compiled under :test_routes only" do
+      source = File.read!("lib/guitar_ritual_web/router.ex")
+      marker = "if Application.compile_env(:guitar_ritual, :test_routes, false) do"
+      [before, guarded] = String.split(source, marker)
+
+      assert guarded =~ ~s(post "/practice/fail-next-fact")
+      assert guarded =~ ~s(get "/practice/sessions")
+      refute before =~ "/__test__/practice"
+      refute before =~ "fail-next-fact"
+    end
+
+    test "the production configuration leaves them out" do
+      config = Config.Reader.read!("config/config.exs", env: :prod)
+      assert config |> Keyword.fetch!(:guitar_ritual) |> Keyword.fetch!(:test_routes) == false
+    end
+  end
+
   describe "booting without Google credentials (FR-020)" do
     setup do
       previous = Application.get_env(:guitar_ritual, GuitarRitual.Accounts.Google)

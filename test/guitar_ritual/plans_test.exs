@@ -446,4 +446,73 @@ defmodule GuitarRitual.PlansTest do
     assert [%{exercise_name: "Renamed"}] = Plans.snapshot(scope).blocks
     assert %Block{} = Repo.one(Block)
   end
+
+  describe "day_blocks/2 and day_counts/1" do
+    test "without a plan: nil and all zeros" do
+      scope = scope_fixture()
+      assert Plans.day_blocks(scope, 1) == nil
+      assert Plans.day_counts(scope) == Map.new(1..7, &{&1, 0})
+    end
+
+    test "returns the weekday's blocks in position order with exercise data", ctx do
+      %{scope: scope, plan: plan} = ctx
+      one = exercise_fixture(scope, %{name: "One", instructions: "Do one"})
+      two = exercise_fixture(scope, %{name: "Two", category: :repertoire})
+      first = block_fixture(scope, plan, one, %{day: 2, duration_minutes: 10, notes: "n1"})
+      second = block_fixture(scope, plan, two, %{day: 2, duration_minutes: 20})
+      _other_day = block_fixture(scope, plan, one, %{day: 3})
+
+      plan_id = plan.id
+      assert %{plan_id: ^plan_id, blocks: [a, b]} = Plans.day_blocks(scope, 2)
+      assert [a.id, b.id] == [first.id, second.id]
+      assert [a.position, b.position] == [0, 1]
+
+      assert %{
+               duration_minutes: 10,
+               notes: "n1",
+               tools: [],
+               exercise_name: "One",
+               category: :technique,
+               instructions: "Do one"
+             } = a
+
+      assert %{exercise_name: "Two", category: :repertoire, duration_minutes: 20} = b
+
+      assert Plans.day_blocks(scope, 5) == %{plan_id: plan_id, blocks: []}
+    end
+
+    test "uses the current exercise values after an edit", ctx do
+      %{scope: scope, plan: plan, exercise: exercise} = ctx
+      block_fixture(scope, plan, exercise, %{day: 1})
+      assert [%{exercise_name: name}] = Plans.day_blocks(scope, 1).blocks
+      assert name == exercise.name
+
+      Repo.update_all(from(e in GuitarRitual.Exercises.Exercise, where: e.id == ^exercise.id),
+        set: [name: "Renamed", instructions: "New steps"]
+      )
+
+      assert [%{exercise_name: "Renamed", instructions: "New steps"}] =
+               Plans.day_blocks(scope, 1).blocks
+    end
+
+    test "counts per weekday", ctx do
+      %{scope: scope, plan: plan} = ctx
+      seed_blocks(scope, plan, 1, 3)
+      seed_blocks(scope, plan, 7, 1)
+
+      assert Plans.day_counts(scope) == %{1 => 3, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 6 => 0, 7 => 1}
+    end
+
+    test "never reads a foreign user's plan", ctx do
+      %{scope: scope, plan: plan} = ctx
+      seed_blocks(scope, plan, 1, 2)
+      other = scope_fixture()
+
+      assert Plans.day_blocks(other, 1) == nil
+      assert Plans.day_counts(other) == Map.new(1..7, &{&1, 0})
+
+      other_plan = plan_fixture(other)
+      assert Plans.day_blocks(other, 1) == %{plan_id: other_plan.id, blocks: []}
+    end
+  end
 end

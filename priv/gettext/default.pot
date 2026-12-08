@@ -132,16 +132,6 @@ msgstr ""
 msgid "privacy.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/practice_live.ex:9
-#, elixir-autogen
-msgid "placeholder.practice.heading"
-msgstr ""
-
-#: lib/guitar_ritual_web/live/practice_live.ex:10
-#, elixir-autogen
-msgid "placeholder.coming_soon"
-msgstr ""
-
 #: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:24
 #, elixir-autogen
 msgid "offline.notice.heading"
@@ -681,7 +671,7 @@ msgid_plural "exercise.material.videos.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual/plans.ex:79
+#: lib/guitar_ritual/plans.ex:134
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr ""
@@ -823,4 +813,24 @@ msgstr ""
 #: lib/guitar_ritual_web/live/plan_live.ex:90
 #, elixir-autogen
 msgid "plan.error.generic"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:10
+#, elixir-autogen, elixir-format
+msgid "practice.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "practice.loading"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "practice.no_plan.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "practice.no_plan.link"
 msgstr ""

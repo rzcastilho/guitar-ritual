@@ -1,0 +1,163 @@
+defmodule GuitarRitualWeb.PracticeLiveTest do
+  use GuitarRitualWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 1]
+  import GuitarRitual.PlansFixtures, only: [plan_fixture: 1]
+  import GuitarRitual.PracticeFixtures
+
+  setup :register_and_sign_in
+  setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+  defp today_params(weekday \\ 3),
+    do: %{"date" => Date.to_iso8601(today()), "weekday" => weekday}
+
+  test "signed-out visitors are redirected to sign in" do
+    assert {:error, {:redirect, %{to: "/?return_to=%2Fpractice"}}} =
+             live(Phoenix.ConnTest.build_conn(), ~p"/practice")
+  end
+
+  describe "without a plan" do
+    test "shows the no-plan state with a link to the plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-no-plan")
+      assert has_element?(view, "#practice-no-plan-link[href='/plan']")
+      refute has_element?(view, "#practice-engine")
+    end
+
+    test "load replies no_plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params())
+      assert_reply(view, %{status: "no_plan"})
+    end
+  end
+
+  describe "with a plan" do
+    setup %{scope: scope} do
+      %{plan: plan, blocks: blocks} = practice_plan_fixture(scope, %{3 => [10, 15, 5]})
+      %{plan: plan, plan_blocks: blocks[3]}
+    end
+
+    test "renders the engine container with its hook and live regions", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-heading")
+      refute has_element?(view, "#practice-no-plan")
+
+      assert has_element?(
+               view,
+               "#practice-engine[phx-hook='PracticeEngine'][phx-update='ignore']"
+             )
+
+      assert has_element?(view, "#practice-engine[data-sound][data-view='loading']")
+      assert has_element?(view, "#practice-status[role='status']")
+      assert has_element?(view, "#practice-alert[role='alert']")
+      assert has_element?(view, "#practice-loading")
+    end
+
+    test "load replies with the day's blocks in plan order", %{
+      conn: conn,
+      plan: plan,
+      plan_blocks: blocks
+    } do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+
+      assert_reply(view, %{
+        status: "ok",
+        plan_id: plan_id,
+        rest_day: false,
+        today_weekday: 3,
+        practiced_weekday: 3,
+        blocks: replied,
+        day_counts: counts,
+        state: nil
+      })
+
+      assert plan_id == plan.id
+      assert Enum.map(replied, & &1.id) == Enum.map(blocks, & &1.id)
+      assert Enum.map(replied, & &1.duration_minutes) == [10, 15, 5]
+      assert counts[3] == 3
+    end
+
+    test "load on a day without blocks is a rest day", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(5))
+      assert_reply(view, %{status: "ok", rest_day: true, blocks: []})
+    end
+
+    test "a date outside the window or malformed replies invalid", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      far = today() |> Date.add(10) |> Date.to_iso8601()
+      render_hook(view, "load", %{"date" => far, "weekday" => 3})
+      assert_reply(view, %{status: "invalid", message: message})
+      assert is_binary(message)
+
+      render_hook(view, "load", %{"date" => "not-a-date", "weekday" => 3})
+      assert_reply(view, %{status: "invalid"})
+
+      render_hook(view, "load", %{"date" => Date.to_iso8601(today()), "weekday" => 9})
+      assert_reply(view, %{status: "invalid"})
+    end
+  end
+
+  describe "load_day" do
+    setup %{scope: scope} do
+      %{plan: plan} = practice_plan_fixture(scope, %{3 => [10, 15, 5]})
+      %{plan: plan}
+    end
+
+    test "replies ok with the chosen day's blocks", %{conn: conn, plan: plan} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load_day", today_params(3))
+
+      assert_reply(view, %{
+        status: "ok",
+        plan_id: plan_id,
+        practiced_weekday: 3,
+        blocks: blocks,
+        state: nil
+      })
+
+      assert plan_id == plan.id
+      assert length(blocks) == 3
+    end
+
+    test "replies empty with a message for a day without blocks", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load_day", today_params(5))
+      assert_reply(view, %{status: "empty", message: message})
+      assert is_binary(message)
+    end
+
+    test "replies invalid for a bad date or weekday", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      render_hook(view, "load_day", %{"date" => "nope", "weekday" => 3})
+      assert_reply(view, %{status: "invalid"})
+
+      render_hook(view, "load_day", %{"date" => Date.to_iso8601(today()), "weekday" => 9})
+      assert_reply(view, %{status: "invalid"})
+
+      render_hook(view, "load_day", %{"date" => Date.to_iso8601(today())})
+      assert_reply(view, %{status: "invalid"})
+    end
+  end
+
+  describe "load_day without a plan" do
+    test "replies no_plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load_day", today_params())
+      assert_reply(view, %{status: "no_plan"})
+    end
+  end
+
+  test "a plan row without blocks still opens as a rest day", %{conn: conn, scope: scope} do
+    plan_fixture(scope)
+    {:ok, view, _} = live(conn, ~p"/practice")
+    render_hook(view, "load", today_params())
+    assert_reply(view, %{status: "ok", rest_day: true})
+  end
+end

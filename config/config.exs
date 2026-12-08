@@ -16,7 +16,11 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: GuitarRitualWeb.ErrorHTML, text: GuitarRitualWeb.ErrorText],
+    formats: [
+      html: GuitarRitualWeb.ErrorHTML,
+      json: GuitarRitualWeb.ErrorJSON,
+      text: GuitarRitualWeb.ErrorText
+    ],
     layout: false
   ],
   pubsub_server: GuitarRitual.PubSub,
@@ -32,7 +36,8 @@ config :guitar_ritual, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"0 3 * * *", GuitarRitual.Accounts.Workers.PruneSessions},
-       {"30 3 * * *", GuitarRitual.Plans.Workers.PruneChanges}
+       {"30 3 * * *", GuitarRitual.Plans.Workers.PruneChanges},
+       {"45 3 * * *", GuitarRitual.Practice.Workers.PruneDayStates}
      ]}
   ]
 
@@ -120,7 +125,10 @@ config :phoenix, :filter_parameters, [
   "url",
   "notes",
   # plan changes carry the typed value (notes, durations) under this key
-  "value"
+  "value",
+  # practice facts carry the day's timers and block list (research R-16)
+  "state",
+  "blocks"
 ]
 
 # YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)

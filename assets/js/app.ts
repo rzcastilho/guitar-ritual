@@ -10,6 +10,8 @@ import {ExerciseEditor} from "./exercise_editor"
 import {initOfflineIndicator} from "./offline_indicator"
 import {PlanBoard} from "./plan/board"
 import {PlanLibrary} from "./plan/library"
+import {PracticeEngine} from "./practice/engine"
+import {startOutbox} from "./practice/outbox"
 import {initSessionOwner} from "./session_owner"
 import {initSignIn} from "./sign_in"
 import {bindClipEvents} from "./video_clips"
@@ -26,7 +28,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary},
+  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary, PracticeEngine},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.
@@ -46,6 +48,9 @@ initSignIn()
 initDialogs()
 
 initSessionOwner()
+
+// Practice facts not yet confirmed are sent from any signed-in page (R-08).
+if (document.body.dataset.userId) void startOutbox()
 
 // A signed-in page restored from the back/forward cache is reloaded, so it is
 // re-validated and a signed-out browser never sees internal content (R-15).

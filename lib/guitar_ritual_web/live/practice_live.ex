@@ -1,15 +1,121 @@
 defmodule GuitarRitualWeb.PracticeLive do
-  @moduledoc "Placeholder screen of the Practice destination."
+  @moduledoc """
+  The day's practice session (contracts/ui-practice-screen.md, practice-protocol.md § 1).
+
+  The server renders the shell and the no-plan state; the day itself is drawn by the
+  `PracticeEngine` hook, which asks for it once with `load` (the date is computed in the
+  browser, R-03). Neither payload is ever logged.
+  """
   use GuitarRitualWeb, :live_view
+
+  alias GuitarRitual.Plans
+  alias GuitarRitual.Practice
+  alias GuitarRitualWeb.PracticeMessages
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok, assign(socket, plan?: Plans.get_plan(socket.assigns.current_scope) != nil)}
+  end
+
+  @impl true
+  def handle_event("load", %{"date" => date, "weekday" => weekday}, socket) do
+    {:reply, load_reply(socket.assigns.current_scope, date, weekday), socket}
+  end
+
+  def handle_event("load", _params, socket),
+    do: {:reply, %{status: "invalid", message: PracticeMessages.invalid_date()}, socket}
+
+  # Rest-day choice: the blocks of another weekday, opened for the same device date.
+  def handle_event("load_day", %{"date" => date, "weekday" => weekday}, socket) do
+    {:reply, load_day_reply(socket.assigns.current_scope, date, weekday), socket}
+  end
+
+  def handle_event("load_day", _params, socket),
+    do: {:reply, %{status: "invalid", message: PracticeMessages.invalid_date()}, socket}
+
+  # A database failure is not the user's fault: the hook shows the notice and retries.
+  defp load_reply(scope, date, weekday) do
+    with {:ok, date} <- parse_date(date),
+         true <- is_integer(weekday) do
+      case Practice.open(scope, date, weekday) do
+        {:ok, opening} -> opening_reply(opening)
+        :no_plan -> %{status: "no_plan"}
+        {:invalid, _field} -> %{status: "invalid", message: PracticeMessages.invalid_date()}
+      end
+    else
+      _ -> %{status: "invalid", message: PracticeMessages.invalid_date()}
+    end
+  rescue
+    DBConnection.ConnectionError ->
+      %{status: "retry", message: PracticeMessages.load_failed()}
+
+    Postgrex.Error ->
+      %{status: "retry", message: PracticeMessages.load_failed()}
+  end
+
+  defp load_day_reply(scope, date, weekday) do
+    with {:ok, date} <- parse_date(date),
+         true <- is_integer(weekday) do
+      case Practice.open_day(scope, date, weekday) do
+        {:ok, view} -> Map.put(view, :status, "ok")
+        {:empty, _weekday} -> %{status: "empty", message: PracticeMessages.empty_day()}
+        :no_plan -> %{status: "no_plan"}
+        {:invalid, _field} -> %{status: "invalid", message: PracticeMessages.invalid_date()}
+      end
+    else
+      _ -> %{status: "invalid", message: PracticeMessages.invalid_date()}
+    end
+  rescue
+    DBConnection.ConnectionError ->
+      %{status: "retry", message: PracticeMessages.load_failed()}
+
+    Postgrex.Error ->
+      %{status: "retry", message: PracticeMessages.load_failed()}
+  end
+
+  defp parse_date(date) when is_binary(date) do
+    case Date.from_iso8601(date) do
+      {:ok, date} -> {:ok, date}
+      _ -> :error
+    end
+  end
+
+  defp parse_date(_), do: :error
+
+  defp opening_reply(opening) do
+    Map.put(opening, :status, "ok")
+  end
 
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.frame current_scope={@current_scope} current_destination={@current_destination}>
-      <h1>{gettext("placeholder.practice.heading")}</h1>
-      <p>{gettext("placeholder.coming_soon")}</p>
-      <%!-- Reserved for the future practice engine hook. --%>
-      <div id="practice-engine" phx-update="ignore"></div>
+      <h1 id="practice-heading">{PracticeMessages.heading()}</h1>
+      <div :if={!@plan?} id="practice-no-plan" class="practice-no-plan">
+        <p>{PracticeMessages.no_plan()}</p>
+        <.link navigate={~p"/plan"} id="practice-no-plan-link" class="practice-link">
+          {PracticeMessages.no_plan_link()}
+        </.link>
+      </div>
+      <p
+        id="practice-status"
+        role="status"
+        aria-live="polite"
+        phx-update="ignore"
+        class="practice-visually-hidden"
+      >
+      </p>
+      <p id="practice-alert" role="alert" phx-update="ignore" class="practice-alert"></p>
+      <div
+        :if={@plan?}
+        id="practice-engine"
+        phx-hook="PracticeEngine"
+        phx-update="ignore"
+        data-sound="idle"
+        data-view="loading"
+      >
+        <p id="practice-loading" class="practice-notice">{PracticeMessages.loading()}</p>
+      </div>
     </Layouts.frame>
     """
   end

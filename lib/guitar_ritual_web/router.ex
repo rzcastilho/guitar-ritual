@@ -30,6 +30,15 @@ defmodule GuitarRitualWeb.Router do
     plug :fetch_current_scope
   end
 
+  # Device outbox facts: session cookie and CSRF token header, JSON in and out; the controller
+  # answers 401 itself when signed out (practice-protocol.md § 2).
+  pipeline :practice_json do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :fetch_current_scope
+  end
+
   # Machine-facing: no session, no CSRF, plain text.
   pipeline :health do
     plug :accepts, ["text"]
@@ -83,6 +92,12 @@ defmodule GuitarRitualWeb.Router do
     end
   end
 
+  scope "/", GuitarRitualWeb do
+    pipe_through :practice_json
+
+    post "/practice/facts", PracticeFactController, :create
+  end
+
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
   scope "/", GuitarRitualWeb do
     pipe_through :browser
@@ -127,6 +142,8 @@ defmodule GuitarRitualWeb.Router do
       post "/exercises/fail-next-save", TestSupportController, :fail_next_save
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/plans/seed", TestSupportController, :seed_plan
+      post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
+      get "/practice/sessions", TestSupportController, :practice_sessions
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
     end
 

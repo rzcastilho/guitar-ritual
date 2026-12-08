@@ -52,6 +52,61 @@ defmodule GuitarRitual.Plans do
   end
 
   @doc """
+  The blocks of `weekday` for the practice session, ordered by `position`, or `nil` without
+  a plan. Exercise data is read at call time, never copied (FR-013).
+  """
+  def day_blocks(%Scope{} = scope, weekday) do
+    case get_plan(scope) do
+      nil ->
+        nil
+
+      %Plan{} = plan ->
+        blocks =
+          from(b in Block,
+            join: e in Exercise,
+            on: e.id == b.exercise_id,
+            where: b.plan_id == ^plan.id and b.day == ^weekday,
+            order_by: [asc: b.position],
+            select: %{
+              id: b.id,
+              position: b.position,
+              duration_minutes: b.duration_minutes,
+              notes: b.notes,
+              tools: b.tools,
+              exercise_name: e.name,
+              category: e.category,
+              instructions: e.instructions
+            }
+          )
+          |> Repo.all(@repo_opts)
+
+        %{plan_id: plan.id, blocks: blocks}
+    end
+  end
+
+  @doc "Number of blocks of each weekday `1..7`; all zeros without a plan."
+  def day_counts(%Scope{} = scope) do
+    zeros = Map.new(Day.all(), &{&1, 0})
+
+    case get_plan(scope) do
+      nil ->
+        zeros
+
+      %Plan{} = plan ->
+        counts =
+          from(b in Block,
+            where: b.plan_id == ^plan.id,
+            group_by: b.day,
+            select: {b.day, count(b.id)}
+          )
+          |> Repo.all(@repo_opts)
+          |> Map.new()
+
+        Map.merge(zeros, counts)
+    end
+  end
+
+  @doc """
   Totals of a snapshot: minutes of the week and of each day, days with study and the days
   strictly above four hours (R-15). The oracle the tests compare the client against.
   """
