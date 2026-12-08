@@ -1,0 +1,73 @@
+# Production configuration
+
+The image is configured only through environment variables, read at start by
+`config/runtime.exs` (research R-15). No secret is committed; `.env*` files are
+git-ignored.
+
+| Variable | Required | Default | Meaning |
+|---|---|---|---|
+| `DATABASE_URL` | yes | – | PostgreSQL connection URL, `ecto://USER:PASS@HOST/DATABASE` |
+| `SECRET_KEY_BASE` | yes | – | Signs and encrypts cookies; at least 64 bytes (`mix phx.gen.secret`) |
+| `PHX_HOST` | yes | – | Public host name; used for generated URLs, allowed WebSocket origin and the HTTPS redirect target |
+| `PORT` | no | `4000` | Port of the plain HTTP listener (it only redirects to HTTPS) |
+| `POOL_SIZE` | no | `10` | Database connection pool size |
+| `DATABASE_SSL` | no | `true` | Encrypt the database connection (`true`/`false`) |
+| `TRUST_FORWARDED_PROTO` | no | `false` | Honour `X-Forwarded-Proto` from a proxy that terminates TLS. Leave `false` when the app is reachable directly: the header is spoofable and would bypass the redirect |
+| `TLS_CERT_PATH` | no | – | Certificate file for in-app TLS (needs `TLS_KEY_PATH`) |
+| `TLS_KEY_PATH` | no | – | Private key file for in-app TLS |
+| `HTTPS_PORT` | no | `443` | Port of the in-app HTTPS listener, used only when the two TLS paths are set |
+| `GOOGLE_CLIENT_ID` | no | – | OAuth client ID of the Google sign-in client |
+| `GOOGLE_CLIENT_SECRET` | no | – | OAuth client secret of the same client; never commit it |
+| `PHX_SERVER` | no | set by `bin/server` | Starts the HTTP server inside the release |
+| `ECTO_IPV6` | no | `false` | Connect to the database over IPv6 |
+
+## Encrypted transport
+
+Every address is served only over HTTPS: a plain-HTTP `GET`/`HEAD` gets `301` to
+the same path and query on `https://<PHX_HOST>`, other methods get `307`, and
+HTTPS responses carry `strict-transport-security: max-age=31536000`.
+
+Choose one setup:
+
+- **TLS terminated by a proxy** in front of the app: set `TRUST_FORWARDED_PROTO=true`
+  and make sure the proxy always sets `X-Forwarded-Proto`.
+- **TLS inside the app**: set `TLS_CERT_PATH`, `TLS_KEY_PATH` (and `HTTPS_PORT`).
+  The `PORT` listener stays up only to redirect.
+
+## Google sign-in
+
+Sign-in uses a Google OAuth web client created by hand in Google Cloud Console.
+Register this authorized redirect URI on it (exact match, HTTPS only):
+
+```text
+https://<PHX_HOST>/auth/google/callback
+```
+
+The two variables are optional so the app still boots without them: if either is
+missing, the boot logs one `event=google_credentials_missing` error, `/health`,
+`/terms` and `/privacy` keep working, and pressing the Google button shows the
+"sign-in failed" notice (counted as a provider error). The simulated Google
+screen (`/__simulated_google/*`) is not compiled into the production image and
+answers `404` there; `scripts/release/build_image.sh` asserts it.
+
+## Video clips (YouTube)
+
+Exercises can carry YouTube clips. Nothing about them needs configuration, but the network
+must allow:
+
+- **Outbound HTTPS from the app to `www.youtube.com`** (port 443): a display-only availability
+  and title lookup (`/oembed`) when a clip is added and when an exercise with clips is opened.
+  It times out after 3 s and a failure only shows the clip as "unknown"; adding and saving
+  never wait for it or fail because of it. Nothing from the lookup is stored.
+- **Browsers loading thumbnails from `i.ytimg.com`** over HTTPS. No Content-Security-Policy
+  `img-src` restriction is set today; add `https://i.ytimg.com` if one is introduced. A missing
+  thumbnail only leaves the placeholder.
+
+Clip names, links, video ids and titles are never logged.
+
+## Running the image
+
+```text
+docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… -p 4000:4000 guitar-ritual:<tag>
+docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… guitar-ritual:<tag> /app/bin/migrate
+```

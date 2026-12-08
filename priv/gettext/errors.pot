@@ -1,0 +1,140 @@
+## This is a PO Template file.
+##
+## `msgid`s here are often extracted from source code.
+## Add new translations manually only if they're dynamic
+## translations that can't be statically extracted.
+##
+## Run `mix gettext.extract` to bring this file up to
+## date. Leave `msgstr`s empty as changing them here has no
+## effect: edit them in PO (`.po`) files instead.
+msgid ""
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#, elixir-autogen
+msgid "page_title.not_found"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#, elixir-autogen
+msgid "page_title.server_error"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#, elixir-autogen
+msgid "errors.not_found.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#, elixir-autogen
+msgid "errors.not_found.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#, elixir-autogen
+msgid "errors.server_error.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#, elixir-autogen
+msgid "errors.server_error.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#, elixir-autogen
+msgid "errors.back_to_start"
+msgstr ""
+
+msgid "exercise.error.name_required"
+msgstr ""
+
+msgid "exercise.error.category_invalid"
+msgstr ""
+
+msgid "exercise.error.duration_invalid"
+msgstr ""
+
+msgid "exercise.error.tempo_range"
+msgstr ""
+
+msgid "exercise.error.tempo_whole_number"
+msgstr ""
+
+msgid "exercise.error.name_too_long"
+msgid_plural "exercise.error.name_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "exercise.error.instructions_too_long"
+msgid_plural "exercise.error.instructions_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "clip.error.link_required"
+msgstr ""
+
+msgid "clip.error.link_not_recognized"
+msgstr ""
+
+msgid "clip.error.time_format"
+msgstr ""
+
+msgid "clip.error.time_too_long"
+msgstr ""
+
+msgid "clip.error.end_required"
+msgstr ""
+
+msgid "clip.error.end_after_start"
+msgstr ""
+
+msgid "clip.error.name_too_long"
+msgid_plural "clip.error.name_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "clip.error.limit"
+msgid_plural "clip.error.limit"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "plan.error.notes_too_long"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plan_live.ex:80
+#, elixir-autogen
+msgid "plan.error.day_full"
+msgstr ""
+
+msgid "plan.error.tool_unavailable"
+msgstr ""
+
+msgid "plan.error.day_invalid"
+msgstr ""
+
+msgid "plan.error.change_invalid"
+msgstr ""
+
+msgid "plan.error.name_invalid"
+msgstr ""
+
+msgid "plan.error.origin_invalid"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "practice.error.empty_day"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "practice.error.invalid_date"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "practice.error.load_failed"
+msgstr ""

@@ -1,0 +1,125 @@
+import Config
+
+# config/runtime.exs is executed for all environments, including
+# during releases. It is executed after compilation and before the
+# system starts, so it is typically used to load production configuration
+# and secrets from environment variables or elsewhere. Do not define
+# any compile-time configuration in here, as it won't be applied.
+# The block below contains prod specific runtime configuration.
+
+# ## Using releases
+#
+# If you use `mix release`, you need to explicitly enable the server
+# by passing the PHX_SERVER=true when you start it:
+#
+#     PHX_SERVER=true bin/guitar_ritual start
+#
+# Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
+# script that automatically sets the env var above.
+if System.get_env("PHX_SERVER") do
+  config :guitar_ritual, GuitarRitualWeb.Endpoint, server: true
+end
+
+# The test endpoint keeps the port from config/test.exs
+if config_env() != :test do
+  config :guitar_ritual, GuitarRitualWeb.Endpoint,
+    http: [port: String.to_integer(System.get_env("PORT", "4000"))]
+end
+
+if config_env() == :dev do
+  # Reload browser tabs when matching files change.
+  config :guitar_ritual, GuitarRitualWeb.Endpoint,
+    live_reload: [
+      web_console_logger: true,
+      patterns: [
+        # Static assets, except user uploads
+        ~r"priv/static/(?!uploads/).*\.(js|css|png|jpeg|jpg|gif|svg)$"E,
+        # Gettext translations
+        ~r"priv/gettext/.*\.po$"E,
+        # Router, Controllers, LiveViews and LiveComponents
+        ~r"lib/guitar_ritual_web/router\.ex$"E,
+        ~r"lib/guitar_ritual_web/(controllers|live|components)/.*\.(ex|heex)$"E
+      ]
+    ]
+end
+
+if config_env() in [:prod, :e2e] do
+  truthy? = fn name, default -> System.get_env(name, default) in ~w(true 1) end
+
+  database_url =
+    System.get_env("DATABASE_URL") ||
+      raise """
+      environment variable DATABASE_URL is missing.
+      For example: ecto://USER:PASS@HOST/DATABASE
+      """
+
+  secret_key_base =
+    System.get_env("SECRET_KEY_BASE") ||
+      raise """
+      environment variable SECRET_KEY_BASE is missing.
+      You can generate one by calling: mix phx.gen.secret
+      """
+
+  host =
+    System.get_env("PHX_HOST") ||
+      raise "environment variable PHX_HOST is missing (the public host name)."
+
+  maybe_ipv6 = if truthy?.("ECTO_IPV6", "false"), do: [:inet6], else: []
+
+  config :guitar_ritual, GuitarRitual.Repo,
+    ssl: truthy?.("DATABASE_SSL", "true"),
+    url: database_url,
+    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
+    socket_options: maybe_ipv6
+
+  # Optional: the simulated Google is used when these are unset
+  config :guitar_ritual, GuitarRitual.Accounts.Google,
+    client_id: System.get_env("GOOGLE_CLIENT_ID"),
+    client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
+
+  # In-app TLS: when a certificate is configured the endpoint also listens on
+  # HTTPS_PORT, while the plain `http` listener (PORT) only redirects (R-06).
+  tls_cert = System.get_env("TLS_CERT_PATH")
+  tls_key = System.get_env("TLS_KEY_PATH")
+  https_port = String.to_integer(System.get_env("HTTPS_PORT", "443"))
+  in_app_tls? = tls_cert != nil and tls_key != nil
+
+  # Public port of the HTTPS address, used for generated URLs and redirects.
+  public_port = if in_app_tls?, do: https_port, else: 443
+  redirect_host = if public_port == 443, do: host, else: "#{host}:#{public_port}"
+
+  endpoint_https =
+    if in_app_tls? do
+      [
+        https: [
+          ip: {0, 0, 0, 0, 0, 0, 0, 0},
+          port: https_port,
+          cipher_suite: :strong,
+          certfile: tls_cert,
+          keyfile: tls_key
+        ]
+      ]
+    else
+      []
+    end
+
+  config :guitar_ritual,
+         GuitarRitualWeb.Endpoint,
+         [
+           url: [host: host, port: public_port, scheme: "https"],
+           http: [
+             # IPv6 and all interfaces; PORT was applied above.
+             ip: {0, 0, 0, 0, 0, 0, 0, 0},
+             port: String.to_integer(System.get_env("PORT", "4000"))
+           ],
+           check_origin: ["//#{host}"],
+           secret_key_base: secret_key_base
+         ] ++ endpoint_https
+
+  # X-Forwarded-Proto is spoofable, so it is trusted only when a proxy in front
+  # terminates TLS and the operator says so.
+  config :guitar_ritual, :force_ssl,
+    hsts: true,
+    host: redirect_host,
+    rewrite_on: if(truthy?.("TRUST_FORWARDED_PROTO", "false"), do: [:x_forwarded_proto], else: [])
+end

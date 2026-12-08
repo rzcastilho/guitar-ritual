@@ -1,0 +1,13 @@
+{
+  "name": "guitar-ritual-assets",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "happy-dom": "^18.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

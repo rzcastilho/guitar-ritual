@@ -1,0 +1,174 @@
+import {beforeEach, describe, expect, it, vi} from "vitest"
+import en from "../js/i18n/locales/en.json"
+import ptBR from "../js/i18n/locales/pt-BR.json"
+import {registerLocale} from "../js/i18n/catalog"
+import {ClipController} from "../js/clip_player/controller"
+import {createClipPlayerView} from "../js/clip_player/view"
+import type {Clip} from "../js/clip_player/clip_model"
+import {fakeFactory, type FakeVideoOptions} from "./support/fake_video"
+
+const CLIP: Clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo intro", loop: true}
+
+// Ids such as `...-speed-0.75` contain a dot, so ids are looked up directly.
+const $ = (selector: string) =>
+  (selector.startsWith("#") && !selector.includes(" ")
+    ? document.getElementById(selector.slice(1))
+    : document.querySelector(selector.replace(/#([\w-]+\.\d+)/, '[id="$1"]'))) as HTMLElement
+const text = (selector: string) => $(selector).textContent ?? ""
+
+function setup(options: FakeVideoOptions = {}) {
+  const fake = fakeFactory(options)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const controller = new ClipController(host, {adapter: fake.factory, context: "session"})
+  const view = createClipPlayerView("practice-player", controller, document.body)
+  return {controller, view, fake}
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  document.body.innerHTML = ""
+  document.documentElement.lang = "pt-BR"
+  registerLocale("pt-BR", ptBR as never)
+  registerLocale("en", en as never)
+})
+
+describe("structure", () => {
+  it("has the ids of the contract and no named or non-button controls", () => {
+    setup()
+    for (const suffix of ["video", "frame", "loading", "failure", "failure-text", "retry", "title", "position", "progress", "play", "restart", "loop", "speeds", "speeds-label", "speed-0.5", "speed-0.75", "speed-1", "open", "status"]) {
+      expect($(`#practice-player-${suffix}`), suffix).not.toBeNull()
+    }
+    expect($("#practice-player").querySelectorAll("[name]")).toHaveLength(0)
+    expect($("#practice-player").querySelectorAll("input, select, textarea, form")).toHaveLength(0)
+    for (const b of $("#practice-player").querySelectorAll("button")) expect(b.getAttribute("type")).toBe("button")
+    expect($("#practice-player-status").getAttribute("role")).toBe("status")
+    expect($("#practice-player-status").getAttribute("aria-live")).toBe("polite")
+  })
+
+  it("supports another id prefix", () => {
+    const fake = fakeFactory()
+    const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
+    createClipPlayerView("clip-preview-player", controller, document.body)
+    expect($("#clip-preview-player-play")).not.toBeNull()
+  })
+})
+
+describe("states", () => {
+  it("loading is busy and disables the controls, then ready shows the position", async () => {
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    expect($("#practice-player-video").getAttribute("aria-busy")).toBe("true")
+    expect($("#practice-player-play").getAttribute("aria-disabled")).toBe("true")
+    expect($("#practice-player-loading").hidden).toBe(false)
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-player").dataset.status).toBe("ready")
+    expect($("#practice-player-video").getAttribute("aria-busy")).toBe("false")
+    expect($("#practice-player-play").hasAttribute("aria-disabled")).toBe(false)
+    expect(text("#practice-player-position")).toBe("0:00 / 0:30")
+    expect($("#practice-player-progress").getAttribute("aria-valuetext")).toBe("0:00 / 0:30")
+    expect($("#practice-player-progress").getAttribute("max")).toBe("30")
+    expect(text("#practice-player-title")).toBe("Solo intro")
+    expect($("#practice-player-open").getAttribute("href")).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=135s")
+    expect($("#practice-player-open").getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("play toggles Play / Pause / Play again and announces politely", async () => {
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(text("#practice-player-play")).toBe(ptBR["clip_player.play"])
+    $("#practice-player-play").click()
+    expect(text("#practice-player-play")).toBe(ptBR["clip_player.pause"])
+    expect(text("#practice-player-status")).toBe(ptBR["clip_player.status.playing"])
+    $("#practice-player-loop").click()
+    expect($("#practice-player-loop").getAttribute("aria-pressed")).toBe("false")
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(text("#practice-player-play")).toBe(ptBR["clip_player.play_again"])
+    expect(text("#practice-player-position")).toBe("0:30 / 0:30")
+  })
+
+  it("speed buttons reflect the rate and label unavailable ones", async () => {
+    const {controller} = setup({rates: [0.5, 1]})
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-player-speed-0.75").getAttribute("aria-disabled")).toBe("true")
+    expect($("#practice-player-speed-0.75 .sr-only").textContent).toBe("indisponível")
+    $("#practice-player-speed-0.75").click()
+    expect(controller.state.rate).toBe(1)
+    $("#practice-player-speed-0.5").click()
+    expect($("#practice-player-speed-0.5").getAttribute("aria-pressed")).toBe("true")
+    expect($("#practice-player-speed-1").getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("an unavailable video replaces the video box without a retry button", async () => {
+    const {controller} = setup({errorCode: 150})
+    controller.select(CLIP, {play: true})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-player-failure").hidden).toBe(false)
+    expect($("#practice-player-retry").hidden).toBe(true)
+    expect($("#practice-player-loading").hidden).toBe(true)
+    expect(text("#practice-player-failure-text")).toBe(ptBR["clip_player.failure.unavailable"])
+    expect($("#practice-player-open").getAttribute("href")).not.toBeNull()
+    expect($("#practice-player-open").hasAttribute("aria-disabled")).toBe(false)
+  })
+
+  it("a load failure offers retry and moves focus to the loading text", async () => {
+    const {controller} = setup({readyAfterMs: Infinity})
+    controller.select(CLIP, {play: true})
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect($("#practice-player-retry").hidden).toBe(false)
+    $("#practice-player-retry").focus()
+    $("#practice-player-retry").click()
+    expect(controller.state.status).toBe("loading")
+    expect(document.activeElement).toBe($("#practice-player-loading"))
+  })
+})
+
+describe("open on YouTube", () => {
+  it("links to the clip start in a new tab with a hint and pauses the player on click", async () => {
+    const {controller} = setup()
+    controller.select(CLIP, {play: true})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(controller.state.status).toBe("playing")
+    const open = $("#practice-player-open")
+    expect(open.getAttribute("href")).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=135s")
+    expect(open.getAttribute("target")).toBe("_blank")
+    expect(open.getAttribute("rel")).toBe("noopener noreferrer")
+    expect(open.querySelector(".sr-only")?.textContent).toBe(ptBR["clip_player.open_new_tab_hint"])
+    open.addEventListener("click", e => e.preventDefault())
+    open.click()
+    expect(controller.state.status).toBe("paused")
+    expect(controller.state.clip?.key).toBe("c1")
+  })
+})
+
+describe("untrusted text", () => {
+  it("renders a hostile clip name literally", () => {
+    const {controller} = setup()
+    controller.select({...CLIP, name: '<img src=x onerror="alert(1)">'}, {play: false})
+    expect($("#practice-player-title").querySelector("img")).toBeNull()
+    expect(text("#practice-player-title")).toBe('<img src=x onerror="alert(1)">')
+    expect($("#practice-player").querySelector("img")).toBeNull()
+  })
+
+  it("no link is offered for an invalid video id", () => {
+    const {controller} = setup()
+    controller.select({...CLIP, videoId: "bad id"}, {play: false})
+    expect($("#practice-player-open").hasAttribute("href")).toBe(false)
+  })
+})
+
+describe("English", () => {
+  it("renders from the shipped en.json catalog", async () => {
+    document.documentElement.lang = "en"
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(text("#practice-player-play")).toBe(en["clip_player.play"])
+    expect(text("#practice-player-restart")).toBe("Back to clip start")
+    expect(text("#practice-player-speeds-label")).toBe("Speed")
+    expect(text("#practice-player-speed-0.75")).toBe("0.75×")
+    expect(text("#practice-player-status")).toBe("Selected clip: Solo intro")
+  })
+})

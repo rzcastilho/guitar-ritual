@@ -1,0 +1,15 @@
+import { expect, type Page } from "@playwright/test";
+
+// Every interactive box is at least 44 x 44 CSS px (FR-013).
+export async function expectTargetsLargeEnough(page: Page, min = 44) {
+  const small = await page.evaluate((min) => {
+    return Array.from(document.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])"))
+      .map((e) => ({ e, r: e.getBoundingClientRect(), s: getComputedStyle(e) }))
+      .filter(({ r, s }) => r.width > 0 && r.height > 0 && s.visibility !== "hidden")
+      // The skip link is off-screen until focused; it is measured while focused in keyboard.spec.ts.
+      .filter(({ e }) => !e.classList.contains("skip-link"))
+      .filter(({ r }) => r.width < min - 0.5 || r.height < min - 0.5)
+      .map(({ e, r }) => `${e.outerHTML.slice(0, 60)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }, min);
+  expect(small, "interactive boxes under 44x44").toEqual([]);
+}

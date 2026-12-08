@@ -1,0 +1,329 @@
+defmodule GuitarRitualWeb.ExercisesLiveTest do
+  use GuitarRitualWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.TemplatesFixtures
+
+  setup :register_and_sign_in
+  setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+  defp item_ids(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("#exercises > li")
+    |> Enum.count()
+  end
+
+  defp names(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("#exercises .exercise-name")
+    |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+  end
+
+  describe "empty library" do
+    test "shows the empty state with a way to create, and no count", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-heading")
+      assert has_element?(view, "#exercises-empty")
+      assert has_element?(view, "#empty-new-exercise[href^='/exercises/new']")
+      assert has_element?(view, "#new-exercise[href^='/exercises/new']")
+      refute has_element?(view, "#exercises-count")
+      refute has_element?(view, "#exercises-no-results")
+    end
+  end
+
+  describe "items" do
+    test "show their fields", %{conn: conn, scope: scope} do
+      ex =
+        exercise_fixture(scope, %{
+          name: "Spider walk",
+          category: :warm_up,
+          default_duration_minutes: 20,
+          default_start_bpm: 50,
+          default_target_bpm: 90
+        })
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-#{ex.id} a.exercise-link[href='/exercises/#{ex.id}']")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-name", "Spider walk")
+      assert has_element?(view, "#exercises-#{ex.id} .category-badge .category-marker")
+
+      assert has_element?(
+               view,
+               "#exercises-#{ex.id} .category-badge .category-name",
+               "Aquecimento"
+             )
+
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-duration", "20")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-tempo", "50")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-tempo", "90")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-material")
+      refute has_element?(view, "#exercises-empty")
+    end
+
+    test "are ordered ignoring case", %{conn: conn, scope: scope} do
+      for name <- ["b", "A", "c"], do: exercise_fixture(scope, %{name: name})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert names(view) == ["A", "b", "c"]
+    end
+
+    test "show only the user's own", %{conn: conn, scope: scope} do
+      exercise_fixture(scope, %{name: "Mine"})
+      exercise_fixture(scope_fixture(), %{name: "Theirs"})
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert names(view) == ["Mine"]
+      assert has_element?(view, "#exercises-count", "1")
+    end
+
+    test "render names literally", %{conn: conn, scope: scope} do
+      exercise_fixture(scope, %{name: "<img src=x onerror=alert(1)>"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      refute has_element?(view, "#exercises img")
+      assert names(view) == ["<img src=x onerror=alert(1)>"]
+    end
+  end
+
+  describe "search and filter" do
+    setup %{scope: scope} do
+      for n <- 1..3, do: exercise_fixture(scope, %{name: "Scale #{n}", category: :theory})
+      for n <- 1..8, do: exercise_fixture(scope, %{name: "Picking #{n}", category: :technique})
+      :ok
+    end
+
+    test "shows N of M and updates it", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert item_ids(view) == 11
+
+      view
+      |> form("#exercise-filter-form", %{"category" => "theory", "q" => ""})
+      |> render_change()
+
+      assert_patch(view, ~p"/exercises?#{%{category: "theory"}}")
+      assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
+      assert item_ids(view) == 3
+
+      view |> element("#exercise-filter-form") |> render_change(%{"q" => "", "category" => ""})
+      assert_patch(view, ~p"/exercises")
+      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+    end
+
+    test "search keeps q in the address", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      view
+      |> form("#exercise-filter-form", %{"q" => "pick", "category" => ""})
+      |> render_change()
+
+      assert_patch(view, ~p"/exercises?#{%{q: "pick"}}")
+      assert has_element?(view, "#exercises-count", "8 de 11 exercícios")
+      assert has_element?(view, "#exercise-search[value='pick']")
+    end
+
+    test "search and category combine and are carried by item links", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises?category=theory&q=scale")
+
+      assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
+      assert has_element?(view, "#exercise-category-filter option[selected][value='theory']")
+      assert has_element?(view, "#exercises a.exercise-link[href$='?category=theory&q=scale']")
+      assert has_element?(view, "#new-exercise[href='/exercises/new?category=theory&q=scale']")
+    end
+
+    test "an invalid category falls back to all", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises?category=bogus")
+      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert has_element?(view, "#exercise-category-filter option[selected][value='']")
+    end
+
+    test "no results offers to clear and to create", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises?q=zzz")
+
+      assert has_element?(view, "#exercises-no-results")
+      assert has_element?(view, "#exercises-count", "0 de 11 exercícios")
+      assert has_element?(view, "#no-results-new-exercise")
+      refute has_element?(view, "#exercises-empty")
+      assert item_ids(view) == 0
+
+      view |> element("#clear-filters") |> render_click()
+      assert_patch(view, ~p"/exercises")
+      refute has_element?(view, "#exercises-no-results")
+      assert item_ids(view) == 11
+    end
+  end
+
+  describe "material text" do
+    defp material(view, ex),
+      do:
+        view
+        |> element("#exercises-#{ex.id} .exercise-material")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+        |> String.trim()
+
+    defp videos(n),
+      do:
+        Gettext.ngettext(
+          GuitarRitualWeb.Gettext,
+          "exercise.material.videos.one",
+          "exercise.material.videos.other",
+          n,
+          count: n
+        )
+
+    defp with_clips(scope, count, attrs) do
+      {:ok, ex, _} =
+        GuitarRitual.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_clips(count, attrs)
+        )
+
+      ex
+    end
+
+    test "shows instructions only, 1 video and 3 videos", %{conn: conn, scope: scope} do
+      none = exercise_fixture(scope, %{name: "None"})
+      one = with_clips(scope, 1, %{name: "One"})
+      three = with_clips(scope, 3, %{name: "Three"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert material(view, none) ==
+               Gettext.gettext(GuitarRitualWeb.Gettext, "exercise.material.instructions_only")
+
+      assert material(view, one) == videos(1)
+      assert material(view, three) == videos(3)
+      assert videos(1) != videos(3)
+    end
+
+    test "two clips from one video count twice", %{conn: conn, scope: scope} do
+      attrs =
+        exercise_attrs_with_clips(2, %{name: "Same"})
+        |> Map.update!("clips", fn clips ->
+          Map.new(clips, fn {k, c} -> {k, Map.put(c, "video_id", "vid00000001")} end)
+        end)
+
+      {:ok, ex, _} = GuitarRitual.Exercises.create_exercise(scope, attrs)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert material(view, ex) == videos(2)
+    end
+
+    test "pt-BR plural", %{scope: scope} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      _ = scope
+
+      text = &GuitarRitualWeb.ExerciseComponents.material_text/1
+      assert text.(1) == "1 vídeo"
+      assert text.(2) == "2 vídeos"
+
+      assert text.(0) ==
+               Gettext.gettext(GuitarRitualWeb.Gettext, "exercise.material.instructions_only")
+    end
+  end
+
+  test "the count uses the singular for one exercise", %{conn: conn, scope: scope} do
+    exercise_fixture(scope, %{name: "Only"})
+    {:ok, view, _} = live(conn, ~p"/exercises")
+    assert has_element?(view, "#exercises-count", "1 de 1 exercício")
+    refute has_element?(view, "#exercises-count", "exercícios")
+  end
+
+  test "the count uses the plural from two exercises", %{conn: conn, scope: scope} do
+    exercise_fixture(scope, %{name: "Um"})
+    exercise_fixture(scope, %{name: "Dois"})
+
+    Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+
+    assert Gettext.ngettext(
+             GuitarRitualWeb.Gettext,
+             "exercises.count.one",
+             "exercises.count.other",
+             1,
+             shown: 1
+           ) ==
+             "1 de 1 exercício"
+
+    assert Gettext.ngettext(
+             GuitarRitualWeb.Gettext,
+             "exercises.count.one",
+             "exercises.count.other",
+             11,
+             shown: 3
+           ) ==
+             "3 de 11 exercícios"
+
+    {:ok, view, _} = live(conn, ~p"/exercises")
+    assert has_element?(view, "#exercises-count")
+  end
+
+  test "signed-out visitors are redirected" do
+    conn = Phoenix.ConnTest.build_conn() |> get(~p"/exercises")
+    assert redirected_to(conn) =~ "/?return_to="
+  end
+
+  describe "templates" do
+    test "a new user sees templates with the label and the invitation", %{conn: conn} do
+      t = template_fixture(%{texts: %{"pt" => %{"name" => "Cromático", "instructions" => "x"}}})
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(
+               view,
+               "#exercises-#{t.id} [data-role=origin-badge][data-origin=template]"
+             )
+
+      assert has_element?(view, "#exercises-#{t.id} .exercise-material", "Somente instruções")
+      assert has_element?(view, "#exercises-#{t.id} a.exercise-link[href='/exercises/#{t.id}']")
+      assert has_element?(view, "#exercises-invitation")
+      assert has_element?(view, "#invitation-new-exercise[href^='/exercises/new']")
+      assert has_element?(view, "#exercises-count", "1 de 1")
+      refute has_element?(view, "#exercises-empty")
+    end
+
+    test "own rows get the own badge and no invitation", %{conn: conn, scope: scope} do
+      t = template_fixture()
+      own = exercise_fixture(scope)
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-#{own.id} [data-role=origin-badge][data-origin=own]")
+
+      assert has_element?(
+               view,
+               "#exercises-#{t.id} [data-role=origin-badge][data-origin=template]"
+             )
+
+      refute has_element?(view, "#exercises-invitation")
+      assert has_element?(view, "#exercises-count", "2 de 2")
+    end
+
+    test "the count is own plus templates and follows search", %{conn: conn, scope: scope} do
+      template_fixture(%{texts: %{"pt" => %{"name" => "Escala A", "instructions" => ""}}})
+      template_fixture(%{texts: %{"pt" => %{"name" => "Arpejo B", "instructions" => ""}}})
+      exercise_fixture(scope, %{name: "Escala minha"})
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert has_element?(view, "#exercises-count", "3 de 3")
+
+      view |> form("#exercise-filter-form", %{"q" => "escala"}) |> render_change()
+      assert has_element?(view, "#exercises-count", "2 de 3")
+      assert names(view) == ["Escala A", "Escala minha"]
+    end
+
+    test "the empty state shows only when there are no exercises and no templates", %{conn: conn} do
+      hidden_template_fixture()
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-empty")
+      refute has_element?(view, "#exercises-invitation")
+      refute has_element?(view, "#exercises-count")
+    end
+  end
+end

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang={html_lang()}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content={get_csrf_token()} />
+    <.live_title default={gettext("app.name")} suffix={" · " <> gettext("app.name")}>
+      {assigns[:page_title]}
+    </.live_title>
+    <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
+    </script>
+  </head>
+  <body data-user-id={assigns[:current_scope] && @current_scope.user.id}>
+    <a href="#main" class="skip-link">{gettext("layout.skip_to_content")}</a>
+    <div id="offline-indicator" role="status" aria-live="polite" hidden></div>
+    <div id="server-error" role="alert" hidden>
+      <p>{dgettext("errors", "errors.server_error.body")}</p>
+      <p><a href={~p"/"}>{dgettext("errors", "errors.back_to_start")}</a></p>
+    </div>
+    {@inner_content}
+  </body>
+</html>

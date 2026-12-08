@@ -1,0 +1,261 @@
+// Device storage for the practice session (data-model.md § 4): the local mirror of the day's
+// state and the outbox of facts not yet confirmed by the server. IndexedDB when available,
+// memory otherwise (private mode, quota), so the session still works and still sends facts
+// while connected.
+
+export type BlockEntry = {remaining_ms: number; completed: boolean}
+
+export type FactState = {
+  focus_block_id: string | null
+  blocks: Record<string, BlockEntry>
+  saved_at: string
+}
+
+export type FactKind =
+  | "day_state"
+  | "block_completed"
+  | "block_restarted"
+  | "session_completed"
+  | "tempo_logged"
+  | "tempo_deleted"
+
+/** The `entry` of a tempo fact (008 data-model.md § 3). */
+export type TempoEntryPayload = {
+  id: string
+  exercise_id: string | null
+  exercise_name: string
+  bpm: number
+  /** ISO-8601 with the device's offset. */
+  logged_at: string
+}
+
+/** A pending fact as sent to the server (data-model.md § 5). */
+export type Fact = {
+  id: string
+  kind: FactKind
+  date: string
+  weekday: number
+  plan_id: string | null
+  state?: FactState
+  block_id?: string
+  session_id?: string
+  blocks?: {block_id: string; duration_minutes: number}[]
+  entry?: TempoEntryPayload
+}
+
+/** The local mirror of one day's state; `running_since` is set while a timer runs. */
+export type DayStateRecord = {
+  owner_id: string
+  date: string
+  weekday: number
+  plan_id: string | null
+  focus_block_id: string | null
+  blocks: Record<string, BlockEntry>
+  counted_block_ids: string[]
+  saved_at: string
+  running_since: number | null
+  checkpoint_at: number | null
+}
+
+/** An outbox row. `seq` is the auto-increment key and the send order. */
+export type OutboxRecord = {
+  seq?: number
+  owner_id: string
+  attempts: number
+  created_at: number
+  fact: Fact
+}
+
+export interface PracticeStore {
+  /** False when running on the in-memory fallback. */
+  readonly persistent: boolean
+  getDayState(ownerId: string, date: string, weekday: number): Promise<DayStateRecord | undefined>
+  putDayState(record: DayStateRecord): Promise<void>
+  /** Deletes every mirrored day state whose date is not `date` (a new day starts clean). */
+  deleteOtherDates(date: string): Promise<void>
+  /** Appends a fact; returns its `seq`. */
+  addFact(record: Omit<OutboxRecord, "seq">): Promise<number>
+  /** All pending facts in send order. */
+  listFacts(): Promise<OutboxRecord[]>
+  putFact(record: OutboxRecord & {seq: number}): Promise<void>
+  removeFact(seq: number): Promise<void>
+}
+
+export const DB_NAME = "guitar-ritual"
+export const DB_VERSION = 1
+const DAY_STATES = "day_states"
+const OUTBOX = "outbox"
+
+/** The key of a day state: `owner|date|weekday`. */
+export function dayStateKey(ownerId: string, date: string, weekday: number): string {
+  return `${ownerId}|${date}|${weekday}`
+}
+
+/** Plain in-memory store: the fallback, and the test double. */
+export class MemoryStore implements PracticeStore {
+  readonly persistent = false
+  private states = new Map<string, DayStateRecord>()
+  private facts = new Map<number, OutboxRecord & {seq: number}>()
+  private nextSeq = 1
+
+  async getDayState(ownerId: string, date: string, weekday: number) {
+    const found = this.states.get(dayStateKey(ownerId, date, weekday))
+    return found && structuredClone(found)
+  }
+
+  async putDayState(record: DayStateRecord) {
+    this.states.set(dayStateKey(record.owner_id, record.date, record.weekday), structuredClone(record))
+  }
+
+  async deleteOtherDates(date: string) {
+    for (const [key, record] of this.states) if (record.date !== date) this.states.delete(key)
+  }
+
+  async addFact(record: Omit<OutboxRecord, "seq">) {
+    const seq = this.nextSeq++
+    this.facts.set(seq, structuredClone({...record, seq}))
+    return seq
+  }
+
+  async listFacts() {
+    return [...this.facts.values()].sort((a, b) => a.seq - b.seq).map(r => structuredClone(r))
+  }
+
+  async putFact(record: OutboxRecord & {seq: number}) {
+    this.facts.set(record.seq, structuredClone(record))
+  }
+
+  async removeFact(seq: number) {
+    this.facts.delete(seq)
+  }
+}
+
+function request<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+/** IndexedDB database `guitar-ritual` v1 with the `day_states` and `outbox` stores. */
+export class IdbStore implements PracticeStore {
+  readonly persistent = true
+
+  private constructor(private readonly db: IDBDatabase) {}
+
+  static open(factory: IDBFactory): Promise<IdbStore> {
+    return new Promise((resolve, reject) => {
+      const req = factory.open(DB_NAME, DB_VERSION)
+      req.onupgradeneeded = () => {
+        const db = req.result
+        if (!db.objectStoreNames.contains(DAY_STATES)) db.createObjectStore(DAY_STATES)
+        if (!db.objectStoreNames.contains(OUTBOX)) {
+          db.createObjectStore(OUTBOX, {keyPath: "seq", autoIncrement: true})
+        }
+      }
+      req.onsuccess = () => resolve(new IdbStore(req.result))
+      req.onerror = () => reject(req.error)
+      req.onblocked = () => reject(new Error("indexeddb blocked"))
+    })
+  }
+
+  async getDayState(ownerId: string, date: string, weekday: number) {
+    const tx = this.db.transaction(DAY_STATES, "readonly")
+    return (await request(tx.objectStore(DAY_STATES).get(dayStateKey(ownerId, date, weekday)))) as
+      | DayStateRecord
+      | undefined
+  }
+
+  async putDayState(record: DayStateRecord) {
+    const tx = this.db.transaction(DAY_STATES, "readwrite")
+    tx.objectStore(DAY_STATES).put(record, dayStateKey(record.owner_id, record.date, record.weekday))
+    await done(tx)
+  }
+
+  async deleteOtherDates(date: string) {
+    const tx = this.db.transaction(DAY_STATES, "readwrite")
+    const store = tx.objectStore(DAY_STATES)
+    const cursor = store.openCursor()
+    cursor.onsuccess = () => {
+      const current = cursor.result
+      if (!current) return
+      if ((current.value as DayStateRecord).date !== date) current.delete()
+      current.continue()
+    }
+    await done(tx)
+  }
+
+  async addFact(record: Omit<OutboxRecord, "seq">) {
+    const tx = this.db.transaction(OUTBOX, "readwrite")
+    const seq = (await request(tx.objectStore(OUTBOX).add(record))) as number
+    await done(tx)
+    return seq
+  }
+
+  async listFacts() {
+    const tx = this.db.transaction(OUTBOX, "readonly")
+    const all = (await request(tx.objectStore(OUTBOX).getAll())) as (OutboxRecord & {seq: number})[]
+    return all.sort((a, b) => a.seq - b.seq)
+  }
+
+  async putFact(record: OutboxRecord & {seq: number}) {
+    const tx = this.db.transaction(OUTBOX, "readwrite")
+    tx.objectStore(OUTBOX).put(record)
+    await done(tx)
+  }
+
+  async removeFact(seq: number) {
+    const tx = this.db.transaction(OUTBOX, "readwrite")
+    tx.objectStore(OUTBOX).delete(seq)
+    await done(tx)
+  }
+}
+
+export type OpenedStore = {store: PracticeStore; unavailable: boolean}
+
+/**
+ * Opens IndexedDB, or falls back to memory when it is missing or refuses (private mode,
+ * quota). `unavailable` is true only on the fallback, so the caller can show the
+ * "cannot store on this device" notice once.
+ */
+export async function openStore(
+  factory: IDBFactory | undefined = typeof indexedDB === "undefined" ? undefined : indexedDB,
+): Promise<OpenedStore> {
+  if (!factory) return {store: new MemoryStore(), unavailable: true}
+  try {
+    return {store: await IdbStore.open(factory), unavailable: false}
+  } catch {
+    return {store: new MemoryStore(), unavailable: true}
+  }
+}
+
+let shared: Promise<OpenedStore> | null = null
+let noticeShown = false
+
+/** The process-wide store, opened once and shared by the engine and the outbox. */
+export function sharedStore(): Promise<OpenedStore> {
+  shared ??= openStore()
+  return shared
+}
+
+/** True exactly once when the store fell back to memory: show the notice then. */
+export async function takeUnavailableNotice(): Promise<boolean> {
+  const {unavailable} = await sharedStore()
+  if (!unavailable || noticeShown) return false
+  noticeShown = true
+  return true
+}
+
+/** Test seam: replaces the shared store. */
+export function setSharedStore(opened: OpenedStore | null): void {
+  shared = opened ? Promise.resolve(opened) : null
+  noticeShown = false
+}

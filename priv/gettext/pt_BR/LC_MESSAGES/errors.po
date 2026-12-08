@@ -1,0 +1,141 @@
+## "msgid"s in this file come from POT (.pot) files.
+##
+## Do not add, change, or remove "msgid"s manually here as
+## they're tied to the ones in the corresponding POT file
+## (with the same domain).
+##
+## Use "mix gettext.extract --merge" or "mix gettext.merge"
+## to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#, elixir-autogen
+msgid "page_title.not_found"
+msgstr "Página não encontrada"
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#, elixir-autogen
+msgid "page_title.server_error"
+msgstr "Algo deu errado"
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#, elixir-autogen
+msgid "errors.not_found.heading"
+msgstr "Página não encontrada"
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#, elixir-autogen
+msgid "errors.not_found.body"
+msgstr "Não encontramos o endereço que você tentou abrir."
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#, elixir-autogen
+msgid "errors.server_error.heading"
+msgstr "Algo deu errado"
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#, elixir-autogen
+msgid "errors.server_error.body"
+msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#, elixir-autogen
+msgid "errors.back_to_start"
+msgstr "Voltar ao início"
+
+msgid "exercise.error.name_required"
+msgstr "Informe um nome para o exercício."
+
+msgid "exercise.error.category_invalid"
+msgstr "Escolha uma das categorias."
+
+msgid "exercise.error.duration_invalid"
+msgstr "A duração deve ser de 5 a 120 minutos, em passos de 5."
+
+msgid "exercise.error.tempo_range"
+msgstr "O andamento deve ficar entre 40 e 240 bpm."
+
+msgid "exercise.error.tempo_whole_number"
+msgstr "O andamento deve ser um número inteiro."
+
+msgid "exercise.error.name_too_long"
+msgid_plural "exercise.error.name_too_long"
+msgstr[0] "O nome pode ter no máximo %{count} caractere."
+msgstr[1] "O nome pode ter no máximo %{count} caracteres."
+
+msgid "exercise.error.instructions_too_long"
+msgid_plural "exercise.error.instructions_too_long"
+msgstr[0] "As instruções podem ter no máximo %{count} caractere."
+msgstr[1] "As instruções podem ter no máximo %{count} caracteres."
+
+msgid "clip.error.link_required"
+msgstr "Cole o link de um vídeo do YouTube."
+
+msgid "clip.error.link_not_recognized"
+msgstr "Link não reconhecido. Use o link de um vídeo do YouTube, como youtube.com/watch?v=… ou youtu.be/…."
+
+msgid "clip.error.time_format"
+msgstr "O formato esperado é minutos:segundos, como 2:15."
+
+msgid "clip.error.time_too_long"
+msgstr "O tempo não pode passar de 720:00."
+
+msgid "clip.error.end_required"
+msgstr "O fim é obrigatório."
+
+msgid "clip.error.end_after_start"
+msgstr "O fim deve vir depois do início."
+
+msgid "clip.error.name_too_long"
+msgid_plural "clip.error.name_too_long"
+msgstr[0] "O nome pode ter no máximo %{count} caractere."
+msgstr[1] "O nome pode ter no máximo %{count} caracteres."
+
+msgid "clip.error.limit"
+msgid_plural "clip.error.limit"
+msgstr[0] "Um exercício pode ter no máximo %{count} trecho."
+msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
+
+msgid "plan.error.notes_too_long"
+msgstr "As anotações podem ter no máximo 2.000 caracteres."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:80
+#, elixir-autogen
+msgid "plan.error.day_full"
+msgstr "Este dia já tem 30 blocos."
+
+msgid "plan.error.tool_unavailable"
+msgstr "Esta ferramenta ainda não pode ser ligada pelo plano."
+
+msgid "plan.error.day_invalid"
+msgstr "Escolha um dia da semana."
+
+msgid "plan.error.change_invalid"
+msgstr "Não foi possível aplicar esta alteração."
+
+msgid "plan.error.name_invalid"
+msgstr "O nome do plano é inválido."
+
+msgid "plan.error.origin_invalid"
+msgstr "A origem do plano é inválida."
+
+#: lib/guitar_ritual_web/practice_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "practice.error.empty_day"
+msgstr "Este dia não tem blocos. Escolha outro dia."
+
+#: lib/guitar_ritual_web/practice_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "practice.error.invalid_date"
+msgstr "A data deste aparelho parece incorreta. Ajuste o relógio e recarregue a página."
+
+#: lib/guitar_ritual_web/practice_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "practice.error.load_failed"
+msgstr "Não foi possível carregar a sessão. Tentando de novo…"

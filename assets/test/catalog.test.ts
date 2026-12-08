@@ -1,0 +1,132 @@
+import {readdirSync, readFileSync} from "node:fs"
+import {join} from "node:path"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {registerLocale, t, tn} from "../js/i18n/catalog"
+
+const LOCALES_DIR = join(__dirname, "../js/i18n/locales")
+
+// Test-only English stub: exercises `n != 1` plural rules without shipping a language.
+const EN_STUB = {
+  "stub.greeting": "Hello, {name}",
+  "stub.items": {one: "{count} item", other: "{count} items"},
+}
+
+function setLocale(locale: string) {
+  document.documentElement.lang = locale
+}
+
+let errors: ReturnType<typeof vi.spyOn>
+
+beforeEach(() => {
+  errors = vi.spyOn(console, "error").mockImplementation(() => {})
+  registerLocale("pt-BR", {
+    ...JSON.parse(readFileSync(join(LOCALES_DIR, "pt-BR.json"), "utf8")),
+    "stub.greeting": "Olá, {name}",
+    "stub.items": {one: "{count} item", other: "{count} itens"},
+  })
+  registerLocale("en", EN_STUB)
+  setLocale("pt-BR")
+})
+
+afterEach(() => {
+  // Unknown keys / misuse are failures of the run, not just log noise.
+  const logged = errors.mock.calls.length
+  errors.mockRestore()
+  expect(logged, "unexpected i18n error logged").toBe(0)
+})
+
+describe("t", () => {
+  it("interpolates bindings", () => {
+    expect(t("stub.greeting", {name: "Ana"})).toBe("Olá, Ana")
+    setLocale("en")
+    expect(t("stub.greeting", {name: "Ana"})).toBe("Hello, Ana")
+  })
+
+  it("leaves unbound placeholders untouched", () => {
+    expect(t("stub.greeting")).toBe("Olá, {name}")
+  })
+
+  it("falls back to pt-BR for an unknown locale", () => {
+    setLocale("xx")
+    expect(t("stub.greeting", {name: "Ana"})).toBe("Olá, Ana")
+  })
+})
+
+describe("tn plural categories", () => {
+  it("pt-BR: 0 and 1 are `one`, 2 is `other`", () => {
+    expect(tn("stub.items", 0)).toBe("0 item")
+    expect(tn("stub.items", 1)).toBe("1 item")
+    expect(tn("stub.items", 2)).toBe("2 itens")
+  })
+
+  it("en stub: 1 is `one`, 0 and 2 are `other`", () => {
+    setLocale("en")
+    expect(tn("stub.items", 1)).toBe("1 item")
+    expect(tn("stub.items", 0)).toBe("0 items")
+    expect(tn("stub.items", 2)).toBe("2 items")
+  })
+
+  it("shipped plural entry binds {count}", () => {
+    expect(tn("offline.pending_retry", 1)).toBe("1 item aguarda nova tentativa")
+    expect(tn("offline.pending_retry", 3)).toBe("3 itens aguardam nova tentativa")
+  })
+})
+
+describe("misuse returns the key", () => {
+  it("unknown key", () => {
+    expect(t("no.such_key")).toBe("no.such_key")
+    expect(tn("no.such_key", 2)).toBe("no.such_key")
+    expect(errors).toHaveBeenCalledTimes(2)
+    errors.mockClear() // expected here; every other test must log nothing
+  })
+
+  it("singular/plural mix-up", () => {
+    expect(t("stub.items")).toBe("stub.items")
+    expect(tn("stub.greeting", 1)).toBe("stub.greeting")
+    expect(errors).toHaveBeenCalledTimes(2)
+    errors.mockClear()
+  })
+})
+
+describe("locale files", () => {
+  const files = readdirSync(LOCALES_DIR).filter((f) => f.endsWith(".json"))
+  const load = (f: string): Record<string, string | Record<string, string>> =>
+    JSON.parse(readFileSync(join(LOCALES_DIR, f), "utf8"))
+  const shape = (catalog: ReturnType<typeof load>) =>
+    Object.fromEntries(
+      Object.entries(catalog).map(([k, v]) => [k, typeof v === "string" ? "string" : Object.keys(v).sort()]),
+    )
+
+  it("have semantic keys, and `one`/`other` for every plural", () => {
+    for (const file of files) {
+      for (const [key, value] of Object.entries(load(file))) {
+        expect(key, `${file}: ${key}`).toMatch(/^[a-z0-9_]+(\.[a-z0-9_]+)+$/)
+        if (typeof value !== "string") {
+          expect(Object.keys(value), `${file}: ${key}`).toEqual(expect.arrayContaining(["one", "other"]))
+        }
+      }
+    }
+  })
+
+  it("all have identical key sets and plural shapes", () => {
+    const [reference, ...rest] = files
+    for (const file of rest) {
+      expect(shape(load(file)), `${file} vs ${reference}`).toEqual(shape(load(reference)))
+    }
+  })
+
+  it("clip_player.* keys exist in pt-BR and en with the same placeholders", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = Object.keys(pt).filter(k => k.startsWith("clip_player."))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(k => k.startsWith("clip_player.")).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+    }
+  })
+})

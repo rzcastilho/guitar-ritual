@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "stub.greeting"
+msgstr "Hello, %{name}"
+
+msgid "stub.items"
+msgid_plural "stub.items.plural"
+msgstr[0] "%{count} item"
+msgstr[1] "%{count} items"
+
+#, elixir-format
+msgid "clip.preview"
+msgstr "Preview"
+
+#, elixir-format
+msgid "clip.preview_named"
+msgstr "Preview %{name}"

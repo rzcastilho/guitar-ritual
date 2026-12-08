@@ -1,0 +1,223 @@
+import {describe, expect, it} from "vitest"
+import {
+  blockStatus,
+  completeBlock,
+  completedMinutes,
+  createSession,
+  markCounted,
+  mergeState,
+  newerState,
+  nextPending,
+  pendingCompletion,
+  restartBlock,
+  restoreCheckpoint,
+  selectBlock,
+  setRemaining,
+  summaryOf,
+  toPracticeBlock,
+  toTempoEntries,
+  totalMinutes,
+  viewOf,
+  type PracticeBlock,
+  type SavedState,
+} from "../js/practice/session"
+
+function block(id: string, minutes: number): PracticeBlock {
+  return {
+    id,
+    position: 0,
+    durationMinutes: minutes,
+    notes: null,
+    tools: [],
+    exerciseName: `Exercise ${id}`,
+    category: "technique",
+    instructions: null,
+    clips: [],
+  }
+}
+
+const blocks = [block("a", 10), block("b", 15), block("c", 5)]
+const fresh = () => createSession({date: "2026-12-08", weekday: 2, planId: "plan", blocks})
+let n = 0
+const uuid = () => `session-${++n}`
+
+describe("session", () => {
+  it("starts on the first pending block with full durations", () => {
+    const session = fresh()
+    expect(session.focusBlockId).toBe("a")
+    expect(session.entries.b).toEqual({remainingMs: 900_000, completed: false})
+    expect(totalMinutes(session)).toBe(30)
+    expect(viewOf(session)).toBe("session")
+  })
+
+  it("derives the state text of each block", () => {
+    let session = fresh()
+    expect(blockStatus(session, "a")).toBe("in_progress")
+    expect(blockStatus(session, "b")).toBe("pending")
+    session = completeBlock(session, "a")
+    expect(blockStatus(session, "a")).toBe("completed")
+    expect(blockStatus(session, "b")).toBe("in_progress")
+  })
+
+  it("nextPending goes forward and wraps to earlier pending blocks", () => {
+    let session = fresh()
+    session = completeBlock(session, "b")
+    expect(nextPending(session, "a")?.id).toBe("c")
+    expect(nextPending(session, "c")?.id).toBe("a")
+    session = completeBlock(completeBlock(session, "a"), "c")
+    expect(nextPending(session, "c")).toBeNull()
+  })
+
+  it("completing moves focus to the next pending block, or opens the summary", () => {
+    let session = completeBlock(fresh(), "a")
+    expect(session.focusBlockId).toBe("b")
+    session = completeBlock(completeBlock(session, "b"), "c")
+    expect(viewOf(session)).toBe("summary")
+    expect(summaryOf(session)).toEqual({blocks: 3, minutes: 30})
+  })
+
+  it("progress follows completed minutes and restart lowers it", () => {
+    let session = completeBlock(completeBlock(fresh(), "a"), "c")
+    expect(completedMinutes(session)).toBe(15)
+    session = restartBlock(session, "a")
+    expect(completedMinutes(session)).toBe(5)
+    expect(session.entries.a).toEqual({remainingMs: 600_000, completed: false})
+    expect(session.focusBlockId).toBe("a")
+  })
+
+  it("selecting keeps the time left of the previous block", () => {
+    let session = setRemaining(fresh(), "a", 240_000)
+    session = selectBlock(session, "c")
+    expect(session.focusBlockId).toBe("c")
+    expect(session.entries.a.remainingMs).toBe(240_000)
+    expect(selectBlock(session, "nope")).toBe(session)
+  })
+
+  it("pendingCompletion needs every block completed and counts only uncounted ones", () => {
+    let session = completeBlock(completeBlock(fresh(), "a"), "b")
+    expect(pendingCompletion(session, uuid)).toBeNull()
+
+    session = completeBlock(session, "c")
+    const first = pendingCompletion(session, uuid)!
+    expect(first.blocks).toEqual([
+      {block_id: "a", duration_minutes: 10},
+      {block_id: "b", duration_minutes: 15},
+      {block_id: "c", duration_minutes: 5},
+    ])
+    session = markCounted(session, first)
+    expect(pendingCompletion(session, uuid)).toBeNull()
+
+    session = completeBlock(restartBlock(session, "c"), "c")
+    const second = pendingCompletion(session, uuid)!
+    expect(second.blocks).toEqual([{block_id: "c", duration_minutes: 5}])
+    expect(second.session_id).not.toBe(first.session_id)
+  })
+})
+
+const saved = (overrides: Partial<SavedState> = {}): SavedState => ({
+  focus_block_id: "b",
+  blocks: {
+    a: {remaining_ms: 0, completed: true},
+    b: {remaining_ms: 600_000, completed: false},
+    c: {remaining_ms: 300_000, completed: false},
+  },
+  counted_block_ids: [],
+  saved_at: "2026-12-08T14:00:00.000Z",
+  ...overrides,
+})
+
+describe("mergeState", () => {
+  it("keeps completed blocks and the saved focus and time", () => {
+    const merged = mergeState(fresh(), saved())
+    expect(merged.entries.a.completed).toBe(true)
+    expect(merged.focusBlockId).toBe("b")
+    expect(merged.entries.b.remainingMs).toBe(600_000)
+  })
+
+  it("adds a block that was not saved as pending with its full duration", () => {
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [...blocks, block("d", 7)]})
+    expect(mergeState(session, saved()).entries.d).toEqual({remainingMs: 420_000, completed: false})
+  })
+
+  it("drops saved entries of removed blocks, also from the counted set", () => {
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [blocks[0], blocks[2]]})
+    const merged = mergeState(session, saved({counted_block_ids: ["a", "b"]}))
+    expect(Object.keys(merged.entries).sort()).toEqual(["a", "c"])
+    expect(merged.countedBlockIds).toEqual(["a"])
+  })
+
+  it("falls back to the first pending block when the focus block was removed", () => {
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [blocks[0], blocks[2]]})
+    expect(mergeState(session, saved()).focusBlockId).toBe("c")
+  })
+
+  it("caps the remaining time to a shortened duration", () => {
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [block("a", 10), block("b", 5), block("c", 5)]})
+    expect(mergeState(session, saved()).entries.b.remainingMs).toBe(300_000)
+  })
+})
+
+describe("saved state choice", () => {
+  it("takes the newer state and prefers the local one on a tie", () => {
+    const older = saved({saved_at: "2026-12-08T13:00:00.000Z", focus_block_id: "a"})
+    const newer = saved({saved_at: "2026-12-08T15:00:00.000Z", focus_block_id: "c"})
+    expect(newerState(older, newer)).toBe(newer)
+    expect(newerState(newer, older)).toBe(newer)
+    expect(newerState(older, saved({saved_at: older.saved_at}))).toBe(older)
+    expect(newerState(undefined, null)).toBeNull()
+  })
+
+  it("restores a running timer one second below its checkpoint, never below zero", () => {
+    const running = saved({running_since: 1})
+    expect(restoreCheckpoint(running).blocks.b.remaining_ms).toBe(599_000)
+    expect(restoreCheckpoint(running).running_since).toBeNull()
+    const nearZero = saved({running_since: 1, blocks: {b: {remaining_ms: 400, completed: false}}})
+    expect(restoreCheckpoint(nearZero).blocks.b.remaining_ms).toBe(0)
+    expect(restoreCheckpoint(saved())).toEqual(saved())
+  })
+})
+
+describe("clips mapping", () => {
+  const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
+
+  it("maps server clips to player clips", () => {
+    const mapped = toPracticeBlock({
+      ...server,
+      exercise_id: "e1",
+      clips: [{id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: true}],
+    })
+    expect(mapped.clips).toEqual([{key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: true}])
+  })
+
+  it("maps missing or null clips to []", () => {
+    expect(toPracticeBlock(server).clips).toEqual([])
+    expect(toPracticeBlock({...server, clips: null}).clips).toEqual([])
+  })
+
+  it("mergeState keeps the clips of the plan's blocks", () => {
+    const withClips = {...block("a", 10), clips: [{key: "c", videoId: "dQw4w9WgXcQ", start: 1, end: 2, name: "n", loop: false}]}
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [withClips]})
+    const merged = mergeState(session, {focus_block_id: "a", blocks: {a: {remaining_ms: 1000, completed: false}}, counted_block_ids: [], saved_at: "2026-12-08T10:00:00Z"})
+    expect(merged.blocks[0]?.clips).toHaveLength(1)
+  })
+})
+
+describe("tempo mapping", () => {
+  const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
+
+  it("maps the exercise and tempos of a block", () => {
+    const mapped = toPracticeBlock({...server, exercise_id: "e1", start_bpm: 80, target_bpm: 120})
+    expect(mapped).toMatchObject({exerciseId: "e1", startBpm: 80, targetBpm: 120})
+  })
+
+  it("leaves tempos null when the server did not send them", () => {
+    expect(toPracticeBlock(server)).toMatchObject({exerciseId: null, startBpm: null, targetBpm: null})
+  })
+
+  it("maps a missing tempo_entries to []", () => {
+    const entry = {id: "t", exercise_id: null, exercise_name: "X", bpm: 90, logged_at: "2026-12-08T10:00:00.000000Z"}
+    expect(toTempoEntries({})).toEqual([])
+    expect(toTempoEntries({tempo_entries: null})).toEqual([])
+    expect(toTempoEntries({tempo_entries: [entry]})).toEqual([entry])
+  })
+})

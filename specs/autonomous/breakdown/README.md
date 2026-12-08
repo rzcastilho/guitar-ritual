@@ -16,7 +16,7 @@ Guitar Ritual is a free, responsive web product in Portuguese and English, with 
 
 The core loop end to end: sign in with Google, create exercises with video clips, build the week in blocks, practice the day with timer, clip player and metronome, and log the clean tempo to restart from there. Team template exercises make sure nobody starts with an empty library. This is the smallest product that delivers the priority-A jobs tied to practice (knowing what to study today, material ready on screen, logging tempo, planning the week, keeping the exact video clip). Everything the loop does not need stays out: tablature, fretboard, audio, the Progress screen, the gallery, English and the microphone. It has 9 files, above the usual 3–8, because the plan → practice → tempo loop is only complete with all of them.
 
-1. [001 — Navigable skeleton](001-mvp/001-skeleton.md) — product live with sign-in screen, menu, security baseline, accessibility and text catalog.
+1. [001 — Navigable skeleton](001-mvp/001-skeleton.md) — deployable product with sign-in screen, menu, security baseline, accessibility and text catalog.
 2. [002 — Google sign-in](001-mvp/002-google-sign-in.md) — account created on first sign-in, restricted area, account menu and sign-out.
 3. [003 — Exercise library](001-mvp/003-exercise-library.md) — list, search, filter, create, edit and delete exercises.
 4. [004 — Video clips in the exercise](001-mvp/004-video-clips.md) — keep exact intervals of YouTube videos.
@@ -79,6 +79,16 @@ Tuner and recorder (JTBD-11 and JTBD-12, priority C). They come last because the
 ## How to use this folder
 
 Work through waves in order, and files in order within a wave. Open a file, copy the block under **Prompt**, and paste it after `/speckit.specify`. Each wave is shippable on its own — finish one before starting the next.
+
+## Manual items (outside the autonomous backlog)
+
+These need a person (accounts, credentials, spending). They have no numbered file, so no package runs them, and they are not tasks of any feature.
+
+| Item | When | How | Done when |
+|---|---|---|---|
+| First public go-live | After 001-mvp/001-skeleton is merged, and before the product is announced to anyone | [Go-live runbook](../../../docs/operations/go-live-runbook.md) | Every field of the [go-live log](../../../docs/operations/go-live-log.md) is filled |
+| Google OAuth client for development | Before trying real sign-in locally (001-mvp/002-google-sign-in merged) | Google Cloud console, Google Auth Platform: External, Testing, scopes `openid` `email` `profile`, web client with redirect address `http://localhost:4000/auth/google/callback`; keep `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in a git-ignored `.env` | Client created (done 2026-12-07) and a real local sign-in works |
+| Google OAuth client for production | With the first public go-live, once 001-mvp/002-google-sign-in is merged | Separate project and client with redirect address `https://<domain>/auth/google/callback`; verify the domain, publish real privacy policy and terms (Q-2), set publishing status to In production and verify branding | A real sign-in works at the public address |
 
 ## Coverage map
 

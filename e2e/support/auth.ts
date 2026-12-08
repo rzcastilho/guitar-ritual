@@ -1,0 +1,44 @@
+import { expect, type Page } from "@playwright/test";
+
+export type Persona = {
+  sub?: string;
+  name?: string;
+  email?: string;
+  picture?: string;
+  omit?: ("name" | "email" | "picture")[];
+};
+
+/** Fills the simulated Google consent screen with `persona` (defaults to its pre-filled one). */
+export async function fillConsent(popup: Page, persona: Persona = {}) {
+  const fields = { sub: "#sim-sub", name: "#sim-name", email: "#sim-email", picture: "#sim-picture" };
+  for (const [key, selector] of Object.entries(fields)) {
+    const value = persona[key as keyof typeof fields];
+    if (value !== undefined) await popup.locator(selector).fill(value);
+  }
+  for (const field of persona.omit ?? []) await popup.locator(`#sim-omit-${field}`).check();
+}
+
+/** Presses the Google button on `/` and returns the simulator popup. */
+export async function openConsent(page: Page, url = "/") {
+  await page.goto(url);
+  const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator("#google-sign-in").click()]);
+  await expect(popup.locator("#simulated-google-form")).toBeVisible();
+  return popup;
+}
+
+/** Signs in through the simulated Google popup (opened from `from`) and waits to land on `destination`. */
+export async function signIn(page: Page, persona: Persona = {}, destination = /\/plan$/, from = "/") {
+  const popup = await openConsent(page, from);
+  await fillConsent(popup, persona);
+  await popup.locator("#sim-continue").click();
+  await expect(page).toHaveURL(destination);
+}
+
+/** Ages this browser's session by `minutes` (test-only endpoint of the e2e build). */
+export async function ageSession(page: Page, minutes: number) {
+  const csrf = await page.locator("meta[name='csrf-token']").getAttribute("content");
+  const response = await page.request.post("/__test__/session/age", {
+    form: { minutes: String(minutes), _csrf_token: csrf ?? "" },
+  });
+  expect(response.status()).toBe(204);
+}

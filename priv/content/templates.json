@@ -1,0 +1,89 @@
+{
+  "templates": [
+    {
+      "key": "chromatic-1-2-3-4",
+      "category": "warm_up",
+      "default_duration_minutes": 5,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Cromático 1-2-3-4",
+          "instructions": "Toque a sequência cromática 1-2-3-4 em cada corda, subindo e descendo pelo braço, um dedo por traste.\nDesenvolve independência e coordenação dos dedos e prepara a mão para o restante da prática.\nMantenha a mão relaxada e comece devagar, só aumentando o andamento quando estiver limpo."
+        },
+        "en": {
+          "name": "Chromatic 1-2-3-4",
+          "instructions": "Play the 1-2-3-4 chromatic sequence on each string, moving up and down the neck, one finger per fret.\nBuilds finger independence and coordination and prepares the hand for the rest of the practice.\nKeep the hand relaxed and start slowly, raising the tempo only when it is clean."
+        }
+      }
+    },
+    {
+      "key": "major-scale-caged-shapes",
+      "category": "theory",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 50,
+      "default_target_bpm": 90,
+      "texts": {
+        "pt": {
+          "name": "Escala maior em 5 formas",
+          "instructions": "Toque a escala maior nas cinco formas do sistema CAGED, ligando uma forma à seguinte pelo braço.\nDesenvolve o conhecimento do braço e a visão da escala em qualquer região.\nDiga o nome das notas enquanto toca e repita em outras tonalidades."
+        },
+        "en": {
+          "name": "Major scale in 5 shapes",
+          "instructions": "Play the major scale in the five CAGED shapes, linking each shape to the next along the neck.\nBuilds fretboard knowledge and the ability to see the scale in any region.\nSay the note names as you play and repeat in other keys."
+        }
+      }
+    },
+    {
+      "key": "pentatonic-minor-box-1",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 120,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor — posição 1",
+          "instructions": "Toque a escala pentatônica menor na posição 1, subindo e descendo, em colcheias.\nDesenvolve velocidade, precisão e a base do vocabulário de solos.\nExperimente também padrões em grupos de três e quatro notas."
+        },
+        "en": {
+          "name": "Minor pentatonic — box 1",
+          "instructions": "Play the minor pentatonic scale in box 1, ascending and descending, in eighth notes.\nBuilds speed, accuracy and the foundation of soloing vocabulary.\nAlso try patterns in groups of three and four notes."
+        }
+      }
+    },
+    {
+      "key": "alternate-picking-single-string",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 140,
+      "texts": {
+        "pt": {
+          "name": "Palhetada alternada em uma corda",
+          "instructions": "Toque notas repetidas em uma só corda alternando palhetada para baixo e para cima, sem pular nenhuma.\nDesenvolve precisão, economia de movimento e sincronia entre as duas mãos.\nUse o metrônomo e aumente o andamento só quando estiver limpo."
+        },
+        "en": {
+          "name": "Alternate picking on a single string",
+          "instructions": "Play repeated notes on one string alternating downstrokes and upstrokes, never skipping a stroke.\nBuilds accuracy, economy of motion and synchronization between both hands.\nUse the metronome and raise the tempo only when it is clean."
+        }
+      }
+    },
+    {
+      "key": "legato-hammer-pull",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 50,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Legato: hammer-on e pull-off",
+          "instructions": "Toque sequências de hammer-ons e pull-offs, soando apenas a primeira nota com a palheta.\nDesenvolve força, controle e uniformidade de volume entre as notas ligadas.\nMantenha os dedos curvados e perto dos trastes e cuide para que todas as notas soem com o mesmo volume."
+        },
+        "en": {
+          "name": "Legato: hammer-on and pull-off",
+          "instructions": "Play sequences of hammer-ons and pull-offs, picking only the first note.\nBuilds strength, control and even volume across the slurred notes.\nKeep the fingers curved and close to the frets and make sure every note sounds at the same volume."
+        }
+      }
+    }
+  ]
+}

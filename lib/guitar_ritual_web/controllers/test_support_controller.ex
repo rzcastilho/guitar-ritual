@@ -1,0 +1,509 @@
+# Compiled only where the test-only routes exist (test, e2e; FR-019).
+if Application.compile_env(:guitar_ritual, :test_routes, false) do
+  defmodule GuitarRitualWeb.TestSupportController do
+    @moduledoc """
+    Test-only endpoints that drive server state for the Playwright suite
+    (contracts/http-routes.md).
+    """
+    use GuitarRitualWeb, :controller
+
+    import Ecto.Query
+
+    alias GuitarRitual.Accounts.{SignInMonitor, User, UserSession}
+    alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
+    alias GuitarRitual.{Plans, Practice}
+    alias GuitarRitual.Plans.Block
+    alias GuitarRitual.Repo
+
+    @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/
+    @categories ~w(provider_error rejected account_error)
+    @max_count 1_000
+    @max_seed_count 5_000
+
+    @doc "`POST /__test__/sign-in-failures`: records `count` failures of `category`."
+    def sign_in_failures(conn, %{"count" => count, "category" => category})
+        when category in @categories do
+      case Integer.parse(count) do
+        {count, ""} when count in 1..@max_count ->
+          category = String.to_existing_atom(category)
+          for _ <- 1..count, do: SignInMonitor.record_failure(category)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def sign_in_failures(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/session/age`: moves this browser's session `minutes` into the
+    past (`UserSession.last_active_at` and `User.last_access_at`).
+    """
+    def age_session(conn, %{"minutes" => minutes}) do
+      with {minutes, ""} when minutes > 0 <- Integer.parse(minutes),
+           token when is_binary(token) <- get_session(conn, :user_token),
+           hash = :crypto.hash(:sha256, token),
+           %UserSession{} = session <- Repo.get_by(UserSession, token_hash: hash) do
+        seconds = -minutes * 60
+
+        Repo.update_all(from(s in UserSession, where: s.id == ^session.id),
+          set: [last_active_at: DateTime.add(session.last_active_at, seconds)]
+        )
+
+        Repo.update_all(
+          from(u in User, where: u.id == ^session.user_id and not is_nil(u.last_access_at)),
+          set: [
+            last_access_at:
+              dynamic(
+                [u],
+                fragment(
+                  "? + ? * interval '1 second'",
+                  u.last_access_at,
+                  type(^seconds, :integer)
+                )
+              )
+          ]
+        )
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/exercises/seed`: inserts `count` exercises named `<prefix> 001`, …
+    for the signed-in user.
+    """
+    def seed_exercises(conn, %{"count" => count} = params) do
+      prefix = Map.get(params, "prefix", "Exercise")
+
+      with {count, ""} when count in 1..@max_seed_count <- Integer.parse(count),
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        now = DateTime.utc_now()
+
+        rows =
+          for n <- 1..count do
+            name = "#{prefix} #{n |> Integer.to_string() |> String.pad_leading(3, "0")}"
+
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              name: name,
+              name_key: NameKey.normalize(name),
+              category: :technique,
+              default_duration_minutes: 15,
+              default_start_bpm: 60,
+              default_target_bpm: 120,
+              instructions: "",
+              lock_version: 1,
+              inserted_at: now,
+              updated_at: now
+            }
+          end
+
+        rows
+        |> Enum.chunk_every(1_000)
+        |> Enum.each(&Repo.insert_all(Exercise, &1))
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc "`POST /__test__/exercises/fail-next-save`: the next exercise save fails once."
+    def fail_next_save(conn, _params) do
+      FaultInjection.fail_next_save!()
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/plans/fail-next-change`: the next plan change fails once."
+    def fail_next_plan_change(conn, _params) do
+      FaultInjection.fail_next!(:plan_change)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
+    def fail_next_practice_fact(conn, _params) do
+      FaultInjection.fail_next!(:practice_fact)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `GET /__test__/practice/sessions?date=YYYY-MM-DD`: the signed-in user's completed
+    session records of that day.
+    """
+    def practice_sessions(conn, %{"date" => date}) do
+      with {:ok, date} <- Date.from_iso8601(date),
+           %{} = scope <- conn.assigns[:current_scope] do
+        sessions =
+          for s <- Practice.list_sessions(scope, date) do
+            %{
+              id: s.id,
+              date: Date.to_iso8601(s.date),
+              weekday: s.weekday,
+              minutes: s.minutes,
+              block_count: s.block_count
+            }
+          end
+
+        json(conn, sessions)
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def practice_sessions(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `GET /__test__/practice/tempo-entries`: every tempo entry of the signed-in user, tombstones
+    included.
+    """
+    def practice_tempo_entries(conn, _params) do
+      case conn.assigns[:current_scope] do
+        %{} = scope ->
+          json(
+            conn,
+            for t <- Practice.list_tempo_entries(scope) do
+              %{
+                id: t.id,
+                exercise_id: t.exercise_id,
+                exercise_name: t.exercise_name,
+                bpm: t.bpm,
+                logged_at: DateTime.to_iso8601(t.logged_at),
+                deleted: t.deleted_at != nil
+              }
+            end
+          )
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/practice/tempo-entries/seed`: inserts tempo entries for the signed-in user.
+
+    Params: `entries`, a list of `%{"exercise_name", "bpm", "logged_at"}` (ISO-8601, default now).
+    An entry is linked to the user's exercise of that exact name when there is one.
+    """
+    def seed_tempo_entries(conn, params) do
+      entries = params |> Map.get("entries", []) |> seed_group_list()
+
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           true <- is_list(entries),
+           {:ok, rows} <- parse_tempo_seeds(user_id, entries) do
+        Repo.insert_all(GuitarRitual.Practice.TempoEntry, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    defp parse_tempo_seeds(user_id, entries) do
+      now = DateTime.utc_now()
+
+      Enum.reduce_while(entries, {:ok, []}, fn entry, {:ok, acc} ->
+        with %{"exercise_name" => name, "bpm" => bpm} <- entry,
+             {bpm, ""} when bpm in 40..240 <- Integer.parse(to_string(bpm)),
+             {:ok, logged_at} <- seed_logged_at(Map.get(entry, "logged_at"), now) do
+          exercise_id =
+            Repo.one(
+              from(e in Exercise, where: e.user_id == ^user_id and e.name == ^name, select: e.id)
+            )
+
+          row = %{
+            id: Ecto.UUID.generate(),
+            user_id: user_id,
+            exercise_id: exercise_id,
+            exercise_name: name,
+            bpm: bpm,
+            logged_at: logged_at,
+            deleted_at: nil,
+            inserted_at: now,
+            updated_at: now
+          }
+
+          {:cont, {:ok, [row | acc]}}
+        else
+          _ -> {:halt, :error}
+        end
+      end)
+    end
+
+    defp seed_logged_at(nil, now), do: {:ok, now}
+
+    defp seed_logged_at(value, _now) when is_binary(value) do
+      case DateTime.from_iso8601(value) do
+        {:ok, datetime, _offset} -> {:ok, DateTime.add(datetime, 0, :microsecond)}
+        _ -> :error
+      end
+    end
+
+    defp seed_logged_at(_, _now), do: :error
+
+    @doc """
+    `POST /__test__/team/identities`: grants a team identity labelled `label` and returns its
+    plaintext token (`201 {"token": …}`).
+    """
+    def grant_team_identity(conn, params) do
+      label = if is_binary(params["label"]), do: params["label"], else: "e2e"
+
+      case GuitarRitual.Templates.grant_identity(label) do
+        {:ok, _identity, token} -> conn |> put_status(:created) |> json(%{token: token})
+        {:error, _changeset} -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `DELETE /__test__/team/templates`: removes every template, so specs that expect an empty
+    library start from one (the e2e `globalSetup` calls it).
+    """
+    def reset_templates(conn, _params) do
+      Repo.delete_all(from(e in Exercise, where: is_nil(e.user_id)))
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/team/starter-content`: applies `priv/content/templates.json` as a fresh
+    identity (the starter content is never applied by seeds or migrations).
+    """
+    def apply_starter_content(conn, _params) do
+      {:ok, identity, _token} = GuitarRitual.Templates.grant_identity("starter content")
+      body = :guitar_ritual |> :code.priv_dir() |> Path.join("content/templates.json")
+      params = body |> File.read!() |> Phoenix.json_library().decode!()
+
+      case GuitarRitual.Templates.apply_batch(identity, params) do
+        {:ok, results} -> json(conn, %{results: results})
+        {:error, errors} -> conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})
+      end
+    end
+
+    @doc """
+    `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
+
+    Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
+    (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
+    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
+    """
+    def seed_plan(conn, params) do
+      groups = params |> Map.get("blocks", []) |> seed_group_list()
+
+      with %{user: %User{id: user_id}} = scope <- conn.assigns[:current_scope],
+           true <- is_list(groups),
+           {:ok, specs} <- parse_seed_groups(groups) do
+        {:ok, plan} = Plans.create_plan(scope)
+        now = DateTime.utc_now()
+
+        for {{day, count, minutes, extras}, index} <- Enum.with_index(specs) do
+          earlier_groups =
+            specs |> Enum.take(index) |> Enum.filter(fn {d, _, _, _} -> d == day end)
+
+          earlier = length(earlier_groups)
+          offset = earlier_groups |> Enum.map(fn {_, c, _, _} -> c end) |> Enum.sum()
+
+          name =
+            if earlier == 0,
+              do: "Seeded exercise #{day}",
+              else: "Seeded exercise #{day} (#{earlier + 1})"
+
+          exercise =
+            Repo.insert!(%Exercise{
+              user_id: user_id,
+              name: name,
+              name_key: NameKey.normalize(name),
+              category: :technique,
+              default_duration_minutes: minutes,
+              default_start_bpm: 60,
+              default_target_bpm: 120,
+              instructions: extras.instructions
+            })
+
+          rows =
+            for position <- offset..(offset + count - 1) do
+              %{
+                id: Ecto.UUID.generate(),
+                plan_id: plan.id,
+                exercise_id: exercise.id,
+                day: day,
+                position: position,
+                duration_minutes: minutes,
+                start_bpm: extras.start_bpm,
+                target_bpm: extras.target_bpm,
+                tools: extras.tools,
+                notes: extras.notes,
+                inserted_at: now,
+                updated_at: now
+              }
+            end
+
+          Repo.insert_all(Block, rows)
+          insert_seed_clips(exercise, extras.clips, now)
+        end
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    # Form-encoded `blocks[0][day]` arrives as a map keyed by index.
+    defp seed_group_list(groups) when is_map(groups) do
+      groups
+      |> Enum.sort_by(fn {index, _} -> index |> Integer.parse() |> elem(0) end)
+      |> Enum.map(&elem(&1, 1))
+    end
+
+    defp seed_group_list(groups), do: groups
+
+    defp parse_seed_groups(groups) do
+      Enum.reduce_while(groups, {:ok, []}, fn group, {:ok, acc} ->
+        with %{"day" => day, "count" => count} <- group,
+             {day, ""} when day in 1..7 <- Integer.parse(to_string(day)),
+             {count, ""} when count in 1..30 <- Integer.parse(to_string(count)),
+             {minutes, ""} when minutes in 5..120//5 <-
+               Integer.parse(to_string(Map.get(group, "duration_minutes", 15))) do
+          {:cont, {:ok, [{day, count, minutes, seed_extras(group)} | acc]}}
+        else
+          _ -> {:halt, :error}
+        end
+      end)
+      |> case do
+        {:ok, specs} -> {:ok, Enum.reverse(specs)}
+        :error -> :error
+      end
+    end
+
+    defp insert_seed_clips(_exercise, [], _now), do: :ok
+
+    defp insert_seed_clips(exercise, clips, now) do
+      rows =
+        clips
+        |> Enum.with_index()
+        |> Enum.map(fn {clip, position} ->
+          %{
+            id: Ecto.UUID.generate(),
+            exercise_id: exercise.id,
+            position: position,
+            video_id: clip.video_id,
+            start_seconds: clip.start_seconds,
+            end_seconds: clip.end_seconds,
+            name: clip.name,
+            loop: clip.loop,
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+
+      Repo.insert_all(VideoClip, rows)
+    end
+
+    # `clips[0][video_id]`, … arrive as a map keyed by index.
+    defp seed_clips(group) do
+      group
+      |> Map.get("clips", [])
+      |> case do
+        clips when is_map(clips) ->
+          clips
+          |> Enum.sort_by(fn {i, _} -> i |> Integer.parse() |> elem(0) end)
+          |> Enum.map(&elem(&1, 1))
+
+        clips when is_list(clips) ->
+          clips
+      end
+      |> Enum.filter(
+        &(is_map(&1) and is_binary(&1["video_id"]) and &1["video_id"] =~ @video_id_format)
+      )
+      |> Enum.map(fn clip ->
+        %{
+          video_id: clip["video_id"],
+          start_seconds: clip |> Map.get("start", "0") |> to_string() |> String.to_integer(),
+          end_seconds: clip |> Map.get("end", "30") |> to_string() |> String.to_integer(),
+          name: clip |> Map.get("name", "") |> to_string(),
+          loop: Map.get(clip, "loop") in [true, "true"]
+        }
+      end)
+    end
+
+    defp seed_bpm(group, key, default) do
+      case Integer.parse(to_string(Map.get(group, key, default))) do
+        {bpm, ""} when bpm in 40..240 -> bpm
+        _ -> default
+      end
+    end
+
+    defp seed_extras(group) do
+      tools = group |> Map.get("tools", []) |> List.wrap() |> Enum.filter(&is_binary/1)
+
+      %{
+        start_bpm: seed_bpm(group, "start_bpm", 60),
+        target_bpm: seed_bpm(group, "target_bpm", 120),
+        instructions: group |> Map.get("instructions", "") |> to_string(),
+        notes: group |> Map.get("notes", "") |> to_string(),
+        clips: seed_clips(group),
+        tools:
+          for(
+            tool <- tools,
+            tool in ~w(metronome tuner fretboard_scales recorder),
+            do: String.to_existing_atom(tool)
+          )
+      }
+    end
+
+    # 1×1 neutral PNG
+    @pixel Base.decode64!(
+             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+           )
+
+    @doc """
+    `GET /__test__/youtube/oembed`: fake oEmbed whose answer depends on the video id
+    (contracts/http-routes.md).
+    """
+    def youtube_oembed(conn, params) do
+      case video_id_from(params["url"]) do
+        "unavail0001" ->
+          send_resp(conn, 401, "")
+
+        "missing0001" ->
+          send_resp(conn, 404, "")
+
+        "brokenx0001" ->
+          send_resp(conn, 500, "")
+
+        "slowvid0001" ->
+          Process.sleep(5_000)
+          ok_oembed(conn, "slowvid0001")
+
+        nil ->
+          send_resp(conn, 400, "")
+
+        id ->
+          ok_oembed(conn, id)
+      end
+    end
+
+    @doc "`GET /__test__/youtube/thumb/:id/mqdefault.jpg`: a 1×1 PNG."
+    def youtube_thumb(conn, _params) do
+      conn
+      |> put_resp_content_type("image/png")
+      |> send_resp(200, @pixel)
+    end
+
+    defp ok_oembed(conn, id),
+      do: json(conn, %{"title" => "Test video #{id}"})
+
+    defp video_id_from(url) when is_binary(url) do
+      with %URI{query: query} when is_binary(query) <- URI.parse(url),
+           %{"v" => id} <- URI.decode_query(query),
+           true <- Regex.match?(@video_id_format, id) do
+        id
+      else
+        _ -> nil
+      end
+    end
+
+    defp video_id_from(_), do: nil
+  end
+end
