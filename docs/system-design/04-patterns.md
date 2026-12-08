@@ -245,7 +245,6 @@ Both files have the same 582 keys. Each is a flat object of `"key": "message"`.
 - **Seed content:** the names and instructions of the starter exercises, and the titles and descriptions of the team's ready-made plans. They are content, stored and translated as data.
 - **Content written by users.** It is shown as written.
 - **Sample data** on the canvas (plan names, dates, placeholder author names).
-- **The audio file upload strings** still present in the design (see the README, "Known divergence").
 - **Legal text** (terms of use, privacy policy).
 
 ### 6.3 Rules

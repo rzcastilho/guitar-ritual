@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Progresso dos estudos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #14151c; color: #ececf4; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<header style="border-bottom: 1px solid #2c2e3d">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1">
+<a href="Main.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Plano</a>
+<a href="Sessao.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Praticar</a>
+<a href="Exercicios.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Exercícios</a>
+<a href="Galeria.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Galeria</a>
+<a href="Progresso.dc.html" aria-current="page" style="padding: 12px 14px; border-radius: 8px; background: #25273a; color: #ffffff; text-decoration: none; font-weight: 600">Progresso</a>
+</nav>
+<div style="position: relative">
+<button type="button" onClick="{{acctToggle}}" aria-expanded="{{acctExpanded}}" aria-haspopup="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 999px; background: transparent; border: 1px solid #767993">
+<span role="img" aria-label="Foto de perfil" style="width: 36px; height: 36px; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<span style="font-size: 14px; font-weight: 500">[Nome]</span>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 0; top: 52px; z-index: 20; width: 280px; max-width: calc(100vw - 32px); box-sizing: border-box; background: #1c1d27; border: 1px solid #3a3d50; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45)">
+<div style="display: flex; align-items: center; gap: 12px">
+<span role="img" aria-label="Foto de perfil" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">[Nome do usuário]</span>
+<span style="color: #a3a5b8; font-size: 13px; overflow-wrap: anywhere">[e-mail da conta Google]</span>
+</div>
+</div>
+<span style="color: #b9bbcc; font-size: 13px">Conectado com Google</span>
+<a href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">Sair</a>
+</div>
+</sc-if>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">Progresso</h1>
+<p style="margin: 0; color: #b9bbcc">O que você estudou nesta semana e como o andamento de cada exercício está evoluindo.</p>
+<sc-if value="{{isSample}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; align-self: flex-start; padding: 4px 12px; border-radius: 999px; border: 1px solid #4a4d63; color: #b9bbcc; font-size: 13px">Dados de exemplo · conclua uma sessão para ver os seus</p>
+</sc-if>
+</div>
+<a href="Sessao.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 10px 22px; border-radius: 999px; background: {{accent}}; color: #14151c; text-decoration: none; font-weight: 600">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+Praticar hoje
+</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 20px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px">
+<span style="color: #a3a5b8; font-size: 13px">{{t.label}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums">{{t.value}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{t.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="sec-semana" style="flex: 1 1 420px; min-width: 0; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-semana" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Minutos estudados por dia</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Sessões concluídas nesta semana, de segunda a domingo</p>
+</div>
+<div role="img" aria-label="{{chartAria}}" style="display: flex; flex-direction: column">
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 180px; border-bottom: 1px solid #3a3d50">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div title="{{d.tip}}" style="flex: 1 1 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px">
+<span style="font-size: 13px; font-variant-numeric: tabular-nums; color: #ececf4">{{d.cap}}</span>
+<span style="width: 24px; max-width: 100%; border-radius: 4px 4px 0 0; background: {{accent}}; height: {{d.h}}px"></span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; padding-top: 8px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<span style="flex: 1 1 0; text-align: center; font-size: 13px; color: {{d.fg}}; font-weight: {{d.weight}}">{{d.label}}</span>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px">Passe o cursor sobre um dia para ver os minutos. Hoje é {{todayName}}.</p>
+</section>
+
+<section aria-labelledby="sec-andamento" style="flex: 2 1 520px; min-width: 0; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-andamento" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Andamento por exercício</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Do primeiro andamento limpo registrado até o alvo definido no plano</p>
+</div>
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px">
+<span style="font-weight: 500">{{r.title}}</span>
+<span style="font-variant-numeric: tabular-nums"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">{{r.last}} bpm</span> <span style="color: #a3a5b8; font-size: 13px">de {{r.target}}</span></span>
+</div>
+<div role="progressbar" aria-label="{{r.title}}: {{r.last}} de {{r.target}} bpm" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{r.pct}}" title="{{r.tip}}" style="height: 8px; border-radius: 999px; background: #33355a; overflow: hidden">
+<div style="height: 100%; border-radius: 999px; background: {{accent}}; width: {{r.pct}}%"></div>
+</div>
+<span style="color: #a3a5b8; font-size: 13px; font-variant-numeric: tabular-nums">{{r.note}}</span>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #b9bbcc">Nenhum andamento registrado ainda. Durante a prática, use "Registrar andamento limpo" em cada bloco.</p>
+</sc-if>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { logs: [], sessions: [], plan: null };
+componentDidMount() {
+try {
+this.setState({
+logs: (JSON.parse(localStorage.getItem('fretlab.log.v1') || '[]') || []).filter((e) => e && e.d && e.title),
+sessions: (JSON.parse(localStorage.getItem('fretlab.sessions.v1') || '[]') || []).filter((e) => e && e.d),
+plan: JSON.parse(localStorage.getItem('fretlab.plan.v1') || 'null')
+});
+} catch (e) {}
+}
+iso(dt) {
+const p = (x) => (x < 10 ? '0' : '') + x;
+return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate());
+}
+renderVals() {
+const accent = this.props.accent ?? '#a5a8ff';
+const s = this.state;
+const dayNames = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const fullNames = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+const now = new Date();
+const ti = (now.getDay() + 6) % 7;
+const week = dayNames.map((n, i) => { const d = new Date(now); d.setDate(now.getDate() - ti + i); return this.iso(d); });
+const isSample = s.logs.length === 0 && s.sessions.length === 0;
+
+let mins, logs, sessionCount;
+if (isSample) {
+mins = [45, 50, 40, 0, 0, 0, 0].map((m, i) => (i < ti ? m : 0));
+sessionCount = mins.filter((m) => m > 0).length;
+logs = [
+{ title: 'Palhetada alternada', bpm: 88 }, { title: 'Palhetada alternada', bpm: 92 }, { title: 'Palhetada alternada', bpm: 96 },
+{ title: 'Sweep em arpejos', bpm: 70 }, { title: 'Sweep em arpejos', bpm: 74 },
+{ title: 'Cromático 1-2-3-4', bpm: 60 }, { title: 'Cromático 1-2-3-4', bpm: 72 }
+];
+} else {
+mins = week.map((d) => s.sessions.filter((x) => x.d === d).reduce((a, x) => a + (x.min || 0), 0));
+sessionCount = s.sessions.filter((x) => week.indexOf(x.d) >= 0).length;
+logs = s.logs;
+}
+const weekLogs = isSample ? logs.length : s.logs.filter((e) => week.indexOf(e.d) >= 0).length;
+
+const targets = { 'Cromático 1-2-3-4': 80, 'Alongamento e aranha': 60, 'Palhetada alternada': 120, 'Legato': 110, 'Sweep em arpejos': 90, 'Bends e vibrato': 70, 'Escala maior em 5 posições': 100, 'Tríades no braço': 90, 'Música em estudo': 120, 'Improviso sobre backing track': 90, 'Transcrição de solo': 80 };
+if (Array.isArray(s.plan)) s.plan.forEach((d) => (d && d.blocks || []).forEach((b) => { if (b && b.title && b.target) targets[b.title] = b.target; }));
+
+const order = [], by = {};
+logs.forEach((e) => { if (!by[e.title]) { by[e.title] = []; order.push(e.title); } by[e.title].push(e.bpm); });
+const rows = order.map((title) => {
+const v = by[title], first = v[0], last = v[v.length - 1];
+const target = targets[title] || last;
+const span = target - first;
+const pct = span <= 0 ? (last >= target ? 100 : 0) : Math.max(0, Math.min(100, Math.round((last - first) / span * 100)));
+const reg = v.length === 1 ? '1 registro' : v.length + ' registros';
+return {
+title, last, target, pct,
+note: 'Começou em ' + first + ' bpm · ' + reg + (last >= target ? ' · alvo atingido' : ' · faltam ' + (target - last) + ' bpm'),
+tip: title + ': ' + first + ' → ' + last + ' bpm, alvo ' + target
+};
+});
+
+const maxMin = Math.max.apply(null, mins.concat([1]));
+const top = Math.max.apply(null, mins);
+const days = dayNames.map((n, i) => ({
+label: n,
+h: mins[i] ? Math.max(4, Math.round(mins[i] / maxMin * 140)) : 0,
+cap: mins[i] > 0 && (mins[i] === top || i === ti) ? String(mins[i]) : '',
+tip: n + ': ' + mins[i] + ' min',
+fg: i === ti ? '#ececf4' : '#a3a5b8',
+weight: i === ti ? '600' : '400'
+}));
+const total = mins.reduce((a, b) => a + b, 0);
+return {
+acctOpen: !!this.state.acctOpen, acctExpanded: this.state.acctOpen ? 'true' : 'false',
+acctToggle: () => this.setState({ acctOpen: !this.state.acctOpen }),
+accent, isSample, days, rows,
+hasRows: rows.length > 0, noRows: rows.length === 0,
+todayName: fullNames[ti],
+chartAria: 'Minutos por dia: ' + dayNames.map((n, i) => n + ' ' + mins[i]).join(', '),
+tiles: [
+{ label: 'Minutos nesta semana', value: String(total), note: 'em sessões concluídas' },
+{ label: 'Sessões concluídas', value: String(sessionCount), note: 'nesta semana' },
+{ label: 'Andamentos registrados', value: String(weekLogs), note: isSample ? 'nos exercícios de exemplo' : 'nesta semana' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

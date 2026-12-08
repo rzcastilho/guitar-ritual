@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Criar bloco de exercício</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #14151c; color: #ececf4; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<header style="border-bottom: 1px solid #2c2e3d">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1">
+<a href="Main.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Plano</a>
+<a href="Sessao.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Praticar</a>
+<a href="Exercicios.dc.html" aria-current="page" style="padding: 12px 14px; border-radius: 8px; background: #25273a; color: #ffffff; text-decoration: none; font-weight: 600">Exercícios</a>
+<a href="Galeria.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Galeria</a>
+<a href="Progresso.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Progresso</a>
+</nav>
+<div style="position: relative">
+<button type="button" onClick="{{acctToggle}}" aria-expanded="{{acctExpanded}}" aria-haspopup="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 999px; background: transparent; border: 1px solid #767993">
+<span role="img" aria-label="Foto de perfil" style="width: 36px; height: 36px; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<span style="font-size: 14px; font-weight: 500">[Nome]</span>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<sc-if value="{{acctOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 0; top: 52px; z-index: 20; width: 280px; max-width: calc(100vw - 32px); box-sizing: border-box; background: #1c1d27; border: 1px solid #3a3d50; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45)">
+<div style="display: flex; align-items: center; gap: 12px">
+<span role="img" aria-label="Foto de perfil" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: #2c2e3d; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b9bbcc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">[Nome do usuário]</span>
+<span style="color: #a3a5b8; font-size: 13px; overflow-wrap: anywhere">[e-mail da conta Google]</span>
+</div>
+</div>
+<span style="color: #b9bbcc; font-size: 13px">Conectado com Google</span>
+<a href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">Sair</a>
+</div>
+</sc-if>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
+<a href="Exercicios.dc.html" style="font-size: 13px; text-decoration: none">← Voltar aos exercícios</a>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">{{pageTitle}}</h1>
+<p style="margin: 0; color: #b9bbcc">Reúna aqui tudo o que você precisa na hora de praticar: trechos de vídeo, áudios, tablatura e o desenho no braço.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+<span role="status" style="color: #7fd6c8; font-size: 14px">Salvo. <a href="Exercicios.dc.html">Ver exercícios</a></span>
+</sc-if>
+<a href="Exercicios.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 18px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-weight: 500">Cancelar</a>
+<button type="button" onClick="{{save}}" style="min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 0; background: {{accent}}; color: #14151c; font-weight: 600">Salvar exercício</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-labelledby="sec-info" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<h2 id="sec-info" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Informações</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="ex-nome" style="color: #a3a5b8; font-size: 13px">Nome do exercício</label>
+<input id="ex-nome" type="text" value="{{name}}" onChange="{{setName}}" style="font: inherit; font-size: 17px; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 12px 14px; min-height: 48px; box-sizing: border-box">
+<sc-if value="{{hasNameError}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; color: #ffb4a8; font-size: 14px">{{nameError}}</p>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cat" style="color: #a3a5b8; font-size: 13px">Categoria</span>
+<div role="group" aria-labelledby="lbl-cat" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 500; background: {{c.bg}}; border: 1px solid {{c.border}}">
+<span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{c.color}}"></span>
+{{c.label}}
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<sc-for list="{{steppers}}" as="s" hint-placeholder-count="3">
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<span style="color: #a3a5b8; font-size: 13px">{{s.label}}</span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button type="button" onClick="{{s.dec}}" aria-label="Diminuir {{s.label}}" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">−</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">{{s.value}} <span style="font-size: 14px; color: #a3a5b8; font-weight: 500">{{s.unit}}</span></span>
+<button type="button" onClick="{{s.inc}}" aria-label="Aumentar {{s.label}}" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">+</button>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="ex-desc" style="color: #a3a5b8; font-size: 13px">Instruções e pontos de atenção</label>
+<textarea id="ex-desc" rows="3" value="{{desc}}" onChange="{{setDesc}}" placeholder="O que este exercício desenvolve, o que ouvir, erros comuns" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 12px 14px; resize: vertical"></textarea>
+</div>
+</section>
+
+<section aria-labelledby="sec-video" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-video" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Trechos de vídeo do YouTube</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Cole o link e marque onde o trecho começa e termina. Na prática, o vídeo abre direto nesse ponto.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="flex: 3 1 280px; display: flex; flex-direction: column; gap: 8px">
+<label for="yt-url" style="color: #a3a5b8; font-size: 13px">Link do vídeo</label>
+<input id="yt-url" type="url" value="{{vUrl}}" onChange="{{setVUrl}}" placeholder="https://www.youtube.com/watch?v=…" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box">
+</div>
+<div style="flex: 1 1 96px; display: flex; flex-direction: column; gap: 8px">
+<label for="yt-ini" style="color: #a3a5b8; font-size: 13px">Início</label>
+<input id="yt-ini" type="text" inputmode="numeric" value="{{vStart}}" onChange="{{setVStart}}" placeholder="0:00" style="font: inherit; font-variant-numeric: tabular-nums; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div style="flex: 1 1 96px; display: flex; flex-direction: column; gap: 8px">
+<label for="yt-fim" style="color: #a3a5b8; font-size: 13px">Fim</label>
+<input id="yt-fim" type="text" inputmode="numeric" value="{{vEnd}}" onChange="{{setVEnd}}" placeholder="0:00" style="font: inherit; font-variant-numeric: tabular-nums; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div style="flex: 2 1 200px; display: flex; flex-direction: column; gap: 8px">
+<label for="yt-rot" style="color: #a3a5b8; font-size: 13px">Nome do trecho</label>
+<input id="yt-rot" type="text" value="{{vLabel}}" onChange="{{setVLabel}}" placeholder="Ex.: demonstração lenta" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<button type="button" onClick="{{addVideo}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Adicionar trecho</button>
+</div>
+<sc-if value="{{hasVError}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; color: #ffb4a8; font-size: 14px">{{vError}}</p>
+</sc-if>
+<sc-if value="{{hasVideos}}" hint-placeholder-val="{{ true }}">
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{videos}}" as="v" hint-placeholder-count="2">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<span aria-hidden="true" style="width: 112px; height: 64px; flex-shrink: 0; border-radius: 8px; background: #232532; border: 1px solid #3a3d50; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="#b9bbcc"><path d="M7 4l13 8-13 8z"/></svg>
+</span>
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 500">{{v.label}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; color: #ececf4">{{v.range}} <span style="color: #a3a5b8; font-family: Inter, sans-serif; font-size: 13px">· {{v.length}}</span></span>
+<a href="{{v.href}}" target="_blank" rel="noopener" style="font-size: 13px; overflow-wrap: anywhere">{{v.href}}</a>
+</div>
+<button type="button" onClick="{{v.toggleLoop}}" aria-pressed="{{v.loopPressed}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: {{v.loopBg}}; border: 1px solid {{v.loopBorder}}">Repetir trecho</button>
+<button type="button" onClick="{{v.remove}}" aria-label="Remover trecho {{v.label}}" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{noVideos}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #b9bbcc">Nenhum trecho adicionado ainda.</p>
+</sc-if>
+</section>
+
+<section aria-labelledby="sec-audio" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-audio" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Áudios</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Backing tracks, o trecho original ou uma gravação de referência. Informe links para arquivos de áudio.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Adicionar link de áudio</h3>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="flex: 3 1 280px; display: flex; flex-direction: column; gap: 8px">
+<label for="au-url" style="color: #a3a5b8; font-size: 13px">Link do áudio</label>
+<input id="au-url" type="url" value="{{aUrl}}" onChange="{{setAUrl}}" placeholder="https://…" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box">
+</div>
+<div style="flex: 1 1 96px; display: flex; flex-direction: column; gap: 8px">
+<label for="au-ini" style="color: #a3a5b8; font-size: 13px">Início (opcional)</label>
+<input id="au-ini" type="text" inputmode="numeric" value="{{aStart}}" onChange="{{setAStart}}" placeholder="0:00" style="font: inherit; font-variant-numeric: tabular-nums; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div style="flex: 1 1 96px; display: flex; flex-direction: column; gap: 8px">
+<label for="au-fim" style="color: #a3a5b8; font-size: 13px">Fim (opcional)</label>
+<input id="au-fim" type="text" inputmode="numeric" value="{{aEnd}}" onChange="{{setAEnd}}" placeholder="0:00" style="font: inherit; font-variant-numeric: tabular-nums; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div style="flex: 2 1 200px; display: flex; flex-direction: column; gap: 8px">
+<label for="au-rot" style="color: #a3a5b8; font-size: 13px">Nome do áudio</label>
+<input id="au-rot" type="text" value="{{aLabel}}" onChange="{{setALabel}}" placeholder="Ex.: backing track em lá menor" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<button type="button" onClick="{{addAudioLink}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Adicionar link</button>
+</div>
+<sc-if value="{{hasAError}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; color: #ffb4a8; font-size: 14px">{{aError}}</p>
+</sc-if>
+</div>
+<sc-if value="{{hasAudios}}" hint-placeholder-val="{{ false }}">
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{audios}}" as="a" hint-placeholder-count="1">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 500; overflow-wrap: anywhere">{{a.name}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{a.size}}</span>
+</div>
+<button type="button" onClick="{{a.toggleKind}}" aria-label="Tipo do áudio: {{a.kind}}. Toque para trocar" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: #232532; border: 1px solid #767993">{{a.kind}}</button>
+<sc-if value="{{a.hasUrl}}" hint-placeholder-val="{{ true }}">
+<audio controls src="{{a.url}}" aria-label="Ouvir {{a.name}}" style="flex: 2 1 260px; min-width: 0; height: 40px"></audio>
+</sc-if>
+<sc-if value="{{a.isLink}}" hint-placeholder-val="{{ false }}">
+<a href="{{a.href}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-size: 14px; font-weight: 500">Abrir link</a>
+</sc-if>
+<button type="button" onClick="{{a.remove}}" aria-label="Remover {{a.name}}" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{noAudios}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; color: #b9bbcc">Nenhum áudio adicionado ainda.</p>
+</sc-if>
+</section>
+
+<section aria-labelledby="sec-tab" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-tab" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Tablatura</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">{{tabMeta}}</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{addMeasure}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Novo compasso</button>
+<button type="button" onClick="{{removeMeasure}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Remover compasso</button>
+<button type="button" onClick="{{clearTab}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: transparent; border: 1px solid #767993">Limpar</button>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-tsig" style="color: #a3a5b8; font-size: 13px">Compasso</span>
+<div role="group" aria-labelledby="lbl-tsig" style="display: flex; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{tSigs}}" as="g" hint-placeholder-count="3">
+<button type="button" onClick="{{g.pick}}" aria-pressed="{{g.pressed}}" style="min-width: 56px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-afin" style="color: #a3a5b8; font-size: 13px">Afinação</span>
+<div role="group" aria-labelledby="lbl-afin" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{tTunings}}" as="g" hint-placeholder-count="3">
+<button type="button" onClick="{{g.pick}}" aria-pressed="{{g.pressed}}" style="min-height: 44px; padding: 6px 14px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+<p style="margin: 0; color: #b9bbcc; font-size: 14px">Clique numa corda, na posição do compasso, e escolha a casa. Também dá para digitar o número e andar com as setas do teclado.</p>
+<div onKeyDown="{{onKey}}" style="overflow-x: auto; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 16px">
+<div style="min-width: 860px; display: flex; flex-direction: column; gap: 28px">
+<sc-for list="{{systems}}" as="sys" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column">
+<div aria-hidden="true" style="display: flex; padding-left: 28px; height: 20px">
+<sc-for list="{{sys.beats}}" as="bt" hint-placeholder-count="32">
+<span style="flex: 0 0 3.125%; text-align: center; color: #a3a5b8; font-size: 11px">{{bt.label}}</span>
+</sc-for>
+</div>
+<sc-for list="{{sys.rows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center">
+<span aria-hidden="true" style="flex: 0 0 28px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #b9bbcc">{{row.label}}</span>
+<div style="flex: 1 1 0; min-width: 0; display: flex">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="32">
+<button type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.pressed}}" style="flex: 0 0 3.125%; min-width: 0; white-space: nowrap; height: 32px; padding: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 0; border-left: 1px solid {{c.barL}}; border-right: 1px solid {{c.barR}}; border-radius: 0; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat; box-shadow: {{c.ring}}">
+<span style="padding: 0 2px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; line-height: 20px; color: #ececf4; background: {{c.chip}}">{{c.text}}<span style="font-size: 10px; color: {{accent}}">{{c.tech}}</span></span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+
+<p role="status" style="margin: 0; color: #b9bbcc; font-size: 14px">Selecionado: {{selInfo}}</p>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-casa" style="color: #a3a5b8; font-size: 13px">Casa</span>
+<div role="group" aria-labelledby="lbl-casa" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{digits}}" as="d" hint-placeholder-count="10">
+<button type="button" onClick="{{d.press}}" style="width: 44px; height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993; font-family: 'JetBrains Mono', monospace; font-size: 16px">{{d.label}}</button>
+</sc-for>
+<button type="button" onClick="{{erase}}" style="min-height: 44px; padding: 8px 14px; border-radius: 10px; background: transparent; border: 1px solid #767993">Apagar</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-mover" style="color: #a3a5b8; font-size: 13px">Posição</span>
+<div role="group" aria-labelledby="lbl-mover" style="display: flex; gap: 6px">
+<button type="button" onClick="{{moveLeft}}" aria-label="Posição anterior" style="width: 44px; height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<button type="button" onClick="{{moveRight}}" aria-label="Próxima posição" style="width: 44px; height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-tec" style="color: #a3a5b8; font-size: 13px">Técnica na nota</span>
+<div role="group" aria-labelledby="lbl-tec" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{techs}}" as="t" hint-placeholder-count="6">
+<button type="button" onClick="{{t.press}}" aria-pressed="{{t.pressed}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: {{t.bg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="sec-fret" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-fret" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Braço da guitarra</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Define o que a ferramenta "Braço e escalas" mostra quando este exercício é praticado.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-fmode" style="color: #a3a5b8; font-size: 13px">O que mostrar</span>
+<div role="group" aria-labelledby="lbl-fmode" style="align-self: flex-start; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{fModes}}" as="m" hint-placeholder-count="4">
+<button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 6px 16px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-tonica" style="color: #a3a5b8; font-size: 13px">{{fRootLabel}}</span>
+<div role="group" aria-labelledby="lbl-tonica" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fRoots}}" as="r" hint-placeholder-count="12">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" aria-label="{{r.name}}" style="width: 48px; height: 44px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 14px; background: {{r.bg}}; color: #ececf4; border: 1px solid {{r.border}}">{{r.short}}</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{showScale}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-escala" style="color: #a3a5b8; font-size: 13px">Escala ou modo</span>
+<div role="group" aria-labelledby="lbl-escala" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fScales}}" as="t" hint-placeholder-count="12">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 14px; background: {{t.bg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showChord}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-acorde" style="color: #a3a5b8; font-size: 13px">Acorde ou arpejo</span>
+<div role="group" aria-labelledby="lbl-acorde" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fChords}}" as="t" hint-placeholder-count="16">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 14px; background: {{t.bg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isBoth}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-ctonica" style="color: #a3a5b8; font-size: 13px">Tônica do acorde (os graus destacados são contados a partir dela)</span>
+<div role="group" aria-labelledby="lbl-ctonica" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fChordRoots}}" as="r" hint-placeholder-count="12">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" aria-label="{{r.name}}" style="width: 48px; height: 44px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 14px; background: {{r.bg}}; color: #ececf4; border: 1px solid {{r.border}}">{{r.short}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{notManual}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Graus: mostrar, adicionar e destacar</h3>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px">Os graus da escala ou do acorde já vêm ligados. Ligue outros para adicioná-los e marque quais ganham cor própria.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{fQuick}}" as="q" hint-placeholder-count="5">
+<button type="button" onClick="{{q.run}}" aria-pressed="{{q.pressed}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: {{q.bg}}; border: 1px solid {{q.border}}">{{q.label}}</button>
+</sc-for>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 720px; display: grid; grid-template-columns: 84px repeat(12, minmax(0, 1fr)); gap: 6px; align-items: center">
+<span style="color: #a3a5b8; font-size: 13px">Grau</span>
+<sc-for list="{{fGrid}}" as="g" hint-placeholder-count="12">
+<span style="text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #ececf4">{{g.label}}</span>
+</sc-for>
+<span style="color: #a3a5b8; font-size: 13px">Mostrar</span>
+<sc-for list="{{fGrid}}" as="g" hint-placeholder-count="12">
+<button type="button" onClick="{{g.toggleShow}}" disabled="{{ g.lockShow }}" aria-pressed="{{g.showPressed}}" aria-label="Mostrar {{g.label}}: {{g.showText}}" style="min-height: 40px; padding: 0; border-radius: 8px; font-size: 12px; background: {{g.showBg}}; color: {{g.showFg}}; border: 1px solid {{g.showBorder}}">{{g.showText}}</button>
+</sc-for>
+<span style="color: #a3a5b8; font-size: 13px">Destacar</span>
+<sc-for list="{{fGrid}}" as="g" hint-placeholder-count="12">
+<button type="button" onClick="{{g.toggleHi}}" disabled="{{ g.lockHi }}" aria-pressed="{{g.hiPressed}}" aria-label="Destacar {{g.label}}" style="min-height: 40px; padding: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; border: 1px solid {{g.hiBorder}}">
+<span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; background: {{g.hiDot}}; border: 2px solid {{g.hiRing}}"></span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-regiao" style="color: #a3a5b8; font-size: 13px">Região do braço</span>
+<div role="group" aria-labelledby="lbl-regiao" style="align-self: flex-start; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{fRegions}}" as="m" hint-placeholder-count="4">
+<button type="button" onClick="{{m.pick}}" disabled="{{ m.locked }}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 6px 16px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{isRange}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<sc-for list="{{fSteppers}}" as="s" hint-placeholder-count="2">
+<div style="flex: 0 1 240px; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<span style="color: #a3a5b8; font-size: 13px">{{s.label}}</span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button type="button" onClick="{{s.dec}}" aria-label="Diminuir: {{s.label}}" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">−</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">{{s.value}}</span>
+<button type="button" onClick="{{s.inc}}" aria-label="Aumentar: {{s.label}}" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">+</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isCaged}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-caged" style="color: #a3a5b8; font-size: 13px">Forma CAGED</span>
+<div role="group" aria-labelledby="lbl-caged" style="display: flex; gap: 6px">
+<sc-for list="{{fShapes}}" as="r" hint-placeholder-count="5">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" aria-label="Forma {{r.label}}" style="width: 48px; height: 44px; border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 14px; background: {{r.bg}}; color: #ececf4; border: 1px solid {{r.border}}">{{r.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isNps}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 0 1 240px; max-width: 240px; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<span style="color: #a3a5b8; font-size: 13px">{{npsLabel}}</span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<button type="button" onClick="{{posDec}}" aria-label="Posição anterior da escala" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">−</button>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">{{posValue}}</span>
+<button type="button" onClick="{{posInc}}" aria-label="Próxima posição da escala" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993; font-size: 20px">+</button>
+</div>
+</div>
+</sc-if>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px">{{regionHint}}</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cordas" style="color: #a3a5b8; font-size: 13px">Cordas usadas</span>
+<div role="group" aria-labelledby="lbl-cordas" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fStringBtns}}" as="r" hint-placeholder-count="6">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="min-width: 64px; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; background: {{r.bg}}; color: #ececf4; border: 1px solid {{r.border}}">{{r.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px">
+<label for="fret-nome" style="color: #a3a5b8; font-size: 13px">Nome do desenho</label>
+<input id="fret-nome" type="text" value="{{fName}}" onChange="{{setFName}}" placeholder="Ex.: shape de lá menor na casa 12" style="font: inherit; color: #ececf4; background: #14151c; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<button type="button" onClick="{{fCopy}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">Copiar da configuração anterior</button>
+<button type="button" onClick="{{fClear}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: transparent; border: 1px solid #767993">Limpar braço</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-pincel" style="color: #a3a5b8; font-size: 13px">Marcar como</span>
+<div role="group" aria-labelledby="lbl-pincel" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{fBrushes}}" as="b" hint-placeholder-count="6">
+<button type="button" onClick="{{b.pick}}" aria-pressed="{{b.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; background: {{b.bg}}; border: 1px solid {{b.border}}">
+<span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; background: {{b.dot}}; border: 2px solid {{b.ring}}"></span>
+{{b.label}}
+</button>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; color: #b9bbcc; font-size: 14px">Escolha o tipo de marca e clique nas casas. Clicar de novo com a mesma marca remove a nota.</p>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-rotulo" style="color: #a3a5b8; font-size: 13px">Texto dentro das notas</span>
+<div role="group" aria-labelledby="lbl-rotulo" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{fLabels}}" as="m" hint-placeholder-count="3">
+<button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="min-height: 44px; padding: 6px 16px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{m.bg}}; color: {{m.fg}}">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="color: #a3a5b8; font-size: 13px">Orientação</span>
+<button type="button" onClick="{{toggleLefty}}" aria-pressed="{{leftyPressed}}" style="min-height: 52px; padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; background: {{leftyBg}}; border: 1px solid {{leftyBorder}}">Espelhar para canhoto</button>
+</div>
+</div>
+
+<div style="overflow-x: auto; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 16px">
+<div style="min-width: 780px; display: flex; flex-direction: column">
+<sc-for list="{{fRows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; opacity: {{row.opacity}}">
+<span aria-hidden="true" style="flex: 0 0 28px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #b9bbcc">{{row.label}}</span>
+<div style="flex: 1 1 0; min-width: 0; display: flex">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="18">
+<button type="button" onClick="{{c.pick}}" disabled="{{ fLocked }}" aria-label="{{c.aria}}" style="flex: 1 1 0; min-width: 0; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-right: 1px solid {{c.fretLine}}; border-radius: 0; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
+<span style="width: {{c.size}}px; height: {{c.size}}px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div aria-hidden="true" style="display: flex; padding: 6px 0 0 28px">
+<sc-for list="{{fNums}}" as="n" hint-placeholder-count="18">
+<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
+</sc-for>
+</div>
+</div>
+</div>
+<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; color: #b9bbcc; font-size: 13px">
+<sc-for list="{{fLegend}}" as="l" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 8px">
+<span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
+{{l.label}}
+</li>
+</sc-for>
+</ul>
+<p role="status" style="margin: 0; color: #b9bbcc; font-size: 14px">Na sessão aparece como: <strong style="color: #ececf4">{{fretLabel}}</strong> · {{fCount}}</p>
+</section>
+</div>
+
+<aside aria-label="Resumo do bloco" style="flex: 1 1 300px; min-width: 0; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Como aparece no plano</h2>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: #232532; border: 2px solid {{accent}}">
+<span style="display: flex; align-items: center; gap: 6px; color: #b9bbcc; font-size: 12px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{catColor}}"></span>
+{{cat}}
+</span>
+<span style="font-weight: 500">{{nameOrEmpty}}</span>
+<span style="color: #a3a5b8; font-size: 12px">{{meta}}</span>
+</div>
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Material anexado</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{summary}}" as="m" hint-placeholder-count="3">
+<li style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #2c2e3d">
+<span>{{m.label}}</span>
+<span style="color: #b9bbcc">{{m.value}}</span>
+</li>
+</sc-for>
+</ul>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px">Na sessão, instruções, tablatura, vídeos e áudios aparecem junto do cronômetro do bloco.</p>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+componentDidMount() {
+try {
+const raw = localStorage.getItem('fretlab.edit.v1');
+if (!raw) return;
+localStorage.removeItem('fretlab.edit.v1');
+const x = JSON.parse(raw);
+if (!x || !x.title) return;
+const hasFret = x.fret && x.fret.dots && Object.keys(x.fret.dots).length > 0;
+this.setState({
+editing: true, saved: false, name: x.title, cat: x.cat || 'Técnica',
+min: x.min || 10, bpm: x.bpm || 80, target: x.target || 100, desc: x.desc || '',
+videos: (x.videos || []).map((v, i) => ({ ...v, id: i + 1 })),
+audios: (x.audios || []).map((a, i) => ({ ...a, id: 1000 + i, kind: a.kind || 'Referência', bytes: 0, url: '' })),
+seq: 2000,
+measures: (x.tab && x.tab.measures) || 2, notes: (x.tab && x.tab.notes) || {},
+sig: (x.tab && x.tab.sig) || '4/4', tuning: x.tuning || 'std', selS: 0, selC: 0, pending: false,
+...(x.fretState || {
+fMode: 'manual', fName: hasFret ? x.fret.label || '' : '',
+fMarks: hasFret ? Object.keys(x.fret.dots).reduce((m, k) => { const d = x.fret.dots[k]; m[k] = typeof d === 'string' ? d : (d.c === 's' ? 'n' : d.c); return m; }, {}) : {}
+})
+});
+} catch (e) {}
+}
+state = {
+editing: false, sig: '4/4', tuning: 'std',
+measures: 2, selS: 0, selC: 5, pending: false,
+notes: {
+'4-0': { f: '12', t: '' }, '3-1': { f: '14', t: '' }, '2-2': { f: '14', t: '' }, '1-3': { f: '13', t: '' },
+'0-4': { f: '12', t: 'h' }, '0-5': { f: '17', t: 'p' }, '0-6': { f: '12', t: '' },
+'1-7': { f: '13', t: '' }, '2-8': { f: '14', t: '' }, '3-9': { f: '14', t: '' }, '4-10': { f: '12', t: '' }
+},
+name: 'Sweep em arpejos', desc: '', nameError: '',
+fMode: 'chord', fRoot: 9, fScale: 'minor', fChord: 'm', fChordRoot: null,
+fAdd: {}, fHi: { 3: true, 7: true }, fLabel: 'int',
+fRegion: 'range', fFrom: 12, fTo: 17, fShape: 'E', fPos: 0,
+fStrings: [true, true, true, true, true, true], fLefty: false,
+fMarks: {}, fBrush: 'n', fName: '',
+cat: 'Técnica',
+min: 10, bpm: 70, target: 90,
+vUrl: '', vStart: '', vEnd: '', vLabel: '', vError: '',
+aUrl: '', aStart: '', aEnd: '', aLabel: '', aError: '',
+videos: [{ id: 1, vid: '[ID_DO_VIDEO]', start: 135, end: 220, label: 'Trecho de exemplo', loop: true }],
+audios: [],
+seq: 2,
+saved: false
+};
+secs(t) {
+const p = String(t).trim().split(':').map((x) => parseInt(x, 10));
+if (!p.length || p.some((x) => isNaN(x))) return null;
+return p.reduce((a, x) => a * 60 + x, 0);
+}
+clock(s) {
+const m = Math.floor(s / 60), r = s % 60;
+return m + ':' + (r < 10 ? '0' : '') + r;
+}
+ytId(url) {
+const m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+return m ? m[1] : null;
+}
+renderVals() {
+const accent = this.props.accent ?? '#a5a8ff';
+const s = this.state;
+const colors = { 'Aquecimento': '#f2b36b', 'Técnica': '#a5a8ff', 'Teoria': '#6fd3c7', 'Repertório': '#f39ab8', 'Improviso': '#8ec5ff', 'Ouvido': '#e0da74' };
+const set = (k) => (e) => this.setState({ [k]: e.target.value, saved: false });
+const step = (k, d, lo, hi) => () => this.setState({ [k]: Math.max(lo, Math.min(hi, s[k] + d)), saved: false });
+const hasTab = Object.keys(s.notes).length > 0;
+const linkHost = (h) => { try { return new URL(h).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
+const linkRange = (a) => (a.end != null ? this.clock(a.start) + ' – ' + this.clock(a.end) : a.start ? 'a partir de ' + this.clock(a.start) : 'faixa inteira');
+const tunings = {
+std: ['Padrão', ['e', 'B', 'G', 'D', 'A', 'E'], [4, 11, 7, 2, 9, 4], [64, 59, 55, 50, 45, 40]],
+dropD: ['Drop D', ['e', 'B', 'G', 'D', 'A', 'D'], [4, 11, 7, 2, 9, 2], [64, 59, 55, 50, 45, 38]],
+half: ['Meio tom abaixo', ['e♭', 'B♭', 'G♭', 'D♭', 'A♭', 'E♭'], [3, 10, 6, 1, 8, 3], [63, 58, 54, 49, 44, 39]]
+};
+const tun = tunings[s.tuning] || tunings.std;
+const names = tun[1];
+const per = s.sig === '4/4' ? 16 : 12;
+const bstep = s.sig === '6/8' ? 2 : 4;
+const cols = s.measures * per;
+const selKey = s.selS + '-' + s.selC;
+const selNote = s.notes[selKey];
+const putSel = (nv) => { const notes = { ...s.notes }; if (nv) notes[selKey] = nv; else delete notes[selKey]; return notes; };
+const digit = (d) => {
+let f = String(d), pending = true;
+if (s.pending && selNote && /^[12]$/.test(selNote.f) && Number(selNote.f + d) <= 24) { f = selNote.f + d; pending = false; }
+this.setState({ notes: putSel({ f, t: selNote ? selNote.t : '' }), pending, saved: false });
+};
+const erase = () => this.setState({ notes: putSel(null), pending: false, saved: false });
+const move = (ds, dc) => this.setState({
+selS: Math.max(0, Math.min(5, s.selS + ds)),
+selC: Math.max(0, Math.min(cols - 1, s.selC + dc)),
+pending: false
+});
+const pcNames = ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si'];
+const pcShort = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const ivNames = ['1', '♭2', '2', '♭3', '3', '4', '♭5', '5', '♭6', '6', '♭7', '7'];
+const openPc = tun[2];
+const openMidi = tun[3];
+const scaleDefs = [
+['major', 'Maior (jônio)', [0, 2, 4, 5, 7, 9, 11]],
+['dorian', 'Dórico', [0, 2, 3, 5, 7, 9, 10]],
+['phrygian', 'Frígio', [0, 1, 3, 5, 7, 8, 10]],
+['lydian', 'Lídio', [0, 2, 4, 6, 7, 9, 11]],
+['mixo', 'Mixolídio', [0, 2, 4, 5, 7, 9, 10]],
+['minor', 'Menor natural (eólio)', [0, 2, 3, 5, 7, 8, 10]],
+['locrian', 'Lócrio', [0, 1, 3, 5, 6, 8, 10]],
+['harm', 'Menor harmônica', [0, 2, 3, 5, 7, 8, 11]],
+['mel', 'Menor melódica', [0, 2, 3, 5, 7, 9, 11]],
+['pentm', 'Pentatônica menor', [0, 3, 5, 7, 10]],
+['pentM', 'Pentatônica maior', [0, 2, 4, 7, 9]],
+['blues', 'Blues', [0, 3, 5, 6, 7, 10]]
+];
+const chordDefs = [
+['M', 'Maior', '', [0, 4, 7]],
+['m', 'Menor', 'm', [0, 3, 7]],
+['dim', 'Diminuto', '°', [0, 3, 6]],
+['aug', 'Aumentado', '+', [0, 4, 8]],
+['sus2', 'Sus2', 'sus2', [0, 2, 7]],
+['sus4', 'Sus4', 'sus4', [0, 5, 7]],
+['maj7', 'Maior com 7ª maior', 'maj7', [0, 4, 7, 11]],
+['7', 'Dominante (7)', '7', [0, 4, 7, 10]],
+['m7', 'Menor com 7ª', 'm7', [0, 3, 7, 10]],
+['m7b5', 'Meio-diminuto', 'm7(♭5)', [0, 3, 6, 10]],
+['dim7', 'Diminuto com 7ª', '°7', [0, 3, 6, 9]],
+['mmaj7', 'Menor com 7ª maior', 'm(maj7)', [0, 3, 7, 11]],
+['6', 'Maior com 6ª', '6', [0, 4, 7, 9]],
+['m6', 'Menor com 6ª', 'm6', [0, 3, 7, 9]],
+['add9', 'Com 9ª', 'add9', [0, 2, 4, 7]],
+['9', 'Dominante com 9ª', '9', [0, 2, 4, 7, 10]]
+];
+const fmode = s.fMode;
+const manual = fmode === 'manual';
+const sc = scaleDefs.filter((t) => t[0] === s.fScale)[0] || scaleDefs[0];
+const ch = chordDefs.filter((t) => t[0] === s.fChord)[0] || chordDefs[0];
+const chordRoot = fmode === 'both' ? (s.fChordRoot == null ? s.fRoot : s.fChordRoot) : s.fRoot;
+const refRoot = fmode === 'both' ? chordRoot : s.fRoot;
+const usesChord = fmode === 'chord' || fmode === 'both';
+const baseInts = usesChord ? ch[3] : sc[2];
+const shown = {};
+baseInts.forEach((i) => { shown[i] = true; });
+Object.keys(s.fAdd).forEach((i) => { if (s.fAdd[i]) shown[i] = true; });
+const hasP5 = !!shown[7];
+const isDim7 = usesChord && ch[0] === 'dim7';
+const ivLabel = (iv) => (iv === 8 && !hasP5 ? '♯5' : iv === 9 && isDim7 ? '°7' : ivNames[iv]);
+const ivClass = (iv) => (iv === 0 ? 'r'
+: iv === 3 || iv === 4 ? '3'
+: iv === 6 || iv === 7 || (iv === 8 && !hasP5) ? '5'
+: iv === 10 || iv === 11 || (iv === 9 && isDim7) ? '7' : 'h');
+const dotStyle = {
+r: [accent, accent, '#14151c'],
+3: ['#f2b36b', '#f2b36b', '#14151c'],
+5: ['#6fd3c7', '#6fd3c7', '#14151c'],
+7: ['#f39ab8', '#f39ab8', '#14151c'],
+h: ['#e0da74', '#e0da74', '#14151c'],
+n: ['#14151c', '#ececf4', '#ececf4'],
+s: ['#14151c', '#6a6d85', '#b9bbcc']
+};
+const kindNames = { r: 'Tônica', 3: '3ª', 5: '5ª', 7: '7ª', h: 'Outro grau destacado', n: 'Nota', s: 'Nota da escala (camada de fundo)' };
+const scalePcs = sc[2].map((i) => (s.fRoot + i) % 12);
+const noteText = (pc, iv) => (s.fLabel === 'note' ? pcShort[pc] : ivLabel(iv));
+
+const npsN = usesChord && fmode !== 'both' ? 0 : sc[2].length === 7 ? 3 : sc[2].length === 5 ? 2 : 0;
+const region = s.fRegion === 'nps' && !npsN ? 'all' : s.fRegion;
+let rLo = 0, rHi = 17, npsSet = null;
+const rootFretOn = (si) => ((refRoot - openPc[si]) % 12 + 12) % 12;
+if (region === 'range') { rLo = s.fFrom; rHi = s.fTo; }
+else if (region === 'caged') {
+const r6 = rootFretOn(5), r5 = rootFretOn(4), r4 = rootFretOn(3);
+const w = { C: [r5 - 3, r5], A: [r5 - 1, r5 + 3], G: [r6 - 3, r6], E: [r6 - 1, r6 + 2], D: [r4 - 1, r4 + 3] }[s.fShape] || [r6 - 1, r6 + 2];
+rLo = w[0]; rHi = w[1];
+if (rLo < 0) { rLo += 12; rHi += 12; }
+rHi = Math.min(17, rHi);
+} else if (region === 'nps') {
+const ints = sc[2], L = ints.length, p = Math.min(s.fPos, L - 1);
+const start = openMidi[5] + ((s.fRoot + ints[p] - openMidi[5]) % 12 + 12) % 12;
+let pts = [];
+for (let q = 0; q < 6; q++) {
+for (let j = 0; j < npsN; j++) {
+const deg = p + q * npsN + j;
+const pitch = start + ints[deg % L] + 12 * Math.floor(deg / L) - ints[p];
+pts.push([5 - q, pitch - openMidi[5 - q]]);
+}
+}
+if (pts.some((x) => x[1] < 0)) pts = pts.map((x) => [x[0], x[1] + 12]);
+npsSet = {};
+pts.forEach((x) => { if (x[1] >= 0 && x[1] <= 17) npsSet[x[0] + '-' + x[1]] = true; });
+const fr = pts.map((x) => x[1]).filter((f) => f >= 0 && f <= 17);
+rLo = Math.min.apply(null, fr); rHi = Math.max.apply(null, fr);
+}
+const autoDots = {};
+names.forEach((nm, si) => {
+if (!s.fStrings[si]) return;
+for (let f = rLo; f <= rHi; f++) {
+const pc = (openPc[si] + f) % 12, iv = ((pc - refRoot) % 12 + 12) % 12, k = si + '-' + f;
+if (shown[iv]) {
+if (npsSet && fmode === 'scale' && !npsSet[k] && !s.fAdd[iv]) continue;
+autoDots[k] = { c: iv === 0 ? 'r' : s.fHi[iv] ? ivClass(iv) : 'n', t: noteText(pc, iv) };
+} else if (fmode === 'both' && scalePcs.indexOf(pc) >= 0) {
+autoDots[k] = { c: 's', t: noteText(pc, iv) };
+}
+}
+});
+const manualDots = {};
+Object.keys(s.fMarks).forEach((k) => {
+const p = k.split('-'), pc = (openPc[Number(p[0])] + Number(p[1])) % 12;
+manualDots[k] = { c: s.fMarks[k], t: noteText(pc, ((pc - s.fRoot) % 12 + 12) % 12) };
+});
+const fDots = manual ? manualDots : autoDots;
+const regionSuffix = manual || region === 'all' ? ''
+: region === 'range' ? ' · casas ' + s.fFrom + ' a ' + s.fTo
+: region === 'caged' ? ' · CAGED, forma ' + s.fShape
+: ' · ' + npsN + ' notas por corda, posição ' + (Math.min(s.fPos, sc[2].length - 1) + 1);
+const fretLabel = manual ? (s.fName.trim() || 'Desenho personalizado')
+: (fmode === 'scale' ? sc[1] + ' de ' + pcNames[s.fRoot].toLowerCase()
+: fmode === 'chord' ? pcShort[s.fRoot] + ch[2] + ' (' + ch[1].toLowerCase() + ')'
+: pcShort[chordRoot] + ch[2] + ' sobre ' + sc[1].toLowerCase() + ' de ' + pcNames[s.fRoot].toLowerCase()) + regionSuffix;
+const fCountN = Object.keys(fDots).length;
+const fFrets = [];
+for (let f = 0; f <= 17; f++) fFrets.push(f);
+if (s.fLefty) fFrets.reverse();
+const fMarksAt = { 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 15: 1, 17: 1 };
+const fSet = (patch) => this.setState({ ...patch, saved: false });
+const fStep = (k, d, lo, hi) => () => fSet({ [k]: Math.max(lo, Math.min(hi, s[k] + d)) });
+const seg = (on) => ({ pressed: on ? 'true' : 'false', bg: on ? '#2c2e3d' : 'transparent', fg: on ? '#ffffff' : '#b9bbcc' });
+const chip = (on, off) => ({ pressed: on ? 'true' : 'false', bg: on ? '#2c2e3d' : (off || 'transparent'), border: on ? accent : '#767993' });
+const hiGroup = (ivs) => {
+const present = ivs.filter((i) => shown[i]);
+const allOn = present.length > 0 && present.every((i) => s.fHi[i]);
+return { present, allOn, run: () => { const h = { ...s.fHi }; present.forEach((i) => { h[i] = !allOn; }); fSet({ fHi: h }); } };
+};
+const g3 = hiGroup([3, 4]), g5 = hiGroup([6, 7, 8]), g7 = hiGroup(isDim7 ? [9, 10, 11] : [10, 11]);
+const has7 = g7.present.length > 0;
+const add7iv = shown[3] && !shown[4] ? 10 : 11;
+const techDefs = [['h', 'Hammer-on'], ['p', 'Pull-off'], ['/', 'Slide'], ['b', 'Bend'], ['~', 'Vibrato'], ['x', 'Abafada']];
+const systems = [];
+for (let start = 0; start < cols; start += per * 2) {
+const n = Math.min(per * 2, cols - start);
+const idx = [];
+for (let i = 0; i < n; i++) idx.push(start + i);
+systems.push({
+beats: idx.map((c) => ({ label: c % bstep === 0 ? String((c % per) / bstep + 1) : '' })),
+rows: names.map((nm, si) => ({
+label: nm,
+cells: idx.map((c) => {
+const nt = s.notes[si + '-' + c];
+const on = si === s.selS && c === s.selC;
+return {
+text: nt ? nt.f : '', tech: nt ? nt.t : '',
+chip: nt ? '#14151c' : 'transparent',
+barL: c % per === 0 ? '#8a8da6' : 'transparent',
+barR: c === cols - 1 ? '#8a8da6' : 'transparent',
+ring: on ? 'inset 0 0 0 2px ' + accent : 'none',
+pressed: on ? 'true' : 'false',
+aria: 'Corda ' + nm + ', compasso ' + (Math.floor(c / per) + 1) + ', posição ' + (c % per + 1) + (nt ? ', casa ' + nt.f : ', vazia'),
+pick: () => this.setState({ selS: si, selC: c, pending: false })
+};
+})
+}))
+});
+}
+return {
+acctOpen: !!this.state.acctOpen, acctExpanded: this.state.acctOpen ? 'true' : 'false',
+acctToggle: () => this.setState({ acctOpen: !this.state.acctOpen }),
+accent,
+name: s.name, setName: set('name'),
+nameOrEmpty: s.name || 'Sem nome',
+cat: s.cat, catColor: colors[s.cat],
+meta: s.min + ' min · ' + s.bpm + '→' + s.target + ' bpm',
+cats: Object.keys(colors).map((c) => ({
+label: c, color: colors[c], pressed: c === s.cat ? 'true' : 'false',
+bg: c === s.cat ? '#2c2e3d' : 'transparent', border: c === s.cat ? accent : '#767993',
+pick: () => this.setState({ cat: c, saved: false })
+})),
+steppers: [
+{ label: 'Duração padrão', value: s.min, unit: 'min', dec: step('min', -5, 5, 120), inc: step('min', 5, 5, 120) },
+{ label: 'Andamento inicial', value: s.bpm, unit: 'bpm', dec: step('bpm', -4, 40, 240), inc: step('bpm', 4, 40, 240) },
+{ label: 'Andamento alvo', value: s.target, unit: 'bpm', dec: step('target', -4, 40, 240), inc: step('target', 4, 40, 240) }
+],
+vUrl: s.vUrl, vStart: s.vStart, vEnd: s.vEnd, vLabel: s.vLabel,
+setVUrl: set('vUrl'), setVStart: set('vStart'), setVEnd: set('vEnd'), setVLabel: set('vLabel'),
+vError: s.vError, hasVError: !!s.vError,
+addVideo: () => {
+const vid = this.ytId(s.vUrl);
+const a = s.vStart.trim() === '' ? 0 : this.secs(s.vStart);
+const b = this.secs(s.vEnd);
+let err = '';
+if (!vid) err = 'Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube.';
+else if (a === null || b === null) err = 'Informe início e fim no formato minutos:segundos, por exemplo 2:15.';
+else if (b <= a) err = 'O fim do trecho precisa vir depois do início.';
+if (err) { this.setState({ vError: err }); return; }
+this.setState({
+videos: s.videos.concat([{ id: s.seq, vid, start: a, end: b, label: s.vLabel.trim() || 'Trecho ' + s.seq, loop: false }]),
+seq: s.seq + 1, vUrl: '', vStart: '', vEnd: '', vLabel: '', vError: '', saved: false
+});
+},
+videos: s.videos.map((v) => ({
+label: v.label,
+range: this.clock(v.start) + ' – ' + this.clock(v.end),
+length: this.clock(v.end - v.start) + ' de duração',
+href: 'https://youtu.be/' + v.vid + '?t=' + v.start,
+loopPressed: v.loop ? 'true' : 'false',
+loopBg: v.loop ? '#2c2e3d' : 'transparent', loopBorder: v.loop ? accent : '#767993',
+toggleLoop: () => this.setState({ videos: s.videos.map((x) => x.id === v.id ? { ...x, loop: !x.loop } : x), saved: false }),
+remove: () => this.setState({ videos: s.videos.filter((x) => x.id !== v.id), saved: false })
+})),
+hasVideos: s.videos.length > 0, noVideos: s.videos.length === 0,
+addFiles: (e) => {
+const files = Array.from(e.target.files || []);
+if (!files.length) return;
+let seq = s.seq;
+const added = files.map((f) => ({ id: seq++, name: f.name, kind: 'Backing track', bytes: f.size, url: URL.createObjectURL(f) }));
+e.target.value = '';
+this.setState({ audios: s.audios.concat(added), seq, saved: false });
+},
+audios: s.audios.map((a) => ({
+name: a.name, url: a.url, hasUrl: !!a.url, kind: a.kind || 'Backing track',
+isLink: !!a.link, href: a.href || '',
+toggleKind: () => this.setState({ audios: s.audios.map((x) => x.id === a.id ? { ...x, kind: (x.kind || 'Backing track') === 'Backing track' ? 'Referência' : 'Backing track' } : x), saved: false }),
+size: a.link ? 'Link · ' + linkHost(a.href) + ' · ' + linkRange(a) : !a.url ? 'Arquivo já anexado' : a.bytes >= 1048576 ? (a.bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(a.bytes / 1024)) + ' KB',
+remove: () => { if (a.url) URL.revokeObjectURL(a.url); this.setState({ audios: s.audios.filter((x) => x.id !== a.id), saved: false }); }
+})),
+hasAudios: s.audios.length > 0, noAudios: s.audios.length === 0,
+aUrl: s.aUrl, aStart: s.aStart, aEnd: s.aEnd, aLabel: s.aLabel,
+setAUrl: set('aUrl'), setAStart: set('aStart'), setAEnd: set('aEnd'), setALabel: set('aLabel'),
+aError: s.aError, hasAError: !!s.aError,
+addAudioLink: () => {
+const url = s.aUrl.trim();
+const a = s.aStart.trim() === '' ? 0 : this.secs(s.aStart);
+const b = s.aEnd.trim() === '' ? null : this.secs(s.aEnd);
+let err = '';
+if (!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(url)) err = 'Informe o endereço completo do áudio, começando com https://.';
+else if (a === null || (s.aEnd.trim() !== '' && b === null)) err = 'Informe os tempos no formato minutos:segundos, por exemplo 0:45.';
+else if (b !== null && b <= a) err = 'O fim precisa vir depois do início.';
+if (err) { this.setState({ aError: err }); return; }
+this.setState({
+audios: s.audios.concat([{ id: s.seq, link: true, href: url, start: a, end: b, name: s.aLabel.trim() || linkHost(url), kind: 'Backing track', bytes: 0, url: '' }]),
+seq: s.seq + 1, aUrl: '', aStart: '', aEnd: '', aLabel: '', aError: '', saved: false
+});
+},
+systems,
+selInfo: 'corda ' + names[s.selS] + ' · compasso ' + (Math.floor(s.selC / per) + 1) + ' · posição ' + (s.selC % per + 1) + (selNote ? ' · casa ' + selNote.f : ' · vazia'),
+digits: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => ({ label: String(d), press: () => digit(d) })),
+erase,
+moveLeft: () => move(0, -1), moveRight: () => move(0, 1),
+techs: techDefs.map((t) => {
+const on = !!selNote && (t[0] === 'x' ? selNote.f === 'x' : selNote.t === t[0]);
+return {
+label: t[1], pressed: on ? 'true' : 'false',
+bg: on ? '#2c2e3d' : 'transparent', border: on ? accent : '#767993',
+press: () => {
+if (t[0] === 'x') { this.setState({ notes: putSel(on ? null : { f: 'x', t: '' }), pending: false, saved: false }); return; }
+if (!selNote || selNote.f === 'x') return;
+this.setState({ notes: putSel({ f: selNote.f, t: on ? '' : t[0] }), pending: false, saved: false });
+}
+};
+}),
+onKey: (e) => {
+const k = e.key;
+if (/^[0-9]$/.test(k)) { digit(Number(k)); e.preventDefault(); }
+else if (k === 'ArrowLeft') { move(0, -1); e.preventDefault(); }
+else if (k === 'ArrowRight') { move(0, 1); e.preventDefault(); }
+else if (k === 'ArrowUp') { move(-1, 0); e.preventDefault(); }
+else if (k === 'ArrowDown') { move(1, 0); e.preventDefault(); }
+else if (k === 'Backspace' || k === 'Delete') { erase(); e.preventDefault(); }
+},
+addMeasure: () => this.setState({ measures: Math.min(16, s.measures + 1), saved: false }),
+removeMeasure: () => {
+if (s.measures <= 1) return;
+const lim = (s.measures - 1) * per;
+const notes = {};
+Object.keys(s.notes).forEach((k) => { if (Number(k.split('-')[1]) < lim) notes[k] = s.notes[k]; });
+this.setState({ measures: s.measures - 1, notes, selC: Math.min(s.selC, lim - 1), pending: false, saved: false });
+},
+clearTab: () => this.setState({ notes: {}, pending: false, saved: false }),
+summary: [
+{ label: 'Trechos de vídeo', value: String(s.videos.length) },
+{ label: 'Áudios (links)', value: String(s.audios.length) },
+{ label: 'Tablatura', value: hasTab ? 'Escrita' : 'Em branco' },
+{ label: 'Braço', value: fCountN ? fretLabel : 'Em branco' }
+],
+fModes: [['scale', 'Escala'], ['chord', 'Acorde ou arpejo'], ['both', 'Escala + acorde'], ['manual', 'Manual']].map((m) => ({
+label: m[1], ...seg(fmode === m[0]), pick: () => fSet({ fMode: m[0] })
+})),
+isManual: manual, notManual: !manual, fLocked: !manual,
+isBoth: fmode === 'both',
+showScale: fmode === 'scale' || fmode === 'both',
+showChord: usesChord,
+fRootLabel: fmode === 'both' ? 'Tônica da escala' : manual ? 'Tônica (referência para os intervalos)' : 'Tônica',
+fRoots: pcShort.map((sh, pc) => ({
+short: sh, name: pcNames[pc], ...chip(pc === s.fRoot, '#232532'), pick: () => fSet({ fRoot: pc })
+})),
+fChordRoots: pcShort.map((sh, pc) => ({
+short: sh, name: pcNames[pc], ...chip(pc === chordRoot, '#232532'), pick: () => fSet({ fChordRoot: pc })
+})),
+fScales: scaleDefs.map((t) => ({ label: t[1], ...chip(t[0] === sc[0]), pick: () => fSet({ fScale: t[0], fPos: 0 }) })),
+fChords: chordDefs.map((t) => ({ label: t[1], ...chip(t[0] === ch[0]), pick: () => fSet({ fChord: t[0] }) })),
+fQuick: [
+{ label: 'Destacar 3ªs', ...chip(g3.allOn), run: g3.run },
+{ label: 'Destacar 5ªs', ...chip(g5.allOn), run: g5.run },
+{ label: has7 ? 'Destacar 7ªs' : 'Adicionar e destacar 7ª', ...chip(g7.allOn), run: has7 ? g7.run : () => fSet({ fAdd: { ...s.fAdd, [add7iv]: true }, fHi: { ...s.fHi, [add7iv]: true } }) },
+{ label: 'Destacar todos', ...chip(false), run: () => { const h = {}; for (let i = 1; i < 12; i++) if (shown[i]) h[i] = true; fSet({ fHi: h }); } },
+{ label: 'Limpar extras e destaques', ...chip(false), run: () => fSet({ fAdd: {}, fHi: {} }) }
+],
+fGrid: ivNames.map((nm, iv) => {
+const base = baseInts.indexOf(iv) >= 0, on = !!shown[iv], hi = iv === 0 || (on && !!s.fHi[iv]);
+const st = dotStyle[ivClass(iv)];
+return {
+label: ivLabel(iv),
+lockShow: base, showPressed: on ? 'true' : 'false',
+showText: base ? (usesChord ? 'acorde' : 'escala') : on ? 'extra' : '+',
+showBg: on ? '#2c2e3d' : 'transparent', showFg: on ? '#ececf4' : '#b9bbcc', showBorder: on && !base ? accent : '#767993',
+toggleShow: () => { if (!base) fSet({ fAdd: { ...s.fAdd, [iv]: !s.fAdd[iv] } }); },
+lockHi: iv === 0 || !on, hiPressed: hi ? 'true' : 'false',
+hiBorder: hi ? accent : '#767993',
+hiDot: hi ? st[0] : 'transparent', hiRing: hi ? st[1] : on ? '#8a8da6' : '#3a3d50',
+toggleHi: () => { if (iv !== 0 && on) fSet({ fHi: { ...s.fHi, [iv]: !s.fHi[iv] } }); }
+};
+}),
+fRegions: [['all', 'Braço todo'], ['range', 'Faixa de casas'], ['caged', 'CAGED'], ['nps', npsN ? npsN + ' notas por corda' : 'Notas por corda']].map((m) => ({
+label: m[1], ...seg(region === m[0]), locked: m[0] === 'nps' && !npsN,
+pick: () => fSet({ fRegion: m[0] })
+})),
+isRange: !manual && region === 'range', isCaged: !manual && region === 'caged', isNps: !manual && region === 'nps',
+fSteppers: [
+{ label: 'Da casa', value: s.fFrom, dec: fStep('fFrom', -1, 0, s.fTo), inc: fStep('fFrom', 1, 0, s.fTo) },
+{ label: 'Até a casa', value: s.fTo, dec: fStep('fTo', -1, s.fFrom, 17), inc: fStep('fTo', 1, s.fFrom, 17) }
+],
+fShapes: ['C', 'A', 'G', 'E', 'D'].map((x) => ({ label: x, ...chip(s.fShape === x, '#232532'), pick: () => fSet({ fShape: x }) })),
+npsLabel: 'Posição (' + npsN + ' notas por corda)',
+posValue: Math.min(s.fPos, sc[2].length - 1) + 1,
+posDec: fStep('fPos', -1, 0, sc[2].length - 1), posInc: fStep('fPos', 1, 0, sc[2].length - 1),
+regionHint: region === 'all' ? 'Mostra as notas em todas as casas, de 0 a 17.'
+: region === 'range' ? 'Mostra só as casas escolhidas.'
+: region === 'caged' ? 'Mostra a região da forma ' + s.fShape + ' em torno da tônica: casas ' + rLo + ' a ' + rHi + '.'
+: 'Posição ' + (Math.min(s.fPos, sc[2].length - 1) + 1) + ' de ' + sc[2].length + ', começando na 6ª corda: casas ' + rLo + ' a ' + rHi + '.',
+fStringBtns: names.map((nm, si) => ({
+label: (si + 1) + 'ª ' + nm.toUpperCase(), ...chip(s.fStrings[si], '#232532'),
+pick: () => fSet({ fStrings: s.fStrings.map((v, i) => (i === si ? !v : v)) })
+})),
+fLabels: [['int', 'Intervalo'], ['note', 'Nome da nota']].map((m) => ({
+label: m[1], ...seg((s.fLabel === 'note' ? 'note' : 'int') === m[0]), pick: () => fSet({ fLabel: m[0] })
+})),
+toggleLefty: () => fSet({ fLefty: !s.fLefty }),
+leftyPressed: s.fLefty ? 'true' : 'false', leftyBg: s.fLefty ? '#2c2e3d' : 'transparent', leftyBorder: s.fLefty ? accent : '#767993',
+fName: s.fName, setFName: set('fName'),
+fCopy: () => { const m = {}; Object.keys(autoDots).forEach((k) => { m[k] = autoDots[k].c === 's' ? 'n' : autoDots[k].c; }); fSet({ fMarks: m }); },
+fClear: () => fSet({ fMarks: {} }),
+fBrushes: ['n', 'r', '3', '5', '7', 'h'].map((k) => ({
+label: k === 'h' ? 'Destaque' : kindNames[k], ...chip(s.fBrush === k),
+dot: dotStyle[k][0], ring: dotStyle[k][1], pick: () => this.setState({ fBrush: k })
+})),
+fRows: names.map((nm, si) => ({
+label: nm, opacity: manual || s.fStrings[si] ? '1' : '0.35',
+cells: fFrets.map((f) => {
+const k = si + '-' + f, d = fDots[k], pc = (openPc[si] + f) % 12;
+const st = d ? dotStyle[d.c] || dotStyle.n : ['transparent', 'transparent', 'transparent'];
+return {
+text: d ? d.t : '', size: d && d.c === 's' ? 18 : 24,
+bg: st[0], border: st[1], fg: st[2],
+fretLine: f === 0 ? '#ececf4' : '#3a3d50',
+aria: 'Corda ' + nm + ', casa ' + f + ', ' + pcNames[pc] + (d ? ', ' + kindNames[d.c].toLowerCase() : ', vazia'),
+pick: () => {
+if (!manual) return;
+const m = { ...s.fMarks };
+if (m[k] === s.fBrush) delete m[k]; else m[k] = s.fBrush;
+fSet({ fMarks: m });
+}
+};
+})
+})),
+fNums: fFrets.map((f) => ({ label: fMarksAt[f] ? String(f) : '' })),
+fLegend: ['r', '3', '5', '7', 'h', 'n', 's'].filter((k) => Object.keys(fDots).some((x) => fDots[x].c === k)).map((k) => ({
+label: kindNames[k], bg: dotStyle[k][0], border: dotStyle[k][1]
+})),
+fretLabel,
+fCount: fCountN === 0 ? 'nenhuma nota marcada' : fCountN === 1 ? '1 nota marcada' : fCountN + ' notas marcadas',
+pageTitle: s.editing ? 'Editar exercício' : 'Novo exercício',
+tabMeta: 'Compasso ' + s.sig + ' · afinação ' + tun[0].toLowerCase() + ' (' + names.slice().reverse().join(' ').toUpperCase().replace(/♭/g, '♭') + ')',
+tSigs: ['4/4', '3/4', '6/8'].map((g) => ({
+label: g, pressed: s.sig === g ? 'true' : 'false',
+bg: s.sig === g ? '#2c2e3d' : 'transparent', fg: s.sig === g ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ sig: g, selC: Math.min(s.selC, s.measures * (g === '4/4' ? 16 : 12) - 1), pending: false, saved: false })
+})),
+tTunings: Object.keys(tunings).map((k) => ({
+label: tunings[k][0], pressed: s.tuning === k ? 'true' : 'false',
+bg: s.tuning === k ? '#2c2e3d' : 'transparent', fg: s.tuning === k ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ tuning: k, saved: false })
+})),
+desc: s.desc, setDesc: set('desc'),
+nameError: s.nameError, hasNameError: !!s.nameError,
+saved: s.saved,
+save: () => {
+const title = s.name.trim();
+if (!title) { this.setState({ nameError: 'Dê um nome ao exercício antes de salvar.', saved: false }); return; }
+try {
+const list = (JSON.parse(localStorage.getItem('fretlab.exercises.v1') || '[]') || []).filter((x) => x && x.title !== title);
+list.unshift({
+title, cat: s.cat, min: s.min, bpm: s.bpm, target: s.target, desc: s.desc.trim(),
+videos: s.videos.map((v) => ({ vid: v.vid, start: v.start, end: v.end, label: v.label, loop: v.loop })),
+audios: s.audios.map((a) => (a.link
+? { name: a.name, kind: a.kind || 'Referência', link: true, href: a.href, start: a.start, end: a.end }
+: { name: a.name, kind: a.kind || 'Backing track' })),
+tab: { measures: s.measures, sig: s.sig, strings: names, notes: s.notes },
+tuning: s.tuning,
+fret: { label: fretLabel, dots: fDots, lefty: s.fLefty },
+fretState: {
+fMode: s.fMode, fRoot: s.fRoot, fScale: s.fScale, fChord: s.fChord, fChordRoot: s.fChordRoot,
+fAdd: s.fAdd, fHi: s.fHi, fLabel: s.fLabel, fRegion: s.fRegion, fFrom: s.fFrom, fTo: s.fTo,
+fShape: s.fShape, fPos: s.fPos, fStrings: s.fStrings, fLefty: s.fLefty, fMarks: s.fMarks, fName: s.fName
+}
+});
+localStorage.setItem('fretlab.exercises.v1', JSON.stringify(list));
+} catch (e) {}
+this.setState({ saved: true, nameError: '' });
+}
+};
+}
+}
+</script>
+</body>
+</html>

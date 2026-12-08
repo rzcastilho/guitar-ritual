@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar: login não concluído</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<dc-import name="Login" estado="{{estado}}" hint-size="100%,820px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["falhou","cancelado"],"default":"falhou"},"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return { estado: this.props.estado ?? 'falhou' };
+}
+}
+</script>
+</body>
+</html>

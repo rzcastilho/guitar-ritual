@@ -24,6 +24,8 @@ The design's interface copy is in Portuguese. These documents quote labels in En
 | `03-domain-components.md` | Guitar and practice components: week, block, timer, metronome, tuner, recorder, fretboard, tablature, player, chart, gallery, plan list, publishing, reporting, landing page. |
 | `04-patterns.md` | Layout and responsiveness, interaction states, loading, saving, offline, accessibility, copy and language. |
 | `05-brand.md` | Wordmark, symbol and lockup. |
+| `06-screens.md` | One picture and one source file per screen, with routes and the states each source holds. |
+| `screens/` | The pictures (`*.png`) and the design sources (`source/*.dc.html`). |
 | `tokens.json` | Dark theme tokens in the W3C community design tokens format (`$type`, `$value`). This is the source of the values. |
 | `tokens.light.json` | Light theme: the same color names with other values. |
 | `tokens.css` | Both themes as custom properties, generated from the two token files. |
@@ -89,9 +91,5 @@ Not designed:
 
 Not verified:
 
-- The canvas boards were checked by running their logic, not by looking at them rendered. Layout defects such as overlapping labels would not have been caught.
+- The screens were looked at rendered once, at 1440 wide, when the pictures in `screens/` were captured (`06-screens.md`, section 5). Other widths have not been looked at.
 - The proposed numbers (2-minute take limit, 5-cent tuning tolerance, 300 ms skeleton delay) are starting points, not tested values.
-
-## Known divergence
-
-The exercise editor in the design still shows an area for attaching audio files. The later decision was to accept links only. The file upload component is not documented here.

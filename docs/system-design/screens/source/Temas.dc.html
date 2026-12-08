@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Temas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#14151c}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#c9cbff}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #14151c; color: #ececf4; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<header style="border-bottom: 1px solid #2c2e3d">
+<div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; min-height: 44px">
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 720px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">Temas</h1>
+<p style="margin: 0; color: #b9bbcc">Os mesmos componentes no tema escuro, como nas telas, e no tema claro proposto. Só as cores mudam; medidas, tipografia e raios são iguais.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 24px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<section aria-label="{{t.name}}" style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 14px; border: 1px solid #2c2e3d; background: {{t.page}}; color: {{t.text}}">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">{{t.name}}</h2>
+<span style="color: {{t.text3}}; font-size: 13px">{{t.note}}</span>
+</div>
+
+<div style="background: {{t.surface}}; border: 1px solid {{t.borderSubtle}}; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Bloco selecionado</h3>
+<p style="margin: 0; color: {{t.text2}}">Texto de apoio em cor secundária.</p>
+<p style="margin: 0; color: {{t.text3}}; font-size: 13px">Rótulo ou metadado em cor terciária · <a href="#temas" style="color: {{t.link}}">link</a></p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font-weight: 600">Praticar hoje</button>
+<button type="button" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: {{t.raised}}; border: 1px solid {{t.controlBorder}}; color: {{t.text}}; font-weight: 500">Duplicar</button>
+<button type="button" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: transparent; border: 1px solid {{t.controlBorder}}; color: {{t.text}}">Cancelar</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" aria-pressed="true" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; background: {{t.selected}}; border: 1px solid {{t.accent}}; color: {{t.text}}">Metrônomo</button>
+<button type="button" aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; background: transparent; border: 1px solid {{t.controlBorder}}; color: {{t.text}}">Afinador</button>
+<div role="group" aria-label="Compasso" style="display: flex; gap: 4px; padding: 4px; background: {{t.page}}; border-radius: 12px">
+<button type="button" aria-pressed="true" style="min-height: 36px; padding: 4px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: {{t.selected}}; color: {{t.onSelected}}">4/4</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; padding: 4px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: transparent; color: {{t.text2}}">3/4</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; padding: 4px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: transparent; color: {{t.text2}}">6/8</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="{{t.fieldId}}" style="color: {{t.text3}}; font-size: 13px">Nome do exercício</label>
+<input id="{{t.fieldId}}" type="text" value="Sweep em arpejos" readOnly="{{ true }}" style="font: inherit; color: {{t.text}}; background: {{t.page}}; border: 1px solid {{t.fieldBorder}}; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box">
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
+<div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 10px; background: {{t.raised}}; border: 2px solid {{t.accent}}">
+<span style="display: flex; align-items: center; gap: 6px; color: {{t.text2}}; font-size: 12px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{t.catTechnique}}"></span>Técnica</span>
+<span style="font-weight: 500; font-size: 14px">Palhetada alternada</span>
+<span style="color: {{t.text3}}; font-size: 12px">15 min · 96→120 bpm</span>
+</div>
+<div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px; padding: 14px; background: {{t.page}}; border: 1px solid {{t.borderSubtle}}; border-radius: 12px">
+<span style="color: {{t.text3}}; font-size: 13px">Minutos nesta semana</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.1; font-weight: 600">135</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="color: {{t.text3}}; font-size: 13px">Categorias</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px">
+<sc-for list="{{t.cats}}" as="c" hint-placeholder-count="6">
+<li style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: {{c.color}}"></span>{{c.label}}</li>
+</sc-for>
+</ul>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="color: {{t.text3}}; font-size: 13px">Braço: tônica, terça, quinta, sétima, nota comum</span>
+<div role="img" aria-label="Trecho de uma corda com cinco tipos de nota" style="padding: 10px 6px; background: {{t.page}}; border: 1px solid {{t.borderSubtle}}; border-radius: 12px">
+<div style="display: flex; align-items: center; height: 36px">
+<sc-for list="{{t.frets}}" as="f" hint-placeholder-count="8">
+<span style="flex: 1 1 0; height: 36px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{f.line}}; background: linear-gradient({{f.string}}, {{f.string}}) center / 100% 1px no-repeat">
+<span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; background: {{f.bg}}; border: 2px solid {{f.border}}; color: {{f.fg}}">{{f.text}}</span>
+</span>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" style="height: 8px; border-radius: 999px; background: {{t.selected}}; overflow: hidden">
+<div style="height: 100%; width: 40%; border-radius: 999px; background: {{t.accent}}"></div>
+</div>
+<p role="status" style="margin: 0; padding: 12px 14px; border-radius: 10px; background: {{t.page}}; border: 1px solid {{t.accent}}; font-size: 14px">O tempo deste bloco acabou.</p>
+<p style="margin: 0; padding: 12px 14px; border-radius: 10px; background: {{t.page}}; border: 1px solid {{t.danger}}; font-size: 14px"><strong style="font-weight: 600; color: {{t.danger}}">Não foi possível entrar.</strong> Tente de novo em instantes.</p>
+<p style="margin: 0; color: {{t.success}}; font-size: 14px">Salvo.</p>
+</div>
+</div>
+</section>
+</sc-for>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+vals(accent) {
+const catNames = ['Aquecimento', 'Técnica', 'Teoria', 'Repertório', 'Improviso', 'Ouvido'];
+const make = (t) => {
+const frets = [null, ['1', 'root'], null, ['♭3', 'third'], null, ['5', 'fifth'], ['♭7', 'seventh'], ['2', 'note']].map((x, i) => {
+const kind = x ? x[1] : null;
+const fill = kind === 'note' ? t.noteFill : kind ? t.deg[kind] : 'transparent';
+return {
+text: x ? x[0] : '', string: t.string, line: i === 0 ? t.nut : t.fret,
+bg: fill, border: kind === 'note' ? t.noteBorder : fill, fg: kind === 'note' ? t.text : kind ? t.onData : 'transparent'
+};
+});
+return Object.assign({}, t, { frets, cats: catNames.map((label, i) => ({ label, color: t.catList[i] })), catTechnique: t.catList[1] });
+};
+return {
+themes: [
+make({
+name: 'Tema escuro', note: 'Como no design publicado', fieldId: 'campo-escuro',
+page: '#14151c', surface: '#1c1d27', raised: '#232532', selected: '#2c2e3d',
+text: '#ececf4', text2: '#b9bbcc', text3: '#a3a5b8', onSelected: '#ffffff', link: '#c9cbff',
+accent: accent, onAccent: '#14151c', onData: '#14151c',
+borderSubtle: '#2c2e3d', controlBorder: '#767993', fieldBorder: '#767993',
+danger: '#ffb4a8', success: '#7fd6c8',
+string: '#5a5d75', fret: '#3a3d50', nut: '#ececf4', noteFill: '#14151c', noteBorder: '#ececf4',
+catList: ['#f2b36b', '#a5a8ff', '#6fd3c7', '#f39ab8', '#8ec5ff', '#e0da74'],
+deg: { root: accent, third: '#f2b36b', fifth: '#6fd3c7', seventh: '#f39ab8' }
+}),
+make({
+name: 'Tema claro', note: 'Proposta; ainda não aplicada às telas', fieldId: 'campo-claro',
+page: '#f4f4f8', surface: '#ffffff', raised: '#ececf2', selected: '#e0e1ec',
+text: '#14151c', text2: '#44475a', text3: '#5b5e73', onSelected: '#14151c', link: '#3d40b8',
+accent: '#4f52c9', onAccent: '#ffffff', onData: '#ffffff',
+borderSubtle: '#dcdde8', controlBorder: '#7c7f99', fieldBorder: '#7c7f99',
+danger: '#b3261e', success: '#0b6b61',
+string: '#8a8da6', fret: '#c4c6d6', nut: '#14151c', noteFill: '#ffffff', noteBorder: '#14151c',
+catList: ['#b35c00', '#4f52c9', '#008573', '#c2255c', '#006fa3', '#6f6800'],
+deg: { root: '#4f52c9', third: '#b35c00', fifth: '#008573', seventh: '#c2255c' }
+})
+]
+};
+}
+renderVals() {
+const accent = this.props.accent ?? '#a5a8ff';
+const st = this.state || {};
+return Object.assign({
+accent,
+acctOpen: !!st.acctOpen, acctExpanded: st.acctOpen ? 'true' : 'false',
+acctToggle: () => this.setState({ acctOpen: !(this.state || {}).acctOpen })
+}, this.vals(accent));
+}
+}
+</script>
+</body>
+</html>
