@@ -495,6 +495,58 @@ defmodule GuitarRitual.PlansTest do
                Plans.day_blocks(scope, 1).blocks
     end
 
+    test "carries exercise_id and exactly the clip keys, ordered by position", ctx do
+      %{scope: scope, plan: plan} = ctx
+      {exercise, _block} = block_with_clips_fixture(scope, plan, 3, %{day: 1})
+      plain = exercise_fixture(scope)
+      block_fixture(scope, plan, plain, %{day: 1})
+
+      assert %{blocks: [with_clips, without]} = Plans.day_blocks(scope, 1)
+      assert with_clips.exercise_id == exercise.id
+      assert without.exercise_id == plain.id
+      assert without.clips == []
+
+      assert [
+               %{video_id: "vid00000001", name: "Clip 1"},
+               %{video_id: "vid00000002", name: "Clip 2"},
+               %{video_id: "vid00000003", name: "Clip 3"}
+             ] = with_clips.clips
+
+      for clip <- with_clips.clips do
+        assert clip |> Map.keys() |> Enum.sort() ==
+                 [:end_seconds, :id, :loop, :name, :start_seconds, :video_id]
+
+        assert %{start_seconds: 0, end_seconds: 60, loop: false} = clip
+      end
+    end
+
+    test "shares one exercise's clips between blocks and is [] when none", ctx do
+      %{scope: scope, plan: plan} = ctx
+      {exercise, _} = block_with_clips_fixture(scope, plan, 1, %{day: 4})
+      block_fixture(scope, plan, exercise, %{day: 4})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 4)
+      assert a.clips == b.clips
+      assert [_one] = a.clips
+      assert Plans.day_blocks(scope, 6).blocks == []
+    end
+
+    test "returns fresh clip values after an edit", ctx do
+      %{scope: scope, plan: plan} = ctx
+      {_exercise, _block} = block_with_clips_fixture(scope, plan, 1, %{day: 1})
+      assert %{blocks: [%{clips: [%{id: id, name: "Clip 1"}]}]} = Plans.day_blocks(scope, 1)
+
+      Repo.update_all(from(c in GuitarRitual.Exercises.VideoClip, where: c.id == ^id),
+        set: [name: "Edited", start_seconds: 5, end_seconds: 20, loop: true]
+      )
+
+      assert %{
+               blocks: [
+                 %{clips: [%{name: "Edited", start_seconds: 5, end_seconds: 20, loop: true}]}
+               ]
+             } = Plans.day_blocks(scope, 1)
+    end
+
     test "counts per weekday", ctx do
       %{scope: scope, plan: plan} = ctx
       seed_blocks(scope, plan, 1, 3)

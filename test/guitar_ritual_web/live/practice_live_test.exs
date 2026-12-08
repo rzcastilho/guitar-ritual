@@ -3,7 +3,7 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 1]
-  import GuitarRitual.PlansFixtures, only: [plan_fixture: 1]
+  import GuitarRitual.PlansFixtures, only: [plan_fixture: 1, block_with_clips_fixture: 4]
   import GuitarRitual.PracticeFixtures
 
   setup :register_and_sign_in
@@ -100,6 +100,40 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
 
       render_hook(view, "load", %{"date" => Date.to_iso8601(today()), "weekday" => 9})
       assert_reply(view, %{status: "invalid"})
+    end
+  end
+
+  describe "clips in the block payload" do
+    setup %{scope: scope} do
+      %{plan: plan, blocks: blocks} = practice_plan_fixture(scope, %{3 => [10]})
+      {exercise, _block} = block_with_clips_fixture(scope, plan, 2, %{day: 3})
+      %{plan: plan, plain_block: hd(blocks[3]), exercise: exercise}
+    end
+
+    test "load carries exercise_id and clips, and [] when there are none", %{
+      conn: conn,
+      plain_block: plain,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+      assert_reply(view, %{status: "ok", blocks: blocks})
+
+      with_clips = Enum.find(blocks, &(&1.exercise_id == exercise.id))
+
+      assert [%{id: _, video_id: _, start_seconds: _, end_seconds: _, name: _, loop: _}, _] =
+               with_clips.clips
+
+      assert Enum.find(blocks, &(&1.id == plain.id)).clips == []
+    end
+
+    test "load_day carries exercise_id and clips", %{conn: conn, exercise: exercise} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load_day", today_params(3))
+      assert_reply(view, %{status: "ok", blocks: blocks})
+
+      with_clips = Enum.find(blocks, &(&1.exercise_id == exercise.id))
+      assert length(with_clips.clips) == 2
     end
   end
 

@@ -9,7 +9,10 @@ export type SeedGroup = {
   instructions?: string;
   notes?: string;
   tools?: string[];
+  clips?: SeedClip[];
 };
+
+export type SeedClip = { video_id: string; start?: number; end: number; name?: string; loop?: boolean };
 
 async function csrf(page: Page) {
   return (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
@@ -48,6 +51,12 @@ export async function seedPlan(page: Page, blocks: SeedGroup[] = []) {
   const fields = Object.entries(form).map(([key, value]) => [key, value]);
   blocks.forEach((group, index) => {
     for (const tool of group.tools ?? []) fields.push([`blocks[${index}][tools][]`, tool]);
+    (group.clips ?? []).forEach((clip, n) => {
+      const prefix = `blocks[${index}][clips][${n}]`;
+      fields.push([`${prefix}[video_id]`, clip.video_id], [`${prefix}[start]`, String(clip.start ?? 0)]);
+      fields.push([`${prefix}[end]`, String(clip.end)], [`${prefix}[name]`, clip.name ?? `Clip ${n + 1}`]);
+      fields.push([`${prefix}[loop]`, String(clip.loop ?? false)]);
+    });
   });
   const response = await page.request.post("/__test__/plans/seed", {
     headers: { "content-type": "application/x-www-form-urlencoded" },

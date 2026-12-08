@@ -1365,6 +1365,11 @@ body:has(.phx-server-error) #server-error {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Stable containers whose contents are redrawn; they take no part in the layout. */
+.practice-slot {
+  display: contents;
+}
+
 .practice-main {
   display: grid;
   gap: 1.5rem;
@@ -1671,5 +1676,181 @@ body:has(.phx-server-error) #server-error {
   .practice-button,
   .practice-header progress {
     transition: none;
+  }
+}
+
+/* Clip player (007): material section on the practice screen and the editor preview. */
+.clip-material {
+  margin: 1.5rem 0;
+}
+
+.clip-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.clip-pick {
+  display: grid;
+  gap: 0.125rem;
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text);
+  background: var(--color-background);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.clip-pick:hover {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-background));
+}
+
+.clip-pick[aria-current="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.clip-pick:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
+
+.clip-pick-name {
+  font-weight: 600;
+}
+
+.clip-pick-interval,
+.clip-pick-duration {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.clip-pick-selected {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.clip-player {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.clip-player-video {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #000;
+  color: #fff;
+}
+
+.clip-player-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.clip-player-video > p,
+.clip-player-video [id$="-failure"] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+}
+
+.clip-player-title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clip-player progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--color-accent);
+}
+
+.clip-player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clip-player-controls button,
+.clip-player-controls a,
+.clip-player-video button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.clip-player-controls [aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  font-weight: 600;
+}
+
+.clip-player-controls [aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.clip-player-controls button:focus-visible,
+.clip-player-controls a:focus-visible,
+.clip-player-video button:focus-visible,
+.clip-player-video [tabindex="-1"]:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-offset);
+}
+
+.clip-player-video button:focus-visible,
+.clip-player-video [tabindex="-1"]:focus-visible {
+  outline-color: #fff;
+}
+
+.clip-player [role="group"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clip-preview {
+  margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-player *,
+  .clip-picker * {
+    transition: none !important;
   }
 }

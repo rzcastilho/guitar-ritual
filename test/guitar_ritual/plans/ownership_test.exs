@@ -100,4 +100,21 @@ defmodule GuitarRitual.Plans.OwnershipTest do
     assert Plans.count_blocks_using_exercise(owner, Ecto.UUID.generate()) == 0
     assert Plans.count_blocks_using_exercise(owner, "malformed") == 0
   end
+
+  test "day_blocks never returns another user's clips", %{owner: owner, intruder: intruder} do
+    {owner_exercise, _} = block_with_clips_fixture(owner, nil, 2, %{day: 1})
+    {intruder_exercise, _} = block_with_clips_fixture(intruder, nil, 1, %{day: 1})
+
+    assert %{blocks: [%{exercise_id: owner_id, clips: owner_clips}]} =
+             Plans.day_blocks(owner, 1)
+
+    assert %{blocks: [%{exercise_id: intruder_id, clips: intruder_clips}]} =
+             Plans.day_blocks(intruder, 1)
+
+    assert owner_id == owner_exercise.id
+    assert intruder_id == intruder_exercise.id
+    assert length(owner_clips) == 2
+    assert length(intruder_clips) == 1
+    assert MapSet.disjoint?(MapSet.new(owner_clips, & &1.id), MapSet.new(intruder_clips, & &1.id))
+  end
 end

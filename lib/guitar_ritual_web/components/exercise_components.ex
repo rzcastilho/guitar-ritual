@@ -196,6 +196,15 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         </label>
         <button
           type="button"
+          id={"clip-preview-#{@clip.key}"}
+          class="secondary-button clip-preview-button"
+          data-clip-preview={@clip.key}
+          aria-label={gettext("clip.preview_named", name: @clip.name)}
+        >
+          {gettext("clip.preview")}
+        </button>
+        <button
+          type="button"
           id={"clip-remove-#{@clip.key}"}
           class="secondary-button clip-remove"
           phx-click="remove_clip"
@@ -225,6 +234,8 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
       </ol>
       <p :if={@clips == []} id="clips-empty" class="muted">{gettext("clip.empty")}</p>
+      <div id="clip-preview" class="clip-preview" phx-hook="ClipPreview" phx-update="ignore" hidden>
+      </div>
 
       <fieldset id="clip-fields" class="clip-fields">
         <legend>{gettext("clip.form.legend")}</legend>

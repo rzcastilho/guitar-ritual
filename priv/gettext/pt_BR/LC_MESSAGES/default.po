@@ -537,57 +537,57 @@ msgstr "Recarregar a versão mais recente"
 msgid "exercise.stale.title"
 msgstr "Exercício alterado em outro lugar"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:223
+#: lib/guitar_ritual_web/components/exercise_components.ex:232
 #, elixir-format, elixir-autogen
 msgid "clip.section.heading"
 msgstr "Vídeos"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:227
+#: lib/guitar_ritual_web/components/exercise_components.ex:236
 #, elixir-format, elixir-autogen
 msgid "clip.empty"
 msgstr "Nenhum trecho de vídeo ainda. Adicione um abaixo."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:230
+#: lib/guitar_ritual_web/components/exercise_components.ex:241
 #, elixir-format, elixir-autogen
 msgid "clip.form.legend"
 msgstr "Adicionar um trecho de vídeo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:234
+#: lib/guitar_ritual_web/components/exercise_components.ex:245
 #, elixir-format, elixir-autogen
 msgid "clip.field.url"
 msgstr "Link do YouTube"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:235
+#: lib/guitar_ritual_web/components/exercise_components.ex:246
 #, elixir-format, elixir-autogen
 msgid "clip.field.url_hint"
 msgstr "Cole o link de um vídeo do YouTube."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:242
+#: lib/guitar_ritual_web/components/exercise_components.ex:253
 #, elixir-format, elixir-autogen
 msgid "clip.field.start"
 msgstr "Início"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:249
+#: lib/guitar_ritual_web/components/exercise_components.ex:260
 #, elixir-format, elixir-autogen
 msgid "clip.field.end"
 msgstr "Fim"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:243
+#: lib/guitar_ritual_web/components/exercise_components.ex:254
 #, elixir-format, elixir-autogen
 msgid "clip.field.time_hint"
 msgstr "Minutos e segundos, como 2:15. O início é opcional."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:255
+#: lib/guitar_ritual_web/components/exercise_components.ex:266
 #, elixir-format, elixir-autogen
 msgid "clip.field.name"
 msgstr "Nome (opcional)"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:256
+#: lib/guitar_ritual_web/components/exercise_components.ex:267
 #, elixir-format, elixir-autogen
 msgid "clip.field.name_hint"
 msgstr "Até 100 caracteres. Se vazio, o trecho recebe um nome automático."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:269
+#: lib/guitar_ritual_web/components/exercise_components.ex:280
 #, elixir-format, elixir-autogen
 msgid "clip.add"
 msgstr "Adicionar trecho"
@@ -596,22 +596,22 @@ msgstr "Adicionar trecho"
 msgid "clip.adding"
 msgstr "Adicionando…"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:275
+#: lib/guitar_ritual_web/components/exercise_components.ex:286
 #, elixir-format, elixir-autogen
 msgid "clip.added"
 msgstr "Trecho adicionado"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:277
+#: lib/guitar_ritual_web/components/exercise_components.ex:288
 #, elixir-format, elixir-autogen
 msgid "clip.removed"
 msgstr "Trecho removido: %{name}"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:205
+#: lib/guitar_ritual_web/components/exercise_components.ex:214
 #, elixir-format, elixir-autogen
 msgid "clip.remove"
 msgstr "Remover"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:203
+#: lib/guitar_ritual_web/components/exercise_components.ex:212
 #, elixir-format, elixir-autogen
 msgid "clip.remove_named"
 msgstr "Remover trecho %{name}"
@@ -650,12 +650,12 @@ msgstr "Intervalo"
 msgid "clip.duration_label"
 msgstr "Duração"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:260
+#: lib/guitar_ritual_web/components/exercise_components.ex:271
 #, elixir-format, elixir-autogen
 msgid "clip.limit_reached"
 msgstr "Um exercício pode ter no máximo 20 trechos. Remova um para adicionar outro."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:280
+#: lib/guitar_ritual_web/components/exercise_components.ex:291
 #, elixir-format, elixir-autogen
 msgid "clip.offline"
 msgstr "Você está offline. Reconecte para adicionar trechos; o que você digitou foi mantido."
@@ -672,7 +672,7 @@ msgid_plural "exercise.material.videos.other"
 msgstr[0] "%{count} vídeo"
 msgstr[1] "%{count} vídeos"
 
-#: lib/guitar_ritual/plans.ex:134
+#: lib/guitar_ritual/plans.ex:163
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -835,3 +835,13 @@ msgstr "Você ainda não tem um plano de estudos. Monte o seu para praticar por 
 #, elixir-autogen, elixir-format
 msgid "practice.no_plan.link"
 msgstr "Montar meu plano"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:204
+#, elixir-format, elixir-autogen
+msgid "clip.preview"
+msgstr "Prévia"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:202
+#, elixir-format, elixir-autogen
+msgid "clip.preview_named"
+msgstr "Prévia de %{name}"

@@ -950,6 +950,47 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
     end
   end
 
+  describe "clip preview" do
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(GuitarRitual.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      %{scope: scope_fixture(user)}
+    end
+
+    test "the preview container is a client-only hook", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(
+               view,
+               "#clips-section #clip-preview[phx-hook='ClipPreview'][phx-update='ignore'][hidden]"
+             )
+    end
+
+    test "each row has a named preview button with no server event", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view, %{"name" => "Solo"})
+
+      [key] =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(".clip-row")
+        |> Enum.map(fn row ->
+          row
+          |> LazyHTML.attribute("id")
+          |> List.first()
+          |> String.replace_prefix("clip-row-", "")
+        end)
+
+      selector = "#clip-preview-#{key}[type='button'][data-clip-preview='#{key}'][aria-label]"
+      assert has_element?(view, selector)
+      refute has_element?(view, "#clip-preview-#{key}[phx-click]")
+      refute has_element?(view, "#clip-preview-#{key}[name]")
+    end
+  end
+
   describe "ownership and stale versions with clips" do
     setup :register_and_sign_in
 

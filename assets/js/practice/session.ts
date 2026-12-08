@@ -2,6 +2,7 @@
 // of each. Pure functions over an immutable value; status, totals and progress are derived,
 // never stored (R-12).
 
+import type {Clip} from "../clip_player/clip_model"
 import {restoreRemaining} from "./timer"
 
 export type PracticeBlock = {
@@ -13,6 +14,17 @@ export type PracticeBlock = {
   exerciseName: string
   category: string
   instructions: string | null
+  clips: Clip[]
+}
+
+/** A clip as sent by the `load` reply. */
+export type ServerClip = {
+  id: string
+  video_id: string
+  start_seconds: number
+  end_seconds: number
+  name: string
+  loop: boolean
 }
 
 /** A block as sent by the `load` reply. */
@@ -25,6 +37,8 @@ export type ServerBlock = {
   exercise_name: string
   category: string
   instructions?: string | null
+  exercise_id?: string
+  clips?: ServerClip[] | null
 }
 
 export type Entry = {remainingMs: number; completed: boolean}
@@ -58,6 +72,18 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     exerciseName: block.exercise_name,
     category: block.category,
     instructions: block.instructions ?? null,
+    clips: (block.clips ?? []).map(toClip),
+  }
+}
+
+function toClip(clip: ServerClip): Clip {
+  return {
+    key: clip.id,
+    videoId: clip.video_id,
+    start: clip.start_seconds,
+    end: clip.end_seconds,
+    name: clip.name,
+    loop: clip.loop,
   }
 }
 

@@ -10,11 +10,12 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     import Ecto.Query
 
     alias GuitarRitual.Accounts.{SignInMonitor, User, UserSession}
-    alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey}
+    alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
     alias GuitarRitual.{Plans, Practice}
     alias GuitarRitual.Plans.Block
     alias GuitarRitual.Repo
 
+    @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/
     @categories ~w(provider_error rejected account_error)
     @max_count 1_000
     @max_seed_count 5_000
@@ -160,8 +161,8 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
 
     Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
-    (each group uses its own exercise named `Seeded exercise <day>`), plus optional per-group
-    `"instructions"` (exercise), `"notes"` and `"tools"` (blocks). No `blocks` → empty plan.
+    (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
+    `"instructions"` (exercise), `"notes"` and `"tools"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -172,12 +173,23 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
         {:ok, plan} = Plans.create_plan(scope)
         now = DateTime.utc_now()
 
-        for {day, count, minutes, extras} <- specs do
+        for {{day, count, minutes, extras}, index} <- Enum.with_index(specs) do
+          earlier_groups =
+            specs |> Enum.take(index) |> Enum.filter(fn {d, _, _, _} -> d == day end)
+
+          earlier = length(earlier_groups)
+          offset = earlier_groups |> Enum.map(fn {_, c, _, _} -> c end) |> Enum.sum()
+
+          name =
+            if earlier == 0,
+              do: "Seeded exercise #{day}",
+              else: "Seeded exercise #{day} (#{earlier + 1})"
+
           exercise =
             Repo.insert!(%Exercise{
               user_id: user_id,
-              name: "Seeded exercise #{day}",
-              name_key: NameKey.normalize("Seeded exercise #{day}"),
+              name: name,
+              name_key: NameKey.normalize(name),
               category: :technique,
               default_duration_minutes: minutes,
               default_start_bpm: 60,
@@ -186,7 +198,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
             })
 
           rows =
-            for position <- 0..(count - 1) do
+            for position <- offset..(offset + count - 1) do
               %{
                 id: Ecto.UUID.generate(),
                 plan_id: plan.id,
@@ -204,6 +216,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
             end
 
           Repo.insert_all(Block, rows)
+          insert_seed_clips(exercise, extras.clips, now)
         end
 
         send_resp(conn, :no_content, "")
@@ -239,12 +252,64 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       end
     end
 
+    defp insert_seed_clips(_exercise, [], _now), do: :ok
+
+    defp insert_seed_clips(exercise, clips, now) do
+      rows =
+        clips
+        |> Enum.with_index()
+        |> Enum.map(fn {clip, position} ->
+          %{
+            id: Ecto.UUID.generate(),
+            exercise_id: exercise.id,
+            position: position,
+            video_id: clip.video_id,
+            start_seconds: clip.start_seconds,
+            end_seconds: clip.end_seconds,
+            name: clip.name,
+            loop: clip.loop,
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+
+      Repo.insert_all(VideoClip, rows)
+    end
+
+    # `clips[0][video_id]`, … arrive as a map keyed by index.
+    defp seed_clips(group) do
+      group
+      |> Map.get("clips", [])
+      |> case do
+        clips when is_map(clips) ->
+          clips
+          |> Enum.sort_by(fn {i, _} -> i |> Integer.parse() |> elem(0) end)
+          |> Enum.map(&elem(&1, 1))
+
+        clips when is_list(clips) ->
+          clips
+      end
+      |> Enum.filter(
+        &(is_map(&1) and is_binary(&1["video_id"]) and &1["video_id"] =~ @video_id_format)
+      )
+      |> Enum.map(fn clip ->
+        %{
+          video_id: clip["video_id"],
+          start_seconds: clip |> Map.get("start", "0") |> to_string() |> String.to_integer(),
+          end_seconds: clip |> Map.get("end", "30") |> to_string() |> String.to_integer(),
+          name: clip |> Map.get("name", "") |> to_string(),
+          loop: Map.get(clip, "loop") in [true, "true"]
+        }
+      end)
+    end
+
     defp seed_extras(group) do
       tools = group |> Map.get("tools", []) |> List.wrap() |> Enum.filter(&is_binary/1)
 
       %{
         instructions: group |> Map.get("instructions", "") |> to_string(),
         notes: group |> Map.get("notes", "") |> to_string(),
+        clips: seed_clips(group),
         tools:
           for(
             tool <- tools,
@@ -254,7 +319,6 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       }
     end
 
-    @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/
     # 1×1 neutral PNG
     @pixel Base.decode64!(
              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="

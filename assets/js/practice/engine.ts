@@ -9,7 +9,9 @@ import {BACKOFF_SECONDS} from "../plan/sync"
 import {categoryToken} from "../plan/model"
 import {currentOwnerId} from "../session_owner"
 import {localDateFor, type LocalDate} from "../time_zone"
+import type {AdapterFactory} from "../clip_player/controller"
 import {Chime, type SoundStatus} from "./chime"
+import {Material} from "./material"
 import {getOutbox} from "./outbox"
 import {
   blockStatus,
@@ -82,6 +84,16 @@ export type EngineDeps = {
   uuid?: () => string
   /** Whether the device is connected; choosing another day needs it. */
   online?: () => boolean
+  /** Platform player behind the clip section; tests inject a simulated one. */
+  clipAdapter?: AdapterFactory
+}
+
+type Frame = {
+  layout: HTMLElement
+  header: HTMLElement
+  summary: HTMLElement
+  focus: HTMLElement
+  blocks: HTMLElement
 }
 
 export type ViewState = "loading" | "rest" | "session" | "summary" | "no_plan"
@@ -133,6 +145,7 @@ export class Engine {
   private hadPending = false
   private announceTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribe: (() => void) | null = null
+  private frame: Frame | null = null
 
   private readonly store: PracticeStore
   private readonly outbox: EngineDeps["outbox"]
@@ -143,6 +156,7 @@ export class Engine {
   private readonly uuid: () => string
   private readonly online: () => boolean
   private readonly unavailableNotice: () => Promise<boolean>
+  private readonly material: Material
 
   constructor(
     private readonly root: HTMLElement,
@@ -156,6 +170,7 @@ export class Engine {
     this.ownerId = deps.ownerId ?? (() => currentOwnerId())
     this.uuid = deps.uuid ?? (() => crypto.randomUUID())
     this.online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
+    this.material = new Material({adapter: deps.clipAdapter, clock: this.clock, online: this.online})
     this.chime = deps.chime ?? new Chime()
     this.chime.setListener(status => this.onSound(status))
     this.unavailableNotice = deps.unavailableNotice ?? takeUnavailableNotice
@@ -165,7 +180,7 @@ export class Engine {
     document.addEventListener("visibilitychange", this.onVisibility)
     window.addEventListener("pageshow", this.onWake)
     window.addEventListener("focus", this.onWake)
-    window.addEventListener("pagehide", this.onHide)
+    window.addEventListener("pagehide", this.onPageHide)
     this.renderLoading()
   }
 
@@ -190,7 +205,8 @@ export class Engine {
     document.removeEventListener("visibilitychange", this.onVisibility)
     window.removeEventListener("pageshow", this.onWake)
     window.removeEventListener("focus", this.onWake)
-    window.removeEventListener("pagehide", this.onHide)
+    window.removeEventListener("pagehide", this.onPageHide)
+    this.material.destroy()
   }
 
   /** The socket came back: pending facts are resent; the date is not recomputed. */
@@ -210,10 +226,10 @@ export class Engine {
     switch (reply.status) {
       case "no_plan":
         this.setView("no_plan")
-        this.root.replaceChildren()
+        this.setRoot()
         return
       case "invalid":
-        this.root.replaceChildren(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.clock.invalid")))
+        this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.clock.invalid")))
         this.alert(reply.message || t("practice.clock.invalid"))
         return
       case "retry":
@@ -226,7 +242,7 @@ export class Engine {
   }
 
   private retryLoad(): void {
-    this.root.replaceChildren(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.load.retrying")))
+    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.load.retrying")))
     const seconds = BACKOFF_SECONDS[Math.min(this.loadFailures, BACKOFF_SECONDS.length - 1)]
     this.loadFailures += 1
     this.retryTimer = setTimeout(() => this.load(), seconds * 1000)
@@ -295,7 +311,7 @@ export class Engine {
         return
       case "no_plan":
         this.setView("no_plan")
-        this.root.replaceChildren()
+        this.setRoot()
         return
       case "retry": {
         this.alert(reply.message || t("practice.load.retrying"))
@@ -670,6 +686,12 @@ export class Engine {
 
   private onWake = () => this.tick()
 
+  // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
+  private onPageHide = () => {
+    this.material.pause()
+    this.onHide()
+  }
+
   // Leaving or hiding saves the state now: the checkpoint may be a second old (R-07).
   private onHide = () => {
     if (!this.session || !this.timer) return
@@ -684,9 +706,33 @@ export class Engine {
     this.root.dataset.view = view
   }
 
+  /** Replaces everything under the root; the frame (and the video in it) goes away. */
+  private setRoot(...nodes: Node[]): void {
+    this.frame = null
+    this.material.hide()
+    this.root.replaceChildren(...nodes)
+  }
+
+  /** The stable slots of the session view: only their contents are redrawn (R-07). */
+  private ensureFrame(): Frame {
+    if (this.frame && this.frame.layout.parentNode === this.root) return this.frame
+    const slot = (id: string) => el("div", {id, class: "practice-slot"})
+    const header = slot("practice-header-slot")
+    const summary = slot("practice-summary-slot")
+    const focus = slot("practice-focus-slot")
+    const blocks = slot("practice-blocks-slot")
+    const main = el("div", {id: "practice-main", class: "practice-main"})
+    main.append(summary, focus, this.material.el)
+    const layout = el("div", {class: "practice-layout"})
+    layout.append(main, blocks)
+    this.root.replaceChildren(header, layout)
+    this.frame = {layout, header, summary, focus, blocks}
+    return this.frame
+  }
+
   private renderLoading(): void {
     this.setView("loading")
-    this.root.replaceChildren(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.loading")))
+    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.loading")))
   }
 
   private renderRest(): void {
@@ -719,7 +765,7 @@ export class Engine {
       )
     }
     if (this.offlineNote) section.append(el("p", {id: "practice-rest-offline", class: "practice-notice", role: "note"}, t("practice.rest.offline")))
-    this.root.replaceChildren(section)
+    this.setRoot(section)
   }
 
   private render(): void {
@@ -729,13 +775,12 @@ export class Engine {
     this.pendingFocus = null
     this.setView(viewOf(session))
 
-    const layout = el("div", {class: "practice-layout"})
-    const main = el("div", {id: "practice-main", class: "practice-main"})
-    if (viewOf(session) === "summary") main.append(this.summaryView())
-    main.append(this.focusView())
-    layout.append(main, this.listView())
-
-    this.root.replaceChildren(this.headerView(), layout)
+    const frame = this.ensureFrame()
+    frame.header.replaceChildren(this.headerView())
+    frame.summary.replaceChildren(...(viewOf(session) === "summary" ? [this.summaryView()] : []))
+    frame.focus.replaceChildren(this.focusView())
+    frame.blocks.replaceChildren(this.listView())
+    this.material.focus(viewOf(session) === "session" ? findBlock(session, session.focusBlockId) : undefined)
     if (keep) document.getElementById(keep)?.focus()
     this.updateLive()
   }

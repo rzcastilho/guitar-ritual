@@ -14,6 +14,7 @@ import {PracticeEngine} from "./practice/engine"
 import {startOutbox} from "./practice/outbox"
 import {initSessionOwner} from "./session_owner"
 import {initSignIn} from "./sign_in"
+import {ClipPreview} from "./clip_preview"
 import {bindClipEvents} from "./video_clips"
 
 const ClipEditor = {
@@ -28,7 +29,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary, PracticeEngine},
+  hooks: {...colocatedHooks, ClipPreview, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary, PracticeEngine},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

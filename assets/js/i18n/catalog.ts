@@ -1,3 +1,4 @@
+import en from "./locales/en.json"
 import ptBR from "./locales/pt-BR.json"
 
 export type Bindings = Record<string, string | number>
@@ -11,6 +12,7 @@ const FALLBACK_LOCALE = "pt-BR"
 // Adding a language = adding `locales/<lang>.json` and registering it here.
 const LOCALES: Record<string, Messages> = {
   "pt-BR": ptBR as Messages,
+  en: en as Messages,
 }
 
 /** Registers a locale at runtime (used by tests to add a stub language). */

@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {Chime} from "../js/practice/chime"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
+import {fakeFactory} from "./support/fake_video"
 import {MemoryStore, type DayStateRecord, type Fact} from "../js/practice/store"
 
 const BLOCKS = [
@@ -20,6 +21,7 @@ type SetupOptions = {
   listeners?: ((event: OutboxEvent) => void)[]
   dayReply?: DayReply
   online?: boolean
+  clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
 }
 
 async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
@@ -43,6 +45,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       timeZone: "America/Sao_Paulo",
       ownerId: () => "owner-1",
       online: () => options.online ?? true,
+      clipAdapter: options.clipAdapter,
       uuid: () => `uuid-${++n}`,
     },
   )
@@ -501,5 +504,78 @@ describe("engine tools panel and summary on open", () => {
     click("#practice-restart")
     expect($("#practice-engine")!.dataset.view).toBe("session")
     expect(facts.some(f => f.kind === "block_restarted" && f.block_id === "b3")).toBe(true)
+  })
+})
+
+describe("clip material", () => {
+  const CLIP = {id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: true}
+  const withClips = () =>
+    okReply({blocks: [{...BLOCKS[0]!, exercise_id: "e1", clips: [CLIP]}, BLOCKS[1]!, BLOCKS[2]!]})
+
+  it("shows the section for a block with clips and hides it for one without", async () => {
+    const fake = fakeFactory()
+    await setup(withClips(), {clipAdapter: fake.factory})
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-main #practice-material")).not.toBeNull()
+    click("#practice-block-b2")
+    expect($("#practice-material")!.hidden).toBe(true)
+    click("#practice-block-b1")
+    expect($("#practice-material")!.hidden).toBe(false)
+  })
+
+  it("timer start, pause and complete re-renders keep the player host and the iframe", async () => {
+    const fake = fakeFactory()
+    await setup(withClips(), {clipAdapter: fake.factory})
+    await vi.advanceTimersByTimeAsync(100)
+    const host = $("#practice-player")
+    const material = $("#practice-material")
+    click("#practice-start")
+    await vi.advanceTimersByTimeAsync(2000)
+    click("#practice-pause")
+    click("#practice-start")
+    expect($("#practice-player")).toBe(host)
+    expect($("#practice-material")).toBe(material)
+    expect(fake.adapters).toHaveLength(1)
+    expect(fake.last().destroyed).toBe(false)
+  })
+
+  it("a block without clips never requests the player", async () => {
+    const fake = fakeFactory()
+    await setup(okReply(), {clipAdapter: fake.factory})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-material")!.hidden).toBe(true)
+    expect(fake.adapters).toHaveLength(0)
+  })
+
+  it("focus changes send no server event", async () => {
+    const fake = fakeFactory()
+    const {pushes} = await setup(withClips(), {clipAdapter: fake.factory})
+    const before = pushes.length
+    click("#practice-block-b2")
+    click("#practice-block-b1")
+    expect(pushes).toHaveLength(before)
+  })
+
+  it("the summary hides the material", async () => {
+    const fake = fakeFactory()
+    await setup(withClips(), {clipAdapter: fake.factory})
+    for (const id of ["b1", "b2", "b3"]) {
+      click(`#practice-block-${id}`)
+      click("#practice-complete")
+    }
+    expect($("#practice-engine")!.dataset.view).toBe("summary")
+    expect($("#practice-material")!.hidden).toBe(true)
+  })
+
+  it("pagehide pauses a playing clip and destroy stops the player", async () => {
+    const fake = fakeFactory()
+    const {engine} = await setup(withClips(), {clipAdapter: fake.factory})
+    await vi.advanceTimersByTimeAsync(100)
+    click("#practice-player-play")
+    expect($("#practice-player")!.dataset.status).toBe("playing")
+    window.dispatchEvent(new Event("pagehide"))
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    engine.destroy()
+    expect(fake.last().destroyed).toBe(true)
   })
 })

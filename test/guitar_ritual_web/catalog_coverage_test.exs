@@ -15,7 +15,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
   @skipped_tags ~w(script style)
 
   setup do
-    Gettext.put_locale(GuitarRitualWeb.Gettext, "en")
+    Gettext.put_locale(GuitarRitualWeb.Gettext, "xx")
     :ok
   end
 
@@ -195,6 +195,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       assert has_element?(view, ".clip-row[data-status='unavailable']")
       assert has_element?(view, "[id^='clip-open-']")
+      assert has_element?(view, "[id^='clip-preview-'][aria-label]")
       assert has_element?(view, "#clip-status p")
       assert_translated(render(view))
     end

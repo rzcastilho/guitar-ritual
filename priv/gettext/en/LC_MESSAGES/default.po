@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#, elixir-format
+msgid "clip.preview"
+msgstr "Preview"
+
+#, elixir-format
+msgid "clip.preview_named"
+msgstr "Preview %{name}"

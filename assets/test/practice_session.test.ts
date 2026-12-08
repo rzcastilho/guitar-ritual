@@ -14,6 +14,7 @@ import {
   selectBlock,
   setRemaining,
   summaryOf,
+  toPracticeBlock,
   totalMinutes,
   viewOf,
   type PracticeBlock,
@@ -30,6 +31,7 @@ function block(id: string, minutes: number): PracticeBlock {
     exerciseName: `Exercise ${id}`,
     category: "technique",
     instructions: null,
+    clips: [],
   }
 }
 
@@ -171,5 +173,30 @@ describe("saved state choice", () => {
     const nearZero = saved({running_since: 1, blocks: {b: {remaining_ms: 400, completed: false}}})
     expect(restoreCheckpoint(nearZero).blocks.b.remaining_ms).toBe(0)
     expect(restoreCheckpoint(saved())).toEqual(saved())
+  })
+})
+
+describe("clips mapping", () => {
+  const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
+
+  it("maps server clips to player clips", () => {
+    const mapped = toPracticeBlock({
+      ...server,
+      exercise_id: "e1",
+      clips: [{id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: true}],
+    })
+    expect(mapped.clips).toEqual([{key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: true}])
+  })
+
+  it("maps missing or null clips to []", () => {
+    expect(toPracticeBlock(server).clips).toEqual([])
+    expect(toPracticeBlock({...server, clips: null}).clips).toEqual([])
+  })
+
+  it("mergeState keeps the clips of the plan's blocks", () => {
+    const withClips = {...block("a", 10), clips: [{key: "c", videoId: "dQw4w9WgXcQ", start: 1, end: 2, name: "n", loop: false}]}
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [withClips]})
+    const merged = mergeState(session, {focus_block_id: "a", blocks: {a: {remaining_ms: 1000, completed: false}}, counted_block_ids: [], saved_at: "2026-12-08T10:00:00Z"})
+    expect(merged.blocks[0]?.clips).toHaveLength(1)
   })
 })

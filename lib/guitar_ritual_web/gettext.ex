@@ -14,5 +14,5 @@ defmodule GuitarRitualWeb.Gettext do
   use Gettext.Backend,
     otp_app: :guitar_ritual,
     default_locale: "pt_BR",
-    locales: ~w(pt_BR)
+    locales: ~w(en pt_BR)
 end

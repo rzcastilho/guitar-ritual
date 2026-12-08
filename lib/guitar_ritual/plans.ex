@@ -11,7 +11,7 @@ defmodule GuitarRitual.Plans do
   import Ecto.Query
 
   alias GuitarRitual.Accounts.Scope
-  alias GuitarRitual.Exercises.{Exercise, FaultInjection}
+  alias GuitarRitual.Exercises.{Exercise, FaultInjection, VideoClip}
   alias GuitarRitual.Plans.{Block, Change, Day, Plan, Tool}
   alias GuitarRitual.Repo
 
@@ -69,6 +69,7 @@ defmodule GuitarRitual.Plans do
             order_by: [asc: b.position],
             select: %{
               id: b.id,
+              exercise_id: b.exercise_id,
               position: b.position,
               duration_minutes: b.duration_minutes,
               notes: b.notes,
@@ -80,8 +81,36 @@ defmodule GuitarRitual.Plans do
           )
           |> Repo.all(@repo_opts)
 
-        %{plan_id: plan.id, blocks: blocks}
+        %{plan_id: plan.id, blocks: with_clips(blocks)}
     end
+  end
+
+  # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
+  # scope's own plan blocks are asked for, so foreign clips are unreachable.
+  defp with_clips([]), do: []
+
+  defp with_clips(blocks) do
+    ids = blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
+
+    by_exercise =
+      from(c in VideoClip,
+        where: c.exercise_id in ^ids,
+        order_by: [asc: c.exercise_id, asc: c.position],
+        select:
+          {c.exercise_id,
+           %{
+             id: c.id,
+             video_id: c.video_id,
+             start_seconds: c.start_seconds,
+             end_seconds: c.end_seconds,
+             name: c.name,
+             loop: c.loop
+           }}
+      )
+      |> Repo.all(@repo_opts)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    Enum.map(blocks, &Map.put(&1, :clips, Map.get(by_exercise, &1.exercise_id, [])))
   end
 
   @doc "Number of blocks of each weekday `1..7`; all zeros without a plan."

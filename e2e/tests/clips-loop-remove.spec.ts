@@ -32,7 +32,7 @@ test("remove keeps the order of the others and moves focus", async ({ page }) =>
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "B" });
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "C" });
 
-  await page.locator(".clip-row").nth(1).getByRole("button").click();
+  await page.locator(".clip-row").nth(1).locator(".clip-remove").click();
   await expect(page.locator(".clip-name")).toHaveText(["A", "C"]);
   await expect(page.locator("#clip-status")).toContainText("B");
   await expect(page.locator(".clip-row").nth(1).locator(".clip-remove")).toBeFocused();

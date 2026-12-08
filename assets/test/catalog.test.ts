@@ -114,4 +114,19 @@ describe("locale files", () => {
       expect(shape(load(file)), `${file} vs ${reference}`).toEqual(shape(load(reference)))
     }
   })
+
+  it("clip_player.* keys exist in pt-BR and en with the same placeholders", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = Object.keys(pt).filter(k => k.startsWith("clip_player."))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(k => k.startsWith("clip_player.")).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+    }
+  })
 })

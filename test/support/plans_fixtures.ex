@@ -2,6 +2,8 @@ defmodule GuitarRitual.PlansFixtures do
   @moduledoc "Test helpers for creating plans, blocks and changes."
 
   alias GuitarRitual.Accounts.Scope
+  alias GuitarRitual.Exercises
+  alias GuitarRitual.ExercisesFixtures
   alias GuitarRitual.Plans
 
   import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 1]
@@ -44,6 +46,20 @@ defmodule GuitarRitual.PlansFixtures do
 
       Map.put(block, field, value)
     end)
+  end
+
+  @doc """
+  Creates an exercise carrying `count` clips (see `clip_attrs/2`) and adds a block of it
+  to `day`. Returns `{exercise, block}`.
+  """
+  def block_with_clips_fixture(%Scope{} = scope, plan, count, attrs \\ %{}) do
+    {:ok, exercise, _warnings} =
+      Exercises.create_exercise(
+        scope,
+        ExercisesFixtures.exercise_attrs_with_clips(count, Map.get(attrs, :exercise, %{}))
+      )
+
+    {exercise, block_fixture(scope, plan, exercise, Map.delete(attrs, :exercise))}
   end
 
   @doc "A change map with a fresh id, as the client sends it."
