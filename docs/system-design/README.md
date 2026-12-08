@@ -1,0 +1,97 @@
+# Guitar Ritual design system
+
+Documentation for implementing the Guitar Ritual interface. It describes what the published design uses (color, typography, spacing, components) and records the rules that keep the screens consistent with each other.
+
+## Where the values come from
+
+Every value was extracted from the design canvas as published on December 8, 2026. The canvas has eleven screens (Landing page, Sign in, Sign in with error, Plan, Session, Create exercise, Exercise list, Progress, Gallery, Published plan, My plans) and three specification boards (States, Brand, Themes). Contrast ratios were calculated from the colors; nothing was measured on a rendered screen.
+
+This documentation contains two kinds of content:
+
+- **Extracted.** It is in the design. This is most of the content.
+- **Proposed.** It is not in the screens and was added because the implementation needs it: focus ring, hover and disabled states, transition duration, and the whole light theme. Every proposed item is marked as such in the text and, in the token files, with `"proposed": true`.
+
+## A note on language
+
+The design's interface copy is in Portuguese. These documents quote labels in English, taken from `strings.en-US.json`. Where it helps to locate a control in the design, the original Portuguese label follows in parentheses. The English copy was written for this documentation and has not been reviewed by a native editor.
+
+## Files
+
+| File | Content |
+|---|---|
+| `01-foundations.md` | Color, typography, spacing, radii, borders, elevation, icons, motion, themes. |
+| `02-components.md` | General components: buttons, chips, segmented controls, fields, cards, navigation, notices, lists, bars. |
+| `03-domain-components.md` | Guitar and practice components: week, block, timer, metronome, tuner, recorder, fretboard, tablature, player, chart, gallery, plan list, publishing, reporting, landing page. |
+| `04-patterns.md` | Layout and responsiveness, interaction states, loading, saving, offline, accessibility, copy and language. |
+| `05-brand.md` | Wordmark, symbol and lockup. |
+| `tokens.json` | Dark theme tokens in the W3C community design tokens format (`$type`, `$value`). This is the source of the values. |
+| `tokens.light.json` | Light theme: the same color names with other values. |
+| `tokens.css` | Both themes as custom properties, generated from the two token files. |
+| `strings.pt-BR.json`, `strings.en-US.json` | Interface copy in both languages, 582 keys each. |
+
+## Principles
+
+1. **Practice comes first.** In the session, the timer, the material and the tools are visible at the same time. Nothing requires leaving the screen.
+2. **One accent.** There is a single accent color. It marks the page's primary action, what is selected, and progress. It is never decoration.
+3. **Selection always looks the same.** Selected means a background one step lighter plus a border in the accent color, everywhere (see `02-components.md`, section 2).
+4. **Color never speaks alone.** A category has a name, a fretboard degree has text and a legend, a block state has a word.
+5. **Musician's numbers use the display font.** Tempo, time and adjustment values use the heading font with tabular figures.
+6. **Dense where it is an instrument, roomy where it is reading.** Tablature and fretboard are compact like staff paper; forms and lists respect 44-point targets.
+
+## Using the tokens
+
+Names follow `group.subgroup.name`. In `tokens.css` they take the `--gr-` prefix and hyphens.
+
+| I need... | Use |
+|---|---|
+| Card background | `color.bg.surface` |
+| Field background inside a card | `color.bg.page` |
+| Label text | `color.text.tertiary` |
+| Card border | `color.border.subtle` |
+| Selected state | `color.bg.selected` with a `color.accent.default` border |
+| A category color | `color.category.*` |
+| A fretboard degree color | `color.degree.*` |
+
+Components consume tokens, not raw values. A value with no token means either a token is missing or the value should not exist.
+
+## Status of the open points
+
+An earlier version of this document listed six points the design did not cover. This is where each one stands.
+
+| Point | Status | Where |
+|---|---|---|
+| Gallery, plan list, publishing and reporting screens | Designed and documented. | Canvas: Gallery, Published plan, My plans. `03-domain-components.md`, sections 20 to 24. |
+| Tuner and recorder states | Designed and documented, six states each. | Canvas: States. `03-domain-components.md`, sections 9 and 10. |
+| Loading and offline states | Designed and documented. | Canvas: States. `04-patterns.md`, sections 3.1 and 3.2. |
+| English interface | Copy written for every label. Not reviewed by a native editor; no screen is drawn in English. | `strings.en-US.json`. `04-patterns.md`, section 6. |
+| Light theme | Values defined, contrast calculated, specimen drawn. A proposal: no screen is drawn in it. | Canvas: Themes. `01-foundations.md`, section 8. `tokens.light.json`. |
+| Logo | Wordmark specified. Symbol chosen (the pick) and placed in the top bar of every screen. | Canvas: Brand. `05-brand.md`. |
+
+## Decisions taken on December 8, 2026
+
+| Question | Decision | Applied in |
+|---|---|---|
+| Symbol | Proposal C, the pick. | Top bar of every screen; Brand board; `05-brand.md`. |
+| Control borders in the dark theme | Adopt `color.border.control` (`#767993`). | Every field, button, chip and key on the canvas; `01-foundations.md`, section 1.3; `02-components.md`. |
+| Fretboard "No text" label mode | Removed. | Exercise editor; `01-foundations.md`, section 1.7. |
+| Deleting the active plan | Not possible; make another plan active first. | My plans; `03-domain-components.md`, section 23. |
+
+## What is still open
+
+Not designed:
+
+- Any screen in the light theme or in English. Long English labels have not been checked against the layouts.
+- Where the user chooses theme and language.
+- Phone-width versions of the new screens. They are built to reflow, and that has not been looked at.
+- Team plans and starter exercises in English (they are content, not interface).
+- Browser tab icon, app icons, link preview image.
+- A trademark check on the pick symbol.
+
+Not verified:
+
+- The canvas boards were checked by running their logic, not by looking at them rendered. Layout defects such as overlapping labels would not have been caught.
+- The proposed numbers (2-minute take limit, 5-cent tuning tolerance, 300 ms skeleton delay) are starting points, not tested values.
+
+## Known divergence
+
+The exercise editor in the design still shows an area for attaching audio files. The later decision was to accept links only. The file upload component is not documented here.

@@ -1,0 +1,241 @@
+/* Guitar Ritual: tokens as custom properties.
+   Generated from tokens.json and tokens.light.json; do not edit by hand.
+   Lines marked "proposed" are not in the published design. The whole light theme is proposed.
+
+   Dark is the default. Light applies when the root element has data-theme="light",
+   or when the system asks for light and the root has no data-theme. */
+
+:root {
+  color-scheme: dark;
+  /* color */
+  --gr-color-bg-page: #14151c;
+  --gr-color-bg-surface: #1c1d27;
+  --gr-color-bg-raised: #232532;
+  --gr-color-bg-selected: #2c2e3d;
+  --gr-color-bg-selected-on-raised: #3a3d50;
+  --gr-color-bg-nav-active: #25273a;
+  --gr-color-bg-day-selected: #20212e;
+  --gr-color-bg-media: #0c0d12;
+  --gr-color-bg-meter-track: #33355a;
+  --gr-color-bg-inverse: #ececf4;
+  --gr-color-text-primary: #ececf4;
+  --gr-color-text-secondary: #b9bbcc;
+  --gr-color-text-tertiary: #a3a5b8;
+  --gr-color-text-on-selected: #ffffff;
+  --gr-color-text-on-accent: #14151c;
+  --gr-color-text-on-inverse: #14151c;  /* proposed */
+  --gr-color-text-link: #c9cbff;
+  --gr-color-text-link-hover: #ffffff;
+  --gr-color-text-danger: #ffb4a8;
+  --gr-color-text-success: #7fd6c8;
+  --gr-color-border-subtle: #2c2e3d;
+  --gr-color-border-default: #3a3d50;
+  --gr-color-border-strong: #4a4d63;
+  --gr-color-border-neutral-emphasis: #6a6d85;
+  --gr-color-border-control: #767993;
+  --gr-color-border-danger: #ffb4a8;
+  --gr-color-accent-default: #a5a8ff;
+  --gr-color-status-recording: #ff8a7a;
+  --gr-color-category-warmup: #f2b36b;
+  --gr-color-category-technique: #a5a8ff;
+  --gr-color-category-theory: #6fd3c7;
+  --gr-color-category-repertoire: #f39ab8;
+  --gr-color-category-improvisation: #8ec5ff;
+  --gr-color-category-ear: #e0da74;
+  --gr-color-degree-root: #a5a8ff;
+  --gr-color-degree-third: #f2b36b;
+  --gr-color-degree-fifth: #6fd3c7;
+  --gr-color-degree-seventh: #f39ab8;
+  --gr-color-degree-other: #e0da74;
+  --gr-color-degree-note-fill: #14151c;
+  --gr-color-degree-note-border: #ececf4;
+  --gr-color-degree-layer-border: #6a6d85;
+  --gr-color-degree-layer-text: #b9bbcc;
+  --gr-color-instrument-string: #5a5d75;
+  --gr-color-instrument-fret: #3a3d50;
+  --gr-color-instrument-nut: #ececf4;
+  --gr-color-instrument-barline: #8a8da6;
+  /* font */
+  --gr-font-family-display: 'Space Grotesk', sans-serif;
+  --gr-font-family-body: Inter, system-ui, sans-serif;
+  --gr-font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --gr-font-weight-regular: 400;
+  --gr-font-weight-medium: 500;
+  --gr-font-weight-semibold: 600;
+  --gr-font-weight-bold: 700;
+  --gr-font-size-timer: 96px;
+  --gr-font-size-numeral: 72px;
+  --gr-font-size-hero: 44px;
+  --gr-font-size-h1: 36px;
+  --gr-font-size-title: 26px;
+  --gr-font-size-h2-large: 22px;
+  --gr-font-size-h2: 20px;
+  --gr-font-size-h3: 18px;
+  --gr-font-size-body-large: 17px;
+  --gr-font-size-body: 15px;
+  --gr-font-size-body-small: 14px;
+  --gr-font-size-caption: 13px;
+  --gr-font-size-micro: 12px;
+  --gr-font-size-diagram: 11px;
+  --gr-font-size-diagram-small: 10px;
+  --gr-font-line-height-body: 1.45;
+  --gr-font-line-height-heading: 1.15;
+  --gr-font-line-height-display: 1.1;
+  --gr-font-line-height-numeral: 1;
+  --gr-font-letter-spacing-overline: 0.06em;
+  /* space */
+  --gr-space-1: 2px;
+  --gr-space-2: 4px;
+  --gr-space-3: 6px;
+  --gr-space-4: 8px;
+  --gr-space-5: 10px;
+  --gr-space-6: 12px;
+  --gr-space-7: 14px;
+  --gr-space-8: 16px;
+  --gr-space-9: 20px;
+  --gr-space-10: 24px;
+  --gr-space-11: 28px;
+  --gr-space-12: 32px;
+  --gr-space-13: 48px;
+  --gr-space-14: 64px;
+  /* radius */
+  --gr-radius-xs: 4px;
+  --gr-radius-sm: 8px;
+  --gr-radius-md: 10px;
+  --gr-radius-lg: 12px;
+  --gr-radius-xl: 14px;
+  --gr-radius-pill: 999px;
+  --gr-radius-circle: 50%;
+  /* border-width */
+  --gr-border-width-default: 1px;
+  --gr-border-width-emphasis: 2px;
+  /* size */
+  --gr-size-target-min: 44px;
+  --gr-size-target-compact: 36px;
+  --gr-size-control-large: 48px;
+  --gr-size-button-hero: 56px;
+  --gr-size-container: 1360px;
+  --gr-size-container-narrow: 1120px;
+  --gr-size-text-measure: 640px;
+  --gr-size-menu-width: 280px;
+  /* shadow */
+  --gr-shadow-overlay: 0px 12px 32px 0px #00000073;
+  /* focus */
+  --gr-focus-ring-width: 2px;  /* proposed */
+  --gr-focus-ring-offset: 2px;  /* proposed */
+  --gr-focus-ring-color: #a5a8ff;  /* proposed */
+  /* motion */
+  --gr-motion-duration-fast: 120ms;  /* proposed */
+  --gr-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);  /* proposed */
+  /* opacity */
+  --gr-opacity-disabled: 0.45;  /* proposed */
+  --gr-opacity-string-off: 0.35;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --gr-color-bg-page: #f4f4f8;
+  --gr-color-bg-surface: #ffffff;
+  --gr-color-bg-raised: #ececf2;
+  --gr-color-bg-selected: #e0e1ec;
+  --gr-color-bg-selected-on-raised: #d2d4e2;
+  --gr-color-bg-nav-active: #e6e7f3;
+  --gr-color-bg-day-selected: #eeeefa;
+  --gr-color-bg-media: #0c0d12;
+  --gr-color-bg-meter-track: #d9daf5;
+  --gr-color-bg-inverse: #14151c;
+  --gr-color-text-primary: #14151c;
+  --gr-color-text-secondary: #44475a;
+  --gr-color-text-tertiary: #5b5e73;
+  --gr-color-text-on-selected: #14151c;
+  --gr-color-text-on-accent: #ffffff;
+  --gr-color-text-on-inverse: #ffffff;
+  --gr-color-text-link: #3d40b8;
+  --gr-color-text-link-hover: #14151c;
+  --gr-color-text-danger: #b3261e;
+  --gr-color-text-success: #0b6b61;
+  --gr-color-border-subtle: #dcdde8;
+  --gr-color-border-default: #c4c6d6;
+  --gr-color-border-strong: #a9acc0;
+  --gr-color-border-neutral-emphasis: #6a6d85;
+  --gr-color-border-control: #7c7f99;
+  --gr-color-border-danger: #b3261e;
+  --gr-color-accent-default: #4f52c9;
+  --gr-color-status-recording: #c8321f;
+  --gr-color-category-warmup: #b35c00;
+  --gr-color-category-technique: #4f52c9;
+  --gr-color-category-theory: #008573;
+  --gr-color-category-repertoire: #c2255c;
+  --gr-color-category-improvisation: #006fa3;
+  --gr-color-category-ear: #6f6800;
+  --gr-color-degree-root: #4f52c9;
+  --gr-color-degree-third: #b35c00;
+  --gr-color-degree-fifth: #008573;
+  --gr-color-degree-seventh: #c2255c;
+  --gr-color-degree-other: #6f6800;
+  --gr-color-degree-note-fill: #ffffff;
+  --gr-color-degree-note-border: #14151c;
+  --gr-color-degree-layer-border: #6a6d85;
+  --gr-color-degree-layer-text: #44475a;
+  --gr-color-instrument-string: #8a8da6;
+  --gr-color-instrument-fret: #c4c6d6;
+  --gr-color-instrument-nut: #14151c;
+  --gr-color-instrument-barline: #5b5e73;
+  --gr-shadow-overlay: 0px 12px 32px 0px #14151c29;
+  --gr-focus-ring-color: #4f52c9;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --gr-color-bg-page: #f4f4f8;
+    --gr-color-bg-surface: #ffffff;
+    --gr-color-bg-raised: #ececf2;
+    --gr-color-bg-selected: #e0e1ec;
+    --gr-color-bg-selected-on-raised: #d2d4e2;
+    --gr-color-bg-nav-active: #e6e7f3;
+    --gr-color-bg-day-selected: #eeeefa;
+    --gr-color-bg-media: #0c0d12;
+    --gr-color-bg-meter-track: #d9daf5;
+    --gr-color-bg-inverse: #14151c;
+    --gr-color-text-primary: #14151c;
+    --gr-color-text-secondary: #44475a;
+    --gr-color-text-tertiary: #5b5e73;
+    --gr-color-text-on-selected: #14151c;
+    --gr-color-text-on-accent: #ffffff;
+    --gr-color-text-on-inverse: #ffffff;
+    --gr-color-text-link: #3d40b8;
+    --gr-color-text-link-hover: #14151c;
+    --gr-color-text-danger: #b3261e;
+    --gr-color-text-success: #0b6b61;
+    --gr-color-border-subtle: #dcdde8;
+    --gr-color-border-default: #c4c6d6;
+    --gr-color-border-strong: #a9acc0;
+    --gr-color-border-neutral-emphasis: #6a6d85;
+    --gr-color-border-control: #7c7f99;
+    --gr-color-border-danger: #b3261e;
+    --gr-color-accent-default: #4f52c9;
+    --gr-color-status-recording: #c8321f;
+    --gr-color-category-warmup: #b35c00;
+    --gr-color-category-technique: #4f52c9;
+    --gr-color-category-theory: #008573;
+    --gr-color-category-repertoire: #c2255c;
+    --gr-color-category-improvisation: #006fa3;
+    --gr-color-category-ear: #6f6800;
+    --gr-color-degree-root: #4f52c9;
+    --gr-color-degree-third: #b35c00;
+    --gr-color-degree-fifth: #008573;
+    --gr-color-degree-seventh: #c2255c;
+    --gr-color-degree-other: #6f6800;
+    --gr-color-degree-note-fill: #ffffff;
+    --gr-color-degree-note-border: #14151c;
+    --gr-color-degree-layer-border: #6a6d85;
+    --gr-color-degree-layer-text: #44475a;
+    --gr-color-instrument-string: #8a8da6;
+    --gr-color-instrument-fret: #c4c6d6;
+    --gr-color-instrument-nut: #14151c;
+    --gr-color-instrument-barline: #5b5e73;
+    --gr-shadow-overlay: 0px 12px 32px 0px #14151c29;
+    --gr-focus-ring-color: #4f52c9;
+  }
+}

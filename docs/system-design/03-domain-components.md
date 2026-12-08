@@ -1,0 +1,443 @@
+# Domain components
+
+Components specific to guitar study. They reuse the general components in `02-components.md` and the tokens in `01-foundations.md`.
+
+## 1. Plan week
+
+Seven columns, Monday to Sunday.
+
+- Container: a card with `space.9` (20) padding. The inner grid has a minimum width of 920 and scrolls horizontally inside the card on narrower screens.
+- Grid: seven equal columns, spaced `space.5` (10).
+- **Day column:** padding `space.4` (8), `radius.lg`, 1-point border, stacked with `space.4` spacing.
+  - Selected day: `accent.default` border, `bg.day-selected` background.
+  - Others: `border.subtle` border, no background.
+- **Day header:** a frameless button, minimum height 52. Day name in display 600, 16; below it, the day total in 13 `text.tertiary`. The current day appends "· today" (· hoje) to the total.
+- **Empty day:** the text "Rest" (Descanso) in 13 `text.tertiary`.
+
+The selected day and the current day are different things: selection is a frame, today is text.
+
+## 2. Plan block
+
+A compact card inside the day column. It is a button: pressing it selects the block.
+
+- `bg.raised` background, `radius.md`, padding `space.5` (10), minimum height 64, 2-point border (transparent; `accent.default` when selected).
+- Three lines, spaced `space.2`:
+  1. Category dot (8) and category name, 12 `text.secondary`.
+  2. Exercise name, 14 weight 500, line height 1.3.
+  3. Metadata, 12 `text.tertiary`: "15 min · 96→120 bpm".
+
+Fixed metadata format: duration, middle dot, starting tempo, arrow, target tempo, unit.
+
+## 3. Side library item
+
+A button that adds the exercise to the selected day.
+
+- `bg.page` background, `border.subtle` border, `radius.md`, padding 8 × 12, minimum height 56.
+- Category dot (10), name (weight 500) with category and duration below (13 `text.tertiary`), plus icon on the right.
+- The library header says where the exercise goes: "Tap to add to **Friday**" (Toque para adicionar em **Sexta**).
+
+## 4. Selected block editor
+
+A card below the week.
+
+- Header: category and day in 13 `text.tertiary`; name in `h2-large`. On the right, a group of actions as secondary buttons with 14 text: move up, move down, previous day, next day, duplicate; "Remove block" as outline, last.
+- Explanatory text for the tempo rule, 14 `text.tertiary`.
+- Three steppers: duration, starting tempo, target tempo.
+- Two columns: tool chips; block notes in a text area.
+- With no block selected, the card shows a single sentence asking the user to select one.
+
+## 5. Session block list
+
+A side column with one item per block. Each item is a button.
+
+- `bg.surface` background (focused: `bg.day-selected`), `radius.lg`, padding 10 × 14, minimum height 68, 2-point `border.subtle` border (focused: `accent.default`).
+- Order number (28) on the left; name in weight 500; below, 13 `text.tertiary`: category, duration and state.
+- States, always as a word: "Pending" (Pendente), "In progress" (Em andamento), "Completed" (Concluído). A completed block also swaps the number for a check mark on the accent background.
+
+## 6. Block timer
+
+The central card, centered content, padding `space.11` (28), spacing `space.9` (20).
+
+1. Overline: category and duration.
+2. Block name in `title` (26).
+3. Instructions in `text.secondary`, maximum width 520.
+4. Block notes, if any: a well labeled "Your notes for this block" (Suas notas para este bloco), left-aligned, preserving line breaks.
+5. **Time:** `font.size.timer` (96), display 700, line height 1, tabular figures, "MM:SS" format.
+6. **Transport:** previous block (circular 48), large primary button "Start" (Iniciar) or "Pause" (Pausar) with icon, next block (circular 48). Spaced `space.8` (16).
+7. Informational notice when time runs out.
+8. A row with "Restart timer" (Reiniciar cronômetro, outline) and "Complete block" (secondary).
+
+The time is not announced every second to assistive technology; the end of the time is.
+
+## 7. Tempo log
+
+A card below the material.
+
+- Header: `h3` heading and, in 13 `text.tertiary`, where the metronome tempo came from and what the target is.
+- Action: a secondary button whose text carries the value, "Log 96 bpm clean".
+- History: tokens in a wrapping row. Each token: `bg.page` background, `border.subtle` border, `radius.md`, padding 8 × 14; date in 13 `text.tertiary`; value in display 600 with "bpm".
+- No history: a sentence in `text.secondary`.
+
+## 8. Metronome
+
+A tool panel, centered content, spacing `space.9` (20).
+
+1. **Beat indicators:** one 18-point circle per beat of the bar, `border.strong` border, spaced `space.6` (12). The current beat is filled with `accent.default`.
+2. **Tempo:** `font.size.numeral` (72), display 700, tabular figures; "bpm" beside it in `text.tertiary`.
+3. **Fine adjustment:** four buttons in a four-column grid, spaced `space.4`: −5, −1, +1, +5. Height 44, `radius.md`, `bg.raised` background, `border.control` border.
+4. **Actions:** "Start metronome" or "Stop metronome" (Parar metrônomo) as primary, height 48, taking two thirds; "Tap" as outline, one third.
+5. **Time signature:** label in 13 and a pill segmented control with 2/4, 3/4, 4/4, 6/8.
+
+The indicator changes at the same instant as the click, with no transition.
+
+## 9. Tuner
+
+Six states, drawn on the "States" board of the design canvas. The panel keeps the same height in all of them so the tools column does not jump.
+
+**Parts**
+
+- **Dial:** a 72-point-high strip with a baseline in `border.default`. Tick marks rise from the baseline: center 1 × 24 in `instrument.barline`, quarter and three-quarter marks 1 × 14 in `border.strong`. The **needle** is 3 × 64 with radius 2 and moves horizontally: center means in tune, left means flat, right means sharp. The dial spans 50 cents to each side (proposed).
+- **Note:** `font.size.numeral` (72), display 700; frequency beside it in `text.tertiary` with tabular figures.
+- **Status line:** weight 500, announced politely. It always says in words what the needle shows.
+- **Strings:** six square chips in a six-column grid, from the sixth string to the first; the chosen one follows the selection rule.
+
+**States**
+
+| State | What shows |
+|---|---|
+| 1. Before permission | Microphone icon (40, `text.tertiary`), an explanation in 14 `text.secondary` that the sound is analyzed on the device and not recorded or sent, and a full-width primary button "Allow microphone", height 48. No dial. |
+| 2. Microphone denied or missing | Error notice with what to do in the browser, and an outline button "Try again". The rest of the session keeps working. |
+| 3. Listening, no note | Dial without needle; a dash in place of the note, in `text.tertiary`; status "Play one string at a time". |
+| 4. Flat | Needle left of center in the accent; status "18 cents flat · tighten the string". |
+| 5. In tune | Needle on the center in `text.success`; status "In tune" in `text.success`, preceded by a check icon. |
+| 6. Sharp | Needle right of center in the accent; status "12 cents sharp · loosen the string". |
+
+**Rules**
+
+- "In tune" means within 5 cents of the target. The tolerance is a proposal; the design shows only the state.
+- The needle color is never the only signal: the status line states direction, amount and what to do.
+- The microphone is requested only when the user presses "Allow microphone", never when the session opens.
+- Needle movement is smoothed; with reduced motion requested, the needle jumps and the status text carries the reading.
+
+## 10. Recorder
+
+Six states, drawn on the "States" board.
+
+**Parts**
+
+- **Record button:** full width, height 56, pill, `bg.raised`, `border.control` border, weight 600. A 14-point indicator in `color.status.recording` precedes the text: a circle when idle, a square with radius 3 while recording. While recording the border also takes `color.status.recording` and the button exposes its pressed state.
+- **Elapsed time:** display 600, 36, tabular figures, followed by "of 2:00" in 13 `text.tertiary`. Below it a 6-point bar on a `bg.selected` track, filled in `color.status.recording`.
+- **Review player:** a well (`bg.page`, `radius.lg`, padding 12) with a 44-point circular play button filled with the accent, a 6-point position bar and "0:00 of 0:12" in 13 `text.tertiary`.
+- **Take row:** a well with a 44-point play button (`bg.raised`), date in weight 500 over duration in 13 `text.tertiary`, and a 44-point outline delete button.
+
+**States**
+
+| State | What shows |
+|---|---|
+| 1. Ready | Record button and supporting text. |
+| 2. Recording | "Stop recording", elapsed time and limit bar. |
+| 3. Listen and decide | Review player, then two equal buttons: "Discard" (outline) and "Keep" (secondary). Nothing is stored until "Keep". |
+| 4. With saved takes | Record button, list of takes newest first, and a note that recordings stay on this device. |
+| 5. Time limit reached | Informational notice "The recording stopped at 2:00", then Discard and Keep. |
+| 6. No space on the device | Error notice saying to delete old recordings; the record button is disabled. |
+
+**Rules**
+
+- A take is at most 2 minutes. The limit is a proposal that follows from keeping recordings on the device.
+- Recordings stay on the device and are never uploaded. The note in state 4 is always visible when there is at least one take.
+- Proposed, not drawn: deleting a take asks for confirmation in place, with the pattern used for deleting an exercise; recording and the metronome can run together; starting a recording pauses video and audio playback.
+
+## 11. Guitar fretboard
+
+The most product-specific component. It exists in two densities: editor and session.
+
+### 11.1 Structure
+
+- Six rows, one per string, from the first (high) at the top to the sixth (low) at the bottom.
+- Each row is a sequence of equal-width frets. Fret 0 is the open string.
+- The string line is a 1-point horizontal stroke in `color.instrument.string`, at mid-height of the fret.
+- Each fret has a 1-point divider on its right in `color.instrument.fret`. The divider of fret 0 uses `color.instrument.nut`.
+- Below the strings, fret numbers 3, 5, 7, 9, 12, 15 and 17, in `font.size.diagram` (11) `text.tertiary`. When the visible range has nine frets or fewer, every fret is numbered.
+- In the editor, each string's name appears on the left (mono 13, `text.secondary`, a 28-point column).
+- Container: a well.
+
+| Measurement | Editor | Session |
+|---|---|---|
+| Frets shown | 0 to 17, always | only the region in use, at least five frets |
+| Fret height | 36 | 26 |
+| Note diameter | 24 | 20 |
+| Layer note diameter | 18 | 20 |
+| Note text | mono 500, 10 | mono 500, 9 (see the note in `01-foundations.md`, 2.2) |
+| Minimum width | 780, with horizontal scroll | the panel's width |
+| Fret is clickable | yes, in manual mode | no |
+
+### 11.2 Notes
+
+A circle with a 2-point border, centered in the fret, covering the string line.
+
+| Type | Background | Border | Text |
+|---|---|---|---|
+| Root | `degree.root` | same as background | `text.on-accent` |
+| Highlighted third | `degree.third` | same as background | `text.on-accent` |
+| Highlighted fifth | `degree.fifth` | same as background | `text.on-accent` |
+| Highlighted seventh | `degree.seventh` | same as background | `text.on-accent` |
+| Other highlighted degree | `degree.other` | same as background | `text.on-accent` |
+| Plain note | `degree.note-fill` | `degree.note-border` | `text.primary` |
+| Layer note (scale under a chord) | `degree.note-fill` | `degree.layer-border` | `degree.layer-text` |
+
+The text inside a note is the interval (1, ♭3, 5...), the note letter, or nothing, according to the exercise's setting.
+
+A highlighted note is filled; a plain note is hollow. The difference does not depend on hue.
+
+### 11.3 Variations
+
+- **Disabled string:** the whole row takes `opacity.string-off` (0.35) and has no notes.
+- **Left-handed:** the fret order is reversed; fret 0 is on the right. The numbering follows.
+- **Legend:** an inline list below the fretboard, with only the types present. Each item: a note swatch (12 to 14) and a name. Text 13 `text.secondary`.
+- **Status line** (editor): "Shown in the session as: **drawing name** · N notes marked".
+
+### 11.4 Accessibility
+
+- In the editor, each fret is a button with a full name: string, fret, note and mark type ("String B, fret 13, C, third").
+- In the session, the whole fretboard is an image with a text description that includes the drawing name.
+- The legend is required whenever more than one note type is present.
+
+**Label modes.** Text inside the notes is either the interval or the note name. There is no mode without text (see `01-foundations.md`, section 1.7).
+
+## 12. Degree grid
+
+A twelve-column table for showing, adding and highlighting intervals.
+
+- Container: a well with a 15-point weight 600 heading and one explanation line in 13.
+- Above the grid, shortcut chips: "Highlight 3rds", "Highlight 5ths", "Highlight 7ths" (or "Add and highlight 7th"), "Highlight all", "Clear extras and highlights".
+- Grid: an 84-point label column and twelve equal columns, spaced `space.3` (6), minimum width 720 with horizontal scroll.
+- **"Degree" row:** the interval in mono 13.
+- **"Show" row:** a button of height 40, `radius.sm`, text 12. States: "scale" or "chord" (part of the base; `bg.selected` background, `border.control` border, not toggleable), "extra" (added; `bg.selected` background, `accent.default` border), "+" (not shown; transparent).
+- **"Highlight" row:** a button of height 40, `radius.sm`, with a 16-point circular swatch. On: `accent.default` border and the swatch filled with the degree's color. Off: hollow swatch. Unavailable when the degree is not shown, and on the root, which is always highlighted.
+
+## 13. Tablature
+
+A graphic six-string staff. It exists in two densities.
+
+### 13.1 Structure
+
+- Rows as on the fretboard: a 1-point string stroke in `color.instrument.string`, string name on the left in mono 13.
+- Each bar has 16 positions (4/4) or 12 (3/4 and 6/8). Each position takes 1/32 of the row width, so two 4/4 bars fill a row.
+- Bar line: a 1-point divider in `color.instrument.barline` to the left of the first position of each bar and to the right of the last position of the staff.
+- Above the staff, the beat count in `font.size.diagram` (11) `text.tertiary`, over the position where each beat falls.
+- Every two bars the staff continues on a new row, spaced 28 (editor) or 22 (session).
+- Container: a well, with a minimum width of 860 (editor) or 600 (session) and horizontal scroll.
+
+| Measurement | Editor | Session |
+|---|---|---|
+| Position height | 32 | 26 |
+| Fret number | mono 500, 14 | mono 500, 13 |
+| Position is clickable | yes | no |
+
+### 13.2 Note
+
+- The number sits on a `bg.page` background with `radius.xs` and 2 points of side padding, which interrupts the string line.
+- The technique mark comes right after the number, in 10, in `accent.default`: h, p, /, b, ~.
+- Muted note: "x" in place of the number.
+
+### 13.3 Selection (editor)
+
+- The selected position has a 2-point inner ring in `accent.default`.
+- A status line in 14 `text.secondary` describes the selection: "Selected: string e · bar 1 · position 6 · fret 17".
+
+### 13.4 Editor controls
+
+- Header: heading, a line with the current time signature and tuning, and the actions "New bar", "Remove bar" (secondary) and "Clear" (outline).
+- Segmented controls for time signature and tuning.
+- **Fret:** numeric keypad from 0 to 9 and "Erase".
+- **Position:** arrows for the previous and next position.
+- **Technique on the note:** toggle chips with the full name.
+
+### 13.5 Accessibility
+
+- Each editor position is a button with a name: string, bar, position and content.
+- Cells are 32 high, below the minimum target. The compensation is full keyboard entry (arrows, digits, Backspace) and the on-screen numeric keypad.
+- In the session, the staff is an image with a text description.
+
+## 14. Video clip player
+
+- **Clip selector:** inline buttons above the player. Each one: `radius.md`, minimum height 48, padding 6 × 14, name in 14 weight 500 and range in 12 `text.tertiary`. Selection follows the single rule.
+- **Frame:** a well with no padding, clipping the content at the corners.
+- **Video area:** 16 by 9 ratio, `bg.media` background. While the video is not playing: clip name in the top left corner (13 `text.secondary`) and the media button (72) in the center.
+- **Position bar:** current time, thin progress bar, clip end time. Times in display 14 with tabular figures; the end time in `text.tertiary`. The bar represents only the clip, not the whole video.
+- **Controls:** "Back to clip start" (secondary), "Loop clip" (chip), speed (pill segmented control: 0.5×, 0.75×, 1×) and, on the right, the link "Open on YouTube" in 13.
+
+The video platform's embedded player brings its own controls. The controls above belong to the product and sit outside the video area.
+
+## 15. Clip and audio lists (editor)
+
+List rows with:
+
+- **Video clip:** 112 × 64 thumbnail with `radius.sm`; name; range in display with the duration beside it; address as a link in 13; "Loop clip" chip; remove.
+- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); "Open link"; remove.
+
+In the session, audio appears as a list row with a music note icon, name, type and range, and the button "Open" or "Open at 0:30".
+
+## 16. Exercise row
+
+An exercise list item. A page list row with four columns that wrap:
+
+1. Category dot (12); name in display 600, 17; below, category and origin ("your exercise" or "template").
+2. Duration and tempos; below, "Default duration and tempo".
+3. Attached material as text ("1 video · tablature · fretboard"); below, "Attached material".
+4. Actions: "Edit" or "Customize" (a link styled as outline) and "Delete" (outline; danger on confirmation).
+
+## 17. Minutes per day chart
+
+Simple columns, one series.
+
+- A 180-point-high area, 1-point baseline in `border.default`.
+- Seven columns spaced `space.4`. Each bar: width 24, top with `radius.xs`, `accent.default` color, height proportional to the largest value (maximum 140, minimum 4 when the value is not zero).
+- The value is written above the bar only on the largest day and on the current day, in 13 `text.primary`.
+- Day labels below, 13 `text.tertiary`; the current day in `text.primary` weight 600.
+- Each column shows the exact value on hover or focus.
+- The chart has a text description with every value.
+- No axes, no grid, no legend: it is a single series, and the card heading says what it is.
+
+## 18. Per-exercise tempo row
+
+- Exercise name in weight 500 on the left; on the right, the latest tempo in display 600, 18, followed by "of 120" in 13 `text.tertiary`.
+- Tempo meter.
+- Below, 13 `text.tertiary`: "Started at 88 bpm · 3 entries · 24 bpm to go" or "· target reached".
+- Spacing between rows: 18.
+
+## 19. Sign-in screen
+
+- Top bar with the brand only.
+- Vertically centered content, maximum width `size.container-narrow`, two columns that stack.
+- **Introduction column:** `hero` headline, paragraph in 17 `text.secondary`, a list of three items with a 22-point icon in the accent color, title in weight 600 and description in `text.secondary`.
+- **Sign-in card:** maximum width 440, padding 32. Notice (optional), heading "Sign in" (Entrar) in 26, explanation, light provider button, privacy note in 13, and a final line separated by a divider with the links to the terms.
+- The provider button follows the provider's brand guidelines. The symbol used in the design is a placeholder.
+
+## 20. Gallery plan card
+
+Used in the gallery grid (`repeat(auto-fill, minmax(320px, 1fr))`, gap 16).
+
+- Card: `bg.surface`, `border.subtle`, `radius.xl`, padding 20, column with gap 14.
+- Title in display 600, 18; author below in 13 `text.tertiary` ("by [author]" or "Guitar Ritual team").
+- Description in 14 `text.secondary`.
+- Tags: level first, then topics. Each is the outline tag from `02-components.md`, section 8.
+- Footer pinned to the bottom, separated by a `border.subtle` divider: load on the left ("5 days · 225 min", 14, tabular figures) and an outline pill link "View plan" on the right.
+- The whole card is not a link; only "View plan" is. This keeps one target per card.
+
+Above the grid: a segmented control for the source ("Team plans", "Community plans"), a search field, and two groups of toggle chips (level, topic). A status line under the filters states how many plans are shown. With no result, a card-sized empty state says to clear the search or change level and topic.
+
+## 21. Published plan view
+
+Read-only page for one gallery plan.
+
+- **Header:** back link, title in `h1`, "by [author] · load" in `text.tertiary`, tags, description limited to `size.text-measure`. Actions on the right: primary "Copy to my account" and an outline "Report".
+- **Copied panel:** appears after copying. A card with an accent border, heading "Plan copied to your account", a sentence asking whether to practice from it starting today, and two buttons: "Not now" (outline) and "Make this the active plan" (primary). After the answer the panel states the outcome and offers "Open the plan". The primary button in the header becomes "Copy again" in the secondary style.
+- **Week:** the plan week from section 1 with no selection, no editing and no day totals emphasis. It scrolls sideways inside its card below 920.
+- **Exercises:** a list of wells, each with the category dot, name, a one-line description, and what it carries ("1 video · tablature · fretboard" or "Instructions only").
+- **What the copy includes:** a side card listing what comes with the copy and stating that the copy is independent of the original.
+
+Copying never changes the active plan by itself; the question is always asked.
+
+## 22. Report panel
+
+Opens below the published plan header when "Report" is pressed.
+
+- Card with heading "Report this plan" and a sentence saying the report goes to the team and the author is not told who reported.
+- **Reason:** a group of four toggle chips of which one is chosen (inappropriate content, copyright violation, broken or malicious link, other). Choosing one releases the previous one.
+- **Comment:** optional multi-line field.
+- Actions: "Cancel" (outline) and "Send report" (secondary, not primary: reporting is not the page's main action).
+- Sending with no reason shows a message in `text.danger` above the actions, announced immediately. After sending, the panel is replaced by a neutral notice saying the plan stays visible until the team decides, and the header button reads "Report sent".
+
+## 23. Plan list row
+
+Used on "My plans".
+
+- Row: `bg.surface`, `radius.xl`, padding 16 × 20, wraps. The active plan's row has an accent border; the others `border.subtle`.
+- Left: name in display 600, 18; summary below in 13 `text.tertiary` ("5 practice days · 3h 55 a week" or "No blocks yet"); then the tags.
+- Tags: "Active" (accent border, primary text), "Published in the gallery" and "Copied from [author]" (outline), "Removed from the gallery by the team" (danger border and text).
+- Actions on the right, in this order: "Open" (outline link), "Make active" (secondary; absent on the active plan), "Publish" or "Update publication" (secondary), "Remove from gallery" (outline; only when published), "Duplicate" (outline), "Delete" (outline).
+- Delete asks for confirmation in place: the first press turns the button into "Confirm deletion" with danger border and text; the second press deletes.
+- The active plan has no Delete action. To delete it, the user first makes another plan active. This guarantees there is always an answer to "what do I practice today" while any plan exists.
+
+**Empty state.** With no plans, the list is replaced by a card with a heading, a paragraph explaining what a plan is, and two choices side by side as wells: start from a ready-made plan (link to the gallery) or build from scratch.
+
+## 24. Publish panel
+
+Opens below the list for one plan.
+
+- Heading names the plan: "Publish "[name]" to the gallery" or "Update the publication of "[name]"".
+- Fields: title (large field, height 48, text 17), description (multi-line, with a hint on what to write), level (single choice chips), topics (multiple choice chips).
+- **Two lists side by side**, each a well: "Becomes public" (the week, the full exercises, video and audio links, display name) and "Stays private" (block notes, tempo history and sessions, recordings, email). The lists are always visible; they are the consent text.
+- Actions: "Cancel" and the primary "Publish to the gallery".
+- One error message at a time appears above the actions: no title, no blocks, or no topic.
+
+## 25. Landing page
+
+The public entry page, for visitors who are not signed in. It is the only marketing surface and the only page that uses the effects listed in 25.2. Signed-in users who open the root address go straight to their plan.
+
+### 25.1 Sections, in order
+
+| Section | Content |
+|---|---|
+| Top bar | Sticky, translucent `bg.page` at 82% with a 14-point background blur and a `border.subtle` line below. Lockup on the left; anchor links to the sections in the middle; "Sign in" (outline) and "Start free" (primary) on the right. Container 1240. |
+| Hero | Centered. A status tag ("Free · in the browser · in Portuguese and English") with a `text.success` dot; the headline; a paragraph in `text.secondary` up to 640 wide; the primary action "Start with Google" (height 56, text 17, arrow icon) and the outline "See how it works"; a one-line note in 13 `text.tertiary`. |
+| Product demo | A framed, non-interactive reduction of the practice screen, 1120 wide: session block list, block timer, metronome and a fretboard box. Below it, one button to pause or resume the motion. |
+| Facts strip | Four facts on a `#181922` band between `border.subtle` lines: value in display 600, 36; label in 14 `text.tertiary`. Only facts about the product (price, tools, installs, languages). No usage numbers until there are real ones. |
+| Features | Eyebrow, heading and paragraph, then seven cards in a wrapping row: two wide ones (weekly plan, fretboard) and five narrow ones (metronome and tuner, tablature, video, progress, recorder). Each card has a title (display 600, 22), two sentences, and a small static illustration made from the real components. |
+| How it works | Three numbered steps on the `#181922` band. |
+| Ready-made plans | Heading with an outline action "Sign in to see the gallery", and three team plans as gallery cards without the "View plan" link. |
+| Questions | Six questions as native disclosure elements, 880 wide. |
+| Closing call | A rounded panel (radius 28) with the full symbol at 56, a headline, a sentence and the primary action. |
+| Footer | Lockup, terms, privacy and the language switch. |
+
+Every call to action leads to sign-in. There are three primary buttons on the page (top bar, hero, closing), never two in the same view.
+
+### 25.2 Effects reserved for this page
+
+These do not appear inside the product.
+
+| Effect | Value |
+|---|---|
+| Hero background | Three layers: an accent radial glow at the top center (`accent.default` at 20% opacity, fading to nothing), a fainter `text.success` glow on the right, and vertical 1-point lines every 104 points at 3% white, recalling frets. |
+| Gradient word | One word of the headline ("ritual") is filled with a left-to-right gradient from `accent.default` to `text.success`. One word, once on the page. |
+| Glow shadow | The hero's primary button and the demo frame cast an accent-tinted shadow (`0 12px 40px -8px` at 50% and `0 60px 140px -40px` at 35%). |
+| Feature card gradient | The two wide cards have a faint diagonal gradient from `#1f2030` to `bg.surface`. |
+| Outlined numerals | Step numbers are display 700, 56, drawn as a 1.5-point accent outline with no fill. Decorative and hidden from assistive technology. |
+| Large radii | 20 on feature cards and the demo frame, 28 on the closing panel. Inside the product the largest radius stays `radius.xl` (14). |
+
+`#181922` (band background) and `#1f2030` (gradient start) are not tokens. If the landing page is built with the product's token set, add them as `color.bg.band` and `color.bg.surface-tint`; they are proposed, not yet in `tokens.json`.
+
+### 25.3 Type
+
+- Headline: display 700, fluid from 40 to 84 (`clamp(40px, 6.2vw, 84px)`), line height 1.02, letter spacing −0.02em, balanced wrapping.
+- Section headings: display 700, fluid from 30 to 48, line height 1.08, letter spacing −0.01em.
+- Eyebrow: 13, weight 600, uppercase, `font.letter-spacing.overline`, in the accent.
+- Body in sections: 17 `text.secondary`.
+
+These sizes are above the product scale in `01-foundations.md` and are used only here.
+
+### 25.4 The demo
+
+- It is a picture of the product, not the product: it is exposed to assistive technology as a single image with a description, and nothing inside it takes focus.
+- Two things move: the timer counts down and the metronome's beat indicator advances at 104 bpm, with a glow on the current beat. There is no sound.
+- The "Pause demo" button below the frame stops both. With reduced motion requested, the demo starts paused.
+- The fretboard and tablature in the demo and in the feature cards show real music (the A minor pentatonic), not random dots. Keep it that way; guitarists will check.
+
+### 25.5 Copy rules
+
+- Claims are limited to what the product does: free, runs in the browser, Google sign-in, two languages, recordings stay on the device, media by link.
+- No testimonials, user counts, ratings or press logos until real ones exist.
+- The answers under "Questions" restate product decisions from the macro specification. When a decision changes, the answer changes with it.
+
+### 25.6 Not designed
+
+- Phone-width layout. Sections wrap, and that has not been looked at.
+- The English version (the copy exists in `strings.en-US.json`).
+- The light theme version.
+- Terms and privacy pages, and the behavior of the language switch.
+- Link preview image and page description for search engines.
+
+## 26. Tool and system states
+
+The "States" board also defines loading, saving and offline states. They are described in `04-patterns.md`, sections 3.1 and 3.2.

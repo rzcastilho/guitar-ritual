@@ -1,0 +1,264 @@
+{
+  "$description": "Guitar Ritual design tokens, light theme. Overrides for tokens.json: only colors, the overlay shadow and the focus ring change. The whole theme is a proposal; no screen of the design has been drawn in it.",
+  "$extensions": {
+    "proposed": true
+  },
+  "color": {
+    "bg": {
+      "page": {
+        "$type": "color",
+        "$value": "#f4f4f8",
+        "$description": "Page background, and the background of recessed areas inside cards (fields, wells, list rows)."
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "Cards and panels."
+      },
+      "raised": {
+        "$type": "color",
+        "$value": "#ececf2",
+        "$description": "Secondary buttons, keys, plan block."
+      },
+      "selected": {
+        "$type": "color",
+        "$value": "#e0e1ec",
+        "$description": "Background of the selected state in chips, tabs and segments."
+      },
+      "selected-on-raised": {
+        "$type": "color",
+        "$value": "#d2d4e2",
+        "$description": "Selected segment when the track is already raised."
+      },
+      "nav-active": {
+        "$type": "color",
+        "$value": "#e6e7f3",
+        "$description": "Current item in the main navigation."
+      },
+      "day-selected": {
+        "$type": "color",
+        "$value": "#eeeefa",
+        "$description": "Selected day in the plan and focused block in the session."
+      },
+      "media": {
+        "$type": "color",
+        "$value": "#0c0d12",
+        "$description": "Video player area. Stays dark in both themes."
+      },
+      "meter-track": {
+        "$type": "color",
+        "$value": "#d9daf5",
+        "$description": "Track of the per-exercise tempo meter."
+      },
+      "inverse": {
+        "$type": "color",
+        "$value": "#14151c",
+        "$description": "Dark sign-in provider button."
+      }
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "#14151c"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "#44475a",
+        "$description": "Supporting paragraphs, inactive navigation items."
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "#5b5e73",
+        "$description": "Field labels, captions, metadata."
+      },
+      "on-selected": {
+        "$type": "color",
+        "$value": "#14151c"
+      },
+      "on-accent": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "Text on the accent color and on data colors."
+      },
+      "on-inverse": {
+        "$type": "color",
+        "$value": "#ffffff",
+        "$description": "Text on color.bg.inverse."
+      },
+      "link": {
+        "$type": "color",
+        "$value": "#3d40b8"
+      },
+      "link-hover": {
+        "$type": "color",
+        "$value": "#14151c"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "#b3261e"
+      },
+      "success": {
+        "$type": "color",
+        "$value": "#0b6b61"
+      }
+    },
+    "border": {
+      "subtle": {
+        "$type": "color",
+        "$value": "#dcdde8",
+        "$description": "Cards, dividers, wells."
+      },
+      "default": {
+        "$type": "color",
+        "$value": "#c4c6d6",
+        "$description": "Decorative: account menu panel, baselines, fret dividers."
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "#a9acc0",
+        "$description": "Decorative: tags, order numbers, beat outlines, tick marks."
+      },
+      "neutral-emphasis": {
+        "$type": "color",
+        "$value": "#6a6d85",
+        "$description": "Neutral notice; layer note on the fretboard."
+      },
+      "control": {
+        "$type": "color",
+        "$value": "#7c7f99",
+        "$description": "Border of every control identified by its border: fields, secondary and outline buttons, unselected chips, keys, circular buttons. At least 3:1 on every surface."
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "#b3261e"
+      }
+    },
+    "accent": {
+      "default": {
+        "$type": "color",
+        "$value": "#4f52c9",
+        "$description": "Primary action, selection, progress, root note."
+      }
+    },
+    "status": {
+      "recording": {
+        "$type": "color",
+        "$value": "#c8321f"
+      }
+    },
+    "category": {
+      "warmup": {
+        "$type": "color",
+        "$value": "#b35c00",
+        "$description": "Warm-up"
+      },
+      "technique": {
+        "$type": "color",
+        "$value": "#4f52c9",
+        "$description": "Technique"
+      },
+      "theory": {
+        "$type": "color",
+        "$value": "#008573",
+        "$description": "Theory"
+      },
+      "repertoire": {
+        "$type": "color",
+        "$value": "#c2255c",
+        "$description": "Repertoire"
+      },
+      "improvisation": {
+        "$type": "color",
+        "$value": "#006fa3",
+        "$description": "Improvisation"
+      },
+      "ear": {
+        "$type": "color",
+        "$value": "#6f6800",
+        "$description": "Ear training"
+      }
+    },
+    "degree": {
+      "root": {
+        "$type": "color",
+        "$value": "#4f52c9",
+        "$description": "Root"
+      },
+      "third": {
+        "$type": "color",
+        "$value": "#b35c00",
+        "$description": "Thirds"
+      },
+      "fifth": {
+        "$type": "color",
+        "$value": "#008573",
+        "$description": "Fifths"
+      },
+      "seventh": {
+        "$type": "color",
+        "$value": "#c2255c",
+        "$description": "Sevenths"
+      },
+      "other": {
+        "$type": "color",
+        "$value": "#6f6800",
+        "$description": "Any other highlighted degree"
+      },
+      "note-fill": {
+        "$type": "color",
+        "$value": "#ffffff"
+      },
+      "note-border": {
+        "$type": "color",
+        "$value": "#14151c"
+      },
+      "layer-border": {
+        "$type": "color",
+        "$value": "#6a6d85"
+      },
+      "layer-text": {
+        "$type": "color",
+        "$value": "#44475a"
+      }
+    },
+    "instrument": {
+      "string": {
+        "$type": "color",
+        "$value": "#8a8da6",
+        "$description": "String line on the fretboard and in tablature."
+      },
+      "fret": {
+        "$type": "color",
+        "$value": "#c4c6d6"
+      },
+      "nut": {
+        "$type": "color",
+        "$value": "#14151c",
+        "$description": "Nut (fret 0)."
+      },
+      "barline": {
+        "$type": "color",
+        "$value": "#5b5e73"
+      }
+    }
+  },
+  "shadow": {
+    "overlay": {
+      "$type": "shadow",
+      "$value": {
+        "offsetX": "0px",
+        "offsetY": "12px",
+        "blur": "32px",
+        "spread": "0px",
+        "color": "#14151c29"
+      },
+      "$description": "The only elevation level: floating menus."
+    }
+  },
+  "focus": {
+    "ring-color": {
+      "$type": "color",
+      "$value": "#4f52c9"
+    }
+  }
+}
