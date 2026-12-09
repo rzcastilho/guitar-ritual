@@ -69,9 +69,12 @@ const text = (selector: string) => $(selector)?.textContent ?? ""
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date("2026-12-08T15:00:00Z"))
+  // One "frame" is 16 ms of the fake clock.
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(() => callback(performance.now()), 16))
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -93,8 +96,8 @@ describe("engine rendering", () => {
     await setup()
     expect($("#practice-block-b1")!.getAttribute("aria-pressed")).toBe("true")
     expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("false")
-    expect(text("#practice-block-b1 .practice-state")).toBe("Em andamento")
-    expect(text("#practice-block-b2 .practice-state")).toBe("Pendente")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
+    expect(text("#practice-block-b2 .practice-block-meta")).toContain("Pendente")
   })
 
   it("renders exercise and notes text literally, never as markup", async () => {
@@ -118,18 +121,61 @@ describe("engine rendering", () => {
     expect($("#practice-engine")!.dataset.view).toBe("rest")
   })
 
-  it("shows the retry notice and tries again", async () => {
+  function loadHarness(replies: LoadReply[] | null) {
     document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
-    const replies: LoadReply[] = [{status: "retry"}, okReply()]
+    const pending: ((reply: LoadReply) => void)[] = []
     const engine = new Engine(
       $("#practice-engine")!,
-      {push: (_e, _p, onReply) => onReply(replies.shift()!)},
+      {push: (_e, _p, onReply) => (replies ? onReply(replies.shift()!) : pending.push(onReply as (reply: LoadReply) => void))},
       {store: new MemoryStore(), outbox: {enqueue: async () => undefined}, chime: new Chime({createContext: () => null}), ownerId: () => "o", unavailableNotice: async () => false},
     )
     engine.begin()
-    expect(text("#practice-loading")).toContain("Tentando de novo")
+    return {engine, pending}
+  }
+
+  it("shows the failure block on retry, retries on its own and opens the session", async () => {
+    loadHarness([{status: "retry"}, okReply()])
+    expect($("#practice-load-failed")).not.toBeNull()
+    expect($("#practice-load-retry")).not.toBeNull()
     await vi.advanceTimersByTimeAsync(1000)
+    expect($("#practice-load-failed")).toBeNull()
     expect($("#practice-engine")!.dataset.view).toBe("session")
+  })
+
+  it("Try again loads now, cancelling the pending back-off", async () => {
+    const replies: LoadReply[] = [{status: "retry"}, okReply()]
+    loadHarness(replies)
+    click("#practice-load-retry")
+    await flush()
+    expect($("#practice-engine")!.dataset.view).toBe("session")
+    expect(replies).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect($("#practice-load-failed")).toBeNull()
+  })
+
+  it("shows the skeleton only after 300 ms and never for a fast load", async () => {
+    const {pending} = loadHarness(null)
+    expect($("#practice-engine")!.getAttribute("aria-busy")).toBe("true")
+    await vi.advanceTimersByTimeAsync(299)
+    expect($("[data-skeleton]")).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    expect($("[data-skeleton]")).not.toBeNull()
+    pending[0](okReply())
+    await flush()
+    expect($("[data-skeleton]")).toBeNull()
+    expect($("#practice-engine")!.hasAttribute("aria-busy")).toBe(false)
+
+    const fast = loadHarness(null)
+    await vi.advanceTimersByTimeAsync(100)
+    fast.pending[0](okReply())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect($("[data-skeleton]")).toBeNull()
+  })
+
+  it("shows the failure block after 10 s without a reply", async () => {
+    loadHarness(null)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect($("#practice-load-failed")).not.toBeNull()
   })
 })
 
@@ -142,14 +188,14 @@ describe("engine timer and announcements", () => {
     expect($("#practice-pause")).not.toBeNull()
 
     vi.advanceTimersByTime(60_000)
-    expect(text("#practice-timer")).toBe("9:00")
+    expect(text("#practice-timer")).toBe("09:00")
     expect(text("#practice-status")).toBe("Timer iniciado, 10:00")
-    expect(text("#practice-block-b1 .practice-remaining")).toBe("9:00 restantes")
+    expect(text("#practice-block-b1 .practice-remaining")).toBe("09:00 restantes")
 
     click("#practice-pause")
-    expect(text("#practice-status")).toBe("Timer pausado, 9:00 restantes")
+    expect(text("#practice-status")).toBe("Timer pausado, 09:00 restantes")
     vi.advanceTimersByTime(30_000)
-    expect(text("#practice-timer")).toBe("9:00")
+    expect(text("#practice-timer")).toBe("09:00")
     expect(facts.map(f => f.kind)).toEqual(["day_state", "day_state"])
   })
 
@@ -160,39 +206,79 @@ describe("engine timer and announcements", () => {
     click("#practice-block-b2")
     expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("true")
     expect(text("#practice-timer")).toBe("15:00")
-    expect(text("#practice-block-b1 .practice-remaining")).toBe("8:00 restantes")
+    expect(text("#practice-block-b1 .practice-remaining")).toBe("08:00 restantes")
     vi.advanceTimersByTime(60_000)
-    expect(text("#practice-block-b1 .practice-remaining")).toBe("8:00 restantes")
+    expect(text("#practice-block-b1 .practice-remaining")).toBe("08:00 restantes")
     expect(text("#practice-status")).toContain("Bloco selecionado: Acordes")
   })
 
-  it("at zero shows the choice and alerts, and shows it again without sound on re-selection", async () => {
+  it("at zero inserts the notice empty, fills it on the next frame and never writes the alert", async () => {
     await setup()
     click("#practice-start")
     vi.advanceTimersByTime(10 * 60_000)
     expect($("#practice-zero")).not.toBeNull()
-    expect(text("#practice-timer")).toBe("0:00")
-    expect(text("#practice-alert")).toContain("Tempo esgotado")
+    expect($("#practice-zero")!.childNodes.length).toBe(0)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(text("#practice-zero .notice-title")).toBe("Tempo esgotado.")
+    expect(text("#practice-timer")).toBe("00:00")
+    expect(text("#practice-alert")).toBe("")
     expect($("#practice-start")!.getAttribute("aria-disabled")).toBe("true")
+    expect($("#practice-block-b1")!.closest("li")).not.toBeNull()
+  })
+
+  it("re-rendering at zero inserts the notice pre-filled; the flag resets on block change", async () => {
+    await setup()
+    click("#practice-start")
+    vi.advanceTimersByTime(10 * 60_000)
+    await vi.advanceTimersByTimeAsync(20)
 
     click("#practice-block-b2")
     expect($("#practice-zero")).toBeNull()
-    document.getElementById("practice-alert")!.textContent = ""
     click("#practice-block-b1")
-    expect($("#practice-zero")).not.toBeNull()
-    expect(text("#practice-alert")).toContain("Tempo esgotado")
-    expect($("#practice-engine")!.dataset.sound).not.toBe("played")
+    expect($("#practice-zero")!.childNodes.length).toBe(0)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(text("#practice-zero .notice-title")).toBe("Tempo esgotado.")
+
+    click("#practice-restart")
+    expect($("#practice-zero")).toBeNull()
+    expect(text("#practice-alert")).toBe("")
   })
 
   it("restart returns the timer to the full duration, paused", async () => {
     await setup()
     click("#practice-start")
     vi.advanceTimersByTime(10 * 60_000)
+    await vi.advanceTimersByTimeAsync(20)
     click("#practice-zero-restart")
     expect($("#practice-zero")).toBeNull()
     expect(text("#practice-timer")).toBe("10:00")
     expect($("#practice-start")).not.toBeNull()
     expect(text("#practice-status")).toBe("Timer reiniciado, 10:00")
+  })
+
+  it("prev and next pause the running timer, keep its time and never wrap", async () => {
+    await setup()
+    click("#practice-start")
+    vi.advanceTimersByTime(120_000)
+    click("#practice-next")
+    expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("true")
+    expect(text("#practice-block-b1 .practice-remaining")).toBe("08:00 restantes")
+    expect($("#practice-pause")).toBeNull()
+    expect(document.activeElement?.id).toBe("practice-next")
+    click("#practice-next")
+    expect($("#practice-block-b3")!.getAttribute("aria-pressed")).toBe("true")
+    // At the end the activated button is disabled, so focus goes to the heading.
+    expect($("#practice-next")!.getAttribute("aria-disabled")).toBe("true")
+    expect(document.activeElement?.id).toBe("practice-focus-heading")
+    click("#practice-next")
+    expect($("#practice-block-b3")!.getAttribute("aria-pressed")).toBe("true")
+    click("#practice-prev")
+    click("#practice-prev")
+    expect($("#practice-block-b1")!.getAttribute("aria-pressed")).toBe("true")
+    expect($("#practice-prev")!.getAttribute("aria-disabled")).toBe("true")
+    expect(text("#practice-timer")).toBe("08:00")
+    click("#practice-prev")
+    expect($("#practice-block-b1")!.getAttribute("aria-pressed")).toBe("true")
   })
 })
 
@@ -285,7 +371,7 @@ describe("engine restore", () => {
     await setup(okReply(), {store})
     expect($("#practice-block-b1")!.dataset.status).toBe("completed")
     expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("true")
-    expect(text("#practice-timer")).toBe("4:00")
+    expect(text("#practice-timer")).toBe("04:00")
     expect(text("#practice-progress-text")).toBe("10 de 30 min")
   })
 
@@ -300,14 +386,14 @@ describe("engine restore", () => {
     }
     await setup(okReply({state: server}), {store})
     expect($("#practice-block-b3")!.getAttribute("aria-pressed")).toBe("true")
-    expect(text("#practice-timer")).toBe("2:00")
+    expect(text("#practice-timer")).toBe("02:00")
   })
 
   it("restores a timer that was running paused, one second below its checkpoint", async () => {
     const store = new MemoryStore()
     await store.putDayState(record({running_since: 1}))
     await setup(okReply(), {store})
-    expect(text("#practice-timer")).toBe("3:59")
+    expect(text("#practice-timer")).toBe("03:59")
     expect($("#practice-start")).not.toBeNull()
   })
 
@@ -366,7 +452,8 @@ describe("engine pending markers and notices", () => {
 
     listeners.forEach(l => l({type: "change", pending: 2, held: false}))
     expect($("#practice-sync")!.hidden).toBe(false)
-    expect(text("#practice-sync")).toContain("Pendente de envio (2)")
+    expect(text("#practice-sync")).toMatch(/^2 /)
+    expect($("#practice-sync")!.classList.contains("offline-pending")).toBe(true)
     expect(text("#practice-status")).toBe("")
     vi.advanceTimersByTime(3000)
     expect(text("#practice-status")).toBe("Pendente de envio")
@@ -400,6 +487,9 @@ describe("engine pending markers and notices", () => {
     await flush()
     expect(($("#practice-block-b1 .practice-pending-mark") as HTMLElement).hidden).toBe(false)
     expect(($("#practice-block-b2 .practice-pending-mark") as HTMLElement).hidden).toBe(true)
+    expect($("#practice-block-b1")!.closest("li")!.dataset.pending).toBe("true")
+    expect($("#practice-block-b2")!.closest("li")!.dataset.pending).toBeUndefined()
+    expect(text("#practice-block-b1 .pending-meta")).toContain("ainda não salvo")
   })
 
   it("offers sign-in when sending is held and reports a refused fact", async () => {
@@ -408,7 +498,7 @@ describe("engine pending markers and notices", () => {
     expect($("#practice-sign-in")!.hidden).toBe(true)
     listeners.forEach(l => l({type: "change", pending: 1, held: true}))
     expect($("#practice-sign-in")!.hidden).toBe(false)
-    expect($("#practice-sign-in-link")!.getAttribute("href")).toBe("/")
+    expect($("#practice-sign-in-link")!.getAttribute("href")).toBe("/sign-in")
 
     listeners.forEach(l => l({type: "rejected", fact: {id: "f", kind: "day_state", date: "2026-12-08", weekday: 2, plan_id: null}}))
     expect(text("#practice-alert")).toContain("não pôde ser salvo")
@@ -482,16 +572,16 @@ describe("engine rest day", () => {
 })
 
 describe("engine tools panel and summary on open", () => {
-  it("lists a block's tools by name", async () => {
+  it("shows no tab for a metronome block without tempos (nothing usable to show)", async () => {
     await setup()
-    expect(text("#practice-tools-list")).toContain("Metrônomo")
-    expect($("#practice-tools-plan-link")).toBeNull()
+    expect($("#practice-tool-tabs")).toBeNull()
+    expect($("#practice-tools-none")).not.toBeNull()
   })
 
   it("points to the plan when the block has no tools", async () => {
     await setup()
     click("#practice-block-b2")
-    expect($("#practice-tools-list")).toBeNull()
+    expect($("#practice-tool-tabs")).toBeNull()
     expect($("#practice-tools-plan-link")!.getAttribute("href")).toBe("/plan")
   })
 
@@ -505,9 +595,16 @@ describe("engine tools panel and summary on open", () => {
     const {facts} = await setup(okReply({state: saved}))
     expect($("#practice-engine")!.dataset.view).toBe("summary")
     expect($("#practice-summary-plan-link")).not.toBeNull()
+    expect($("#practice-summary")!.matches(".card.card-emphasis")).toBe(true)
+    for (const id of ["practice-focus-slot", "practice-log-slot", "practice-tools-column", "practice-material"]) {
+      expect(document.getElementById(id)!.hidden || document.getElementById(id)!.childElementCount === 0).toBe(true)
+    }
+    expect($("#practice-focus")).toBeNull()
     click("#practice-block-b3")
     click("#practice-restart")
     expect($("#practice-engine")!.dataset.view).toBe("session")
+    expect($("#practice-focus")).not.toBeNull()
+    expect($("#practice-summary")).toBeNull()
     expect(facts.some(f => f.kind === "block_restarted" && f.block_id === "b3")).toBe(true)
   })
 })
@@ -598,25 +695,53 @@ describe("metronome area (008)", () => {
     await setup(metro())
     expect($("#metronome")).not.toBeNull()
     expect($("#metronome-bpm")!.dataset.bpm).toBe("90")
-    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect($("#metronome-toggle")!.hasAttribute("aria-pressed")).toBe(false)
+    expect($("#metronome-state")).toBeNull()
+    expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
-    expect($("#practice-tools-list")).toBeNull()
+    expect(text("#practice-tool-tab-metronome")).toContain("Metrônomo")
+    expect($("#practice-tool-panel-metronome #metronome")).not.toBeNull()
+    expect($("#practice-tools-column #practice-material")).toBeNull()
+    expect($("#practice-log-slot #tempo-log")).not.toBeNull()
+    expect($("#practice-material")!.nextElementSibling!.id).toBe("practice-log-slot")
+    expect(Array.from($("#practice-main")!.children).map(node => node.id)).toEqual([
+      "practice-summary-slot",
+      "practice-focus-slot",
+      "practice-material",
+      "practice-log-slot",
+    ])
 
     click("#practice-block-m3")
     expect($("#metronome")).toBeNull()
-    expect($("#practice-tools-list")).not.toBeNull()
+    expect($("#tempo-log")).toBeNull()
+    expect($("#practice-tools-none")).not.toBeNull()
     click("#practice-block-m4")
     expect($("#metronome")).toBeNull()
     expect($("#practice-tools-none")).not.toBeNull()
   })
 
-  it("keeps the other tools' 006 line beside the metronome", async () => {
+  it("shows only built tools as tabs", async () => {
     await setup(metro())
     click("#practice-block-m2")
     expect($("#metronome")).not.toBeNull()
-    expect($("#practice-tools-list [data-tool='tuner']")).not.toBeNull()
-    expect($("#practice-tools-list [data-tool='metronome']")).toBeNull()
+    expect($("#practice-tool-tabs [role=tab]")).not.toBeNull()
+    expect(document.querySelectorAll("#practice-tool-tabs [role=tab]")).toHaveLength(1)
+    expect(document.body.textContent).not.toMatch(/em breve/i)
     expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
+  })
+
+  it("moves between tabs with the arrow keys, Home and End; a single tab stays selected and focused", async () => {
+    await setup(metro())
+    const tab = $("#practice-tool-tab-metronome")!
+    tab.focus()
+    for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) {
+      tab.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}))
+      const current = $("#practice-tool-tab-metronome")!
+      expect(current.getAttribute("aria-selected")).toBe("true")
+      expect(current.tabIndex).toBe(0)
+      expect(document.activeElement).toBe(current)
+    }
+    expect($("#practice-tool-panel-metronome")!.getAttribute("aria-labelledby")).toBe("practice-tool-tab-metronome")
   })
 
   it("steps the tempo, disabling a step at the limit", async () => {
@@ -633,13 +758,13 @@ describe("metronome area (008)", () => {
     expect($("#metronome-bpm")!.dataset.bpm).toBe("240")
   })
 
-  it("toggles on and off with aria-pressed and the visible state", async () => {
+  it("toggles on and off, the toggle text carrying the state", async () => {
     await setup(metro())
     click("#metronome-toggle")
-    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("true")
+    expect(text("#metronome-toggle")).toBe("Parar metrônomo")
     expect($("#practice-engine")!.dataset.metronome).toBe("on")
     click("#metronome-toggle")
-    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
   })
 
@@ -656,7 +781,7 @@ describe("metronome area (008)", () => {
     click("#practice-block-m4")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
     click("#practice-block-m1")
-    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
   })
 
   it("is independent of the timer", async () => {
@@ -743,7 +868,7 @@ describe("metronome opening tempo (008 US2)", () => {
     click("#practice-block-m4")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
     click("#practice-block-m1")
-    expect($("#metronome-toggle")!.getAttribute("aria-pressed")).toBe("false")
+    expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
   })
 
   it("uses a tempo above the target as logged", async () => {
@@ -784,7 +909,9 @@ describe("clean tempo log (008 US3)", () => {
     expect(fact.kind).toBe("tempo_logged")
     expect(fact.entry).toMatchObject({exercise_id: "ex-1", exercise_name: "Escala", bpm: 80})
     expect(fact.entry!.logged_at).toMatch(/^2026-12-08T12:00:00\.000-03:00$/)
-    expect(document.querySelector("#tempo-log-list .tempo-entry-pending")).not.toBeNull()
+    const token = document.querySelector("#tempo-log-list .tempo-token") as HTMLElement
+    expect(token.dataset.pending).toBe("true")
+    expect(token.querySelector(".pending-meta")?.textContent).toContain("ainda não salvo")
   })
 
   it("ignores a second press within one second", async () => {
@@ -817,6 +944,92 @@ describe("clean tempo log (008 US3)", () => {
     click("#tempo-entry-delete-e1")
     expect(document.activeElement?.id).toBe("tempo-log-add")
     expect($("#tempo-log-empty")).not.toBeNull()
+  })
+
+  describe("save indicator", () => {
+    const state = () => $("#tempo-log-save-indicator [data-state]")?.getAttribute("data-state")
+    const fact = (kind = "tempo_logged") => ({id: "f1", kind, date: "2026-12-08", weekday: 2, plan_id: null}) as Fact
+    const emit = (listeners: ((event: OutboxEvent) => void)[], event: OutboxEvent) => listeners.forEach(l => l(event))
+    const opened = async () => {
+      const listeners: ((event: OutboxEvent) => void)[] = []
+      const view = await setup(okReply({blocks: BLOCKS_US3, tempo_entries: []}), {listeners})
+      return {...view, listeners}
+    }
+
+    it("sits right after the add button and is empty at first", async () => {
+      await opened()
+      expect($("#tempo-log-add + #tempo-log-save-indicator")).not.toBeNull()
+      expect(state()).toBeUndefined()
+    })
+
+    it("goes Saving, then Saved once the last tempo fact is sent, then clears after 3 s", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      expect(state()).toBe("saving")
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "sent"})
+      emit(listeners, {type: "change", pending: 0, ownerPending: 0, held: false})
+      expect(state()).toBe("saved")
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(state()).toBeUndefined()
+    })
+
+    it("ignores facts that are not tempo facts", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact("block_completed")})
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved on a retry while online and Try again resends", async () => {
+      const retryNow = vi.fn()
+      document.body.innerHTML = ""
+      const listeners: ((event: OutboxEvent) => void)[] = []
+      document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
+      const engine = new Engine(
+        $("#practice-engine")!,
+        {push: (_e, _p, onReply) => onReply(okReply({blocks: BLOCKS_US3, tempo_entries: []}))},
+        {
+          store: new MemoryStore(),
+          outbox: {enqueue: async () => undefined, retryNow, subscribe: l => (listeners.push(l), () => undefined)},
+          unavailableNotice: async () => false,
+          chime: new Chime({createContext: () => null}),
+          timeZone: "America/Sao_Paulo",
+          ownerId: () => "owner-1",
+        },
+      )
+      engine.begin()
+      await flush()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "retry"})
+      expect(state()).toBe("not-saved")
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(state()).toBe("not-saved")
+      click("#tempo-log-save-retry")
+      expect(retryNow).toHaveBeenCalled()
+    })
+
+    it("clears on held and dropped, and never shows Not saved while offline", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "held"})
+      expect(state()).toBeUndefined()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "dropped"})
+      expect(state()).toBeUndefined()
+
+      document.body.innerHTML = ""
+      const offline: ((event: OutboxEvent) => void)[] = []
+      await setup(okReply({blocks: BLOCKS_US3, tempo_entries: []}), {listeners: offline, online: false})
+      emit(offline, {type: "sending", fact: fact()})
+      emit(offline, {type: "outcome", fact: fact(), outcome: "retry"})
+      expect(state()).not.toBe("not-saved")
+    })
+
+    it("survives the log section being redrawn", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      click("#metronome-step-p5")
+      expect(state()).toBe("saving")
+    })
   })
 
   it("heading carries the plural count", async () => {

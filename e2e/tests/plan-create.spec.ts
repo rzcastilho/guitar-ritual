@@ -23,7 +23,7 @@ test("create the plan with a double click and add an exercise twice to Wednesday
   // Seven rest days and the totals at zero.
   await expect(page.locator("#plan-board [data-rest='true']")).toHaveCount(7);
   await expect(page.locator("#week-total")).toContainText("0 min");
-  await expect(page.locator("#study-days")).toContainText("0 dia de estudo");
+  await expect(page.locator("#study-days")).toHaveText("0 de 7");
   await expect(drawnBlocks(page)).toHaveCount(0);
 
   await page.locator("#day-3-select").click();
@@ -34,18 +34,18 @@ test("create the plan with a double click and add an exercise twice to Wednesday
 
   const wednesday = page.locator("#day-3 .plan-block");
   await expect(wednesday).toHaveCount(2);
-  await expect(page.locator("#day-3-total")).toHaveText("40 min");
-  await expect(page.locator("#week-total")).toContainText("40 min");
-  await expect(page.locator("#study-days")).toContainText("1 dia");
+  await expect(page.locator("#day-3-total")).toContainText("40 min");
+  await expect(page.locator("#week-total")).toHaveText("40 min");
+  await expect(page.locator("#study-days")).toHaveText("1 de 7");
   await expect(page.locator("#plan-board [data-rest='true']")).toHaveCount(6);
 
   // The second block is the selected one; both are stored once the queue empties.
   await expect(wednesday.nth(1).locator("button")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#plan-board .plan-unsaved")).toHaveCount(0);
+  await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator("#day-3 .plan-block")).toHaveCount(2);
-  await expect(page.locator("#day-3-total")).toHaveText("40 min");
+  await expect(page.locator("#day-3-total")).toContainText("40 min");
 
   // SC-001: from the empty state to a built day in under a minute.
   expect(Date.now() - started).toBeLessThan(60_000);

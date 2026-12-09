@@ -8,10 +8,13 @@ defmodule GuitarRitualWeb.ExercisesLive do
   """
   use GuitarRitualWeb, :live_view
 
-  import GuitarRitualWeb.ExerciseComponents
+  require Logger
 
-  alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.{Category, Exercise}
+  import GuitarRitualWeb.ExerciseComponents
+  import GuitarRitualWeb.StateComponents, only: [load_failed: 1]
+
+  alias GuitarRitual.{Exercises, Plans}
+  alias GuitarRitual.Exercises.{Category, FaultInjection}
 
   @max_query_length 200
 
@@ -21,6 +24,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
      socket
      |> assign(page_title: gettext("page_title.exercises"))
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
+     |> assign(load_failed?: false)
      |> stream(:exercises, [])}
   end
 
@@ -29,21 +33,113 @@ defmodule GuitarRitualWeb.ExercisesLive do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
     category = params |> Map.get("category") |> Category.parse()
 
-    scope = socket.assigns.current_scope
-    exercises = Exercises.list_library(scope, q: q, category: category)
-    %{own: own, templates: templates} = Exercises.library_counts(scope)
-
-    {:noreply,
-     socket
-     |> assign(q: q, category: category)
-     |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
-     |> stream(:exercises, exercises, reset: true)}
+    {:noreply, socket |> assign(q: q, category: category) |> load_exercises() |> push_loaded()}
   end
 
+  # Reruns the query for the current `q` and `category`; the client's "Try again" lands here.
   @impl true
+  def handle_event("retry_load", _params, socket),
+    do: {:noreply, socket |> load_exercises() |> push_loaded()}
+
+  # The search field keeps the chosen category: only `q` comes from the form.
   def handle_event("filter", params, socket) do
-    query = list_query(Map.get(params, "q", ""), Map.get(params, "category"))
-    {:noreply, push_patch(socket, to: ~p"/exercises?#{query}", replace: true)}
+    patch_list(socket, Map.get(params, "q", ""), socket.assigns.category)
+  end
+
+  # Pressing the selected chip, or "All" (an empty category), leaves no category.
+  def handle_event("filter_category", %{"category" => value}, socket) do
+    category = Category.parse(value)
+    category = if category == socket.assigns.category, do: nil, else: category
+    patch_list(socket, socket.assigns.q, category)
+  end
+
+  def handle_event("clear_filters", _params, socket), do: patch_list(socket, "", nil)
+
+  # The block count is read when the button is armed, so it reflects the plan as it is now. An
+  # exercise the user does not own (or that no block uses) has no impact to show.
+  def handle_event("delete_impact", %{"id" => id}, socket) do
+    scope = socket.assigns.current_scope
+
+    count =
+      if Exercises.get_exercise(scope, id),
+        do: Plans.count_blocks_using_exercise(scope, id),
+        else: 0
+
+    impact =
+      if count > 0,
+        do: ngettext("plan.used_in_blocks.one", "plan.used_in_blocks.other", count),
+        else: nil
+
+    {:reply, %{impact: impact}, socket}
+  end
+
+  # An exercise that is already gone counts as deleted: the row must leave the list either way.
+  def handle_event("delete_exercise", %{"id" => id}, socket) do
+    FaultInjection.maybe_fail!(:exercise_delete)
+
+    case Exercises.delete_exercise(socket.assigns.current_scope, id) do
+      result when result in [:ok, {:error, :not_found}] ->
+        socket =
+          socket
+          |> stream_delete_by_dom_id(:exercises, "exercises-#{id}")
+          |> recount()
+
+        {:reply, %{status: "deleted", message: gettext("exercise.deleted")}, socket}
+
+      {:error, :template} ->
+        {:reply, %{status: "refused"}, socket}
+    end
+  rescue
+    error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      Logger.error("exercise.delete_failed #{inspect(error.__struct__)}")
+      {:reply, %{status: "failed", message: gettext("exercises.delete_failed")}, socket}
+  end
+
+  defp recount(socket) do
+    %{own: own, templates: templates} = Exercises.library_counts(socket.assigns.current_scope)
+
+    assign(socket,
+      own_count: own,
+      total_count: own + templates,
+      shown_count: max(socket.assigns.shown_count - 1, 0)
+    )
+  end
+
+  defp patch_list(socket, q, category),
+    do:
+      {:noreply, push_patch(socket, to: ~p"/exercises?#{list_query(q, category)}", replace: true)}
+
+  # A database failure keeps the last counts and rows and shows the failure block instead (R-04).
+  # The load seams apply only to the connected load, so the first paint never consumes them.
+  defp load_exercises(socket) do
+    scope = socket.assigns.current_scope
+
+    if connected?(socket) do
+      FaultInjection.maybe_delay!({:load, "exercises"})
+      FaultInjection.maybe_fail!({:load, "exercises"})
+    end
+
+    exercises =
+      Exercises.list_library(scope, q: socket.assigns.q, category: socket.assigns.category)
+
+    %{own: own, templates: templates} = Exercises.library_counts(scope)
+
+    socket
+    |> assign(load_failed?: false)
+    |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
+    |> stream(:exercises, exercises, reset: true)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      assign(socket, load_failed?: true)
+  end
+
+  defp push_loaded(socket) do
+    if connected?(socket) do
+      status = if socket.assigns.load_failed?, do: "failed", else: "ok"
+      push_event(socket, "exercises:loaded", %{status: status})
+    else
+      socket
+    end
   end
 
   # Only the non-default parts go into the address.
@@ -56,13 +152,12 @@ defmodule GuitarRitualWeb.ExercisesLive do
     |> then(&if(category, do: Map.put(&1, "category", Atom.to_string(category)), else: &1))
   end
 
-  defp exercise_path(exercise, q, category),
-    do: ~p"/exercises/#{exercise.id}?#{list_query(q, category)}"
-
   @impl true
   def render(assigns) do
+    list_query = list_query(assigns.q, assigns.category)
+
     assigns =
-      assign(assigns, :new_path, ~p"/exercises/new?#{list_query(assigns.q, assigns.category)}")
+      assign(assigns, new_path: ~p"/exercises/new?#{list_query}", list_query: list_query)
 
     ~H"""
     <Layouts.frame
@@ -70,12 +165,16 @@ defmodule GuitarRitualWeb.ExercisesLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <div class="exercises-header">
-        <h1 id="exercises-heading">{gettext("exercises.heading")}</h1>
-        <a id="new-exercise" href={@new_path} class="primary-button action-link">
-          {gettext("exercises.new")}
-        </a>
-      </div>
+      <.page_header id="exercises-header">
+        <:title>
+          <h1 id="exercises-heading" tabindex="-1">{gettext("exercises.heading")}</h1>
+        </:title>
+        <:aside>
+          <a id="new-exercise" href={@new_path} class="primary-button action-link">
+            {gettext("exercises.new")}
+          </a>
+        </:aside>
+      </.page_header>
 
       <%= if @total_count > 0 do %>
         <.form
@@ -99,19 +198,27 @@ defmodule GuitarRitualWeb.ExercisesLive do
             />
           </div>
           <div class="field">
-            <label for="exercise-category-filter">{gettext("exercises.category.label")}</label>
-            <select id="exercise-category-filter" name="category">
-              <option value="" selected={is_nil(@category)}>
-                {gettext("exercises.filter.all")}
-              </option>
-              <option
+            <span id="exercise-category-label">{gettext("exercises.category.label")}</span>
+            <div
+              id="exercise-category-chips"
+              role="group"
+              aria-labelledby="exercise-category-label"
+            >
+              <.category_chip
+                id="category-chip-all"
+                pressed={is_nil(@category)}
+                phx-click="filter_category"
+                phx-value-category=""
+              />
+              <.category_chip
                 :for={category <- Category.all()}
-                value={category}
-                selected={@category == category}
-              >
-                {Category.label(category)}
-              </option>
-            </select>
+                id={"category-chip-#{category}"}
+                category={category}
+                pressed={@category == category}
+                phx-click="filter_category"
+                phx-value-category={category}
+              />
+            </div>
           </div>
         </.form>
 
@@ -120,52 +227,64 @@ defmodule GuitarRitualWeb.ExercisesLive do
         </p>
       <% end %>
 
-      <ul id="exercises" phx-update="stream" class="exercise-list">
-        <li :for={{id, exercise} <- @streams.exercises} id={id} class="exercise-item">
-          <a href={exercise_path(exercise, @q, @category)} class="exercise-link">
-            <span class="exercise-name">{exercise.name}</span>
-            <.origin_badge origin={Exercise.origin(exercise)} />
-            <.category_badge category={exercise.category} />
-            <span class="exercise-duration">
-              {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
-            </span>
-            <span class="exercise-tempo">
-              {gettext("exercise.tempo_range",
-                start: exercise.default_start_bpm,
-                target: exercise.default_target_bpm
-              )}
-            </span>
-            <span class="exercise-material">
-              {material_text(exercise.clip_count)}
-            </span>
-          </a>
-        </li>
-      </ul>
+      <p id="exercises-announcer" class="sr-only" role="status" aria-live="polite"></p>
 
-      <.invitation :if={@own_count == 0 and @total_count > 0} new_path={@new_path} />
+      <div
+        id="exercises-region"
+        phx-hook="ExerciseList"
+        data-failed-message={gettext("exercises.delete_failed")}
+      >
+        <.load_failed
+          :if={@load_failed?}
+          screen="exercises"
+          title={gettext("state.load_failed.exercises.title")}
+          retry="retry_load"
+        />
+        <ul
+          id="exercises"
+          phx-update="stream"
+          class={["exercise-list", @load_failed? && "hidden"]}
+        >
+          <.exercise_row
+            :for={{id, exercise} <- @streams.exercises}
+            id={id}
+            exercise={exercise}
+            list_query={@list_query}
+          />
+        </ul>
+      </div>
 
-      <section :if={@total_count == 0} id="exercises-empty" class="exercise-panel">
+      <.invitation
+        :if={@own_count == 0 and @total_count > 0 and not @load_failed?}
+        new_path={@new_path}
+      />
+
+      <section
+        :if={@total_count == 0 and not @load_failed?}
+        id="exercises-empty"
+        class="exercise-panel"
+      >
         <h2>{gettext("exercises.empty.title")}</h2>
         <p>{gettext("exercises.empty.body")}</p>
-        <a id="empty-new-exercise" href={@new_path} class="primary-button action-link">
+        <a id="empty-new-exercise" href={@new_path} class="outline-button">
           {gettext("exercises.new")}
         </a>
       </section>
 
       <section
-        :if={@total_count > 0 and @shown_count == 0}
+        :if={@total_count > 0 and @shown_count == 0 and not @load_failed?}
         id="exercises-no-results"
         class="exercise-panel"
       >
-        <p>{gettext("exercises.no_results")}</p>
-        <div class="form-actions">
-          <.link patch={~p"/exercises"} id="clear-filters" class="secondary-link">
-            {gettext("exercises.clear_filters")}
-          </.link>
-          <a id="no-results-new-exercise" href={@new_path} class="primary-button action-link">
-            {gettext("exercises.new")}
-          </a>
-        </div>
+        <p>{gettext("exercises.empty")}</p>
+        <button
+          type="button"
+          id="clear-filters"
+          class="outline-button"
+          phx-click="clear_filters"
+        >
+          {gettext("common.clear")}
+        </button>
       </section>
     </Layouts.frame>
     """

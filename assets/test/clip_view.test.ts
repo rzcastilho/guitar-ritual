@@ -36,7 +36,7 @@ beforeEach(() => {
 describe("structure", () => {
   it("has the ids of the contract and no named or non-button controls", () => {
     setup()
-    for (const suffix of ["video", "frame", "loading", "failure", "failure-text", "retry", "title", "position", "progress", "play", "restart", "loop", "speeds", "speeds-label", "speed-0.5", "speed-0.75", "speed-1", "open", "status"]) {
+    for (const suffix of ["video", "frame", "loading", "failure", "failure-title", "failure-text", "retry", "open-youtube", "title", "position", "progress", "play", "restart", "loop", "speeds", "speeds-label", "speed-0.5", "speed-0.75", "speed-1", "open", "status"]) {
       expect($(`#practice-player-${suffix}`), suffix).not.toBeNull()
     }
     expect($("#practice-player").querySelectorAll("[name]")).toHaveLength(0)
@@ -101,16 +101,45 @@ describe("states", () => {
     expect($("#practice-player-speed-1").getAttribute("aria-pressed")).toBe("false")
   })
 
-  it("an unavailable video replaces the video box without a retry button", async () => {
-    const {controller} = setup({errorCode: 150})
-    controller.select(CLIP, {play: true})
-    await vi.advanceTimersByTimeAsync(100)
-    expect($("#practice-player-failure").hidden).toBe(false)
+  it("a failure box has icon, title, matching reason and the watch link, no retry unless load", async () => {
+    for (const [code, kind] of [[100, "removed"], [150, "embedding"]] as const) {
+      document.body.innerHTML = ""
+      const {controller} = setup({errorCode: code})
+      controller.select(CLIP, {play: true})
+      await vi.advanceTimersByTimeAsync(100)
+      expect($("#practice-player-failure").hidden).toBe(false)
+      expect($("#practice-player-failure .clip-failure-icon").getAttribute("aria-hidden")).toBe("true")
+      expect($("#practice-player-retry").hidden).toBe(true)
+      expect($("#practice-player-loading").hidden).toBe(true)
+      expect(text("#practice-player-failure-title")).toBe(ptBR["media.video.unavailable.title"])
+      expect(text("#practice-player-failure-text")).toBe(ptBR[`media.video.reason.${kind}`])
+      const link = $("#practice-player-open-youtube")
+      expect(link.getAttribute("href")).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=135s")
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer")
+      expect(text("#practice-player-status")).toBe(
+        `${ptBR["media.video.unavailable.title"]} ${ptBR[`media.video.reason.${kind}`]}`,
+      )
+    }
+  })
+
+  it("an offline failure has no retry and the offline reason", () => {
+    const {controller} = setup()
+    const offline = new ClipController(document.createElement("div"), {
+      adapter: fakeFactory().factory,
+      context: "session",
+      online: () => false,
+    })
+    offline.onChange = controller.onChange
+    offline.select(CLIP, {play: true})
+    expect(text("#practice-player-failure-text")).toBe(ptBR["media.video.reason.offline"])
     expect($("#practice-player-retry").hidden).toBe(true)
-    expect($("#practice-player-loading").hidden).toBe(true)
-    expect(text("#practice-player-failure-text")).toBe(ptBR["clip_player.failure.unavailable"])
-    expect($("#practice-player-open").getAttribute("href")).not.toBeNull()
-    expect($("#practice-player-open").hasAttribute("aria-disabled")).toBe(false)
+  })
+
+  it("omits the link when the video id is invalid", async () => {
+    const {controller} = setup({errorCode: 100})
+    controller.select({...CLIP, videoId: "bad id"}, {play: true})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-player-open-youtube").hidden).toBe(true)
   })
 
   it("a load failure offers retry and moves focus to the loading text", async () => {
@@ -118,6 +147,7 @@ describe("states", () => {
     controller.select(CLIP, {play: true})
     await vi.advanceTimersByTimeAsync(10_000)
     expect($("#practice-player-retry").hidden).toBe(false)
+    expect(text("#practice-player-failure-text")).toBe(ptBR["media.video.reason.load"])
     $("#practice-player-retry").focus()
     $("#practice-player-retry").click()
     expect(controller.state.status).toBe("loading")
@@ -159,6 +189,18 @@ describe("untrusted text", () => {
   })
 })
 
+describe("Portuguese speeds", () => {
+  it("formats the rates with the locale's decimal separator", async () => {
+    document.documentElement.lang = "pt-BR"
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(text("#practice-player-speed-0.5")).toBe("0,5×")
+    expect(text("#practice-player-speed-0.75")).toBe("0,75×")
+    expect(text("#practice-player-speed-1")).toBe("1×")
+  })
+})
+
 describe("English", () => {
   it("renders from the shipped en.json catalog", async () => {
     document.documentElement.lang = "en"
@@ -170,5 +212,21 @@ describe("English", () => {
     expect(text("#practice-player-speeds-label")).toBe("Speed")
     expect(text("#practice-player-speed-0.75")).toBe("0.75×")
     expect(text("#practice-player-status")).toBe("Selected clip: Solo intro")
+  })
+})
+
+describe("design layout", () => {
+  it("puts the media button in the video area and shows elapsed, progress and length", () => {
+    const fake = fakeFactory()
+    const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
+    createClipPlayerView("clip-preview-player", controller, document.body, {layout: "design"})
+    controller.cue(CLIP)
+    expect($("#clip-preview-player-video").contains($("#clip-preview-player-play"))).toBe(true)
+    expect($("#clip-preview-player-play").getAttribute("aria-disabled")).toBeNull()
+    expect(text("#clip-preview-player-elapsed")).toBe("0:00")
+    expect(text("#clip-preview-player-length")).toBe("0:30")
+    expect($("#clip-preview-player-loop").getAttribute("aria-pressed")).toBe("true")
+    expect($("#clip-preview-player-loop").classList.contains("chip")).toBe(true)
+    expect(text("#clip-preview-player-speed-0.5")).toBe("0,5×")
   })
 })

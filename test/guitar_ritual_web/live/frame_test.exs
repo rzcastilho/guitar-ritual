@@ -14,21 +14,55 @@ defmodule GuitarRitualWeb.FrameTest do
       view
       |> render()
       |> LazyHTML.from_fragment()
-      |> LazyHTML.query("nav a")
+      |> LazyHTML.query("#main-nav a")
       |> LazyHTML.attribute("href")
 
     assert hrefs == @paths
+    assert has_element?(view, "#top-bar #main-nav")
     assert has_element?(view, "#account-menu")
+  end
+
+  test "the lockup links to the plan on every internal screen", %{conn: conn} do
+    for path <- @paths do
+      {:ok, view, _} = live(conn, path)
+      assert has_element?(view, ~s(#top-bar a#brand-lockup[href="/plan"]))
+      assert has_element?(view, "main#main.page-main")
+    end
+  end
+
+  test "nav items have ids nav-plan, nav-practice and nav-exercises", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/plan")
+
+    for id <- ~w(plan practice exercises) do
+      assert has_element?(view, "#main-nav a#nav-#{id}.nav-item")
+    end
+  end
+
+  test "the exercise editor marks Exercises as current", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/exercises/new")
+
+    assert has_element?(view, "#nav-exercises[aria-current=page].nav-item-current")
+    refute has_element?(view, "#nav-plan[aria-current]")
+    refute has_element?(view, "#nav-practice[aria-current]")
+  end
+
+  test "the public layout has a text lockup and no navigation", %{conn: _} do
+    html = build_conn() |> get("/terms") |> html_response(200)
+    doc = LazyHTML.from_document(html)
+
+    assert doc |> LazyHTML.query("span#brand-lockup") |> Enum.count() == 1
+    assert doc |> LazyHTML.query("a#brand-lockup") |> Enum.count() == 0
+    assert doc |> LazyHTML.query("#main-nav, #account-menu") |> Enum.count() == 0
   end
 
   test "only the current item has aria-current, per destination", %{conn: conn} do
     for path <- @paths do
       {:ok, view, _} = live(conn, path)
-      assert has_element?(view, "nav a[aria-current='page'][href='#{path}']")
+      assert has_element?(view, "#main-nav a[aria-current='page'][href='#{path}']")
 
       assert render(view)
              |> LazyHTML.from_fragment()
-             |> LazyHTML.query("nav [aria-current]")
+             |> LazyHTML.query("#main-nav [aria-current]")
              |> Enum.count() == 1
 
       assert has_element?(view, "main h1")
@@ -39,10 +73,10 @@ defmodule GuitarRitualWeb.FrameTest do
     {:ok, view, _} = live(conn, "/plan")
 
     {:ok, view, _} =
-      view |> element("nav a[href='/practice']") |> render_click() |> follow_redirect(conn)
+      view |> element("#main-nav a[href='/practice']") |> render_click() |> follow_redirect(conn)
 
-    assert has_element?(view, "nav a[aria-current='page'][href='/practice']")
-    refute has_element?(view, "nav a[aria-current='page'][href='/plan']")
+    assert has_element?(view, "#main-nav a[aria-current='page'][href='/practice']")
+    refute has_element?(view, "#main-nav a[aria-current='page'][href='/plan']")
   end
 
   test "the plan lives in its own live session: entering and leaving are document navigations",
@@ -52,12 +86,12 @@ defmodule GuitarRitualWeb.FrameTest do
     # The test client reports the link as a live redirect; the router has no live session
     # shared with `/plan`, so the browser falls back to a full page load.
     assert {:error, {:live_redirect, %{to: "/plan"}}} =
-             view |> element("nav a[href='/plan']") |> render_click()
+             view |> element("#main-nav a[href='/plan']") |> render_click()
 
     {:ok, plan, _} = live(conn, "/plan")
 
     assert {:error, {:live_redirect, %{to: "/exercises"}}} =
-             plan |> element("nav a[href='/exercises']") |> render_click()
+             plan |> element("#main-nav a[href='/exercises']") |> render_click()
 
     sessions =
       for %{path: path, metadata: %{phoenix_live_view: {_, _, _, %{name: name}}}} <-

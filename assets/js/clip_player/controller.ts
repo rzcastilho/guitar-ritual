@@ -129,16 +129,32 @@ export class ClipController {
     })
     this.listen()
 
-    if (!this.isOnline()) return this.fail("load")
-    this.loadTimer = setTimeout(() => this.fail("load"), this.loadTimeoutMs)
+    if (!this.isOnline()) return this.fail("offline")
+    this.loadTimer = setTimeout(() => this.failLoad(), this.loadTimeoutMs)
 
     void this.ensureAdapter().then(adapter => {
       if (!adapter || epoch !== this.epoch) return
       try {
         adapter.load(clip.videoId, clip.start, effectiveEnd(clip, null), opts.play)
       } catch {
-        this.fail("load")
+        this.failLoad()
       }
+    })
+  }
+
+  /** Shows `clip` ready to play without creating the platform player (no platform request). */
+  cue(clip: Clip): void {
+    this.epoch++
+    this.clearTimers()
+    this.autoplay = false
+    this.destroyAdapter()
+    this.update({
+      clip,
+      status: "idle",
+      loop: clip.loop,
+      position: clip.start,
+      duration: null,
+      failure: null,
     })
   }
 
@@ -159,6 +175,9 @@ export class ClipController {
       case "paused":
       case "finished":
         this.play(status !== "paused")
+        break
+      case "idle":
+        this.select(clip, {play: true})
         break
       default:
         break
@@ -234,7 +253,7 @@ export class ClipController {
     const events: AdapterEvents = {
       onReady: () => live() && this.handleReady(),
       onState: state => live() && this.handleState(state),
-      onError: code => live() && this.fail(failureOf(code)),
+      onError: code => live() && this.fail(failureOf(code, this.isOnline())),
     }
 
     const promise = Promise.resolve()
@@ -248,7 +267,7 @@ export class ClipController {
         return adapter
       })
       .catch(() => {
-        if (live()) this.fail("load")
+        if (live()) this.failLoad()
         return null
       })
       .finally(() => {
@@ -353,6 +372,11 @@ export class ClipController {
 
   private readPosition(): number {
     return this.adapter?.currentTime() ?? this.current.position
+  }
+
+  /** A script, timeout or adapter error: `offline` when the connection is down, else `load`. */
+  private failLoad(): void {
+    this.fail(this.isOnline() ? "load" : "offline")
   }
 
   private fail(failure: Failure): void {

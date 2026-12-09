@@ -23,7 +23,7 @@ defmodule GuitarRitualWeb.PlanLiveTest do
   end
 
   test "signed-out visitors are redirected to sign in" do
-    assert {:error, {:redirect, %{to: "/?return_to=%2Fplan"}}} =
+    assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fplan"}}} =
              live(Phoenix.ConnTest.build_conn(), ~p"/plan")
   end
 
@@ -69,15 +69,47 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       {:ok, view, _} = live(conn, ~p"/plan")
 
       assert has_element?(view, "#plan-header")
-      assert has_element?(view, "#practice-today[href='/practice']")
-      assert has_element?(view, "#plan-summary")
-      assert has_element?(view, "#plan-board")
+      assert has_element?(view, "#plan-heading")
+      assert has_element?(view, "#plan-intro")
+
+      assert has_element?(
+               view,
+               "#plan-header .page-header-aside #practice-today[href='/practice']"
+             )
+
+      assert has_element?(view, "dl#plan-summary .inline-stat dt")
+      assert has_element?(view, "dl#plan-summary dd#week-total[phx-update='ignore']")
+      assert has_element?(view, "dl#plan-summary dd#study-days[phx-update='ignore']")
+      assert has_element?(view, "#plan-main #plan-board")
       assert has_element?(view, "#plan-library")
-      assert has_element?(view, "#plan-status[role='status']")
+      assert has_element?(view, "#plan-save-indicator[role='status']")
+      refute has_element?(view, "#plan-status")
       assert has_element?(view, "#plan-alert[role='alert']")
       assert has_element?(view, "#plan-leave-dialog #plan-leave-stay")
       assert has_element?(view, "#plan-leave-dialog #plan-leave-discard")
       assert has_element?(view, "nav a[aria-current='page'][href='/plan']")
+    end
+
+    test "puts the library before the week and has no link to other plans", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+      html = render(view)
+
+      {library, _} = :binary.match(html, ~s(id="plan-library"))
+      {main, _} = :binary.match(html, ~s(id="plan-main"))
+      assert library < main
+      refute html =~ "Meus planos"
+      refute has_element?(view, "a[href='/plans']")
+    end
+
+    test "load replies retry once when the load seam is armed, then ok", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      FaultInjection.fail_next!({:load, "plan"})
+      render_hook(view, "load", %{})
+      assert_reply(view, %{status: "retry"})
+
+      render_hook(view, "load", %{})
+      assert_reply(view, %{status: "ok"})
     end
 
     test "load replies with the snapshot", %{conn: conn, scope: scope, plan: plan} do
@@ -354,9 +386,70 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       assert has_element?(view, "#library-exercise-#{scales.id}")
       refute has_element?(view, "#library-exercise-#{chords.id}")
 
-      view |> form("#library-filter", %{"q" => "", "category" => "theory"}) |> render_change()
+      view |> form("#library-filter", %{"q" => ""}) |> render_change()
+      view |> element("#library-category-theory") |> render_click()
       refute has_element?(view, "#library-exercise-#{scales.id}")
       assert has_element?(view, "#library-exercise-#{chords.id}")
+    end
+
+    test "renders the search placeholder, the add-to line and compact category chips", %{
+      conn: conn,
+      scope: scope
+    } do
+      exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#library-new-exercise.outline-button", "Criar novo exercício")
+      assert has_element?(view, "#library-add-to[phx-update='ignore']")
+      assert has_element?(view, "#library-q[type='search'][placeholder]")
+      assert has_element?(view, "#library-categories[role='group'] .chip-compact")
+      assert has_element?(view, "#library-category-all[aria-pressed='true']")
+      assert has_element?(view, "#library-category-technique[aria-pressed='false']")
+      refute has_element?(view, "#library-category")
+    end
+
+    test "a category chip is exclusive, keeps the search and unknown values mean all", %{
+      conn: conn,
+      scope: scope
+    } do
+      scales = exercise_fixture(scope, %{name: "Escalas maiores", category: :technique})
+      chords = exercise_fixture(scope, %{name: "Acordes", category: :theory})
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      view |> element("#library-category-theory") |> render_click()
+      assert has_element?(view, "#library-category-theory[aria-pressed='true']")
+      assert has_element?(view, "#library-category-all[aria-pressed='false']")
+      refute has_element?(view, "#library-exercise-#{scales.id}")
+
+      # The search keeps the chosen category.
+      view |> form("#library-filter", %{"q" => "acor"}) |> render_change()
+      assert has_element?(view, "#library-category-theory[aria-pressed='true']")
+      assert has_element?(view, "#library-exercise-#{chords.id}")
+
+      view |> form("#library-filter", %{"q" => "escal"}) |> render_change()
+      assert has_element?(view, "#library-no-results")
+
+      render_click(view, "library_category", %{"category" => "bogus"})
+      assert has_element?(view, "#library-category-all[aria-pressed='true']")
+      assert has_element?(view, "#library-exercise-#{scales.id}")
+    end
+
+    test "an item shows its category and duration as meta, with no origin badge", %{
+      conn: conn,
+      scope: scope
+    } do
+      exercise =
+        exercise_fixture(scope, %{category: :technique, default_duration_minutes: 15})
+
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(
+               view,
+               "#library-exercise-#{exercise.id} .library-item-meta",
+               "Técnica · 15 min"
+             )
+
+      refute has_element?(view, "#library-exercise-#{exercise.id} .origin-badge")
     end
 
     test "no match shows a way to clear the filters", %{conn: conn, scope: scope} do
@@ -382,7 +475,7 @@ defmodule GuitarRitualWeb.PlanLiveTest do
   end
 
   describe "templates in the library" do
-    test "the picker lists templates with a badge and an invitation while own is 0",
+    test "the picker lists templates (no badge) and an invitation while own is 0",
          %{conn: conn, scope: scope} do
       template = template_fixture()
       plan_fixture(scope)
@@ -390,7 +483,7 @@ defmodule GuitarRitualWeb.PlanLiveTest do
 
       item = "#library-exercise-#{template.id}"
       assert has_element?(view, item <> "[data-origin='template']")
-      assert has_element?(view, "#{item} [data-role=origin-badge][data-origin=template]")
+      refute has_element?(view, "#{item} [data-role=origin-badge]")
       assert has_element?(view, "#library-invitation")
 
       assert has_element?(

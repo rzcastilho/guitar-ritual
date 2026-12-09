@@ -25,8 +25,12 @@ defmodule GuitarRitual.Exercises.Category do
 
   @doc "The CSS custom property holding the category colour."
   def css_token(category) when category in @values do
-    "--color-category-" <> (category |> Atom.to_string() |> String.replace("_", "-"))
+    "--gr-color-category-" <> suffix(category)
   end
+
+  defp suffix(:warm_up), do: "warmup"
+  defp suffix(:ear_training), do: "ear"
+  defp suffix(category), do: Atom.to_string(category)
 
   @doc "Parses a string from the fixed list; anything else is `nil`."
   def parse(string) when is_binary(string), do: Map.get(@by_string, string)

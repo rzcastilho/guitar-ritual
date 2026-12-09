@@ -8,5 +8,5 @@ defmodule GuitarRitualWeb.AuthHTML do
 
   @doc "Where the no-JS fallback link goes: the destination, or the sign-in screen."
   def continue_href(:success, destination), do: destination
-  def continue_href(outcome, _destination), do: ~p"/?#{[outcome: outcome]}"
+  def continue_href(outcome, _destination), do: ~p"/sign-in?#{[outcome: outcome]}"
 end

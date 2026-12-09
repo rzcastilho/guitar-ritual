@@ -25,7 +25,7 @@ test("same day: completed block, focus and time left survive a reload", async ({
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-view", "session");
   await expect(items.nth(0)).toContainText("Concluído");
   await expect(items.nth(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(items.nth(1)).toContainText("4:00 restantes");
+  await expect(items.nth(1)).toContainText("04:00 restantes");
   await expect(page.locator("#practice-progress-text")).toHaveText("5 de 15 min");
 
   // Nothing was recorded: the session is not finished.

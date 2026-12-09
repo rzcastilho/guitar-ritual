@@ -18,6 +18,27 @@ defmodule GuitarRitualWeb.OfflineTest do
       refute html_response(conn, 200) =~ ~r{(https?:)?//[a-z]}i
     end
 
+    test "has a brand-only top bar and the compiled stylesheet as its only style", %{conn: conn} do
+      html = conn |> get(~p"/offline") |> html_response(200)
+      doc = LazyHTML.from_document(html)
+
+      assert count(doc, "#top-bar #brand-lockup") == 1
+      assert count(doc, "#top-bar a") == 0
+      assert count(doc, "style") == 1
+
+      style = doc |> LazyHTML.query("style") |> LazyHTML.text() |> String.trim()
+      assert style == String.trim(GuitarRitualWeb.PageHTML.offline_css())
+    end
+
+    test "carries none of the old hand-copied values outside the stylesheet", %{conn: conn} do
+      html = conn |> get(~p"/offline") |> html_response(200)
+      outside = Regex.replace(~r{<style>.*?</style>}s, html, "")
+
+      for old <- ["#14151c", "#ececf4", "#a5a8ff", "#f4f4f8", "#4f52c9", "Space Grotesk"] do
+        refute outside =~ old
+      end
+    end
+
     test "has a title distinct from the public pages", %{conn: conn} do
       title = fn path ->
         build_conn()

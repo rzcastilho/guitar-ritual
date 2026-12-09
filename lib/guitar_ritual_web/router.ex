@@ -72,7 +72,8 @@ defmodule GuitarRitualWeb.Router do
   scope "/", GuitarRitualWeb do
     pipe_through [:browser, :redirect_if_authenticated]
 
-    get "/", PageController, :sign_in
+    get "/", PageController, :landing
+    get "/sign-in", PageController, :sign_in
   end
 
   scope "/", GuitarRitualWeb do
@@ -153,9 +154,13 @@ defmodule GuitarRitualWeb.Router do
       post "/session/age", TestSupportController, :age_session
       post "/exercises/seed", TestSupportController, :seed_exercises
       post "/exercises/fail-next-save", TestSupportController, :fail_next_save
+      post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
+      post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
       post "/plans/seed", TestSupportController, :seed_plan
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
+      post "/loads/fail-next", TestSupportController, :fail_next_load
+      post "/loads/delay-next", TestSupportController, :delay_next_load
       get "/practice/sessions", TestSupportController, :practice_sessions
       get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
       post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries

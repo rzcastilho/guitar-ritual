@@ -1,9 +1,12 @@
 defmodule GuitarRitualWeb.ExercisesLiveTest do
-  use GuitarRitualWeb.ConnCase, async: true
+  # async: false: the load-failure tests arm the global fault-injection seam.
+  use GuitarRitualWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures
   import GuitarRitual.TemplatesFixtures
+
+  alias GuitarRitual.Exercises.FaultInjection
 
   setup :register_and_sign_in
   setup %{user: user}, do: %{scope: scope_fixture(user)}
@@ -20,8 +23,16 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
     view
     |> render()
     |> LazyHTML.from_fragment()
-    |> LazyHTML.query("#exercises .exercise-name")
+    |> LazyHTML.query("#exercises .exercise-row-name")
     |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+  end
+
+  defp primary_count(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("main .primary-button")
+    |> Enum.count()
   end
 
   describe "empty library" do
@@ -32,6 +43,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-empty")
       assert has_element?(view, "#empty-new-exercise[href^='/exercises/new']")
       assert has_element?(view, "#new-exercise[href^='/exercises/new']")
+      assert primary_count(view) == 1
       refute has_element?(view, "#exercises-count")
       refute has_element?(view, "#exercises-no-results")
     end
@@ -50,20 +62,14 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(view, "#exercises-#{ex.id} a.exercise-link[href='/exercises/#{ex.id}']")
-      assert has_element?(view, "#exercises-#{ex.id} .exercise-name", "Spider walk")
-      assert has_element?(view, "#exercises-#{ex.id} .category-badge .category-marker")
-
-      assert has_element?(
-               view,
-               "#exercises-#{ex.id} .category-badge .category-name",
-               "Aquecimento"
-             )
-
-      assert has_element?(view, "#exercises-#{ex.id} .exercise-duration", "20")
-      assert has_element?(view, "#exercises-#{ex.id} .exercise-tempo", "50")
-      assert has_element?(view, "#exercises-#{ex.id} .exercise-tempo", "90")
-      assert has_element?(view, "#exercises-#{ex.id} .exercise-material")
+      assert has_element?(view, "#edit-#{ex.id}[href='/exercises/#{ex.id}']")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-row-name", "Spider walk")
+      assert has_element?(view, "#exercises-#{ex.id} .category-marker")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-row-meta", "Aquecimento")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-row-defaults", "20 min")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-row-defaults", "50→90 bpm")
+      assert has_element?(view, "#exercises-#{ex.id} .exercise-row-material")
+      refute has_element?(view, "#exercises-#{ex.id} a.exercise-link")
       refute has_element?(view, "#exercises-empty")
     end
 
@@ -102,15 +108,26 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
       assert item_ids(view) == 11
 
-      view
-      |> form("#exercise-filter-form", %{"category" => "theory", "q" => ""})
-      |> render_change()
+      assert has_element?(view, "#category-chip-all[aria-pressed=true]")
+
+      view |> element("#category-chip-theory") |> render_click()
 
       assert_patch(view, ~p"/exercises?#{%{category: "theory"}}")
       assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
+      assert has_element?(view, "#category-chip-theory[aria-pressed=true]")
+      assert has_element?(view, "#category-chip-all[aria-pressed=false]")
       assert item_ids(view) == 3
 
-      view |> element("#exercise-filter-form") |> render_change(%{"q" => "", "category" => ""})
+      view |> element("#category-chip-all") |> render_click()
+      assert_patch(view, ~p"/exercises")
+      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+    end
+
+    test "pressing the selected chip clears the category", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises?category=theory")
+
+      view |> element("#category-chip-theory") |> render_click()
+
       assert_patch(view, ~p"/exercises")
       assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
     end
@@ -119,7 +136,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises")
 
       view
-      |> form("#exercise-filter-form", %{"q" => "pick", "category" => ""})
+      |> form("#exercise-filter-form", %{"q" => "pick"})
       |> render_change()
 
       assert_patch(view, ~p"/exercises?#{%{q: "pick"}}")
@@ -131,23 +148,26 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises?category=theory&q=scale")
 
       assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
-      assert has_element?(view, "#exercise-category-filter option[selected][value='theory']")
-      assert has_element?(view, "#exercises a.exercise-link[href$='?category=theory&q=scale']")
+      assert has_element?(view, "#category-chip-theory[aria-pressed=true]")
+      refute has_element?(view, "#exercise-category-filter")
+      assert has_element?(view, "#exercises a[id^=edit-][href$='?category=theory&q=scale']")
       assert has_element?(view, "#new-exercise[href='/exercises/new?category=theory&q=scale']")
     end
 
     test "an invalid category falls back to all", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises?category=bogus")
       assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
-      assert has_element?(view, "#exercise-category-filter option[selected][value='']")
+      assert has_element?(view, "#category-chip-all[aria-pressed=true]")
     end
 
-    test "no results offers to clear and to create", %{conn: conn} do
+    test "no results offers to clear, with the header button as the only primary", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises?q=zzz")
 
       assert has_element?(view, "#exercises-no-results")
       assert has_element?(view, "#exercises-count", "0 de 11 exercícios")
-      assert has_element?(view, "#no-results-new-exercise")
+      assert has_element?(view, "#clear-filters.outline-button")
+      refute has_element?(view, "#no-results-new-exercise")
+      assert primary_count(view) == 1
       refute has_element?(view, "#exercises-empty")
       assert item_ids(view) == 0
 
@@ -162,7 +182,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
     defp material(view, ex),
       do:
         view
-        |> element("#exercises-#{ex.id} .exercise-material")
+        |> element("#exercises-#{ex.id} .exercise-row-material")
         |> render()
         |> LazyHTML.from_fragment()
         |> LazyHTML.text()
@@ -264,7 +284,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
   test "signed-out visitors are redirected" do
     conn = Phoenix.ConnTest.build_conn() |> get(~p"/exercises")
-    assert redirected_to(conn) =~ "/?return_to="
+    assert redirected_to(conn) =~ "/sign-in?return_to="
   end
 
   describe "templates" do
@@ -273,15 +293,15 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(
-               view,
-               "#exercises-#{t.id} [data-role=origin-badge][data-origin=template]"
-             )
-
-      assert has_element?(view, "#exercises-#{t.id} .exercise-material", "Somente instruções")
-      assert has_element?(view, "#exercises-#{t.id} a.exercise-link[href='/exercises/#{t.id}']")
+      assert has_element?(view, "#exercises-#{t.id}[data-origin=template]")
+      assert has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "modelo")
+      assert has_element?(view, "#exercises-#{t.id} .exercise-row-material", "Só instruções")
+      assert has_element?(view, "#customize-#{t.id}[href^='/exercises/new?template=#{t.id}']")
+      refute has_element?(view, "#edit-#{t.id}")
+      refute has_element?(view, "#delete-#{t.id}")
       assert has_element?(view, "#exercises-invitation")
-      assert has_element?(view, "#invitation-new-exercise[href^='/exercises/new']")
+      assert has_element?(view, "#invitation-new-exercise.outline-button[href^='/exercises/new']")
+      assert primary_count(view) == 1
       assert has_element?(view, "#exercises-count", "1 de 1")
       refute has_element?(view, "#exercises-empty")
     end
@@ -292,12 +312,9 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(view, "#exercises-#{own.id} [data-role=origin-badge][data-origin=own]")
-
-      assert has_element?(
-               view,
-               "#exercises-#{t.id} [data-role=origin-badge][data-origin=template]"
-             )
+      assert has_element?(view, "#exercises-#{own.id}[data-origin=own]")
+      assert has_element?(view, "#edit-#{own.id}")
+      assert has_element?(view, "#exercises-#{t.id}[data-origin=template]")
 
       refute has_element?(view, "#exercises-invitation")
       assert has_element?(view, "#exercises-count", "2 de 2")
@@ -323,7 +340,177 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
       assert has_element?(view, "#exercises-empty")
       refute has_element?(view, "#exercises-invitation")
+      assert primary_count(view) == 1
+      assert has_element?(view, "#empty-new-exercise.outline-button")
       refute has_element?(view, "#exercises-count")
+    end
+  end
+
+  describe "load failure" do
+    setup %{scope: scope}, do: %{exercise: exercise_fixture(scope, %{name: "Escalas"})}
+
+    test "a failed load shows the failure block in the frame and retry loads again", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      assert has_element?(view, "#exercises-region #exercises")
+
+      FaultInjection.fail_next!({:load, "exercises"})
+      view |> form("#exercise-filter-form", %{q: "esc"}) |> render_change()
+      assert_patch(view)
+
+      assert_push_event(view, "exercises:loaded", %{status: "failed"})
+      assert has_element?(view, "#exercises-load-failed")
+      assert has_element?(view, "#exercises-load-retry")
+      assert has_element?(view, "#top-bar")
+      refute has_element?(view, "#exercises-no-results")
+
+      view |> element("#exercises-load-retry") |> render_click()
+
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      refute has_element?(view, "#exercises-load-failed")
+      assert has_element?(view, "#exercises .exercise-row-name", "Escalas")
+    end
+
+    test "the retry_load event reruns the query", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      FaultInjection.fail_next!({:load, "exercises"})
+      view |> form("#exercise-filter-form", %{q: "e"}) |> render_change()
+      assert has_element?(view, "#exercises-load-failed")
+
+      render_hook(view, "retry_load", %{})
+
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      refute has_element?(view, "#exercises-load-failed")
+    end
+  end
+
+  describe "two-press delete" do
+    import GuitarRitual.PlansFixtures
+
+    alias GuitarRitual.Exercises
+
+    test "own rows render the delete button with its impact and alert slots", %{
+      conn: conn,
+      scope: scope
+    } do
+      e = exercise_fixture(scope, %{name: "Escalas"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(
+               view,
+               "#delete-#{e.id}[data-two-press-delete][data-state=idle][data-exercise-id='#{e.id}']"
+             )
+
+      assert has_element?(view, "#delete-impact-#{e.id}")
+      assert has_element?(view, "#delete-error-#{e.id}[role=alert]")
+    end
+
+    test "delete_impact replies nil when the exercise is in no block", %{conn: conn, scope: scope} do
+      e = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      render_hook(view, "delete_impact", %{"id" => e.id})
+      assert_reply(view, %{impact: nil})
+    end
+
+    test "delete_impact replies with the plural text when blocks use it", %{
+      conn: conn,
+      scope: scope
+    } do
+      e = exercise_fixture(scope)
+      plan = plan_fixture(scope)
+      block_fixture(scope, plan, e, %{day: 1})
+      block_fixture(scope, plan, e, %{day: 2})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      render_hook(view, "delete_impact", %{"id" => e.id})
+      assert_reply(view, %{impact: impact})
+      assert impact =~ "2"
+    end
+
+    test "delete_impact replies nil for another user's exercise", %{conn: conn} do
+      other = exercise_fixture(scope_fixture(GuitarRitual.AccountsFixtures.user_fixture()))
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      render_hook(view, "delete_impact", %{"id" => other.id})
+      assert_reply(view, %{impact: nil})
+    end
+
+    test "delete_exercise removes the row, updates the counts and the plan blocks", %{
+      conn: conn,
+      scope: scope
+    } do
+      doomed = exercise_fixture(scope, %{name: "Doomed"})
+      keep = exercise_fixture(scope, %{name: "Keep"})
+      plan = plan_fixture(scope)
+      block_fixture(scope, plan, doomed, %{day: 1})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert has_element?(view, "#exercises-count", "2 de 2")
+
+      render_hook(view, "delete_exercise", %{"id" => doomed.id})
+      assert_reply(view, %{status: "deleted", message: message})
+      assert message =~ "excluído"
+
+      refute has_element?(view, "#exercises-#{doomed.id}")
+      assert has_element?(view, "#exercises-#{keep.id}")
+      assert has_element?(view, "#exercises-count", "1 de 1")
+      assert Exercises.get_exercise(scope, doomed.id) == nil
+      assert GuitarRitual.Plans.count_blocks_using_exercise(scope, doomed.id) == 0
+    end
+
+    test "deleting the last own exercise shows the invitation", %{conn: conn, scope: scope} do
+      template_fixture()
+      e = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      refute has_element?(view, "#exercises-invitation")
+
+      render_hook(view, "delete_exercise", %{"id" => e.id})
+      assert_reply(view, %{status: "deleted"})
+      assert has_element?(view, "#exercises-invitation")
+    end
+
+    test "an exercise already deleted elsewhere also replies deleted", %{
+      conn: conn,
+      scope: scope
+    } do
+      e = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      :ok = Exercises.delete_exercise(scope, e.id)
+
+      render_hook(view, "delete_exercise", %{"id" => e.id})
+      assert_reply(view, %{status: "deleted"})
+      refute has_element?(view, "#exercises-#{e.id}")
+    end
+
+    test "a template is refused and nothing is deleted", %{conn: conn} do
+      t = template_fixture()
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      render_hook(view, "delete_exercise", %{"id" => t.id})
+      assert_reply(view, %{status: "refused"})
+      assert has_element?(view, "#exercises-#{t.id}")
+    end
+
+    test "another user's exercise is not deleted", %{conn: conn} do
+      other_scope = scope_fixture(GuitarRitual.AccountsFixtures.user_fixture())
+      other = exercise_fixture(other_scope)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      render_hook(view, "delete_exercise", %{"id" => other.id})
+      assert_reply(view, %{status: "deleted"})
+      assert Exercises.get_exercise(other_scope, other.id)
+    end
+
+    test "an armed delete seam replies failed and keeps the row", %{conn: conn, scope: scope} do
+      e = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      FaultInjection.fail_next!(:exercise_delete)
+
+      render_hook(view, "delete_exercise", %{"id" => e.id})
+      assert_reply(view, %{status: "failed", message: message})
+      assert message =~ "não foi excluído"
+      assert has_element?(view, "#exercises-#{e.id}")
+      assert Exercises.get_exercise(scope, e.id)
     end
   end
 end

@@ -20,6 +20,7 @@ defmodule GuitarRitual.Accounts.User do
     field :email, :string
     field :photo_url, :string
     field :locale, :string, default: "pt-BR"
+    field :theme, Ecto.Enum, values: [:system, :dark, :light], default: :system
     field :last_access_at, :utc_datetime
 
     timestamps(type: :utc_datetime)
@@ -41,5 +42,16 @@ defmodule GuitarRitual.Accounts.User do
     |> validate_inclusion(:locale, ["pt-BR"])
     |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
     |> check_constraint(:photo_url, name: :users_photo_url_https)
+  end
+
+  @doc """
+  Changeset for the theme preference (data-model.md § 1): casts only `:theme`.
+  """
+  def theme_changeset(%__MODULE__{} = user, attrs) do
+    user
+    |> cast(attrs, [:theme])
+    |> validate_required([:theme])
+    |> validate_inclusion(:theme, [:system, :dark, :light])
+    |> check_constraint(:theme, name: :users_theme_allowed)
   end
 end

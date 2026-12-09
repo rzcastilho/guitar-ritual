@@ -103,3 +103,22 @@ export async function metronomeProbe(page: Page): Promise<MetronomeProbe> {
   expect(probe, "window.__metronomeProbe is missing: is data-metronome-probe on #practice-engine?").not.toBeNull();
   return probe as MetronomeProbe;
 }
+
+/** The tool tab of `tool` in the tools column. */
+export function toolTab(page: Page, tool: string) {
+  return page.locator(`#practice-tool-tab-${tool}`);
+}
+
+/** The prev / start-pause / next row of the timer card. */
+export function transport(page: Page) {
+  return page.locator("#practice-focus .practice-transport");
+}
+
+/** The three layout columns: block list, main and tools. */
+export function columns(page: Page) {
+  return {
+    list: page.locator("#practice-blocks-column"),
+    main: page.locator("#practice-main"),
+    tools: page.locator("#practice-tools-column"),
+  };
+}

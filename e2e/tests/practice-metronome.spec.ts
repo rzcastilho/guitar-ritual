@@ -18,10 +18,12 @@ test.beforeEach(async ({ page }) => {
 test("shows the controls, off by default, at the block's starting tempo", async ({ page }) => {
   await expect(page.locator("#metronome")).toBeVisible();
   await expect(page.locator("#metronome-bpm")).toHaveAttribute("data-bpm", "100");
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Ligar metrônomo");
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome", "off");
   await expect(page.locator("#metronome-signature-4-4")).toBeChecked();
   await expect(page.locator("#metronome-indicator li")).toHaveCount(4);
+  await expect(page.locator("#metronome-toggle")).not.toHaveAttribute("aria-pressed", /.*/);
+  await expect(page.locator("#metronome-state")).toHaveCount(0);
 });
 
 test("steps the tempo and disables a step at the limit", async ({ page }) => {
@@ -57,16 +59,16 @@ test("turns on, lights the indicator and keeps going independently of the timer"
   await page.locator("#practice-start").click();
   await page.locator("#practice-pause").click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome", "on");
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
 
   await page.locator("#metronome-toggle").click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome", "off");
 });
 
-test("the signature is kept across metronome blocks; the accent mark leads", async ({ page }) => {
+test("the signature is kept across metronome blocks; the indicator follows it", async ({ page }) => {
   await page.locator("#metronome-signature-6-8").check();
   await expect(page.locator("#metronome-indicator li")).toHaveCount(6);
-  await expect(page.locator("#metronome-indicator li").first()).toHaveClass(/metronome-mark--accent/);
+  await expect(page.locator("#metronome-state")).toHaveCount(0);
   await practiceItems(page).nth(1).click();
   await expect(page.locator("#metronome-signature-6-8")).toBeChecked();
   await practiceItems(page).nth(2).click();

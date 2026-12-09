@@ -14,9 +14,15 @@ defmodule GuitarRitual.AccountsFixtures do
     })
   end
 
+  @doc "Creates a user. Accepts a `:theme` option (default `:system`) alongside identity attrs."
   def user_fixture(attrs \\ %{}) do
+    {theme, attrs} = attrs |> Enum.into(%{}) |> Map.pop(:theme, :system)
     {:ok, user} = attrs |> valid_identity() |> Accounts.sign_in_with_identity()
-    user
+
+    case theme do
+      :system -> user
+      theme -> user |> Ecto.Changeset.change(theme: theme) |> GuitarRitual.Repo.update!()
+    end
   end
 
   @doc "Creates a session for `user`; returns the raw cookie token."

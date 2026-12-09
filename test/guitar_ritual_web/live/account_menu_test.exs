@@ -22,20 +22,38 @@ defmodule GuitarRitualWeb.AccountMenuTest do
         assert has_element?(view, "#account-menu-trigger[aria-expanded=false]")
         assert has_element?(view, "#account-menu-trigger[aria-controls=account-menu-panel]")
         assert has_element?(view, "#account-menu-panel[hidden] #account-photo")
-        assert has_element?(view, "#account-menu-avatar[referrerpolicy=no-referrer]")
+
+        assert has_element?(
+                 view,
+                 "#account-menu-trigger #account-menu-avatar[referrerpolicy=no-referrer]"
+               )
+
+        assert has_element?(view, "#account-menu-trigger .account-menu-chevron")
         assert has_element?(view, "#account-name", "Private Person")
         assert has_element?(view, "#account-email", @email)
         assert has_element?(view, "#account-provider")
-        assert has_element?(view, ~s(#sign-out[href="/sign-out"][data-method=delete]))
+        assert has_element?(view, ~s(#account-menu-panel form[action="/sign-out"][method=post]))
+        assert has_element?(view, ~s(#account-menu-panel form input[name=_method][value=delete]))
+        assert has_element?(view, ~s(#account-menu-panel form button#sign-out[type=submit]))
+        refute has_element?(view, "a#sign-out")
       end
+    end
+
+    test "the trigger announces the menu and its provider line is the new catalog value",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(view, "#account-menu-trigger[aria-label*='Private Person']")
+      assert has_element?(view, "#account-provider")
     end
 
     test "uses a placeholder when there is no photo", %{conn: conn} do
       conn = log_in_user(conn, user_fixture(%{picture: nil}))
       {:ok, view, _html} = live(conn, "/plan")
 
-      assert has_element?(view, "#account-menu-placeholder")
+      assert has_element?(view, "#account-menu-trigger #account-menu-placeholder .hero-user")
       assert has_element?(view, "#account-photo-placeholder")
+      refute has_element?(view, "#account-menu-avatar")
       refute has_element?(view, "#account-photo")
     end
 
@@ -46,6 +64,84 @@ defmodule GuitarRitualWeb.AccountMenuTest do
       default = Gettext.dgettext(GuitarRitualWeb.Gettext, "default", "account.default_name")
       assert view |> element("#account-name") |> render() =~ default
       refute view |> element("#account-name") |> render() =~ "@"
+    end
+  end
+
+  describe "theme control" do
+    test "renders the labeled group with one pressed item before sign-out", %{conn: conn} do
+      {:ok, view, html} = live(conn, "/plan")
+
+      assert has_element?(view, "#account-menu-panel #theme-preference[phx-hook=ThemeControl]")
+      assert has_element?(view, "#theme-preference[phx-update=ignore]")
+      assert has_element?(view, "#theme-label")
+      assert has_element?(view, ~s(#theme-options[role=group][aria-labelledby=theme-label]))
+
+      for value <- ~w(system dark light) do
+        assert has_element?(
+                 view,
+                 ~s(#theme-option-#{value}[type=button][data-theme-value=#{value}][aria-pressed])
+               )
+      end
+
+      assert has_element?(view, "#theme-save-status")
+      assert has_element?(view, "#theme-announcement[role=status]")
+      assert has_element?(view, "#theme-option-system[aria-pressed=true]")
+      assert length(Regex.scan(~r/aria-pressed="true"/, html)) == 1
+
+      doc = LazyHTML.from_fragment(html)
+
+      ids =
+        doc
+        |> LazyHTML.query("#account-provider, #theme-preference, #sign-out")
+        |> LazyHTML.attribute("id")
+
+      assert ids == ["account-provider", "theme-preference", "sign-out"]
+    end
+
+    test "the stored preference is the pressed item", %{conn: conn} do
+      conn = log_in_user(conn, user_fixture(%{theme: :light}))
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(view, "#theme-option-light[aria-pressed=true]")
+      refute has_element?(view, "#theme-option-system[aria-pressed=true]")
+    end
+
+    test "theme:set persists, replies ok and updates the scope", %{conn: conn, user: user} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 1})
+      assert_reply(view, %{ok: true, theme: "dark", seq: 1})
+
+      assert GuitarRitual.Repo.reload!(user).theme == :dark
+    end
+
+    test "theme:set with an invalid value replies not ok and writes nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/plan")
+      render_hook(view, "theme:set", %{"theme" => "sepia", "seq" => 2})
+      assert_reply(view, %{ok: false, seq: 2})
+
+      assert GuitarRitual.Repo.reload!(user).theme == :system
+    end
+  end
+
+  describe "theme save failure" do
+    test "theme:set with the armed :theme_save fault replies not ok and writes nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      GuitarRitual.Exercises.FaultInjection.fail_next!(:theme_save)
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 7})
+      assert_reply(view, %{ok: false, seq: 7})
+      assert GuitarRitual.Repo.reload!(user).theme == :system
+
+      # The fault fires once: the next save goes through.
+      render_hook(view, "theme:set", %{"theme" => "dark", "seq" => 8})
+      assert_reply(view, %{ok: true, theme: "dark", seq: 8})
     end
   end
 

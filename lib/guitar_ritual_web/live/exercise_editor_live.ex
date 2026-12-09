@@ -12,7 +12,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   import GuitarRitualWeb.ExerciseComponents
 
   alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.{Category, ClipInput, Exercise}
+  alias GuitarRitual.Exercises.{Category, ClipInput, Exercise, FaultInjection}
   alias GuitarRitual.Plans
   alias GuitarRitual.YouTube
 
@@ -31,14 +31,14 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
        attempted?: false,
        saved?: false,
        confirm: nil,
-       block_count: 0,
        save_state: nil,
        last_params: nil,
        warnings: [],
        clips: [],
        clip_seq: 0,
        clip_attempted?: false,
-       clip_announcement: nil
+       clip_announcement: nil,
+       clip_alert: nil
      )
      |> assign_clip_form(%{})}
   end
@@ -162,7 +162,11 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     do: {:noreply, attempt_save(socket, params, socket.assigns.lock_version)}
 
   def handle_event("validate_clip", %{"clip" => params}, socket),
-    do: {:noreply, assign_clip_form(socket, params, socket.assigns.clip_attempted?)}
+    do:
+      {:noreply,
+       socket
+       |> assign(:clip_alert, nil)
+       |> assign_clip_form(params, socket.assigns.clip_attempted?)}
 
   # The 20-clip limit is also enforced here, since the disabled button can be bypassed.
   def handle_event("add_clip", _params, %{assigns: %{clips: clips}} = socket)
@@ -174,13 +178,23 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       {:ok, values} ->
         {:noreply, append_clip(socket, values)}
 
-      {:error, _changeset} ->
+      {:error, changeset} ->
         {:noreply,
          socket
          |> assign(clip_attempted?: true, clip_announcement: nil)
+         |> assign(:clip_alert, clip_alert(changeset))
          |> assign_clip_form(params, true)
          |> push_event("clip:focus_invalid", %{})}
     end
+  end
+
+  # Only the flag of a clip already in the list flips; an unknown key is ignored.
+  def handle_event("toggle_clip_loop", %{"key" => key}, socket) do
+    clips =
+      for clip <- socket.assigns.clips,
+          do: if(clip.key == key, do: %{clip | loop: not clip.loop}, else: clip)
+
+    {:noreply, assign(socket, :clips, clips)}
   end
 
   def handle_event("remove_clip", %{"key" => key}, socket) do
@@ -233,24 +247,25 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   def handle_event(event, _params, socket) when event in ~w(reload overwrite save_as_new),
     do: {:noreply, socket}
 
-  # The count is read each time the dialog opens, so it reflects the plan as it is now.
-  def handle_event(
-        "request_delete",
-        _params,
-        %{assigns: %{exercise: %Exercise{id: id}}} = socket
-      ) do
+  # The count is read when the delete button is armed, so it reflects the plan as it is now.
+  def handle_event("delete_impact", _params, %{assigns: %{exercise: %Exercise{id: id}}} = socket) do
     count = Plans.count_blocks_using_exercise(socket.assigns.current_scope, id)
-    {:noreply, assign(socket, confirm: :delete, block_count: count)}
+
+    impact =
+      if count > 0,
+        do: ngettext("plan.used_in_blocks.one", "plan.used_in_blocks.other", count),
+        else: nil
+
+    {:reply, %{impact: impact}, socket}
   end
 
-  def handle_event("cancel_delete", _params, socket),
-    do: {:noreply, assign(socket, :confirm, nil)}
-
   def handle_event(
-        "confirm_delete",
+        "delete_exercise",
         _params,
         %{assigns: %{exercise: %Exercise{} = exercise}} = socket
       ) do
+    FaultInjection.maybe_fail!(:exercise_delete)
+
     flash =
       case Exercises.delete_exercise(socket.assigns.current_scope, exercise.id) do
         :ok -> gettext("exercise.deleted")
@@ -258,15 +273,24 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         {:error, :template} -> gettext("exercise.template.read_only")
       end
 
-    {:noreply,
+    {:reply, %{status: "deleted"},
      socket
-     |> assign(:confirm, nil)
      |> put_flash(:info, flash)
      |> push_navigate(to: ~p"/exercises?#{socket.assigns.list_query}")}
+  rescue
+    error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      Logger.error("exercise delete failed",
+        event: "exercise.delete_failed",
+        exception: inspect(error.__struct__),
+        correlation_id: socket.assigns[:correlation_id]
+      )
+
+      {:reply, %{status: "failed", message: gettext("exercises.delete_failed")}, socket}
   end
 
-  def handle_event(event, _params, socket) when event in ~w(confirm_delete request_delete),
-    do: {:noreply, socket}
+  # A draft that was never stored has nothing to delete or count.
+  def handle_event("delete_impact", _params, socket), do: {:reply, %{impact: nil}, socket}
+  def handle_event("delete_exercise", _params, socket), do: {:reply, %{status: "refused"}, socket}
 
   @impl true
   def handle_async({:lookup, video_id}, result, socket) do
@@ -286,34 +310,47 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
-        socket |> assign(confirm: nil) |> saved(exercise, warnings)
+        socket
+        |> assign(confirm: nil)
+        |> saved(exercise, warnings)
+        |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
         socket
         |> assign(attempted?: true, saved?: false, warnings: [], confirm: nil)
         |> assign_form(changeset, true)
+        |> save_result("invalid")
         |> push_event("exercise:focus_invalid", %{})
 
       {:error, :stale, _latest} ->
         socket
         |> assign(confirm: :stale, saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("stale")
         |> push_event("exercise:open_dialog", %{id: "stale-exercise-dialog"})
 
       {:error, :not_found} ->
         socket
         |> assign(confirm: :deleted_elsewhere, saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("deleted_elsewhere")
 
       {:error, :template} ->
-        put_flash(socket, :info, gettext("exercise.template.read_only"))
+        socket
+        |> put_flash(:info, gettext("exercise.template.read_only"))
+        |> save_result("invalid")
 
       :failed ->
         socket
-        |> assign(save_state: :failed, saved?: false, warnings: [])
+        |> assign(saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("failed")
     end
   end
+
+  # Tells the form's save indicator how the attempt ended (contracts/live-events.md § 2).
+  defp save_result(socket, status),
+    do: push_event(socket, "exercise:save_result", %{status: status})
 
   # Writes are single statements, so a failure stores nothing partial (R-06). Only the
   # exception module is logged; its message and the params can echo exercise content.
@@ -363,6 +400,14 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     end
   end
 
+  # The messages of a failed add, once each, for the live region (R-12).
+  defp clip_alert(changeset) do
+    changeset.errors
+    |> Enum.map(fn {_field, error} -> translate_error(error) end)
+    |> Enum.uniq()
+    |> Enum.join(" ")
+  end
+
   # The next row's Remove button, else the previous one, else the link field.
   defp focus_after_remove(remaining, index) do
     case Enum.at(remaining, index) || List.last(remaining) do
@@ -402,7 +447,12 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
     {clip, lookup?} = inherit_lookup(clip, clips)
 
     socket
-    |> assign(clips: clips ++ [clip], clip_attempted?: false, clip_announcement: :added)
+    |> assign(
+      clips: clips ++ [clip],
+      clip_attempted?: false,
+      clip_announcement: :added,
+      clip_alert: nil
+    )
     |> update(:clip_seq, &(&1 + 1))
     |> then(&assign_clip_form(&1, %{}))
     |> start_lookups(if lookup?, do: [clip.video_id], else: [])
@@ -488,7 +538,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
   defp assign_clips(socket, clips) do
     socket
-    |> assign(clips: clips, clip_attempted?: false, clip_announcement: nil)
+    |> assign(clips: clips, clip_attempted?: false, clip_announcement: nil, clip_alert: nil)
     |> assign_clip_form(%{})
     |> start_lookups(clips |> Enum.map(& &1.video_id) |> Enum.uniq())
   end
@@ -588,11 +638,15 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <h1 id="exercise-editor-heading">
-        {if @live_action == :new,
-          do: gettext("exercise.editor.new_heading"),
-          else: gettext("exercise.editor.edit_heading")}
-      </h1>
+      <.page_header id="exercise-editor-header">
+        <:title>
+          <h1 id="exercise-editor-heading">
+            {if @live_action == :new,
+              do: gettext("exercise.editor.new_heading"),
+              else: gettext("exercise.editor.edit_heading")}
+          </h1>
+        </:title>
+      </.page_header>
 
       <div class="exercise-editor">
         <.form
@@ -604,9 +658,9 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           phx-submit="save"
           phx-auto-recover="recover"
           phx-hook="ExerciseEditor"
+          data-failed-message={gettext("exercises.delete_failed")}
           data-baseline={baseline_json(@exercise || @prefill)}
         >
-          <template id="exercise-offline-message">{gettext("exercise.save.failed")}</template>
           <.text_field
             field={@form[:name]}
             label={gettext("exercise.field.name")}
@@ -615,47 +669,45 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
           <fieldset id="exercise-category" class="field">
             <legend>{gettext("exercise.field.category")}</legend>
-            <label :for={category <- Category.all()} class="category-option">
-              <input
-                type="radio"
-                name={@form[:category].name}
-                id={"exercise_category_#{category}"}
-                value={category}
-                checked={@form[:category].value in [category, Atom.to_string(category)]}
-                aria-invalid={@form[:category].errors != [] && "true"}
-              />
-              <.category_badge category={category} />
-            </label>
+            <.category_chip
+              :for={category <- Category.all()}
+              variant={:radio}
+              category={category}
+              id={"exercise_category_#{category}"}
+              name={@form[:category].name}
+              checked={@form[:category].value in [category, Atom.to_string(category)]}
+              invalid={@form[:category].errors != []}
+            />
             <.field_errors field={@form[:category]} />
           </fieldset>
 
-          <.text_field
-            field={@form[:default_duration_minutes]}
-            type="number"
-            label={gettext("exercise.field.duration")}
-            unit={gettext("exercise.unit.minutes")}
-            step="5"
-            min="5"
-            max="120"
-          />
-          <.text_field
-            field={@form[:default_start_bpm]}
-            type="number"
-            label={gettext("exercise.field.start_bpm")}
-            unit={gettext("exercise.unit.bpm")}
-            step="1"
-            min="40"
-            max="240"
-          />
-          <.text_field
-            field={@form[:default_target_bpm]}
-            type="number"
-            label={gettext("exercise.field.target_bpm")}
-            unit={gettext("exercise.unit.bpm")}
-            step="1"
-            min="40"
-            max="240"
-          />
+          <div class="stepper-group">
+            <.stepper
+              id="stepper-duration"
+              field={@form[:default_duration_minutes]}
+              label={gettext("exercise.field.duration")}
+              unit={gettext("exercise.unit.minutes")}
+              min={5}
+              max={120}
+              step={5}
+            />
+            <.stepper
+              id="stepper-start-bpm"
+              field={@form[:default_start_bpm]}
+              label={gettext("exercise.field.start_bpm")}
+              unit={gettext("exercise.unit.bpm")}
+              min={40}
+              max={240}
+            />
+            <.stepper
+              id="stepper-target-bpm"
+              field={@form[:default_target_bpm]}
+              label={gettext("exercise.field.target_bpm")}
+              unit={gettext("exercise.unit.bpm")}
+              min={40}
+              max={240}
+            />
+          </div>
 
           <div class="field">
             <label for={@form[:instructions].id}>{gettext("exercise.field.instructions")}</label>
@@ -665,7 +717,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             <textarea
               id={@form[:instructions].id}
               name={@form[:instructions].name}
-              rows="8"
+              rows="3"
               aria-describedby={describedby(@form[:instructions], "exercise_instructions_hint")}
               aria-invalid={@form[:instructions].errors != [] && "true"}
             >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
@@ -676,6 +728,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             clips={@clips}
             clip_form={@clip_form}
             announcement={@clip_announcement}
+            alert={@clip_alert}
           />
 
           <div class="form-actions">
@@ -687,6 +740,14 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             >
               {gettext("exercise.save")}
             </button>
+            <div
+              id="exercise-save-indicator"
+              class="save-indicator"
+              role="status"
+              phx-update="ignore"
+              data-view-href={~p"/exercises?#{@list_query}"}
+            >
+            </div>
             <.link
               navigate={back_path(@from, @list_query)}
               id="back-to-list"
@@ -694,24 +755,15 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             >
               {gettext("exercise.back_to_list")}
             </.link>
-            <button
+            <.two_press_delete_button
               :if={@exercise}
-              type="button"
               id="delete-exercise"
-              class="secondary-button"
-              phx-click={
-                JS.push("request_delete")
-                |> JS.dispatch("gr:open-dialog", to: "#delete-exercise-dialog")
-              }
-            >
-              {gettext("exercise.delete")}
-            </button>
+              exercise={@exercise}
+            />
           </div>
 
           <div id="exercise-alert" role="alert" class="exercise-alert">
             <%= cond do %>
-              <% @save_state == :failed -> %>
-                <p>{gettext("exercise.save.failed")}</p>
               <% @confirm == :stale -> %>
                 <p>{gettext("exercise.stale.body")}</p>
               <% @confirm == :deleted_elsewhere -> %>
@@ -737,9 +789,10 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             <% end %>
           </div>
 
+          <div id="exercise-announcer" class="sr-only" role="status" phx-update="ignore"></div>
+
           <div id="exercise-status" role="status" class="exercise-status">
             <%= if @saved? do %>
-              <p>{gettext("exercise.saved")}</p>
               <p :if={:duplicate_name in @warnings} class="exercise-warning">
                 {gettext("exercise.duplicate_name_warning")}
               </p>
@@ -759,43 +812,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             </button>
             <button type="button" id="unsaved-discard" class="secondary-button">
               {gettext("exercise.unsaved.discard")}
-            </button>
-          </:actions>
-        </.confirm_dialog>
-
-        <.confirm_dialog
-          :if={@exercise}
-          id="delete-exercise-dialog"
-          title={gettext("exercise.delete_confirm.title")}
-          body={gettext("exercise.delete_confirm.body", name: @exercise.name)}
-        >
-          <:extra :if={@block_count >= 1}>
-            <span id="delete-blocks-impact">
-              {ngettext("plan.used_in_blocks.one", "plan.used_in_blocks.other", @block_count,
-                count: @block_count
-              )}
-            </span>
-          </:extra>
-          <:actions>
-            <button
-              type="button"
-              id="cancel-delete"
-              class="primary-button"
-              autofocus
-              phx-click={
-                JS.push("cancel_delete")
-                |> JS.dispatch("gr:close-dialog", to: "#delete-exercise-dialog")
-              }
-            >
-              {gettext("exercise.cancel")}
-            </button>
-            <button
-              type="button"
-              id="confirm-delete"
-              class="secondary-button"
-              phx-click="confirm_delete"
-            >
-              {gettext("exercise.delete")}
             </button>
           </:actions>
         </.confirm_dialog>

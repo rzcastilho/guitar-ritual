@@ -14,7 +14,7 @@ test.describe("São Paulo", () => {
     await openPlan(page);
     await expect(page.locator("#day-1-select")).toHaveAttribute("aria-current", "date");
     await expect(page.locator("#day-1-select")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#day-1-select")).toContainText("Hoje");
+    await expect(page.locator("#day-1-select")).toContainText("· hoje");
     await expect(page.locator("#day-2-select")).not.toHaveAttribute("aria-current", "date");
   });
 });

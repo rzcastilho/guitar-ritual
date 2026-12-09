@@ -29,6 +29,52 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       refute has_element?(view, "#delete-exercise")
     end
 
+    test "lays out the form, steppers, category chips and summary card", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "div.exercise-editor > form#exercise-form")
+      assert has_element?(view, "div.exercise-editor > aside#exercise-summary.card")
+
+      assert has_element?(
+               view,
+               "fieldset#exercise-category label.category-option.chip",
+               "Técnica"
+             )
+
+      assert has_element?(
+               view,
+               "#stepper-duration #exercise_default_duration_minutes[type=number]"
+             )
+
+      assert has_element?(view, "#stepper-start-bpm #stepper-start-bpm-increase")
+      assert has_element?(view, "#stepper-target-bpm #stepper-target-bpm-decrease")
+      assert has_element?(view, "#exercise-save-indicator[data-view-href='/exercises']")
+      assert has_element?(view, "div.form-actions button#save-exercise.primary-button")
+      assert has_element?(view, "#summary-instructions-only:not([hidden])")
+      assert has_element?(view, "#summary-material[hidden] #summary-videos")
+    end
+
+    test "an empty name is reported below the field", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view |> form("#exercise-form", exercise: %{name: "  "}) |> render_submit()
+
+      assert has_element?(view, "#exercise_name[aria-invalid=true]")
+      assert has_element?(view, "#exercise_name_error")
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+    end
+
+    test "a stepper error carries aria-invalid", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> form("#exercise-form", exercise: %{name: "A", default_duration_minutes: "7"})
+      |> render_submit()
+
+      assert has_element?(view, "#exercise_default_duration_minutes[aria-invalid=true]")
+      assert has_element?(view, "#exercise_default_duration_minutes_error")
+    end
+
     test "exactly one category is checked", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
@@ -54,7 +100,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert exercise.default_duration_minutes == 15
       assert exercise.default_start_bpm == 60
       assert exercise.default_target_bpm == 120
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
       assert has_element?(view, "#back-to-list")
       assert_patch(view, ~p"/exercises/#{exercise.id}")
     end
@@ -206,7 +252,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       view |> form("#exercise-form", exercise: %{default_start_bpm: "80"}) |> render_submit()
 
       assert Exercises.get_exercise(scope, exercise.id).default_start_bpm == 80
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
 
       baseline =
         view
@@ -238,64 +284,62 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       %{scope: scope, exercise: exercise_fixture(scope, %{name: "Spider walk"})}
     end
 
-    test "the dialog names the exercise, escaped", %{conn: conn, scope: scope} do
+    test "the editor renders the two-press button and no dialog", %{
+      conn: conn,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#delete-exercise[data-two-press-delete][data-state=idle]")
+      refute has_element?(view, "#delete-exercise-dialog")
+      refute has_element?(view, "#confirm-delete")
+    end
+
+    test "a new exercise has no delete button", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      refute has_element?(view, "#delete-exercise")
+    end
+
+    test "the button's label names the exercise, escaped", %{conn: conn, scope: scope} do
       xss = exercise_fixture(scope, %{name: "<script>alert(1)</script>"})
       {:ok, view, _} = live(conn, ~p"/exercises/#{xss.id}")
 
-      view |> element("#delete-exercise") |> render_click()
-
-      assert has_element?(view, "#delete-exercise-dialog #cancel-delete")
-      assert has_element?(view, "#delete-exercise-dialog #confirm-delete")
-      refute has_element?(view, "#delete-exercise-dialog script")
+      refute has_element?(view, "#exercise-form script")
       assert render(view) =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
     end
 
-    test "the dialog states how many blocks use the exercise", %{
+    test "delete_impact states how many blocks use the exercise", %{
       conn: conn,
       scope: scope,
       exercise: exercise
     } do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
 
-      view |> element("#delete-exercise") |> render_click()
-      refute has_element?(view, "#delete-blocks-impact")
-      view |> element("#cancel-delete") |> render_click()
+      render_hook(view, "delete_impact", %{})
+      assert_reply(view, %{impact: nil})
 
       plan = GuitarRitual.PlansFixtures.plan_fixture(scope)
       block_fixture = &GuitarRitual.PlansFixtures.block_fixture(scope, plan, exercise, &1)
       block_fixture.(%{day: 1})
 
-      view |> element("#delete-exercise") |> render_click()
-      assert has_element?(view, "#delete-blocks-impact", "usado em 1 bloco")
-      refute has_element?(view, "#delete-blocks-impact", "1 blocos")
-      view |> element("#cancel-delete") |> render_click()
+      render_hook(view, "delete_impact", %{})
+      assert_reply(view, %{impact: "usado em 1 bloco"})
 
       block_fixture.(%{day: 2})
       block_fixture.(%{day: 3})
 
-      view |> element("#delete-exercise") |> render_click()
-      assert has_element?(view, "#delete-blocks-impact", "usado em 3 blocos")
+      render_hook(view, "delete_impact", %{})
+      assert_reply(view, %{impact: "usado em 3 blocos"})
     end
 
-    test "cancel removes nothing", %{conn: conn, scope: scope, exercise: exercise} do
-      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
-
-      view |> element("#delete-exercise") |> render_click()
-      view |> element("#cancel-delete") |> render_click()
-
-      assert Exercises.get_exercise(scope, exercise.id)
-      assert has_element?(view, "#exercise-form")
-    end
-
-    test "confirm removes and returns to the list with a notice", %{
+    test "delete_exercise removes, flashes and returns to the list", %{
       conn: conn,
       scope: scope,
       exercise: exercise
     } do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}?category=theory&q=spi")
 
-      view |> element("#delete-exercise") |> render_click()
-      view |> element("#confirm-delete") |> render_click()
+      render_hook(view, "delete_exercise", %{})
 
       {path, flash} = assert_redirect(view)
       assert path == "/exercises?category=theory&q=spi"
@@ -311,11 +355,26 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
       :ok = Exercises.delete_exercise(scope, exercise.id)
 
-      view |> element("#delete-exercise") |> render_click()
-      view |> element("#confirm-delete") |> render_click()
+      render_hook(view, "delete_exercise", %{})
 
       {_path, flash} = assert_redirect(view)
       assert flash["info"] == "Este exercício já foi excluído."
+    end
+
+    test "a failed delete replies failed and keeps the exercise", %{
+      conn: conn,
+      scope: scope,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      GuitarRitual.Exercises.FaultInjection.fail_next!(:exercise_delete)
+      render_hook(view, "delete_exercise", %{})
+
+      assert_reply(view, %{status: "failed", message: message})
+      assert is_binary(message)
+      assert Exercises.get_exercise(scope, exercise.id)
+      assert has_element?(view, "#exercise-form")
     end
 
     test "a foreign id is a 404", %{conn: conn} do
@@ -345,15 +404,44 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       |> form("#exercise-form", exercise: %{name: "Alternate", instructions: "Slow"})
       |> render_submit()
 
-      assert has_element?(view, "#exercise-alert p")
+      assert_push_event(view, "exercise:save_result", %{status: "failed"})
+      refute has_element?(view, "#exercise-alert p")
       assert has_element?(view, "#exercise_name[value='Alternate']")
+      assert has_element?(view, "#exercise_instructions", "Slow")
       assert Exercises.count_exercises(scope) == 1
 
       view |> form("#exercise-form") |> render_submit()
 
-      refute has_element?(view, "#exercise-alert p")
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
       assert Exercises.count_exercises(scope) == 2
+    end
+
+    test "the save indicator follows the save button and the old saved paragraph is gone", %{
+      conn: conn,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#save-exercise + #exercise-save-indicator")
+
+      view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
+
+      refute has_element?(view, "#exercise-status p")
+    end
+
+    test "invalid input and a deleted exercise report their own result", %{
+      conn: conn,
+      scope: scope,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view |> form("#exercise-form", exercise: %{name: "   "}) |> render_submit()
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+
+      :ok = Exercises.delete_exercise(scope, exercise.id)
+      view |> form("#exercise-form", exercise: %{name: "Gone"}) |> render_submit()
+      assert_push_event(view, "exercise:save_result", %{status: "deleted_elsewhere"})
     end
 
     test "a stale save offers reload, which shows the latest values", %{
@@ -369,6 +457,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       assert has_element?(b, "#stale-exercise-dialog #stale-reload")
       assert has_element?(b, "#exercise-alert p")
+      assert_push_event(b, "exercise:save_result", %{status: "stale"})
       assert Exercises.get_exercise(scope, exercise.id).name == "From A"
 
       b |> element("#stale-reload") |> render_click()
@@ -386,7 +475,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       b |> element("#stale-overwrite") |> render_click()
 
       assert Exercises.get_exercise(scope, exercise.id).name == "From B"
-      assert has_element?(b, "#exercise-status p")
+      assert_push_event(b, "exercise:save_result", %{status: "saved"})
     end
 
     test "tabs that never saved are never warned", %{conn: conn, exercise: exercise} do
@@ -395,7 +484,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
       refute has_element?(b, "#exercise-alert p")
-      assert has_element?(a, "#exercise-status p")
+      assert_push_event(a, "exercise:save_result", %{status: "saved"})
     end
 
     test "deleted elsewhere offers save as new", %{conn: conn, scope: scope, exercise: exercise} do
@@ -497,8 +586,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       render_async(view)
 
       assert has_element?(view, ".clip-row[data-status='available']")
-      assert has_element?(view, ".clip-title", "Looked up")
-      assert has_element?(view, ".clip-row img.clip-thumb")
+      assert has_element?(view, ".clip-row .clip-thumb img[alt='']")
     end
 
     test "an unavailable video keeps its row", %{conn: conn} do
@@ -642,16 +730,9 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       end)
     end
 
-    defp toggle_loop(view, index, value) do
-      view
-      |> element("#exercise-form")
-      |> render_change(%{"exercise" => %{"clips" => loop_params(view, index, value)}})
-    end
-
-    defp loop_params(view, index, value) do
-      for {key, i} <- Enum.with_index(clip_keys(view)), into: %{} do
-        {"#{i}", %{"key" => key, "loop" => if(i == index, do: value, else: "false")}}
-      end
+    defp toggle_loop(view, index) do
+      key = view |> clip_keys() |> Enum.at(index)
+      view |> element("#clip-loop-#{key}") |> render_click()
     end
 
     test "a new clip has loop off", %{conn: conn} do
@@ -660,7 +741,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       [key] = clip_keys(view)
       assert has_element?(view, "#clip-loop-#{key}")
-      refute has_element?(view, "#clip-loop-#{key}[checked]")
+      assert has_element?(view, "#clip-loop-#{key}.chip[aria-pressed='false']")
       assert has_element?(view, "#clip-loop-#{key}[aria-describedby='clip-name-#{key}']")
     end
 
@@ -670,18 +751,18 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       add_clip(view)
       [first, second] = clip_keys(view)
 
-      toggle_loop(view, 0, "true")
+      toggle_loop(view, 0)
 
       assert clip_keys(view) == [first, second]
-      assert has_element?(view, "#clip-loop-#{first}[checked]")
-      refute has_element?(view, "#clip-loop-#{second}[checked]")
+      assert has_element?(view, "#clip-loop-#{first}[aria-pressed='true']")
+      refute has_element?(view, "#clip-loop-#{second}[aria-pressed='true']")
     end
 
     test "loop is stored on save and restored on reopen", %{conn: conn, scope: scope} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
       add_clip(view)
       add_clip(view, %{"start" => "0:10", "end" => "0:20"})
-      toggle_loop(view, 0, "true")
+      toggle_loop(view, 0)
       view |> form("#exercise-form", exercise: %{name: "Looping"}) |> render_submit()
 
       assert [exercise] = Exercises.list_exercises(scope)
@@ -693,8 +774,8 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
       [first, second] = clip_keys(reopened)
-      assert has_element?(reopened, "#clip-loop-#{first}[checked]")
-      refute has_element?(reopened, "#clip-loop-#{second}[checked]")
+      assert has_element?(reopened, "#clip-loop-#{first}[aria-pressed='true']")
+      refute has_element?(reopened, "#clip-loop-#{second}[aria-pressed='true']")
     end
 
     test "removing a clip keeps the order of the others and announces it", %{conn: conn} do
@@ -917,7 +998,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       refute html =~ "<script>alert"
       refute html =~ "<img src=x"
       assert has_element?(view, ".clip-name", "<img src=x onerror=alert(1)>")
-      assert has_element?(view, ".clip-title", xss)
     end
 
     test "recover rebuilds the fields and the clip list and starts the lookups", %{conn: conn} do
@@ -943,7 +1023,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       render_async(view)
 
       assert has_element?(view, "#clip-row-c-recovered-1[data-status='unavailable']")
-      assert has_element?(view, "#clip-loop-c-recovered-1[checked]")
+      assert has_element?(view, "#clip-loop-c-recovered-1[aria-pressed='true']")
       assert has_element?(view, "#exercise_name[value='Recovered']")
       assert clip_keys(view) == ["c-recovered-1"]
 
@@ -971,26 +1051,41 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
              )
     end
 
-    test "each row has a named preview button with no server event", %{conn: conn} do
+    test "toggle_clip_loop flips the draft flag of that clip only and ignores unknown keys",
+         %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view)
+      add_clip(view)
+      [first, second] = clip_keys(view)
+
+      view |> element("#clip-loop-#{first}") |> render_click()
+      assert has_element?(view, "#clip-loop-#{first}[aria-pressed='true']")
+      assert has_element?(view, "input[name='exercise[clips][0][loop]'][value='true']")
+      assert has_element?(view, "#clip-loop-#{second}[aria-pressed='false']")
+
+      render_hook(view, "toggle_clip_loop", %{"key" => "nope"})
+      assert clip_keys(view) == [first, second]
+      assert has_element?(view, "#clip-loop-#{first}[aria-pressed='true']")
+    end
+
+    test "a failed add fills #clip-alert and the next validate clears it", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      add_clip(view, %{"url" => "nope"})
+
+      assert has_element?(view, "#clip_url_error")
+      assert has_element?(view, "#clip-alert[role='alert']", ~r/\S/)
+
+      view |> element("#clip-form") |> render_change(%{"clip" => %{"url" => ""}})
+      refute has_element?(view, "#clip-alert", ~r/\S/)
+    end
+
+    test "rows have no per-row preview button", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
       add_clip(view, %{"name" => "Solo"})
 
-      [key] =
-        view
-        |> render()
-        |> LazyHTML.from_fragment()
-        |> LazyHTML.query(".clip-row")
-        |> Enum.map(fn row ->
-          row
-          |> LazyHTML.attribute("id")
-          |> List.first()
-          |> String.replace_prefix("clip-row-", "")
-        end)
-
-      selector = "#clip-preview-#{key}[type='button'][data-clip-preview='#{key}'][aria-label]"
-      assert has_element?(view, selector)
-      refute has_element?(view, "#clip-preview-#{key}[phx-click]")
-      refute has_element?(view, "#clip-preview-#{key}[name]")
+      [key] = clip_keys(view)
+      refute has_element?(view, "#clip-preview-#{key}")
+      refute has_element?(view, "[data-clip-preview]")
     end
   end
 
@@ -1073,7 +1168,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
   test "signed-out visitors are sent to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/exercises/new")
-    assert to == "/" or String.starts_with?(to, "/?")
+    assert to == "/sign-in" or String.starts_with?(to, "/sign-in?")
   end
 
   describe "template view" do
@@ -1101,12 +1196,12 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       assert has_element?(view, "#template-back[href='/exercises?q=abc']")
 
-      for id <- ~w(exercise-form delete-exercise clip-section exercise-summary) do
+      for id <- ~w(exercise-form delete-exercise clips-section exercise-summary) do
         refute has_element?(view, "##{id}"), id
       end
 
-      refute has_element?(view, "form")
-      refute has_element?(view, "button[type=submit]")
+      refute has_element?(view, "main form")
+      refute has_element?(view, "main button[type=submit]")
     end
 
     test "every mutating event is refused and changes nothing", %{conn: conn, template: t} do
@@ -1115,8 +1210,8 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       events = [
         {"save", %{"exercise" => %{"name" => "Hacked"}}},
         {"validate", %{"exercise" => %{"name" => "Hacked"}}},
-        {"confirm_delete", %{}},
-        {"request_delete", %{}},
+        {"delete_exercise", %{}},
+        {"delete_impact", %{}},
         {"add_clip", %{"clip" => %{"url" => "https://youtu.be/dQw4w9WgXcQ"}}},
         {"remove_clip", %{"key" => "c-1"}},
         {"overwrite", %{}},

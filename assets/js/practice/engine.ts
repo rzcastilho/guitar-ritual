@@ -6,7 +6,8 @@
 
 import {t, tn, currentLocale} from "../i18n/catalog"
 import {BACKOFF_SECONDS} from "../plan/sync"
-import {categoryToken} from "../plan/model"
+import {LoadState} from "../states/load_state"
+import {cardSkeleton, loadFailed} from "../states/skeleton"
 import {currentOwnerId} from "../session_owner"
 import {isoWithOffset, localDateFor, type LocalDate} from "../time_zone"
 import type {AdapterFactory} from "../clip_player/controller"
@@ -17,9 +18,9 @@ import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./me
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
 import {getOutbox} from "./outbox"
 import {
+  adjacentBlock,
   blockStatus,
   completeBlock,
-  completedMinutes,
   createSession,
   durationMs,
   entryOf,
@@ -33,11 +34,9 @@ import {
   restoreCheckpoint,
   selectBlock,
   setRemaining,
-  summaryOf,
   toPracticeBlock,
   toTempoEntries,
   type ServerTempoEntry,
-  totalMinutes,
   viewOf,
   type Completion,
   type PracticeBlock,
@@ -46,9 +45,22 @@ import {
   type Session,
 } from "./session"
 import type {OutboxEvent} from "./outbox"
+import {SaveIndicator} from "../states/save_indicator"
 import {sharedStore, takeUnavailableNotice, type DayStateRecord, type Fact, type FactKind, type FactState, type PracticeStore} from "./store"
 import {LogGuard, TempoLog, openingTempo, type Opening, type TempoEntry} from "./tempo_log"
 import {MAX_BPM, MIN_BPM, canStep, step, tap, type StepDelta, type TapState} from "./tempo"
+import {
+  STEPS,
+  type BuiltTool,
+  fillZeroNotice,
+  renderBlockItem,
+  renderHeader,
+  renderMetronomePanel,
+  renderToolsColumn,
+  renderTempoLog,
+  renderSummary,
+  renderTimerCard,
+} from "./render"
 import {REFRESH_MS, SYSTEM_CLOCK, Timer, formatClock, type Clock} from "./timer"
 
 export type LoadReply =
@@ -108,7 +120,10 @@ type Frame = {
   header: HTMLElement
   summary: HTMLElement
   focus: HTMLElement
+  /** The persistent `ol#practice-blocks`; only its items are redrawn. */
   blocks: HTMLElement
+  log: HTMLElement
+  tools: HTMLElement
 }
 
 export type ViewState = "loading" | "rest" | "session" | "summary" | "no_plan"
@@ -118,14 +133,6 @@ const PENDING_ANNOUNCE_MS = 3000
 
 /** Delay before a tempo change by step or tap is announced (ms). */
 const TEMPO_ANNOUNCE_MS = 500
-
-const SIGNATURES: Signature[] = ["2/4", "3/4", "4/4", "6/8"]
-const STEPS: {id: string; delta: StepDelta; label: string}[] = [
-  {id: "m5", delta: -5, label: "−5"},
-  {id: "m1", delta: -1, label: "−1"},
-  {id: "p1", delta: 1, label: "+1"},
-  {id: "p5", delta: 5, label: "+5"},
-]
 
 const CHECKPOINT_EVERY = Math.round(1000 / REFRESH_MS)
 
@@ -140,10 +147,6 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
-function icon(name: string): HTMLElement {
-  return el("span", {class: `practice-icon practice-icon-${name}`, "aria-hidden": "true"})
-}
-
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
@@ -155,15 +158,19 @@ export class Engine {
   private view: ViewState = "loading"
   private restDay = false
   private dayCounts: Record<string, number> = {}
-  private planId: string | null = null
   private choosing = false
   private dayFailures = 0
   private offlineNote = false
   private interval: ReturnType<typeof setInterval> | null = null
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private loadFailures = 0
+  private loadAttempt = 0
+  private readonly loadState: LoadState
   private ticks = 0
   private pendingFocus: string | null = null
+  /** A block was picked from the list while the summary showed: the timer card replaces it. */
+  private summaryDismissed = false
+  private zeroAnnounced = false
   private destroyed = false
   private pendingCount = 0
   private pendingBlockIds = new Set<string>()
@@ -171,8 +178,12 @@ export class Engine {
   private hadPending = false
   private announceTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribe: (() => void) | null = null
+  // The tempo log redraws its section, so the indicator is re-attached to each new container.
+  private tempoIndicator = new SaveIndicator({retryId: "tempo-log-save-retry", onRetry: () => this.outbox.retryNow?.()})
+  private tempoSent = false
   private frame: Frame | null = null
   private metroFocus: string | null = null
+  private selectedTool: BuiltTool = "metronome"
   private metroBpm = 100
   private muteVideo = false
   private videoPlaying = false
@@ -232,13 +243,23 @@ export class Engine {
     this.unavailableNotice = deps.unavailableNotice ?? takeUnavailableNotice
     this.unsubscribe = this.outbox.subscribe?.(event => this.onOutbox(event)) ?? null
 
+    this.loadState = new LoadState({
+      region: this.root,
+      label: t("state.loading.session"),
+      skeleton: cardSkeleton,
+      failure: () => loadFailed("session", "practice", () => this.retryLoadNow()),
+    })
+
     this.root.addEventListener("click", this.onClick)
+    this.root.addEventListener("keydown", this.onToolKey)
     this.root.addEventListener("pointerdown", this.onPointerDown)
     this.root.addEventListener("change", this.onChange)
     document.addEventListener("visibilitychange", this.onVisibility)
     window.addEventListener("pageshow", this.onWake)
     window.addEventListener("focus", this.onWake)
     window.addEventListener("pagehide", this.onPageHide)
+    window.addEventListener("online", this.onConnectivity)
+    window.addEventListener("offline", this.onConnectivity)
     this.renderLoading()
   }
 
@@ -257,6 +278,8 @@ export class Engine {
     this.stopTicking()
     this.chime.cancel()
     this.unsubscribe?.()
+    this.tempoIndicator.destroy()
+    this.loadState.destroy()
     if (this.announceTimer) clearTimeout(this.announceTimer)
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.root.removeEventListener("click", this.onClick)
@@ -269,6 +292,9 @@ export class Engine {
     window.removeEventListener("pageshow", this.onWake)
     window.removeEventListener("focus", this.onWake)
     window.removeEventListener("pagehide", this.onPageHide)
+    window.removeEventListener("online", this.onConnectivity)
+    window.removeEventListener("offline", this.onConnectivity)
+    this.root.removeEventListener("keydown", this.onToolKey)
     this.material.destroy()
   }
 
@@ -279,13 +305,30 @@ export class Engine {
 
   ///// Loading
 
-  private load(): void {
+  // A fresh load shows the skeleton after 300 ms; the automatic retry behind the failure block
+  // keeps that block on screen until the reply arrives.
+  private load(fresh = true): void {
     if (!this.day || this.destroyed) return
-    this.io.push("load", {date: this.day.date, weekday: this.day.weekday}, reply => this.onLoad(reply))
+    const attempt = fresh ? this.loadState.start() : this.loadAttempt
+    this.loadAttempt = attempt
+    this.io.push("load", {date: this.day.date, weekday: this.day.weekday}, reply => this.onLoad(reply, attempt))
   }
 
-  private onLoad(reply: LoadReply): void {
-    if (this.destroyed) return
+  /** "Try again" on the failure block: loads now and cancels the pending back-off. */
+  private retryLoadNow(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
+    this.load()
+  }
+
+  private onLoad(reply: LoadReply, attempt: number): void {
+    if (this.destroyed || attempt !== this.loadAttempt) return
+    if (reply.status === "retry") {
+      this.loadState.fail(attempt)
+      this.scheduleRetry()
+      return
+    }
+    this.loadState.succeed(attempt)
     switch (reply.status) {
       case "no_plan":
         this.setView("no_plan")
@@ -295,27 +338,23 @@ export class Engine {
         this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.clock.invalid")))
         this.alert(reply.message || t("practice.clock.invalid"))
         return
-      case "retry":
-        this.retryLoad()
-        return
       case "ok":
         this.loadFailures = 0
         this.open(reply)
     }
   }
 
-  private retryLoad(): void {
-    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.load.retrying")))
+  private scheduleRetry(): void {
     const seconds = BACKOFF_SECONDS[Math.min(this.loadFailures, BACKOFF_SECONDS.length - 1)]
     this.loadFailures += 1
-    this.retryTimer = setTimeout(() => this.load(), seconds * 1000)
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => this.load(false), seconds * 1000)
   }
 
   private open(reply: Extract<LoadReply, {status: "ok"}>): void {
     const day = this.day!
     this.restDay = reply.rest_day
     this.dayCounts = reply.day_counts ?? {}
-    this.planId = reply.plan_id
     if (reply.blocks.length === 0) {
       this.showRest()
       return
@@ -365,7 +404,6 @@ export class Engine {
       case "ok":
         this.dayFailures = 0
         this.restDay = true
-        this.planId = reply.plan_id
         this.openBlocks(reply.practiced_weekday ?? weekday, reply)
         return
       case "empty":
@@ -490,7 +528,6 @@ export class Engine {
     this.syncFocus()
     this.emit("day_state")
     this.render()
-    this.alert(t("practice.zero.message"))
   }
 
   private syncFocus(): void {
@@ -515,6 +552,10 @@ export class Engine {
       return
     }
     if (!this.session) return
+    if (id.startsWith("practice-tool-tab-")) {
+      this.selectTool(id.slice("practice-tool-tab-".length) as BuiltTool, false)
+      return
+    }
     if (id.startsWith("metronome-")) {
       this.onMetronomeClick(id, event)
       return
@@ -528,6 +569,7 @@ export class Engine {
       return
     }
     if (id === "practice-choose-day") this.leaveDay()
+    else if (id === "practice-prev" || id === "practice-next") this.selectAdjacent(id === "practice-next" ? "next" : "prev")
     else if (id.startsWith("practice-block-")) this.select(id.slice("practice-block-".length))
     else if (id === "practice-start") this.startTimer()
     else if (id === "practice-pause") this.pauseTimer()
@@ -535,14 +577,31 @@ export class Engine {
     else if (id === "practice-complete" || id === "practice-zero-complete") this.complete()
   }
 
-  private select(id: string): void {
+  private selectAdjacent(direction: "prev" | "next"): void {
     const session = this.session
-    if (!session || id === session.focusBlockId) return
+    const neighbour = session && adjacentBlock(session, session.focusBlockId, direction)
+    if (neighbour) this.select(neighbour.id, direction)
+  }
+
+  /** `via`: the transport button that was used; it keeps focus while it is still enabled. */
+  private select(id: string, via?: "prev" | "next"): void {
+    const session = this.session
+    if (!session) return
+    if (id === session.focusBlockId) {
+      if (this.summaryShowing()) {
+        this.summaryDismissed = true
+        this.pendingFocus = "practice-focus-heading"
+        this.render()
+      }
+      return
+    }
     this.chime.cancel()
     this.pause()
+    if (this.summaryShowing()) this.summaryDismissed = true
     this.session = selectBlock(session, id)
     this.timer = this.timerFor(id)
-    this.pendingFocus = "practice-focus-heading"
+    this.zeroAnnounced = false
+    this.pendingFocus = via && adjacentBlock(this.session, id, via) ? `practice-${via}` : "practice-focus-heading"
     this.emit("day_state")
     this.render()
     this.announceFocus()
@@ -591,6 +650,7 @@ export class Engine {
     this.stopTicking()
     this.session = restartBlock(session, id)
     this.timer = this.timerFor(id)
+    this.zeroAnnounced = false
     this.emit(wasCompleted ? "block_restarted" : "day_state", id)
     this.pendingFocus = "practice-start"
     this.render()
@@ -616,6 +676,7 @@ export class Engine {
     }
 
     this.timer = this.timerFor(next.focusBlockId)
+    this.zeroAnnounced = false
     const following = nextPending(next, id)
     if (viewOf(next) === "summary") {
       this.pendingFocus = "practice-summary-heading"
@@ -710,6 +771,10 @@ export class Engine {
       this.alert(t("practice.fact.rejected"))
       return
     }
+    if (event.type === "sending" || event.type === "outcome") {
+      this.onTempoActivity(event)
+      return
+    }
 
     const before = this.pendingCount
     this.pendingCount = event.pending
@@ -726,8 +791,34 @@ export class Engine {
     }
     void this.refreshPendingBlocks()
     this.updateSync()
-    this.tempoLog.setPending(this.outbox.pendingEntryIds?.() ?? new Set())
+    const entryIds = this.outbox.pendingEntryIds?.() ?? new Set<string>()
+    this.tempoLog.setPending(entryIds)
+    if (this.tempoSent && entryIds.size === 0) {
+      this.tempoSent = false
+      this.tempoIndicator.saved()
+    }
     this.refreshTempoViews()
+  }
+
+  // Save indicator of the tempo log, driven by the `tempo_*` facts of the outbox.
+  private onTempoActivity(event: Extract<OutboxEvent, {type: "sending" | "outcome"}>): void {
+    if (!event.fact.kind.startsWith("tempo_")) return
+    if (event.type === "sending") {
+      this.tempoIndicator.saving()
+      return
+    }
+    switch (event.outcome) {
+      case "sent":
+        this.tempoSent = true
+        break
+      case "retry":
+        // Offline, the entry takes the pending form instead of an error.
+        if (this.online()) this.tempoIndicator.notSaved()
+        else this.tempoIndicator.clear()
+        break
+      default:
+        this.tempoIndicator.clear()
+    }
   }
 
   private announcePending(): void {
@@ -757,12 +848,19 @@ export class Engine {
   private updateSync(): void {
     const sync = this.root.querySelector("#practice-sync") as HTMLElement | null
     if (sync) {
-      sync.hidden = this.pendingCount === 0
+      // Offline, the banner shows the count.
+      sync.hidden = this.pendingCount === 0 || !this.online()
       const label = sync.querySelector(".practice-sync-text")
-      if (label) label.textContent = t("practice.sync.pending", {count: this.pendingCount})
+      if (label) label.textContent = this.pendingCount === 0 ? "" : tn("offline.pending", this.pendingCount)
     }
     for (const mark of this.root.querySelectorAll<HTMLElement>(".practice-pending-mark")) {
-      mark.hidden = !this.pendingBlockIds.has(mark.dataset.blockId ?? "")
+      const pending = this.pendingBlockIds.has(mark.dataset.blockId ?? "")
+      mark.hidden = !pending
+      const row = mark.closest("li")
+      if (row) {
+        if (pending) row.dataset.pending = "true"
+        else delete row.dataset.pending
+      }
     }
     const notice = this.root.querySelector("#practice-sign-in") as HTMLElement | null
     if (notice) notice.hidden = !this.held
@@ -776,6 +874,11 @@ export class Engine {
   }
 
   private onWake = () => this.tick()
+
+  // The tag moves between the header (online) and the banner (offline).
+  private onConnectivity = () => {
+    if (!this.destroyed) this.updateSync()
+  }
 
   // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
   private onPageHide = () => {
@@ -812,19 +915,32 @@ export class Engine {
     const header = slot("practice-header-slot")
     const summary = slot("practice-summary-slot")
     const focus = slot("practice-focus-slot")
-    const blocks = slot("practice-blocks-slot")
+    const log = slot("practice-log-slot")
+
+    const blocks = el("ol", {id: "practice-blocks", class: "practice-blocks"})
+    const blocksColumn = el("section", {
+      id: "practice-blocks-column",
+      class: "practice-blocks-column",
+      "aria-labelledby": "practice-blocks-heading",
+    })
+    blocksColumn.append(el("h2", {id: "practice-blocks-heading", class: "sr-only"}, t("practice.blocks.heading")), blocks)
+
     const main = el("div", {id: "practice-main", class: "practice-main"})
-    main.append(summary, focus, this.material.el)
+    main.append(summary, focus, this.material.el, log)
+
+    const tools = el("section", {id: "practice-tools-column", class: "practice-tools-column"})
+    tools.hidden = true
+
     const layout = el("div", {class: "practice-layout"})
-    layout.append(main, blocks)
+    layout.append(blocksColumn, main, tools)
     this.root.replaceChildren(header, layout)
-    this.frame = {layout, header, summary, focus, blocks}
+    this.frame = {layout, header, summary, focus, blocks, log, tools}
     return this.frame
   }
 
   private renderLoading(): void {
     this.setView("loading")
-    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.loading")))
+    this.setRoot()
   }
 
   private renderRest(): void {
@@ -860,9 +976,14 @@ export class Engine {
     this.setRoot(section)
   }
 
+  private summaryShowing(): boolean {
+    return !!this.session && viewOf(this.session) === "summary" && !this.summaryDismissed
+  }
+
   private render(): void {
     const session = this.session
     if (!session) return
+    if (viewOf(session) !== "summary") this.summaryDismissed = false
     const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
     this.pendingFocus = null
     this.setView(viewOf(session))
@@ -870,177 +991,133 @@ export class Engine {
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
     frame.header.replaceChildren(this.headerView())
-    frame.summary.replaceChildren(...(viewOf(session) === "summary" ? [this.summaryView()] : []))
-    frame.focus.replaceChildren(this.focusView())
-    frame.blocks.replaceChildren(this.listView())
-    this.material.focus(viewOf(session) === "session" ? findBlock(session, session.focusBlockId) : undefined)
+    frame.summary.replaceChildren(...(this.summaryShowing() ? [this.summaryView()] : []))
+    frame.focus.replaceChildren(...this.focusView())
+    this.renderTools()
+    frame.log.replaceChildren(...this.logView())
+    for (const slot of [frame.summary, frame.focus, frame.log]) slot.hidden = slot.childElementCount === 0
+    this.announceZero()
+    frame.blocks.replaceChildren(...this.listItems())
+    this.material.focus(!this.summaryShowing() ? findBlock(session, session.focusBlockId) : undefined)
     if (keep) document.getElementById(keep)?.focus()
     this.updateLive()
   }
 
   private headerView(): HTMLElement {
     const session = this.session!
-    const total = totalMinutes(session)
-    const done = completedMinutes(session)
-    const header = el("header", {id: "practice-header", class: "practice-header"})
-
-    const date = new Date(`${session.date}T12:00:00Z`)
-    const dayText = new Intl.DateTimeFormat(currentLocale(), {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-    }).format(date)
-
-    const progressText = el("span", {id: "practice-progress-text"}, t("practice.header.progress", {done, total}))
-    const progress = el("progress", {
-      id: "practice-progress",
-      max: String(total),
-      value: String(done),
-      "aria-labelledby": "practice-progress-text",
-      "aria-valuetext": t("practice.header.progress", {done, total}),
-    })
-
-    header.append(el("p", {id: "practice-day", class: "practice-day"}, capitalize(dayText)))
+    const header = renderHeader(session)
     if (this.restDay) {
       const practicing = el("p", {class: "practice-practicing"})
       practicing.append(
         el("span", {id: "practice-practicing"}, t("practice.header.practicing", {day: weekdayName(session.weekday)})),
         el("button", {type: "button", id: "practice-choose-day", class: "practice-button"}, t("practice.rest.choose_day")),
       )
-      header.append(practicing)
+      header.querySelector("#practice-day")!.after(practicing)
     }
-    header.append(
-      el("p", {class: "practice-meta"}),
-      progress,
-      progressText,
-    )
-    const sync = el("p", {id: "practice-sync", class: "practice-sync"})
+    const sync = el("p", {id: "practice-sync", class: "practice-sync tag offline-pending"})
     sync.hidden = true
-    sync.append(icon("pending-sync"), el("span", {class: "practice-sync-text"}))
+    sync.append(el("span", {class: "practice-sync-text"}))
     const signIn = el("p", {id: "practice-sign-in", class: "practice-notice"}, `${t("practice.fact.sign_in")} `)
     signIn.hidden = true
-    signIn.append(el("a", {id: "practice-sign-in-link", href: "/", class: "practice-link"}, t("practice.fact.sign_in_link")))
+    signIn.append(el("a", {id: "practice-sign-in-link", href: "/sign-in", class: "practice-link"}, t("practice.fact.sign_in_link")))
     header.append(sync, signIn)
-    header
-      .querySelector(".practice-meta")!
-      .append(
-        el("span", {id: "practice-block-count"}, tn("practice.header.blocks", session.blocks.length)),
-        el("span", {id: "practice-total"}, t("practice.header.total", {minutes: total})),
-      )
     return header
   }
 
-  private listView(): HTMLElement {
+  private listItems(): HTMLElement[] {
     const session = this.session!
-    const list = el("ol", {id: "practice-blocks", class: "practice-blocks"})
-    for (const block of session.blocks) {
-      const status = blockStatus(session, block.id)
-      const button = el("button", {
-        type: "button",
-        id: `practice-block-${block.id}`,
-        class: "practice-block",
-        "aria-pressed": String(session.focusBlockId === block.id),
-        "data-status": status,
-      })
-      const category = el("span", {class: "practice-category"})
-      const swatch = el("span", {class: "practice-swatch", "aria-hidden": "true"})
-      swatch.style.background = `var(${categoryToken(block.category)})`
-      category.append(swatch, categoryName(block))
-
-      const state = el("span", {class: "practice-state"})
-      state.append(icon(status), el("span", {}, t(`practice.state.${status}`)))
-
-      button.append(
-        el("span", {class: "practice-block-name"}, block.exerciseName),
-        category,
-        el("span", {class: "practice-block-duration"}, t("practice.block.duration", {minutes: block.durationMinutes})),
-        state,
-        el("span", {class: "practice-remaining"}, this.remainingLabel(block)),
-        pendingMark(block.id),
-      )
-      const item = el("li", {class: "practice-block-item"})
-      item.append(button)
-      list.append(item)
-    }
-    return list
-  }
-
-  private focusView(): HTMLElement {
-    const session = this.session!
-    const block = findBlock(session, session.focusBlockId)!
-    const entry = entryOf(session, block.id)
-    const area = el("section", {id: "practice-focus", class: "practice-focus", "aria-labelledby": "practice-focus-heading"})
-
-    area.append(
-      el("h2", {id: "practice-focus-heading", tabindex: "-1"}, block.exerciseName),
-      el("p", {class: "practice-focus-meta"}, `${categoryName(block)} · ${t("practice.block.duration", {minutes: block.durationMinutes})}`),
+    return session.blocks.map((block, index) =>
+      renderBlockItem(block, blockStatus(session, block.id), {
+        number: index + 1,
+        focused: session.focusBlockId === block.id,
+        remaining: this.remainingLabel(block),
+        pending: this.pendingBlockIds.has(block.id),
+      }),
     )
-    if (block.instructions) area.append(el("p", {id: "practice-instructions", class: "practice-text"}, block.instructions))
-    if (block.notes) {
-      const notes = el("div", {class: "practice-notes"})
-      notes.append(
-        el("h3", {class: "practice-notes-label"}, t("practice.focus.notes")),
-        el("p", {id: "practice-notes", class: "practice-text"}, block.notes),
-      )
-      area.append(notes)
-    }
-
-    const timer = el("output", {id: "practice-timer", class: "practice-timer", "aria-live": "off"})
-    const controls = el("div", {class: "practice-controls"})
-    if (entry.completed) {
-      controls.append(el("p", {class: "practice-completed"}, t("practice.timer.completed")))
-    } else {
-      const atZero = entry.remainingMs === 0
-      if (this.timer?.running) {
-        controls.append(el("button", {type: "button", id: "practice-pause", class: "practice-button"}, t("practice.timer.pause")))
-      } else {
-        const start = el("button", {type: "button", id: "practice-start", class: "practice-button practice-primary"}, t("practice.timer.start"))
-        if (atZero) start.setAttribute("aria-disabled", "true")
-        controls.append(start)
-      }
-    }
-    controls.append(el("button", {type: "button", id: "practice-restart", class: "practice-button"}, t("practice.timer.restart")))
-    if (!entry.completed) {
-      controls.append(el("button", {type: "button", id: "practice-complete", class: "practice-button"}, t("practice.timer.complete")))
-    }
-    area.append(timer, controls)
-    const metronome = this.hasMetronome(block)
-    if (metronome) area.append(this.metronomeView(), this.tempoLogView(block))
-    const tools = this.toolsView(block, metronome)
-    if (tools) area.append(tools)
-
-    if (!entry.completed && entry.remainingMs === 0) {
-      const zero = el("div", {id: "practice-zero", class: "practice-zero"})
-      zero.append(
-        el("p", {}, t("practice.zero.message")),
-        el("button", {type: "button", id: "practice-zero-complete", class: "practice-button"}, t("practice.zero.complete")),
-        el("button", {type: "button", id: "practice-zero-restart", class: "practice-button"}, t("practice.zero.restart")),
-      )
-      area.append(zero)
-    }
-    return area
   }
 
-  /** The tools on for the block, by name; none are usable yet (FR-016). */
-  private toolsView(block: PracticeBlock, withoutMetronome: boolean): HTMLElement | null {
-    const tools = withoutMetronome ? block.tools.filter(tool => tool !== "metronome") : block.tools
-    if (withoutMetronome && tools.length === 0) return null
-    const panel = el("section", {id: "practice-tools", class: "practice-tools", "aria-labelledby": "practice-tools-heading"})
-    panel.append(el("h3", {id: "practice-tools-heading", class: "practice-notes-label"}, t("practice.tools.heading")))
-    if (tools.length === 0) {
-      panel.append(
-        el("p", {id: "practice-tools-none"}, t("practice.tools.none")),
-        el("a", {id: "practice-tools-plan-link", href: "/plan", class: "practice-link"}, t("practice.tools.plan_link")),
-      )
-      return panel
+  private focusView(): HTMLElement[] {
+    const session = this.session!
+    if (this.summaryShowing()) return []
+    const card = renderTimerCard(session, {running: this.timer?.running ?? false, zeroFilled: this.zeroAnnounced})
+    return [card]
+  }
+
+  /** The tempo log card sits under the material, only for a block that shows the metronome. */
+  private logView(): HTMLElement[] {
+    const session = this.session!
+    if (this.summaryShowing()) return []
+    const block = findBlock(session, session.focusBlockId)
+    return block && this.hasMetronome(block) ? [this.tempoLogView(block)] : []
+  }
+
+  /** The zero notice is inserted empty and filled on the next frame, so it is announced once. */
+  private announceZero(): void {
+    if (this.zeroAnnounced || !document.getElementById("practice-zero")) return
+    this.zeroAnnounced = true
+    requestAnimationFrame(() => {
+      const notice = document.getElementById("practice-zero")
+      if (notice) fillZeroNotice(notice)
+    })
+  }
+
+  /** The tools column: tabs for the built tools of the block, or the no-tools sentence. */
+  private toolsView(block: PracticeBlock): HTMLElement {
+    const tools: BuiltTool[] = this.hasMetronome(block) ? ["metronome"] : []
+    const selected = tools.includes(this.selectedTool) ? this.selectedTool : (tools[0] ?? "metronome")
+    return renderToolsColumn({tools, selected, panels: tools.length > 0 ? {metronome: this.metronomeView()} : {}})
+  }
+
+  private renderTools(): void {
+    const session = this.session!
+    const column = this.frame!.tools
+    if (this.summaryShowing()) {
+      column.hidden = true
+      column.replaceChildren()
+      return
     }
-    const list = el("ul", {id: "practice-tools-list", class: "practice-tools-list"})
-    for (const tool of tools) {
-      list.append(el("li", {class: "practice-tool", "data-tool": tool}, `${t(`practice.tool.${tool}`)} — ${t("practice.tools.soon")}`))
+    const block = findBlock(session, session.focusBlockId)!
+    column.hidden = false
+    column.replaceChildren(this.toolsView(block))
+  }
+
+  private onToolKey = (event: KeyboardEvent) => {
+    const tab = (event.target as HTMLElement | null)?.closest<HTMLElement>("[role=tab][data-tool]")
+    if (!tab) return
+    const tabs = Array.from(this.root.querySelectorAll<HTMLElement>("#practice-tool-tabs [role=tab]"))
+    const index = tabs.indexOf(tab)
+    let next: number
+    switch (event.key) {
+      case "ArrowRight":
+        next = (index + 1) % tabs.length
+        break
+      case "ArrowLeft":
+        next = (index - 1 + tabs.length) % tabs.length
+        break
+      case "Home":
+        next = 0
+        break
+      case "End":
+        next = tabs.length - 1
+        break
+      default:
+        return
     }
-    panel.append(list)
-    return panel
+    event.preventDefault()
+    this.selectTool(tabs[next]!.dataset.tool as BuiltTool, true)
+  }
+
+  private selectTool(tool: BuiltTool, focus: boolean): void {
+    this.selectedTool = tool
+    for (const tab of this.root.querySelectorAll<HTMLElement>("#practice-tool-tabs [role=tab]")) {
+      const selected = tab.dataset.tool === tool
+      tab.setAttribute("aria-selected", String(selected))
+      tab.tabIndex = selected ? 0 : -1
+      if (selected && focus) tab.focus()
+    }
+    for (const panel of this.root.querySelectorAll<HTMLElement>("#practice-tools [role=tabpanel]")) {
+      panel.hidden = panel.id !== `practice-tool-panel-${tool}`
+    }
   }
 
   ///// Metronome (008)
@@ -1057,6 +1134,7 @@ export class Engine {
     const id = block?.id ?? null
     if (id === this.metroFocus) return
     this.metroFocus = id
+    this.selectedTool = "metronome"
     this.videoPlaying = false
     this.applyVideoMute()
     if (block && this.hasMetronome(block)) {
@@ -1103,91 +1181,15 @@ export class Engine {
   }
 
   private metronomeView(): HTMLElement {
-    const on = this.metronome.on
-    const section = el("section", {id: "metronome", class: "metronome", "aria-labelledby": "metronome-heading"})
-    section.append(
-      el("h3", {id: "metronome-heading", class: "practice-notes-label"}, t("practice.metronome.heading")),
-      el("p", {id: "metronome-origin", class: "metronome-note"}, this.originText()),
-      el("p", {id: "metronome-target", class: "metronome-note"}, this.metroOpening ? t("practice.metronome.target", {bpm: this.metroOpening.target}) : ""),
-    )
-
-    const tempo = el("p", {class: "metronome-tempo"})
-    const bpm = el("output", {id: "metronome-bpm", class: "metronome-bpm", "data-bpm": String(this.metroBpm)}, String(this.metroBpm))
-    tempo.append(bpm, el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`))
-
-    const steps = el("div", {class: "metronome-steps", role: "group", "aria-label": t("practice.metronome.heading")})
-    for (const {id, delta, label} of STEPS) {
-      const n = String(Math.abs(delta))
-      const button = el(
-        "button",
-        {
-          type: "button",
-          id: `metronome-step-${id}`,
-          class: "practice-button metronome-step",
-          "aria-label": t(delta < 0 ? "practice.metronome.step_down" : "practice.metronome.step_up", {n}),
-        },
-        label,
-      )
-      if (!canStep(this.metroBpm, delta)) button.setAttribute("aria-disabled", "true")
-      steps.append(button)
-    }
-
-    const toggle = el(
-      "button",
-      {
-        type: "button",
-        id: "metronome-toggle",
-        class: "practice-button practice-primary metronome-toggle",
-        "aria-pressed": String(on),
-        "aria-describedby": "metronome-beat-text",
-      },
-      t(on ? "practice.metronome.turn_off" : "practice.metronome.turn_on"),
-    )
-    const controls = el("div", {class: "metronome-controls"})
-    controls.append(
-      steps,
-      el("button", {type: "button", id: "metronome-tap", class: "practice-button metronome-tap"}, t("practice.metronome.tap")),
-      toggle,
-      el("span", {id: "metronome-state", class: "metronome-state"}, t(on ? "practice.metronome.state_on" : "practice.metronome.state_off")),
-    )
-
-    const signature = el("fieldset", {id: "metronome-signature", class: "metronome-signature"})
-    signature.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.signature_legend")))
-    for (const sig of SIGNATURES) {
-      const id = `metronome-signature-${sig.replace("/", "-")}`
-      const input = el("input", {type: "radio", id, name: "metronome-signature", value: sig})
-      input.checked = this.metronome.signature === sig
-      const label = el("label", {for: id, class: "metronome-signature-option"})
-      label.append(input, el("span", {}, sig))
-      signature.append(label)
-    }
-
-    const mute = el(
-      "button",
-      {
-        type: "button",
-        id: "metronome-mute-video",
-        class: "practice-button metronome-mute",
-        role: "switch",
-        "aria-checked": String(this.muteVideo),
-      },
-      t("practice.metronome.mute_video"),
-    )
-
-    const indicator = el("ol", {id: "metronome-indicator", class: "metronome-indicator", "aria-hidden": "true"})
-    for (let i = 0; i < this.metroBeats; i++) {
-      const mark = el("li", {class: i === 0 ? "metronome-mark metronome-mark--accent" : "metronome-mark", "data-beat": String(i + 1)})
-      if (this.metroBeat === i) mark.setAttribute("data-current", "")
-      indicator.append(mark)
-    }
-    const beatText = el(
-      "span",
-      {id: "metronome-beat-text", class: "sr-only"},
-      this.metroBeat === null ? "" : t("practice.metronome.beat_of", {n: this.metroBeat + 1, m: this.metroBeats}),
-    )
-
-    section.append(tempo, controls, signature, mute, indicator, beatText, el("p", {id: "metronome-sound-message", class: "metronome-note", role: "status", "aria-live": "polite"}, this.metronome.soundState === "blocked" ? t("practice.metronome.sound_blocked") : ""))
-    return section
+    return renderMetronomePanel({
+      bpm: this.metroBpm,
+      on: this.metronome.on,
+      beats: this.metroBeats,
+      beat: this.metroBeat,
+      signature: this.metronome.signature,
+      muteVideo: this.muteVideo,
+      soundBlocked: this.metronome.soundState === "blocked",
+    })
   }
 
   /** Redraws the metronome section in place, keeping the keyboard focus on the same control. */
@@ -1226,44 +1228,23 @@ export class Engine {
   }
 
   private tempoLogView(block: PracticeBlock): HTMLElement {
-    const entries = this.blockEntries(block)
-    const section = el("section", {id: "tempo-log", class: "tempo-log", "aria-labelledby": "tempo-log-heading"})
-    section.append(
-      el("h3", {id: "tempo-log-heading", class: "practice-notes-label"}, `${t("practice.tempo_log.heading")} · ${tn("practice.tempo_log.count", entries.length)}`),
-      el("button", {type: "button", id: "tempo-log-add", class: "practice-button tempo-log-add"}, t("practice.tempo_log.add", {bpm: this.metroBpm})),
-    )
-    if (entries.length === 0) {
-      section.append(el("p", {id: "tempo-log-empty", class: "metronome-note"}, t("practice.tempo_log.empty")))
-      return section
-    }
-    const list = el("ol", {id: "tempo-log-list", class: "tempo-log-list"})
-    for (const entry of entries) {
-      const item = el("li", {id: `tempo-entry-${entry.id}`, class: "tempo-entry"})
-      const when = this.entryDate(entry, {dateStyle: "medium", timeStyle: "short"})
-      item.append(el("span", {class: "tempo-entry-text"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")} — ${when}`))
-      if (entry.pending) item.append(this.pendingText())
-      item.append(
-        el(
-          "button",
-          {
-            type: "button",
-            id: `tempo-entry-delete-${entry.id}`,
-            class: "practice-button tempo-entry-delete",
-            "aria-label": t("practice.tempo_log.delete", {bpm: entry.bpm, date: this.entryDate(entry, {dateStyle: "medium"})}),
-          },
-          "×",
-        ),
-      )
-      list.append(item)
-    }
-    section.append(list)
+    const section = renderTempoLog({
+      bpm: this.metroBpm,
+      origin: this.originText(),
+      target: this.metroOpening ? t("practice.metronome.target", {bpm: this.metroOpening.target}) : "",
+      entries: this.blockEntries(block).map(entry => ({
+        id: entry.id,
+        bpm: entry.bpm,
+        date: this.entryDate(entry, {dateStyle: "medium"}),
+        pending: Boolean(entry.pending),
+      })),
+    })
+    this.tempoIndicator.attach(section.querySelector<HTMLElement>("#tempo-log-save-indicator")!)
     return section
   }
 
   private pendingText(): HTMLElement {
-    const mark = el("span", {class: "tempo-entry-pending"})
-    mark.append(icon("pending-sync"), el("span", {}, t("practice.tempo_log.pending")))
-    return mark
+    return pendingMeta()
   }
 
   /** Redraws the log and the summary's tempo lines in place, keeping the focused control. */
@@ -1346,7 +1327,10 @@ export class Engine {
     const list = el("ul", {id: "practice-summary-tempos-list"})
     for (const entry of entries) {
       const item = el("li", {}, `${entry.exercise_name} — ${entry.bpm} ${t("practice.metronome.bpm_unit")}`)
-      if (entry.pending) item.append(" ", this.pendingText())
+      if (entry.pending) {
+        item.dataset.pending = "true"
+        item.append(this.pendingText())
+      }
       list.append(item)
     }
     wrap.append(list)
@@ -1385,12 +1369,10 @@ export class Engine {
   private toggleMetronome(): void {
     if (this.metronome.on) {
       this.leaveMetronome(true)
-      this.status(t("practice.metronome.state_off"))
     } else {
       // The press is the gesture that lets the browser start the audio.
       this.metroBeats = BEATS[this.metronome.signature]
       void this.metronome.start()
-      this.status(t("practice.metronome.state_on"))
     }
     this.refreshMetronome()
   }
@@ -1465,22 +1447,7 @@ export class Engine {
   }
 
   private summaryView(): HTMLElement {
-    const summary = summaryOf(this.session!)
-    const section = el("section", {id: "practice-summary", class: "practice-summary", "aria-labelledby": "practice-summary-heading"})
-    section.append(
-      el("h2", {id: "practice-summary-heading", tabindex: "-1"}, t("practice.summary.heading")),
-      el(
-        "p",
-        {id: "practice-summary-line"},
-        t("practice.summary.line", {
-          blocks: tn("practice.header.blocks", summary.blocks),
-          minutes: t("practice.header.total", {minutes: summary.minutes}),
-        }),
-      ),
-      this.summaryTempos(),
-      el("a", {id: "practice-summary-plan-link", href: "/plan", class: "practice-link"}, t("practice.summary.plan_link")),
-    )
-    return section
+    return renderSummary(this.session!, this.summaryTempos())
   }
 
   /** "m:ss restantes" for a block that was started and not completed, else empty. */
@@ -1512,9 +1479,6 @@ export class Engine {
     const block = session && findBlock(session, session.focusBlockId)
     if (!block || !this.timer) return
     this.status(t("practice.status.focus", {name: block.exerciseName, time: formatClock(this.timer.remaining())}))
-    if (this.timer.remaining() === 0 && !entryOf(this.session!, block.id).completed) {
-      this.alert(t("practice.zero.message"))
-    }
   }
 
   private status(text: string): void {
@@ -1530,10 +1494,9 @@ export class Engine {
   }
 }
 
-function pendingMark(blockId: string): HTMLElement {
-  const mark = el("span", {class: "practice-pending-mark", "data-block-id": blockId}, t("practice.block.pending_mark"))
-  mark.hidden = true
-  return mark
+/** "· not saved yet": the separator is joined here, not part of the translated text. */
+function pendingMeta(): HTMLElement {
+  return el("span", {class: "pending-meta"}, ` · ${t("offline.item_pending")}`)
 }
 
 /** Weekday 1 (Monday) .. 7 (Sunday) in the page's language. */
@@ -1541,10 +1504,6 @@ function weekdayName(weekday: number): string {
   return new Intl.DateTimeFormat(currentLocale(), {weekday: "long", timeZone: "UTC"}).format(
     new Date(`2024-01-0${weekday}T12:00:00Z`),
   )
-}
-
-function categoryName(block: PracticeBlock): string {
-  return t(`practice.category.${block.category}`)
 }
 
 type HookContext = {

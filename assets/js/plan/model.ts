@@ -121,13 +121,13 @@ export function isOverLimit(minutes: number): boolean {
   return minutes > OVER_LIMIT_MINUTES
 }
 
-/** "45 min", "1 h", "4 h 5 min" (R-15). */
-export function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return tn("plan.minutes", rest)
-  if (rest === 0) return tn("plan.hours", hours)
-  return t("plan.hours_minutes", {hours: tn("plan.hours", hours), minutes: tn("plan.minutes", rest)})
+/** "45 min" below an hour, "4h 05" from an hour on (data-model § 3). */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return tn("plan.duration.minutes", minutes)
+  return t("plan.duration.hours", {
+    hours: String(Math.floor(minutes / 60)),
+    minutes: String(minutes % 60).padStart(2, "0"),
+  })
 }
 
 /** The day holding `blockId`, or undefined. */
@@ -170,9 +170,10 @@ export function dayName(day: DayNumber): string {
   return t(DAY_KEYS[day])
 }
 
-/** The CSS custom property holding a category colour (`warm_up` → `--color-category-warm-up`). */
+/** The CSS custom property holding a category colour (`warm_up` → `--gr-color-category-warmup`). */
 export function categoryToken(category: string): string {
-  return `--color-category-${category.replaceAll("_", "-")}`
+  const suffix = category === "warm_up" ? "warmup" : category === "ear_training" ? "ear" : category
+  return `--gr-color-category-${suffix}`
 }
 
 /** Appends `block` to the end of `day` and selects it (an add changes the selection, FR-004). */

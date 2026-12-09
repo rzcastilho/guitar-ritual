@@ -1,9 +1,19 @@
 // DOM of the clip player (contracts/ui-clip-player.md § 2), driven by `PlaybackState`.
 // Clip names are untrusted: only `textContent`. No form controls other than plain buttons.
 
-import {t} from "../i18n/catalog"
+import {currentLocale, t} from "../i18n/catalog"
 import type {ClipController, PlaybackState} from "./controller"
 import {SPEEDS, clipLength, elapsed, formatClipTime, watchUrl, type Status} from "./clip_model"
+
+/** "0,5×" in pt-BR, "0.5×" in en: the rate is formatted for the locale before it is bound. */
+function speedOption(rate: number): string {
+  return t("clip_player.speed.option", {speed: rate.toLocaleString(currentLocale())})
+}
+
+export type ClipPlayerOptions = {
+  /** `design`: the editor preview layout (media button over the video, elapsed/progress/length). */
+  layout?: "default" | "design"
+}
 
 export type ClipPlayerView = {
   /** The `#P` element, ready to be inserted. */
@@ -40,22 +50,53 @@ export function createClipPlayerView(
   prefix: string,
   controller: ClipController,
   parent?: HTMLElement,
+  options: ClipPlayerOptions = {},
 ): ClipPlayerView {
+  const design = options.layout === "design"
   const id = (suffix: string) => `${prefix}-${suffix}`
 
-  const root = el("div", {id: prefix, class: "clip-player", "data-status": "idle"})
+  const root = el("div", {
+    id: prefix,
+    class: design ? "clip-player clip-player-design" : "clip-player",
+    "data-status": "idle",
+  })
 
-  const video = el("div", {id: id("video"), class: "clip-player-video", "aria-busy": "true"})
+  const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
   const loading = el("p", {id: id("loading"), tabindex: "-1"}, t("clip_player.loading"))
-  const failure = el("div", {id: id("failure"), hidden: ""})
-  const failureText = el("p", {id: id("failure-text"), tabindex: "-1"})
+  const failure = el("div", {id: id("failure"), class: "clip-failure", hidden: ""})
+  const failureIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  failureIcon.setAttribute("class", "clip-failure-icon")
+  failureIcon.setAttribute("viewBox", "0 0 24 24")
+  failureIcon.setAttribute("aria-hidden", "true")
+  failureIcon.setAttribute("fill", "none")
+  failureIcon.setAttribute("stroke", "currentColor")
+  failureIcon.setAttribute("stroke-width", "2")
+  failureIcon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'
+  const failureTitle = el(
+    "p",
+    {id: id("failure-title"), class: "clip-failure-title", tabindex: "-1"},
+    t("media.video.unavailable.title"),
+  )
+  const failureText = el("p", {id: id("failure-text"), class: "clip-failure-text"})
   const retry = button(id("retry"), t("clip_player.retry"))
-  failure.append(failureText, retry)
+  const openYoutube = el("a", {
+    id: id("open-youtube"),
+    class: "clip-failure-link",
+    target: "_blank",
+    rel: "noopener noreferrer",
+  })
+  openYoutube.append(
+    t("media.video.open_on_youtube"),
+    el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")),
+  )
+  failure.append(failureIcon, failureTitle, failureText, retry, openYoutube)
   video.append(frame, loading, failure)
 
   const title = el("p", {id: id("title"), class: "clip-player-title"})
-  const position = el("p", {id: id("position")})
+  const position = el("p", {id: id("position"), class: "gr-numeral"})
+  const elapsedEl = el("span", {id: id("elapsed"), class: "gr-numeral", "aria-label": t("editor.preview.elapsed_label")})
+  const lengthEl = el("span", {id: id("length"), class: "gr-numeral text-tertiary", "aria-label": t("editor.preview.length_label")})
   const progress = el("progress", {
     id: id("progress"),
     max: "0",
@@ -67,12 +108,17 @@ export function createClipPlayerView(
   const restart = button(id("restart"), t("clip_player.restart"))
   const loop = button(id("loop"), t("clip_player.loop"))
   loop.setAttribute("aria-pressed", "false")
+  if (design) {
+    play.className = "clip-media-button"
+    loop.classList.add("chip")
+    restart.classList.add("secondary-button")
+  }
 
   const speeds = el("div", {role: "group", id: id("speeds"), "aria-labelledby": id("speeds-label")})
   speeds.append(el("span", {id: id("speeds-label")}, t("clip_player.speed.label")))
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
-    const b = button(id(`speed-${speedKey(rate)}`), t("clip_player.speed.option", {speed: rate}))
+    const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
     b.setAttribute("aria-pressed", "false")
     speedButtons.set(rate, b)
     speeds.append(b)
@@ -87,8 +133,17 @@ export function createClipPlayerView(
   const status = el("p", {id: id("status"), role: "status", "aria-live": "polite", class: "sr-only"})
 
   const controls = el("div", {class: "clip-player-controls"})
-  controls.append(play, restart, loop, speeds, open)
-  root.append(video, title, position, progress, controls, status)
+  if (design) {
+    // The name and the media button sit over the 16:9 area; the bar spans only the clip.
+    video.append(title, play)
+    const bar = el("div", {class: "clip-player-bar"})
+    bar.append(elapsedEl, progress, lengthEl)
+    controls.append(restart, loop, speeds, open)
+    root.append(video, bar, controls, status)
+  } else {
+    controls.append(play, restart, loop, speeds, open)
+    root.append(video, title, position, progress, controls, status)
+  }
   parent?.append(root)
 
   // Buttons stay in the tab order while disabled: `aria-disabled` + ignoring the click.
@@ -130,7 +185,7 @@ export function createClipPlayerView(
       else if (state.status === "paused") announce(t("clip_player.status.paused"))
       else if (state.status === "finished") announce(t("clip_player.status.finished"))
       else if (state.status === "failed" && state.failure)
-        announce(t(`clip_player.failure.${state.failure}`))
+        announce(`${t("media.video.unavailable.title")} ${t(`media.video.reason.${state.failure}`)}`)
     }
   }
 
@@ -151,7 +206,10 @@ export function createClipPlayerView(
     loading.hidden = !busy
     failure.hidden = !failed
     retry.hidden = state.failure !== "load"
-    if (failed && state.failure) failureText.textContent = t(`clip_player.failure.${state.failure}`)
+    if (failed && state.failure) {
+      failureTitle.textContent = t("media.video.unavailable.title")
+      failureText.textContent = t(`media.video.reason.${state.failure}`)
+    }
 
     title.textContent = clip?.name ?? ""
     if (clip) {
@@ -161,23 +219,30 @@ export function createClipPlayerView(
         length: formatClipTime(length),
       })
       position.textContent = text
+      elapsedEl.textContent = formatClipTime(elapsed(state.position, clip, state.duration))
+      lengthEl.textContent = formatClipTime(length)
       progress.setAttribute("max", String(length))
       progress.setAttribute("value", String(elapsed(state.position, clip, state.duration)))
       progress.setAttribute("aria-valuetext", text)
       const url = watchUrl(clip.videoId, clip.start)
-      if (url) open.setAttribute("href", url)
-      else open.removeAttribute("href")
+      for (const link of [open, openYoutube]) {
+        if (url) link.setAttribute("href", url)
+        else link.removeAttribute("href")
+      }
+      openYoutube.hidden = !url
     }
 
     play.textContent = playLabel(state.status)
-    for (const b of [play, restart, loop]) setDisabled(b, inactive)
+    // A cued clip (idle with a clip) can be played: that is what loads the platform player.
+    setDisabled(play, busy || failed || !clip)
+    for (const b of [restart, loop]) setDisabled(b, inactive)
     loop.setAttribute("aria-pressed", String(state.loop))
 
     for (const [rate, b] of speedButtons) {
       const offered = state.availableRates.some(r => r === rate)
       b.setAttribute("aria-pressed", String(state.rate === rate))
       setDisabled(b, inactive || !offered)
-      b.textContent = t("clip_player.speed.option", {speed: rate})
+      b.textContent = speedOption(rate)
       if (!offered && !failed) {
         b.append(" ", el("span", {class: "sr-only"}, t("clip_player.speed.unavailable")))
       }

@@ -10,6 +10,7 @@ defmodule GuitarRitual.Accounts do
   require Logger
 
   alias GuitarRitual.Accounts.{Scope, User, UserSession}
+  alias GuitarRitual.Exercises.FaultInjection
   alias GuitarRitual.{Clock, Repo}
 
   @max_name 200
@@ -83,6 +84,48 @@ defmodule GuitarRitual.Accounts do
   """
   def display_name(%User{name: name}) when is_binary(name) and name != "", do: name
   def display_name(%User{}), do: gettext("account.default_name")
+
+  ## Theme preference
+
+  @themes ~w(system dark light)
+
+  @doc "The theme preference of `user`: `:system`, `:dark` or `:light`; anything else is `:system`."
+  def theme(%User{theme: theme}) when theme in [:system, :dark, :light], do: theme
+  def theme(_), do: :system
+
+  @doc "Parses a theme string without creating atoms: `{:ok, atom}` or `:error`."
+  def parse_theme(value) when value in @themes, do: {:ok, String.to_existing_atom(value)}
+  def parse_theme(_), do: :error
+
+  @doc """
+  Stores the theme preference of the scope's own user (the owner is never taken
+  from input). Returns `{:ok, user}`, `{:error, :invalid}` (no write) or
+  `{:error, :db_error}`.
+  """
+  def update_theme(%Scope{user: %User{} = user}, value) do
+    with {:ok, theme} <- parse_theme_value(value) do
+      FaultInjection.maybe_fail!(:theme_save)
+
+      user
+      |> User.theme_changeset(%{theme: theme})
+      |> Repo.update()
+      |> case do
+        {:ok, updated} -> {:ok, updated}
+        {:error, _} -> {:error, :invalid}
+      end
+    end
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  defp parse_theme_value(value) when value in [:system, :dark, :light], do: {:ok, value}
+
+  defp parse_theme_value(value) do
+    case parse_theme(value) do
+      {:ok, theme} -> {:ok, theme}
+      :error -> {:error, :invalid}
+    end
+  end
 
   ## Sessions
 

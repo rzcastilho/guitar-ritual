@@ -9,14 +9,17 @@ export async function expectLayoutSound(page: Page) {
     const visible = (e: Element) => {
       const r = e.getBoundingClientRect();
       const s = getComputedStyle(e);
-      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+      // `checkVisibility` also rejects content of a closed <details>, which keeps its box.
+      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && e.checkVisibility();
     };
 
     const leaves = Array.from(document.body.querySelectorAll("h1,h2,h3,p,li,a,button,span,label"))
       .filter(visible)
       // Skip the focus-revealed skip link, which sits off-screen until focused, and the
       // screen-reader-only text, which is clipped to a pixel by design.
-      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"));
+      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"))
+      // Decorative art (hidden from assistive tech) may layer shapes on purpose.
+      .filter((e) => !e.closest('[aria-hidden="true"]'));
 
     const overlaps: string[] = [];
     const boxes = leaves
@@ -46,4 +49,26 @@ export async function expectLayoutSound(page: Page) {
   expect(report.overflow, "horizontal scroll").toBeLessThanOrEqual(0);
   expect(report.overlaps, "overlapping boxes").toEqual([]);
   expect(report.clipped, "clipped text").toEqual([]);
+}
+
+/** Widths the layout rules of the Plan screen are checked at (quickstart § 4). */
+export const PLAN_WIDTHS = [320, 375, 768, 1024, 1440, 1920] as const;
+
+/** The page itself never scrolls sideways; inner scroll regions are allowed to. */
+export async function expectNoPageHScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "page-level horizontal scroll").toBeLessThanOrEqual(0);
+}
+
+/** Widths the Practice screen is checked at (016 quickstart). */
+export const PRACTICE_WIDTHS = PLAN_WIDTHS;
+
+/** Bounding boxes of the three practice columns. */
+export async function practiceColumnRects(page: Page) {
+  const rect = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  return {
+    list: await rect("#practice-blocks-column"),
+    main: await rect("#practice-main"),
+    tools: await rect("#practice-tools-column"),
+  };
 }

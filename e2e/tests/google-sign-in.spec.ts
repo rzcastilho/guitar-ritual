@@ -63,11 +63,11 @@ test("edge: a missing email does not sign in and offers a retry", async ({ page 
   await popup.locator("#sim-continue").click();
   await closed;
 
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.locator("#google-sign-in-label")).toHaveText(
     (await page.locator("#google-sign-in").getAttribute("data-label-retry")) ?? "",
   );
 
   await page.goto("/plan");
-  await expect(page).toHaveURL(/\/\?return_to=%2Fplan$/);
+  await expect(page).toHaveURL(/\/sign-in\?return_to=%2Fplan$/);
 });

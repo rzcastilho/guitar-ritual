@@ -17,9 +17,10 @@ async function visibleNotices(page: Page) {
 async function expectOnlyNotice(page: Page, selector: string) {
   await expect(page.locator(selector)).toBeVisible();
   expect(await visibleNotices(page)).toEqual([selector]);
-  await expect(page.locator("#sign-in-notice")).toHaveAttribute("role", "status");
-  await expect(page.locator("#sign-in-notice")).toHaveAttribute("aria-live", "polite");
-  await expect(page.locator("#sign-in-notice")).not.toContainText(/error|code|access_denied/i);
+  const region = selector === "#notice-failed" ? "#sign-in-alert" : "#sign-in-notice";
+  await expect(page.locator(`${region} ${selector}`)).toBeVisible();
+  await expect(page.locator(region)).toHaveAttribute("role", selector === "#notice-failed" ? "alert" : "status");
+  await expect(page.locator("#sign-in-card")).not.toContainText(/access_denied|!/i);
 }
 
 async function expectNoViolations(page: Page) {
@@ -33,7 +34,8 @@ test("US4-1: closing the popup shows the canceled notice and a retry label", asy
   await page.bringToFront();
 
   await expectOnlyNotice(page, "#notice-canceled");
-  await expect(page.locator("#google-sign-in-label")).toHaveText(/\S/);
+  await expect(page.locator("#notice-canceled .notice-icon")).toBeVisible();
+  await expect(page.locator("#google-sign-in-label")).toHaveText("Tentar de novo com Google");
   await expect(page.locator("#google-sign-in")).toBeVisible();
   await expectNoViolations(page);
 });
@@ -45,7 +47,7 @@ test("US4-1: declining on the consent screen shows the canceled notice", async (
   await closed;
 
   await expectOnlyNotice(page, "#notice-canceled");
-  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  await expect(page).toHaveURL(/\/sign-in(\?.*)?$/);
 });
 
 test("US4-2: a provider failure shows the failed notice", async ({ page }) => {
@@ -55,6 +57,7 @@ test("US4-2: a provider failure shows the failed notice", async ({ page }) => {
   await closed;
 
   await expectOnlyNotice(page, "#notice-failed");
+  await expect(page.locator("#notice-failed .notice-icon")).toBeVisible();
   await expectNoViolations(page);
 });
 
@@ -62,7 +65,7 @@ test("US4-3: a blocked popup shows the blocked notice and keeps the label", asyn
   await page.addInitScript(() => {
     window.open = () => null;
   });
-  await page.goto("/");
+  await page.goto("/sign-in");
   const initialLabel = await page.locator("#google-sign-in-label").textContent();
 
   await page.locator("#google-sign-in").focus();
@@ -88,6 +91,16 @@ test("US4-4: after a failure, trying again succeeds", async ({ page }) => {
   await expect(page).toHaveURL(/\/plan$/);
 });
 
+test("clicking again with the popup open leaves no visible notice", async ({ page }) => {
+  const first = await openConsent(page);
+  await first.close();
+  await page.bringToFront();
+  await expectOnlyNotice(page, "#notice-canceled");
+
+  await Promise.all([page.waitForEvent("popup"), page.locator("#google-sign-in").click()]);
+  expect(await visibleNotices(page)).toEqual([]);
+});
+
 test("US4-4: after a cancel, trying again succeeds", async ({ page }) => {
   const first = await openConsent(page);
   const closed = first.waitForEvent("close");
@@ -111,7 +124,7 @@ test("a tampered state is reported as failed and nobody is signed in", async ({ 
 
   await expectOnlyNotice(page, "#notice-failed");
   await page.goto("/plan");
-  await expect(page).toHaveURL(/\/\?return_to=/);
+  await expect(page).toHaveURL(/\/sign-in\?return_to=/);
 });
 
 test("a reused code is reported as failed", async ({ page }) => {
@@ -126,16 +139,16 @@ test("a reused code is reported as failed", async ({ page }) => {
 
 test("the popup opened as a tab falls back to the outcome in the address", async ({ page }) => {
   for (const outcome of ["canceled", "failed"]) {
-    await page.goto(`/?outcome=${outcome}`);
+    await page.goto(`/sign-in?outcome=${outcome}`);
     await expectOnlyNotice(page, `#notice-${outcome}`);
   }
 
-  await page.goto("/?outcome=whatever");
+  await page.goto("/sign-in?outcome=whatever");
   expect(await visibleNotices(page)).toEqual([]);
 });
 
 test("POST /__test__/sign-in-failures records failures and answers 204", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   const csrf = await page.locator("meta[name='csrf-token']").getAttribute("content");
 
   const response = await page.request.post("/__test__/sign-in-failures", {

@@ -7,14 +7,16 @@ defmodule GuitarRitualWeb.PlanComponents do
   use Gettext, backend: GuitarRitualWeb.Gettext
 
   import GuitarRitualWeb.ExerciseComponents,
-    only: [category_badge: 1, invitation: 1, origin_badge: 1]
+    only: [category_chip: 1, invitation: 1]
+
+  import GuitarRitualWeb.CoreComponents, only: [icon: 1]
 
   alias GuitarRitual.Exercises.{Category, Exercise}
 
   @doc "Shown while the user has no plan; creating one is idempotent."
   def empty_state(assigns) do
     ~H"""
-    <section id="plan-empty" class="exercise-panel" aria-labelledby="plan-empty-heading">
+    <section id="plan-empty" class="card" aria-labelledby="plan-empty-heading">
       <h2 id="plan-empty-heading">{gettext("plan.empty.heading")}</h2>
       <p>{gettext("plan.empty.body")}</p>
       <button
@@ -44,46 +46,62 @@ defmodule GuitarRitualWeb.PlanComponents do
 
   def library_panel(assigns) do
     ~H"""
-    <section id="plan-library" class="plan-library" aria-labelledby="plan-library-heading">
+    <section id="plan-library" class="plan-library card" aria-labelledby="plan-library-heading">
       <h2 id="plan-library-heading">{gettext("plan.library.title")}</h2>
+      <p id="library-add-to" class="library-add-to" phx-update="ignore"></p>
 
-      <.form
-        :if={@total_count > 0}
-        for={%{}}
-        as={:filter}
-        id="library-filter"
-        role="search"
-        class="exercise-filter"
-        phx-change="library_filter"
-        phx-submit="library_filter"
-      >
-        <div class="field">
-          <label for="library-q">{gettext("plan.library.search_label")}</label>
-          <input
-            type="search"
-            id="library-q"
-            name="q"
-            value={@q}
-            autocomplete="off"
-            phx-debounce="200"
+      <a id="library-new-exercise" href="/exercises/new?from=plan" class="outline-button">
+        {gettext("plan.library.new_exercise")}
+      </a>
+
+      <%= if @total_count > 0 do %>
+        <.form
+          for={%{}}
+          as={:filter}
+          id="library-filter"
+          role="search"
+          class="library-filter"
+          phx-change="library_filter"
+          phx-submit="library_filter"
+        >
+          <div class="field">
+            <label for="library-q">{gettext("plan.library.search_label")}</label>
+            <input
+              type="search"
+              id="library-q"
+              name="q"
+              value={@q}
+              placeholder={gettext("plan.library.search_placeholder")}
+              autocomplete="off"
+              phx-debounce="200"
+            />
+          </div>
+        </.form>
+
+        <div
+          id="library-categories"
+          class="library-categories"
+          role="group"
+          aria-label={gettext("plan.library.filter_label")}
+        >
+          <.category_chip
+            id="library-category-all"
+            compact
+            pressed={is_nil(@category)}
+            phx-click="library_category"
+            phx-value-category=""
+          />
+          <.category_chip
+            :for={category <- Category.all()}
+            id={"library-category-#{category}"}
+            compact
+            category={category}
+            pressed={@category == category}
+            phx-click="library_category"
+            phx-value-category={category}
           />
         </div>
-        <div class="field">
-          <label for="library-category">{gettext("exercises.category.label")}</label>
-          <select id="library-category" name="category">
-            <option value="" selected={is_nil(@category)}>
-              {gettext("plan.library.category_all")}
-            </option>
-            <option
-              :for={category <- Category.all()}
-              value={category}
-              selected={@category == category}
-            >
-              {Category.label(category)}
-            </option>
-          </select>
-        </div>
-      </.form>
+      <% end %>
 
       <ul id="library-items" class="library-items" phx-update="stream" phx-hook="PlanLibrary">
         <li :for={{id, exercise} <- @streams.library} id={id} class="library-item">
@@ -99,18 +117,21 @@ defmodule GuitarRitualWeb.PlanComponents do
             data-start-bpm={exercise.default_start_bpm}
             data-target-bpm={exercise.default_target_bpm}
           >
-            <span class="exercise-name" data-user-data>{exercise.name}</span>
-            <.origin_badge origin={Exercise.origin(exercise)} />
-            <.category_badge category={exercise.category} />
-            <span class="exercise-duration">
-              {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
+            <span
+              class="category-marker"
+              aria-hidden="true"
+              style={"background: var(#{Category.css_token(exercise.category)})"}
+            ></span>
+            <span class="library-item-text">
+              <span class="library-item-name" data-user-data>{exercise.name}</span>
+              <span class="library-item-meta">
+                {gettext("plan.library.item_meta",
+                  category: Category.label(exercise.category),
+                  minutes: exercise.default_duration_minutes
+                )}
+              </span>
             </span>
-            <span class="exercise-tempo">
-              {gettext("exercise.tempo_range",
-                start: exercise.default_start_bpm,
-                target: exercise.default_target_bpm
-              )}
-            </span>
+            <.icon name="hero-plus" class="library-item-icon" />
           </button>
         </li>
       </ul>
@@ -124,7 +145,7 @@ defmodule GuitarRitualWeb.PlanComponents do
         <button
           type="button"
           id="library-clear-filters"
-          class="secondary-button"
+          class="outline-button"
           phx-click="clear_filters"
         >
           {gettext("plan.library.clear_filters")}
@@ -137,10 +158,6 @@ defmodule GuitarRitualWeb.PlanComponents do
         new_path="/exercises/new?from=plan"
         new_id="library-invitation-new-exercise"
       />
-
-      <a id="library-new-exercise" href="/exercises/new?from=plan" class="secondary-link">
-        {gettext("plan.library.new_exercise")}
-      </a>
     </section>
     """
   end

@@ -37,3 +37,10 @@ export async function addClip(page: Page, values: ClipValues) {
   await page.locator("#add-clip").click();
   await expect(page.locator(".clip-row")).toHaveCount(before + 1);
 }
+
+/** Presses a clip row's Remove button and waits for the row to go (clip rows share the `.clip-row` class). */
+export async function removeClip(page: Page, index = 0) {
+  const before = await page.locator(".clip-row").count();
+  await page.locator(".clip-row").nth(index).locator(".clip-remove").click();
+  await expect(page.locator(".clip-row")).toHaveCount(before - 1);
+}

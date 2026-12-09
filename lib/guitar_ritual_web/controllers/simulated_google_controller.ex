@@ -22,6 +22,8 @@ if Application.compile_env(:guitar_ritual, :simulated_google, false) do
       if valid_request?(params) do
         conn
         |> put_resp_header("cache-control", "no-store")
+        # The provider's page is not ours: it follows the system, whoever is signed in.
+        |> assign(:current_scope, nil)
         |> render(:authorize,
           request: Map.take(params, @authorize_params),
           persona: @persona

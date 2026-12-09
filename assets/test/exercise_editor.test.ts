@@ -1,5 +1,5 @@
-import {afterEach, beforeEach, describe, expect, it} from "vitest"
-import {ExerciseEditor, isDirty, renderSummary} from "../js/exercise_editor"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {ExerciseEditor, isDirty, renderSummary, syncSteppers} from "../js/exercise_editor"
 
 const CATEGORIES = {
   technique: {label: "Technique", token: "--color-category-technique"},
@@ -27,7 +27,8 @@ function page() {
       <p id="summary-name"></p>
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
-      <p id="summary-material"></p>
+      <dl id="summary-material"><dt>Video clips</dt><dd id="summary-videos"></dd></dl>
+      <p id="summary-instructions-only" hidden>Instructions only</p>
     </aside>`
   return {
     form: document.getElementById("exercise-form") as HTMLFormElement,
@@ -36,6 +37,7 @@ function page() {
 }
 
 const text = (id: string) => document.getElementById(id)?.textContent?.trim()
+const state = () => document.querySelector("#exercise-save-indicator [data-state]")?.getAttribute("data-state")
 
 describe("summary", () => {
   beforeEach(() => page())
@@ -101,15 +103,20 @@ describe("dirty tracking and leave guard", () => {
   }
 
   const mounted: {cleanup?: () => void}[] = []
+  let pushed: Record<string, (payload?: unknown) => void> = {}
+  beforeEach(() => {
+    pushed = {}
+  })
   afterEach(() => {
     while (mounted.length) mounted.pop()?.cleanup?.()
+    vi.useRealTimers()
   })
 
   function editor() {
     const {form} = page()
     form.dataset.baseline = JSON.stringify(BASELINE)
     ;(document.getElementById("exercise_name") as HTMLInputElement).value = "Spider walk"
-    form.insertAdjacentHTML("afterend", "")
+    form.insertAdjacentHTML("beforeend", `<div id="exercise-save-indicator" role="status"></div>`)
     document.body.insertAdjacentHTML(
       "beforeend",
       `<a id="menu-link" href="/exercises">List</a>
@@ -126,8 +133,10 @@ describe("dirty tracking and leave guard", () => {
       dirty?: boolean
       cleanup?: () => void
       offline?: boolean
+      handleEvent?: (event: string, cb: (payload?: unknown) => void) => void
     }
     hook.el = form
+    hook.handleEvent = (event, cb) => void (pushed[event] = cb)
     hook.mounted()
     mounted.push(hook)
     return {form, dlg, hook}
@@ -288,18 +297,74 @@ describe("dirty tracking and leave guard", () => {
     hook.cleanup?.()
   })
 
+  describe("save indicator", () => {
+    const submit = (form: HTMLFormElement) => form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))
+
+    it("goes Saving on submit and Saved on a saved result, which stays until the next edit", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      expect(state()).toBe("saving")
+      pushed["exercise:save_result"]({status: "saved"})
+      expect(state()).toBe("saved")
+      vi.advanceTimersByTime(3000)
+      expect(state()).toBe("saved")
+      const name = document.getElementById("exercise_name") as HTMLInputElement
+      name.dispatchEvent(new Event("input", {bubbles: true}))
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved on a failed result and keeps the fields", () => {
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status: "failed"})
+      expect(state()).toBe("not-saved")
+      expect((document.getElementById("exercise_name") as HTMLInputElement).value).toBe("Spider walk")
+    })
+
+    it.each(["invalid", "stale", "deleted_elsewhere"])("clears on a %s result", status => {
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status})
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved after 10 s without a result", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      vi.advanceTimersByTime(9999)
+      expect(state()).toBe("saving")
+      vi.advanceTimersByTime(1)
+      expect(state()).toBe("not-saved")
+    })
+
+    it("a result stops the timeout", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status: "saved"})
+      vi.advanceTimersByTime(10_000)
+      expect(state()).toBe("saved")
+    })
+
+    it("Try again submits the form again", () => {
+      const {form} = editor()
+      form.requestSubmit = vi.fn()
+      pushed["exercise:save_result"]({status: "failed"})
+      ;(document.getElementById("exercise-save-retry") as HTMLButtonElement).click()
+      expect(form.requestSubmit).toHaveBeenCalled()
+    })
+  })
+
   describe("offline submit", () => {
     function offlineEditor() {
       const ctx = editor()
-      ctx.form.insertAdjacentHTML(
-        "beforeend",
-        `<template id="exercise-offline-message">Not saved, try again.</template>`,
-      )
       document.body.insertAdjacentHTML("beforeend", `<div id="exercise-alert" role="alert"></div>`)
       return ctx
     }
 
-    it("shows the failed-save message and keeps the values while disconnected", () => {
+    it("shows Not saved and keeps the values while disconnected", () => {
       const {form, hook} = offlineEditor()
       hook.disconnected()
       let reachedLiveView = false
@@ -308,18 +373,19 @@ describe("dirty tracking and leave guard", () => {
       form.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(true)
       expect(reachedLiveView).toBe(false)
-      expect(text("exercise-alert")).toBe("Not saved, try again.")
+      expect(state()).toBe("not-saved")
       expect((document.getElementById("exercise_name") as HTMLInputElement).value).toBe(
         "Spider walk",
       )
       hook.cleanup?.()
     })
 
-    it("lets the submit through when connected and clears the message on reconnect", () => {
+    it("lets the submit through when connected, showing Saving", () => {
       const {form, hook} = offlineEditor()
       const event = new Event("submit", {bubbles: true, cancelable: true})
       form.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(false)
+      expect(state()).toBe("saving")
 
       hook.disconnected()
       form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))
@@ -363,23 +429,28 @@ describe("summary material", () => {
     form.appendChild(row)
   }
 
+  const hidden = (id: string) => (document.getElementById(id) as HTMLElement).hidden
+
   it("follows the number of clip rows on mount and updated()", () => {
     const {form, panel} = page()
     renderSummary(form, panel)
-    expect(text("summary-material")).toBe("Instructions only")
+    expect(hidden("summary-material")).toBe(true)
+    expect(hidden("summary-instructions-only")).toBe(false)
 
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     addRow(form)
     hook.updated()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
+    expect(hidden("summary-material")).toBe(false)
+    expect(hidden("summary-instructions-only")).toBe(true)
 
     addRow(form)
     hook.updated()
-    expect(text("summary-material")).toBe("2 videos")
+    expect(text("summary-videos")).toBe("2 videos")
 
     form.querySelector(".clip-row")?.remove()
     hook.updated()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
   })
 
   it("writes the text on mount", () => {
@@ -387,7 +458,62 @@ describe("summary material", () => {
     addRow(form)
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     hook.mounted()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
+    hook.cleanup?.()
+  })
+})
+
+describe("steppers in the form", () => {
+  const stepperPage = () => {
+    document.body.innerHTML = `
+      <form id="exercise-form">
+        <button type="button" id="dec" data-stepper-step="-1" aria-controls="dur">−</button>
+        <input type="number" id="dur" name="exercise[default_duration_minutes]" min="5" max="120" step="5" value="15">
+        <button type="button" id="inc" data-stepper-step="1" aria-controls="dur">+</button>
+      </form>`
+    return document.getElementById("exercise-form") as HTMLFormElement
+  }
+
+  it("presses change the value and dispatch input", () => {
+    const form = stepperPage()
+    const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
+    hook.mounted()
+    const seen = vi.fn()
+    form.addEventListener("input", seen)
+    document.getElementById("inc")?.click()
+    expect((document.getElementById("dur") as HTMLInputElement).value).toBe("20")
+    expect(seen).toHaveBeenCalled()
+    hook.cleanup?.()
+  })
+
+  it("disables − and + at the limits", () => {
+    const form = stepperPage()
+    const input = document.getElementById("dur") as HTMLInputElement
+    input.value = "5"
+    syncSteppers(form)
+    expect((document.getElementById("dec") as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById("inc") as HTMLButtonElement).disabled).toBe(false)
+    input.value = "120"
+    syncSteppers(form)
+    expect((document.getElementById("dec") as HTMLButtonElement).disabled).toBe(false)
+    expect((document.getElementById("inc") as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it("typing after a save clears the sticky Saved message", () => {
+    const form = stepperPage()
+    form.insertAdjacentHTML("afterend", '<div id="exercise-save-indicator" data-view-href="/exercises"></div>')
+    const hook = Object.assign(Object.create(ExerciseEditor), {
+      el: form,
+      handleEvent: (name: string, cb: (payload?: unknown) => void) => {
+        if (name === "exercise:save_result") (hook as {saved?: typeof cb}).saved = cb
+      },
+    })
+    hook.mounted()
+    hook.saved({status: "saved"})
+    expect(document.getElementById("exercise-saved-view")?.getAttribute("href")).toBe("/exercises")
+    const input = document.getElementById("dur") as HTMLInputElement
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(document.getElementById("exercise-saved-view")).toBeNull()
     hook.cleanup?.()
   })
 })

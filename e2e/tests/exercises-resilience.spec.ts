@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createExercise, fillExercise, signInFresh } from "../support/exercises";
+import { armDelete, createExercise, fillExercise, signInFresh } from "../support/exercises";
 
 // US5: failed, stale and deleted-elsewhere saves (quickstart § 8).
 
@@ -28,13 +28,13 @@ test("a failed save keeps the values and a retry succeeds", async ({ page }) => 
   await failNextSave(page);
 
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-alert p")).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='not-saved']")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue("Spider walk 2");
   await expect(page.locator("#exercise_instructions")).toHaveValue("Slowly");
 
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
-  await expect(page.locator("#exercise-alert p")).toHaveCount(0);
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='not-saved']")).toHaveCount(0);
 });
 
 test("offline: same message, values survive reconnect", async ({ page, context }) => {
@@ -43,14 +43,14 @@ test("offline: same message, values survive reconnect", async ({ page, context }
 
   await context.setOffline(true);
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-alert p")).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='not-saved']")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue("Typed offline");
 
   await context.setOffline(false);
   await expect(page.locator(".phx-connected")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue("Typed offline");
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 });
 
 test("two tabs: stale save offers Reload and Overwrite", async ({ page }) => {
@@ -59,7 +59,7 @@ test("two tabs: stale save offers Reload and Overwrite", async ({ page }) => {
 
   await fillExercise(page, { name: "From A" });
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   await fillExercise(other, { name: "From B" });
   await other.locator("#save-exercise").click();
@@ -69,13 +69,13 @@ test("two tabs: stale save offers Reload and Overwrite", async ({ page }) => {
 
   await fillExercise(other, { name: "From B" });
   await other.locator("#save-exercise").click();
-  await expect(other.locator("#exercise-status p").first()).toBeVisible();
+  await expect(other.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   await fillExercise(page, { name: "From A again" });
   await page.locator("#save-exercise").click();
   await expect(page.locator("#stale-exercise-dialog")).toBeVisible();
   await page.locator("#stale-overwrite").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
   await page.reload();
   await expect(page.locator("#exercise_name")).toHaveValue("From A again");
 });
@@ -84,8 +84,8 @@ test("deleted in one tab, saved in the other: Save as new", async ({ page }) => 
   await createExercise(page, { name: "Spider walk" });
   const other = await openSecondTab(page);
 
+  await armDelete(page, "#delete-exercise");
   await page.locator("#delete-exercise").click();
-  await page.locator("#confirm-delete").click();
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
 
   await fillExercise(other, { name: "Revived" });
@@ -94,6 +94,6 @@ test("deleted in one tab, saved in the other: Save as new", async ({ page }) => 
   await expect(other.locator("#deleted-elsewhere-back")).toBeVisible();
 
   await other.locator("#save-as-new").click();
-  await expect(other.locator("#exercise-status p").first()).toBeVisible();
+  await expect(other.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
   await expect(other.locator("#exercise_name")).toHaveValue("Revived");
 });

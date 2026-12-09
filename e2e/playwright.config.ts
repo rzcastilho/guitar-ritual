@@ -17,11 +17,21 @@ export default defineConfig({
   // Templates are visible to every user, so the specs that load them run after the rest, which
   // expect an empty template library (globalSetup clears it before the run).
   projects: [
-    { name: "chromium", testIgnore: /templates-.*\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [/templates-.*\.spec\.ts/, /system-states-load\.spec\.ts/], use: { ...devices["Desktop Chrome"] } },
     {
       name: "templates",
       testMatch: /templates-.*\.spec\.ts/,
       dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // The load fault seams are global to the server: any other list load would consume the armed
+      // fault, so these specs run alone, after everything else.
+      name: "load-faults",
+      testMatch: /system-states-load\.spec\.ts/,
+      dependencies: ["chromium", "templates"],
+      fullyParallel: false,
+      workers: 1,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

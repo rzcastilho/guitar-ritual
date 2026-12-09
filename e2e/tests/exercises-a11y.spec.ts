@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { emulateScheme } from "../support/theme";
 import { createExercise, fillExercise, openList, openNewExercise, saveExercise, seedExercises, signInFresh } from "../support/exercises";
 
 // Accessibility of the exercise library (ui-screens.md § 5, FR-021).
@@ -10,6 +11,8 @@ const VIEWPORTS = [
 ];
 
 async function expectNoViolations(page: Page) {
+  // A filter change marks the region busy until the reply lands; axe must see the settled state.
+  await expect(page.locator("#exercises-region[aria-busy='true']")).toHaveCount(0);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -27,17 +30,27 @@ for (const viewport of VIEWPORTS) {
       await expectNoViolations(page);
     });
 
-    test("list with items and no results", async ({ page }) => {
-      await openList(page);
-      await seedExercises(page, 3);
-      await openList(page);
-      await expect(page.locator("#exercises li").first()).toBeVisible();
-      await expectNoViolations(page);
+    for (const scheme of ["dark", "light"] as const) {
+      test(`list with items and no results (${scheme})`, async ({ page }) => {
+        await emulateScheme(page, scheme);
+        await openList(page);
+        await seedExercises(page, 3);
+        await openList(page);
+        await expect(page.locator("#exercises li").first()).toBeVisible();
+        await expectNoViolations(page);
 
-      await page.locator("#exercise-search").fill("zzzz");
-      await expect(page.locator("#exercises-no-results")).toBeVisible();
-      await expectNoViolations(page);
-    });
+        await page.locator("#category-chip-theory").click();
+        await expect(page.locator("#category-chip-theory")).toHaveAttribute("aria-pressed", "true");
+        await expectNoViolations(page);
+
+        await page.locator("#exercise-search").fill("zzzz");
+        // The request leaves after the debounce; the busy marking is only over once it was answered.
+        await expect(page).toHaveURL(/q=zzzz/);
+        await expect(page.locator("#exercises-no-results")).toBeVisible();
+        await expect(page.locator("#clear-filters")).toBeVisible();
+        await expectNoViolations(page);
+      });
+    }
 
     test("new editor and field errors", async ({ page }) => {
       await openNewExercise(page);
@@ -71,7 +84,7 @@ for (const viewport of VIEWPORTS) {
       await expect(page.locator("#unsaved-changes-dialog")).toBeHidden();
 
       await page.locator("#delete-exercise").click();
-      await expect(page.locator("#delete-exercise-dialog")).toBeVisible();
+      await expect(page.locator("#delete-exercise")).toHaveAttribute("data-state", "armed");
       await expectNoViolations(page);
     });
 
@@ -94,7 +107,7 @@ for (const viewport of VIEWPORTS) {
       await fillExercise(page, { name: "From A again" });
       await page.context().setOffline(true);
       await page.locator("#save-exercise").click();
-      await expect(page.locator("#exercise-alert p")).toBeVisible();
+      await expect(page.locator("#exercise-save-indicator [data-state='not-saved']")).toBeVisible();
       await expectNoViolations(page);
       await page.context().setOffline(false);
     });
@@ -109,14 +122,14 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await openList(page);
   await page.locator("#exercise-search").focus();
   await page.keyboard.type("scales");
-  await expect(page.locator("#exercises .exercise-name")).toHaveText(["Major scales"]);
+  await expect(page.locator("#exercises .exercise-row-name")).toHaveText(["Major scales"]);
 
-  // The category filter is a native select: keyboard selection.
-  await page.locator("#exercise-category-filter").focus();
-  await page.locator("#exercise-category-filter").selectOption("theory");
+  // The category chips are buttons: keyboard activation.
+  await page.locator("#category-chip-theory").focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#exercises-count")).toContainText("1 de 2");
 
-  await page.locator("#exercises a.exercise-link").first().focus();
+  await page.locator("#exercises a[id^=edit-]").first().focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#exercise-form")).toBeVisible();
   await expect(page.locator(".phx-connected")).toBeVisible();
@@ -126,16 +139,47 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.keyboard.type(" II");
   await page.locator("#save-exercise").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue("Major scales II");
 
   await page.locator("#delete-exercise").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#cancel-delete")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.locator("#confirm-delete")).toBeFocused();
+  await expect(page.locator("#delete-exercise")).toHaveAttribute("data-state", "armed");
+  await expect(page.locator("#delete-exercise")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
   // The search and category filter are kept in the address, so only the other exercise remains.
   await expect(page.locator("#exercises-count")).toContainText("0 de 1");
 });
+
+for (const scheme of ["dark", "light"] as const) {
+  test(`every category dot has its name beside it (${scheme})`, async ({ page }) => {
+    await signInFresh(page);
+    await emulateScheme(page, scheme);
+    await createExercise(page, { name: "Spider walk", category: "technique" });
+    await createExercise(page, { name: "Major scales", category: "theory" });
+
+    const expectNamed = async () => {
+      const dots = await page.locator(".category-marker").count();
+      expect(dots).toBeGreaterThan(0);
+      const unnamed = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".category-marker"))
+          .filter((dot) => {
+            // Chips and badges name the category in the next span; a row names it in its meta line.
+            const name = dot.nextElementSibling?.classList.contains("category-name")
+              ? dot.nextElementSibling
+              : dot.closest("li")?.querySelector(".exercise-row-meta");
+            return !name || !(name.textContent ?? "").trim() || name.getBoundingClientRect().width === 0;
+          })
+          .map((dot) => dot.parentElement?.outerHTML.slice(0, 80)),
+      );
+      expect(unnamed).toEqual([]);
+    };
+
+    await openList(page);
+    await expectNamed();
+    await page.locator("#exercises a[id^=edit-]").first().click();
+    await expect(page.locator("#exercise-form")).toBeVisible();
+    await expectNamed();
+  });
+}

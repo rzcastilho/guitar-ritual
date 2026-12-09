@@ -14,17 +14,25 @@ test("loop is off by default and a toggle survives save and reload", async ({ pa
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "First" });
   await addClip(page, { url: LINK_FORMS[0], end: "0:30", name: "Second" });
 
-  const toggles = page.locator(".clip-row input[type=checkbox][name$='[loop]']");
-  await expect(toggles.nth(0)).not.toBeChecked();
-  await expect(toggles.nth(1)).not.toBeChecked();
+  const toggles = page.locator(".clip-row button[id^='clip-loop-']");
+  await expect(toggles.nth(0)).toHaveAttribute("aria-pressed", "false");
+  await expect(toggles.nth(1)).toHaveAttribute("aria-pressed", "false");
 
-  await toggles.nth(0).check();
+  await toggles.nth(0).click();
+  await expect(toggles.nth(0)).toHaveAttribute("aria-pressed", "true");
   await saveExercise(page);
   await page.reload();
   await expect(page.locator(".phx-connected")).toBeVisible();
 
-  await expect(toggles.nth(0)).toBeChecked();
-  await expect(toggles.nth(1)).not.toBeChecked();
+  await expect(toggles.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(toggles.nth(1)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("loop leaves the add-clip fields and the form clean of side effects", async ({ page }) => {
+  await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "Only" });
+  await page.locator(".clip-row button[id^='clip-loop-']").click();
+  await expect(page.locator(".clip-row")).toHaveCount(1);
+  await expect(page.locator("#clip_url")).toHaveValue("");
 });
 
 test("remove keeps the order of the others and moves focus", async ({ page }) => {

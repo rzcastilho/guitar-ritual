@@ -1,7 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { signIn } from "../support/auth";
 import AxeBuilder from "@axe-core/playwright";
-import { SCREENS, isGated, isServed } from "../support/screens";
+import { createExercise, openList, signInFresh } from "../support/exercises";
+import { addFromLibrary, failNextChange, openPlan } from "../support/plans";
+import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
+import { installFakePlayer } from "../support/clip_player";
+import { delayNextLoad, expectIndicator, failNextLoad } from "../support/states";
+import { SCREENS, FOUNDATION_SCREENS, SIGNED_OUT_SCREENS, isGated, isServed } from "../support/screens";
 
 for (const path of SCREENS) {
   test(`axe finds no violations on ${path}`, async ({ page, request }) => {
@@ -28,5 +33,224 @@ test("titles are distinct across screens", async ({ page, request }) => {
     const title = await page.title();
     expect(seen.get(title), `${path} shares its title with ${seen.get(title)}`).toBeUndefined();
     seen.set(title, path);
+  }
+});
+
+// 010 US4-7 / SC-002: zero axe violations, including color-contrast, on the five screens at 1440 and 320.
+for (const width of [1440, 320]) {
+  for (const { name, path } of FOUNDATION_SCREENS) {
+    test(`axe finds no violations on ${name} at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      if (isGated(path)) await signIn(page, { sub: `e2e-axe-${width}` });
+      await page.goto(path);
+      await page.locator("h1").first().waitFor();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .withRules(["color-contrast"])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+}
+
+// 011 US5 / SC-002: zero axe violations, including color-contrast, in both themes at 1440 and 320,
+// with the account panel open on the gated screens.
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [1440, 320]) {
+    for (const path of SCREENS) {
+      test(`axe finds no violations on ${path} in ${scheme} at ${width}`, async ({ page, request }) => {
+        test.skip(!(await isServed(request, path)), "screen not served yet");
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width, height: 900 });
+        if (isGated(path)) await signIn(page, { sub: `e2e-axe-theme-${scheme}-${width}` });
+        await page.goto(path);
+        await page.locator("h1").first().waitFor();
+        if (isGated(path)) {
+          await page.locator("#account-menu-trigger").click();
+          await expect(page.locator("#account-menu-panel")).toBeVisible();
+        }
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withRules(["color-contrast"])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
+    }
+  }
+}
+
+// 012 US1-4 / SC-002: zero axe violations in both themes on every system state
+// (contracts/ui-states.md § 7).
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .withRules(["color-contrast"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+}
+
+for (const scheme of ["dark", "light"] as const) {
+  test.describe(`system states in ${scheme}`, () => {
+    test.use({ timezoneId: "America/Sao_Paulo", colorScheme: scheme });
+
+    test("list skeleton and list failure", async ({ page }) => {
+      await signInFresh(page);
+      await createExercise(page, { name: "Escalas" });
+      await openList(page);
+
+      await delayNextLoad(page, "exercises", 1500);
+      await page.locator("#exercise-search").fill("esc");
+      await expect(page.locator("#exercises-region [data-skeleton]")).toBeVisible();
+      await expectNoViolations(page);
+      await expect(page.locator("#exercises-region [data-skeleton]")).toHaveCount(0, { timeout: 5000 });
+
+      await failNextLoad(page, "exercises");
+      await page.locator("#exercise-search").fill("esca");
+      await expect(page.locator("#exercises-load-failed")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("plan failure, indicator states, banner with tag and pending items", async ({ page, context }) => {
+      await signInFresh(page);
+      await createExercise(page, { name: "Escalas", duration: "15" });
+      await openPlan(page);
+      await page.locator("#create-plan").click();
+      await expect(page.locator("#day-1")).toBeVisible();
+      await page.locator("#day-3-select").click();
+
+      await failNextChange(page);
+      await addFromLibrary(page, "Escalas");
+      await expectIndicator(page, "#plan-save-indicator", "not_saved");
+      await expectNoViolations(page);
+      // The automatic retry may already have saved it while axe ran.
+      await page.locator("#plan-save-retry").click({ timeout: 1000 }).catch(() => undefined);
+      await expectIndicator(page, "#plan-save-indicator", "saved");
+      await expectNoViolations(page);
+
+      await context.setOffline(true);
+      await addFromLibrary(page, "Escalas");
+      await expect(page.locator("#offline-banner")).toBeVisible();
+      await expect(page.locator("#offline-pending")).toBeVisible();
+      await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
+      await expectNoViolations(page);
+      await context.setOffline(false);
+
+      await failNextLoad(page, "plan");
+      await page.reload();
+      await expect(page.locator("#plan-load-failed")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("session skeleton and failure", async ({ page }) => {
+      await page.clock.install({ time: TUESDAY_NOON });
+      await signInFresh(page);
+      await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5 }]);
+
+      await delayNextLoad(page, "practice", 1500);
+      await page.goto("/practice");
+      await expect(page.locator("#practice-engine [data-skeleton]")).toBeVisible();
+      await expectNoViolations(page);
+      await expect(page.locator("#practice-engine")).toHaveAttribute("data-view", "session", { timeout: 5000 });
+
+      await failNextLoad(page, "practice");
+      await page.goto("/practice");
+      await expect(page.locator("#practice-load-failed")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("video failure", async ({ page }) => {
+      await page.clock.install({ time: TUESDAY_NOON });
+      await signInFresh(page);
+      await installFakePlayer(page);
+      await seedPlan(page, [
+        {
+          day: 2,
+          count: 1,
+          duration_minutes: 10,
+          clips: [{ video_id: "removed0001", start: 5, end: 30, name: "Gone", loop: false }],
+        },
+      ]);
+      await openPractice(page);
+      await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "failed");
+      await expectNoViolations(page);
+    });
+  });
+}
+
+// 013 FR-014 / contracts/ui-sign-in.md § 5: the public pages in both themes, every notice state on `/`,
+// the keyboard order and the 44px targets.
+const NOTICE_STATES = [
+  { name: "none", path: "/sign-in" },
+  { name: "restricted", path: "/plan" },
+  { name: "canceled", path: "/sign-in?outcome=canceled" },
+  { name: "failed", path: "/sign-in?outcome=failed" },
+] as const;
+
+for (const scheme of ["dark", "light"] as const) {
+  test.describe(`sign-in screen in ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+
+    for (const { name, path } of SIGNED_OUT_SCREENS) {
+      test(`axe finds no critical violations on ${name}`, async ({ page }) => {
+        await page.goto(path);
+        await page.locator("h1").first().waitFor();
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+      });
+    }
+
+    for (const { name, path } of NOTICE_STATES) {
+      test(`axe finds no critical violations on /sign-in with the ${name} notice`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator("#google-sign-in")).toBeVisible();
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+      });
+    }
+
+    test("axe finds no critical violations on /sign-in with the blocked notice", async ({ page }) => {
+      await page.addInitScript(() => {
+        window.open = () => null;
+      });
+      await page.goto("/sign-in");
+      await page.locator("#google-sign-in").click();
+      await expect(page.locator("#notice-blocked")).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+    });
+  });
+}
+
+test("keyboard: Tab order on /sign-in and a visible focus ring on each stop", async ({ page }) => {
+  await page.goto("/sign-in");
+  const order = [".skip-link", "#google-sign-in", "#terms-link", "#privacy-link"];
+  for (const selector of order) {
+    await page.keyboard.press("Tab");
+    const focused = page.locator(selector);
+    await expect(focused).toBeFocused();
+    const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
+    expect(outline, `${selector} focus ring`).not.toBe("none");
+  }
+});
+
+test("targets: 44px tall on the public pages", async ({ page }) => {
+  const targets = [
+    { path: "/sign-in", ids: ["#terms-link", "#privacy-link"] },
+    { path: "/terms", ids: ["#back-link"] },
+    { path: "/privacy", ids: ["#back-link"] },
+    { path: "/offline", ids: ["#try-again"] },
+  ];
+  for (const { path, ids } of targets) {
+    await page.goto(path);
+    for (const id of ids) {
+      const box = await page.locator(id).boundingBox();
+      expect(box!.height, `${path} ${id}`).toBeGreaterThanOrEqual(44);
+    }
   }
 });

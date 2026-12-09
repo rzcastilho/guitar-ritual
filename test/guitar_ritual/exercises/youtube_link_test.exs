@@ -54,4 +54,14 @@ defmodule GuitarRitual.Exercises.YouTubeLinkTest do
   test "watch_url/1 builds the canonical URL" do
     assert YouTubeLink.watch_url(@id) == "https://www.youtube.com/watch?v=#{@id}"
   end
+
+  describe "display_url/1" do
+    test "is the short watch link of the stored id" do
+      assert YouTubeLink.display_url(@id) == "youtube.com/watch?v=dQw4w9WgXcQ"
+    end
+
+    test "is recognised again by video_id/1" do
+      assert YouTubeLink.video_id(YouTubeLink.display_url(@id)) == {:ok, @id}
+    end
+  end
 end

@@ -7,13 +7,16 @@ import {hooks as colocatedHooks} from "phoenix-colocated/guitar_ritual"
 import topbar from "../vendor/topbar"
 import {initDialogs} from "./dialog"
 import {ExerciseEditor} from "./exercise_editor"
-import {initOfflineIndicator} from "./offline_indicator"
+import {ExerciseList} from "./exercise_list"
+import {initConnection} from "./states/connection"
 import {PlanBoard} from "./plan/board"
 import {PlanLibrary} from "./plan/library"
 import {PracticeEngine} from "./practice/engine"
 import {startOutbox} from "./practice/outbox"
 import {initSessionOwner} from "./session_owner"
+import {initLanding} from "./landing"
 import {initSignIn} from "./sign_in"
+import {initTheme, ThemeControl} from "./theme"
 import {ClipPreview} from "./clip_preview"
 import {bindClipEvents} from "./video_clips"
 
@@ -29,22 +32,27 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ClipPreview, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary, PracticeEngine},
+  hooks: {...colocatedHooks, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, PlanBoard, PlanLibrary, PracticeEngine, ThemeControl},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  topbar.config({barColors: {0: "#0b5cad"}, shadowColor: "rgba(0, 0, 0, .3)"})
-  window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
+  // The accent follows the theme, so it is read each time the bar is shown.
+  window.addEventListener("phx:page-loading-start", _info => {
+    topbar.config({barColors: {0: getComputedStyle(document.documentElement).getPropertyValue("--gr-color-accent-default").trim()}, shadowColor: "rgba(0, 0, 0, .3)"})
+    topbar.show(300)
+  })
   window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 }
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
-initOfflineIndicator(liveSocket.getSocket())
+initConnection(liveSocket.getSocket())
 
 initSignIn()
+initLanding()
+initTheme()
 
 initDialogs()
 

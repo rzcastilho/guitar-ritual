@@ -6,20 +6,18 @@
     <meta name="robots" content="noindex" />
     <title>{gettext("page_title.offline")} · {gettext("app.name")}</title>
     <style>
-      html { font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #fff; }
-      body { margin: 0; padding: 1.5rem; }
-      main { max-width: 36rem; margin: 0 auto; padding-top: 3rem; }
-      h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 1rem; }
-      a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 1.25rem; border-radius: .5rem; background: #0b5cad; color: #fff; font-weight: 600; text-decoration: none; }
-      a:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 3px; }
-      @media (prefers-color-scheme: dark) {
-        html { color: #f2f2f2; background: #121212; }
-        a { background: #8ec1f5; color: #0a0a0a; }
-        a:focus-visible { outline-color: #f2f2f2; }
-      }
+      <%= Phoenix.HTML.raw(offline_css()) %>
     </style>
   </head>
   <body>
+    <header id="top-bar" class="top-bar">
+      <div class="top-bar-inner">
+        <span id="brand-lockup" class="brand-lockup">
+          <GuitarRitualWeb.ShellComponents.pick_symbol />
+          <span class="brand-wordmark">{gettext("app.name")}</span>
+        </span>
+      </div>
+    </header>
     <main id="main">
       <h1>{gettext("offline.notice.heading")}</h1>
       <p>{gettext("offline.notice.body")}</p>

@@ -16,7 +16,7 @@ test("a brand-new user sees the templates, the label and the invitation", async 
 
   const rows = page.locator("#exercises li", { hasText: id });
   await expect(rows).toHaveCount(2);
-  await expect(rows.first().locator("[data-role=origin-badge][data-origin=template]")).toHaveText(/Modelo/);
+  await expect(rows.first().locator(".exercise-row-meta")).toHaveText(/modelo/i);
   await expect(page.locator("#exercises-invitation")).toBeVisible();
   await expect(page.locator("#invitation-new-exercise")).toBeVisible();
   await expect(page.locator("#exercises-empty")).toHaveCount(0);
@@ -37,7 +37,7 @@ test("search and filter count include templates", async ({ page, request }) => {
   await expect(page.locator("#exercises li")).toHaveCount(2);
   await expect(page.locator("#exercises-count")).toContainText(/^\s*2 de \d+/);
 
-  await page.locator("#exercise-category-filter").selectOption("theory");
+  await page.locator("#category-chip-theory").click();
   await expect(page.locator("#exercises li")).toHaveCount(1);
   await expect(page.locator("#exercises-count")).toContainText(/^\s*1 de \d+/);
 });

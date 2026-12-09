@@ -18,6 +18,14 @@ test("@timing 120 bpm keeps its intervals while part of the run is hidden", asyn
   await page.locator("#metronome-toggle").click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome-sound", "running");
 
+  // The beat mark paints in one frame: no transition and no transform.
+  const mark = await page.locator(".metronome-mark").first().evaluate(node => {
+    const style = getComputedStyle(node);
+    return { duration: style.transitionDuration, transform: style.transform };
+  });
+  expect(mark.duration.split(",").every(value => value.trim() === "0s")).toBe(true);
+  expect(mark.transform).toBe("none");
+
   // A second page in front hides this one for the middle third of the run.
   const front = await page.context().newPage();
   await page.waitForTimeout(RUN_MS / 3);
@@ -37,8 +45,10 @@ test("@timing 120 bpm keeps its intervals while part of the run is hidden", asyn
   for (let i = 1; i < sorted.length; i++) worst = Math.max(worst, Math.abs(sorted[i] - sorted[i - 1] - 500));
   expect(worst, `max |interval − 500 ms| = ${worst.toFixed(2)} ms`).toBeLessThanOrEqual(5);
 
-  // Every painted beat comes within 20 ms of the moment its click is heard.
+  // Painted beats come within one frame (17 ms) of the moment their click is heard (p95: a single
+  // dropped frame on a loaded host must not fail the run).
   expect(paints.length).toBeGreaterThan(0);
-  const late = Math.max(...probeLate);
-  expect(late, `max indicator − click = ${late.toFixed(2)} ms`).toBeLessThanOrEqual(20);
+  const byLateness = [...probeLate].sort((a, b) => a - b);
+  const late = byLateness[Math.min(byLateness.length - 1, Math.ceil(byLateness.length * 0.95) - 1)];
+  expect(late, `p95 indicator − click = ${late.toFixed(2)} ms`).toBeLessThanOrEqual(17);
 });

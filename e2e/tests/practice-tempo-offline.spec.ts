@@ -23,11 +23,11 @@ test("offline: logs stay pending, a pending delete never reaches the server, rec
   await context.setOffline(true);
 
   await page.locator("#metronome-toggle").click();
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
   await log(page);
   await log(page, ["#metronome-step-p5"]);
   await expect(page.locator("#tempo-log-list > li")).toHaveCount(2);
-  await expect(page.locator("#tempo-log-list .tempo-entry-pending")).toHaveCount(2);
+  await expect(page.locator("#tempo-log-list [data-pending='true']")).toHaveCount(2);
 
   // Deleting a pending entry removes it locally; the server never hears of it.
   await page.locator("#tempo-log-list > li").nth(1).locator("button").click();
@@ -35,7 +35,7 @@ test("offline: logs stay pending, a pending delete never reaches the server, rec
   expect(await tempoEntries(page)).toEqual([]);
 
   await context.setOffline(false);
-  await expect(page.locator("#tempo-log-list .tempo-entry-pending")).toHaveCount(0);
+  await expect(page.locator("#tempo-log-list [data-pending='true']")).toHaveCount(0);
   await expect.poll(async () => (await tempoEntries(page)).map((e) => e.bpm)).toEqual([80]);
   const all = await tempoEntries(page);
   expect(all.some((e) => e.deleted)).toBe(false);

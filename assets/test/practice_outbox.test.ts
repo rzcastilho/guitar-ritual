@@ -1,6 +1,14 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {Outbox, REQUEST_TIMEOUT_MS, type OutboxEvent} from "../js/practice/outbox"
+import {Outbox, REQUEST_TIMEOUT_MS, resetOutbox, startOutbox, type OutboxEvent} from "../js/practice/outbox"
 import {MemoryStore, type Fact} from "../js/practice/store"
+import {initConnection} from "../js/states/connection"
+
+const shared = vi.hoisted(() => ({store: null as unknown}))
+
+vi.mock("../js/practice/store", async importOriginal => {
+  const original = await importOriginal<typeof import("../js/practice/store")>()
+  return {...original, sharedStore: async () => ({store: shared.store ?? new original.MemoryStore()})}
+})
 
 const OWNER = "owner-1"
 
@@ -63,12 +71,14 @@ describe("Outbox", () => {
   let store: MemoryStore
   let owner: string | null
   let events: OutboxEvent[]
+  let observed: OutboxEvent[]
 
   beforeEach(() => {
     vi.useFakeTimers()
     store = new MemoryStore()
     owner = OWNER
     events = []
+    observed = []
   })
 
   afterEach(() => {
@@ -85,7 +95,10 @@ describe("Outbox", () => {
       csrfToken: () => "csrf-token",
       ...extra,
     })
-    box.subscribe(event => events.push(event))
+    box.subscribe(event => {
+      observed.push(event)
+      if (event.type === "change" || event.type === "rejected") events.push(event)
+    })
     return box
   }
 
@@ -396,7 +409,7 @@ describe("Outbox", () => {
 
     await box.enqueue(blockCompleted(1))
     await settle()
-    expect(events.at(-1)).toEqual({type: "change", pending: 1, held: false})
+    expect(events.at(-1)).toEqual({type: "change", pending: 1, ownerPending: 1, held: false})
 
     const unload = new Event("beforeunload", {cancelable: true}) as BeforeUnloadEvent
     window.dispatchEvent(unload)
@@ -404,7 +417,7 @@ describe("Outbox", () => {
 
     status = 200
     await vi.advanceTimersByTimeAsync(1000)
-    expect(events.at(-1)).toEqual({type: "change", pending: 0, held: false})
+    expect(events.at(-1)).toEqual({type: "change", pending: 0, ownerPending: 0, held: false})
 
     const clean = new Event("beforeunload", {cancelable: true}) as BeforeUnloadEvent
     window.dispatchEvent(clean)
@@ -530,5 +543,61 @@ describe("Outbox", () => {
       expect(http.calls.map(c => c.body.kind)).toEqual(["block_completed", "tempo_logged", "tempo_deleted", "block_completed"])
       expect(http.inflight.max).toBe(1)
     })
+
+  describe("observation events", () => {
+    const kinds = () => observed.filter(e => e.type === "sending" || e.type === "outcome").map(e => e.type === "outcome" ? `outcome:${e.outcome}` : e.type)
+
+    it("emits sending then outcome sent, in order, around each send", async () => {
+      const http = fakeFetch(() => 200)
+      const box = outbox(http.fn)
+      await box.enqueue(tempo(1))
+      await settle()
+      expect(kinds()).toEqual(["sending", "outcome:sent"])
+      const sending = observed.find(e => e.type === "sending")
+      expect(sending).toMatchObject({fact: {id: "fact-1"}})
+    })
+
+    it("emits outcome retry, dropped and held", async () => {
+      const statuses = [500, 422, 401]
+      const http = fakeFetch((_call, i) => statuses[i])
+      const box = outbox(http.fn)
+      await box.enqueue(tempo(1))
+      await settle()
+      expect(kinds()).toEqual(["sending", "outcome:retry"])
+
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(kinds()).toEqual(["sending", "outcome:retry", "sending", "outcome:dropped"])
+    })
+
+    it("counts only the signed-in owner's records in ownerPending", async () => {
+      await store.addFact({owner_id: "someone-else", attempts: 0, created_at: 1, fact: blockCompleted(9)})
+      const http = fakeFetch(() => 500)
+      const box = outbox(http.fn)
+      await box.start()
+      await box.enqueue(blockCompleted(1))
+      await settle()
+      expect(events.filter(e => e.type === "change").at(-1)).toMatchObject({pending: 2, ownerPending: 1})
+    })
+  })
+  })
+})
+
+describe("startOutbox", () => {
+  afterEach(() => {
+    resetOutbox()
+    window.dispatchEvent(new Event("online"))
+  })
+
+  it("registers the outbox as a pending source of the offline banner", async () => {
+    document.body.dataset.userId = OWNER
+    document.body.innerHTML =
+      '<div id="offline-banner" data-offline-context="general" hidden><strong class="offline-banner-title"></strong><span class="offline-banner-detail"></span><span id="offline-pending" hidden></span></div>'
+    initConnection()
+    window.dispatchEvent(new Event("offline"))
+
+    const box = await startOutbox()
+    box.stop()
+    expect(document.getElementById("offline-pending")!.hidden).toBe(true)
+    expect(box.ownerPendingCount()).toBe(0)
   })
 })

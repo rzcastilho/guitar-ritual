@@ -22,7 +22,8 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
   @internal [:plan, :practice, :exercises, :exercise_new]
 
   @screens [
-    sign_in: "/",
+    landing: "/",
+    sign_in: "/sign-in",
     terms: "/terms",
     privacy: "/privacy",
     offline: "/offline",
@@ -101,13 +102,14 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       %{conn: log_in_user(conn, user), exercise: exercise}
     end
 
-    test "unsaved and delete dialogs are fully translated", %{conn: conn, exercise: exercise} do
+    test "unsaved dialog and delete button are fully translated", %{
+      conn: conn,
+      exercise: exercise
+    } do
       {:ok, view, _} = live(conn, "/exercises/#{exercise.id}")
 
-      view |> element("#delete-exercise") |> render_click()
-
       assert has_element?(view, "#unsaved-changes-dialog")
-      assert has_element?(view, "#delete-exercise-dialog")
+      assert has_element?(view, "#delete-exercise[data-two-press-delete]")
       assert_translated(render(view))
     end
 
@@ -128,7 +130,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       html = view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
 
-      assert has_element?(view, "#exercise-alert p")
+      assert_push_event(view, "exercise:save_result", %{status: "failed"})
       assert_translated(html)
     end
   end
@@ -149,7 +151,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     test "with items is fully translated", %{conn: conn, scope: scope} do
       GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises")
-      assert has_element?(view, "#exercises .exercise-link")
+      assert has_element?(view, "#exercises .exercise-row")
       assert has_element?(view, "#exercises-count")
       assert_translated(render(view))
     end
@@ -195,7 +197,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       assert has_element?(view, ".clip-row[data-status='unavailable']")
       assert has_element?(view, "[id^='clip-open-']")
-      assert has_element?(view, "[id^='clip-preview-'][aria-label]")
+      assert has_element?(view, "[id^='clip-remove-'][aria-label]")
       assert has_element?(view, "#clip-status p")
       assert_translated(render(view))
     end
@@ -241,7 +243,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
 
       {:ok, view, _} = live(log_in_user(conn, user), "/exercises")
-      assert has_element?(view, ".exercise-material")
+      assert has_element?(view, ".exercise-row-material")
       assert_translated(render(view))
     end
   end
@@ -319,18 +321,48 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
     end
 
+    test "the plan screen client keys of 015 exist and the removed ones are gone" do
+      catalog = client_catalog()
+
+      for key <- ~w(plan.duration.minutes plan.duration.hours plan.week.today_note
+                    plan.week.label plan.study_days_value plan.block.meta plan.block.context
+                    plan.block.tools plan.block.notes_placeholder plan.block.unit_minutes
+                    plan.block.unit_bpm plan.library.add_to common.decrease common.increase
+                    category.warm_up category.technique category.theory category.repertoire
+                    category.improvisation category.ear_training) do
+        assert Map.has_key?(catalog, key), "missing client text: #{key}"
+      end
+
+      for key <- ~w(plan.minutes plan.hours plan.hours_minutes plan.study_days plan.week_total
+                    plan.today plan.block.select) do
+        refute Map.has_key?(catalog, key), "obsolete client text: #{key}"
+      end
+    end
+
     test "the practice texts of the screen contract exist in the client catalog" do
       catalog = client_catalog()
 
       for key <- ~w(practice.header.blocks practice.summary.line practice.timer.restart
                     practice.zero.message practice.rest.title practice.status.saved
-                    practice.fact.sign_in practice.storage.unavailable practice.clock.invalid) do
+                    practice.fact.sign_in practice.storage.unavailable practice.clock.invalid
+                    practice.header.progress_label practice.blocks.heading practice.focus.overline
+                    practice.block.meta practice.transport.previous practice.transport.next
+                    practice.zero.title practice.tools.note practice.tools.none_link) do
         assert Map.has_key?(catalog, key), "missing client text: #{key}"
       end
 
       for {key, %{"one" => one, "other" => other}} <- catalog,
           String.starts_with?(key, "practice."),
           do: assert(one != "" and other != "")
+    end
+
+    @removed_practice_keys ~w(practice.tools.soon practice.tools.plan_link
+                              practice.metronome.state_on practice.metronome.state_off)
+
+    test "the removed practice texts are gone from the client catalogs" do
+      for locale <- ["pt-BR", "en"], key <- @removed_practice_keys do
+        refute Map.has_key?(client_catalog(locale), key), "removed text still present: #{key}"
+      end
     end
 
     test "the practice server texts are translated" do
@@ -349,12 +381,11 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
                        practice.metronome.bpm_unit practice.metronome.step_down
                        practice.metronome.step_up practice.metronome.tap
                        practice.metronome.turn_on practice.metronome.turn_off
-                       practice.metronome.state_on practice.metronome.state_off
                        practice.metronome.signature_legend practice.metronome.signature_changed
                        practice.metronome.beat_of practice.metronome.mute_video
                        practice.metronome.sound_blocked practice.metronome.tempo_changed
                        practice.tempo_log.heading practice.tempo_log.add practice.tempo_log.empty
-                       practice.tempo_log.pending practice.tempo_log.pending_announce
+                       practice.tempo_log.pending_announce
                        practice.tempo_log.logged practice.tempo_log.deleted
                        practice.tempo_log.delete practice.summary.no_tempos)
     @metronome_plural_keys ~w(practice.tempo_log.count practice.summary.tempos)
@@ -374,6 +405,20 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
           assert String.trim(one) != "" and String.trim(other) != ""
           assert one =~ "{count}" and other =~ "{count}"
+        end
+      end
+    end
+
+    @theme_client_keys ~w(theme.announce.dark theme.announce.light theme.announce.system
+                          state.saving state.saved state.not_saved common.retry)
+
+    for locale <- ["pt-BR", "en"] do
+      test "the theme control texts exist in the #{locale} client catalog" do
+        catalog = client_catalog(unquote(locale))
+
+        for key <- @theme_client_keys do
+          assert is_binary(catalog[key]) and String.trim(catalog[key]) != "",
+                 "missing #{unquote(locale)} text: #{key}"
         end
       end
     end

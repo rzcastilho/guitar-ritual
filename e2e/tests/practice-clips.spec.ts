@@ -91,7 +91,7 @@ test("the timer works while the player is still loading", async ({ page }) => {
   await page.locator("#practice-start").click();
   await expect(page.locator("#practice-pause")).toBeVisible();
   await page.clock.fastForward(3_000);
-  await expect(page.locator("#practice-timer")).toHaveText("4:57");
+  await expect(page.locator("#practice-timer")).toHaveText("04:57");
 });
 
 test("no request reaches the app while a clip plays", async ({ page }) => {
@@ -127,7 +127,7 @@ test("loop 2:15–2:45 returns to 2:15 and loop off stops with Play again", asyn
   await expect(page.locator("#practice-player-loop")).toHaveAttribute("aria-pressed", "false");
   await page.clock.fastForward(31_000);
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "finished");
-  await expect(page.locator("#practice-player-position")).toContainText("0:30");
+  await expect(page.locator("#practice-player-elapsed")).toContainText("0:30");
   await expect(page.locator("#practice-player-play")).toHaveText(/./);
 });
 
@@ -148,12 +148,12 @@ test("speed buttons, back to start, play/pause label, position and progress", as
   expect(await play.textContent()).not.toBe(idleLabel);
   await page.clock.runFor(10_000);
   // Half speed: 10 s of wall time is 5 s of video.
-  await expect(page.locator("#practice-player-position")).toContainText("0:05");
+  await expect(page.locator("#practice-player-elapsed")).toContainText("0:05");
   await expect(page.locator("#practice-player-progress")).toHaveAttribute("value", "5");
 
   await page.locator("#practice-player-restart").click();
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "playing");
-  await expect(page.locator("#practice-player-position")).toContainText("0:00");
+  await expect(page.locator("#practice-player-elapsed")).toContainText("0:00");
 
   await play.click();
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "paused");

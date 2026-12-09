@@ -12,7 +12,7 @@ defmodule GuitarRitualWeb.PlanLive do
   import GuitarRitualWeb.PlanComponents
 
   alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.Category
+  alias GuitarRitual.Exercises.{Category, FaultInjection}
   alias GuitarRitual.Plans
 
   @max_query_length 200
@@ -40,31 +40,41 @@ defmodule GuitarRitualWeb.PlanLive do
 
   def handle_event("library_filter", params, socket) do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
+    {:noreply, socket |> assign(q: q) |> load_library()}
+  end
+
+  def handle_event("library_category", params, socket) do
     category = params |> Map.get("category") |> Category.parse()
-    {:noreply, socket |> assign(q: q, category: category) |> load_library()}
+    {:noreply, socket |> assign(category: category) |> load_library()}
   end
 
   def handle_event("clear_filters", _params, socket),
     do: {:noreply, socket |> assign(q: "", category: nil) |> load_library()}
 
-  def handle_event("load", _params, socket) do
-    reply =
-      case Plans.snapshot(socket.assigns.current_scope) do
-        nil ->
-          %{status: "no_plan"}
-
-        snapshot ->
-          %{
-            status: "ok",
-            plan: %{id: snapshot.plan_id, name: snapshot.name, blocks: snapshot.blocks}
-          }
-      end
-
-    {:reply, reply, socket}
-  end
+  def handle_event("load", _params, socket),
+    do: {:reply, load_reply(socket.assigns.current_scope), socket}
 
   def handle_event("change", params, socket) do
     {:reply, change_reply(socket.assigns.current_scope, params), socket}
+  end
+
+  # A database failure answers `retry`; the board shows its failure block with "Try again" (R-04).
+  defp load_reply(scope) do
+    FaultInjection.maybe_delay!({:load, "plan"})
+    FaultInjection.maybe_fail!({:load, "plan"})
+
+    case Plans.snapshot(scope) do
+      nil ->
+        %{status: "no_plan"}
+
+      snapshot ->
+        %{
+          status: "ok",
+          plan: %{id: snapshot.plan_id, name: snapshot.name, blocks: snapshot.blocks}
+        }
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> %{status: "retry"}
   end
 
   # A database failure is not the user's fault: the client keeps the change and retries.
@@ -118,21 +128,38 @@ defmodule GuitarRitualWeb.PlanLive do
       flash={@flash}
     >
       <%= if @plan do %>
-        <div id="plan-header" class="exercises-header">
-          <h1 id="plan-heading">{@plan.name}</h1>
-          <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
-            {gettext("plan.practice_today")}
-          </.link>
-        </div>
-
-        <p id="plan-summary" class="plan-summary" phx-update="ignore">
-          <span id="week-total"></span>
-          <span id="study-days"></span>
-        </p>
+        <.page_header id="plan-header">
+          <:title>
+            <h1 id="plan-heading">{@plan.name}</h1>
+          </:title>
+          <:subtitle>
+            <p id="plan-intro">{gettext("plan.intro")}</p>
+          </:subtitle>
+          <:aside>
+            <div
+              id="plan-save-indicator"
+              class="save-indicator"
+              role="status"
+              phx-update="ignore"
+            >
+            </div>
+            <dl id="plan-summary" class="inline-stats">
+              <div class="inline-stat">
+                <dt>{gettext("plan.week_total")}</dt>
+                <dd id="week-total" class="gr-numeral" phx-update="ignore"></dd>
+              </div>
+              <div class="inline-stat">
+                <dt>{gettext("plan.study_days")}</dt>
+                <dd id="study-days" class="gr-numeral" phx-update="ignore"></dd>
+              </div>
+            </dl>
+            <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
+              {gettext("plan.practice_today")}
+            </.link>
+          </:aside>
+        </.page_header>
 
         <div class="plan-layout">
-          <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
-
           <.library_panel
             streams={@streams}
             q={@q}
@@ -141,16 +168,12 @@ defmodule GuitarRitualWeb.PlanLive do
             own_count={@own_count}
             shown_count={@shown_count}
           />
+
+          <div id="plan-main" class="plan-main">
+            <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
+          </div>
         </div>
 
-        <div
-          id="plan-status"
-          role="status"
-          aria-live="polite"
-          class="exercise-status"
-          phx-update="ignore"
-        >
-        </div>
         <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>
 
         <.confirm_dialog
@@ -168,7 +191,11 @@ defmodule GuitarRitualWeb.PlanLive do
           </:actions>
         </.confirm_dialog>
       <% else %>
-        <h1 id="plan-heading">{gettext("page_title.plan")}</h1>
+        <.page_header id="plan-header">
+          <:title>
+            <h1 id="plan-heading">{gettext("page_title.plan")}</h1>
+          </:title>
+        </.page_header>
         <.empty_state />
       <% end %>
     </Layouts.frame>

@@ -1,10 +1,11 @@
 import {installLeaveGuard} from "../leave_guard"
-import {t, tn} from "../i18n/catalog"
+import {t} from "../i18n/catalog"
 import {
   DAYS,
   MAX_BLOCKS_PER_DAY,
   addBlock,
   codePoints,
+  dayName,
   duplicateBlock,
   moveBlock,
   moveUnavailableKey,
@@ -13,14 +14,10 @@ import {
   updateField,
   validateField,
   applySnapshot,
-  categoryToken,
-  dayName,
   dayOfBlock,
-  dayTotal,
   findBlock,
-  formatMinutes,
+  formatDuration,
   isDay,
-  isOverLimit,
   removeBlock,
   selectBlock,
   selectDay,
@@ -37,7 +34,13 @@ import {
   type ServerBlock,
   type ServerPlan,
 } from "./model"
-import {SyncQueue, type Reply, type SyncStatus} from "./sync"
+import {pendingChanged, registerPendingSource} from "../states/connection"
+import {LoadState} from "../states/load_state"
+import {SaveIndicator} from "../states/save_indicator"
+import {listSkeleton, loadFailed} from "../states/skeleton"
+import {SyncQueue, type Activity, type Reply} from "./sync"
+import {BLOCK_MOVES, el, renderEditor, renderWeek} from "./render"
+import {stepValue, stepperInput, syncSteppers} from "../stepper"
 
 /** What the board needs from LiveView: events with a reply. */
 export type BoardIO = {
@@ -66,24 +69,6 @@ export type BoardOptions = {
   uuid?: () => string
 }
 
-/** Same ids as the contract (contracts/ui-plan-screen.md § 3). */
-const DAY_HEADING = (day: DayNumber) => `day-${day}-heading`
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
-  if (text !== undefined) node.textContent = text
-  return node
-}
-
-function icon(name: string): HTMLElement {
-  return el("span", {class: `plan-icon plan-icon-${name}`, "aria-hidden": "true"})
-}
-
 /**
  * The week of the plan: a local model drawn into `root`, with every edit sent through the
  * sync queue. Everything the user typed is written with `textContent` (R-16).
@@ -98,6 +83,9 @@ export class Board {
   private panelFor: string | null = null
   private fieldErrors = new Map<string, string>()
   private readonly uuid: () => string
+  private readonly indicator: SaveIndicator
+  private readonly loadState: LoadState
+  private readonly unregisterPending: () => void
 
   constructor(
     private readonly root: HTMLElement,
@@ -105,15 +93,30 @@ export class Board {
     private readonly options: BoardOptions = {},
   ) {
     this.uuid = options.uuid ?? (() => crypto.randomUUID())
+    this.indicator = new SaveIndicator({
+      retryId: "plan-save-retry",
+      onRetry: () => this.retrySave(),
+      el: document.getElementById("plan-save-indicator"),
+    })
+    this.loadState = new LoadState({
+      region: this.root,
+      label: t("state.loading.plan"),
+      skeleton: () => listSkeleton(7),
+      failure: () => loadFailed("plan", "plan", () => this.load()),
+    })
     this.sync = new SyncQueue({
       push: (change, onReply) => this.io.push("change", change, reply => onReply(reply as Reply)),
-      onQueueChange: () => this.render(),
-      onStatus: status => this.announceStatus(status),
+      onQueueChange: () => {
+        this.render()
+        pendingChanged()
+      },
+      onActivity: activity => this.activity(activity),
       onApplied: (change, reply) => this.applied(change, reply),
       onRejected: (change, reply) => this.rejected(change, reply),
       onDropped: changes => this.dropped(changes),
       uuid: options.uuid,
     })
+    this.unregisterPending = registerPendingSource("plan", () => this.sync.pendingCount())
     this.root.addEventListener("click", this.onClick)
     this.root.addEventListener("input", this.onInput)
     this.root.addEventListener("change", this.onChange)
@@ -128,12 +131,25 @@ export class Board {
     this.root.removeEventListener("focusout", this.onFocusOut)
     this.root.removeEventListener(ADD_EVENT, this.onAdd)
     this.sync.destroy()
+    this.unregisterPending()
+    this.indicator.destroy()
+    this.loadState.destroy()
   }
 
-  /** Asks the server for the stored plan and draws it, keeping what is still unsent. */
+  /**
+   * Asks the server for the stored plan and draws it, keeping what is still unsent. While no plan
+   * is drawn yet the wait shows the skeleton and a failure shows "Try again"; a refresh over a
+   * plan already on screen stays silent.
+   */
   load(): void {
+    const attempt = this.state ? undefined : this.loadState.start()
     this.io.push("load", {}, reply => {
-      const loaded = reply as LoadReply
+      const loaded = reply as LoadReply | {status: "retry"}
+      if (loaded.status === "retry") {
+        this.loadState.fail(attempt)
+        return
+      }
+      this.loadState.succeed(attempt)
       if (loaded.status !== "ok") return
       this.applyLoaded(loaded.plan)
       this.sync.reconnected()
@@ -237,6 +253,11 @@ export class Board {
       this.toggleMetronome(state)
       return
     }
+    const stepper = target?.closest("button[data-stepper-step]")
+    if (state && stepper instanceof HTMLButtonElement && this.panel?.contains(stepper)) {
+      this.onStep(stepper)
+      return
+    }
     const action = target?.closest("button[data-action]")
     if (state && action instanceof HTMLElement && this.panel?.contains(action)) {
       this.runAction(state, action)
@@ -268,6 +289,31 @@ export class Board {
     const on = !block.tools.includes("metronome")
     this.state = setBlockTool(state, block.id, "metronome", on)
     this.sync.enqueue({op: "set_tool", block_id: block.id, tool: "metronome", on})
+    this.render()
+  }
+
+  /** − / + : the next step of the field, committed like a typed value and coalesced in the queue. */
+  private onStep(button: HTMLButtonElement): void {
+    const block = this.selectedBlock()
+    const input = stepperInput(button)
+    const field = input?.dataset.field as UpdateField | undefined
+    if (!block || !input || !field || field === "notes" || button.disabled) return
+    const direction = Number(button.dataset.stepperStep) < 0 ? -1 : 1
+    const next = stepValue(input.value, direction, Number(input.min), Number(input.max), Number(input.step) || 1)
+    input.value = String(next)
+    this.commitField(block, field, input)
+  }
+
+  private commitField(block: BlockView, field: UpdateField, input: HTMLInputElement): void {
+    delete input.dataset.editing
+    this.fieldErrors.delete(`${block.id}:${field}`)
+    const check = validateField(field, input.value)
+    if (!check.ok) {
+      this.fieldErrors.set(`${block.id}:${field}`, check.message)
+    } else if (check.value !== fieldValue(block, field)) {
+      this.state = this.state && updateField(this.state, block.id, field, check.value)
+      this.sync.enqueue({op: "update", block_id: block.id, field, value: check.value})
+    }
     this.render()
   }
 
@@ -338,6 +384,7 @@ export class Board {
     if (check.ok) {
       this.state = this.state && updateField(this.state, block.id, "notes", edited.input.value)
       this.sync.queueNotes(block.id, edited.input.value)
+      pendingChanged()
     } else {
       this.fieldErrors.set(`${block.id}:notes`, check.message)
     }
@@ -349,17 +396,7 @@ export class Board {
     const edited = this.fieldOf(event.target)
     const block = this.selectedBlock()
     if (!edited || !block || edited.field === "notes") return
-    delete edited.input.dataset.editing
-    this.fieldErrors.delete(`${block.id}:${edited.field}`)
-
-    const check = validateField(edited.field, edited.input.value)
-    if (!check.ok) {
-      this.fieldErrors.set(`${block.id}:${edited.field}`, check.message)
-    } else if (check.value !== fieldValue(block, edited.field)) {
-      this.state = this.state && updateField(this.state, block.id, edited.field, check.value)
-      this.sync.enqueue({op: "update", block_id: block.id, field: edited.field, value: check.value})
-    }
-    this.render()
+    if (edited.input instanceof HTMLInputElement) this.commitField(block, edited.field, edited.input)
   }
 
   private readonly onFocusOut = (event: FocusEvent) => {
@@ -420,6 +457,8 @@ export class Board {
   }
 
   private rejected(change: Change, reply: Reply): void {
+    // A refusal that can never succeed keeps its specific message; there is nothing to retry.
+    this.indicator.clear()
     if (change.op === "add") {
       this.views.delete(change.block_id)
       if (this.state) this.state = removeBlock(this.state, change.block_id)
@@ -479,14 +518,26 @@ export class Board {
 
   // Announcements --------------------------------------------------------------------
 
-  private announceStatus(status: SyncStatus): void {
-    const message = {
-      unsaved: t("plan.status.unsaved"),
-      resending: t("plan.status.resending"),
-      saved: t("plan.status.all_saved"),
-    }[status]
-    const region = document.getElementById("plan-status")
-    if (region) region.textContent = message
+  // Save indicator -------------------------------------------------------------------
+
+  private activity(activity: Activity): void {
+    switch (activity) {
+      case "sending":
+        this.indicator.saving()
+        break
+      case "idle":
+        this.indicator.saved()
+        break
+      case "failed":
+        // Offline, the queued items take the pending form instead of an error.
+        if (navigator.onLine !== false) this.indicator.notSaved()
+        break
+    }
+  }
+
+  private retrySave(): void {
+    this.sync.flushNotes()
+    this.sync.retryNow()
   }
 
   private alert(message: string): void {
@@ -499,6 +550,8 @@ export class Board {
   /** Block ids and `day:N` markers touched by a change that is not saved yet. */
   private unsavedMarkers(state: PlanState): Set<string> {
     const marked = new Set<string>()
+    // A change confirmed on its first attempt never flashes the pending form (R-06).
+    if (!this.sync.isUnsaved()) return marked
     for (const change of this.sync.pending()) {
       marked.add(change.block_id)
       const day = change.op === "add" ? change.day : dayOfBlock(state, change.block_id)
@@ -512,11 +565,10 @@ export class Board {
     if (!state) return
     const unsaved = this.unsavedMarkers(state)
 
-    const week = el("div", {id: "plan-week", class: "plan-week"})
-    for (const day of DAYS) week.append(this.renderDay(state, day, unsaved))
+    const week = renderWeek(state, unsaved)
 
     if (!this.panel) {
-      this.panel = el("aside", {id: "block-panel", class: "block-panel"})
+      this.panel = el("section", {id: "block-panel", class: "card block-editor"})
     }
     this.syncPanel(state)
 
@@ -549,7 +601,7 @@ export class Board {
     if (!selected) {
       if (this.panelFor !== null || panel.childElementCount === 0) {
         panel.removeAttribute("aria-labelledby")
-        panel.replaceChildren(el("p", {id: "block-panel-empty", class: "muted"}, t("plan.block.empty_panel")))
+        panel.replaceChildren(...renderEditor(state))
       }
       this.panelFor = null
       return
@@ -557,21 +609,13 @@ export class Board {
 
     if (this.panelFor !== selected.id) {
       panel.setAttribute("aria-labelledby", "block-heading")
-      panel.replaceChildren(
-        this.renderHeading(state.selectedDay, selected),
-        el("p", {id: "block-rule", class: "block-rule"}, t("plan.block.rule")),
-        this.numberField("duration_minutes", "block-duration", t("plan.block.duration"), {min: "5", max: "120", step: "5"}),
-        this.numberField("start_bpm", "block-start-bpm", t("plan.block.start_bpm"), {min: "40", max: "240", step: "1"}),
-        this.numberField("target_bpm", "block-target-bpm", t("plan.block.target_bpm"), {min: "40", max: "240", step: "1"}),
-        this.notesField(),
-        this.metronomeButton(),
-        this.actions(),
-      )
+      panel.replaceChildren(...renderEditor(state))
       this.panelFor = selected.id
     } else {
+      const context = panel.querySelector("#block-context")
       const heading = panel.querySelector("#block-heading")
-      const fresh = this.renderHeading(state.selectedDay, selected)
-      if (heading) heading.replaceWith(fresh)
+      if (context) context.textContent = t("plan.block.context", {category: t(`category.${selected.category}`), day: dayName(state.selectedDay)})
+      if (heading) heading.textContent = selected.exerciseName
     }
 
     for (const field of ["duration_minutes", "start_bpm", "target_bpm", "notes"] as const) {
@@ -581,82 +625,15 @@ export class Board {
       this.showError(selected.id, field)
     }
     this.renderNotesCount(selected.notes)
+    syncSteppers(panel)
     this.refreshActions(state, selected)
     const metronome = document.getElementById("block-metronome")
     metronome?.setAttribute("aria-pressed", String(selected.tools.includes("metronome")))
   }
 
-  private numberField(
-    field: UpdateField,
-    id: string,
-    label: string,
-    range: {min: string; max: string; step: string},
-  ): HTMLElement {
-    const wrap = el("div", {class: "block-field"})
-    wrap.append(
-      el("label", {for: id, class: "block-label"}, label),
-      el("input", {
-        type: "number",
-        id,
-        class: "block-input",
-        inputmode: "numeric",
-        "data-field": field,
-        "aria-describedby": `${id}-error`,
-        ...range,
-      }),
-      el("p", {id: `${id}-error`, class: "block-error", role: "alert", hidden: ""}),
-    )
-    return wrap
-  }
-
-  private notesField(): HTMLElement {
-    const wrap = el("div", {class: "block-field"})
-    wrap.append(
-      el("label", {for: "block-notes", class: "block-label"}, t("plan.block.notes")),
-      el("textarea", {
-        id: "block-notes",
-        class: "block-input block-notes",
-        rows: "4",
-        "data-field": "notes",
-        "aria-describedby": "block-notes-count block-notes-error",
-      }),
-      el("p", {id: "block-notes-count", class: "block-count"}),
-      el("p", {id: "block-notes-error", class: "block-error", role: "alert", hidden: ""}),
-    )
-    return wrap
-  }
-
-  private static readonly MOVES: {id: string; direction: Direction; label: string}[] = [
-    {id: "block-move-up", direction: "up", label: "plan.block.move_up"},
-    {id: "block-move-down", direction: "down", label: "plan.block.move_down"},
-    {id: "block-move-prev-day", direction: "prev_day", label: "plan.block.move_prev_day"},
-    {id: "block-move-next-day", direction: "next_day", label: "plan.block.move_next_day"},
-  ]
-
-  private actions(): HTMLElement {
-    const group = el("div", {id: "block-actions", class: "block-actions", role: "group", "aria-label": t("plan.block.actions")})
-    for (const move of Board.MOVES) {
-      const button = el("button", {
-        type: "button",
-        id: move.id,
-        class: "block-action",
-        "data-action": move.direction,
-        "aria-describedby": `${move.id}-reason`,
-      })
-      button.append(icon(move.direction), el("span", {}, t(move.label)))
-      group.append(button, el("span", {id: `${move.id}-reason`, class: "sr-only"}))
-    }
-    const duplicate = el("button", {type: "button", id: "block-duplicate", class: "block-action", "data-action": "duplicate"})
-    duplicate.append(icon("duplicate"), el("span", {}, t("plan.block.duplicate")))
-    const remove = el("button", {type: "button", id: "block-remove", class: "block-action block-action-danger", "data-action": "remove"})
-    remove.append(icon("remove"), el("span", {}, t("plan.block.remove")))
-    group.append(duplicate, remove)
-    return group
-  }
-
   // Unavailable moves stay focusable: `aria-disabled` plus the reason as description.
   private refreshActions(state: PlanState, block: BlockView): void {
-    for (const move of Board.MOVES) {
+    for (const move of BLOCK_MOVES) {
       const button = document.getElementById(move.id)
       const reason = document.getElementById(`${move.id}-reason`)
       if (!button || !reason) continue
@@ -667,108 +644,11 @@ export class Board {
     }
   }
 
-  private metronomeButton(): HTMLElement {
-    const button = el("button", {type: "button", id: "block-metronome", class: "block-toggle", "aria-pressed": "false"})
-    button.append(icon("check"), el("span", {}, t("plan.block.metronome")))
-    return button
-  }
-
-  private renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>): HTMLElement {
-    const blocks = state.days[day]
-    const minutes = dayTotal(state, day)
-    const over = isOverLimit(minutes)
-    const section = el("section", {
-      id: `day-${day}`,
-      class: "plan-day",
-      "aria-labelledby": DAY_HEADING(day),
-      "data-selected": String(state.selectedDay === day),
-    })
-    if (blocks.length === 0) section.dataset.rest = "true"
-
-    const heading = el("h3", {id: DAY_HEADING(day), class: "plan-day-heading"})
-    const select = el("button", {
-      type: "button",
-      id: `day-${day}-select`,
-      class: "plan-day-select",
-      "aria-pressed": String(state.selectedDay === day && state.selectedBlockId === null),
-      "data-day": String(day),
-    })
-    select.append(icon("check"), el("span", {class: "plan-day-name"}, dayName(day)))
-    if (state.today === day) {
-      select.setAttribute("aria-current", "date")
-      select.append(el("span", {class: "plan-today-badge"}, t("plan.today")))
-    }
-    heading.append(select)
-
-    const total = el("p", {id: `day-${day}-total`, class: "plan-day-total"}, formatMinutes(minutes))
-    if (over) {
-      total.dataset.overLimit = "true"
-      total.append(icon("warning"), el("span", {}, t("plan.over_limit")))
-    }
-
-    section.append(heading, total)
-    if (unsaved.has(`day:${day}`)) section.append(this.unsavedMarker(`day-${day}-unsaved`))
-
-    if (blocks.length === 0) {
-      section.append(el("p", {class: "plan-rest-label"}, t("plan.rest_day")))
-    } else {
-      const list = el("ol", {class: "plan-blocks"})
-      for (const block of blocks) list.append(this.renderBlock(state, block, unsaved))
-      section.append(list)
-    }
-    return section
-  }
-
-  private renderBlock(state: PlanState, block: BlockView, unsaved: Set<string>): HTMLElement {
-    const item = el("li", {id: `block-${block.id}`, class: "plan-block"})
-    const button = el("button", {
-      type: "button",
-      id: `block-${block.id}-select`,
-      class: "plan-block-select",
-      "aria-pressed": String(state.selectedBlockId === block.id),
-      "data-block": block.id,
-    })
-    const marker = el("span", {class: "category-marker", "aria-hidden": "true"})
-    marker.style.background = `var(${categoryToken(block.category)})`
-    button.append(
-      icon("check"),
-      marker,
-      el("span", {class: "plan-block-name"}, block.exerciseName),
-      ...(block.origin === "template"
-        ? [
-            el(
-              "span",
-              {class: "origin-badge", "data-role": "origin-badge", "data-origin": "template"},
-              t("exercise.origin.template"),
-            ),
-          ]
-        : []),
-      el("span", {class: "plan-block-duration"}, formatMinutes(block.duration)),
-    )
-    item.append(button)
-    if (unsaved.has(block.id)) item.append(this.unsavedMarker(`block-${block.id}-unsaved`))
-    return item
-  }
-
-  private renderHeading(day: DayNumber, block: BlockView): HTMLElement {
-    const heading = el("h3", {id: "block-heading", class: "block-heading"})
-    const marker = el("span", {class: "category-marker", "aria-hidden": "true"})
-    marker.style.background = `var(${categoryToken(block.category)})`
-    heading.append(marker, el("span", {}, `${dayName(day)} · ${block.exerciseName}`))
-    return heading
-  }
-
-  private unsavedMarker(id: string): HTMLElement {
-    const marker = el("span", {id, class: "plan-unsaved"})
-    marker.append(icon("unsaved"), el("span", {}, t("plan.unsaved")))
-    return marker
-  }
-
   private renderSummary(state: PlanState): void {
     const total = document.getElementById("week-total")
     const days = document.getElementById("study-days")
-    if (total) total.textContent = `${t("plan.week_total")}: ${formatMinutes(weekTotal(state))}`
-    if (days) days.textContent = tn("plan.study_days", studyDays(state))
+    if (total) total.textContent = formatDuration(weekTotal(state))
+    if (days) days.textContent = t("plan.study_days_value", {count: studyDays(state)})
   }
 }
 

@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ADD_EVENT, Board, type BoardIO, type LoadReply} from "../js/plan/board"
+import {initConnection, pendingChanged} from "../js/states/connection"
 import {installLeaveGuard} from "../js/leave_guard"
 import {PlanLibrary, relabel, requestOf} from "../js/plan/library"
 import type {Change, ServerBlock, ServerPlan} from "../js/plan/model"
@@ -35,7 +36,7 @@ function page() {
       <li><button type="button" id="library-exercise-a" data-exercise-id="a" data-name="Escalas"
         data-category="technique" data-duration="20" data-start-bpm="70" data-target-bpm="110"></button></li>
     </ul>
-    <div id="plan-status" role="status"></div>
+    <div id="plan-save-indicator" role="status"></div>
     <div id="plan-alert" role="alert"></div>`
   return document.getElementById("plan-board") as HTMLElement
 }
@@ -73,12 +74,13 @@ describe("week", () => {
     for (const day of [1, 2, 3, 4, 5, 6, 7]) {
       expect(document.getElementById(`day-${day}`)).not.toBeNull()
       expect(document.getElementById(`day-${day}`)?.dataset.rest).toBe("true")
-      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe("0 min")
+      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe(day === 1 ? "0 min · hoje" : "0 min")
+      expect(document.querySelector(`#day-${day} .plan-rest-label`)?.textContent).toBe("Descanso")
     }
     const monday = document.getElementById("day-1-select")
     expect(monday?.getAttribute("aria-pressed")).toBe("true")
     expect(monday?.getAttribute("aria-current")).toBe("date")
-    expect(monday?.textContent).toContain("Hoje")
+    expect(monday?.textContent).toContain("hoje")
     expect(document.getElementById("day-2-select")?.hasAttribute("aria-current")).toBe(false)
     expect(document.getElementById("day-2-select")?.getAttribute("aria-pressed")).toBe("false")
     expect(document.querySelectorAll("[data-rest='true']").length).toBe(7)
@@ -92,10 +94,10 @@ describe("week", () => {
       blocks: [block("a", 3, 0), block("b", 3, 1, {duration_minutes: 45}), block("c", 5, 0)],
     })
 
-    expect(text("day-3-total")).toBe("1 h")
+    expect(text("day-3-total")).toBe("1h 00")
     expect(text("day-5-total")).toBe("15 min")
-    expect(text("week-total")).toContain("1 h 15 min")
-    expect(text("study-days")).toBe("2 dias de estudo")
+    expect(text("week-total")).toContain("1h 15")
+    expect(text("study-days")).toBe("2 de 7")
     expect(document.querySelectorAll("#day-3 .plan-block").length).toBe(2)
     expect(document.getElementById("day-3")?.dataset.rest).toBeUndefined()
     expect(document.querySelectorAll("[data-rest='true']").length).toBe(5)
@@ -118,8 +120,9 @@ describe("week", () => {
 
     document.getElementById("block-a-select")?.click()
     expect(document.getElementById("block-a-select")?.getAttribute("aria-pressed")).toBe("true")
-    expect(document.getElementById("day-3-select")?.getAttribute("aria-pressed")).toBe("false")
-    expect(document.getElementById("block-heading")?.textContent).toContain("Quarta-feira")
+    // The block's day stays selected too (a day is always selected).
+    expect(document.getElementById("day-3-select")?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.getElementById("block-context")?.textContent).toContain("Quarta")
     expect(document.getElementById("block-panel-empty")).toBeNull()
 
     document.getElementById("day-5-select")?.click()
@@ -137,15 +140,42 @@ describe("week", () => {
     expect((window as unknown as {pwned?: number}).pwned).toBeUndefined()
   })
 
-  it("labels template blocks with an origin badge and own blocks with none", () => {
+  it("starts on today with no block selected and moves focus on selection", () => {
+    harness({id: "p1", name: "x", blocks: [block("a", 3, 0)]})
+
+    expect(document.getElementById("plan-board")?.dataset.selectedDay).toBe("1")
+    expect(document.querySelectorAll("[aria-pressed='true']").length).toBe(1)
+    document.getElementById("block-a-select")?.click()
+    expect(document.activeElement?.id).toBe("block-a-select")
+    document.getElementById("day-5-select")?.click()
+    expect(document.activeElement?.id).toBe("day-5-select")
+  })
+
+  it("keeps the summary values in step with edits", () => {
+    harness({
+      id: "p1",
+      name: "x",
+      blocks: [block("a", 1, 0, {duration_minutes: 120}), block("b", 2, 0, {duration_minutes: 120}), block("c", 3, 0, {duration_minutes: 5})],
+    })
+    expect(text("week-total")).toBe("4h 05")
+    expect(text("study-days")).toBe("3 de 7")
+
+    document.getElementById("block-c-select")?.click()
+    document.getElementById("block-remove")?.click()
+    expect(text("week-total")).toBe("4h 00")
+    expect(text("study-days")).toBe("2 de 7")
+  })
+
+  it("shows no origin badge on blocks but keeps data-origin for tests", () => {
     harness({
       id: "p1",
       name: "x",
       blocks: [block("a", 1, 0, {origin: "template"}), block("b", 1, 1, {origin: "own"})],
     })
 
-    expect(document.querySelector("#block-a [data-role=origin-badge][data-origin=template]")).not.toBeNull()
-    expect(document.querySelector("#block-b [data-role=origin-badge]")).toBeNull()
+    expect(document.querySelector("#block-a [data-role=origin-badge]")).toBeNull()
+    expect(document.getElementById("block-a-select")?.dataset.origin).toBe("template")
+    expect(document.getElementById("block-b-select")?.dataset.origin).toBe("own")
   })
 })
 
@@ -173,17 +203,14 @@ describe("adding from the library", () => {
     expect(changes().length).toBe(2)
   })
 
-  it("marks the block and the day until the server confirms", () => {
+  it("does not flash the pending form for a change that is in flight", () => {
     const {root, changes} = harness()
     add(root)
     const id = (changes()[0].payload as {block_id: string}).block_id
 
-    expect(document.getElementById(`block-${id}-unsaved`)).not.toBeNull()
-    expect(document.getElementById("day-1-unsaved")).not.toBeNull()
-
+    expect(document.getElementById(`block-${id}`)?.dataset.pending).toBeUndefined()
     changes()[0].reply({status: "ok"})
-    expect(document.getElementById(`block-${id}-unsaved`)).toBeNull()
-    expect(document.getElementById("day-1-unsaved")).toBeNull()
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
   })
 
   it("replaces the optimistic block with the canonical one", () => {
@@ -193,7 +220,18 @@ describe("adding from the library", () => {
 
     changes()[0].reply({status: "ok", block: block(id, 1, 0, {exercise_name: "Nome do servidor", duration_minutes: 30})})
     expect(document.querySelector(`#block-${id} .plan-block-name`)?.textContent).toBe("Nome do servidor")
-    expect(text("day-1-total")).toBe("30 min")
+    expect(text("day-1-total")).toBe("30 min · hoje")
+  })
+
+  it("selects the new block and refuses beyond 30 blocks per day", () => {
+    const blocks = Array.from({length: 30}, (_, i) => block(`f${i}`, 5, i))
+    const {root, changes} = harness({id: "p1", name: "x", blocks})
+    document.getElementById("day-5-select")?.click()
+
+    add(root)
+    expect(document.querySelectorAll("#day-5 .plan-block").length).toBe(30)
+    expect(changes().length).toBe(0)
+    expect(document.getElementById("plan-alert")?.textContent).not.toBe("")
   })
 
   it("a refused add disappears again and the message is announced", () => {
@@ -226,64 +264,122 @@ describe("adding from the library", () => {
   })
 })
 
-describe("saving state", () => {
-  it("announces unsaved, then all saved", () => {
-    const {root, board, changes} = harness()
+const indicator = () => document.getElementById("plan-save-indicator")?.querySelector("[data-state]")?.getAttribute("data-state")
+
+describe("save indicator", () => {
+  it("shows Saving then Saved after the change is confirmed, and Saved goes away after 3 s", () => {
+    const {root, changes} = harness()
     add(root)
+    expect(indicator()).toBe("saving")
+    changes()[0].reply({status: "ok"})
+    expect(indicator()).toBe("saved")
+    vi.advanceTimersByTime(2999)
+    expect(indicator()).toBe("saved")
+    vi.advanceTimersByTime(1)
+    expect(indicator()).toBeUndefined()
+  })
 
-    board.sync.disconnected()
-    expect(text("plan-status")).toContain("ainda não salvas")
-    expect(board.sync.isDirty()).toBe(true)
+  it("shows Not saved on a retry reply while online, keeps the block, and Try again ends in Saved", () => {
+    const {root, changes} = harness()
+    add(root)
+    changes()[0].reply({status: "retry"})
+    expect(indicator()).toBe("not-saved")
+    expect(document.querySelectorAll("#day-1 .plan-block").length).toBe(1)
+    vi.advanceTimersByTime(10_000)
+    expect(indicator()).toBe("saving")
+    // the automatic resend already went; fail again to get back to Not saved
+    changes()[changes().length - 1].reply({status: "retry"})
+    expect(indicator()).toBe("not-saved")
 
-    board.sync.reconnected()
+    ;(document.getElementById("plan-save-retry") as HTMLButtonElement).click()
+    expect(indicator()).toBe("saving")
     changes()[changes().length - 1].reply({status: "ok"})
-    expect(text("plan-status")).toBe("Todas as alterações foram salvas.")
-    expect(board.sync.isDirty()).toBe(false)
+    expect(indicator()).toBe("saved")
+  })
+
+  it("does not show Not saved while the browser is offline", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    try {
+      const {root, board, changes} = harness()
+      add(root)
+      board.sync.disconnected()
+      vi.advanceTimersByTime(10_000)
+      expect(indicator()).not.toBe("not-saved")
+      online.mockReturnValue(true)
+      board.sync.reconnected()
+      changes()[changes().length - 1].reply({status: "ok"})
+      expect(indicator()).toBe("saved")
+    } finally {
+      online.mockRestore()
+    }
+  })
+
+  it.each(["invalid", "gone", "unavailable"] as const)("clears the indicator on a %s rejection", status => {
+    const {root, changes} = harness()
+    add(root)
+    expect(indicator()).toBe("saving")
+    const reply = status === "invalid" ? {status, errors: {name: "x"}} : {status}
+    changes()[0].reply(reply as Reply)
+    expect(indicator()).toBeUndefined()
+  })
+
+  it("clears the indicator on a full rejection", () => {
+    const {root, changes} = harness()
+    add(root)
+    changes()[0].reply({status: "full", day: 1})
+    expect(indicator()).toBeUndefined()
   })
 })
 
-describe("unsaved markers and warnings", () => {
-  it("marks the block and the day with icon and text while offline and clears them when saved", () => {
+describe("pending form and warnings", () => {
+  it("gives the block and the day the pending form while offline and clears it when saved", () => {
     const {root, board, changes} = harness()
     add(root)
     board.sync.disconnected()
 
-    const marker = document.querySelector("#day-1 .plan-block .plan-unsaved")
-    expect(marker?.querySelector(".plan-icon")).not.toBeNull()
-    expect(marker?.textContent).toContain("Não salvo")
-    const dayMarker = document.getElementById("day-1-unsaved")
-    expect(dayMarker?.querySelector(".plan-icon")).not.toBeNull()
-    expect(dayMarker?.textContent).toContain("Não salvo")
+    const block = document.querySelector("#day-1 .plan-block") as HTMLElement
+    expect(block.dataset.pending).toBe("true")
+    expect(block.querySelector(".pending-meta")?.textContent).toContain("ainda não salvo")
+    const day = document.getElementById("day-1")!
+    expect(day.dataset.pending).toBe("true")
+    expect(day.querySelector(".pending-meta")).not.toBeNull()
 
     board.sync.reconnected()
     changes()[changes().length - 1].reply({status: "ok"})
-    expect(document.querySelectorAll(".plan-unsaved").length).toBe(0)
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
+    expect(document.querySelectorAll(".pending-meta").length).toBe(0)
   })
 
-  it("announces unsaved, resending and all saved in the polite region", () => {
-    const {root, board, changes} = harness()
+  it("counts queued changes as a pending source of the banner and unregisters on destroy", () => {
+    const {root, board} = harness()
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="offline-banner" data-offline-context="plan" hidden><strong class="offline-banner-title"></strong><span class="offline-banner-detail"></span><span id="offline-pending" hidden></span></div>',
+    )
+    initConnection()
+    window.dispatchEvent(new Event("offline"))
+    expect(document.getElementById("offline-pending")!.hidden).toBe(true)
+
     add(root)
-    board.sync.disconnected()
-    expect(text("plan-status")).toContain("Alterações ainda não salvas.")
+    expect(document.getElementById("offline-pending")!.hidden).toBe(false)
+    expect(document.getElementById("offline-pending")!.textContent).toMatch(/^1 /)
 
-    board.sync.reconnected()
-    expect(text("plan-status")).toBe("Enviando as alterações de novo…")
-
-    changes()[changes().length - 1].reply({status: "ok"})
-    expect(text("plan-status")).toBe("Todas as alterações foram salvas.")
-    expect(document.getElementById("plan-status")?.getAttribute("role")).toBe("status")
+    board.destroy()
+    pendingChanged()
+    expect(document.getElementById("offline-pending")!.hidden).toBe(true)
+    window.dispatchEvent(new Event("online"))
   })
 
   it("keeps the change after a retry reply and resends it after the backoff", () => {
     const {root, changes} = harness()
     add(root)
     changes()[0].reply({status: "retry"})
-    expect(document.querySelector("#day-1 .plan-block .plan-unsaved")).not.toBeNull()
+    expect(document.querySelector("#day-1 .plan-block")?.getAttribute("data-pending")).toBe("true")
 
     vi.advanceTimersByTime(1000)
     expect(changes().length).toBe(2)
     changes()[1].reply({status: "ok"})
-    expect(document.querySelectorAll(".plan-unsaved").length).toBe(0)
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
   })
 
   it("flags 245 minutes as over the limit and 240 as not", () => {
@@ -338,7 +434,7 @@ describe("library items", () => {
     page()
     relabel(document, 3)
     const button = document.getElementById("library-exercise-a") as HTMLElement
-    expect(button.getAttribute("aria-label")).toMatch(/^Adicionar Escalas a Quarta-feira/)
+    expect(button.getAttribute("aria-label")).toMatch(/^Adicionar Escalas a Quarta/)
     expect(requestOf(button)).toEqual({
       exerciseId: "a",
       name: "Escalas",
@@ -352,7 +448,7 @@ describe("library items", () => {
   it("relays a click to the board and relabels when the day changes", () => {
     const {root} = harness()
     const items = document.getElementById("library-items") as HTMLElement
-    const hook = {el: items, mounted: PlanLibrary.mounted, updated: PlanLibrary.updated} as never
+    const hook = {el: items, sync: PlanLibrary.sync, mounted: PlanLibrary.mounted, updated: PlanLibrary.updated} as never
     PlanLibrary.mounted.call(hook)
 
     const seen: unknown[] = []
@@ -382,6 +478,60 @@ describe("block panel", () => {
     return h
   }
 
+  const press = (id: string) => (document.getElementById(id) as HTMLButtonElement).click()
+
+  it("a stepper press commits an update and repeated presses coalesce per field", () => {
+    const {changes, board} = open()
+    press("block-duration-stepper-increase")
+    expect(input("block-duration").value).toBe("20")
+    expect(changes().at(-1)?.payload).toMatchObject({op: "update", field: "duration_minutes", value: 20})
+    expect(text("day-3-total")).toBe("35 min")
+
+    // The first update is in flight; the next two presses wait and collapse into one.
+    press("block-duration-stepper-increase")
+    press("block-duration-stepper-increase")
+    expect(input("block-duration").value).toBe("30")
+    expect(board.sync.pending().filter(c => c.op === "update")).toHaveLength(2)
+    expect(board.sync.pending().at(-1)).toMatchObject({value: 30})
+  })
+
+  it("disables a stepper button at its limit and moves focus to the opposite button", () => {
+    open({duration_minutes: 10, start_bpm: 41, target_bpm: 240})
+    const decrease = document.getElementById("block-duration-stepper-decrease") as HTMLButtonElement
+    decrease.focus()
+    press("block-duration-stepper-decrease")
+    expect(input("block-duration").value).toBe("5")
+    expect(decrease.disabled).toBe(true)
+    expect(document.activeElement?.id).toBe("block-duration-stepper-increase")
+
+    press("block-start-bpm-stepper-decrease")
+    expect(input("block-start-bpm").value).toBe("40")
+    expect((document.getElementById("block-start-bpm-stepper-decrease") as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById("block-target-bpm-stepper-increase") as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it("accepts a starting tempo above the target and keeps them independent", () => {
+    const {board} = open({target_bpm: 90})
+    commit("block-start-bpm", "130")
+    commit("block-target-bpm", "120")
+    expect(board.sync.pending()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({field: "start_bpm", value: 130}),
+        expect.objectContaining({field: "target_bpm", value: 120}),
+      ]),
+    )
+    expect(document.getElementById("block-start-bpm-error")?.hidden).toBe(true)
+  })
+
+  it("refuses a typed off-step duration without storing it", () => {
+    const {changes} = open()
+    const before = changes().length
+    commit("block-duration", "17")
+    expect(changes()).toHaveLength(before)
+    expect(document.getElementById("block-duration-error")?.hidden).toBe(false)
+    expect(input("block-duration").value).toBe("15")
+  })
+
   it("shows the empty hint, then the selected block's values and the rule", () => {
     open({duration_minutes: 30, start_bpm: 70, target_bpm: 90, notes: "oi", tools: ["metronome"]})
 
@@ -402,7 +552,7 @@ describe("block panel", () => {
     commit("block-duration", "45")
 
     expect(changes().at(-1)?.payload).toMatchObject({op: "update", block_id: "a", field: "duration_minutes", value: 45})
-    expect(text("day-3-total")).toBe("1 h")
+    expect(text("day-3-total")).toBe("1h 00")
     expect(document.getElementById("block-duration-error")?.hidden).toBe(true)
   })
 
@@ -596,10 +746,10 @@ describe("reorder, move, duplicate and remove", () => {
 
     expect(ids(3)).toEqual(["a", "c"])
     expect(ids(4)).toEqual(["d", "b"])
-    expect(button("day-4-select").getAttribute("aria-pressed")).toBe("false")
+    expect(button("day-4-select").getAttribute("aria-pressed")).toBe("true")
     expect(document.getElementById("day-4")?.dataset.selected).toBe("true")
     expect(button("block-b-select").getAttribute("aria-pressed")).toBe("true")
-    expect(text("block-heading")).toContain("Quinta-feira")
+    expect(text("block-context")).toContain("Quinta")
     expect(changes().at(-1)?.payload).toMatchObject({op: "move", direction: "next_day"})
     expect(text("day-3-total")).toBe("30 min")
     expect(text("day-4-total")).toBe("30 min")
@@ -618,7 +768,7 @@ describe("reorder, move, duplicate and remove", () => {
     expect((document.getElementById("block-duration") as HTMLInputElement).value).toBe("25")
     expect((document.getElementById("block-notes") as HTMLTextAreaElement).value).toBe("nota")
     expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("true")
-    expect(text("day-3-total")).toBe("1 h 5 min")
+    expect(text("day-3-total")).toBe("1h 05")
   })
 
   it("duplicate on a full day is refused with an alert and sends nothing", () => {
@@ -698,5 +848,58 @@ describe("reorder, move, duplicate and remove", () => {
     // the copy's id comes from the same counter as the change ids
     expect(ids(3)).toHaveLength(3)
     expect(ids(3).slice(0, 2)).toEqual(["b", "a"])
+  })
+})
+
+describe("load state", () => {
+  function loading() {
+    const root = page()
+    const pushed: Pushed[] = []
+    const io: BoardIO = {push: (event, payload, reply) => pushed.push({event, payload: payload as never, reply})}
+    const board = new Board(root, io, {now: () => MONDAY, timeZone: "America/Sao_Paulo"})
+    board.load()
+    return {board, root, pushed}
+  }
+
+  it("shows the skeleton only after 300 ms and removes it when the plan arrives", () => {
+    const {root, pushed} = loading()
+    expect(root.getAttribute("aria-busy")).toBe("true")
+    vi.advanceTimersByTime(299)
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(root.querySelector("[data-skeleton]")).not.toBeNull()
+    pushed[0].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+    expect(root.hasAttribute("aria-busy")).toBe(false)
+    expect(root.querySelector("#plan-week")).not.toBeNull()
+  })
+
+  it("never attaches the skeleton when the plan arrives within 300 ms", () => {
+    const {root, pushed} = loading()
+    vi.advanceTimersByTime(200)
+    pushed[0].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    vi.advanceTimersByTime(1000)
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+  })
+
+  it("shows the failure block on a retry reply and Try again loads again", () => {
+    const {root, pushed} = loading()
+    pushed[0].reply({status: "retry"} as never)
+    expect(document.getElementById("plan-load-failed")).not.toBeNull()
+    ;(document.getElementById("plan-load-retry") as HTMLButtonElement).click()
+    expect(document.getElementById("plan-load-failed")).toBeNull()
+    expect(pushed).toHaveLength(2)
+    pushed[1].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    expect(root.querySelector("#plan-week")).not.toBeNull()
+    expect(document.getElementById("plan-load-failed")).toBeNull()
+  })
+
+  it("shows the failure block after 10 s without a reply and ignores the late reply of the old attempt", () => {
+    const {pushed} = loading()
+    vi.advanceTimersByTime(10_000)
+    expect(document.getElementById("plan-load-failed")).not.toBeNull()
+    ;(document.getElementById("plan-load-retry") as HTMLButtonElement).click()
+    pushed[0].reply({status: "retry"} as never)
+    expect(document.getElementById("plan-load-failed")).toBeNull()
   })
 })

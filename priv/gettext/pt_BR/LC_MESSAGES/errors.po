@@ -21,30 +21,30 @@ msgstr "Página não encontrada"
 msgid "page_title.server_error"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:20
 #, elixir-autogen
 msgid "errors.not_found.heading"
 msgstr "Página não encontrada"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:21
 #, elixir-autogen
 msgid "errors.not_found.body"
 msgstr "Não encontramos o endereço que você tentou abrir."
 
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
 #, elixir-autogen
 msgid "errors.server_error.heading"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:36
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:21
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:37
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:23
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:23
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr "Voltar ao início"
@@ -75,22 +75,22 @@ msgstr[0] "As instruções podem ter no máximo %{count} caractere."
 msgstr[1] "As instruções podem ter no máximo %{count} caracteres."
 
 msgid "clip.error.link_required"
-msgstr "Cole o link de um vídeo do YouTube."
+msgstr "Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube."
 
 msgid "clip.error.link_not_recognized"
-msgstr "Link não reconhecido. Use o link de um vídeo do YouTube, como youtube.com/watch?v=… ou youtu.be/…."
+msgstr "Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube."
 
 msgid "clip.error.time_format"
-msgstr "O formato esperado é minutos:segundos, como 2:15."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.time_too_long"
-msgstr "O tempo não pode passar de 720:00."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.end_required"
-msgstr "O fim é obrigatório."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.end_after_start"
-msgstr "O fim deve vir depois do início."
+msgstr "O fim do trecho precisa vir depois do início."
 
 msgid "clip.error.name_too_long"
 msgid_plural "clip.error.name_too_long"
@@ -105,7 +105,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:80
+#: lib/guitar_ritual_web/live/plan_live.ex:90
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."

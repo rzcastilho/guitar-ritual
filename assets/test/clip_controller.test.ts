@@ -154,16 +154,16 @@ describe("failures", () => {
     expect(controller.state).toMatchObject({status: "failed", failure: "load"})
   })
 
-  it("5: offline at select fails at once as load", async () => {
+  it("5: offline at select fails at once as offline", async () => {
     const {controller, fake} = setup({}, {online: () => false})
     controller.select(CLIP, {play: true})
-    expect(controller.state).toMatchObject({status: "failed", failure: "load"})
+    expect(controller.state).toMatchObject({status: "failed", failure: "offline"})
     await advance(100)
     expect(fake.adapters).toHaveLength(0)
   })
 
   it("6: platform error codes map to the failure kind", async () => {
-    for (const [code, kind] of [[2, "unavailable"], [100, "unavailable"], [101, "unavailable"], [150, "unavailable"], [5, "load"], [999, "load"]] as const) {
+    for (const [code, kind] of [[2, "load"], [100, "removed"], [101, "embedding"], [150, "embedding"], [5, "load"], [999, "load"]] as const) {
       const {controller} = setup({errorCode: code})
       controller.select(CLIP, {play: true})
       await advance(100)
@@ -361,14 +361,23 @@ describe("playback controls (US2)", () => {
 })
 
 describe("failures never stall (US5)", () => {
-  it("unavailable codes never offer a retry that could succeed; other codes are load failures", async () => {
-    for (const code of [100, 101, 150, 2]) {
+  it("any platform error while offline is an offline failure", async () => {
+    let online = true
+    const {controller} = setup({errorCode: 150}, {online: () => online})
+    controller.select(CLIP, {play: true})
+    online = false
+    await advance(100)
+    expect(controller.state).toMatchObject({status: "failed", failure: "offline"})
+  })
+
+  it("removed and embedding codes are distinct; other codes are load failures", async () => {
+    for (const [code, kind] of [[100, "removed"], [101, "embedding"], [150, "embedding"]] as const) {
       const {controller} = setup({errorCode: code})
       controller.select(CLIP, {play: true})
       await advance(100)
-      expect(controller.state).toMatchObject({status: "failed", failure: "unavailable"})
+      expect(controller.state).toMatchObject({status: "failed", failure: kind})
     }
-    for (const code of [5, 0, -1]) {
+    for (const code of [2, 5, 0, -1]) {
       const {controller} = setup({errorCode: code})
       controller.select(CLIP, {play: true})
       await advance(100)
@@ -433,5 +442,22 @@ describe("failures never stall (US5)", () => {
     await advance(151_000)
     expect(controller.state.status).toBe("playing")
     expect(controller.state.position).toBeLessThan(65)
+  })
+})
+
+describe("cue", () => {
+  it("shows the clip as idle without creating the platform player, and play loads it", async () => {
+    const fake = fakeFactory()
+    const factory = vi.fn(fake.factory)
+    const controller = new ClipController(document.createElement("div"), {adapter: factory, context: "preview"})
+    const clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: true}
+    controller.cue(clip)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(factory).not.toHaveBeenCalled()
+    expect(controller.state).toMatchObject({status: "idle", loop: true, position: 135})
+    controller.togglePlay()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(factory).toHaveBeenCalledTimes(1)
+    expect(controller.state.status).not.toBe("idle")
   })
 })

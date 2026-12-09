@@ -28,11 +28,16 @@ function fakePopup(closed = false) {
 
 function setup(options: {returnTo?: string; outcome?: string; popup?: ReturnType<typeof fakePopup> | null; signedIn?: boolean} = {}) {
   document.body.innerHTML = `
-    <div id="sign-in-notice"></div>
-    <div id="notice-restricted"></div>
-    <div id="notice-canceled" hidden></div>
-    <div id="notice-failed" hidden></div>
-    <div id="notice-blocked" hidden></div>
+    <section id="sign-in-card">
+      <div id="sign-in-notice" role="status">
+        <div id="notice-restricted" class="notice"></div>
+        <div id="notice-canceled" class="notice" hidden></div>
+        <div id="notice-blocked" class="notice" hidden></div>
+      </div>
+      <div id="sign-in-alert" role="alert">
+        <div id="notice-failed" class="notice" hidden></div>
+      </div>
+    </section>
     <button id="google-sign-in" type="button" data-label-initial="Sign in" data-label-retry="Try again"
       data-return-to="${options.returnTo ?? ""}" data-outcome="${options.outcome ?? ""}"><span id="google-sign-in-label">Sign in</span></button>`
 
@@ -67,6 +72,9 @@ describe("isSafeInternalPath", () => {
     ["/\\evil.example", false],
     ["https://evil.example", false],
     ["javascript:alert(1)", false],
+    ["/sign-in", false],
+    ["/sign-in?x=1", false],
+    ["/sign-in/", false],
     ["/sign-out", false],
     ["/auth", false],
     ["/auth/google", false],
@@ -200,6 +208,8 @@ describe("sign-in problems", () => {
 
   const visible = () =>
     ["restricted", "canceled", "failed", "blocked"].filter(name => !document.getElementById(`notice-${name}`)!.hidden)
+  const visibleInCard = () =>
+    Array.from(document.querySelectorAll<HTMLElement>("#sign-in-card .notice")).filter(el => !el.hidden)
 
   it("a blocked popup shows the blocked notice and keeps the label", () => {
     const {button, label, screen, deps} = setup({popup: null})
@@ -272,6 +282,51 @@ describe("sign-in problems", () => {
     expect(deps.navigate).toHaveBeenCalledWith("/plan")
   })
 
+  it("keeps the failed notice in the alert region only", () => {
+    const {button, bus} = setup()
+    button.click()
+    bus.receive({type: "sign-in-outcome", outcome: "failed"})
+    expect(document.querySelector("#sign-in-alert .notice:not([hidden])")?.id).toBe("notice-failed")
+    expect(document.querySelectorAll("#sign-in-notice .notice:not([hidden])")).toHaveLength(0)
+  })
+
+  it("hides restricted on the first click and never restores it", () => {
+    const {button, bus} = setup()
+    button.click()
+    expect(document.getElementById("notice-restricted")!.hidden).toBe(true)
+    bus.receive({type: "sign-in-outcome", outcome: "canceled"})
+    button.click()
+    bus.receive({type: "sign-in-outcome", outcome: "failed"})
+    expect(document.getElementById("notice-restricted")!.hidden).toBe(true)
+  })
+
+  it("every outcome transition leaves at most one visible notice in the card", () => {
+    const {button, bus, deps} = setup()
+    expect(visibleInCard()).toHaveLength(1)
+    button.click()
+    expect(visibleInCard()).toHaveLength(0)
+    bus.receive({type: "sign-in-outcome", outcome: "canceled"})
+    expect(visibleInCard()).toHaveLength(1)
+    button.click()
+    bus.receive({type: "sign-in-outcome", outcome: "failed"})
+    expect(visibleInCard()).toHaveLength(1)
+    ;(deps.open as ReturnType<typeof vi.fn>).mockReturnValue(null)
+    button.click()
+    expect(visibleInCard()).toHaveLength(1)
+    expect(visibleInCard()[0].id).toBe("notice-blocked")
+  })
+
+  it("blocked after a failure keeps the retry label only for canceled/failed", () => {
+    const {button, label, bus, deps} = setup()
+    button.click()
+    expect(label()).toBe("Sign in")
+    bus.receive({type: "sign-in-outcome", outcome: "failed"})
+    expect(label()).toBe("Try again")
+    ;(deps.open as ReturnType<typeof vi.fn>).mockReturnValue(null)
+    button.click()
+    expect(label()).toBe("Sign in")
+  })
+
   it("only one notice is visible at a time", () => {
     const {button, bus} = setup({popup: null})
     button.click()
@@ -332,7 +387,7 @@ describe("initOutcomePage", () => {
     const {bus, navigate} = page('data-outcome="failed"')
     expect(bus.sent).toEqual([{type: "sign-in-outcome", outcome: "failed"}])
     vi.advanceTimersByTime(600)
-    expect(navigate).toHaveBeenCalledWith("/?outcome=failed")
+    expect(navigate).toHaveBeenCalledWith("/sign-in?outcome=failed")
   })
 
   it("never navigates to an unsafe destination", () => {

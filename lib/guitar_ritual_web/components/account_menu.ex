@@ -1,11 +1,11 @@
 defmodule GuitarRitualWeb.AccountMenu do
   @moduledoc """
-  The account menu of the internal frame (R-12, contracts/ui-screens.md § 5).
+  The account menu of the top bar (R-07, contracts/ui-shell.md § 2.3).
 
-  A disclosure: a trigger button showing the photo and name, and a panel with
-  the photo, name, email, provider and the sign-out link. Opening and closing
-  are client-side `Phoenix.LiveView.JS` commands. This is the only place an
-  email is rendered (FR-006).
+  A disclosure: a pill trigger showing the avatar and name, and a floating panel
+  with the photo, name, email, provider and a sign-out button. Opening and
+  closing are client-side `Phoenix.LiveView.JS` commands. This is the only place
+  an email is rendered (FR-006).
   """
   use GuitarRitualWeb, :html
 
@@ -35,49 +35,72 @@ defmodule GuitarRitualWeb.AccountMenu do
         aria-label={gettext("account.menu.open", name: @name)}
         phx-click={toggle()}
       >
-        <img
-          :if={@user.photo_url}
+        <.avatar
           id="account-menu-avatar"
-          class="account-avatar"
-          src={@user.photo_url}
-          alt=""
-          referrerpolicy="no-referrer"
+          placeholder_id="account-menu-placeholder"
+          user={@user}
+          size={36}
         />
-        <span :if={!@user.photo_url} id="account-menu-placeholder">
-          <.icon name="hero-user-circle" class="account-avatar account-menu-placeholder" />
-        </span>
         <span class="account-menu-name" data-user-data>{@name}</span>
+        <.icon name="hero-chevron-down" class="account-menu-chevron" />
       </button>
-      <div
-        id="account-menu-panel"
-        class="account-menu-panel"
-        hidden
-      >
-        <img
-          :if={@user.photo_url}
+      <div id="account-menu-panel" class="account-menu-panel" hidden>
+        <.avatar
           id="account-photo"
-          class="account-photo"
-          src={@user.photo_url}
-          alt=""
-          referrerpolicy="no-referrer"
+          placeholder_id="account-photo-placeholder"
+          user={@user}
+          size={48}
         />
-        <span :if={!@user.photo_url} id="account-photo-placeholder">
-          <.icon name="hero-user-circle" class="account-photo account-photo-placeholder" />
-        </span>
         <p id="account-name" class="account-name" data-user-data>{@name}</p>
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
         <p id="account-provider" class="account-provider">{gettext("account.provider.google")}</p>
-        <.link id="sign-out" href={~p"/sign-out"} method="delete">
-          {gettext("account.sign_out")}
-        </.link>
+        <.theme_control theme={Accounts.theme(@user)} />
+        <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
+          <button id="sign-out" type="submit" class="outline-button">
+            {gettext("account.sign_out")}
+          </button>
+        </.form>
       </div>
     </div>
     """
   end
 
+  attr :theme, :atom, required: true
+
+  # Segmented System / Dark / Light control (contracts/ui-theme-control.md § 1). The
+  # `ThemeControl` hook owns the DOM after mount, hence `phx-update="ignore"`.
+  defp theme_control(assigns) do
+    assigns = assign(assigns, :options, [:system, :dark, :light])
+
+    ~H"""
+    <div id="theme-preference" class="theme-preference" phx-hook="ThemeControl" phx-update="ignore">
+      <p id="theme-label" class="theme-label">{gettext("account.theme.label")}</p>
+      <div id="theme-options" class="theme-options" role="group" aria-labelledby="theme-label">
+        <button
+          :for={option <- @options}
+          id={"theme-option-#{option}"}
+          type="button"
+          class="theme-option"
+          data-theme-value={option}
+          aria-pressed={to_string(option == @theme)}
+        >
+          {option_label(option)}
+        </button>
+      </div>
+      <div id="theme-save-status" class="save-indicator theme-save-status"></div>
+      <p id="theme-announcement" class="theme-announcement" role="status"></p>
+    </div>
+    """
+  end
+
+  defp option_label(:system), do: gettext("account.theme.option.system")
+  defp option_label(:dark), do: gettext("account.theme.option.dark")
+  defp option_label(:light), do: gettext("account.theme.option.light")
+
   defp toggle do
     JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "#account-menu-trigger")
     |> JS.toggle_attribute({"hidden", "hidden"}, to: "#account-menu-panel")
+    |> JS.focus_first(to: "#account-menu-panel")
   end
 
   defp close do

@@ -19,6 +19,7 @@ test("US3-1: the menu shows who is signed in", async ({ page }) => {
   await expect(page.locator("#account-email")).toHaveText("menu.person@example.test");
   await expect(page.locator("#account-provider")).toBeVisible();
   await expect(page.locator("#sign-out")).toBeVisible();
+  await expect(page.locator("form[action='/sign-out'] button#sign-out")).toHaveAttribute("type", "submit");
 });
 
 test("US3-2: the menu closes by trigger, outside click and Escape", async ({ page }) => {
@@ -44,7 +45,7 @@ test("US3-3: signing out returns to sign-in and internal addresses are restricte
 
   await page.locator(trigger).click();
   await page.locator("#sign-out").click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.locator("#google-sign-in")).toBeVisible();
   await expect(page.locator("#notice-restricted")).toHaveCount(0);
 
@@ -105,4 +106,26 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("011 US2: Tab order in the open panel is the theme items, then Sign out", async ({ page }) => {
+  await signIn(page, { sub: "e2e-theme-tab" });
+  await page.locator(trigger).click();
+  // Opening the panel focuses its first control, the System item.
+  const order = ["theme-option-system", "theme-option-dark", "theme-option-light", "sign-out"];
+  for (const [index, id] of order.entries()) {
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    if (index < order.length - 1) await page.keyboard.press("Tab");
+  }
+});
+
+test("011 US2: the panel with the theme control has no axe violations in both themes", async ({ page }) => {
+  await signIn(page, { sub: "e2e-theme-axe" });
+  await page.locator(trigger).click();
+  for (const theme of ["dark", "light"]) {
+    await page.locator(`#theme-option-${theme}`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  }
 });

@@ -58,7 +58,7 @@ for (const viewport of VIEWPORTS) {
       await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
       await saveExercise(page);
       await page.goto("/exercises");
-      await expect(page.locator(".exercise-material").first()).toBeVisible();
+      await expect(page.locator(".exercise-row-material").first()).toBeVisible();
       await expectNoViolations(page);
     });
   });
@@ -84,11 +84,11 @@ test.describe("interaction", () => {
     await expect(page.locator(".clip-row")).toHaveCount(1);
     await expect(page.locator("#clip_url")).toBeFocused();
 
-    const loop = page.locator(".clip-row input[type=checkbox][name$='[loop]']");
+    const loop = page.locator(".clip-row button[id^='clip-loop-']");
     await loop.focus();
-    await expect(loop).not.toBeChecked();
+    await expect(loop).toHaveAttribute("aria-pressed", "false");
     await page.keyboard.press("Space");
-    await expect(loop).toBeChecked();
+    await expect(loop).toHaveAttribute("aria-pressed", "true");
 
     const remove = page.locator(".clip-row .clip-remove");
     await remove.focus();

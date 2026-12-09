@@ -188,6 +188,32 @@ export function restartBlock(session: Session, id: string): Session {
   }
 }
 
+/** The block next to `focusId` in plan order; `null` at the ends (no wrap) or for an unknown id. */
+export function adjacentBlock(session: Session, focusId: string | null, direction: "prev" | "next"): PracticeBlock | null {
+  const index = session.blocks.findIndex(block => block.id === focusId)
+  if (index < 0) return null
+  return session.blocks[direction === "next" ? index + 1 : index - 1] ?? null
+}
+
+export type ToolKey = "metronome" | "tuner" | "recorder" | "fretboard_scales"
+
+const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder", "fretboard_scales"]
+
+/** The tools with a built panel; the others are not offered as tabs yet. */
+export const BUILT_TOOLS: ToolKey[] = ["metronome"]
+
+/** The metronome needs the tool on the block and both tempos. */
+function hasMetronome(block: PracticeBlock): boolean {
+  return block.tools.includes("metronome") && block.startBpm !== null && block.targetBpm !== null
+}
+
+/** The tool tabs of a block, in fixed order, limited to the built tools. */
+export function toolTabs(block: PracticeBlock): ToolKey[] {
+  return TOOL_ORDER.filter(
+    tool => BUILT_TOOLS.includes(tool) && block.tools.includes(tool) && (tool !== "metronome" || hasMetronome(block)),
+  )
+}
+
 /** First pending block after `fromId` in plan order, wrapping to earlier ones; else `null`. */
 export function nextPending(session: Session, fromId: string | null): PracticeBlock | null {
   const total = session.blocks.length

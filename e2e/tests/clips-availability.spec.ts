@@ -58,7 +58,8 @@ test("a slow platform adds at once and settles on unknown within 3 s", async ({ 
   const row = page.locator(".clip-row");
   await expect(row).toHaveAttribute("data-status", "unknown");
   await expect(page.locator(".clip-unavailable")).toHaveCount(0);
-  await expect(page.locator(".clip-title")).toHaveCount(0);
+  // The thumbnail frame is always there; its placeholder shows when the image cannot load.
+  await expect(row.locator(".clip-thumb")).toBeVisible();
 });
 
 test("a platform error is unknown, never unavailable", async ({ page }) => {

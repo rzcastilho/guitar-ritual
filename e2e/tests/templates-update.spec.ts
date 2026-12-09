@@ -61,5 +61,5 @@ test("updating a template changes it and its blocks but not the copy or the bloc
   await page.locator("#exercise-search").fill(id);
   const rows = page.locator("#exercises li");
   await expect(rows.filter({ hasText: renamed })).toHaveCount(1);
-  await expect(rows.filter({ hasText: name }).locator("[data-role=origin-badge][data-origin=own]")).toHaveCount(1);
+  await expect(rows.filter({ hasText: name }).and(page.locator("[data-origin=own]"))).toHaveCount(1);
 });

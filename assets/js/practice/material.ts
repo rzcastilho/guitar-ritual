@@ -42,12 +42,12 @@ export class Material {
   constructor(deps: MaterialDeps = {}) {
     this.el = el("section", {
       id: "practice-material",
-      class: "clip-material",
+      class: "card clip-material",
       "aria-labelledby": "practice-material-heading",
       hidden: "",
     })
     this.picker = el("ol", {id: "practice-clips", class: "clip-picker"})
-    this.el.append(el("h3", {id: "practice-material-heading"}, t("clip_player.material.heading")), this.picker)
+    this.el.append(el("h2", {id: "practice-material-heading"}, t("clip_player.material.heading")), this.picker)
 
     const host = el("div")
     this.controller = new ClipController(host, {
@@ -56,7 +56,7 @@ export class Material {
       online: deps.online,
       context: "session",
     })
-    const view = createClipPlayerView("practice-player", this.controller, this.el)
+    const view = createClipPlayerView("practice-player", this.controller, this.el, {layout: "design"})
     view.frame.append(host)
 
     const render = this.controller.onChange

@@ -15,6 +15,8 @@
   --gr-color-bg-selected-on-raised: #3a3d50;
   --gr-color-bg-nav-active: #25273a;
   --gr-color-bg-day-selected: #20212e;
+  --gr-color-bg-band: #181922;
+  --gr-color-bg-surface-tint: #1f2030;
   --gr-color-bg-media: #0c0d12;
   --gr-color-bg-meter-track: #33355a;
   --gr-color-bg-inverse: #ececf4;
@@ -141,6 +143,8 @@
   --gr-color-bg-selected-on-raised: #d2d4e2;
   --gr-color-bg-nav-active: #e6e7f3;
   --gr-color-bg-day-selected: #eeeefa;
+  --gr-color-bg-band: #e9e9f1;
+  --gr-color-bg-surface-tint: #eef0fb;
   --gr-color-bg-media: #0c0d12;
   --gr-color-bg-meter-track: #d9daf5;
   --gr-color-bg-inverse: #14151c;
@@ -195,6 +199,8 @@
     --gr-color-bg-selected-on-raised: #d2d4e2;
     --gr-color-bg-nav-active: #e6e7f3;
     --gr-color-bg-day-selected: #eeeefa;
+    --gr-color-bg-band: #e9e9f1;
+    --gr-color-bg-surface-tint: #eef0fb;
     --gr-color-bg-media: #0c0d12;
     --gr-color-bg-meter-track: #d9daf5;
     --gr-color-bg-inverse: #14151c;

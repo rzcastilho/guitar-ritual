@@ -285,3 +285,58 @@ describe("defaults", () => {
     expect(sent[0].id).toMatch(/^[0-9a-f-]{36}$/)
   })
 })
+
+describe("activity observation", () => {
+  function observed() {
+    const activity: string[] = []
+    const sent: Sent[] = []
+    const queue = new SyncQueue({
+      push: (change, reply) => sent.push({change, reply}),
+      onActivity: a => activity.push(a),
+      uuid: () => `change-${sent.length + 1}`,
+    })
+    return {queue, sent, activity}
+  }
+
+  it("emits sending then idle when the queue is confirmed empty", () => {
+    const {queue, sent, activity} = observed()
+    queue.enqueue(update("a"))
+    expect(activity).toEqual(["sending"])
+    sent[0].reply(ok())
+    expect(activity).toEqual(["sending", "idle"])
+  })
+
+  it("emits failed on timeout and on a retry reply", () => {
+    const {queue, sent, activity} = observed()
+    queue.enqueue(update("a"))
+    vi.advanceTimersByTime(REPLY_TIMEOUT_MS)
+    expect(activity).toEqual(["sending", "failed"])
+
+    vi.advanceTimersByTime(BACKOFF_SECONDS[0] * 1000)
+    sent[1].reply({status: "retry"})
+    expect(activity).toEqual(["sending", "failed", "sending", "failed"])
+  })
+
+  it("does not emit idle while more changes wait", () => {
+    const {queue, sent, activity} = observed()
+    queue.enqueue(update("a", 10))
+    queue.enqueue(update("a", 15))
+    sent[0].reply(ok())
+    expect(activity).toEqual(["sending", "sending"])
+    sent[1].reply(ok())
+    expect(activity.at(-1)).toBe("idle")
+  })
+
+  it("retryNow skips the back-off and isUnsaved gates correctly", () => {
+    const {queue, sent} = observed()
+    expect(queue.isUnsaved()).toBe(false)
+    queue.enqueue(update("a"))
+    expect(queue.isUnsaved()).toBe(false)
+    vi.advanceTimersByTime(REPLY_TIMEOUT_MS)
+    expect(queue.isUnsaved()).toBe(true)
+    queue.retryNow()
+    expect(sent).toHaveLength(2)
+    sent[1].reply(ok())
+    expect(queue.isUnsaved()).toBe(false)
+  })
+})

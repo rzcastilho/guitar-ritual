@@ -5,6 +5,8 @@ defmodule GuitarRitualWeb.Layouts do
   """
   use GuitarRitualWeb, :html
 
+  import GuitarRitualWeb.StateComponents, only: [offline_banner: 1]
+
   embed_templates "layouts/*"
 
   @doc """
@@ -17,40 +19,144 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
-  Layout of the public screens (sign-in, terms, privacy): brand header and `<main>`.
+  The theme attributes of the `<html>` element (contracts/theme-application.md § 1).
+
+  Without a scope (signed out) there are none; with one, `data-theme-preference`
+  carries the stored preference and `data-theme` is set only for an explicit
+  `dark` or `light` (absent = follow the system). A valid visit `override` (an
+  unsaved choice, data-model.md § 3) replaces the stored preference and adds
+  `data-theme-unsaved`.
   """
+  def theme_attrs(scope, override \\ nil)
+
+  def theme_attrs(%GuitarRitual.Accounts.Scope{user: user}, override) do
+    theme = override || GuitarRitual.Accounts.theme(user)
+    unsaved = if override, do: [{"data-theme-unsaved", ""}], else: []
+
+    case theme do
+      :system ->
+        [{"data-theme-preference", "system"}]
+
+      theme ->
+        [{"data-theme", Atom.to_string(theme)}, {"data-theme-preference", Atom.to_string(theme)}]
+    end ++ unsaved
+  end
+
+  def theme_attrs(_scope, _override), do: []
+
+  @doc """
+  Layout of the public screens (sign-in, terms, privacy): top bar with the text
+  lockup and `<main>`. With `centered`, the bar, banner and `<main>` sit in
+  `div.public-page` and `<main>` is vertically centered.
+  """
+  attr :current_destination, :atom, default: nil
+  attr :centered, :boolean, default: false
   slot :inner_block, required: true
 
   def public(assigns) do
     ~H"""
-    <header class="site-header">
-      <span class="brand">{gettext("app.name")}</span>
+    <div :if={@centered} class="public-page">
+      <.public_chrome current_destination={@current_destination} centered>
+        {render_slot(@inner_block)}
+      </.public_chrome>
+    </div>
+    <.public_chrome :if={!@centered} current_destination={@current_destination}>
+      {render_slot(@inner_block)}
+    </.public_chrome>
+    """
+  end
+
+  attr :current_destination, :atom, default: nil
+  attr :centered, :boolean, default: false
+  slot :inner_block, required: true
+
+  defp public_chrome(assigns) do
+    ~H"""
+    <header id="top-bar" class="top-bar">
+      <div class="gr-container top-bar-inner">
+        <.brand_lockup mode={:text} />
+      </div>
     </header>
-    <main id="main" tabindex="-1" class="container">
+    <.offline_banner context={offline_context(@current_destination)} />
+    <main
+      id="main"
+      tabindex="-1"
+      class={["gr-container page-main", @centered && "page-main-centered"]}
+    >
       {render_slot(@inner_block)}
     </main>
     """
   end
 
   @doc """
-  Layout of the sign-in outcome page shown in the popup: no header, no menu,
-  no user data.
+  Layout of the public landing page (017): sticky top bar with the lockup, the page
+  navigation and the sign-in buttons, `<main>` and the footer. The matching `landing`
+  class goes on `<body>` through the `:body_class` assign.
+  """
+  slot :inner_block, required: true
+
+  def landing(assigns) do
+    ~H"""
+    <header id="landing-top-bar" class="landing-top-bar">
+      <div class="landing-container landing-top-bar-inner">
+        <.brand_lockup mode={:link} href={~p"/"} />
+        <nav id="landing-nav" aria-label={gettext("landing.nav.label")}>
+          <a href="#features">{gettext("landing.nav.features")}</a>
+          <a href="#how">{gettext("landing.nav.how")}</a>
+          <a href="#faq">{gettext("landing.nav.faq")}</a>
+        </nav>
+        <div class="landing-top-bar-actions">
+          <a id="landing-sign-in" class="outline-button" href={~p"/sign-in"}>
+            {gettext("landing.sign_in")}
+          </a>
+          <a id="landing-start-free" class="primary-button" href={~p"/sign-in"} hidden>
+            {gettext("landing.start_free")}
+          </a>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      {render_slot(@inner_block)}
+    </main>
+    <footer id="landing-footer" class="landing-footer" aria-label={gettext("landing.footer.label")}>
+      <div class="landing-container landing-footer-inner">
+        <.brand_lockup mode={:link} href={~p"/"} id="landing-footer-lockup" />
+        <div class="landing-footer-links">
+          <a href={~p"/terms"}>{gettext("login.terms")}</a>
+          <a href={~p"/privacy"}>{gettext("login.privacy")}</a>
+        </div>
+      </div>
+    </footer>
+    """
+  end
+
+  @doc """
+  Layout of the sign-in outcome page shown in the popup: a brand-only top bar
+  (no menu, no user data) and `<main>`.
   """
   slot :inner_block, required: true
 
   def popup(assigns) do
     ~H"""
-    <main id="main" tabindex="-1" class="container">
-      {render_slot(@inner_block)}
-    </main>
+    <div class="public-page">
+      <header id="top-bar" class="top-bar">
+        <div class="gr-container top-bar-inner">
+          <.brand_lockup mode={:text} />
+        </div>
+      </header>
+      <main id="main" tabindex="-1" class="gr-container page-main page-main-centered">
+        {render_slot(@inner_block)}
+      </main>
+    </div>
     """
   end
 
   @doc """
-  Layout of the internal frame: brand header, main menu and `<main>`.
+  Layout of the internal frame: top bar (lockup, main navigation, account menu)
+  and `<main>`.
 
-  The menu is built from `GuitarRitualWeb.Navigation.destinations/0`; the item
-  matching `current_destination` carries `aria-current="page"`.
+  The navigation is built from `GuitarRitualWeb.Navigation.destinations/0`; the
+  item matching `current_destination` carries `aria-current="page"`.
   """
   attr :current_scope, GuitarRitual.Accounts.Scope, required: true
   attr :current_destination, :atom, default: nil
@@ -59,24 +165,15 @@ defmodule GuitarRitualWeb.Layouts do
 
   def frame(assigns) do
     ~H"""
-    <header class="site-header">
-      <span class="brand">{gettext("app.name")}</span>
-      <nav aria-label={gettext("menu.label")} class="main-menu">
-        <ul>
-          <li :for={destination <- GuitarRitualWeb.Navigation.destinations()}>
-            <.link
-              navigate={destination.path}
-              class={["menu-link", @current_destination == destination.id && "menu-link-current"]}
-              aria-current={if(@current_destination == destination.id, do: "page")}
-            >
-              {GuitarRitualWeb.Navigation.label(destination)}
-            </.link>
-          </li>
-        </ul>
-      </nav>
-      <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
+    <header id="top-bar" class="top-bar">
+      <div class="gr-container top-bar-inner">
+        <.brand_lockup mode={:link} />
+        <.main_nav current={@current_destination} />
+        <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
+      </div>
     </header>
-    <main id="main" tabindex="-1" class="container">
+    <.offline_banner context={offline_context(@current_destination)} />
+    <main id="main" tabindex="-1" class="gr-container page-main">
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
       </p>
@@ -84,4 +181,9 @@ defmodule GuitarRitualWeb.Layouts do
     </main>
     """
   end
+
+  # The banner text depends on the screen: practice and plan keep working offline in their own way.
+  defp offline_context(:practice), do: :practice
+  defp offline_context(:plan), do: :plan
+  defp offline_context(_destination), do: :general
 end

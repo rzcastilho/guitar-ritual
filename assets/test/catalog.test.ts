@@ -67,8 +67,8 @@ describe("tn plural categories", () => {
   })
 
   it("shipped plural entry binds {count}", () => {
-    expect(tn("offline.pending_retry", 1)).toBe("1 item aguarda nova tentativa")
-    expect(tn("offline.pending_retry", 3)).toBe("3 itens aguardam nova tentativa")
+    expect(tn("offline.pending", 1)).toBe("1 registro aguardando sincronização")
+    expect(tn("offline.pending", 3)).toBe("3 registros aguardando sincronização")
   })
 })
 
@@ -127,6 +127,35 @@ describe("locale files", () => {
     expect(Object.keys(en).filter(k => k.startsWith("clip_player.")).sort()).toEqual(keys.slice().sort())
     for (const key of keys) {
       expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+    }
+  })
+
+  it("practice texts follow the screen contract", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const removed = [
+      "practice.tools.soon",
+      "practice.tools.plan_link",
+      "practice.metronome.state_on",
+      "practice.metronome.state_off",
+    ]
+    for (const catalog of [pt, en]) {
+      for (const key of removed) expect(catalog, key).not.toHaveProperty(key)
+      expect(catalog["practice.tools.none"], "practice.tools.none").toContain("{link}")
+      expect(catalog, "practice.tools.none_link").toHaveProperty("practice.tools.none_link")
+    }
+  })
+
+  it("no practice value is written in capitals", () => {
+    for (const file of files) {
+      for (const [key, value] of Object.entries(load(file))) {
+        if (!key.startsWith("practice.")) continue
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          const letters = text.replace(/\{\w+\}/g, "").replace(/[^\p{L}]/gu, "")
+          const allCaps = letters.length > 3 && letters === letters.toUpperCase()
+          expect(allCaps, `${file}: ${key}`).toBe(false)
+        }
+      }
     }
   })
 })

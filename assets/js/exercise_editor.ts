@@ -1,5 +1,14 @@
+import {t} from "./i18n/catalog"
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
+import {SaveIndicator} from "./states/save_indicator"
+import {bindTwoPressDelete} from "./two_press_delete"
+import {stepValue, stepperInput, syncSteppers} from "./stepper"
+
+export {stepValue, syncSteppers}
+
+/** Without an `exercise:save_result` after this long, the save counts as failed. */
+export const SAVE_RESULT_TIMEOUT_MS = 10_000
 
 type CategoryInfo = {label: string; token: string}
 
@@ -36,7 +45,11 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   const counts = JSON.parse(panel.dataset.materialCounts ?? "{}") as Record<string, string>
   const clipCount = form.querySelectorAll(".clip-row").length
   const material = counts[String(clipCount)]
-  if (material !== undefined) set("summary-material", material)
+  if (material !== undefined && clipCount > 0) set("summary-videos", material)
+  const list = panel.querySelector<HTMLElement>("#summary-material")
+  const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
+  if (list) list.hidden = clipCount === 0
+  if (instructionsOnly) instructionsOnly.hidden = clipCount > 0
 
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
@@ -99,24 +112,14 @@ export function isDirty(form: HTMLFormElement): boolean {
 
 type HookContext = {
   el: HTMLFormElement
+  pushEvent?: (event: string, payload: Record<string, unknown>, reply: (payload: Record<string, unknown>) => void) => void
   handleEvent?: (event: string, cb: (payload?: unknown) => void) => void
   js?: () => {navigate(href: string): void}
   dirty?: boolean
   offline?: boolean
+  indicator?: SaveIndicator
+  saveTimer?: ReturnType<typeof setTimeout>
   cleanup?: () => void
-}
-
-/**
- * Shows the server-rendered failed-save message (from a `<template>`) in the alert
- * region without touching the form values (R-06).
- */
-export function showOfflineMessage(form: HTMLFormElement): void {
-  const template = form.querySelector<HTMLTemplateElement>("#exercise-offline-message")
-  const alert = document.getElementById("exercise-alert")
-  if (!template || !alert) return
-  const message = document.createElement("p")
-  message.textContent = template.content.textContent?.trim() ?? ""
-  alert.replaceChildren(message)
 }
 
 /**
@@ -136,8 +139,24 @@ export function showClipOfflineMessage(): void {
 export const ExerciseEditor = {
   mounted(this: HookContext & {updated(): void}) {
     const update = () => this.updated()
+    // Typing in the form ends the sticky "Saved. View exercises" (the clip fields do not count).
+    const edited = (event: Event) => {
+      const target = event.target
+      const inForm = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+      if (inForm && target.form === this.el && this.indicator?.state === "saved") this.indicator.clear()
+    }
+    const onStep = (event: Event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-stepper-step]") : null
+      const input = button && stepperInput(button)
+      if (!button || !input || button.disabled) return
+      const direction = Number(button.dataset.stepperStep) < 0 ? -1 : 1
+      input.value = String(stepValue(input.value, direction, Number(input.min), Number(input.max), Number(input.step) || 1))
+      input.dispatchEvent(new Event("input", {bubbles: true}))
+    }
+    this.el.addEventListener("input", edited)
     this.el.addEventListener("input", update)
     this.el.addEventListener("change", update)
+    this.el.addEventListener("click", onStep)
     this.dirty = false
     this.updated()
 
@@ -157,18 +176,64 @@ export const ExerciseEditor = {
       })
     })
 
+    const indicator = new SaveIndicator({
+      retryId: "exercise-save-retry",
+      onRetry: () => this.el.requestSubmit(),
+      el: document.getElementById("exercise-save-indicator"),
+    })
+    this.indicator = indicator
+
+    const stopTimer = () => {
+      clearTimeout(this.saveTimer)
+      this.saveTimer = undefined
+    }
+
+    this.handleEvent?.("exercise:save_result", (payload?: unknown) => {
+      stopTimer()
+      const status = (payload as {status?: string} | undefined)?.status
+      if (status === "saved") {
+        const href = document.getElementById("exercise-save-indicator")?.dataset.viewHref
+        indicator.saved({
+          sticky: true,
+          link: href ? {id: "exercise-saved-view", href, label: t("editor.view_exercises")} : undefined,
+        })
+      }
+      else if (status === "failed") indicator.notSaved()
+      else indicator.clear()
+    })
+
     const onSubmit = (event: Event) => {
-      // The socket can stay open for a while after the network drops, so the browser's own
-      // online state counts too.
-      if (!(this.offline || !navigator.onLine)) return
       const clipForm = event.target instanceof HTMLFormElement && event.target.id === "clip-form"
       if (event.target !== this.el && !clipForm) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      if (clipForm) showClipOfflineMessage()
-      else showOfflineMessage(this.el)
+      // The socket can stay open for a while after the network drops, so the browser's own
+      // online state counts too.
+      if (this.offline || !navigator.onLine) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (clipForm) showClipOfflineMessage()
+        else indicator.notSaved()
+        return
+      }
+      if (clipForm) return
+      indicator.saving()
+      stopTimer()
+      this.saveTimer = setTimeout(() => indicator.notSaved(), SAVE_RESULT_TIMEOUT_MS)
     }
     window.addEventListener("submit", onSubmit, true)
+
+    const announcer = () => document.getElementById("exercise-announcer")
+    const unbindDelete = bindTwoPressDelete(this.el, {
+      pushEvent: (event, payload, reply) => this.pushEvent?.(event, payload, reply),
+      announce: text => {
+        const el = announcer()
+        if (el) el.textContent = text
+      },
+      failedMessage: this.el.dataset.failedMessage ?? "",
+      onDeleted: () => {
+        this.dirty = false
+      },
+      isOffline: () => Boolean(this.offline) || !navigator.onLine,
+    })
 
     const uninstallGuard = installLeaveGuard({
       isDirty: () => Boolean(this.dirty),
@@ -181,7 +246,12 @@ export const ExerciseEditor = {
     })
 
     this.cleanup = () => {
+      unbindDelete()
+      this.el.removeEventListener("input", edited)
+      this.el.removeEventListener("click", onStep)
       uninstallGuard()
+      stopTimer()
+      indicator.destroy()
       window.removeEventListener("submit", onSubmit, true)
     }
   },
@@ -201,6 +271,7 @@ export const ExerciseEditor = {
   updated(this: HookContext) {
     const panel = document.getElementById("exercise-summary")
     if (panel) renderSummary(this.el, panel)
+    syncSteppers(this.el)
     this.dirty = isDirty(this.el)
   },
 

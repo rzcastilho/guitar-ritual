@@ -13,12 +13,16 @@ export type SyncStatus = "saved" | "unsaved" | "resending"
 
 export type ChangeInput = Change extends infer C ? (C extends Change ? Omit<C, "id"> : never) : never
 
+export type Activity = "sending" | "idle" | "failed"
+
 export type SyncOptions = {
   /** Sends one change; `onReply` receives the server's answer. */
   push: (change: Change, onReply: (reply: Reply) => void) => void
   /** Called whenever the queue or its statuses change. */
   onQueueChange?: () => void
   onStatus?: (status: SyncStatus) => void
+  /** Observation only: a change goes in flight, the queue is confirmed empty, or a send failed. */
+  onActivity?: (activity: Activity) => void
   /** Confirmed by the server (`ok`). */
   onApplied?: (change: Change, reply: Extract<Reply, {status: "ok"}>) => void
   /** Refused for good: `invalid`, `full`, `unavailable` or `gone`. Never resent. */
@@ -62,6 +66,16 @@ export class SyncQueue {
     return this.queue.length > 0 || this.notes.size > 0
   }
 
+  /** True between the first failure (or an offline edit) and the queue emptying. */
+  isUnsaved(): boolean {
+    return this.everUnsaved && this.queue.length > 0
+  }
+
+  /** Entries not confirmed yet: queued changes plus notes values still debouncing. */
+  pendingCount(): number {
+    return this.queue.length + this.notes.size
+  }
+
   /** The changes not yet confirmed, in send order. */
   pending(): readonly QueuedChange[] {
     return this.queue
@@ -69,6 +83,19 @@ export class SyncQueue {
 
   /** Queues a change with a fresh id and sends it when the line is free. */
   enqueue(input: ChangeInput): Change {
+    // Repeated stepper presses on one field replace the value still waiting to be sent.
+    if (input.op === "update" && input.field !== "notes") {
+      const waiting = this.queue.find(
+        queued =>
+          queued.op === "update" && queued.status === "pending" && queued.block_id === input.block_id && queued.field === input.field,
+      )
+      if (waiting && waiting.op === "update") {
+        waiting.value = input.value
+        this.changed()
+        this.pump()
+        return waiting
+      }
+    }
     const change = {...input, id: this.newId()} as Change
     this.queue.push({...change, status: "pending"} as QueuedChange)
     this.changed()
@@ -165,7 +192,8 @@ export class SyncQueue {
     this.changed()
   }
 
-  private retryNow(): void {
+  /** Sends the head of the line now, skipping the back-off. */
+  retryNow(): void {
     this.clearBackoff()
     this.pump()
   }
@@ -179,6 +207,7 @@ export class SyncQueue {
     if (head.status === "failed") this.options.onStatus?.("resending")
     head.status = "inflight"
     this.changed()
+    this.options.onActivity?.("sending")
 
     const attempt = ++this.attempt
     const {status: _status, ...change} = head
@@ -217,6 +246,7 @@ export class SyncQueue {
     }
 
     this.changed()
+    if (reply.status === "ok" && this.queue.length === 0) this.options.onActivity?.("idle")
     // "All saved" is announced only after an unsaved state, not after every quick change.
     if (this.queue.length === 0 && this.notes.size === 0 && this.everUnsaved) {
       this.everUnsaved = false
@@ -232,6 +262,7 @@ export class SyncQueue {
     this.failInflight()
     this.failures += 1
     this.signalUnsaved()
+    this.options.onActivity?.("failed")
     if (!this.connected) return
     const seconds = BACKOFF_SECONDS[Math.min(this.failures, BACKOFF_SECONDS.length) - 1]
     this.backoffTimer = setTimeout(() => {
