@@ -12,6 +12,7 @@ test("focus ring shows under keyboard modality and not after a pointer click", a
   await page.goto("/sign-in");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await expect(page.locator("#google-sign-in")).toBeFocused();
   expect(parseFloat((await style(page, "#google-sign-in", ["outline-width"]))["outline-width"])).toBeGreaterThanOrEqual(2);
 

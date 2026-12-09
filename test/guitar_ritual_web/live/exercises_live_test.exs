@@ -405,6 +405,18 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#delete-error-#{e.id}[role=alert]")
     end
 
+    test "row buttons are compact pills and the delete one is destructive", %{
+      conn: conn,
+      scope: scope
+    } do
+      e = exercise_fixture(scope, %{name: "Escalas"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#delete-#{e.id}.block-action-danger.button-compact")
+      refute has_element?(view, "#delete-#{e.id}.outline-button")
+      assert has_element?(view, "#edit-#{e.id}.outline-button.button-compact")
+    end
+
     test "delete_impact replies nil when the exercise is in no block", %{conn: conn, scope: scope} do
       e = exercise_fixture(scope)
       {:ok, view, _} = live(conn, ~p"/exercises")
@@ -511,6 +523,19 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert message =~ "não foi excluído"
       assert has_element?(view, "#exercises-#{e.id}")
       assert Exercises.get_exercise(scope, e.id)
+    end
+  end
+
+  describe "toolbar (018)" do
+    test "groups the filter form and the count, with an icon and a placeholder on the search",
+         %{conn: conn, scope: scope} do
+      exercise_fixture(scope, %{name: "Spider walk"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercise-toolbar #exercise-filter-form")
+      assert has_element?(view, "#exercise-toolbar #exercises-count")
+      assert has_element?(view, "#exercise-filter-form .search-field .search-field-icon")
+      assert has_element?(view, "#exercise-search[placeholder='Nome do exercício']")
     end
   end
 end

@@ -9,7 +9,11 @@ test("the top bar holds only the brand and the card follows the contract order",
 
   await expect(page.locator("#top-bar .top-bar-inner > *")).toHaveCount(1);
   await expect(page.locator("#top-bar .top-bar-inner > #brand-lockup")).toBeVisible();
-  await expect(page.locator("#top-bar a, #top-bar button")).toHaveCount(0);
+  // The lockup is the only control: a link home with an accessible name (018 R-17).
+  await expect(page.locator("#top-bar button")).toHaveCount(0);
+  await expect(page.locator("#top-bar a")).toHaveCount(1);
+  await expect(page.locator("#top-bar a#brand-lockup")).toHaveAttribute("href", "/");
+  await expect(page.locator("#top-bar a#brand-lockup")).toHaveAttribute("aria-label", /.+/);
 
   const items = page.locator("#sign-in-features li");
   await expect(items).toHaveCount(3);
@@ -140,7 +144,9 @@ test("US4: at 1440 the headline is 44px and intro and card share a row, centered
 
   const layout = await page.locator("#sign-in-layout").boundingBox();
   expect(layout!.width).toBeLessThanOrEqual(1120);
-  expect(Math.abs(layout!.x - (1440 - (layout!.x + layout!.width)))).toBeLessThanOrEqual(1);
+  // The page reserves a stable scrollbar gutter (018 R-14), so centre against the content width.
+  const main = await page.locator("#main").boundingBox();
+  expect(Math.abs(layout!.x + layout!.width / 2 - (main!.x + main!.width / 2))).toBeLessThanOrEqual(1);
 });
 
 for (const path of ["/sign-in", "/terms", "/privacy", "/offline", "/this-path-does-not-exist", "/__test__/boom"]) {

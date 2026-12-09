@@ -117,6 +117,12 @@ describe("renderBlockItem", () => {
     expect(button.querySelector(".practice-block-meta")!.textContent).toBe("Técnica · 15 min · Em andamento")
   })
 
+  it("shows the display status in the meta while data-status keeps the fact", () => {
+    const button = renderBlockItem(block("b1", 0), "in_progress", {...state, focused: true, display: "up_next"}).querySelector("button")!
+    expect(button.dataset.status).toBe("in_progress")
+    expect(button.querySelector(".practice-block-meta")!.textContent).toBe("Técnica · 15 min · Próximo")
+  })
+
   it("shows a check instead of the number for a completed block", () => {
     const button = renderBlockItem(block("b1", 0), "completed", state).querySelector("button")!
     const number = button.querySelector(".practice-block-number")!
@@ -260,6 +266,15 @@ describe("renderToolsColumn", () => {
     expect(card.querySelector("[role=tablist]")).toBeNull()
     expect(card.querySelector("#practice-tools-list")).toBeNull()
     expect(card.textContent).not.toMatch(/em breve/i)
+    expect(none.querySelector("a#practice-tools-plan-link")!.classList.contains("inline-link")).toBe(true)
+  })
+
+  it("says the videos come from the exercise when the block has clips and no tools", () => {
+    const plain = renderToolsColumn({tools: [], selected: "metronome", panels: {}})
+    const withVideo = renderToolsColumn({tools: [], selected: "metronome", panels: {}, hasClips: true})
+    expect(withVideo.querySelector("#practice-tools-none")!.textContent).toContain("vídeos")
+    expect(plain.querySelector("#practice-tools-none")!.textContent).not.toContain("vídeos")
+    expect(withVideo.querySelector("a#practice-tools-plan-link")!.getAttribute("href")).toBe("/plan")
   })
 })
 

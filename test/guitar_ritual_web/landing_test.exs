@@ -61,9 +61,13 @@ defmodule GuitarRitualWeb.LandingTest do
 
     assert doc |> LazyHTML.query(".landing-gradient-word") |> LazyHTML.text() |> String.trim() ==
              "ritual"
+
+    # No whitespace text node between the gradient word and the comma that follows it (R-15).
+    title = doc |> LazyHTML.query("h1#landing-hero-title") |> LazyHTML.text()
+    refute title =~ ~r/ritual\s+,/
   end
 
-  test "three cards, four facts, three steps and four closed questions", %{conn: conn} do
+  test "three cards, three facts, three steps and four closed questions", %{conn: conn} do
     doc = landing(conn)
 
     assert count(doc, "#landing-feature-cards > li") == 3
@@ -76,8 +80,9 @@ defmodule GuitarRitualWeb.LandingTest do
       |> LazyHTML.query(".landing-fact .landing-fact-value")
       |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
 
-    assert values == ["R$ 0", "3", "0", "1"]
-    assert count(doc, ".landing-fact") == 4
+    assert values == ["R$ 0", "3", "7"]
+    assert count(doc, ".landing-fact") == 3
+    assert count(doc, "#faq p.landing-eyebrow") == 1
 
     assert count(doc, "ol#landing-steps > li") == 3
     assert count(doc, "details.landing-question") == 4

@@ -55,16 +55,25 @@ describe("clip preview", () => {
     expect(readClip(el).loop).toBe(true)
   })
 
-  it("shows a selector with the first clip pressed and cues it without a platform request", async () => {
+  it("renders no selector with a single clip, and cues it without a platform request", async () => {
     const {container} = page()
     const factory = vi.fn(fakeFactory().factory)
     bindClipPreview(container, {adapter: factory})
     await vi.advanceTimersByTimeAsync(500)
     expect(factory).not.toHaveBeenCalled()
     expect(container.hidden).toBe(false)
+    expect(document.getElementById("clip-preview-selector")).toBeNull()
+    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
+  })
+
+  it("shows a selector with the first clip pressed once there are two clips", async () => {
+    const {container} = page()
+    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    await vi.advanceTimersByTimeAsync(500)
+    expect(document.getElementById("clip-preview-selector")).not.toBeNull()
     expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
     expect(pick("k1").textContent).toContain("2:15 – 2:45")
-    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
   })
 
   it("loads the platform only on the first play", async () => {
@@ -92,6 +101,7 @@ describe("clip preview", () => {
   it("adds a newly added clip to the selector", async () => {
     const {container} = page()
     bindClipPreview(container, {adapter: fakeFactory().factory})
+    expect(document.getElementById("clip-preview-selector")).toBeNull()
     document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
     await settle()
     expect(pick("k2")).not.toBeNull()
@@ -107,7 +117,7 @@ describe("clip preview", () => {
     document.getElementById("clip-row-k2")!.remove()
     await settle()
     expect(container.hidden).toBe(false)
-    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
+    expect(document.getElementById("clip-preview-selector")).toBeNull()
     expect(document.getElementById("clip-preview-pick-k2")).toBeNull()
     expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
   })
@@ -123,7 +133,6 @@ describe("clip preview", () => {
   it("never dirties the form and leaves the draft loop alone", async () => {
     const {container, form} = page()
     bindClipPreview(container, {adapter: fakeFactory().factory})
-    pick("k1").click()
     await tick()
     document.getElementById("clip-preview-player-loop")!.click()
     document.getElementById("clip-preview-player-speed-0.5")!.click()

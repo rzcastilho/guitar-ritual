@@ -13,6 +13,9 @@ test("sign-in: Tab reaches the Google button, terms, then privacy with a visible
   await expect(page.locator(".skip-link")).toBeFocused();
 
   await page.keyboard.press("Tab");
+  await expect(page.locator("#brand-lockup")).toBeFocused();
+
+  await page.keyboard.press("Tab");
   await expect(page.locator("#google-sign-in")).toBeFocused();
   expect((await focusRing(page)).width).toBeGreaterThanOrEqual(2);
 

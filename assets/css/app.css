@@ -27,6 +27,8 @@
 /* @tokens-only begin base */
 html {
   font-size: 100%;
+  /* The account menu can make the page taller; a stable gutter keeps content from shifting. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -74,7 +76,7 @@ code, kbd, pre, samp, .gr-mono {
 }
 
 .gr-numeral {
-  font-family: var(--gr-font-family-display);
+  font-family: var(--gr-font-family-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -308,12 +310,41 @@ body:has(.phx-server-error) #server-error {
   object-fit: cover;
 }
 
+/* One frame for every avatar state, so the size and the circle never depend on the photo loading. */
+.avatar-frame {
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--avatar-size);
+  block-size: var(--avatar-size);
+  border-radius: var(--gr-radius-circle);
+  background: var(--gr-color-bg-selected);
+}
+
+.avatar-frame > img[hidden],
+.avatar-frame > [hidden] {
+  display: none;
+}
+
+.avatar-initials,
 .avatar-placeholder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--gr-color-bg-selected);
   color: var(--gr-color-text-secondary);
+}
+
+.avatar-initials::before {
+  content: attr(data-initials);
+}
+
+.avatar-initials {
+  font-family: var(--gr-font-family-body);
+  font-size: calc(var(--avatar-size) * 0.4);
+  font-weight: var(--gr-font-weight-semibold);
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
 }
 
 .avatar-icon {
@@ -468,6 +499,9 @@ body:has(.phx-server-error) #server-error {
 }
 
 .prose-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-6);
   max-inline-size: var(--gr-size-text-measure);
 }
 
@@ -483,6 +517,66 @@ body:has(.phx-server-error) #server-error {
 }
 /* @tokens-only end public-pages */
 
+/* Static pages (018, R-18): the 65ch measure is not a design token, so it lives outside the block. */
+.prose-page p {
+  max-inline-size: 65ch;
+}
+
+/* Phone header (018, R-07): two rows, brand and account over a scrollable nav. The 640 px
+   breakpoint and the 44 px target are literals, so they live outside the tokens-only blocks. */
+@media (max-width: 639.98px) {
+  .top-bar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand account"
+      "nav nav";
+    align-items: center;
+    gap: var(--gr-space-4) var(--gr-space-6);
+    padding-block: var(--gr-space-5);
+  }
+
+  .top-bar-inner > .brand-lockup {
+    grid-area: brand;
+  }
+
+  .top-bar-inner > #main-nav {
+    grid-area: nav;
+    min-inline-size: 0;
+  }
+
+  .top-bar-inner > .account-menu {
+    grid-area: account;
+    margin-inline-start: 0;
+  }
+
+  #main-nav .main-nav-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  #main-nav .nav-item {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .account-menu .account-menu-name,
+  .account-menu .account-menu-chevron {
+    display: none;
+  }
+
+  .account-menu .account-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    min-inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+  }
+}
+
 /* Exercise screen measures from the screen spec (04 § 1.2 flex bases, 02 § 2 component sizes);
    they have no design token, so the literals live here and nowhere in the @tokens-only block. */
 :root {
@@ -497,6 +591,7 @@ body:has(.phx-server-error) #server-error {
   --exercise-clip-thumb-height: 64px;
   --exercise-media-button-size: 72px;
   --exercise-name-field-height: 48px;
+  --exercise-preview-max-inline: 480px;
 }
 
 /* @tokens-only begin exercise-screens */
@@ -605,9 +700,35 @@ body:has(.phx-server-error) #server-error {
 .exercise-filter {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--gr-space-6) var(--gr-space-8);
-  margin-block: var(--gr-space-8);
+  margin-block: var(--gr-space-8) 0;
+}
+
+/* Filter form and count read as one unit, not as two children of the page's column gap. */
+.exercise-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-6);
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-field-icon {
+  position: absolute;
+  inset-inline-start: var(--gr-space-6);
+  inline-size: var(--gr-font-size-body-large);
+  block-size: var(--gr-font-size-body-large);
+  color: var(--gr-color-text-tertiary);
+  pointer-events: none;
+}
+
+.exercise-filter .search-field input[type="search"] {
+  padding-inline-start: calc(var(--gr-space-6) + var(--gr-font-size-body-large) + var(--gr-space-4));
 }
 
 .exercise-filter .field {
@@ -834,8 +955,15 @@ body:has(.phx-server-error) #server-error {
 
 #exercise-category {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--gr-space-3);
+}
+
+#exercise-category .category-option {
+  flex: none;
+  inline-size: auto;
 }
 
 #exercise-category legend {
@@ -862,7 +990,8 @@ body:has(.phx-server-error) #server-error {
   gap: var(--gr-space-3);
   box-sizing: border-box;
   max-inline-size: var(--exercise-stepper-max);
-  min-inline-size: 0;
+  /* The unit never wraps, so the card is at least as wide as its row; the group wraps instead. */
+  min-inline-size: min-content;
 }
 
 .well {
@@ -893,7 +1022,7 @@ body:has(.phx-server-error) #server-error {
   padding: 0;
   border-color: transparent;
   background: transparent;
-  font-family: var(--gr-font-family-display);
+  font-family: var(--gr-font-family-body);
   font-size: var(--gr-font-size-title);
   font-variant-numeric: tabular-nums;
   font-weight: var(--gr-font-weight-semibold);
@@ -912,6 +1041,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .stepper-unit {
+  white-space: nowrap;
   color: var(--gr-color-text-tertiary);
   font-size: var(--gr-font-size-body-small);
   font-weight: var(--gr-font-weight-medium);
@@ -923,6 +1053,11 @@ body:has(.phx-server-error) #server-error {
   align-items: center;
   gap: var(--gr-space-4) var(--gr-space-10);
   margin-block: var(--gr-space-10) var(--gr-space-8);
+}
+
+/* The destructive action sits at the inline end, away from "Salvar exercício" (018 R-03). */
+.form-actions > .delete-button {
+  margin-inline-start: auto;
 }
 
 /* Summary card with an inline definition list (R-09). */
@@ -981,9 +1116,20 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* Status, alert and warning lines of the editor (and the plan alert region). */
-.exercise-status:empty,
-.exercise-alert:empty {
-  display: none;
+/* Live regions stay in the DOM, so they collapse (not display:none) while they have no element
+   child: whitespace text nodes never match :empty (018 R-06). */
+#exercise-alert:not(:has(*)),
+#exercise-status:not(:has(*)),
+#plan-alert:not(:has(*)),
+#clip-status:not(:has(*)) {
+  box-sizing: border-box;
+  block-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
 }
 
 .exercise-alert,
@@ -1120,7 +1266,7 @@ body:has(.phx-server-error) #server-error {
 .clip-fields {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--gr-space-6);
   margin: 0 0 var(--gr-space-8);
   padding: 0;
@@ -1161,6 +1307,10 @@ body:has(.phx-server-error) #server-error {
   margin-block: var(--gr-space-8);
 }
 
+#clip-preview .clip-player {
+  max-inline-size: var(--exercise-preview-max-inline);
+}
+
 #clip-preview-selector {
   display: flex;
   flex-wrap: wrap;
@@ -1198,7 +1348,7 @@ body:has(.phx-server-error) #server-error {
   font-weight: var(--gr-font-weight-regular);
 }
 
-#clip-preview-player-video {
+.clip-player-design .clip-player-video {
   position: relative;
   aspect-ratio: 16 / 9;
   inline-size: 100%;
@@ -1207,55 +1357,44 @@ body:has(.phx-server-error) #server-error {
   background: var(--gr-color-bg-media);
 }
 
-#clip-preview-player-play {
+.clip-player-design .clip-media-button {
   inline-size: var(--exercise-media-button-size);
   block-size: var(--exercise-media-button-size);
   border-radius: var(--gr-radius-circle);
 }
 
-#clip-preview-player-elapsed,
-#clip-preview-player-length {
-  font-family: var(--gr-font-family-display);
+/* Clip times keep one line, the body font and a fixed room for "mm:ss" (018 R-04). */
+.clip-player-bar > span {
+  min-inline-size: 5ch;
+  font-family: var(--gr-font-family-body);
   font-size: var(--gr-font-size-caption);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-#clip-preview-player-length {
+.clip-player-bar > span:last-child {
   color: var(--gr-color-text-tertiary);
 }
 
-/* Speed pills: a 36-point visible pill inside a 44-point button (the hit area). */
-#clip-preview-player-speeds button {
-  position: relative;
-  isolation: isolate;
-  min-block-size: var(--gr-size-target-min);
-  padding: 0 var(--gr-space-7);
-  border: 0;
-  background: transparent;
-}
-
-#clip-preview-player-speeds button::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block: calc((var(--gr-size-target-min) - var(--gr-size-target-compact)) / 2);
-  inset-inline: 0;
-  border: var(--gr-border-width-default) solid currentColor;
-  border-radius: var(--gr-radius-pill);
-}
-
-#clip-preview-player-speeds button[aria-pressed="true"] {
-  background: transparent;
-}
-
-#clip-preview-player-speeds button[aria-pressed="true"]::after {
-  background: var(--gr-color-bg-selected);
-  border-color: var(--gr-color-accent-default);
-}
-
-#clip-preview-player-open {
+.clip-player-design .external-link,
+.clip-player .external-link {
   margin-inline-start: auto;
   font-size: var(--gr-font-size-caption);
+}
+
+/* Plain text link that opens a new tab: underlined, no border, with a trailing icon. */
+.external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gr-space-2);
+  min-block-size: var(--gr-size-target-min);
+  color: var(--gr-color-text-link);
+  text-decoration: underline;
+}
+
+.external-link [class*="hero-"] {
+  inline-size: var(--gr-space-8);
+  block-size: var(--gr-space-8);
 }
 
 .clip-player-design .clip-player-video .clip-player-title {
@@ -1435,9 +1574,9 @@ body:has(.phx-server-error) #server-error {
 }
 
 .plan-layout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--gr-space-10);
   margin-block-start: var(--gr-space-10);
 }
@@ -1569,6 +1708,7 @@ body:has(.phx-server-error) #server-error {
 .plan-block-category {
   display: inline-flex;
   align-items: center;
+  min-inline-size: 0;
   gap: var(--gr-space-3);
   color: var(--gr-color-text-secondary);
   font-size: var(--gr-font-size-caption);
@@ -1581,10 +1721,20 @@ body:has(.phx-server-error) #server-error {
   border-radius: var(--gr-radius-circle);
 }
 
+.plan-block-category > span:not(.category-marker) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .plan-block-name {
   display: -webkit-box;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-overflow: ellipsis;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -1656,15 +1806,43 @@ body:has(.phx-server-error) #server-error {
 }
 
 .chip-compact {
+  isolation: isolate;
   padding: var(--gr-space-2) var(--gr-space-6);
+  border-color: transparent;
   font-size: var(--gr-font-size-caption);
 }
 
-/* The hit area stays 44 points while the chip looks 36 points tall. */
+/* The hit area stays 44 points while the chip looks 36 points tall: the pill is drawn on an inner
+   layer inside the border box, so nothing overflows (018 R-02). */
 .chip-compact::before {
   content: "";
   position: absolute;
-  inset: calc(-1 * var(--gr-space-2));
+  inset-block: var(--gr-space-2);
+  inset-inline: 0;
+  z-index: -1;
+  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
+  border-radius: var(--gr-radius-pill);
+  background: transparent;
+}
+
+.chip-compact:hover:not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+.chip-compact:hover:not(:disabled, [aria-disabled="true"])::before {
+  background: var(--gr-color-bg-raised);
+}
+
+.chip-compact[aria-pressed="true"],
+.chip-compact:has(> input:checked) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.chip-compact[aria-pressed="true"]::before,
+.chip-compact:has(> input:checked)::before {
+  border-color: var(--gr-color-accent-default);
+  background: var(--gr-color-bg-selected);
 }
 
 .library-items {
@@ -1778,12 +1956,73 @@ body:has(.phx-server-error) #server-error {
   gap: var(--gr-space-4);
 }
 
-.button-compact {
-  padding: var(--gr-space-3) var(--gr-space-6);
-}
-
 .block-actions [aria-disabled="true"] {
   cursor: default;
+}
+
+.block-actions {
+  align-items: center;
+}
+
+/* Move actions are 44 x 44 icon buttons; "More actions" reveals the secondary ones (R-11). */
+.block-icon-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--gr-size-target-min);
+  block-size: var(--gr-size-target-min);
+  padding: 0;
+  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
+  border-radius: var(--gr-radius-circle);
+  background: transparent;
+  color: var(--gr-color-text-primary);
+  cursor: pointer;
+}
+
+.block-icon-action:hover:not([aria-disabled="true"]) {
+  background: var(--gr-color-bg-raised);
+}
+
+.block-icon-action[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+.block-actions #block-more {
+  gap: var(--gr-space-3);
+}
+
+.block-more-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-4);
+  padding: var(--gr-space-3);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-radius: var(--gr-radius-lg);
+  background: var(--gr-color-bg-raised);
+}
+
+.block-more-menu[hidden] {
+  display: none;
+}
+
+/* Tool toggle (R-10): outlined when off; the check and the accent fill show only when on. */
+.tool-toggle .tool-toggle-check {
+  display: none;
+  flex: none;
+  inline-size: var(--gr-space-8);
+  block-size: var(--gr-space-8);
+}
+
+.tool-toggle[aria-pressed="true"] {
+  background: var(--gr-color-accent-default);
+  border-color: var(--gr-color-accent-default);
+  color: var(--gr-color-text-on-accent);
+}
+
+.tool-toggle[aria-pressed="true"] .tool-toggle-check {
+  display: inline-block;
 }
 
 .block-editor .block-rule {
@@ -1805,7 +2044,7 @@ body:has(.phx-server-error) #server-error {
   border-color: transparent;
   background: transparent;
   color: var(--gr-color-text-primary);
-  font-family: var(--gr-font-family-display);
+  font-family: var(--gr-font-family-body);
   font-size: var(--gr-font-size-title);
   font-variant-numeric: tabular-nums;
   font-weight: var(--gr-font-weight-semibold);
@@ -1849,20 +2088,24 @@ body:has(.phx-server-error) #server-error {
 /* @tokens-only end plan-screen */
 
 /* Plan screen layout lengths (015): not design tokens, so outside the tokens-only block. */
-.plan-layout > .plan-library {
-  flex: 1 1 260px;
+/* Week first in the DOM and below 900 px; from 900 px the library sits in the left column. */
+@media (min-width: 900px) {
+  .plan-layout {
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 4fr);
+    grid-template-areas: "library main";
+  }
+
+  .plan-layout > .plan-library {
+    grid-area: library;
+  }
+
+  .plan-layout > .plan-main {
+    grid-area: main;
+  }
 }
 
 .library-add {
   min-block-size: 56px;
-}
-
-.chip-compact {
-  min-block-size: 36px;
-}
-
-.plan-layout > .plan-main {
-  flex: 999 1 560px;
 }
 
 .block-steppers > .stepper {
@@ -2002,7 +2245,6 @@ body:has(.phx-server-error) #server-error {
   gap: 0.5rem;
   min-block-size: 44px;
   min-inline-size: 44px;
-  padding: 0.5rem 1rem;
   border: 2px solid var(--gr-color-border-control);
   border-radius: 4px;
   background: var(--gr-color-bg-surface);
@@ -2771,7 +3013,6 @@ body:has(.phx-server-error) #server-error {
 }
 
 .practice-button {
-  padding-inline: 1rem;
   border: 2px solid var(--gr-color-accent-default);
   border-radius: 0.5rem;
   background: var(--gr-color-bg-surface);
@@ -2896,7 +3137,7 @@ body:has(.phx-server-error) #server-error {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--gr-radius-lg);
   background: var(--gr-color-bg-media);
   color: var(--gr-color-text-primary);
 }
@@ -2909,7 +3150,7 @@ body:has(.phx-server-error) #server-error {
   border: 0;
 }
 
-.clip-player-video > p,
+.clip-player-video > .clip-player-loading,
 .clip-player-video [id$="-failure"] {
   display: grid;
   align-content: center;
@@ -2921,6 +3162,14 @@ body:has(.phx-server-error) #server-error {
   margin: 0;
   padding: 1rem;
   text-align: center;
+}
+
+/* The loading line sits in the middle of the video, so its box never reaches the title at the top. */
+.clip-player-video > .clip-player-loading {
+  inset: auto 0;
+  inset-block-start: 50%;
+  block-size: fit-content;
+  transform: translateY(-50%);
 }
 
 .clip-player[data-status="failed"] .clip-player-video .clip-player-title {
@@ -2952,7 +3201,7 @@ body:has(.phx-server-error) #server-error {
   padding: 0.5rem 0.75rem;
   color: var(--gr-color-text-primary);
   text-decoration: underline;
-  border-radius: 4px;
+  border-radius: var(--gr-radius-md);
 }
 
 .clip-failure-link:focus-visible {
@@ -2977,28 +3226,6 @@ body:has(.phx-server-error) #server-error {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.clip-player-controls button,
-.clip-player-controls a,
-.clip-player-video button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--gr-size-target-min);
-  min-width: var(--gr-size-target-min);
-  padding: 0.5rem 0.75rem;
-  border: 2px solid currentColor;
-  border-radius: 4px;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.clip-player-controls [aria-pressed="true"] {
-  background: color-mix(in srgb, currentColor 15%, transparent);
-  font-weight: 600;
 }
 
 .clip-player-controls [aria-disabled="true"] {
@@ -3056,9 +3283,11 @@ body:has(.phx-server-error) #server-error {
   min-block-size: var(--gr-size-target-min);
   border: var(--gr-border-width-default) solid transparent;
   border-radius: var(--gr-radius-pill);
+  padding: var(--gr-space-5) var(--gr-space-8);
   font-family: var(--gr-font-family-body);
   font-size: var(--gr-font-size-body-small);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .primary-button,
@@ -3113,6 +3342,10 @@ body:has(.phx-server-error) #server-error {
   background: var(--gr-color-bg-raised);
 }
 
+.button-compact {
+  padding: var(--gr-space-3) var(--gr-space-6);
+}
+
 /* Text fields */
 .exercise-form input[type="text"],
 .exercise-form input[type="number"],
@@ -3162,6 +3395,54 @@ body:has(.phx-server-error) #server-error {
 
 .card-emphasis {
   border-color: var(--gr-color-accent-default);
+}
+/* Segmented control (018 R-04): clip speeds and theme switch share one pressed look. The selected
+   option is filled with the accent and semibold; the others stay outlined (non-colour cue). */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-2);
+}
+
+.segmented-option {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--gr-size-target-min);
+  min-inline-size: var(--gr-size-target-min);
+  padding: var(--gr-space-2) var(--gr-space-6);
+  background: transparent;
+  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
+  border-radius: var(--gr-radius-pill);
+  color: var(--gr-color-text-primary);
+  font-family: var(--gr-font-family-body);
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+  white-space: nowrap;
+}
+
+.segmented-option[aria-pressed="true"],
+.outline-button[aria-pressed="true"],
+.outline-button[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--gr-color-accent-default);
+  border-color: var(--gr-color-accent-default);
+  color: var(--gr-color-text-on-accent);
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+.segmented-option[aria-disabled="true"],
+.segmented-option:disabled {
+  opacity: 0.5;
+}
+
+/* Inline text link (018 R-16): keeps the 44 px hit area through vertical padding on an inline box,
+   so the surrounding line height does not grow. */
+.inline-link {
+  display: inline;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-block: calc((var(--gr-size-target-min) - 1lh) / 2 + 0.15lh);
 }
 /* @tokens-only end shared-components */
 
@@ -3232,7 +3513,6 @@ body:has(.phx-server-error) #server-error {
 /* Selected chips and keys: selected surface, accent border, weight 600 as the non-color cue. */
 .block-toggle[aria-pressed="true"],
 .category-option:has(> input:checked),
-.clip-player-controls [aria-pressed="true"],
 .metronome-mute[aria-checked="true"],
 .metronome-signature-option:has(> input:checked) {
   background: var(--gr-color-bg-selected);
@@ -3327,42 +3607,17 @@ body:has(.phx-server-error) #server-error {
 
 .theme-options {
   box-sizing: border-box;
-  display: flex;
-  gap: var(--gr-space-2);
   inline-size: 100%;
-  padding: var(--gr-space-2);
-  border-radius: var(--gr-radius-lg);
-  background: var(--gr-color-bg-page);
 }
 
+/* Look comes from `.segmented-option` (018 R-14); only the share of the row is set here. */
 .theme-option {
-  box-sizing: border-box;
   flex: 1 1 auto;
-  min-block-size: var(--gr-size-target-min);
-  padding: var(--gr-space-3) var(--gr-space-6);
-  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
-  border-radius: var(--gr-radius-sm);
-  background: transparent;
-  color: var(--gr-color-text-secondary);
-  font: inherit;
-  font-size: var(--gr-font-size-body-small);
-  font-weight: var(--gr-font-weight-medium);
-  white-space: nowrap;
   cursor: pointer;
 }
 
-.theme-option:hover {
+.theme-option:hover:not([aria-pressed="true"]) {
   background: var(--gr-color-bg-raised);
-}
-
-/* The thicker border is the shape cue; padding shrinks by the 1-point difference so the outer size is unchanged. */
-.theme-option[aria-pressed="true"] {
-  padding: calc(var(--gr-space-3) - (var(--gr-border-width-emphasis) - var(--gr-border-width-default)))
-    calc(var(--gr-space-6) - (var(--gr-border-width-emphasis) - var(--gr-border-width-default)));
-  border-width: var(--gr-border-width-emphasis);
-  border-color: var(--gr-color-accent-default);
-  background: var(--gr-color-bg-selected);
-  color: var(--gr-color-text-on-selected);
 }
 
 /* Save indicator (contracts/ui-states.md § 3): one line, never relies on color alone. */
@@ -3696,8 +3951,6 @@ body:has(.phx-server-error) #server-error {
 }
 
 #sign-in-agreement a {
-  display: inline-block;
-  padding-block: var(--gr-space-5);
   color: var(--gr-color-accent-default);
   text-decoration: underline;
 }
@@ -3766,6 +4019,15 @@ body:has(.phx-server-error) #server-error {
 @media (prefers-reduced-motion: reduce) {
   .google-button {
     transition: none;
+  }
+}
+
+/* On a phone the provider label may wrap instead of being clipped when text grows (FR-002 keeps it
+   on one line at normal sizes). */
+@media (max-width: 480px) {
+  .google-button {
+    white-space: normal;
+    text-align: center;
   }
 }
 
@@ -3981,6 +4243,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .landing .landing-demo-timer {
+  font-family: var(--gr-font-family-display);
   font-weight: 700;
   line-height: var(--gr-font-line-height-numeral);
 }
@@ -4015,6 +4278,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .landing .landing-fact-value {
+  font-family: var(--gr-font-family-display);
   font-weight: 600;
   line-height: var(--gr-font-line-height-numeral);
 }
@@ -4208,6 +4472,13 @@ body:has(.phx-server-error) #server-error {
 .landing .landing-question summary::after {
   content: "+";
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--gr-space-8);
+  block-size: var(--gr-space-8);
+  font-size: var(--gr-font-size-body-large);
+  line-height: 1;
   margin-inline-start: var(--gr-space-8);
   color: var(--gr-color-accent-default);
 }
@@ -4281,10 +4552,6 @@ body:has(.phx-server-error) #server-error {
 
 .landing .landing-demo {
   max-inline-size: 1120px;
-}
-
-.landing .landing-faq-inner {
-  max-inline-size: 880px;
 }
 
 .landing .landing-section,
@@ -4400,9 +4667,19 @@ body:has(.phx-server-error) #server-error {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 }
 
+/* Bento (R-15): the plan card spans 2 columns and 2 rows; tools and video stack beside it. */
 @media (min-width: 900px) {
+  .landing .landing-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .landing .landing-card-wide {
     grid-column: span 2;
+  }
+
+  .landing #landing-card-plan {
+    grid-column: span 2;
+    grid-row: span 2;
   }
 }
 
@@ -4482,4 +4759,11 @@ body:has(.phx-server-error) #server-error {
   .landing .landing-closing-panel {
     padding: 20px;
   }
+}
+
+/* Sign-in header (018 R-17): the lockup edge lines up with the landing header. The 1240 px cap is a
+   literal, so it lives outside the tokens-only blocks. */
+.top-bar-inner-public-wide {
+  --public-bar-max: 1240px;
+  max-inline-size: var(--public-bar-max);
 }

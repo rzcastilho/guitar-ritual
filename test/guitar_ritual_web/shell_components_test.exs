@@ -59,7 +59,54 @@ defmodule GuitarRitualWeb.ShellComponentsTest do
     end
   end
 
+  describe "initials/1" do
+    test "takes the first and last word, upcased" do
+      assert ShellComponents.initials("Ana Souza") == "AS"
+      assert ShellComponents.initials("ana maria souza") == "AS"
+      assert ShellComponents.initials("Ana") == "A"
+      assert ShellComponents.initials("  Élio   Ñandú ") == "ÉÑ"
+    end
+
+    test "is nil for a blank or missing name" do
+      assert ShellComponents.initials("") == nil
+      assert ShellComponents.initials("   ") == nil
+      assert ShellComponents.initials(nil) == nil
+    end
+  end
+
   describe "avatar/1" do
+    test "wraps the avatar in a hooked frame and keeps initials beside the photo" do
+      doc =
+        doc(
+          render_component(&ShellComponents.avatar/1,
+            id: "av",
+            user: %{photo_url: "https://example.test/p.png", name: "Ana Souza"}
+          )
+        )
+
+      assert attrs(doc, "span#av-frame.avatar-frame", "phx-hook") == ["AvatarFallback"]
+      assert attrs(doc, "span#av-frame", "phx-update") == ["ignore"]
+      assert attrs(doc, "#av-frame img#av", "src") == ["https://example.test/p.png"]
+      assert attrs(doc, "#av-frame span#av-initials", "aria-hidden") == ["true"]
+      assert attrs(doc, "#av-initials", "hidden") == [""]
+      assert attrs(doc, "#av-initials", "data-initials") == ["AS"]
+    end
+
+    test "shows the initials directly when there is no photo" do
+      doc =
+        doc(
+          render_component(&ShellComponents.avatar/1,
+            id: "av",
+            placeholder_id: "av-placeholder",
+            user: %{photo_url: nil, name: "Ana Souza"}
+          )
+        )
+
+      assert attrs(doc, "#av-initials", "hidden") == []
+      assert LazyHTML.query(doc, "img") |> Enum.count() == 0
+      assert LazyHTML.query(doc, ".avatar-placeholder") |> Enum.count() == 0
+    end
+
     test "renders the photo as a decorative image" do
       doc =
         doc(

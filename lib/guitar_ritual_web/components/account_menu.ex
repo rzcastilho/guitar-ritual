@@ -75,12 +75,17 @@ defmodule GuitarRitualWeb.AccountMenu do
     ~H"""
     <div id="theme-preference" class="theme-preference" phx-hook="ThemeControl" phx-update="ignore">
       <p id="theme-label" class="theme-label">{gettext("account.theme.label")}</p>
-      <div id="theme-options" class="theme-options" role="group" aria-labelledby="theme-label">
+      <div
+        id="theme-options"
+        class="theme-options segmented"
+        role="group"
+        aria-labelledby="theme-label"
+      >
         <button
           :for={option <- @options}
           id={"theme-option-#{option}"}
           type="button"
-          class="theme-option"
+          class="theme-option segmented-option"
           data-theme-value={option}
           aria-pressed={to_string(option == @theme)}
         >

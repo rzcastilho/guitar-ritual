@@ -25,6 +25,36 @@ defmodule GuitarRitualWeb.PublicPagesTest do
     ]
   end
 
+  # R-18: the legal pages share the .prose-page column, with no page-specific wrapper.
+  test "the terms and privacy pages are a single article.prose-page", %{conn: conn} do
+    for {name, html} <- pages(conn), name in ["/terms", "/privacy"] do
+      document = LazyHTML.from_document(html)
+
+      assert document |> LazyHTML.query("main article.prose-page") |> Enum.count() == 1,
+             "#{name} is not one .prose-page"
+
+      assert document |> LazyHTML.query("article.prose-page > p") |> Enum.count() >= 2,
+             "#{name} has paragraphs outside the .prose-page column"
+    end
+  end
+
+  # FR-024: the legal copy names what is stored; the lockup stays plain text outside sign-in.
+  test "the legal pages name what is stored and keep the text lockup", %{conn: conn} do
+    for {name, html} <- pages(conn), name in ["/terms", "/privacy", "/offline"] do
+      document = LazyHTML.from_document(html)
+      assert document |> LazyHTML.query("span#brand-lockup") |> Enum.count() == 1
+      refute document |> LazyHTML.query("#top-bar a") |> Enum.any?()
+
+      if name != "/offline" do
+        text = document |> LazyHTML.query("article.prose-page") |> LazyHTML.text()
+        refute text =~ "nenhum dado pessoal"
+        assert text =~ "nome"
+        assert text =~ "e-mail"
+        assert text =~ "foto"
+      end
+    end
+  end
+
   test "no legacy class remains on any public page", %{conn: conn} do
     for {name, html} <- pages(conn), class <- @legacy_classes do
       document = LazyHTML.from_document(html)

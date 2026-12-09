@@ -94,9 +94,9 @@ describe("week", () => {
       blocks: [block("a", 3, 0), block("b", 3, 1, {duration_minutes: 45}), block("c", 5, 0)],
     })
 
-    expect(text("day-3-total")).toBe("1h 00")
+    expect(text("day-3-total")).toBe("1h 00min")
     expect(text("day-5-total")).toBe("15 min")
-    expect(text("week-total")).toContain("1h 15")
+    expect(text("week-total")).toContain("1h 15min")
     expect(text("study-days")).toBe("2 de 7")
     expect(document.querySelectorAll("#day-3 .plan-block").length).toBe(2)
     expect(document.getElementById("day-3")?.dataset.rest).toBeUndefined()
@@ -157,12 +157,12 @@ describe("week", () => {
       name: "x",
       blocks: [block("a", 1, 0, {duration_minutes: 120}), block("b", 2, 0, {duration_minutes: 120}), block("c", 3, 0, {duration_minutes: 5})],
     })
-    expect(text("week-total")).toBe("4h 05")
+    expect(text("week-total")).toBe("4h 05min")
     expect(text("study-days")).toBe("3 de 7")
 
     document.getElementById("block-c-select")?.click()
     document.getElementById("block-remove")?.click()
-    expect(text("week-total")).toBe("4h 00")
+    expect(text("week-total")).toBe("4h 00min")
     expect(text("study-days")).toBe("2 de 7")
   })
 
@@ -480,6 +480,52 @@ describe("block panel", () => {
 
   const press = (id: string) => (document.getElementById(id) as HTMLButtonElement).click()
 
+  describe("More actions disclosure", () => {
+    const more = () => document.getElementById("block-more") as HTMLButtonElement
+    const menu = () => document.getElementById("block-more-menu") as HTMLElement
+
+    it("toggles with aria-expanded and hidden", () => {
+      open()
+      expect([more().getAttribute("aria-expanded"), menu().hidden]).toEqual(["false", true])
+      more().click()
+      expect([more().getAttribute("aria-expanded"), menu().hidden]).toEqual(["true", false])
+      more().click()
+      expect([more().getAttribute("aria-expanded"), menu().hidden]).toEqual(["false", true])
+    })
+
+    it("closes on Escape and returns focus to the trigger", () => {
+      open()
+      more().click()
+      const duplicate = document.getElementById("block-duplicate") as HTMLButtonElement
+      duplicate.focus()
+      duplicate.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}))
+      expect(menu().hidden).toBe(true)
+      expect(more().getAttribute("aria-expanded")).toBe("false")
+      expect(document.activeElement).toBe(more())
+    })
+
+    it("closes on a pointerdown outside and stays open on one inside", () => {
+      open()
+      more().click()
+      menu().dispatchEvent(new Event("pointerdown", {bubbles: true}))
+      expect(menu().hidden).toBe(false)
+      document.body.dispatchEvent(new Event("pointerdown", {bubbles: true}))
+      expect(menu().hidden).toBe(true)
+    })
+
+    it("closes when Duplicate is chosen, and a re-render starts closed", () => {
+      open()
+      more().click()
+      press("block-duplicate")
+      expect(menu().hidden).toBe(true)
+      expect(more().getAttribute("aria-expanded")).toBe("false")
+
+      more().click()
+      press("block-metronome")
+      expect(menu().hidden).toBe(true)
+    })
+  })
+
   it("a stepper press commits an update and repeated presses coalesce per field", () => {
     const {changes, board} = open()
     press("block-duration-stepper-increase")
@@ -552,7 +598,7 @@ describe("block panel", () => {
     commit("block-duration", "45")
 
     expect(changes().at(-1)?.payload).toMatchObject({op: "update", block_id: "a", field: "duration_minutes", value: 45})
-    expect(text("day-3-total")).toBe("1h 00")
+    expect(text("day-3-total")).toBe("1h 00min")
     expect(document.getElementById("block-duration-error")?.hidden).toBe(true)
   })
 
@@ -768,7 +814,7 @@ describe("reorder, move, duplicate and remove", () => {
     expect((document.getElementById("block-duration") as HTMLInputElement).value).toBe("25")
     expect((document.getElementById("block-notes") as HTMLTextAreaElement).value).toBe("nota")
     expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("true")
-    expect(text("day-3-total")).toBe("1h 05")
+    expect(text("day-3-total")).toBe("1h 05min")
   })
 
   it("duplicate on a full day is refused with an alert and sends nothing", () => {
@@ -901,5 +947,48 @@ describe("load state", () => {
     ;(document.getElementById("plan-load-retry") as HTMLButtonElement).click()
     pushed[0].reply({status: "retry"} as never)
     expect(document.getElementById("plan-load-failed")).toBeNull()
+  })
+})
+
+describe("today scroll (week-first layout)", () => {
+  const scrollTo = vi.fn()
+  const scrollIntoView = vi.fn()
+  let reduced = false
+
+  beforeEach(() => {
+    scrollTo.mockClear()
+    scrollIntoView.mockClear()
+    reduced = false
+    Element.prototype.scrollTo = scrollTo as never
+    Element.prototype.scrollIntoView = scrollIntoView as never
+    window.matchMedia = ((query: string) => ({matches: reduced && query.includes("reduce")})) as never
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const left = this.id === "plan-week-card" ? 10 : this.classList.contains("plan-day") ? 310 : 0
+      return {left, right: left, top: 0, bottom: 0, width: 0, height: 0, x: left, y: 0, toJSON: () => ({})}
+    })
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it("scrolls the week card to today's column with scrollTo, smooth by default", () => {
+    const {root} = harness()
+    const card = root.querySelector("#plan-week-card")!
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo.mock.contexts[0]).toBe(card)
+    expect(scrollTo).toHaveBeenCalledWith({left: 300, behavior: "smooth"})
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it("is instant under prefers-reduced-motion", () => {
+    reduced = true
+    harness()
+    expect(scrollTo).toHaveBeenCalledWith({left: 300, behavior: "instant"})
+  })
+
+  it("runs once per mount, not on later renders or reloads", () => {
+    const {board, root} = harness()
+    board.applyLoaded({id: "p1", name: "Meu plano", blocks: []})
+    board.render()
+    expect(root.querySelector("#plan-week-card")).not.toBeNull()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
   })
 })

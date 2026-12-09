@@ -160,6 +160,10 @@ defmodule GuitarRitualWeb.PlanLive do
         </.page_header>
 
         <div class="plan-layout">
+          <div id="plan-main" class="plan-main">
+            <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
+          </div>
+
           <.library_panel
             streams={@streams}
             q={@q}
@@ -168,10 +172,6 @@ defmodule GuitarRitualWeb.PlanLive do
             own_count={@own_count}
             shown_count={@shown_count}
           />
-
-          <div id="plan-main" class="plan-main">
-            <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
-          </div>
         </div>
 
         <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>

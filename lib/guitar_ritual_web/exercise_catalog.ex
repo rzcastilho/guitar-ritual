@@ -24,7 +24,9 @@ defmodule GuitarRitualWeb.ExerciseCatalog do
       gettext_noop("editor.video.loop"),
       gettext_noop("editor.video.remove"),
       gettext_noop("editor.video.name_placeholder"),
-      gettext_noop("editor.error.name")
+      gettext_noop("editor.error.name"),
+      gettext_noop("brand.home_link"),
+      gettext_noop("exercises.search.placeholder")
     ]
   end
 end

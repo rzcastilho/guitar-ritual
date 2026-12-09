@@ -47,20 +47,22 @@ defmodule GuitarRitualWeb.Layouts do
   @doc """
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
   lockup and `<main>`. With `centered`, the bar, banner and `<main>` sit in
-  `div.public-page` and `<main>` is vertically centered.
+  `div.public-page` and `<main>` is vertically centered. With `home_link`, the lockup
+  links to `/` and the bar has the landing page width (sign-in, R-17).
   """
   attr :current_destination, :atom, default: nil
   attr :centered, :boolean, default: false
+  attr :home_link, :boolean, default: false
   slot :inner_block, required: true
 
   def public(assigns) do
     ~H"""
     <div :if={@centered} class="public-page">
-      <.public_chrome current_destination={@current_destination} centered>
+      <.public_chrome current_destination={@current_destination} home_link={@home_link} centered>
         {render_slot(@inner_block)}
       </.public_chrome>
     </div>
-    <.public_chrome :if={!@centered} current_destination={@current_destination}>
+    <.public_chrome :if={!@centered} current_destination={@current_destination} home_link={@home_link}>
       {render_slot(@inner_block)}
     </.public_chrome>
     """
@@ -68,13 +70,20 @@ defmodule GuitarRitualWeb.Layouts do
 
   attr :current_destination, :atom, default: nil
   attr :centered, :boolean, default: false
+  attr :home_link, :boolean, default: false
   slot :inner_block, required: true
 
   defp public_chrome(assigns) do
     ~H"""
     <header id="top-bar" class="top-bar">
-      <div class="gr-container top-bar-inner">
-        <.brand_lockup mode={:text} />
+      <div class={["gr-container top-bar-inner", @home_link && "top-bar-inner-public-wide"]}>
+        <.brand_lockup
+          :if={@home_link}
+          mode={:link}
+          href={~p"/"}
+          aria_label={gettext("brand.home_link")}
+        />
+        <.brand_lockup :if={!@home_link} mode={:text} />
       </div>
     </header>
     <.offline_banner context={offline_context(@current_destination)} />

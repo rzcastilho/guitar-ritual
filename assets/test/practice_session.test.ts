@@ -3,6 +3,7 @@ import {
   BUILT_TOOLS,
   adjacentBlock,
   blockStatus,
+  displayStatus,
   completeBlock,
   completedMinutes,
   createSession,
@@ -267,5 +268,23 @@ describe("toolTabs", () => {
 
   it("is empty for a block with no tools", () => {
     expect(toolTabs(withTools([], 80))).toEqual([])
+  })
+})
+
+describe("displayStatus", () => {
+  const stopped = {running: false, remainingMs: 600_000, durationMs: 600_000}
+
+  it("shows a focused block with a stopped, full timer as up next", () => {
+    expect(displayStatus("in_progress", stopped)).toBe("up_next")
+  })
+
+  it("shows in progress once the timer runs or time has elapsed", () => {
+    expect(displayStatus("in_progress", {...stopped, running: true})).toBe("in_progress")
+    expect(displayStatus("in_progress", {...stopped, remainingMs: 540_000})).toBe("in_progress")
+  })
+
+  it("leaves pending and completed untouched", () => {
+    expect(displayStatus("pending", stopped)).toBe("pending")
+    expect(displayStatus("completed", stopped)).toBe("completed")
   })
 })

@@ -40,18 +40,27 @@ defmodule GuitarRitualWeb.PageHTML do
     assigns = assign(assigns, :parts, parts)
 
     ~H"""
-    <p id="sign-in-agreement">
-      <%= for part <- @parts do %>
-        <%= case part do %>
-          <% "terms" -> %>
-            <.link id="terms-link" href={~p"/terms"}>{gettext("login.terms")}</.link>
-          <% "privacy" -> %>
-            <.link id="privacy-link" href={~p"/privacy"}>{gettext("login.privacy")}</.link>
-          <% text -> %>
-            {text}
-        <% end %>
-      <% end %>
-    </p>
+    <p id="sign-in-agreement"><.agreement_part :for={part <- @parts} part={part} /></p>
+    """
+  end
+
+  attr :part, :string, required: true
+
+  defp agreement_part(%{part: "terms"} = assigns) do
+    ~H"""
+    <.link id="terms-link" href={~p"/terms"} class="inline-link">{gettext("login.terms")}</.link>
+    """
+  end
+
+  defp agreement_part(%{part: "privacy"} = assigns) do
+    ~H"""
+    <.link id="privacy-link" href={~p"/privacy"} class="inline-link">{gettext("login.privacy")}</.link>
+    """
+  end
+
+  defp agreement_part(assigns) do
+    ~H"""
+    {@part}
     """
   end
 end

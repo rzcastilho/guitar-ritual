@@ -75,9 +75,11 @@ describe("totals", () => {
     expect(formatDuration(0)).toBe("0 min")
     expect(formatDuration(45)).toBe("45 min")
     expect(formatDuration(59)).toBe("59 min")
-    expect(formatDuration(60)).toBe("1h 00")
-    expect(formatDuration(65)).toBe("1h 05")
-    expect(formatDuration(245)).toBe("4h 05")
+    expect(formatDuration(60)).toBe("1h 00min")
+    expect(formatDuration(65)).toBe("1h 05min")
+    expect(formatDuration(70)).toBe("1h 10min")
+    expect(formatDuration(120)).toBe("2h 00min")
+    expect(formatDuration(245)).toBe("4h 05min")
   })
 
   it("counts the days with at least one block", () => {

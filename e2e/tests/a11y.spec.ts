@@ -229,7 +229,7 @@ for (const scheme of ["dark", "light"] as const) {
 
 test("keyboard: Tab order on /sign-in and a visible focus ring on each stop", async ({ page }) => {
   await page.goto("/sign-in");
-  const order = [".skip-link", "#google-sign-in", "#terms-link", "#privacy-link"];
+  const order = [".skip-link", "#brand-lockup", "#google-sign-in", "#terms-link", "#privacy-link"];
   for (const selector of order) {
     await page.keyboard.press("Tab");
     const focused = page.locator(selector);

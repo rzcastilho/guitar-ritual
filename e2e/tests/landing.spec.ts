@@ -13,7 +13,7 @@ test("the sections come in order and the questions start closed", async ({ page 
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator(".landing-gradient-word")).toHaveCount(1);
   await expect(page.locator("#landing-feature-cards > li")).toHaveCount(3);
-  await expect(page.locator(".landing-fact")).toHaveCount(4);
+  await expect(page.locator(".landing-fact")).toHaveCount(3);
   await expect(page.locator("#landing-steps > li")).toHaveCount(3);
   await expect(page.locator("details.landing-question")).toHaveCount(4);
   await expect(page.locator("details.landing-question[open]")).toHaveCount(0);

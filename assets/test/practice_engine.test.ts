@@ -96,8 +96,20 @@ describe("engine rendering", () => {
     await setup()
     expect($("#practice-block-b1")!.getAttribute("aria-pressed")).toBe("true")
     expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("false")
-    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Próximo")
+    expect($("#practice-block-b1")!.dataset.status).toBe("in_progress")
     expect(text("#practice-block-b2 .practice-block-meta")).toContain("Pendente")
+  })
+
+  it("reads Em andamento after start and Próximo again after restart", async () => {
+    await setup()
+    click("#practice-start")
+    vi.advanceTimersByTime(60_000)
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
+    click("#practice-pause")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
+    click("#practice-restart")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Próximo")
   })
 
   it("renders exercise and notes text literally, never as markup", async () => {

@@ -124,7 +124,7 @@ test("keyboard only: a plan is created and a block added, adjusted and moved", a
   await expect(page.locator("#day-2 .plan-block")).toHaveCount(0);
 });
 
-test("Tab order: header, library, week, block panel", async ({ page }) => {
+test("Tab order: header, week, block panel, library", async ({ page }) => {
   await signInFresh(page);
   await seedPlan(page, [{ day: 1, count: 2, duration_minutes: 15 }]);
   await openPlanBoard(page);
@@ -140,7 +140,7 @@ test("Tab order: header, library, week, block panel", async ({ page }) => {
       );
       return all.findIndex((e) => e === el || el.contains(e));
     };
-    return [position("#practice-today"), position("#library-q"), position("#day-1-select"), position("#block-duration")];
+    return [position("#practice-today"), position("#day-1-select"), position("#block-duration"), position("#library-q")];
   });
   expect(order.every((index) => index >= 0)).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
