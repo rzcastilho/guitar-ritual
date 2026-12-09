@@ -16,6 +16,7 @@ msgstr ""
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
 #: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:7
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:17
 #, elixir-autogen
 msgid "app.name"
 msgstr ""
@@ -74,73 +75,53 @@ msgstr ""
 msgid "page_title.offline"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:4
-#, elixir-autogen
-msgid "sign_in.heading"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:7
-#, elixir-autogen
-msgid "sign_in.introduction"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:42
-#, elixir-autogen
-msgid "legal.terms_link"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:43
-#, elixir-autogen
-msgid "legal.privacy_link"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:5
-#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:5
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:10
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:10
 #, elixir-autogen
 msgid "legal.back_to_start"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:2
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:3
 #, elixir-autogen
 msgid "terms.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:3
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:6
 #, elixir-autogen
 msgid "terms.provisional_notice"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:4
+#: lib/guitar_ritual_web/controllers/page_html/terms.html.heex:9
 #, elixir-autogen
 msgid "terms.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:2
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:3
 #, elixir-autogen
 msgid "privacy.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:3
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:6
 #, elixir-autogen
 msgid "privacy.provisional_notice"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:4
+#: lib/guitar_ritual_web/controllers/page_html/privacy.html.heex:9
 #, elixir-autogen
 msgid "privacy.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:45
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:22
 #, elixir-autogen
 msgid "offline.notice.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:46
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:23
 #, elixir-autogen
 msgid "offline.notice.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:47
+#: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:24
 #, elixir-autogen
 msgid "offline.notice.try_again"
 msgstr ""
@@ -155,22 +136,6 @@ msgstr ""
 msgid "page_title.sign_in_outcome"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:9
-#, elixir-autogen, elixir-format
-msgid "sign_in.data_used"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:32
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:38
-#, elixir-autogen, elixir-format
-msgid "sign_in.google_button"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:33
-#, elixir-autogen, elixir-format
-msgid "sign_in.google_button_retry"
-msgstr ""
-
 #: lib/guitar_ritual_web/controllers/auth_html/outcome.html.heex:5
 #, elixir-autogen, elixir-format
 msgid "sign_in.popup.continue"
@@ -179,16 +144,6 @@ msgstr ""
 #: lib/guitar_ritual_web/controllers/auth_html/outcome.html.heex:3
 #, elixir-autogen, elixir-format
 msgid "sign_in.popup.working"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:8
-#, elixir-autogen, elixir-format
-msgid "sign_in.social_only"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:12
-#, elixir-autogen, elixir-format
-msgid "sign_in.notice.restricted"
 msgstr ""
 
 #: lib/guitar_ritual_web/components/account_menu.ex:35
@@ -206,32 +161,12 @@ msgstr ""
 msgid "account.sign_out"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:15
-#, elixir-autogen, elixir-format
-msgid "sign_in.notice.canceled.title"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:16
-#, elixir-autogen, elixir-format
-msgid "sign_in.notice.canceled.body"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:19
-#, elixir-autogen, elixir-format
-msgid "sign_in.notice.failed.title"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:20
-#, elixir-autogen, elixir-format
-msgid "sign_in.notice.failed.body"
-msgstr ""
-
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:23
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:24
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:42
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.body"
 msgstr ""
@@ -934,4 +869,116 @@ msgstr ""
 #: lib/guitar_ritual_web/components/state_components.ex:64
 #, elixir-format, elixir-autogen
 msgid "common.retry"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "login.tagline"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:5
+#, elixir-autogen, elixir-format
+msgid "login.intro"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "login.feature.plan.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "login.feature.plan.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "login.feature.practice.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:18
+#, elixir-autogen, elixir-format
+msgid "login.feature.practice.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:24
+#, elixir-autogen, elixir-format
+msgid "login.feature.progress.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:25
+#, elixir-autogen, elixir-format
+msgid "login.feature.progress.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:51
+#, elixir-autogen, elixir-format
+msgid "login.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:52
+#, elixir-autogen, elixir-format
+msgid "login.explain"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:57
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:66
+#, elixir-autogen, elixir-format
+msgid "login.with_google"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:58
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:65
+#, elixir-autogen, elixir-format
+msgid "login.retry_with_google"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:69
+#, elixir-autogen, elixir-format
+msgid "login.data_use"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html.ex:33
+#, elixir-autogen, elixir-format
+msgid "login.agreement"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html.ex:46
+#, elixir-autogen, elixir-format
+msgid "login.terms"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html.ex:48
+#, elixir-autogen, elixir-format
+msgid "login.privacy"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:33
+#, elixir-autogen, elixir-format
+msgid "login.restricted.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:34
+#, elixir-autogen, elixir-format
+msgid "login.restricted.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:37
+#, elixir-autogen, elixir-format
+msgid "login.cancelled.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:38
+#, elixir-autogen, elixir-format
+msgid "login.cancelled.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "login.failed.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex:48
+#, elixir-autogen, elixir-format
+msgid "login.failed.text"
 msgstr ""

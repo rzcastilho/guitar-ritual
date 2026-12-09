@@ -6,7 +6,7 @@ import { addFromLibrary, failNextChange, openPlan } from "../support/plans";
 import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
 import { installFakePlayer } from "../support/clip_player";
 import { delayNextLoad, expectIndicator, failNextLoad } from "../support/states";
-import { SCREENS, FOUNDATION_SCREENS, isGated, isServed } from "../support/screens";
+import { SCREENS, FOUNDATION_SCREENS, SIGNED_OUT_SCREENS, isGated, isServed } from "../support/screens";
 
 for (const path of SCREENS) {
   test(`axe finds no violations on ${path}`, async ({ page, request }) => {
@@ -176,3 +176,81 @@ for (const scheme of ["dark", "light"] as const) {
     });
   });
 }
+
+// 013 FR-014 / contracts/ui-sign-in.md § 5: the public pages in both themes, every notice state on `/`,
+// the keyboard order and the 44px targets.
+const NOTICE_STATES = [
+  { name: "none", path: "/" },
+  { name: "restricted", path: "/plan" },
+  { name: "canceled", path: "/?outcome=canceled" },
+  { name: "failed", path: "/?outcome=failed" },
+] as const;
+
+for (const scheme of ["dark", "light"] as const) {
+  test.describe(`sign-in screen in ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+
+    for (const { name, path } of SIGNED_OUT_SCREENS) {
+      test(`axe finds no critical violations on ${name}`, async ({ page }) => {
+        await page.goto(path);
+        await page.locator("h1").first().waitFor();
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+      });
+    }
+
+    for (const { name, path } of NOTICE_STATES) {
+      test(`axe finds no critical violations on / with the ${name} notice`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator("#google-sign-in")).toBeVisible();
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+      });
+    }
+
+    test("axe finds no critical violations on / with the blocked notice", async ({ page }) => {
+      await page.addInitScript(() => {
+        window.open = () => null;
+      });
+      await page.goto("/");
+      await page.locator("#google-sign-in").click();
+      await expect(page.locator("#notice-blocked")).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(results.violations.filter((v) => v.impact === "critical")).toEqual([]);
+    });
+  });
+}
+
+test("keyboard: Tab order on / and a visible focus ring on each stop", async ({ page }) => {
+  await page.goto("/");
+  const order = [".skip-link", "#google-sign-in", "#terms-link", "#privacy-link"];
+  for (const selector of order) {
+    await page.keyboard.press("Tab");
+    const focused = page.locator(selector);
+    await expect(focused).toBeFocused();
+    const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
+    expect(outline, `${selector} focus ring`).not.toBe("none");
+  }
+});
+
+test("targets: 44px tall on the public pages", async ({ page }) => {
+  const targets = [
+    { path: "/", ids: ["#terms-link", "#privacy-link"] },
+    { path: "/terms", ids: ["#back-link"] },
+    { path: "/privacy", ids: ["#back-link"] },
+    { path: "/offline", ids: ["#try-again"] },
+  ];
+  for (const { path, ids } of targets) {
+    await page.goto(path);
+    for (const id of ids) {
+      const box = await page.locator(id).boundingBox();
+      expect(box!.height, `${path} ${id}`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

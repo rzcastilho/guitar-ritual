@@ -15,7 +15,9 @@ for (const path of ["/plan", "/practice", "/exercises"]) {
 
 test("US2-2: signing in returns to the screen that was asked for", async ({ page }) => {
   await page.goto("/practice");
-  await expect(page.locator("#notice-restricted")).toBeVisible();
+  const notice = page.locator('[role="status"] #notice-restricted');
+  await expect(notice).toBeVisible();
+  await expect(notice.locator(".notice-title")).toHaveCSS("font-weight", "600");
 
   const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator("#google-sign-in").click()]);
   await fillConsent(popup, { sub: "e2e-return" });

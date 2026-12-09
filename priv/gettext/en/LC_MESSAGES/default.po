@@ -110,3 +110,171 @@ msgstr "Check your connection and try again."
 #, elixir-format
 msgid "common.retry"
 msgstr "Try again"
+
+#, elixir-autogen, elixir-format
+msgid "login.tagline"
+msgstr "Your guitar practice, one block at a time"
+
+#, elixir-autogen, elixir-format
+msgid "login.intro"
+msgstr "Build your week, practice with the right tools at hand and watch the tempo of each exercise go up."
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.plan.title"
+msgstr "Plan"
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.plan.text"
+msgstr "Exercise blocks spread across the days of the week."
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.practice.title"
+msgstr "Practice"
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.practice.text"
+msgstr "Timer, metronome, videos, tablature and fretboard on one screen."
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.progress.title"
+msgstr "Progress"
+
+#, elixir-autogen, elixir-format
+msgid "login.feature.progress.text"
+msgstr "Minutes practiced and tempo progress toward your target."
+
+#, elixir-autogen, elixir-format
+msgid "login.title"
+msgstr "Sign in"
+
+#, elixir-autogen, elixir-format
+msgid "login.explain"
+msgstr "You sign in to Guitar Ritual with a social account. For now, we accept Google."
+
+#, elixir-autogen, elixir-format
+msgid "login.with_google"
+msgstr "Sign in with Google"
+
+#, elixir-autogen, elixir-format
+msgid "login.retry_with_google"
+msgstr "Try again with Google"
+
+#, elixir-autogen, elixir-format
+msgid "login.data_use"
+msgstr "We use your Google name, email and profile photo to create your account. We never post anything on your behalf."
+
+#, elixir-autogen, elixir-format
+msgid "login.agreement"
+msgstr "By signing in, you agree to the %{terms} and the %{privacy}."
+
+#, elixir-autogen, elixir-format
+msgid "login.terms"
+msgstr "Terms of use"
+
+#, elixir-autogen, elixir-format
+msgid "login.privacy"
+msgstr "Privacy policy"
+
+#, elixir-autogen, elixir-format
+msgid "login.restricted.title"
+msgstr "This area is for signed-in users only."
+
+#, elixir-autogen, elixir-format
+msgid "login.restricted.text"
+msgstr "Sign in to pick up where you left off."
+
+#, elixir-autogen, elixir-format
+msgid "login.cancelled.title"
+msgstr "Sign-in cancelled."
+
+#, elixir-autogen, elixir-format
+msgid "login.cancelled.text"
+msgstr "The Google window was closed before finishing. Nothing changed, and you can try again whenever you like."
+
+#, elixir-autogen, elixir-format
+msgid "login.failed.title"
+msgstr "We couldn't sign you in."
+
+#, elixir-autogen, elixir-format
+msgid "login.failed.text"
+msgstr "Google didn't confirm your access this time. Check your connection and try again in a moment."
+
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.blocked.title"
+msgstr "The sign-in window was blocked"
+
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.blocked.body"
+msgstr "Allow pop-ups for this site in your browser and press the button again."
+
+#, elixir-autogen, elixir-format
+msgid "layout.skip_to_content"
+msgstr "Skip to content"
+
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in"
+msgstr "Sign in"
+
+#, elixir-autogen, elixir-format
+msgid "page_title.terms"
+msgstr "Terms of use"
+
+#, elixir-autogen, elixir-format
+msgid "page_title.privacy"
+msgstr "Privacy policy"
+
+#, elixir-autogen, elixir-format
+msgid "page_title.offline"
+msgstr "Offline"
+
+#, elixir-autogen, elixir-format
+msgid "legal.back_to_start"
+msgstr "Back to start"
+
+#, elixir-autogen, elixir-format
+msgid "terms.heading"
+msgstr "Terms of use"
+
+#, elixir-autogen, elixir-format
+msgid "terms.provisional_notice"
+msgstr "Notice: this text is provisional and will be replaced by the final terms of use before launch."
+
+#, elixir-autogen, elixir-format
+msgid "terms.body"
+msgstr "The terms of use will describe the rules for using Guitar Ritual. While the product is under construction, no personal data is collected or stored."
+
+#, elixir-autogen, elixir-format
+msgid "privacy.heading"
+msgstr "Privacy policy"
+
+#, elixir-autogen, elixir-format
+msgid "privacy.provisional_notice"
+msgstr "Notice: this text is provisional and will be replaced by the final privacy policy before launch."
+
+#, elixir-autogen, elixir-format
+msgid "privacy.body"
+msgstr "The privacy policy will explain which data Guitar Ritual collects and how it is used. While the product is under construction, no personal data is collected or stored."
+
+#, elixir-autogen, elixir-format
+msgid "offline.notice.heading"
+msgstr "You're offline"
+
+#, elixir-autogen, elixir-format
+msgid "offline.notice.body"
+msgstr "Guitar Ritual can't be opened without internet. Check your connection and try again."
+
+#, elixir-autogen, elixir-format
+msgid "offline.notice.try_again"
+msgstr "Try again"
+
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_outcome"
+msgstr "Finishing sign-in"
+
+#, elixir-autogen, elixir-format
+msgid "sign_in.popup.continue"
+msgstr "Continue"
+
+#, elixir-autogen, elixir-format
+msgid "sign_in.popup.working"
+msgstr "Finishing sign-in…"

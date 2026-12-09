@@ -90,16 +90,6 @@ h1, h2, h3, p, li, a, button, label, span {
   overflow-wrap: anywhere;
 }
 
-.container {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: var(--gr-size-container);
-  margin-inline: auto;
-  padding-inline: var(--gr-space-8);
-  padding-block: 1.5rem;
-}
-
-.container:focus,
 .gr-container:focus {
   outline: none;
 }
@@ -179,81 +169,6 @@ body:has(.phx-server-error) #server-error {
     animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* Provisional legal notice: bordered box plus text, never color alone. */
-.provisional-notice {
-  border: 2px solid currentColor;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-  margin-block: 1rem;
-  font-weight: 600;
-}
-
-.legal-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  list-style: none;
-  padding: 0;
-  margin-block: 1.5rem 0;
-}
-
-/* Google sign-in button (R-16): brand colors are fixed by Google's guidelines. */
-.google-button {
-  box-sizing: border-box;
-  gap: 0.75rem;
-  padding: 0 1rem;
-  min-height: var(--gr-size-target-min);
-  color: var(--gr-color-text-on-inverse);
-  background: var(--gr-color-bg-inverse);
-  border: var(--gr-border-width-default) solid transparent;
-  border-radius: 4px;
-  font-family: var(--gr-font-family-body);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease, box-shadow 150ms ease;
-}
-
-.google-button:hover {
-  background: var(--gr-color-bg-inverse);
-}
-
-.google-button:active {
-  background: var(--gr-color-bg-inverse);
-}
-
-.google-button[aria-disabled="true"] {
-  cursor: progress;
-}
-
-/* Sign-in notices live in one polite region; empty when nothing is shown. */
-#sign-in-notice:empty {
-  display: none;
-}
-
-.sign-in-notice {
-  margin-block: 1rem;
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--gr-color-border-control);
-  border-radius: 4px;
-}
-
-.sign-in-notice-title {
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-}
-
-/* The popup outcome page: a centered, quiet "finishing sign-in" message. */
-#sign-in-outcome {
-  text-align: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .google-button {
-    transition: none;
   }
 }
 
@@ -495,6 +410,84 @@ body:has(.phx-server-error) #server-error {
 }
 /* @tokens-only end shell */
 
+/* @tokens-only begin public-pages */
+/* Public pages: centered shell, notices and prose (contracts/ui-sign-in.md §§ 3, 4). */
+.public-page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.page-main-centered {
+  flex: 1;
+  justify-content: center;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gr-space-4);
+  padding: var(--gr-space-6) var(--gr-space-7);
+  border: var(--gr-border-width-default) solid var(--gr-color-accent-default);
+  border-radius: var(--gr-radius-md);
+  background: var(--gr-color-bg-page);
+  color: var(--gr-color-text-primary);
+  font-size: var(--gr-font-size-body-small);
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.notice-neutral {
+  border-color: var(--gr-color-border-neutral-emphasis);
+}
+
+.notice-error {
+  border-color: var(--gr-color-border-danger);
+}
+
+.notice-icon {
+  flex: none;
+  inline-size: var(--gr-font-size-h3);
+  block-size: var(--gr-font-size-h3);
+  color: var(--gr-color-text-secondary);
+}
+
+.notice-error .notice-icon {
+  color: var(--gr-color-text-danger);
+}
+
+.notice-body {
+  margin: 0;
+}
+
+.notice-title {
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+/* A notice region with no visible notice takes no space. */
+#sign-in-notice:not(:has(> :not([hidden]))),
+#sign-in-alert:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.prose-page {
+  max-inline-size: var(--gr-size-text-measure);
+}
+
+.prose-page h1 {
+  font-size: var(--gr-font-size-h1);
+}
+
+#back-link {
+  display: inline-block;
+  padding-block: var(--gr-space-5);
+  min-block-size: var(--gr-size-target-min);
+  box-sizing: border-box;
+}
+/* @tokens-only end public-pages */
+
 /* Exercise editor (US1): form beside a sticky summary on wide screens, stacked below. */
 .exercise-editor {
   display: grid;
@@ -503,7 +496,6 @@ body:has(.phx-server-error) #server-error {
 }
 
 @media (min-width: 1024px) {
-  .container:has(.exercise-editor),
   .gr-container:has(.exercise-editor) {
     max-width: 64rem;
   }
@@ -1447,7 +1439,6 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* Practice screen (US1): one column on phones, list beside the focus area from 768 px. */
-.container:has(#practice-engine),
 .gr-container:has(#practice-engine) {
   max-width: 64rem;
 }
@@ -2306,19 +2297,6 @@ body:has(.phx-server-error) #server-error {
   background: var(--gr-color-bg-raised);
 }
 
-.google-button {
-  min-block-size: calc(var(--gr-size-control-large) + var(--gr-space-2));
-  background: var(--gr-color-bg-inverse);
-  color: var(--gr-color-text-on-inverse);
-  font-size: var(--gr-font-size-body);
-  font-weight: var(--gr-font-weight-semibold);
-}
-
-.google-button:hover:not(:disabled, [aria-disabled="true"]),
-.google-button:active {
-  background: var(--gr-color-bg-inverse);
-}
-
 /* Text fields */
 .exercise-form input[type="text"],
 .exercise-form input[type="number"],
@@ -2828,4 +2806,176 @@ body:has(.phx-server-error) #server-error {
 .pending-meta {
   color: var(--gr-color-text-secondary);
   font-size: 0.875rem;
+}
+
+/* @tokens-only begin sign-in-screen */
+/* Sign-in screen (contracts/ui-sign-in.md § 1.1): two wrapping columns, no breakpoint. */
+#sign-in-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gr-space-10);
+  inline-size: 100%;
+  margin-inline: auto;
+}
+
+#sign-in-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-8);
+}
+
+#sign-in-headline {
+  margin: 0;
+  font-family: var(--gr-font-family-display);
+  font-size: var(--gr-font-size-hero);
+  font-weight: var(--gr-font-weight-bold);
+  line-height: var(--gr-font-line-height-display);
+}
+
+#sign-in-intro-text {
+  margin: 0;
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-body-large);
+}
+
+#sign-in-features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--gr-font-size-body);
+}
+
+#sign-in-features li {
+  display: grid;
+  gap: var(--gr-space-6);
+}
+
+#sign-in-features .feature-icon {
+  color: var(--gr-color-accent-default);
+}
+
+#sign-in-features strong {
+  display: block;
+  font-weight: var(--gr-font-weight-semibold);
+  color: var(--gr-color-text-primary);
+}
+
+#sign-in-features li span span {
+  color: var(--gr-color-text-secondary);
+}
+
+#sign-in-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-8);
+  padding: var(--gr-space-12);
+  background: var(--gr-color-bg-surface);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-radius: var(--gr-radius-lg);
+}
+
+#sign-in-card > * {
+  margin: 0;
+}
+
+#sign-in-title {
+  font-family: var(--gr-font-family-display);
+  font-size: var(--gr-font-size-title);
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+#sign-in-explain {
+  color: var(--gr-color-text-secondary);
+}
+
+#sign-in-data-use,
+#sign-in-agreement {
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-caption);
+}
+
+#sign-in-divider {
+  inline-size: 100%;
+  border: 0;
+  border-block-start: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+}
+
+#sign-in-agreement a {
+  display: inline-block;
+  padding-block: var(--gr-space-5);
+  color: var(--gr-color-accent-default);
+  text-decoration: underline;
+}
+/* @tokens-only end sign-in-screen */
+
+/* Sign-in layout measures from the screen spec (§19); not design tokens. */
+#sign-in-layout {
+  max-inline-size: 1120px;
+}
+
+#sign-in-intro {
+  flex: 1 1 min(380px, 100%);
+}
+
+#sign-in-card {
+  flex: 1 1 min(360px, 100%);
+  max-inline-size: 440px;
+}
+
+/* Phone headline size: 28px has no font-size token (05-brand.md §1.1, phone wordmark size;
+   research R-02), so the literal lives outside the @tokens-only blocks. */
+@media (max-width: 639.98px) {
+  #sign-in-headline {
+    font-size: 28px;
+  }
+}
+
+#sign-in-features li {
+  grid-template-columns: 22px 1fr;
+}
+
+#sign-in-features .feature-icon {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* Google sign-in button: the light variant. These three colors are fixed by Google's
+   sign-in branding guidelines and are identical in both themes, so they are not tokens. */
+.google-button {
+  gap: var(--gr-space-6);
+  inline-size: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: #747775;
+  font-weight: 500;
+  font-size: var(--gr-font-size-body-small);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.google-button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, #1f1f1f 8%, #ffffff);
+}
+
+.google-button:focus-visible {
+  outline: var(--gr-focus-ring-width) solid var(--gr-focus-ring-color);
+  outline-offset: var(--gr-focus-ring-offset);
+}
+
+.google-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-button {
+    transition: none;
+  }
 }

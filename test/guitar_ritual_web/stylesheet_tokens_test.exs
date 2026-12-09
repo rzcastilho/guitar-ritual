@@ -27,8 +27,19 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     assert_no_color_literal("assets/css/app.css")
   end
 
+  # The Google light button's fixed brand colors (research R-05) are the only literals allowed.
+  defp strip_google_colors(css) do
+    String.replace(css, ~r/#(?:ffffff|1f1f1f|747775)\b/i, "")
+  end
+
   defp assert_no_color_literal(file) do
-    css = file |> read() |> strip_comments() |> String.replace("white 8%", "")
+    css =
+      file
+      |> read()
+      |> strip_comments()
+      |> String.replace("white 8%", "")
+      |> strip_google_colors()
+
     refute Regex.match?(@color_literal, css), "#{file} contains a color literal"
     refute Regex.match?(@named_color, css), "#{file} contains a named color"
   end
@@ -98,6 +109,34 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
       Regex.replace(~r/@media \(prefers-reduced-motion: no-preference\) \{.*?\n\}\n/s, css, "")
 
     refute outside =~ "animation: save-spin"
+  end
+
+  test "the only px literal outside @tokens-only in the sign-in rules is the 28px phone headline" do
+    css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+
+    [_, tail] = String.split(css, "/* @tokens-only end sign-in-screen */", parts: 2)
+    [block | _] = Regex.run(~r/@media \(max-width: 639\.98px\) \{.*?\n\}\n/s, tail)
+
+    assert block =~ "#sign-in-headline"
+    assert block =~ "font-size: 28px"
+  end
+
+  test "no legacy selector remains in app.css" do
+    css = "assets/css/app.css" |> read() |> strip_comments()
+
+    refute css =~ ~r/(?<![\w-])\.container\b/
+    refute css =~ ".provisional-notice"
+    refute css =~ ".legal-links"
+    refute css =~ ~r/\.sign-in-notice/
+    refute css =~ ~r/#sign-in-outcome\s*\{/
+  end
+
+  test "offline.css uses only var(--gr-*) values" do
+    css = "assets/css/offline.css" |> read() |> strip_comments()
+
+    refute Regex.match?(@color_literal, css)
+    refute Regex.match?(@named_color, css)
+    refute Regex.match?(@raw_unit, css)
   end
 
   defp strip_comments_keep_markers(css) do

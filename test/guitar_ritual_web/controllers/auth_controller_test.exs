@@ -44,6 +44,22 @@ defmodule GuitarRitualWeb.AuthControllerTest do
 
   defp counts, do: {Repo.aggregate(User, :count), Repo.aggregate(UserSession, :count)}
 
+  describe "outcome page shell" do
+    test "has a brand-only top bar and a centered main", %{conn: conn} do
+      doc =
+        conn
+        |> get(~p"/auth/google/callback", %{"error" => "access_denied"})
+        |> html_response(200)
+        |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("#top-bar #brand-lockup") |> Enum.count() == 1
+
+      assert doc
+             |> LazyHTML.query("main#main.page-main-centered #sign-in-outcome")
+             |> Enum.count() == 1
+    end
+  end
+
   describe "GET /auth/google" do
     test "stores a single-use attempt and sends the popup to the provider", %{conn: conn} do
       conn = get(conn, ~p"/auth/google", %{"return_to" => "/practice"})

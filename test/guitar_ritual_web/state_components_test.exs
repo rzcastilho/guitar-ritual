@@ -80,4 +80,47 @@ defmodule GuitarRitualWeb.StateComponentsTest do
       assert attrs(doc, "#offline-banner", "data-offline-context") == ["general"]
     end
   end
+
+  describe "notice/1" do
+    defp notice(kind, extra \\ []) do
+      render_component(
+        &StateComponents.notice/1,
+        [
+          id: "n",
+          kind: kind,
+          title: [%{__slot__: :title, inner_block: fn _, _ -> "Title." end}],
+          inner_block: [%{__slot__: :inner_block, inner_block: fn _, _ -> "Body text" end}]
+        ] ++ extra
+      )
+      |> doc()
+    end
+
+    test "info has its class, no icon and a strong title" do
+      doc = notice(:info)
+
+      assert attrs(doc, "#n", "class") == ["notice notice-info"]
+      assert count(doc, ".notice-icon") == 0
+      assert LazyHTML.text(LazyHTML.query(doc, "p.notice-body strong.notice-title")) == "Title."
+    end
+
+    test "neutral shows the circled info icon hidden from assistive technology" do
+      doc = notice(:neutral)
+
+      assert attrs(doc, "#n", "class") == ["notice notice-neutral"]
+      assert count(doc, ".hero-information-circle.notice-icon[aria-hidden=true]") == 1
+      assert count(doc, "strong.notice-title") == 1
+    end
+
+    test "error shows the triangle icon hidden from assistive technology" do
+      doc = notice(:error)
+
+      assert attrs(doc, "#n", "class") == ["notice notice-error"]
+      assert count(doc, ".hero-exclamation-triangle.notice-icon[aria-hidden=true]") == 1
+    end
+
+    test "hidden keeps the element in the DOM with the hidden attribute" do
+      assert attrs(notice(:info, hidden: true), "#n", "hidden") == [""]
+      assert attrs(notice(:info), "#n", "hidden") == []
+    end
+  end
 end

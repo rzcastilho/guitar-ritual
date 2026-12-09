@@ -18,9 +18,9 @@ const LIGHT_PAGE = "rgb(244, 244, 248)";
 const pageColor = (page: import("@playwright/test").Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-// The offline fallback paints its background on <html>, not <body>.
+// The offline fallback paints its background on <body> (013 US5: shared token stylesheet).
 const htmlColor = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 test("a new user in a light scheme sees the light theme with the System preference", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });

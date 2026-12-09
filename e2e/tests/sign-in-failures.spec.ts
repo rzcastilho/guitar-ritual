@@ -17,9 +17,10 @@ async function visibleNotices(page: Page) {
 async function expectOnlyNotice(page: Page, selector: string) {
   await expect(page.locator(selector)).toBeVisible();
   expect(await visibleNotices(page)).toEqual([selector]);
-  await expect(page.locator("#sign-in-notice")).toHaveAttribute("role", "status");
-  await expect(page.locator("#sign-in-notice")).toHaveAttribute("aria-live", "polite");
-  await expect(page.locator("#sign-in-notice")).not.toContainText(/error|code|access_denied/i);
+  const region = selector === "#notice-failed" ? "#sign-in-alert" : "#sign-in-notice";
+  await expect(page.locator(`${region} ${selector}`)).toBeVisible();
+  await expect(page.locator(region)).toHaveAttribute("role", selector === "#notice-failed" ? "alert" : "status");
+  await expect(page.locator("#sign-in-card")).not.toContainText(/access_denied|!/i);
 }
 
 async function expectNoViolations(page: Page) {
@@ -33,7 +34,8 @@ test("US4-1: closing the popup shows the canceled notice and a retry label", asy
   await page.bringToFront();
 
   await expectOnlyNotice(page, "#notice-canceled");
-  await expect(page.locator("#google-sign-in-label")).toHaveText(/\S/);
+  await expect(page.locator("#notice-canceled .notice-icon")).toBeVisible();
+  await expect(page.locator("#google-sign-in-label")).toHaveText("Tentar de novo com Google");
   await expect(page.locator("#google-sign-in")).toBeVisible();
   await expectNoViolations(page);
 });
@@ -55,6 +57,7 @@ test("US4-2: a provider failure shows the failed notice", async ({ page }) => {
   await closed;
 
   await expectOnlyNotice(page, "#notice-failed");
+  await expect(page.locator("#notice-failed .notice-icon")).toBeVisible();
   await expectNoViolations(page);
 });
 
@@ -86,6 +89,16 @@ test("US4-4: after a failure, trying again succeeds", async ({ page }) => {
   await second.locator("#sim-continue").click();
 
   await expect(page).toHaveURL(/\/plan$/);
+});
+
+test("clicking again with the popup open leaves no visible notice", async ({ page }) => {
+  const first = await openConsent(page);
+  await first.close();
+  await page.bringToFront();
+  await expectOnlyNotice(page, "#notice-canceled");
+
+  await Promise.all([page.waitForEvent("popup"), page.locator("#google-sign-in").click()]);
+  expect(await visibleNotices(page)).toEqual([]);
 });
 
 test("US4-4: after a cancel, trying again succeeds", async ({ page }) => {

@@ -47,7 +47,7 @@ test("a live banner appears when the connection drops and goes away on restore",
 });
 
 test("the offline page follows the emulated color scheme in both directions", async ({ page }) => {
-  const color = () => page.evaluate(() => getComputedStyle(document.body.parentElement!).backgroundColor);
+  const color = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/offline");
   expect(await color()).toBe("rgb(244, 244, 248)");
@@ -55,4 +55,13 @@ test("the offline page follows the emulated color scheme in both directions", as
   await expect.poll(color).toBe("rgb(20, 21, 28)");
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(color).toBe("rgb(244, 244, 248)");
+});
+
+test("the offline page has a brand-only top bar and the shared type", async ({ page }) => {
+  await page.goto("/offline");
+  await expect(page.locator("#top-bar #brand-lockup")).toBeVisible();
+  await expect(page.locator("#top-bar a, #top-bar button")).toHaveCount(0);
+  await expect(page.locator("style")).toHaveCount(1);
+  const target = await page.locator("a#try-again").boundingBox();
+  expect(target!.height).toBeGreaterThanOrEqual(44);
 });

@@ -11,7 +11,11 @@ export const SIGNED_OUT_SCREENS = [
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/this-path-does-not-exist" },
   { name: "500", path: "/__test__/boom" },
+  { name: "offline", path: "/offline" },
 ] as const;
+
+// Classes of the old stylesheet; none may remain on a public page (013 R-10).
+export const LEGACY_CLASSES = ["container", "provisional-notice", "legal-links", "sign-in-notice", "sign-in-notice-title"] as const;
 
 // Screens behind the sign-in gate (FR-001).
 export const isGated = (path: string) => ["/plan", "/practice", "/exercises", "/exercises/new"].includes(path);

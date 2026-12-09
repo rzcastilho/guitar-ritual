@@ -16,11 +16,13 @@
       </div>
     </header>
     <main id="main" tabindex="-1" class="gr-container page-main">
-      <h1>{dgettext("errors", "errors.server_error.heading")}</h1>
-      <p>{dgettext("errors", "errors.server_error.body")}</p>
-      <p>
-        <.link id="back-link" href={~p"/"}>{dgettext("errors", "errors.back_to_start")}</.link>
-      </p>
+      <article class="prose-page">
+        <h1>{dgettext("errors", "errors.server_error.heading")}</h1>
+        <p>{dgettext("errors", "errors.server_error.body")}</p>
+        <p>
+          <.link id="back-link" href={~p"/"}>{dgettext("errors", "errors.back_to_start")}</.link>
+        </p>
+      </article>
     </main>
   </body>
 </html>

@@ -46,12 +46,31 @@ defmodule GuitarRitualWeb.Layouts do
 
   @doc """
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
-  lockup and `<main>`.
+  lockup and `<main>`. With `centered`, the bar, banner and `<main>` sit in
+  `div.public-page` and `<main>` is vertically centered.
   """
   attr :current_destination, :atom, default: nil
+  attr :centered, :boolean, default: false
   slot :inner_block, required: true
 
   def public(assigns) do
+    ~H"""
+    <div :if={@centered} class="public-page">
+      <.public_chrome current_destination={@current_destination} centered>
+        {render_slot(@inner_block)}
+      </.public_chrome>
+    </div>
+    <.public_chrome :if={!@centered} current_destination={@current_destination}>
+      {render_slot(@inner_block)}
+    </.public_chrome>
+    """
+  end
+
+  attr :current_destination, :atom, default: nil
+  attr :centered, :boolean, default: false
+  slot :inner_block, required: true
+
+  defp public_chrome(assigns) do
     ~H"""
     <header id="top-bar" class="top-bar">
       <div class="gr-container top-bar-inner">
@@ -59,23 +78,34 @@ defmodule GuitarRitualWeb.Layouts do
       </div>
     </header>
     <.offline_banner context={offline_context(@current_destination)} />
-    <main id="main" tabindex="-1" class="gr-container page-main">
+    <main
+      id="main"
+      tabindex="-1"
+      class={["gr-container page-main", @centered && "page-main-centered"]}
+    >
       {render_slot(@inner_block)}
     </main>
     """
   end
 
   @doc """
-  Layout of the sign-in outcome page shown in the popup: no header, no menu,
-  no user data.
+  Layout of the sign-in outcome page shown in the popup: a brand-only top bar
+  (no menu, no user data) and `<main>`.
   """
   slot :inner_block, required: true
 
   def popup(assigns) do
     ~H"""
-    <main id="main" tabindex="-1" class="container">
-      {render_slot(@inner_block)}
-    </main>
+    <div class="public-page">
+      <header id="top-bar" class="top-bar">
+        <div class="gr-container top-bar-inner">
+          <.brand_lockup mode={:text} />
+        </div>
+      </header>
+      <main id="main" tabindex="-1" class="gr-container page-main page-main-centered">
+        {render_slot(@inner_block)}
+      </main>
+    </div>
     """
   end
 

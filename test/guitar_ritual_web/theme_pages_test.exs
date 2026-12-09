@@ -25,6 +25,18 @@ defmodule GuitarRitualWeb.ThemePagesTest do
     end
   end
 
+  describe "prose pages" do
+    for path <- ["/terms", "/privacy"] do
+      test "#{path} is an article.prose-page with the provisional note", %{conn: conn} do
+        doc = conn |> get(unquote(path)) |> html_response(200) |> LazyHTML.from_document()
+
+        assert doc |> LazyHTML.query("main article.prose-page h1") |> Enum.count() == 1
+        assert doc |> LazyHTML.query("[role=note] #provisional-notice") |> Enum.count() == 1
+        assert doc |> LazyHTML.query("#back-link") |> Enum.count() == 1
+      end
+    end
+  end
+
   describe "signed out" do
     for path <- ["/", "/terms", "/privacy"] do
       test "#{path} renders neither theme attribute", %{conn: conn} do

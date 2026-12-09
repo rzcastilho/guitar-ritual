@@ -171,4 +171,69 @@ defmodule GuitarRitualWeb.CatalogTest do
 
   defp texts(%Message.Plural{msgstr: forms}),
     do: forms |> Map.values() |> Enum.map(&IO.iodata_to_binary/1)
+
+  describe "sign-in screen catalog (contracts/catalog-keys.md)" do
+    @sign_in_keys ~w(
+      page_title.sign_in login.tagline login.intro login.feature.plan.title
+      login.feature.plan.text login.feature.practice.title login.feature.practice.text
+      login.feature.progress.title login.feature.progress.text login.title login.explain
+      login.with_google login.retry_with_google login.data_use login.agreement login.terms
+      login.privacy login.restricted.title login.restricted.text login.cancelled.title
+      login.cancelled.text login.failed.title login.failed.text sign_in.notice.blocked.title
+      sign_in.notice.blocked.body app.name
+    )
+    @obsolete_keys ~w(
+      sign_in.heading sign_in.introduction sign_in.social_only sign_in.data_used
+      sign_in.google_button sign_in.google_button_retry sign_in.notice.restricted
+      sign_in.notice.canceled.title sign_in.notice.canceled.body sign_in.notice.failed.title
+      sign_in.notice.failed.body legal.terms_link legal.privacy_link
+    )
+
+    defp messages(locale) do
+      "#{@priv}/#{locale}/LC_MESSAGES/default.po"
+      |> Expo.PO.parse_file!()
+      |> Map.fetch!(:messages)
+      |> Map.new(&{IO.iodata_to_binary(&1.msgid), &1})
+    end
+
+    for locale <- ~w(pt_BR en) do
+      test "#{locale}: every key exists, is non-empty and has no exclamation mark" do
+        messages = messages(unquote(locale))
+
+        for key <- @sign_in_keys do
+          assert %{} = message = messages[key], "#{key} is missing in #{unquote(locale)}"
+          assert texts(message) != []
+
+          for text <- texts(message) do
+            assert String.trim(text) != "", "#{key} is empty in #{unquote(locale)}"
+            refute text =~ "!", "#{key} contains an exclamation mark in #{unquote(locale)}"
+          end
+        end
+      end
+
+      test "#{locale}: login.agreement has both placeholders exactly once" do
+        [text] = texts(messages(unquote(locale))["login.agreement"])
+
+        assert length(String.split(text, "%{terms}")) == 2
+        assert length(String.split(text, "%{privacy}")) == 2
+      end
+    end
+
+    # The sign-in template still renders these ids until T017 removes them (US1); drop the
+    # skip tag in that task.
+    @tag skip: "obsolete ids are removed by T017"
+    test "obsolete ids are absent from the template and both locales" do
+      template =
+        "#{@priv}/default.pot"
+        |> Expo.PO.parse_file!()
+        |> Map.fetch!(:messages)
+        |> MapSet.new(&IO.iodata_to_binary(&1.msgid))
+
+      for key <- @obsolete_keys do
+        refute MapSet.member?(template, key), "#{key} is still in default.pot"
+        refute Map.has_key?(messages("pt_BR"), key), "#{key} is still in pt_BR"
+        refute Map.has_key?(messages("en"), key), "#{key} is still in en"
+      end
+    end
+  end
 end

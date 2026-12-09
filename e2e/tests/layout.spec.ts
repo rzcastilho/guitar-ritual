@@ -49,7 +49,7 @@ for (const width of [320, 768, 1024, 1280, 1920]) {
 
 // US3 / SC-003 / FR-012: the shared page structure on the five screens, 1920 down to 320.
 const FIVE = [
-  { path: "/", header: "#sign-in-header" },
+  { path: "/", header: "#sign-in-layout" },
   { path: "/plan", header: "#plan-header" },
   { path: "/practice", header: "#practice-page-header" },
   { path: "/exercises", header: "#exercises-header" },
@@ -73,7 +73,8 @@ for (const { path, header } of FIVE) {
         const topBar = document.querySelector(".top-bar")!.getBoundingClientRect();
         const main = container.getBoundingClientRect();
         const aside = document.querySelector(`${header} .page-header-aside`);
-        const title = document.querySelector(`${header} .page-header-main`)!.getBoundingClientRect();
+        // The sign-in layout has no page-header title; its aside checks do not apply.
+        const title = document.querySelector(`${header} .page-header-main`)?.getBoundingClientRect() ?? { right: 0, bottom: 0 };
         const asideRect = aside?.getBoundingClientRect();
         return {
           vw: document.documentElement.clientWidth,

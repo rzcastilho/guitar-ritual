@@ -1,45 +1,74 @@
-<Layouts.public>
-  <.page_header id="sign-in-header">
-    <:title>
-      <h1>{gettext("sign_in.heading")}</h1>
-    </:title>
-  </.page_header>
-  <p id="introduction">{gettext("sign_in.introduction")}</p>
-  <p id="social-only">{gettext("sign_in.social_only")}</p>
-  <p id="data-used">{gettext("sign_in.data_used")}</p>
-  <div id="sign-in-notice" role="status" aria-live="polite" aria-atomic="true">
-    <p :if={@restricted?} id="notice-restricted" class="sign-in-notice">
-      {gettext("sign_in.notice.restricted")}
-    </p>
-    <div id="notice-canceled" class="sign-in-notice" hidden={@outcome != :canceled}>
-      <p class="sign-in-notice-title">{gettext("sign_in.notice.canceled.title")}</p>
-      <p>{gettext("sign_in.notice.canceled.body")}</p>
-    </div>
-    <div id="notice-failed" class="sign-in-notice" hidden={@outcome != :failed}>
-      <p class="sign-in-notice-title">{gettext("sign_in.notice.failed.title")}</p>
-      <p>{gettext("sign_in.notice.failed.body")}</p>
-    </div>
-    <div id="notice-blocked" class="sign-in-notice" hidden>
-      <p class="sign-in-notice-title">{gettext("sign_in.notice.blocked.title")}</p>
-      <p>{gettext("sign_in.notice.blocked.body")}</p>
-    </div>
+<Layouts.public centered>
+  <div id="sign-in-layout">
+    <section id="sign-in-intro" aria-labelledby="sign-in-headline">
+      <h1 id="sign-in-headline">{gettext("login.tagline")}</h1>
+      <p id="sign-in-intro-text">{gettext("login.intro")}</p>
+      <ul id="sign-in-features">
+        <li id="feature-plan">
+          <.icon name="hero-calendar-days" class="feature-icon" />
+          <span>
+            <strong>{gettext("login.feature.plan.title")}</strong>
+            <span>{gettext("login.feature.plan.text")}</span>
+          </span>
+        </li>
+        <li id="feature-practice">
+          <.icon name="hero-musical-note" class="feature-icon" />
+          <span>
+            <strong>{gettext("login.feature.practice.title")}</strong>
+            <span>{gettext("login.feature.practice.text")}</span>
+          </span>
+        </li>
+        <li id="feature-progress">
+          <.icon name="hero-chart-bar" class="feature-icon" />
+          <span>
+            <strong>{gettext("login.feature.progress.title")}</strong>
+            <span>{gettext("login.feature.progress.text")}</span>
+          </span>
+        </li>
+      </ul>
+    </section>
+    <section id="sign-in-card" aria-labelledby="sign-in-title">
+      <div id="sign-in-notice" role="status" aria-live="polite" aria-atomic="true">
+        <.notice :if={@restricted? and is_nil(@outcome)} id="notice-restricted" kind={:info}>
+          <:title>{gettext("login.restricted.title")}</:title>
+          {gettext("login.restricted.text")}
+        </.notice>
+        <.notice id="notice-canceled" kind={:neutral} hidden={@outcome != :canceled}>
+          <:title>{gettext("login.cancelled.title")}</:title>
+          {gettext("login.cancelled.text")}
+        </.notice>
+        <.notice id="notice-blocked" kind={:info} hidden>
+          <:title>{gettext("sign_in.notice.blocked.title")}</:title>
+          {gettext("sign_in.notice.blocked.body")}
+        </.notice>
+      </div>
+      <div id="sign-in-alert" role="alert" aria-live="assertive" aria-atomic="true">
+        <.notice id="notice-failed" kind={:error} hidden={@outcome != :failed}>
+          <:title>{gettext("login.failed.title")}</:title>
+          {gettext("login.failed.text")}
+        </.notice>
+      </div>
+      <h2 id="sign-in-title">{gettext("login.title")}</h2>
+      <p id="sign-in-explain">{gettext("login.explain")}</p>
+      <button
+        id="google-sign-in"
+        type="button"
+        class="google-button"
+        data-label-initial={gettext("login.with_google")}
+        data-label-retry={gettext("login.retry_with_google")}
+        data-outcome={@outcome}
+        data-return-to={@return_to}
+      >
+        <img src={~p"/images/google-g.svg"} alt="" width="20" height="20" />
+        <span id="google-sign-in-label">
+          {if @outcome in [:canceled, :failed],
+            do: gettext("login.retry_with_google"),
+            else: gettext("login.with_google")}
+        </span>
+      </button>
+      <p id="sign-in-data-use">{gettext("login.data_use")}</p>
+      <hr id="sign-in-divider" />
+      <.agreement />
+    </section>
   </div>
-  <p>
-    <button
-      id="google-sign-in"
-      type="button"
-      class="google-button"
-      data-label-initial={gettext("sign_in.google_button")}
-      data-label-retry={gettext("sign_in.google_button_retry")}
-      data-outcome={@outcome}
-      data-return-to={@return_to}
-    >
-      <img src={~p"/images/google-g.svg"} alt="" width="20" height="20" />
-      <span id="google-sign-in-label">{gettext("sign_in.google_button")}</span>
-    </button>
-  </p>
-  <ul class="legal-links">
-    <li><.link id="terms-link" href={~p"/terms"}>{gettext("legal.terms_link")}</.link></li>
-    <li><.link id="privacy-link" href={~p"/privacy"}>{gettext("legal.privacy_link")}</.link></li>
-  </ul>
 </Layouts.public>

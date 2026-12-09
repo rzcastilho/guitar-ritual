@@ -68,6 +68,30 @@ defmodule GuitarRitualWeb.StateComponents do
   end
 
   @doc """
+  A short message block of the public pages (contracts/ui-sign-in.md § 3). The kind is
+  also carried by the title wording; the icon is decorative. When `hidden` is true the
+  element stays in the DOM so the client can reveal it.
+  """
+  attr :id, :string, required: true
+  attr :kind, :atom, values: [:info, :neutral, :error], default: :info
+  attr :hidden, :boolean, default: false
+  slot :title
+  slot :inner_block, required: true
+
+  def notice(assigns) do
+    ~H"""
+    <div id={@id} class={["notice", "notice-#{@kind}"]} hidden={@hidden}>
+      <.icon :if={@kind == :neutral} name="hero-information-circle" class="notice-icon" />
+      <.icon :if={@kind == :error} name="hero-exclamation-triangle" class="notice-icon" />
+      <p class="notice-body">
+        <strong :if={@title != []} class="notice-title">{render_slot(@title)}</strong>
+        {render_slot(@inner_block)}
+      </p>
+    </div>
+    """
+  end
+
+  @doc """
   The offline banner, rendered right after the top bar. It starts hidden and empty; the
   client shows it and fills the title, the context detail and the waiting-entries tag.
   """

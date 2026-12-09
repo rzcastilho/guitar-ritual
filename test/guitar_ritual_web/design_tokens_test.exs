@@ -50,7 +50,10 @@ defmodule GuitarRitualWeb.DesignTokensTest do
     [_, style] = Regex.run(~r/<style>(.*?)<\/style>/s, html)
 
     [_, block] =
-      Regex.run(~r/@media \(prefers-color-scheme: light\)\s*\{\s*:root\s*\{(.*?)\}/s, style)
+      Regex.run(
+        ~r/@media \(prefers-color-scheme: light\)\s*\{\s*:root(?::not\(\[data-theme\]\))?\s*\{(.*?)\}/s,
+        style
+      )
 
     inline = Regex.scan(~r/(--gr-[\w-]+):\s*([^;]+);/, block)
     assert inline != []

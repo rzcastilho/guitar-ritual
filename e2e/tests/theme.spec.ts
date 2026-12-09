@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signIn } from "../support/auth";
-import { FOUNDATION_SCREENS } from "../support/screens";
+import { FOUNDATION_SCREENS, SIGNED_OUT_SCREENS } from "../support/screens";
 
 // 010 US1-1/US1-2 (dark, forced with data-theme) and 011 US1 (light): every screen follows its theme and the accent is only used for its allowed roles.
 const PAGE = "rgb(20, 21, 28)";
@@ -25,6 +25,9 @@ const ACCENT_ALLOWED = [
   ".progress-fill",
   ".pick-symbol",
   ".pick-symbol *",
+  // 013 ui-sign-in.md: info notice border and the feature icons use accent.default.
+  ".notice-info",
+  "#sign-in-features .feature-icon",
   "input:checked",
   ".category-option:has(input:checked)",
   ".clip-loop-input:checked + .clip-loop-switch",
@@ -112,6 +115,18 @@ test("an explicit dark theme ignores a light OS preference", async ({ page }) =>
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(PAGE);
   }
 });
+
+for (const scheme of ["dark", "light"] as const) {
+  test(`signed-out pages follow an emulated ${scheme} color scheme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const { name, path } of SIGNED_OUT_SCREENS) {
+      await page.goto(path);
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), name).toBe(
+        scheme === "dark" ? PAGE : LIGHT_PAGE,
+      );
+    }
+  });
+}
 
 for (const screen of FOUNDATION_SCREENS) {
   test(`${screen.name} uses the accent only for allowed roles`, async ({ page }) => {

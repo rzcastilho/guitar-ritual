@@ -6,41 +6,18 @@
     <meta name="robots" content="noindex" />
     <title>{gettext("page_title.offline")} · {gettext("app.name")}</title>
     <style>
-      :root {
-        --gr-color-bg-page: #14151c;
-        --gr-color-text-primary: #ececf4;
-        --gr-color-text-on-accent: #14151c;
-        --gr-color-accent-default: #a5a8ff;
-        --gr-focus-ring-color: #a5a8ff;
-        --gr-focus-ring-width: 2px;
-        --gr-focus-ring-offset: 2px;
-        --gr-font-family-display: 'Space Grotesk', sans-serif;
-        --gr-font-family-body: Inter, system-ui, sans-serif;
-        --gr-font-size-h1: 36px;
-        --gr-font-size-body: 15px;
-        --gr-radius-pill: 999px;
-        --gr-size-target-min: 44px;
-        --gr-space-8: 16px;
-        --gr-space-12: 32px;
-      }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --gr-color-bg-page: #f4f4f8;
-          --gr-color-text-primary: #14151c;
-          --gr-color-text-on-accent: #ffffff;
-          --gr-color-accent-default: #4f52c9;
-          --gr-focus-ring-color: #4f52c9;
-        }
-      }
-      html { font-family: var(--gr-font-family-body); font-size: var(--gr-font-size-body); line-height: 1.5; color: var(--gr-color-text-primary); background: var(--gr-color-bg-page); }
-      body { margin: 0; padding: var(--gr-space-12); }
-      main { max-width: 36rem; margin: 0 auto; padding-top: 3rem; }
-      h1 { font-family: var(--gr-font-family-display); font-size: var(--gr-font-size-h1); line-height: 1.2; margin: 0 0 var(--gr-space-8); }
-      a { display: inline-flex; align-items: center; min-height: var(--gr-size-target-min); min-width: var(--gr-size-target-min); padding: 0 var(--gr-space-12); border-radius: var(--gr-radius-pill); background: var(--gr-color-accent-default); color: var(--gr-color-text-on-accent); font-weight: 600; text-decoration: none; }
-      a:focus-visible { outline: var(--gr-focus-ring-width) solid var(--gr-focus-ring-color); outline-offset: var(--gr-focus-ring-offset); }
+      <%= Phoenix.HTML.raw(offline_css()) %>
     </style>
   </head>
   <body>
+    <header id="top-bar" class="top-bar">
+      <div class="top-bar-inner">
+        <span id="brand-lockup" class="brand-lockup">
+          <GuitarRitualWeb.ShellComponents.pick_symbol />
+          <span class="brand-wordmark">{gettext("app.name")}</span>
+        </span>
+      </div>
+    </header>
     <main id="main">
       <h1>{gettext("offline.notice.heading")}</h1>
       <p>{gettext("offline.notice.body")}</p>
