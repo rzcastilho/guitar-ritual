@@ -295,13 +295,106 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     end
 
     @doc """
+    `POST /__test__/team/identities/revoke` `{"token": …}`: revokes the identity the token belongs to,
+    so specs can prove a revoked token is refused (`204`; `404` for an unknown token).
+    """
+    def revoke_team_identity(conn, %{"token" => token}) do
+      with {:ok, identity} <- GuitarRitual.Templates.authenticate(token),
+           :ok <- GuitarRitual.Templates.revoke_identity(identity.id) do
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :not_found, "")
+      end
+    end
+
+    def revoke_team_identity(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
     `DELETE /__test__/team/templates`: removes every template, so specs that expect an empty
     library start from one (the e2e `globalSetup` calls it).
     """
     def reset_templates(conn, _params) do
+      # Gallery blocks restrict template deletion, so the plans go first.
+      Repo.delete_all(GuitarRitual.Gallery.ReadyPlan)
       Repo.delete_all(from(e in Exercise, where: is_nil(e.user_id)))
       send_resp(conn, :no_content, "")
     end
+
+    @doc """
+    `DELETE /__test__/team/plans`: removes every gallery plan (texts and blocks cascade), so specs
+    that expect "no plans yet" start from one. Call it before `DELETE /__test__/team/templates`.
+    """
+    def reset_plans(conn, _params) do
+      Repo.delete_all(GuitarRitual.Gallery.ReadyPlan)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/team/starter-plans`: applies `priv/content/templates.json` and
+    `priv/content/plans.json` through the team operation as a fresh identity (records written).
+    """
+    def apply_starter_plans(conn, _params) do
+      {:ok, identity, _token} = GuitarRitual.Templates.grant_identity("starter content")
+      dir = :code.priv_dir(:guitar_ritual) |> Path.join("content")
+
+      params =
+        ["templates.json", "plans.json"]
+        |> Enum.map(&(dir |> Path.join(&1) |> File.read!() |> Phoenix.json_library().decode!()))
+        |> Enum.reduce(&Map.merge/2)
+
+      case GuitarRitual.TeamContent.apply(identity, params) do
+        {:ok, results} -> json(conn, results)
+        {:error, errors} -> conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})
+      end
+    end
+
+    @doc """
+    `POST /__test__/gallery/seed-many` `{"count": n}`: bulk-inserts `n` listed plans directly
+    (performance only; no records, no blocks).
+    """
+    def seed_many_gallery_plans(conn, %{"count" => count}) do
+      case Integer.parse(to_string(count)) do
+        {count, ""} when count in 1..@max_seed_count ->
+          now = DateTime.utc_now()
+          levels = GuitarRitual.Gallery.Level.values()
+          topics = GuitarRitual.Gallery.Topic.values()
+
+          rows =
+            for n <- 1..count do
+              title = "Seeded plan #{n |> Integer.to_string() |> String.pad_leading(4, "0")}"
+              description = "Seeded description #{n}"
+
+              %{
+                id: Ecto.UUID.generate(),
+                team_key: "seeded-#{n}",
+                level: Enum.at(levels, rem(n, 3)),
+                topics: [Enum.at(topics, rem(n, length(topics)))],
+                listed: true,
+                title: title,
+                title_key: NameKey.normalize(title),
+                description: description,
+                search_text: NameKey.normalize(title <> " " <> description),
+                study_days: 1,
+                weekly_minutes: 30,
+                content_digest: :crypto.hash(:sha256, title),
+                published_at: DateTime.add(now, -n, :second),
+                inserted_at: now,
+                updated_at: now
+              }
+            end
+
+          rows
+          |> Enum.chunk_every(1_000)
+          |> Enum.each(&Repo.insert_all(GuitarRitual.Gallery.ReadyPlan, &1))
+
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def seed_many_gallery_plans(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
     `POST /__test__/team/starter-content`: applies `priv/content/templates.json` as a fresh

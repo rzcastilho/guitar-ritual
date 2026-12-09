@@ -39,11 +39,17 @@ defmodule GuitarRitualWeb.ShellComponentsTest do
     test "lists the destinations in order" do
       doc = doc(render_component(&ShellComponents.main_nav/1, current: :plan))
 
-      assert attrs(doc, "#main-nav a", "href") == ["/plan", "/practice", "/exercises"]
-      assert attrs(doc, "#main-nav a", "id") == ["nav-plan", "nav-practice", "nav-exercises"]
+      assert attrs(doc, "#main-nav a", "href") == ["/plan", "/practice", "/exercises", "/gallery"]
+
+      assert attrs(doc, "#main-nav a", "id") == [
+               "nav-plan",
+               "nav-practice",
+               "nav-exercises",
+               "nav-gallery"
+             ]
     end
 
-    for current <- [:plan, :practice, :exercises] do
+    for current <- [:plan, :practice, :exercises, :gallery] do
       test "marks only #{current} as current" do
         doc = doc(render_component(&ShellComponents.main_nav/1, current: unquote(current)))
 

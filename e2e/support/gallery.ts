@@ -1,0 +1,70 @@
+import { expect, type APIRequestContext } from "@playwright/test";
+
+export type PlanText = { title: string; description?: string };
+
+export type PlanBlockInput = {
+  template: string;
+  day: number;
+  position: number;
+  duration_minutes: number;
+  start_bpm?: number;
+  target_bpm?: number;
+  tools?: string[];
+};
+
+export type PlanInput = {
+  key: string;
+  level: "beginner" | "intermediate" | "advanced";
+  topics: string[];
+  texts: Record<string, PlanText>;
+  blocks: PlanBlockInput[];
+};
+
+/** A plan with pt/en text in the `PUT /team/content` item format. */
+export function plan(key: string, title: string, overrides: Partial<PlanInput> = {}): PlanInput {
+  return {
+    key,
+    level: "beginner",
+    topics: ["technique"],
+    texts: {
+      pt: { title, description: `Descrição de ${title}` },
+      en: { title, description: `About ${title}` },
+    },
+    blocks: [{ template: "chromatic-1-2-3-4", day: 1, position: 1, duration_minutes: 10, start_bpm: 60, target_bpm: 80 }],
+    ...overrides,
+  };
+}
+
+/** Pushes plans through the real `PUT /team/content` and returns the per-key results. */
+export async function pushPlans(
+  request: APIRequestContext,
+  token: string,
+  plans: PlanInput[],
+  templates: unknown[] = [],
+) {
+  const data = templates.length > 0 ? { templates, plans } : { plans };
+  const response = await request.put("/team/content", {
+    headers: { authorization: `Bearer ${token}` },
+    data,
+  });
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+/** Grants a fresh identity starter content: `templates.json` + `plans.json` through the team operation. */
+export async function loadStarterPlans(request: APIRequestContext) {
+  const response = await request.post("/__test__/team/starter-plans");
+  expect(response.ok()).toBeTruthy();
+}
+
+/** Bulk-inserts `count` listed plans directly (performance only; no records). */
+export async function seedManyPlans(request: APIRequestContext, count = 5000) {
+  const response = await request.post("/__test__/gallery/seed-many", { data: { count } });
+  expect(response.ok()).toBeTruthy();
+}
+
+/** Deletes every gallery plan; call before `DELETE /__test__/team/templates`. */
+export async function deleteAllPlans(request: APIRequestContext) {
+  const response = await request.delete("/__test__/team/plans");
+  expect(response.status()).toBe(204);
+}

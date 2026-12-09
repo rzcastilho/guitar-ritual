@@ -19,7 +19,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     :ok
   end
 
-  @internal [:plan, :practice, :exercises, :exercise_new]
+  @internal [:plan, :practice, :exercises, :exercise_new, :gallery]
 
   @screens [
     landing: "/",
@@ -31,6 +31,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     practice: "/practice",
     exercises: "/exercises",
     exercise_new: "/exercises/new",
+    gallery: "/gallery",
     not_found: "/no-such-page"
   ]
 
@@ -160,6 +161,67 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises?q=zzz")
       assert has_element?(view, "#exercises-no-results")
+      assert_translated(render(view))
+    end
+  end
+
+  describe "gallery list states" do
+    import GuitarRitual.GalleryFixtures
+
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      %{conn: log_in_user(conn, user_fixture())}
+    end
+
+    test "no plans yet is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/gallery")
+      assert has_element?(view, "#gallery-empty")
+      assert_translated(render(view))
+    end
+
+    test "with plans is fully translated", %{conn: conn} do
+      GuitarRitual.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      load_plans!([plan_input(%{topics: ["technique", "music-theory"]})])
+      {:ok, view, _} = live(conn, "/gallery")
+      assert has_element?(view, "#gallery_plans li[data-role], #gallery_plans .gallery-card")
+      assert has_element?(view, "#gallery-count")
+      assert_translated(render(view))
+    end
+
+    test "no results is fully translated", %{conn: conn} do
+      GuitarRitual.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      load_plans!([plan_input(%{level: "beginner"})])
+      {:ok, view, _} = live(conn, "/gallery?level=advanced")
+      assert has_element?(view, "#gallery-no-results")
+      assert_translated(render(view))
+    end
+  end
+
+  describe "gallery plan states" do
+    import GuitarRitual.GalleryFixtures
+
+    setup %{conn: conn} do
+      Gettext.put_locale(GuitarRitualWeb.Gettext, "pt_BR")
+      GuitarRitual.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      load_plans!([plan_input(%{key: "coverage"})])
+      %{conn: log_in_user(conn, user_fixture())}
+    end
+
+    test "plan view is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/gallery/plans/coverage")
+      assert has_element?(view, "#gallery-plan")
+      assert_translated(render(view))
+    end
+
+    test "exercise view is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/gallery/plans/coverage/exercises/chromatic-1-2-3-4")
+      assert has_element?(view, "#gallery-exercise")
+      assert_translated(render(view))
+    end
+
+    test "unavailable state is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/gallery/plans/missing")
+      assert has_element?(view, "#gallery-unavailable")
       assert_translated(render(view))
     end
   end

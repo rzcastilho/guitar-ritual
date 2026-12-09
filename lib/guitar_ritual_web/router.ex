@@ -85,6 +85,9 @@ defmodule GuitarRitualWeb.Router do
       live "/exercises", ExercisesLive
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
+      live "/gallery", GalleryLive, :index
+      live "/gallery/plans/:key", GalleryPlanLive, :show
+      live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
     end
   end
 
@@ -111,6 +114,8 @@ defmodule GuitarRitualWeb.Router do
 
     put "/templates", TeamTemplateController, :update, log: false
     get "/templates/changes", TeamTemplateController, :changes, log: false
+    put "/content", TeamContentController, :update, log: false
+    get "/plans/changes", TeamContentController, :plan_changes, log: false
   end
 
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
@@ -175,8 +180,12 @@ defmodule GuitarRitualWeb.Router do
 
       get "/youtube/oembed", TestSupportController, :youtube_oembed
       post "/team/identities", TestSupportController, :grant_team_identity
+      post "/team/identities/revoke", TestSupportController, :revoke_team_identity
       post "/team/starter-content", TestSupportController, :apply_starter_content
       delete "/team/templates", TestSupportController, :reset_templates
+      post "/team/starter-plans", TestSupportController, :apply_starter_plans
+      post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
+      delete "/team/plans", TestSupportController, :reset_plans
     end
   end
 end

@@ -35,9 +35,7 @@ defmodule GuitarRitual.Templates do
   """
   @spec apply_batch(TeamIdentity.t(), term()) :: {:ok, [result()]} | {:error, [Input.error()]}
   def apply_batch(%TeamIdentity{} = identity, params) do
-    with {:ok, items} <- Input.validate_batch(params) do
-      {:ok, run_batch(identity, items, 2)}
-    end
+    GuitarRitual.TeamContent.apply_templates(identity, params)
   end
 
   @doc """
@@ -134,18 +132,26 @@ defmodule GuitarRitual.Templates do
 
   def list_changes(_key), do: {:error, :key_invalid}
 
-  # A concurrent first load of the same key trips the unique index; the retry then sees the row.
-  defp run_batch(identity, items, attempts_left) do
-    transaction = fn ->
-      existing = lock_existing(items)
-      Enum.map(items, &apply_item(identity, &1, Map.get(existing, &1.key)))
-    end
+  @doc """
+  Applies validated items inside the caller's transaction (`Repo.transaction/2`): row locks by
+  key, then load/update/unchanged per item with its change record. A concurrent first load of
+  the same key rolls back with `:conflict`, which the caller may retry.
+  """
+  @spec apply_items(TeamIdentity.t(), [Input.t()]) :: [result()]
+  def apply_items(%TeamIdentity{} = identity, items) do
+    existing = lock_existing(items)
+    Enum.map(items, &apply_item(identity, &1, Map.get(existing, &1.key)))
+  end
 
-    case Repo.transaction(transaction, @repo_opts) do
-      {:ok, results} -> results
-      {:error, :conflict} when attempts_left > 1 -> run_batch(identity, items, attempts_left - 1)
-      {:error, reason} -> raise "template batch failed: #{inspect(reason)}"
-    end
+  @doc "The keys, among `keys`, of listed templates (those with a Portuguese name)."
+  @spec visible_keys([String.t()]) :: MapSet.t(String.t())
+  def visible_keys(keys) when is_list(keys) do
+    from(e in Exercise,
+      where: e.team_key in ^keys and e.listed and is_nil(e.user_id),
+      select: e.team_key
+    )
+    |> Repo.all(@repo_opts)
+    |> MapSet.new()
   end
 
   defp lock_existing(items) do

@@ -2,13 +2,13 @@ defmodule GuitarRitualWeb.TeamTemplateController do
   @moduledoc "Machine-facing load/update of template exercises (contracts/team-api.md)."
   use GuitarRitualWeb, :controller
 
-  alias GuitarRitual.Templates
+  alias GuitarRitual.{TeamContent, Templates}
 
   plug :put_view, json: GuitarRitualWeb.TeamTemplateJSON
 
   @doc "`PUT /team/templates`: all-or-nothing load/update."
   def update(conn, params) do
-    case Templates.apply_batch(conn.assigns.team_identity, params) do
+    case TeamContent.apply_templates(conn.assigns.team_identity, params) do
       {:ok, results} ->
         render(conn, :update, results: results)
 

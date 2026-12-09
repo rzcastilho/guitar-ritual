@@ -36,6 +36,26 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       refute has_element?(view, ".plan-board")
     end
 
+    test "offers the gallery's team area next to creating an empty plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#plan-empty a#plan-empty-gallery[href='/gallery#gallery-team']")
+      assert has_element?(view, "#plan-empty button#create-plan[phx-click='create_plan']")
+    end
+
+    test "the gallery path is offered even when the gallery has no plans", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+      assert has_element?(view, "#plan-empty-gallery")
+    end
+
+    test "a user with a plan never sees the empty state", %{conn: conn, scope: scope} do
+      PlansFixtures.plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      refute has_element?(view, "#plan-empty")
+      refute has_element?(view, "#plan-empty-gallery")
+    end
+
     test "the library is shown after creating the plan", %{conn: conn, scope: scope} do
       exercise = exercise_fixture(scope)
       {:ok, view, _} = live(conn, ~p"/plan")

@@ -260,10 +260,17 @@ defmodule GuitarRitualWeb.PlanComponents do
     <section id="plan-empty" class="card" aria-labelledby="plan-empty-heading">
       <h2 id="plan-empty-heading">{gettext("plan.empty.heading")}</h2>
       <p>{gettext("plan.empty.body")}</p>
+      <.link
+        href="/gallery#gallery-team"
+        id="plan-empty-gallery"
+        class="primary-button"
+      >
+        {gettext("plan.empty.pick_ready_made")}
+      </.link>
       <button
         type="button"
         id="create-plan"
-        class="primary-button"
+        class="secondary-button"
         phx-click="create_plan"
         phx-value-request_id={@request_id}
         phx-disable-with={gettext("plan.creating")}
