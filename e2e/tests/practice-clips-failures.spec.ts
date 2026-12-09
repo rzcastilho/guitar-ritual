@@ -53,7 +53,7 @@ test("a blocked platform couldn't load within 10 s, offers Try again, and the ti
 
   await page.locator("#practice-start").click();
   await page.clock.fastForward(3_000);
-  await expect(page.locator("#practice-timer")).toHaveText("4:57");
+  await expect(page.locator("#practice-timer")).toHaveText("04:57");
 });
 
 test("a platform script that never answers fails as load after 10 s; the block still completes", async ({ page }) => {
@@ -68,7 +68,7 @@ test("a platform script that never answers fails as load after 10 s; the block s
   await expect(page.locator("#practice-player-retry")).toBeVisible();
 
   await page.clock.fastForward(290_000);
-  await expect(page.locator("#practice-timer")).toHaveText("0:00");
+  await expect(page.locator("#practice-timer")).toHaveText("00:00");
   await page.locator("#practice-complete").click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-view", "summary");
 });
@@ -126,7 +126,7 @@ test("a clip past the video's real end finishes at the real end", async ({ page 
   await page.locator("#practice-player-play").click();
   await page.clock.runFor(152_000);
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "finished");
-  await expect(page.locator("#practice-player-position")).toContainText("2:30");
+  await expect(page.locator("#practice-player-elapsed")).toContainText("2:30");
   expect(await playerPosition(page)).toBeLessThanOrEqual(210);
 
   await page.locator("#practice-clips button").nth(1).click();

@@ -42,6 +42,18 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe("card and layout", () => {
+  it("is a card with an h2 heading and the design-layout player", () => {
+    const {material} = setup()
+    material.focus(block("a", CLIPS))
+    expect($("#practice-material")!.classList.contains("card")).toBe(true)
+    expect($("#practice-material-heading")!.tagName).toBe("H2")
+    expect($("#practice-player")!.classList.contains("clip-player-design")).toBe(true)
+    expect($("#practice-player-play")!.classList.contains("clip-media-button")).toBe(true)
+    expect($("#practice-clip-c1")!.classList.contains("clip-pick")).toBe(true)
+  })
+})
+
 describe("visibility", () => {
   it("is hidden until a block with clips is focused, and for blocks without clips", () => {
     const {material} = setup()
@@ -230,10 +242,11 @@ describe("playback controls (US2)", () => {
     const before = play.textContent
     play.click()
     expect(play.textContent).not.toBe(before)
-    expect(text("#practice-player-position")).toContain("0:00")
+    expect(text("#practice-player-elapsed")).toContain("0:00")
     await vi.advanceTimersByTimeAsync(12_000)
-    expect(text("#practice-player-position")).toContain("0:12")
-    expect(text("#practice-player-position")).toContain("0:30")
+    expect(text("#practice-player-elapsed")).toContain("0:12")
+    expect(text("#practice-player-length")).toContain("0:30")
+    expect($("#practice-player-position")).toBeNull()
     expect($("#practice-player-progress")!.getAttribute("value")).toBe("12")
     play.click()
     expect($("#practice-player")!.dataset.status).toBe("paused")
@@ -246,7 +259,7 @@ describe("playback controls (US2)", () => {
     await vi.advanceTimersByTimeAsync(12_000)
     $("#practice-player-restart")!.click()
     expect($("#practice-player")!.dataset.status).toBe("playing")
-    expect(text("#practice-player-position")).toContain("0:00")
+    expect(text("#practice-player-elapsed")).toContain("0:00")
   })
 
   it("the end shows Play again", async () => {

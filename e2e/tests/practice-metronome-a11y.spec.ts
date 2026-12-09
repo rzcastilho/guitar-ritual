@@ -63,7 +63,7 @@ test("keyboard alone: tempo, signature, toggle, log and delete", async ({ page }
 
   await page.locator("#metronome-toggle").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
 
   await page.locator("#tempo-log-add").focus();
   await page.keyboard.press("Enter");
@@ -95,6 +95,6 @@ test("reduced motion: the metronome still runs", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await setUp(page);
   await page.locator("#metronome-toggle").click();
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
   await expect(page.locator("#metronome-indicator li")).toHaveCount(4);
 });

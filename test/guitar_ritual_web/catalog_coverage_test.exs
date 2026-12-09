@@ -343,13 +343,25 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       for key <- ~w(practice.header.blocks practice.summary.line practice.timer.restart
                     practice.zero.message practice.rest.title practice.status.saved
-                    practice.fact.sign_in practice.storage.unavailable practice.clock.invalid) do
+                    practice.fact.sign_in practice.storage.unavailable practice.clock.invalid
+                    practice.header.progress_label practice.blocks.heading practice.focus.overline
+                    practice.block.meta practice.transport.previous practice.transport.next
+                    practice.zero.title practice.tools.note practice.tools.none_link) do
         assert Map.has_key?(catalog, key), "missing client text: #{key}"
       end
 
       for {key, %{"one" => one, "other" => other}} <- catalog,
           String.starts_with?(key, "practice."),
           do: assert(one != "" and other != "")
+    end
+
+    @removed_practice_keys ~w(practice.tools.soon practice.tools.plan_link
+                              practice.metronome.state_on practice.metronome.state_off)
+
+    test "the removed practice texts are gone from the client catalogs" do
+      for locale <- ["pt-BR", "en"], key <- @removed_practice_keys do
+        refute Map.has_key?(client_catalog(locale), key), "removed text still present: #{key}"
+      end
     end
 
     test "the practice server texts are translated" do
@@ -368,7 +380,6 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
                        practice.metronome.bpm_unit practice.metronome.step_down
                        practice.metronome.step_up practice.metronome.tap
                        practice.metronome.turn_on practice.metronome.turn_off
-                       practice.metronome.state_on practice.metronome.state_off
                        practice.metronome.signature_legend practice.metronome.signature_changed
                        practice.metronome.beat_of practice.metronome.mute_video
                        practice.metronome.sound_blocked practice.metronome.tempo_changed

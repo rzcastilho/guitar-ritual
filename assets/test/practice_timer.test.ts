@@ -27,12 +27,15 @@ describe("Timer", () => {
     expect(timer.running).toBe(false)
   })
 
-  it("rounds seconds up so 0:00 only shows at true zero", () => {
+  it("rounds seconds up so 00:00 only shows at true zero", () => {
     expect(formatClock(600_000)).toBe("10:00")
-    expect(formatClock(59_001)).toBe("1:00")
-    expect(formatClock(59_000)).toBe("0:59")
-    expect(formatClock(1)).toBe("0:01")
-    expect(formatClock(0)).toBe("0:00")
+    expect(formatClock(462_000)).toBe("07:42")
+    expect(formatClock(900_000)).toBe("15:00")
+    expect(formatClock(7_200_000)).toBe("120:00")
+    expect(formatClock(59_001)).toBe("01:00")
+    expect(formatClock(9_000)).toBe("00:09")
+    expect(formatClock(1)).toBe("00:01")
+    expect(formatClock(0)).toBe("00:00")
   })
 
   it("stays correct after 3 minutes hidden in a 10-minute run (|shown - real| <= 1 s)", () => {

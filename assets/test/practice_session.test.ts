@@ -1,5 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {
+  BUILT_TOOLS,
+  adjacentBlock,
   blockStatus,
   completeBlock,
   completedMinutes,
@@ -16,6 +18,7 @@ import {
   summaryOf,
   toPracticeBlock,
   toTempoEntries,
+  toolTabs,
   totalMinutes,
   viewOf,
   type PracticeBlock,
@@ -219,5 +222,50 @@ describe("tempo mapping", () => {
     expect(toTempoEntries({})).toEqual([])
     expect(toTempoEntries({tempo_entries: null})).toEqual([])
     expect(toTempoEntries({tempo_entries: [entry]})).toEqual([entry])
+  })
+})
+
+describe("adjacentBlock", () => {
+  it("returns the neighbour in plan order and null at the ends", () => {
+    const session = fresh()
+    expect(adjacentBlock(session, "b", "prev")?.id).toBe("a")
+    expect(adjacentBlock(session, "b", "next")?.id).toBe("c")
+    expect(adjacentBlock(session, "a", "prev")).toBeNull()
+    expect(adjacentBlock(session, "c", "next")).toBeNull()
+  })
+
+  it("has no neighbour in a one-block plan or for an unknown id", () => {
+    const one = createSession({date: "2026-12-08", weekday: 2, planId: "plan", blocks: [block("a", 10)]})
+    expect(adjacentBlock(one, "a", "prev")).toBeNull()
+    expect(adjacentBlock(one, "a", "next")).toBeNull()
+    expect(adjacentBlock(fresh(), "zzz", "next")).toBeNull()
+    expect(adjacentBlock(fresh(), null, "next")).toBeNull()
+  })
+})
+
+describe("toolTabs", () => {
+  const withTools = (tools: string[], bpm: number | null): PracticeBlock => ({
+    ...block("t", 10),
+    tools,
+    startBpm: bpm,
+    targetBpm: bpm,
+  })
+
+  it("lists the metronome when the block has it and both tempos", () => {
+    expect(BUILT_TOOLS).toEqual(["metronome"])
+    expect(toolTabs(withTools(["metronome"], 80))).toEqual(["metronome"])
+  })
+
+  it("omits the metronome without tempos", () => {
+    expect(toolTabs(withTools(["metronome"], null))).toEqual([])
+  })
+
+  it("omits tools that are not built yet", () => {
+    expect(toolTabs(withTools(["tuner", "recorder", "fretboard_scales"], 80))).toEqual([])
+    expect(toolTabs(withTools(["tuner", "metronome"], 80))).toEqual(["metronome"])
+  })
+
+  it("is empty for a block with no tools", () => {
+    expect(toolTabs(withTools([], 80))).toEqual([])
   })
 })

@@ -46,7 +46,7 @@ test.describe("practice", () => {
 
     await page.locator("#tempo-log-add").click();
     await page.clock.runFor(1100);
-    const token = page.locator("#tempo-log-list .tempo-entry").first();
+    const token = page.locator("#tempo-log-list .tempo-token").first();
     await expect(token).toHaveAttribute("data-pending", "true");
     await expect(token.locator(".pending-meta")).toBeVisible();
     await expect(page.locator("#offline-pending")).toContainText("1 ");
@@ -66,7 +66,7 @@ test.describe("practice", () => {
     await context.setOffline(true);
     await page.locator("#tempo-log-add").click();
     await page.clock.runFor(1100);
-    await expect(page.locator("#tempo-log-list .tempo-entry[data-pending='true']")).toHaveCount(1);
+    await expect(page.locator("#tempo-log-list .tempo-token[data-pending='true']")).toHaveCount(1);
     await context.setOffline(false);
     await expect.poll(async () => (await tempoEntries(page)).length).toBe(1);
   });

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { TUESDAY_NOON, openPractice, seedPlan, signInFresh } from "../support/practice";
+import { emulateScheme } from "../support/theme";
 
 // Accessibility of the Practice screen in every view (Principle V, FR-020).
 
@@ -87,13 +88,83 @@ test("touch targets are at least 44 px", async ({ page }) => {
   }
 });
 
-test("reduced motion: the session still works", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [320, 1440]) {
+    test(`016 SC-007: axe AA and 44 px targets in the ${scheme} theme at ${width} px`, async ({ page }) => {
+      await emulateScheme(page, scheme);
+      await page.setViewportSize({ width, height: 900 });
+      await page.clock.install({ time: TUESDAY_NOON });
+      await signInFresh(page);
+      await seedPlan(page, [{ day: 2, count: 2, duration_minutes: 5, tools: ["metronome"] }]);
+      await openPractice(page);
+      await expect(page.locator("#metronome")).toBeVisible();
+      await expectNoViolations(page);
+
+      const targets = page.locator(
+        "#practice-engine button, #practice-engine a[href], #practice-engine [role=tab], #practice-engine .metronome-signature-option",
+      );
+      const visible = (await targets.all()).length;
+      expect(visible).toBeGreaterThan(0);
+      for (const target of await targets.all()) {
+        if (!(await target.isVisible())) continue;
+        const box = await target.boundingBox();
+        expect(box?.height ?? 0, await target.evaluate((node) => node.id || node.className)).toBeGreaterThanOrEqual(44);
+      }
+    });
+  }
+}
+
+test("016 SC-005: the running timer is silent and the status text does not change", async ({ page }) => {
   await page.clock.install({ time: TUESDAY_NOON });
   await signInFresh(page);
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5 }]);
   await openPractice(page);
+  await expect(page.locator("#practice-timer")).toHaveAttribute("aria-live", "off");
+  await page.locator("#practice-start").click();
+  await expect(page.locator("#practice-pause")).toBeVisible();
+  await page.clock.runFor(2_000);
+  // Records every text the live region receives from here on; the clock must never be one of them.
+  await page.evaluate(() => {
+    const region = document.getElementById("practice-status")!;
+    const seen: string[] = [];
+    (window as unknown as { __statusTexts: string[] }).__statusTexts = seen;
+    new MutationObserver(() => seen.push(region.textContent ?? "")).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.clock.runFor(30_000);
+  await expect(page.locator("#practice-timer")).toHaveAttribute("aria-live", "off");
+  const texts = await page.evaluate(() => (window as unknown as { __statusTexts: string[] }).__statusTexts);
+  for (const text of texts) expect(text).not.toMatch(/\d{2}:\d{2}/);
+});
+
+test("reduced motion: the session still works and nothing transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: TUESDAY_NOON });
+  await signInFresh(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["metronome"] }]);
+  await openPractice(page);
   await expect(page.locator("#practice-start")).toBeVisible();
+
+  const durations = await page.evaluate(() =>
+    [...document.querySelectorAll("#practice-engine, #practice-engine *")].map((node) => {
+      const style = getComputedStyle(node);
+      return { node: node.id || node.className.toString(), duration: style.transitionDuration };
+    }),
+  );
+  for (const { node, duration } of durations) {
+    for (const part of duration.split(",")) {
+      expect(parseFloat(part), `${node} transition-duration`).toBeLessThanOrEqual(0.01);
+    }
+  }
+
+  const marks = await page.evaluate(() =>
+    [...document.querySelectorAll(".metronome-mark")].map((node) => getComputedStyle(node).transitionDuration),
+  );
+  expect(marks.length).toBeGreaterThan(0);
+  for (const duration of marks) expect(duration.split(",").every((part) => parseFloat(part) === 0)).toBe(true);
 });
 
 test("XSS-shaped instructions and notes are shown literally", async ({ page }) => {

@@ -23,7 +23,7 @@ test("offline: logs stay pending, a pending delete never reaches the server, rec
   await context.setOffline(true);
 
   await page.locator("#metronome-toggle").click();
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
   await log(page);
   await log(page, ["#metronome-step-p5"]);
   await expect(page.locator("#tempo-log-list > li")).toHaveCount(2);

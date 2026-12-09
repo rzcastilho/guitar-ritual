@@ -56,3 +56,16 @@ export async function expectNoPageHScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "page-level horizontal scroll").toBeLessThanOrEqual(0);
 }
+
+/** Widths the Practice screen is checked at (016 quickstart). */
+export const PRACTICE_WIDTHS = PLAN_WIDTHS;
+
+/** Bounding boxes of the three practice columns. */
+export async function practiceColumnRects(page: Page) {
+  const rect = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  return {
+    list: await rect("#practice-blocks-column"),
+    main: await rect("#practice-main"),
+    tools: await rect("#practice-tools-column"),
+  };
+}

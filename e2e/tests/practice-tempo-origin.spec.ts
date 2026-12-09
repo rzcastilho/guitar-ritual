@@ -43,5 +43,5 @@ test("keeps playing between metronome blocks and stops on a block without it", a
   await practiceItems(page).nth(2).click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome", "off");
   await practiceItems(page).nth(0).click();
-  await expect(page.locator("#metronome-toggle")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Ligar metrônomo");
 });

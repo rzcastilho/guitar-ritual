@@ -141,6 +141,51 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     end
   end
 
+  describe "practice-screen block (016)" do
+    defp practice_screen_body do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+      {"practice-screen", body} = List.keyfind(tokens_only_sections(css), "practice-screen", 0)
+      body
+    end
+
+    test "is a tokens-only block without color literals, legacy variables, raw lengths or @apply" do
+      body = practice_screen_body()
+
+      refute Regex.match?(@color_literal, body), "practice-screen contains a color literal"
+      refute Regex.match?(@named_color, body), "practice-screen contains a named color"
+      refute Regex.match?(@legacy, body), "practice-screen uses a legacy variable"
+      refute Regex.match?(@raw_unit, body), "practice-screen contains a raw length or time"
+      refute body =~ "@apply", "practice-screen uses @apply"
+    end
+
+    test ".card-emphasis exists in the shared components" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+      assert css =~ ~r/\.card-emphasis\s*\{[^}]*border-color:\s*var\(--gr-color-accent-default\)/
+    end
+
+    test ".metronome-mark has no transition and no transform" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      rules =
+        ~r/(?<![\w-])\.metronome-mark(?:\[data-current\])?\s*\{[^}]*\}/
+        |> Regex.scan(css)
+        |> List.flatten()
+
+      assert rules != []
+      assert Enum.any?(rules, &(&1 =~ "transition: none"))
+
+      for rule <- rules do
+        refute rule =~ "transform", "metronome mark uses transform: #{rule}"
+        refute rule =~ ~r/transition:\s*+(?!none)/, "metronome mark animates: #{rule}"
+      end
+    end
+
+    test "the 64rem practice width cap is gone" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+      refute css =~ ".gr-container:has(#practice-engine)"
+    end
+  end
+
   test "no legacy variables remain" do
     for file <- @css_files do
       refute Regex.match?(@legacy, read(file)), "#{file} still uses a legacy variable"

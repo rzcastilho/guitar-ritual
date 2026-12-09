@@ -1,0 +1,464 @@
+// Pure view builders for the practice screen (research R-01): each takes plain view state and
+// returns an HTMLElement. No timers, no I/O, no engine state; text is always set through
+// `textContent`, never `innerHTML`.
+
+import {currentLocale, t, tn} from "../i18n/catalog"
+import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMinutes} from "./session"
+import type {BlockStatus, PracticeBlock, Session} from "./session"
+import type {Signature} from "./metronome"
+import {canStep} from "./tempo"
+import type {StepDelta} from "./tempo"
+import {formatClock} from "./timer"
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+export function renderHeader(session: Session): HTMLElement {
+  const total = totalMinutes(session)
+  const done = completedMinutes(session)
+  const header = el("header", {id: "practice-header", class: "practice-header"})
+  const date = new Date(`${session.date}T12:00:00Z`)
+  const dayText = new Intl.DateTimeFormat(currentLocale(), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(date)
+
+  const meta = el("p", {class: "practice-meta gr-numeral"})
+  meta.append(
+    el("span", {id: "practice-block-count"}, tn("practice.header.blocks", session.blocks.length)),
+    el("span", {id: "practice-total"}, t("practice.header.total", {minutes: total})),
+  )
+
+  const progressText = t("practice.header.progress", {done, total})
+  const progress = el("div", {class: "practice-progress"})
+  progress.append(
+    el("span", {id: "practice-progress-label"}, t("practice.header.progress_label")),
+    el("progress", {
+      id: "practice-progress",
+      max: String(total),
+      value: String(done),
+      "aria-labelledby": "practice-progress-label",
+      "aria-valuetext": progressText,
+    }),
+    el("span", {id: "practice-progress-text"}, progressText),
+  )
+
+  header.append(el("p", {id: "practice-day", class: "practice-day"}, dayText.charAt(0).toUpperCase() + dayText.slice(1)), meta, progress)
+  return header
+}
+
+export type BlockItemState = {
+  /** 1-based position in the list. */
+  number: number
+  focused: boolean
+  /** "MM:SS restantes" for a started, uncompleted block; empty otherwise. */
+  remaining: string
+  /** The server has not confirmed the block's data yet. */
+  pending: boolean
+}
+
+export function renderBlockItem(
+  block: PracticeBlock,
+  status: BlockStatus,
+  state: BlockItemState = {number: 1, focused: false, remaining: "", pending: false},
+): HTMLElement {
+  const button = el("button", {
+    type: "button",
+    id: `practice-block-${block.id}`,
+    class: "practice-block",
+    "aria-pressed": String(state.focused),
+    "data-status": status,
+  })
+  const number = el("span", {class: "practice-block-number", "aria-hidden": "true"})
+  if (status === "completed") number.append(icon("completed"))
+  else number.textContent = String(state.number)
+
+  const mark = el("span", {class: "practice-pending-mark pending-meta", "data-block-id": block.id}, t("offline.item_pending"))
+  mark.hidden = true
+  button.append(
+    number,
+    el("span", {class: "practice-block-name"}, block.exerciseName),
+    el(
+      "span",
+      {class: "practice-block-meta"},
+      t("practice.block.meta", {
+        category: t(`practice.category.${block.category}`),
+        minutes: block.durationMinutes,
+        state: t(`practice.state.${status}`),
+      }),
+    ),
+    el("span", {class: "practice-remaining"}, state.remaining),
+    mark,
+  )
+  const item = el("li", {class: "practice-block-item"})
+  if (state.pending) item.dataset.pending = "true"
+  item.append(button)
+  return item
+}
+
+export type TimerCardState = {
+  running: boolean
+  /** The zero notice already announced once: it is inserted pre-filled instead of empty. */
+  zeroFilled: boolean
+}
+
+function icon(name: string): HTMLElement {
+  return el("span", {class: `practice-icon practice-icon-${name}`, "aria-hidden": "true"})
+}
+
+/** Fills the (empty, already inserted) zero notice so the polite region announces it once. */
+export function fillZeroNotice(notice: HTMLElement): void {
+  if (notice.childNodes.length > 0) return
+  notice.append(
+    el("strong", {class: "notice-title"}, t("practice.zero.title")),
+    el("span", {class: "notice-body"}, t("practice.zero.message")),
+    el("button", {type: "button", id: "practice-zero-complete", class: "secondary-button"}, t("practice.zero.complete")),
+    el("button", {type: "button", id: "practice-zero-restart", class: "outline-button"}, t("practice.zero.restart")),
+  )
+}
+
+function transportButton(id: string, label: string, glyph: string, available: boolean): HTMLElement {
+  const button = el("button", {type: "button", id, class: "icon-button-circular", "aria-label": label})
+  if (!available) button.setAttribute("aria-disabled", "true")
+  button.append(icon(glyph))
+  return button
+}
+
+export function renderTimerCard(session: Session, state: TimerCardState = {running: false, zeroFilled: false}): HTMLElement {
+  const block = findBlock(session, session.focusBlockId)!
+  const entry = entryOf(session, block.id)
+  const atZero = entry.remainingMs === 0
+  const card = el("section", {
+    id: "practice-focus",
+    class: "card practice-timer-card",
+    "aria-labelledby": "practice-focus-heading",
+  })
+
+  card.append(
+    el(
+      "p",
+      {id: "practice-overline"},
+      t("practice.focus.overline", {
+        category: t(`practice.category.${block.category}`),
+        minutes: block.durationMinutes,
+      }),
+    ),
+    el("h2", {id: "practice-focus-heading", tabindex: "-1"}, block.exerciseName),
+  )
+  if (block.instructions) card.append(el("p", {id: "practice-instructions"}, block.instructions))
+  if (block.notes) {
+    const well = el("div", {id: "practice-notes-well", class: "well"})
+    well.append(el("h3", {}, t("practice.focus.notes")), el("p", {id: "practice-notes"}, block.notes))
+    card.append(well)
+  }
+
+  card.append(
+    el("output", {id: "practice-timer", class: "gr-numeral", "aria-live": "off"}, formatClock(entry.remainingMs)),
+  )
+
+  const transport = el("div", {class: "practice-transport"})
+  transport.append(
+    transportButton("practice-prev", t("practice.transport.previous"), "prev", adjacentBlock(session, block.id, "prev") !== null),
+  )
+  if (entry.completed) {
+    transport.append(el("p", {class: "practice-completed"}, t("practice.timer.completed")))
+  } else if (state.running) {
+    const pause = el("button", {type: "button", id: "practice-pause", class: "primary-button practice-primary-large"})
+    pause.append(icon("pause"), el("span", {}, t("practice.timer.pause")))
+    transport.append(pause)
+  } else {
+    const start = el("button", {type: "button", id: "practice-start", class: "primary-button practice-primary-large"})
+    if (atZero) start.setAttribute("aria-disabled", "true")
+    start.append(icon("play"), el("span", {}, t("practice.timer.start")))
+    transport.append(start)
+  }
+  transport.append(
+    transportButton("practice-next", t("practice.transport.next"), "next", adjacentBlock(session, block.id, "next") !== null),
+  )
+  card.append(transport)
+
+  if (!entry.completed && atZero) {
+    const notice = el("div", {id: "practice-zero", class: "notice notice-info", role: "status"})
+    if (state.zeroFilled) fillZeroNotice(notice)
+    card.append(notice)
+  }
+
+  const actions = el("div", {class: "practice-timer-actions"})
+  actions.append(el("button", {type: "button", id: "practice-restart", class: "outline-button"}, t("practice.timer.restart")))
+  if (!entry.completed) {
+    actions.append(el("button", {type: "button", id: "practice-complete", class: "secondary-button"}, t("practice.timer.complete")))
+  }
+  card.append(actions)
+  return card
+}
+
+/** The tools the screen can show as tabs; the others in a plan are not built yet. */
+export type BuiltTool = "metronome"
+
+export type ToolsColumnState = {
+  /** Tabs in order; empty renders the one-sentence no-tools state. */
+  tools: BuiltTool[]
+  selected: BuiltTool
+  /** Panel content per tool (the metronome section). */
+  panels: Partial<Record<BuiltTool, HTMLElement>>
+}
+
+export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
+  const section = el("section", {id: "practice-tools", class: "card practice-tools", "aria-labelledby": "practice-tools-heading"})
+  section.append(
+    el("h2", {id: "practice-tools-heading"}, t("practice.tools.heading")),
+    el("p", {class: "practice-tools-note"}, t("practice.tools.note")),
+  )
+  if (state.tools.length === 0) {
+    const [before = "", after = ""] = t("practice.tools.none", {link: "\u0000"}).split("\u0000")
+    const none = el("p", {id: "practice-tools-none"}, before)
+    none.append(
+      el("a", {id: "practice-tools-plan-link", href: "/plan", class: "practice-link"}, t("practice.tools.none_link")),
+      document.createTextNode(after),
+    )
+    section.append(none)
+    return section
+  }
+
+  const tablist = el("div", {id: "practice-tool-tabs", class: "practice-tool-tabs", role: "tablist", "aria-labelledby": "practice-tools-heading"})
+  for (const tool of state.tools) {
+    const selected = tool === state.selected
+    tablist.append(
+      el(
+        "button",
+        {
+          type: "button",
+          id: `practice-tool-tab-${tool}`,
+          class: "practice-tool-tab",
+          role: "tab",
+          "aria-selected": String(selected),
+          "aria-controls": `practice-tool-panel-${tool}`,
+          tabindex: selected ? "0" : "-1",
+          "data-tool": tool,
+        },
+        t(`practice.tool.${tool}`),
+      ),
+    )
+  }
+  section.append(tablist)
+  for (const tool of state.tools) {
+    const panel = el("div", {
+      id: `practice-tool-panel-${tool}`,
+      class: "practice-tool-panel",
+      role: "tabpanel",
+      "aria-labelledby": `practice-tool-tab-${tool}`,
+      tabindex: "0",
+    })
+    if (tool !== state.selected) panel.hidden = true
+    const content = state.panels[tool]
+    if (content) panel.append(content)
+    section.append(panel)
+  }
+  return section
+}
+
+export const SIGNATURES: Signature[] = ["2/4", "3/4", "4/4", "6/8"]
+export const STEPS: {id: string; delta: StepDelta; label: string}[] = [
+  {id: "m5", delta: -5, label: "−5"},
+  {id: "m1", delta: -1, label: "−1"},
+  {id: "p1", delta: 1, label: "+1"},
+  {id: "p5", delta: 5, label: "+5"},
+]
+
+export type MetronomeViewState = {
+  bpm: number
+  on: boolean
+  /** Marks in the indicator (the signature's beats). */
+  beats: number
+  /** Zero-based current beat, or null when idle. */
+  beat: number | null
+  signature: Signature
+  muteVideo: boolean
+  soundBlocked: boolean
+}
+
+export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
+  const section = el("section", {id: "metronome", class: "metronome", "aria-labelledby": "metronome-heading"})
+  section.append(el("h3", {id: "metronome-heading", class: "sr-only"}, t("practice.metronome.heading")))
+
+  const indicator = el("ol", {id: "metronome-indicator", class: "metronome-indicator", "aria-hidden": "true"})
+  for (let i = 0; i < state.beats; i++) {
+    const mark = el("li", {class: "metronome-mark", "data-beat": String(i + 1)})
+    if (state.beat === i) mark.setAttribute("data-current", "")
+    indicator.append(mark)
+  }
+
+  const tempo = el("p", {class: "metronome-tempo"})
+  tempo.append(
+    el("output", {id: "metronome-bpm", class: "metronome-bpm gr-numeral", "data-bpm": String(state.bpm)}, String(state.bpm)),
+    el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`),
+  )
+
+  const steps = el("div", {class: "metronome-steps", role: "group", "aria-label": t("practice.metronome.heading")})
+  for (const {id, delta, label} of STEPS) {
+    const button = el(
+      "button",
+      {
+        type: "button",
+        id: `metronome-step-${id}`,
+        class: "practice-button metronome-step",
+        "aria-label": t(delta < 0 ? "practice.metronome.step_down" : "practice.metronome.step_up", {n: Math.abs(delta)}),
+      },
+      label,
+    )
+    if (!canStep(state.bpm, delta)) button.setAttribute("aria-disabled", "true")
+    steps.append(button)
+  }
+
+  const actions = el("div", {class: "metronome-actions"})
+  actions.append(
+    el(
+      "button",
+      {type: "button", id: "metronome-toggle", class: "primary-button metronome-toggle", "aria-describedby": "metronome-beat-text"},
+      t(state.on ? "practice.metronome.turn_off" : "practice.metronome.turn_on"),
+    ),
+    el("button", {type: "button", id: "metronome-tap", class: "outline-button metronome-tap"}, t("practice.metronome.tap")),
+  )
+
+  const signature = el("fieldset", {id: "metronome-signature", class: "metronome-signature"})
+  signature.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.signature_legend")))
+  for (const sig of SIGNATURES) {
+    const id = `metronome-signature-${sig.replace("/", "-")}`
+    const input = el("input", {type: "radio", id, name: "metronome-signature", value: sig})
+    input.checked = state.signature === sig
+    const label = el("label", {for: id, class: "metronome-signature-option"})
+    label.append(input, el("span", {}, sig))
+    signature.append(label)
+  }
+
+  const mute = el(
+    "button",
+    {
+      type: "button",
+      id: "metronome-mute-video",
+      class: "practice-button metronome-mute",
+      role: "switch",
+      "aria-checked": String(state.muteVideo),
+    },
+    t("practice.metronome.mute_video"),
+  )
+  const beatText = el(
+    "span",
+    {id: "metronome-beat-text", class: "sr-only"},
+    state.beat === null ? "" : t("practice.metronome.beat_of", {n: state.beat + 1, m: state.beats}),
+  )
+  const sound = el(
+    "p",
+    {id: "metronome-sound-message", class: "metronome-note", role: "status", "aria-live": "polite"},
+    state.soundBlocked ? t("practice.metronome.sound_blocked") : "",
+  )
+
+  section.append(indicator, tempo, steps, actions, signature, mute, beatText, sound)
+  return section
+}
+
+export type TempoTokenState = {
+  id: string
+  bpm: number
+  /** Medium date, shown in the token and the delete label. */
+  date: string
+  pending: boolean
+}
+
+export type TempoLogViewState = {
+  bpm: number
+  origin: string
+  target: string
+  /** Oldest first. */
+  entries: TempoTokenState[]
+}
+
+/** "· not saved yet": the separator is joined here, not part of the translated text. */
+function pendingText(): HTMLElement {
+  return el("span", {class: "pending-meta"}, ` · ${t("offline.item_pending")}`)
+}
+
+export function renderTempoLog(state: TempoLogViewState): HTMLElement {
+  const section = el("section", {id: "tempo-log", class: "card tempo-log", "aria-labelledby": "tempo-log-heading"})
+  const hint = el("p", {id: "tempo-log-hint", class: "metronome-note"})
+  hint.append(
+    el("span", {id: "metronome-origin"}, state.origin),
+    document.createTextNode(" · "),
+    el("span", {id: "metronome-target"}, state.target),
+  )
+  section.append(
+    el(
+      "h3",
+      {id: "tempo-log-heading", class: "practice-notes-label"},
+      `${t("practice.tempo_log.heading")} · ${tn("practice.tempo_log.count", state.entries.length)}`,
+    ),
+    hint,
+    el("button", {type: "button", id: "tempo-log-add", class: "secondary-button tempo-log-add"}, t("practice.tempo_log.add", {bpm: state.bpm})),
+    el("div", {id: "tempo-log-save-indicator", class: "save-indicator", role: "status", "phx-update": "ignore"}),
+  )
+  if (state.entries.length === 0) {
+    section.append(el("p", {id: "tempo-log-empty", class: "metronome-note"}, t("practice.tempo_log.empty")))
+    return section
+  }
+  const list = el("ol", {id: "tempo-log-list", class: "tempo-log-tokens"})
+  for (const entry of state.entries) {
+    const item = el("li", {id: `tempo-entry-${entry.id}`, class: "tempo-token"})
+    item.append(
+      el("span", {class: "tempo-token-date"}, entry.date),
+      el("span", {class: "tempo-token-value gr-numeral"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")}`),
+    )
+    if (entry.pending) {
+      item.dataset.pending = "true"
+      item.append(pendingText())
+    }
+    item.append(
+      el(
+        "button",
+        {
+          type: "button",
+          id: `tempo-entry-delete-${entry.id}`,
+          class: "practice-button tempo-entry-delete",
+          "aria-label": t("practice.tempo_log.delete", {bpm: entry.bpm, date: entry.date}),
+        },
+        "×",
+      ),
+    )
+    list.append(item)
+  }
+  section.append(list)
+  return section
+}
+
+/** The end-of-session card; the tempo lines come from the engine, which owns the tempo log. */
+export function renderSummary(session: Session, tempos: HTMLElement): HTMLElement {
+  const summary = summaryOf(session)
+  const section = el("section", {
+    id: "practice-summary",
+    class: "card card-emphasis practice-summary",
+    "aria-labelledby": "practice-summary-heading",
+  })
+  section.append(
+    el("h2", {id: "practice-summary-heading", tabindex: "-1"}, t("practice.summary.heading")),
+    el(
+      "p",
+      {id: "practice-summary-line"},
+      t("practice.summary.line", {
+        blocks: tn("practice.header.blocks", summary.blocks),
+        minutes: t("practice.header.total", {minutes: summary.minutes}),
+      }),
+    ),
+    tempos,
+    el("a", {id: "practice-summary-plan-link", href: "/plan", class: "practice-link"}, t("practice.summary.plan_link")),
+  )
+  return section
+}
