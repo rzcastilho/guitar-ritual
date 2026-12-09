@@ -69,6 +69,37 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     end
   end
 
+  test "dashed appears only in the pending-form rule" do
+    css = "assets/css/app.css" |> read() |> strip_comments()
+
+    rules =
+      ~r/[^{}]*\{[^{}]*\bdashed\b[^{}]*\}/
+      |> Regex.scan(css)
+      |> List.flatten()
+
+    assert rules != []
+
+    for rule <- rules do
+      assert rule =~ ~s([data-pending="true"]),
+             "dashed outside the pending form: #{String.trim(rule)}"
+    end
+  end
+
+  test "the spinner animation sits inside prefers-reduced-motion: no-preference" do
+    css = "assets/css/app.css" |> read() |> strip_comments()
+
+    [_, tail] = String.split(css, "@media (prefers-reduced-motion: no-preference) {", parts: 2)
+    block = tail |> String.split("@keyframes", parts: 2) |> hd()
+
+    assert block =~ ".save-spinner"
+    assert block =~ "animation: save-spin"
+
+    outside =
+      Regex.replace(~r/@media \(prefers-reduced-motion: no-preference\) \{.*?\n\}\n/s, css, "")
+
+    refute outside =~ "animation: save-spin"
+  end
+
   defp strip_comments_keep_markers(css) do
     Regex.replace(~r{/\*(?! @tokens-only).*?\*/}s, css, "")
   end

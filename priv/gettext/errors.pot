@@ -35,13 +35,13 @@ msgstr ""
 msgid "errors.server_error.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:33
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:35
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:22
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:22
 #, elixir-autogen
@@ -104,7 +104,7 @@ msgstr[1] ""
 msgid "plan.error.notes_too_long"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:80
+#: lib/guitar_ritual_web/live/plan_live.ex:86
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr ""

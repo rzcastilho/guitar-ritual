@@ -37,7 +37,11 @@ import {
   type ServerBlock,
   type ServerPlan,
 } from "./model"
-import {SyncQueue, type Reply, type SyncStatus} from "./sync"
+import {pendingChanged, registerPendingSource} from "../states/connection"
+import {LoadState} from "../states/load_state"
+import {SaveIndicator} from "../states/save_indicator"
+import {listSkeleton, loadFailed} from "../states/skeleton"
+import {SyncQueue, type Activity, type Reply} from "./sync"
 
 /** What the board needs from LiveView: events with a reply. */
 export type BoardIO = {
@@ -80,6 +84,11 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+/** "· not saved yet": the separator is joined here, not part of the translated text. */
+function pendingMeta(): HTMLElement {
+  return el("span", {class: "pending-meta"}, ` · ${t("offline.item_pending")}`)
+}
+
 function icon(name: string): HTMLElement {
   return el("span", {class: `plan-icon plan-icon-${name}`, "aria-hidden": "true"})
 }
@@ -98,6 +107,9 @@ export class Board {
   private panelFor: string | null = null
   private fieldErrors = new Map<string, string>()
   private readonly uuid: () => string
+  private readonly indicator: SaveIndicator
+  private readonly loadState: LoadState
+  private readonly unregisterPending: () => void
 
   constructor(
     private readonly root: HTMLElement,
@@ -105,15 +117,30 @@ export class Board {
     private readonly options: BoardOptions = {},
   ) {
     this.uuid = options.uuid ?? (() => crypto.randomUUID())
+    this.indicator = new SaveIndicator({
+      retryId: "plan-save-retry",
+      onRetry: () => this.retrySave(),
+      el: document.getElementById("plan-save-indicator"),
+    })
+    this.loadState = new LoadState({
+      region: this.root,
+      label: t("state.loading.plan"),
+      skeleton: () => listSkeleton(7),
+      failure: () => loadFailed("plan", "plan", () => this.load()),
+    })
     this.sync = new SyncQueue({
       push: (change, onReply) => this.io.push("change", change, reply => onReply(reply as Reply)),
-      onQueueChange: () => this.render(),
-      onStatus: status => this.announceStatus(status),
+      onQueueChange: () => {
+        this.render()
+        pendingChanged()
+      },
+      onActivity: activity => this.activity(activity),
       onApplied: (change, reply) => this.applied(change, reply),
       onRejected: (change, reply) => this.rejected(change, reply),
       onDropped: changes => this.dropped(changes),
       uuid: options.uuid,
     })
+    this.unregisterPending = registerPendingSource("plan", () => this.sync.pendingCount())
     this.root.addEventListener("click", this.onClick)
     this.root.addEventListener("input", this.onInput)
     this.root.addEventListener("change", this.onChange)
@@ -128,12 +155,25 @@ export class Board {
     this.root.removeEventListener("focusout", this.onFocusOut)
     this.root.removeEventListener(ADD_EVENT, this.onAdd)
     this.sync.destroy()
+    this.unregisterPending()
+    this.indicator.destroy()
+    this.loadState.destroy()
   }
 
-  /** Asks the server for the stored plan and draws it, keeping what is still unsent. */
+  /**
+   * Asks the server for the stored plan and draws it, keeping what is still unsent. While no plan
+   * is drawn yet the wait shows the skeleton and a failure shows "Try again"; a refresh over a
+   * plan already on screen stays silent.
+   */
   load(): void {
+    const attempt = this.state ? undefined : this.loadState.start()
     this.io.push("load", {}, reply => {
-      const loaded = reply as LoadReply
+      const loaded = reply as LoadReply | {status: "retry"}
+      if (loaded.status === "retry") {
+        this.loadState.fail(attempt)
+        return
+      }
+      this.loadState.succeed(attempt)
       if (loaded.status !== "ok") return
       this.applyLoaded(loaded.plan)
       this.sync.reconnected()
@@ -338,6 +378,7 @@ export class Board {
     if (check.ok) {
       this.state = this.state && updateField(this.state, block.id, "notes", edited.input.value)
       this.sync.queueNotes(block.id, edited.input.value)
+      pendingChanged()
     } else {
       this.fieldErrors.set(`${block.id}:notes`, check.message)
     }
@@ -420,6 +461,8 @@ export class Board {
   }
 
   private rejected(change: Change, reply: Reply): void {
+    // A refusal that can never succeed keeps its specific message; there is nothing to retry.
+    this.indicator.clear()
     if (change.op === "add") {
       this.views.delete(change.block_id)
       if (this.state) this.state = removeBlock(this.state, change.block_id)
@@ -479,14 +522,26 @@ export class Board {
 
   // Announcements --------------------------------------------------------------------
 
-  private announceStatus(status: SyncStatus): void {
-    const message = {
-      unsaved: t("plan.status.unsaved"),
-      resending: t("plan.status.resending"),
-      saved: t("plan.status.all_saved"),
-    }[status]
-    const region = document.getElementById("plan-status")
-    if (region) region.textContent = message
+  // Save indicator -------------------------------------------------------------------
+
+  private activity(activity: Activity): void {
+    switch (activity) {
+      case "sending":
+        this.indicator.saving()
+        break
+      case "idle":
+        this.indicator.saved()
+        break
+      case "failed":
+        // Offline, the queued items take the pending form instead of an error.
+        if (navigator.onLine !== false) this.indicator.notSaved()
+        break
+    }
+  }
+
+  private retrySave(): void {
+    this.sync.flushNotes()
+    this.sync.retryNow()
   }
 
   private alert(message: string): void {
@@ -499,6 +554,8 @@ export class Board {
   /** Block ids and `day:N` markers touched by a change that is not saved yet. */
   private unsavedMarkers(state: PlanState): Set<string> {
     const marked = new Set<string>()
+    // A change confirmed on its first attempt never flashes the pending form (R-06).
+    if (!this.sync.isUnsaved()) return marked
     for (const change of this.sync.pending()) {
       marked.add(change.block_id)
       const day = change.op === "add" ? change.day : dayOfBlock(state, change.block_id)
@@ -706,8 +763,11 @@ export class Board {
       total.append(icon("warning"), el("span", {}, t("plan.over_limit")))
     }
 
+    if (unsaved.has(`day:${day}`)) {
+      section.dataset.pending = "true"
+      total.append(pendingMeta())
+    }
     section.append(heading, total)
-    if (unsaved.has(`day:${day}`)) section.append(this.unsavedMarker(`day-${day}-unsaved`))
 
     if (blocks.length === 0) {
       section.append(el("p", {class: "plan-rest-label"}, t("plan.rest_day")))
@@ -745,8 +805,11 @@ export class Board {
         : []),
       el("span", {class: "plan-block-duration gr-numeral"}, formatMinutes(block.duration)),
     )
+    if (unsaved.has(block.id)) {
+      item.dataset.pending = "true"
+      button.append(pendingMeta())
+    }
     item.append(button)
-    if (unsaved.has(block.id)) item.append(this.unsavedMarker(`block-${block.id}-unsaved`))
     return item
   }
 
@@ -756,12 +819,6 @@ export class Board {
     marker.style.background = `var(${categoryToken(block.category)})`
     heading.append(marker, el("span", {}, `${dayName(day)} · ${block.exerciseName}`))
     return heading
-  }
-
-  private unsavedMarker(id: string): HTMLElement {
-    const marker = el("span", {id, class: "plan-unsaved"})
-    marker.append(icon("unsaved"), el("span", {}, t("plan.unsaved")))
-    return marker
   }
 
   private renderSummary(state: PlanState): void {

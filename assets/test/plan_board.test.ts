@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ADD_EVENT, Board, type BoardIO, type LoadReply} from "../js/plan/board"
+import {initConnection, pendingChanged} from "../js/states/connection"
 import {installLeaveGuard} from "../js/leave_guard"
 import {PlanLibrary, relabel, requestOf} from "../js/plan/library"
 import type {Change, ServerBlock, ServerPlan} from "../js/plan/model"
@@ -35,7 +36,7 @@ function page() {
       <li><button type="button" id="library-exercise-a" data-exercise-id="a" data-name="Escalas"
         data-category="technique" data-duration="20" data-start-bpm="70" data-target-bpm="110"></button></li>
     </ul>
-    <div id="plan-status" role="status"></div>
+    <div id="plan-save-indicator" role="status"></div>
     <div id="plan-alert" role="alert"></div>`
   return document.getElementById("plan-board") as HTMLElement
 }
@@ -173,17 +174,14 @@ describe("adding from the library", () => {
     expect(changes().length).toBe(2)
   })
 
-  it("marks the block and the day until the server confirms", () => {
+  it("does not flash the pending form for a change that is in flight", () => {
     const {root, changes} = harness()
     add(root)
     const id = (changes()[0].payload as {block_id: string}).block_id
 
-    expect(document.getElementById(`block-${id}-unsaved`)).not.toBeNull()
-    expect(document.getElementById("day-1-unsaved")).not.toBeNull()
-
+    expect(document.getElementById(`block-${id}`)?.dataset.pending).toBeUndefined()
     changes()[0].reply({status: "ok"})
-    expect(document.getElementById(`block-${id}-unsaved`)).toBeNull()
-    expect(document.getElementById("day-1-unsaved")).toBeNull()
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
   })
 
   it("replaces the optimistic block with the canonical one", () => {
@@ -226,64 +224,122 @@ describe("adding from the library", () => {
   })
 })
 
-describe("saving state", () => {
-  it("announces unsaved, then all saved", () => {
-    const {root, board, changes} = harness()
+const indicator = () => document.getElementById("plan-save-indicator")?.querySelector("[data-state]")?.getAttribute("data-state")
+
+describe("save indicator", () => {
+  it("shows Saving then Saved after the change is confirmed, and Saved goes away after 3 s", () => {
+    const {root, changes} = harness()
     add(root)
+    expect(indicator()).toBe("saving")
+    changes()[0].reply({status: "ok"})
+    expect(indicator()).toBe("saved")
+    vi.advanceTimersByTime(2999)
+    expect(indicator()).toBe("saved")
+    vi.advanceTimersByTime(1)
+    expect(indicator()).toBeUndefined()
+  })
 
-    board.sync.disconnected()
-    expect(text("plan-status")).toContain("ainda não salvas")
-    expect(board.sync.isDirty()).toBe(true)
+  it("shows Not saved on a retry reply while online, keeps the block, and Try again ends in Saved", () => {
+    const {root, changes} = harness()
+    add(root)
+    changes()[0].reply({status: "retry"})
+    expect(indicator()).toBe("not-saved")
+    expect(document.querySelectorAll("#day-1 .plan-block").length).toBe(1)
+    vi.advanceTimersByTime(10_000)
+    expect(indicator()).toBe("saving")
+    // the automatic resend already went; fail again to get back to Not saved
+    changes()[changes().length - 1].reply({status: "retry"})
+    expect(indicator()).toBe("not-saved")
 
-    board.sync.reconnected()
+    ;(document.getElementById("plan-save-retry") as HTMLButtonElement).click()
+    expect(indicator()).toBe("saving")
     changes()[changes().length - 1].reply({status: "ok"})
-    expect(text("plan-status")).toBe("Todas as alterações foram salvas.")
-    expect(board.sync.isDirty()).toBe(false)
+    expect(indicator()).toBe("saved")
+  })
+
+  it("does not show Not saved while the browser is offline", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    try {
+      const {root, board, changes} = harness()
+      add(root)
+      board.sync.disconnected()
+      vi.advanceTimersByTime(10_000)
+      expect(indicator()).not.toBe("not-saved")
+      online.mockReturnValue(true)
+      board.sync.reconnected()
+      changes()[changes().length - 1].reply({status: "ok"})
+      expect(indicator()).toBe("saved")
+    } finally {
+      online.mockRestore()
+    }
+  })
+
+  it.each(["invalid", "gone", "unavailable"] as const)("clears the indicator on a %s rejection", status => {
+    const {root, changes} = harness()
+    add(root)
+    expect(indicator()).toBe("saving")
+    const reply = status === "invalid" ? {status, errors: {name: "x"}} : {status}
+    changes()[0].reply(reply as Reply)
+    expect(indicator()).toBeUndefined()
+  })
+
+  it("clears the indicator on a full rejection", () => {
+    const {root, changes} = harness()
+    add(root)
+    changes()[0].reply({status: "full", day: 1})
+    expect(indicator()).toBeUndefined()
   })
 })
 
-describe("unsaved markers and warnings", () => {
-  it("marks the block and the day with icon and text while offline and clears them when saved", () => {
+describe("pending form and warnings", () => {
+  it("gives the block and the day the pending form while offline and clears it when saved", () => {
     const {root, board, changes} = harness()
     add(root)
     board.sync.disconnected()
 
-    const marker = document.querySelector("#day-1 .plan-block .plan-unsaved")
-    expect(marker?.querySelector(".plan-icon")).not.toBeNull()
-    expect(marker?.textContent).toContain("Não salvo")
-    const dayMarker = document.getElementById("day-1-unsaved")
-    expect(dayMarker?.querySelector(".plan-icon")).not.toBeNull()
-    expect(dayMarker?.textContent).toContain("Não salvo")
+    const block = document.querySelector("#day-1 .plan-block") as HTMLElement
+    expect(block.dataset.pending).toBe("true")
+    expect(block.querySelector(".pending-meta")?.textContent).toContain("ainda não salvo")
+    const day = document.getElementById("day-1")!
+    expect(day.dataset.pending).toBe("true")
+    expect(day.querySelector(".pending-meta")).not.toBeNull()
 
     board.sync.reconnected()
     changes()[changes().length - 1].reply({status: "ok"})
-    expect(document.querySelectorAll(".plan-unsaved").length).toBe(0)
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
+    expect(document.querySelectorAll(".pending-meta").length).toBe(0)
   })
 
-  it("announces unsaved, resending and all saved in the polite region", () => {
-    const {root, board, changes} = harness()
+  it("counts queued changes as a pending source of the banner and unregisters on destroy", () => {
+    const {root, board} = harness()
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="offline-banner" data-offline-context="plan" hidden><strong class="offline-banner-title"></strong><span class="offline-banner-detail"></span><span id="offline-pending" hidden></span></div>',
+    )
+    initConnection()
+    window.dispatchEvent(new Event("offline"))
+    expect(document.getElementById("offline-pending")!.hidden).toBe(true)
+
     add(root)
-    board.sync.disconnected()
-    expect(text("plan-status")).toContain("Alterações ainda não salvas.")
+    expect(document.getElementById("offline-pending")!.hidden).toBe(false)
+    expect(document.getElementById("offline-pending")!.textContent).toMatch(/^1 /)
 
-    board.sync.reconnected()
-    expect(text("plan-status")).toBe("Enviando as alterações de novo…")
-
-    changes()[changes().length - 1].reply({status: "ok"})
-    expect(text("plan-status")).toBe("Todas as alterações foram salvas.")
-    expect(document.getElementById("plan-status")?.getAttribute("role")).toBe("status")
+    board.destroy()
+    pendingChanged()
+    expect(document.getElementById("offline-pending")!.hidden).toBe(true)
+    window.dispatchEvent(new Event("online"))
   })
 
   it("keeps the change after a retry reply and resends it after the backoff", () => {
     const {root, changes} = harness()
     add(root)
     changes()[0].reply({status: "retry"})
-    expect(document.querySelector("#day-1 .plan-block .plan-unsaved")).not.toBeNull()
+    expect(document.querySelector("#day-1 .plan-block")?.getAttribute("data-pending")).toBe("true")
 
     vi.advanceTimersByTime(1000)
     expect(changes().length).toBe(2)
     changes()[1].reply({status: "ok"})
-    expect(document.querySelectorAll(".plan-unsaved").length).toBe(0)
+    expect(document.querySelectorAll("[data-pending]").length).toBe(0)
   })
 
   it("flags 245 minutes as over the limit and 240 as not", () => {
@@ -698,5 +754,58 @@ describe("reorder, move, duplicate and remove", () => {
     // the copy's id comes from the same counter as the change ids
     expect(ids(3)).toHaveLength(3)
     expect(ids(3).slice(0, 2)).toEqual(["b", "a"])
+  })
+})
+
+describe("load state", () => {
+  function loading() {
+    const root = page()
+    const pushed: Pushed[] = []
+    const io: BoardIO = {push: (event, payload, reply) => pushed.push({event, payload: payload as never, reply})}
+    const board = new Board(root, io, {now: () => MONDAY, timeZone: "America/Sao_Paulo"})
+    board.load()
+    return {board, root, pushed}
+  }
+
+  it("shows the skeleton only after 300 ms and removes it when the plan arrives", () => {
+    const {root, pushed} = loading()
+    expect(root.getAttribute("aria-busy")).toBe("true")
+    vi.advanceTimersByTime(299)
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(root.querySelector("[data-skeleton]")).not.toBeNull()
+    pushed[0].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+    expect(root.hasAttribute("aria-busy")).toBe(false)
+    expect(root.querySelector("#plan-week")).not.toBeNull()
+  })
+
+  it("never attaches the skeleton when the plan arrives within 300 ms", () => {
+    const {root, pushed} = loading()
+    vi.advanceTimersByTime(200)
+    pushed[0].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    vi.advanceTimersByTime(1000)
+    expect(root.querySelector("[data-skeleton]")).toBeNull()
+  })
+
+  it("shows the failure block on a retry reply and Try again loads again", () => {
+    const {root, pushed} = loading()
+    pushed[0].reply({status: "retry"} as never)
+    expect(document.getElementById("plan-load-failed")).not.toBeNull()
+    ;(document.getElementById("plan-load-retry") as HTMLButtonElement).click()
+    expect(document.getElementById("plan-load-failed")).toBeNull()
+    expect(pushed).toHaveLength(2)
+    pushed[1].reply({status: "ok", plan: {id: "p1", name: "Meu plano", blocks: []}})
+    expect(root.querySelector("#plan-week")).not.toBeNull()
+    expect(document.getElementById("plan-load-failed")).toBeNull()
+  })
+
+  it("shows the failure block after 10 s without a reply and ignores the late reply of the old attempt", () => {
+    const {pushed} = loading()
+    vi.advanceTimersByTime(10_000)
+    expect(document.getElementById("plan-load-failed")).not.toBeNull()
+    ;(document.getElementById("plan-load-retry") as HTMLButtonElement).click()
+    pushed[0].reply({status: "retry"} as never)
+    expect(document.getElementById("plan-load-failed")).toBeNull()
   })
 })

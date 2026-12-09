@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ExerciseEditor, isDirty, renderSummary} from "../js/exercise_editor"
 
 const CATEGORIES = {
@@ -36,6 +36,7 @@ function page() {
 }
 
 const text = (id: string) => document.getElementById(id)?.textContent?.trim()
+const state = () => document.querySelector("#exercise-save-indicator [data-state]")?.getAttribute("data-state")
 
 describe("summary", () => {
   beforeEach(() => page())
@@ -101,15 +102,20 @@ describe("dirty tracking and leave guard", () => {
   }
 
   const mounted: {cleanup?: () => void}[] = []
+  let pushed: Record<string, (payload?: unknown) => void> = {}
+  beforeEach(() => {
+    pushed = {}
+  })
   afterEach(() => {
     while (mounted.length) mounted.pop()?.cleanup?.()
+    vi.useRealTimers()
   })
 
   function editor() {
     const {form} = page()
     form.dataset.baseline = JSON.stringify(BASELINE)
     ;(document.getElementById("exercise_name") as HTMLInputElement).value = "Spider walk"
-    form.insertAdjacentHTML("afterend", "")
+    form.insertAdjacentHTML("beforeend", `<div id="exercise-save-indicator" role="status"></div>`)
     document.body.insertAdjacentHTML(
       "beforeend",
       `<a id="menu-link" href="/exercises">List</a>
@@ -126,8 +132,10 @@ describe("dirty tracking and leave guard", () => {
       dirty?: boolean
       cleanup?: () => void
       offline?: boolean
+      handleEvent?: (event: string, cb: (payload?: unknown) => void) => void
     }
     hook.el = form
+    hook.handleEvent = (event, cb) => void (pushed[event] = cb)
     hook.mounted()
     mounted.push(hook)
     return {form, dlg, hook}
@@ -288,18 +296,71 @@ describe("dirty tracking and leave guard", () => {
     hook.cleanup?.()
   })
 
+  describe("save indicator", () => {
+    const submit = (form: HTMLFormElement) => form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))
+
+    it("goes Saving on submit and Saved on a saved result, which clears after 3 s", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      expect(state()).toBe("saving")
+      pushed["exercise:save_result"]({status: "saved"})
+      expect(state()).toBe("saved")
+      vi.advanceTimersByTime(3000)
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved on a failed result and keeps the fields", () => {
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status: "failed"})
+      expect(state()).toBe("not-saved")
+      expect((document.getElementById("exercise_name") as HTMLInputElement).value).toBe("Spider walk")
+    })
+
+    it.each(["invalid", "stale", "deleted_elsewhere"])("clears on a %s result", status => {
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status})
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved after 10 s without a result", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      vi.advanceTimersByTime(9999)
+      expect(state()).toBe("saving")
+      vi.advanceTimersByTime(1)
+      expect(state()).toBe("not-saved")
+    })
+
+    it("a result stops the timeout", () => {
+      vi.useFakeTimers()
+      const {form} = editor()
+      submit(form)
+      pushed["exercise:save_result"]({status: "saved"})
+      vi.advanceTimersByTime(10_000)
+      expect(state()).toBeUndefined()
+    })
+
+    it("Try again submits the form again", () => {
+      const {form} = editor()
+      form.requestSubmit = vi.fn()
+      pushed["exercise:save_result"]({status: "failed"})
+      ;(document.getElementById("exercise-save-retry") as HTMLButtonElement).click()
+      expect(form.requestSubmit).toHaveBeenCalled()
+    })
+  })
+
   describe("offline submit", () => {
     function offlineEditor() {
       const ctx = editor()
-      ctx.form.insertAdjacentHTML(
-        "beforeend",
-        `<template id="exercise-offline-message">Not saved, try again.</template>`,
-      )
       document.body.insertAdjacentHTML("beforeend", `<div id="exercise-alert" role="alert"></div>`)
       return ctx
     }
 
-    it("shows the failed-save message and keeps the values while disconnected", () => {
+    it("shows Not saved and keeps the values while disconnected", () => {
       const {form, hook} = offlineEditor()
       hook.disconnected()
       let reachedLiveView = false
@@ -308,18 +369,19 @@ describe("dirty tracking and leave guard", () => {
       form.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(true)
       expect(reachedLiveView).toBe(false)
-      expect(text("exercise-alert")).toBe("Not saved, try again.")
+      expect(state()).toBe("not-saved")
       expect((document.getElementById("exercise_name") as HTMLInputElement).value).toBe(
         "Spider walk",
       )
       hook.cleanup?.()
     })
 
-    it("lets the submit through when connected and clears the message on reconnect", () => {
+    it("lets the submit through when connected, showing Saving", () => {
       const {form, hook} = offlineEditor()
       const event = new Event("submit", {bubbles: true, cancelable: true})
       form.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(false)
+      expect(state()).toBe("saving")
 
       hook.disconnected()
       form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))

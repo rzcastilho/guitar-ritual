@@ -8,6 +8,7 @@ defmodule GuitarRitualWeb.PracticeLive do
   """
   use GuitarRitualWeb, :live_view
 
+  alias GuitarRitual.Exercises.FaultInjection
   alias GuitarRitual.Plans
   alias GuitarRitual.Practice
   alias GuitarRitualWeb.PracticeMessages
@@ -35,6 +36,9 @@ defmodule GuitarRitualWeb.PracticeLive do
 
   # A database failure is not the user's fault: the hook shows the notice and retries.
   defp load_reply(scope, date, weekday) do
+    FaultInjection.maybe_delay!({:load, "practice"})
+    FaultInjection.maybe_fail!({:load, "practice"})
+
     with {:ok, date} <- parse_date(date),
          true <- is_integer(weekday) do
       case Practice.open(scope, date, weekday) do
@@ -127,7 +131,6 @@ defmodule GuitarRitualWeb.PracticeLive do
         data-view="loading"
         data-metronome-probe={metronome_probe()}
       >
-        <p id="practice-loading" class="practice-notice">{PracticeMessages.loading()}</p>
       </div>
     </Layouts.frame>
     """

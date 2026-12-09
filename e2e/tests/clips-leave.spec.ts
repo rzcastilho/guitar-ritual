@@ -26,7 +26,7 @@ test("adding a clip makes the editor dirty", async ({ page }) => {
 test("toggling loop and removing a clip are unsaved changes", async ({ page }) => {
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   await page.locator("#back-to-list").click();
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
@@ -55,7 +55,7 @@ test("typing in the clip fields alone is not an unsaved change", async ({ page }
 test("a clip-only change in another tab makes this save stale; Overwrite replaces the list", async ({ page }) => {
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "From A" });
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   const other = await page.context().newPage();
   await other.goto(page.url());
@@ -64,13 +64,13 @@ test("a clip-only change in another tab makes this save stale; Overwrite replace
 
   await other.locator(".clip-row").first().locator(".clip-remove").click();
   await other.locator("#save-exercise").click();
-  await expect(other.locator("#exercise-status p").first()).toBeVisible();
+  await expect(other.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   await fillExercise(page, { instructions: "Mine" });
   await page.locator("#save-exercise").click();
   await expect(page.locator("#stale-exercise-dialog")).toBeVisible();
   await page.locator("#stale-overwrite").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   await reopenSaved(page);
   await expect(page.locator(".clip-name")).toHaveText(["From A"]);

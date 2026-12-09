@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function savedAll(page: import("@playwright/test").Page) {
-  await expect(page.locator("#plan-board .plan-unsaved")).toHaveCount(0);
+  await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
 }
 
 test("edit duration, tempos, notes and the metronome, and they persist", async ({ page }) => {

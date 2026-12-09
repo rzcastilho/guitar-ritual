@@ -1,9 +1,4 @@
 {
-  "offline.indicator": "You're offline. Some actions may not work until the internet is back.",
-  "offline.pending_retry": {
-    "one": "{count} item waiting to retry",
-    "other": "{count} items waiting to retry"
-  },
   "plan.day.monday": "Monday",
   "plan.day.tuesday": "Tuesday",
   "plan.day.wednesday": "Wednesday",
@@ -28,7 +23,6 @@
     "other": "{count} study days"
   },
   "plan.over_limit": "over 4 h",
-  "plan.unsaved": "Not saved",
   "plan.block.select": "Select block {name}, {duration}",
   "plan.block.empty_panel": "Select a block to see and edit its values.",
   "plan.block.rule": "These values apply only to this block. The exercise in the library doesn't change.",
@@ -50,9 +44,6 @@
   "plan.block.unavailable.no_prev_day": "Monday has no previous day.",
   "plan.block.unavailable.no_next_day": "Sunday has no next day.",
   "plan.block.add_to_day": "Add {exercise} to {day}",
-  "plan.status.unsaved": "Changes not saved yet. We'll try again.",
-  "plan.status.resending": "Sending the changes again…",
-  "plan.status.all_saved": "All changes were saved.",
   "plan.status.gone": "This item was removed elsewhere.",
   "plan.error.day_full": "This day already has 30 blocks.",
   "exercise.error.duration_invalid": "Duration must be 5 to 120 minutes, in steps of 5.",
@@ -74,7 +65,6 @@
   "practice.header.progress": "{done} of {total} min",
   "practice.header.practicing": "Blocks of {day}",
   "practice.sync.pending": "Waiting to send ({count})",
-  "practice.block.pending_mark": "waiting to send",
   "practice.block.duration": "{minutes} min",
   "practice.block.remaining": "{time} remaining",
   "practice.state.pending": "Pending",
@@ -131,7 +121,6 @@
   },
   "practice.tempo_log.add": "Log clean tempo {bpm} bpm",
   "practice.tempo_log.empty": "No entries yet. Press Log clean tempo when you play it cleanly.",
-  "practice.tempo_log.pending": "waiting to send",
   "practice.tempo_log.pending_announce": "Saved on this device, waiting to send",
   "practice.tempo_log.logged": "Logged {bpm} bpm",
   "practice.tempo_log.deleted": "Deleted {bpm} bpm entry",
@@ -189,8 +178,6 @@
   "clip_player.status.speed": "Speed {speed}×",
   "clip_player.status.selected": "Selected clip: {name}",
   "clip_player.status.finished": "Clip finished",
-  "clip_player.failure.unavailable": "This video can't be played here. It may have been removed, made private or blocked in your region.",
-  "clip_player.failure.load": "The video player couldn't load. Check your connection and try again, or open the video on YouTube.",
   "clip_player.retry": "Try again",
   "exercise.origin.template": "Template",
   "exercise.origin.own": "Mine",
@@ -200,5 +187,27 @@
   "state.saving": "Saving…",
   "state.saved": "Saved",
   "state.not_saved": "Not saved. Your changes are still on screen.",
-  "common.retry": "Try again"
+  "common.retry": "Try again",
+  "offline.title": "You're offline.",
+  "offline.text.practice": "Timer and metronome keep working. Videos come back with the connection.",
+  "offline.text.plan": "Your plan changes are kept on this screen and saved when the connection returns.",
+  "offline.text.general": "What's on screen stays available. Saving and videos come back with the connection.",
+  "offline.pending": {
+    "one": "{count} entry waiting to sync",
+    "other": "{count} entries waiting to sync"
+  },
+  "offline.item_pending": "not saved yet",
+  "state.loading.exercises": "Loading exercises",
+  "state.loading.plan": "Loading your plan",
+  "state.loading.session": "Loading the session",
+  "state.load_failed.exercises.title": "Couldn't load your exercises.",
+  "state.load_failed.plan.title": "Couldn't load your plan.",
+  "state.load_failed.session.title": "Couldn't load today's session.",
+  "state.load_failed.text": "Check your connection and try again.",
+  "media.video.unavailable.title": "This video can't be played here.",
+  "media.video.reason.offline": "You're offline. It will play when the connection returns.",
+  "media.video.reason.removed": "The video was removed or made private.",
+  "media.video.reason.embedding": "The owner doesn't allow it to play on other sites.",
+  "media.video.reason.load": "It didn't load.",
+  "media.video.open_on_youtube": "Open on YouTube"
 }

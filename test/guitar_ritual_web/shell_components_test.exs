@@ -134,4 +134,55 @@ defmodule GuitarRitualWeb.ShellComponentsTest do
       assert LazyHTML.query(doc, ".page-header-subtitle") |> Enum.count() == 0
     end
   end
+
+  describe "offline banner placement" do
+    import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+    alias GuitarRitualWeb.Layouts
+
+    defp frame_html(destination) do
+      assigns = %{
+        scope: %GuitarRitual.Accounts.Scope{
+          user: %GuitarRitual.Accounts.User{id: Ecto.UUID.generate()}
+        },
+        destination: destination
+      }
+
+      rendered_to_string(~H"""
+      <Layouts.frame current_scope={@scope} current_destination={@destination}>content</Layouts.frame>
+      """)
+    end
+
+    defp public_html do
+      assigns = %{}
+      rendered_to_string(~H"<Layouts.public>content</Layouts.public>")
+    end
+
+    test "frame renders the banner right after the top bar" do
+      doc = doc(frame_html(:plan))
+      assert LazyHTML.query(doc, "#top-bar + #offline-banner") |> Enum.count() == 1
+    end
+
+    test "public renders the banner right after the top bar" do
+      doc = doc(public_html())
+      assert LazyHTML.query(doc, "#top-bar + #offline-banner") |> Enum.count() == 1
+      assert attrs(doc, "#offline-banner", "data-offline-context") == ["general"]
+    end
+
+    test "the context follows the destination" do
+      assert attrs(doc(frame_html(:plan)), "#offline-banner", "data-offline-context") == ["plan"]
+
+      assert attrs(doc(frame_html(:practice)), "#offline-banner", "data-offline-context") ==
+               ["practice"]
+
+      assert attrs(doc(frame_html(:exercises)), "#offline-banner", "data-offline-context") ==
+               ["general"]
+    end
+
+    test "the root layout has no #offline-indicator and keeps #server-error" do
+      root = File.read!("lib/guitar_ritual_web/components/layouts/root.html.heex")
+      refute root =~ "offline-indicator"
+      assert root =~ ~s(id="server-error")
+    end
+  end
 end

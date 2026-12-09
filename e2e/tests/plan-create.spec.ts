@@ -41,7 +41,7 @@ test("create the plan with a double click and add an exercise twice to Wednesday
 
   // The second block is the selected one; both are stored once the queue empties.
   await expect(wednesday.nth(1).locator("button")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#plan-board .plan-unsaved")).toHaveCount(0);
+  await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator("#day-3 .plan-block")).toHaveCount(2);

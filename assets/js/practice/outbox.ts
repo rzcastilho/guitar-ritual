@@ -5,6 +5,7 @@
 // Lock). A fact is removed only after the server answered `200` or `422`.
 
 import {BACKOFF_SECONDS} from "../plan/sync"
+import {pendingChanged, registerPendingSource} from "../states/connection"
 import {currentOwnerId} from "../session_owner"
 import {sharedStore, type Fact, type OutboxRecord, type PracticeStore} from "./store"
 
@@ -13,9 +14,13 @@ export const LOCK_NAME = "guitar-ritual-outbox"
 export const REQUEST_TIMEOUT_MS = 10_000
 
 export type OutboxEvent =
-  | {type: "change"; pending: number; held: boolean}
+  | {type: "change"; pending: number; ownerPending: number; held: boolean}
   /** Refused for good (`422`): dropped, never resent. */
   | {type: "rejected"; fact: Fact}
+  /** A fact goes on the wire (observation only). */
+  | {type: "sending"; fact: Fact}
+  /** How a send ended (observation only). */
+  | {type: "outcome"; fact: Fact; outcome: Outcome}
 
 /** What `withdraw` did: dropped the unsent log, or queued a `tempo_deleted`. */
 export type WithdrawResult = "withdrawn" | "queued_delete"
@@ -37,7 +42,7 @@ export type OutboxOptions = {
   timeoutMs?: number
 }
 
-type Outcome = "sent" | "dropped" | "held" | "retry"
+export type Outcome = "sent" | "dropped" | "held" | "retry"
 
 function defaultLocks(): LockLike | null {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks
@@ -60,6 +65,7 @@ export class Outbox {
 
   private listeners = new Set<(event: OutboxEvent) => void>()
   private pending = 0
+  private ownerPending = 0
   private entryIds = new Set<string>()
   private held = false
   private running = false
@@ -84,6 +90,11 @@ export class Outbox {
   /** True while any fact (of any owner) has not been confirmed. */
   hasPending(): boolean {
     return this.pending > 0
+  }
+
+  /** Facts of the signed-in owner still waiting (what the offline banner counts). */
+  ownerPendingCount(): number {
+    return this.ownerPending
   }
 
   /** True while sending is paused by `401`/`403` until the next page load. */
@@ -229,7 +240,9 @@ export class Outbox {
       })
       if (!next) return
 
+      this.emit({type: "sending", fact: next.fact})
       const outcome = await this.send(next)
+      this.emit({type: "outcome", fact: next.fact, outcome})
 
       if (outcome === "sent" || outcome === "dropped") {
         this.failures = 0
@@ -313,19 +326,22 @@ export class Outbox {
   private update(all: OutboxRecord[]): void {
     const owner = this.ownerId()
     const ids = new Set<string>()
+    let mine = 0
     for (const record of all) {
+      if (record.owner_id === owner) mine += 1
       const entry = record.fact.entry
       if (record.owner_id === owner && entry && record.fact.kind.startsWith("tempo_")) ids.add(entry.id)
     }
     const idsChanged = ids.size !== this.entryIds.size || [...ids].some(id => !this.entryIds.has(id))
-    if (all.length === this.pending && !idsChanged) return
+    if (all.length === this.pending && mine === this.ownerPending && !idsChanged) return
     this.pending = all.length
+    this.ownerPending = mine
     this.entryIds = ids
     this.emitChange()
   }
 
   private emitChange(): void {
-    this.emit({type: "change", pending: this.pending, held: this.held})
+    this.emit({type: "change", pending: this.pending, ownerPending: this.ownerPending, held: this.held})
   }
 
   private emit(event: OutboxEvent): void {
@@ -364,6 +380,7 @@ function coalescible(last: OutboxRecord, fact: Fact, owner: string): boolean {
 }
 
 let instance: Promise<Outbox> | null = null
+let unregisterSource: (() => void) | null = null
 
 /** The page's outbox, created on first use over the shared store. */
 export function getOutbox(): Promise<Outbox> {
@@ -374,11 +391,19 @@ export function getOutbox(): Promise<Outbox> {
 /** Starts the outbox on a signed-in page (`body[data-user-id]`). */
 export async function startOutbox(): Promise<Outbox> {
   const outbox = await getOutbox()
+  if (!unregisterSource) {
+    unregisterSource = registerPendingSource("outbox", () => outbox.ownerPendingCount())
+    outbox.subscribe(event => {
+      if (event.type === "change") pendingChanged()
+    })
+  }
   await outbox.start()
   return outbox
 }
 
 /** Test seam: forgets the page's outbox. */
 export function resetOutbox(): void {
+  unregisterSource?.()
+  unregisterSource = null
   instance = null
 }

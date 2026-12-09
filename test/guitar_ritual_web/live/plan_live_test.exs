@@ -73,11 +73,23 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       assert has_element?(view, "#plan-summary")
       assert has_element?(view, "#plan-board")
       assert has_element?(view, "#plan-library")
-      assert has_element?(view, "#plan-status[role='status']")
+      assert has_element?(view, "#plan-save-indicator[role='status']")
+      refute has_element?(view, "#plan-status")
       assert has_element?(view, "#plan-alert[role='alert']")
       assert has_element?(view, "#plan-leave-dialog #plan-leave-stay")
       assert has_element?(view, "#plan-leave-dialog #plan-leave-discard")
       assert has_element?(view, "nav a[aria-current='page'][href='/plan']")
+    end
+
+    test "load replies retry once when the load seam is armed, then ok", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      FaultInjection.fail_next!({:load, "plan"})
+      render_hook(view, "load", %{})
+      assert_reply(view, %{status: "retry"})
+
+      render_hook(view, "load", %{})
+      assert_reply(view, %{status: "ok"})
     end
 
     test "load replies with the snapshot", %{conn: conn, scope: scope, plan: plan} do

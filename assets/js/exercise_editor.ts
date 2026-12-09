@@ -1,5 +1,9 @@
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
+import {SaveIndicator} from "./states/save_indicator"
+
+/** Without an `exercise:save_result` after this long, the save counts as failed. */
+export const SAVE_RESULT_TIMEOUT_MS = 10_000
 
 type CategoryInfo = {label: string; token: string}
 
@@ -103,20 +107,9 @@ type HookContext = {
   js?: () => {navigate(href: string): void}
   dirty?: boolean
   offline?: boolean
+  indicator?: SaveIndicator
+  saveTimer?: ReturnType<typeof setTimeout>
   cleanup?: () => void
-}
-
-/**
- * Shows the server-rendered failed-save message (from a `<template>`) in the alert
- * region without touching the form values (R-06).
- */
-export function showOfflineMessage(form: HTMLFormElement): void {
-  const template = form.querySelector<HTMLTemplateElement>("#exercise-offline-message")
-  const alert = document.getElementById("exercise-alert")
-  if (!template || !alert) return
-  const message = document.createElement("p")
-  message.textContent = template.content.textContent?.trim() ?? ""
-  alert.replaceChildren(message)
 }
 
 /**
@@ -157,16 +150,42 @@ export const ExerciseEditor = {
       })
     })
 
+    const indicator = new SaveIndicator({
+      retryId: "exercise-save-retry",
+      onRetry: () => this.el.requestSubmit(),
+      el: document.getElementById("exercise-save-indicator"),
+    })
+    this.indicator = indicator
+
+    const stopTimer = () => {
+      clearTimeout(this.saveTimer)
+      this.saveTimer = undefined
+    }
+
+    this.handleEvent?.("exercise:save_result", (payload?: unknown) => {
+      stopTimer()
+      const status = (payload as {status?: string} | undefined)?.status
+      if (status === "saved") indicator.saved()
+      else if (status === "failed") indicator.notSaved()
+      else indicator.clear()
+    })
+
     const onSubmit = (event: Event) => {
-      // The socket can stay open for a while after the network drops, so the browser's own
-      // online state counts too.
-      if (!(this.offline || !navigator.onLine)) return
       const clipForm = event.target instanceof HTMLFormElement && event.target.id === "clip-form"
       if (event.target !== this.el && !clipForm) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      if (clipForm) showClipOfflineMessage()
-      else showOfflineMessage(this.el)
+      // The socket can stay open for a while after the network drops, so the browser's own
+      // online state counts too.
+      if (this.offline || !navigator.onLine) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (clipForm) showClipOfflineMessage()
+        else indicator.notSaved()
+        return
+      }
+      if (clipForm) return
+      indicator.saving()
+      stopTimer()
+      this.saveTimer = setTimeout(() => indicator.notSaved(), SAVE_RESULT_TIMEOUT_MS)
     }
     window.addEventListener("submit", onSubmit, true)
 
@@ -182,6 +201,8 @@ export const ExerciseEditor = {
 
     this.cleanup = () => {
       uninstallGuard()
+      stopTimer()
+      indicator.destroy()
       window.removeEventListener("submit", onSubmit, true)
     }
   },

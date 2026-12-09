@@ -3,6 +3,7 @@
 // while a switch happens.
 
 import {t} from "./i18n/catalog"
+import {renderIndicator, SAVED_VISIBLE_MS} from "./states/save_indicator"
 
 export type ThemePreference = "system" | "dark" | "light"
 
@@ -36,7 +37,6 @@ export function initTheme(): void {
 // --- Account menu control (contracts/ui-theme-control.md, live-events.md) ---
 
 const SAVING_DELAY_MS = 300
-const SAVED_VISIBLE_MS = 3000
 const REPLY_TIMEOUT_MS = 5000
 const VISIT_COOKIE = "_gr_theme_visit"
 const VISIT_MAX_AGE_S = 10
@@ -63,33 +63,6 @@ export type ThemeControlHook = {
 function currentPreference(): ThemePreference {
   const value = root().dataset.themePreference
   return isPreference(value) ? value : "system"
-}
-
-const WARNING_ICON =
-  '<svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" ' +
-  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l6.2 11H1.8z"/>' +
-  '<path d="M8 6.6v3.2M8 11.8v.2"/></svg>'
-
-function indicator(state: "saving" | "saved" | "not-saved", text: string): HTMLElement {
-  const wrapper = document.createElement("span")
-  wrapper.dataset.state = state
-  const mark = document.createElement("span")
-  if (state === "saving") {
-    mark.className = "theme-save-spinner"
-  } else if (state === "not-saved") {
-    mark.className = "theme-save-icon"
-    mark.innerHTML = WARNING_ICON
-  } else {
-    mark.className = "theme-save-icon"
-    mark.innerHTML =
-      '<svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" ' +
-      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>'
-  }
-  mark.setAttribute("aria-hidden", "true")
-  const label = document.createElement("span")
-  label.textContent = text
-  wrapper.append(mark, label)
-  return wrapper
 }
 
 // The visit override (data-model.md § 3): carries an unsaved choice across a full-document navigation.
@@ -141,15 +114,7 @@ export const ThemeControl = {
 
     const showNotSaved = () => {
       setUnsaved(true)
-      const wrapper = indicator("not-saved", t("state.not_saved"))
-      wrapper.lastElementChild!.setAttribute("role", "alert")
-      const retry = document.createElement("button")
-      retry.id = "theme-save-retry"
-      retry.type = "button"
-      retry.className = "outline-button"
-      retry.textContent = t("common.retry")
-      wrapper.append(retry)
-      show(wrapper)
+      show(renderIndicator("not_saved", "theme-save-retry"))
     }
 
     const fail = (seq: number) => {
@@ -162,7 +127,7 @@ export const ThemeControl = {
       const seq = (hook.seq = (hook.seq ?? 0) + 1)
       clearTimers()
       hook.savingTimer = setTimeout(() => {
-        if (hook.seq === seq) show(indicator("saving", t("state.saving")))
+        if (hook.seq === seq) show(renderIndicator("saving", "theme-save-retry"))
       }, SAVING_DELAY_MS)
 
       hook.timeoutTimer = setTimeout(() => fail(seq), REPLY_TIMEOUT_MS)
@@ -173,7 +138,7 @@ export const ThemeControl = {
         clearTimers()
         if (!reply.ok) return showNotSaved()
         setUnsaved(false)
-        show(indicator("saved", t("state.saved")))
+        show(renderIndicator("saved", "theme-save-retry"))
         hook.savedTimer = setTimeout(() => show(null), SAVED_VISIBLE_MS)
       }
 

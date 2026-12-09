@@ -67,8 +67,8 @@ describe("tn plural categories", () => {
   })
 
   it("shipped plural entry binds {count}", () => {
-    expect(tn("offline.pending_retry", 1)).toBe("1 item aguarda nova tentativa")
-    expect(tn("offline.pending_retry", 3)).toBe("3 itens aguardam nova tentativa")
+    expect(tn("offline.pending", 1)).toBe("1 registro aguardando sincronização")
+    expect(tn("offline.pending", 3)).toBe("3 registros aguardando sincronização")
   })
 })
 

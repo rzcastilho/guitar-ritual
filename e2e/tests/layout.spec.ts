@@ -3,7 +3,9 @@ import { signIn } from "../support/auth";
 import { SCREENS, isGated, isServed } from "../support/screens";
 import { expectLayoutSound } from "../support/layout";
 import { expectTargetsLargeEnough } from "../support/targets";
-import { openPlan, openPlanBoard, seedPlan, signInFresh } from "../support/plans";
+import { addFromLibrary, failNextChange, openPlan, openPlanBoard, seedPlan, signInFresh } from "../support/plans";
+import { createExercise } from "../support/exercises";
+import { expectIndicator } from "../support/states";
 import { expandText } from "../support/expansion";
 
 for (const path of SCREENS) {
@@ -129,4 +131,28 @@ for (const width of [320, 1440]) {
       expect(light).toEqual(dark);
     });
   }
+}
+
+// 012 FR-026: the system states fit 320 and 1920 wide in pt-BR with no horizontal scroll.
+for (const width of [320, 1920]) {
+  test(`system states at ${width}px in pt-BR: no horizontal scroll`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInFresh(page);
+    await createExercise(page, { name: "Escalas", duration: "15" });
+
+    await openPlan(page);
+    await page.locator("#create-plan").click();
+    await expect(page.locator("#day-1")).toBeVisible();
+    await page.locator("#day-3-select").click();
+    await failNextChange(page);
+    await addFromLibrary(page, "Escalas");
+    await expectIndicator(page, "#plan-save-indicator", "not_saved");
+    await expectLayoutSound(page);
+
+    await context.setOffline(true);
+    await expect(page.locator("#offline-banner")).toBeVisible();
+    await expect(page.locator("#offline-pending")).toBeVisible();
+    await expectLayoutSound(page);
+    await context.setOffline(false);
+  });
 }

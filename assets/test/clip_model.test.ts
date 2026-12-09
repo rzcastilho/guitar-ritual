@@ -66,11 +66,19 @@ describe("watchUrl", () => {
 })
 
 describe("failureOf", () => {
-  it("maps unplayable codes to unavailable", () => {
-    for (const code of [2, 100, 101, 150]) expect(failureOf(code)).toBe("unavailable")
+  it("maps 100 to removed", () => {
+    expect(failureOf(100)).toBe("removed")
   })
 
-  it("maps everything else to load", () => {
-    for (const code of [5, 0, 999]) expect(failureOf(code)).toBe("load")
+  it("maps 101 and 150 to embedding", () => {
+    for (const code of [101, 150]) expect(failureOf(code)).toBe("embedding")
+  })
+
+  it("maps 2, 5 and anything else to load", () => {
+    for (const code of [2, 5, 0, 999]) expect(failureOf(code)).toBe("load")
+  })
+
+  it("maps any code to offline while offline", () => {
+    for (const code of [2, 5, 100, 101, 150]) expect(failureOf(code, false)).toBe("offline")
   })
 })

@@ -29,7 +29,6 @@
   </head>
   <body data-user-id={assigns[:current_scope] && @current_scope.user.id}>
     <a href="#main" class="skip-link">{gettext("layout.skip_to_content")}</a>
-    <div id="offline-indicator" role="status" aria-live="polite" hidden></div>
     <div id="server-error" role="alert" hidden>
       <p>{dgettext("errors", "errors.server_error.body")}</p>
       <p><a href={~p"/"}>{dgettext("errors", "errors.back_to_start")}</a></p>

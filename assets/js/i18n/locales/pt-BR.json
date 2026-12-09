@@ -1,9 +1,4 @@
 {
-  "offline.indicator": "Você está sem conexão. Algumas ações podem não funcionar até que a internet volte.",
-  "offline.pending_retry": {
-    "one": "{count} item aguarda nova tentativa",
-    "other": "{count} itens aguardam nova tentativa"
-  },
   "plan.day.monday": "Segunda-feira",
   "plan.day.tuesday": "Terça-feira",
   "plan.day.wednesday": "Quarta-feira",
@@ -28,7 +23,6 @@
     "other": "{count} dias de estudo"
   },
   "plan.over_limit": "mais de 4 h",
-  "plan.unsaved": "Não salvo",
   "plan.block.select": "Selecionar bloco {name}, {duration}",
   "plan.block.empty_panel": "Selecione um bloco para ver e editar seus valores.",
   "plan.block.rule": "Estes valores valem só para este bloco. O exercício na biblioteca não muda.",
@@ -50,9 +44,6 @@
   "plan.block.unavailable.no_prev_day": "Segunda-feira não tem dia anterior.",
   "plan.block.unavailable.no_next_day": "Domingo não tem próximo dia.",
   "plan.block.add_to_day": "Adicionar {exercise} a {day}",
-  "plan.status.unsaved": "Alterações ainda não salvas. Vamos tentar de novo.",
-  "plan.status.resending": "Enviando as alterações de novo…",
-  "plan.status.all_saved": "Todas as alterações foram salvas.",
   "plan.status.gone": "Este item foi removido em outro lugar.",
   "plan.error.day_full": "Este dia já tem 30 blocos.",
   "exercise.error.duration_invalid": "A duração deve ser de 5 a 120 minutos, em passos de 5.",
@@ -74,7 +65,6 @@
   "practice.header.progress": "{done} de {total} min",
   "practice.header.practicing": "Blocos de {day}",
   "practice.sync.pending": "Pendente de envio ({count})",
-  "practice.block.pending_mark": "pendente de envio",
   "practice.block.duration": "{minutes} min",
   "practice.block.remaining": "{time} restantes",
   "practice.state.pending": "Pendente",
@@ -131,7 +121,6 @@
   },
   "practice.tempo_log.add": "Registrar andamento limpo {bpm} bpm",
   "practice.tempo_log.empty": "Nenhum registro ainda. Aperte Registrar andamento limpo quando tocar sem erros.",
-  "practice.tempo_log.pending": "pendente de envio",
   "practice.tempo_log.pending_announce": "Salvo neste aparelho, pendente de envio",
   "practice.tempo_log.logged": "Registrado {bpm} bpm",
   "practice.tempo_log.deleted": "Registro de {bpm} bpm apagado",
@@ -189,8 +178,6 @@
   "clip_player.status.speed": "Velocidade {speed}×",
   "clip_player.status.selected": "Trecho selecionado: {name}",
   "clip_player.status.finished": "Trecho terminou",
-  "clip_player.failure.unavailable": "Este vídeo não pode ser reproduzido aqui. Ele pode ter sido removido, tornado privado ou bloqueado na sua região.",
-  "clip_player.failure.load": "Não foi possível carregar o player de vídeo. Verifique sua conexão e tente de novo, ou abra o vídeo no YouTube.",
   "clip_player.retry": "Tentar de novo",
   "exercise.origin.template": "Modelo",
   "exercise.origin.own": "Meu",
@@ -200,5 +187,27 @@
   "state.saving": "Salvando…",
   "state.saved": "Salvo",
   "state.not_saved": "Não salvo. Suas alterações continuam na tela.",
-  "common.retry": "Tentar de novo"
+  "common.retry": "Tentar de novo",
+  "offline.title": "Você está sem conexão.",
+  "offline.text.practice": "O timer e o metrônomo continuam funcionando. Os vídeos voltam com a conexão.",
+  "offline.text.plan": "Suas alterações no plano ficam nesta tela e são salvas quando a conexão voltar.",
+  "offline.text.general": "O que está na tela continua disponível. Salvar e ver vídeos voltam com a conexão.",
+  "offline.pending": {
+    "one": "{count} registro aguardando sincronização",
+    "other": "{count} registros aguardando sincronização"
+  },
+  "offline.item_pending": "ainda não salvo",
+  "state.loading.exercises": "Carregando exercícios",
+  "state.loading.plan": "Carregando seu plano",
+  "state.loading.session": "Carregando a sessão",
+  "state.load_failed.exercises.title": "Não foi possível carregar seus exercícios.",
+  "state.load_failed.plan.title": "Não foi possível carregar seu plano.",
+  "state.load_failed.session.title": "Não foi possível carregar a sessão de hoje.",
+  "state.load_failed.text": "Verifique sua conexão e tente de novo.",
+  "media.video.unavailable.title": "Este vídeo não pode ser reproduzido aqui.",
+  "media.video.reason.offline": "Você está sem conexão. Ele toca quando a conexão voltar.",
+  "media.video.reason.removed": "O vídeo foi removido ou tornado privado.",
+  "media.video.reason.embedding": "O autor não permite a reprodução em outros sites.",
+  "media.video.reason.load": "Ele não carregou.",
+  "media.video.open_on_youtube": "Abrir no YouTube"
 }

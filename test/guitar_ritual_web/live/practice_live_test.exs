@@ -1,10 +1,13 @@
 defmodule GuitarRitualWeb.PracticeLiveTest do
-  use GuitarRitualWeb.ConnCase, async: true
+  # async: false: the load-seam tests arm the global fault-injection seam.
+  use GuitarRitualWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 1]
   import GuitarRitual.PlansFixtures, only: [plan_fixture: 1, block_with_clips_fixture: 4]
   import GuitarRitual.PracticeFixtures
+
+  alias GuitarRitual.Exercises.FaultInjection
 
   setup :register_and_sign_in
   setup %{user: user}, do: %{scope: scope_fixture(user)}
@@ -39,6 +42,25 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
       %{plan: plan, plan_blocks: blocks[3]}
     end
 
+    test "load replies retry once when the load seam is armed, then ok", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      FaultInjection.fail_next!({:load, "practice"})
+      render_hook(view, "load", today_params())
+      assert_reply(view, %{status: "retry"})
+
+      render_hook(view, "load", today_params())
+      assert_reply(view, %{status: "ok"})
+    end
+
+    test "load honors the delay seam once", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      FaultInjection.delay_next!({:load, "practice"}, 0)
+      render_hook(view, "load", today_params())
+      assert_reply(view, %{status: "ok"})
+    end
+
     test "renders the engine container with its hook and live regions", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/practice")
 
@@ -55,7 +77,8 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
       assert has_element?(view, "#practice-engine[data-metronome-probe]")
       assert has_element?(view, "#practice-status[role='status']")
       assert has_element?(view, "#practice-alert[role='alert']")
-      assert has_element?(view, "#practice-loading")
+      # the loading placeholder is the client skeleton, not a server-rendered text
+      refute has_element?(view, "#practice-loading")
     end
 
     test "load replies with the day's blocks in plan order", %{

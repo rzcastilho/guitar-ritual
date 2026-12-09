@@ -94,3 +94,19 @@ msgstr "Dark"
 #, elixir-format
 msgid "account.theme.option.light"
 msgstr "Light"
+
+#, elixir-format
+msgid "state.loading.exercises"
+msgstr "Loading exercises"
+
+#, elixir-format
+msgid "state.load_failed.exercises.title"
+msgstr "Couldn't load your exercises."
+
+#, elixir-format
+msgid "state.load_failed.text"
+msgstr "Check your connection and try again."
+
+#, elixir-format
+msgid "common.retry"
+msgstr "Try again"

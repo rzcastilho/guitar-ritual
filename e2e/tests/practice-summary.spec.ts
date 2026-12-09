@@ -48,7 +48,7 @@ test("removing a pending block from the plan opens on the summary with one more 
   await page.locator("#day-2-select").click();
   await page.locator("#day-2 .plan-block button").last().click();
   await page.locator("#block-remove").click();
-  await expect(page.locator("#plan-board .plan-unsaved")).toHaveCount(0);
+  await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
   await openPractice(page, "summary");
   await expect.poll(async () => (await sessionsOn(page, TUESDAY)).length).toBe(1);
 });

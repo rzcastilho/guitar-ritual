@@ -48,10 +48,33 @@ export function createClipPlayerView(
   const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
   const loading = el("p", {id: id("loading"), tabindex: "-1"}, t("clip_player.loading"))
-  const failure = el("div", {id: id("failure"), hidden: ""})
-  const failureText = el("p", {id: id("failure-text"), tabindex: "-1"})
+  const failure = el("div", {id: id("failure"), class: "clip-failure", hidden: ""})
+  const failureIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  failureIcon.setAttribute("class", "clip-failure-icon")
+  failureIcon.setAttribute("viewBox", "0 0 24 24")
+  failureIcon.setAttribute("aria-hidden", "true")
+  failureIcon.setAttribute("fill", "none")
+  failureIcon.setAttribute("stroke", "currentColor")
+  failureIcon.setAttribute("stroke-width", "2")
+  failureIcon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'
+  const failureTitle = el(
+    "p",
+    {id: id("failure-title"), class: "clip-failure-title", tabindex: "-1"},
+    t("media.video.unavailable.title"),
+  )
+  const failureText = el("p", {id: id("failure-text"), class: "clip-failure-text"})
   const retry = button(id("retry"), t("clip_player.retry"))
-  failure.append(failureText, retry)
+  const openYoutube = el("a", {
+    id: id("open-youtube"),
+    class: "clip-failure-link",
+    target: "_blank",
+    rel: "noopener noreferrer",
+  })
+  openYoutube.append(
+    t("media.video.open_on_youtube"),
+    el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")),
+  )
+  failure.append(failureIcon, failureTitle, failureText, retry, openYoutube)
   video.append(frame, loading, failure)
 
   const title = el("p", {id: id("title"), class: "clip-player-title"})
@@ -130,7 +153,7 @@ export function createClipPlayerView(
       else if (state.status === "paused") announce(t("clip_player.status.paused"))
       else if (state.status === "finished") announce(t("clip_player.status.finished"))
       else if (state.status === "failed" && state.failure)
-        announce(t(`clip_player.failure.${state.failure}`))
+        announce(`${t("media.video.unavailable.title")} ${t(`media.video.reason.${state.failure}`)}`)
     }
   }
 
@@ -151,7 +174,10 @@ export function createClipPlayerView(
     loading.hidden = !busy
     failure.hidden = !failed
     retry.hidden = state.failure !== "load"
-    if (failed && state.failure) failureText.textContent = t(`clip_player.failure.${state.failure}`)
+    if (failed && state.failure) {
+      failureTitle.textContent = t("media.video.unavailable.title")
+      failureText.textContent = t(`media.video.reason.${state.failure}`)
+    }
 
     title.textContent = clip?.name ?? ""
     if (clip) {
@@ -165,8 +191,11 @@ export function createClipPlayerView(
       progress.setAttribute("value", String(elapsed(state.position, clip, state.duration)))
       progress.setAttribute("aria-valuetext", text)
       const url = watchUrl(clip.videoId, clip.start)
-      if (url) open.setAttribute("href", url)
-      else open.removeAttribute("href")
+      for (const link of [open, openYoutube]) {
+        if (url) link.setAttribute("href", url)
+        else link.removeAttribute("href")
+      }
+      openYoutube.hidden = !url
     }
 
     play.textContent = playLabel(state.status)

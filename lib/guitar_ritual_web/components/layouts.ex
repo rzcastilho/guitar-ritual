@@ -5,6 +5,8 @@ defmodule GuitarRitualWeb.Layouts do
   """
   use GuitarRitualWeb, :html
 
+  import GuitarRitualWeb.StateComponents, only: [offline_banner: 1]
+
   embed_templates "layouts/*"
 
   @doc """
@@ -46,6 +48,7 @@ defmodule GuitarRitualWeb.Layouts do
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
   lockup and `<main>`.
   """
+  attr :current_destination, :atom, default: nil
   slot :inner_block, required: true
 
   def public(assigns) do
@@ -55,6 +58,7 @@ defmodule GuitarRitualWeb.Layouts do
         <.brand_lockup mode={:text} />
       </div>
     </header>
+    <.offline_banner context={offline_context(@current_destination)} />
     <main id="main" tabindex="-1" class="gr-container page-main">
       {render_slot(@inner_block)}
     </main>
@@ -96,6 +100,7 @@ defmodule GuitarRitualWeb.Layouts do
         <GuitarRitualWeb.AccountMenu.account_menu current_scope={@current_scope} />
       </div>
     </header>
+    <.offline_banner context={offline_context(@current_destination)} />
     <main id="main" tabindex="-1" class="gr-container page-main">
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
@@ -104,4 +109,9 @@ defmodule GuitarRitualWeb.Layouts do
     </main>
     """
   end
+
+  # The banner text depends on the screen: practice and plan keep working offline in their own way.
+  defp offline_context(:practice), do: :practice
+  defp offline_context(:plan), do: :plan
+  defp offline_context(_destination), do: :general
 end

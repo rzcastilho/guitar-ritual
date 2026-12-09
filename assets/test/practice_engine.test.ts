@@ -118,18 +118,61 @@ describe("engine rendering", () => {
     expect($("#practice-engine")!.dataset.view).toBe("rest")
   })
 
-  it("shows the retry notice and tries again", async () => {
+  function loadHarness(replies: LoadReply[] | null) {
     document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
-    const replies: LoadReply[] = [{status: "retry"}, okReply()]
+    const pending: ((reply: LoadReply) => void)[] = []
     const engine = new Engine(
       $("#practice-engine")!,
-      {push: (_e, _p, onReply) => onReply(replies.shift()!)},
+      {push: (_e, _p, onReply) => (replies ? onReply(replies.shift()!) : pending.push(onReply as (reply: LoadReply) => void))},
       {store: new MemoryStore(), outbox: {enqueue: async () => undefined}, chime: new Chime({createContext: () => null}), ownerId: () => "o", unavailableNotice: async () => false},
     )
     engine.begin()
-    expect(text("#practice-loading")).toContain("Tentando de novo")
+    return {engine, pending}
+  }
+
+  it("shows the failure block on retry, retries on its own and opens the session", async () => {
+    loadHarness([{status: "retry"}, okReply()])
+    expect($("#practice-load-failed")).not.toBeNull()
+    expect($("#practice-load-retry")).not.toBeNull()
     await vi.advanceTimersByTimeAsync(1000)
+    expect($("#practice-load-failed")).toBeNull()
     expect($("#practice-engine")!.dataset.view).toBe("session")
+  })
+
+  it("Try again loads now, cancelling the pending back-off", async () => {
+    const replies: LoadReply[] = [{status: "retry"}, okReply()]
+    loadHarness(replies)
+    click("#practice-load-retry")
+    await flush()
+    expect($("#practice-engine")!.dataset.view).toBe("session")
+    expect(replies).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect($("#practice-load-failed")).toBeNull()
+  })
+
+  it("shows the skeleton only after 300 ms and never for a fast load", async () => {
+    const {pending} = loadHarness(null)
+    expect($("#practice-engine")!.getAttribute("aria-busy")).toBe("true")
+    await vi.advanceTimersByTimeAsync(299)
+    expect($("[data-skeleton]")).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    expect($("[data-skeleton]")).not.toBeNull()
+    pending[0](okReply())
+    await flush()
+    expect($("[data-skeleton]")).toBeNull()
+    expect($("#practice-engine")!.hasAttribute("aria-busy")).toBe(false)
+
+    const fast = loadHarness(null)
+    await vi.advanceTimersByTimeAsync(100)
+    fast.pending[0](okReply())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect($("[data-skeleton]")).toBeNull()
+  })
+
+  it("shows the failure block after 10 s without a reply", async () => {
+    loadHarness(null)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect($("#practice-load-failed")).not.toBeNull()
   })
 })
 
@@ -366,7 +409,8 @@ describe("engine pending markers and notices", () => {
 
     listeners.forEach(l => l({type: "change", pending: 2, held: false}))
     expect($("#practice-sync")!.hidden).toBe(false)
-    expect(text("#practice-sync")).toContain("Pendente de envio (2)")
+    expect(text("#practice-sync")).toMatch(/^2 /)
+    expect($("#practice-sync")!.classList.contains("offline-pending")).toBe(true)
     expect(text("#practice-status")).toBe("")
     vi.advanceTimersByTime(3000)
     expect(text("#practice-status")).toBe("Pendente de envio")
@@ -400,6 +444,9 @@ describe("engine pending markers and notices", () => {
     await flush()
     expect(($("#practice-block-b1 .practice-pending-mark") as HTMLElement).hidden).toBe(false)
     expect(($("#practice-block-b2 .practice-pending-mark") as HTMLElement).hidden).toBe(true)
+    expect($("#practice-block-b1")!.closest("li")!.dataset.pending).toBe("true")
+    expect($("#practice-block-b2")!.closest("li")!.dataset.pending).toBeUndefined()
+    expect(text("#practice-block-b1 .pending-meta")).toContain("ainda não salvo")
   })
 
   it("offers sign-in when sending is held and reports a refused fact", async () => {
@@ -784,7 +831,9 @@ describe("clean tempo log (008 US3)", () => {
     expect(fact.kind).toBe("tempo_logged")
     expect(fact.entry).toMatchObject({exercise_id: "ex-1", exercise_name: "Escala", bpm: 80})
     expect(fact.entry!.logged_at).toMatch(/^2026-12-08T12:00:00\.000-03:00$/)
-    expect(document.querySelector("#tempo-log-list .tempo-entry-pending")).not.toBeNull()
+    const token = document.querySelector("#tempo-log-list .tempo-entry") as HTMLElement
+    expect(token.dataset.pending).toBe("true")
+    expect(token.querySelector(".pending-meta")?.textContent).toContain("ainda não salvo")
   })
 
   it("ignores a second press within one second", async () => {
@@ -817,6 +866,92 @@ describe("clean tempo log (008 US3)", () => {
     click("#tempo-entry-delete-e1")
     expect(document.activeElement?.id).toBe("tempo-log-add")
     expect($("#tempo-log-empty")).not.toBeNull()
+  })
+
+  describe("save indicator", () => {
+    const state = () => $("#tempo-log-save-indicator [data-state]")?.getAttribute("data-state")
+    const fact = (kind = "tempo_logged") => ({id: "f1", kind, date: "2026-12-08", weekday: 2, plan_id: null}) as Fact
+    const emit = (listeners: ((event: OutboxEvent) => void)[], event: OutboxEvent) => listeners.forEach(l => l(event))
+    const opened = async () => {
+      const listeners: ((event: OutboxEvent) => void)[] = []
+      const view = await setup(okReply({blocks: BLOCKS_US3, tempo_entries: []}), {listeners})
+      return {...view, listeners}
+    }
+
+    it("sits right after the add button and is empty at first", async () => {
+      await opened()
+      expect($("#tempo-log-add + #tempo-log-save-indicator")).not.toBeNull()
+      expect(state()).toBeUndefined()
+    })
+
+    it("goes Saving, then Saved once the last tempo fact is sent, then clears after 3 s", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      expect(state()).toBe("saving")
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "sent"})
+      emit(listeners, {type: "change", pending: 0, ownerPending: 0, held: false})
+      expect(state()).toBe("saved")
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(state()).toBeUndefined()
+    })
+
+    it("ignores facts that are not tempo facts", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact("block_completed")})
+      expect(state()).toBeUndefined()
+    })
+
+    it("shows Not saved on a retry while online and Try again resends", async () => {
+      const retryNow = vi.fn()
+      document.body.innerHTML = ""
+      const listeners: ((event: OutboxEvent) => void)[] = []
+      document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
+      const engine = new Engine(
+        $("#practice-engine")!,
+        {push: (_e, _p, onReply) => onReply(okReply({blocks: BLOCKS_US3, tempo_entries: []}))},
+        {
+          store: new MemoryStore(),
+          outbox: {enqueue: async () => undefined, retryNow, subscribe: l => (listeners.push(l), () => undefined)},
+          unavailableNotice: async () => false,
+          chime: new Chime({createContext: () => null}),
+          timeZone: "America/Sao_Paulo",
+          ownerId: () => "owner-1",
+        },
+      )
+      engine.begin()
+      await flush()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "retry"})
+      expect(state()).toBe("not-saved")
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(state()).toBe("not-saved")
+      click("#tempo-log-save-retry")
+      expect(retryNow).toHaveBeenCalled()
+    })
+
+    it("clears on held and dropped, and never shows Not saved while offline", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "held"})
+      expect(state()).toBeUndefined()
+      emit(listeners, {type: "sending", fact: fact()})
+      emit(listeners, {type: "outcome", fact: fact(), outcome: "dropped"})
+      expect(state()).toBeUndefined()
+
+      document.body.innerHTML = ""
+      const offline: ((event: OutboxEvent) => void)[] = []
+      await setup(okReply({blocks: BLOCKS_US3, tempo_entries: []}), {listeners: offline, online: false})
+      emit(offline, {type: "sending", fact: fact()})
+      emit(offline, {type: "outcome", fact: fact(), outcome: "retry"})
+      expect(state()).not.toBe("not-saved")
+    })
+
+    it("survives the log section being redrawn", async () => {
+      const {listeners} = await opened()
+      emit(listeners, {type: "sending", fact: fact()})
+      click("#metronome-step-p5")
+      expect(state()).toBe("saving")
+    })
   })
 
   it("heading carries the plural count", async () => {

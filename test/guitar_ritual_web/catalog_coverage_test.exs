@@ -128,7 +128,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       html = view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
 
-      assert has_element?(view, "#exercise-alert p")
+      assert_push_event(view, "exercise:save_result", %{status: "failed"})
       assert_translated(html)
     end
   end
@@ -354,7 +354,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
                        practice.metronome.beat_of practice.metronome.mute_video
                        practice.metronome.sound_blocked practice.metronome.tempo_changed
                        practice.tempo_log.heading practice.tempo_log.add practice.tempo_log.empty
-                       practice.tempo_log.pending practice.tempo_log.pending_announce
+                       practice.tempo_log.pending_announce
                        practice.tempo_log.logged practice.tempo_log.deleted
                        practice.tempo_log.delete practice.summary.no_tempos)
     @metronome_plural_keys ~w(practice.tempo_log.count practice.summary.tempos)

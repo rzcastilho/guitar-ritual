@@ -7,7 +7,8 @@ import {hooks as colocatedHooks} from "phoenix-colocated/guitar_ritual"
 import topbar from "../vendor/topbar"
 import {initDialogs} from "./dialog"
 import {ExerciseEditor} from "./exercise_editor"
-import {initOfflineIndicator} from "./offline_indicator"
+import {ExerciseList} from "./exercise_list"
+import {initConnection} from "./states/connection"
 import {PlanBoard} from "./plan/board"
 import {PlanLibrary} from "./plan/library"
 import {PracticeEngine} from "./practice/engine"
@@ -30,7 +31,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ClipPreview, ExerciseEditor: ClipEditor, PlanBoard, PlanLibrary, PracticeEngine, ThemeControl},
+  hooks: {...colocatedHooks, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, PlanBoard, PlanLibrary, PracticeEngine, ThemeControl},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.
@@ -46,7 +47,7 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
-initOfflineIndicator(liveSocket.getSocket())
+initConnection(liveSocket.getSocket())
 
 initSignIn()
 initTheme()

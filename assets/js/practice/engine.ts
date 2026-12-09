@@ -6,6 +6,8 @@
 
 import {t, tn, currentLocale} from "../i18n/catalog"
 import {BACKOFF_SECONDS} from "../plan/sync"
+import {LoadState} from "../states/load_state"
+import {cardSkeleton, loadFailed} from "../states/skeleton"
 import {categoryToken} from "../plan/model"
 import {currentOwnerId} from "../session_owner"
 import {isoWithOffset, localDateFor, type LocalDate} from "../time_zone"
@@ -46,6 +48,7 @@ import {
   type Session,
 } from "./session"
 import type {OutboxEvent} from "./outbox"
+import {SaveIndicator} from "../states/save_indicator"
 import {sharedStore, takeUnavailableNotice, type DayStateRecord, type Fact, type FactKind, type FactState, type PracticeStore} from "./store"
 import {LogGuard, TempoLog, openingTempo, type Opening, type TempoEntry} from "./tempo_log"
 import {MAX_BPM, MIN_BPM, canStep, step, tap, type StepDelta, type TapState} from "./tempo"
@@ -162,6 +165,8 @@ export class Engine {
   private interval: ReturnType<typeof setInterval> | null = null
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private loadFailures = 0
+  private loadAttempt = 0
+  private readonly loadState: LoadState
   private ticks = 0
   private pendingFocus: string | null = null
   private destroyed = false
@@ -171,6 +176,9 @@ export class Engine {
   private hadPending = false
   private announceTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribe: (() => void) | null = null
+  // The tempo log redraws its section, so the indicator is re-attached to each new container.
+  private tempoIndicator = new SaveIndicator({retryId: "tempo-log-save-retry", onRetry: () => this.outbox.retryNow?.()})
+  private tempoSent = false
   private frame: Frame | null = null
   private metroFocus: string | null = null
   private metroBpm = 100
@@ -232,6 +240,13 @@ export class Engine {
     this.unavailableNotice = deps.unavailableNotice ?? takeUnavailableNotice
     this.unsubscribe = this.outbox.subscribe?.(event => this.onOutbox(event)) ?? null
 
+    this.loadState = new LoadState({
+      region: this.root,
+      label: t("state.loading.session"),
+      skeleton: cardSkeleton,
+      failure: () => loadFailed("session", "practice", () => this.retryLoadNow()),
+    })
+
     this.root.addEventListener("click", this.onClick)
     this.root.addEventListener("pointerdown", this.onPointerDown)
     this.root.addEventListener("change", this.onChange)
@@ -239,6 +254,8 @@ export class Engine {
     window.addEventListener("pageshow", this.onWake)
     window.addEventListener("focus", this.onWake)
     window.addEventListener("pagehide", this.onPageHide)
+    window.addEventListener("online", this.onConnectivity)
+    window.addEventListener("offline", this.onConnectivity)
     this.renderLoading()
   }
 
@@ -257,6 +274,8 @@ export class Engine {
     this.stopTicking()
     this.chime.cancel()
     this.unsubscribe?.()
+    this.tempoIndicator.destroy()
+    this.loadState.destroy()
     if (this.announceTimer) clearTimeout(this.announceTimer)
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.root.removeEventListener("click", this.onClick)
@@ -269,6 +288,8 @@ export class Engine {
     window.removeEventListener("pageshow", this.onWake)
     window.removeEventListener("focus", this.onWake)
     window.removeEventListener("pagehide", this.onPageHide)
+    window.removeEventListener("online", this.onConnectivity)
+    window.removeEventListener("offline", this.onConnectivity)
     this.material.destroy()
   }
 
@@ -279,13 +300,30 @@ export class Engine {
 
   ///// Loading
 
-  private load(): void {
+  // A fresh load shows the skeleton after 300 ms; the automatic retry behind the failure block
+  // keeps that block on screen until the reply arrives.
+  private load(fresh = true): void {
     if (!this.day || this.destroyed) return
-    this.io.push("load", {date: this.day.date, weekday: this.day.weekday}, reply => this.onLoad(reply))
+    const attempt = fresh ? this.loadState.start() : this.loadAttempt
+    this.loadAttempt = attempt
+    this.io.push("load", {date: this.day.date, weekday: this.day.weekday}, reply => this.onLoad(reply, attempt))
   }
 
-  private onLoad(reply: LoadReply): void {
-    if (this.destroyed) return
+  /** "Try again" on the failure block: loads now and cancels the pending back-off. */
+  private retryLoadNow(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
+    this.load()
+  }
+
+  private onLoad(reply: LoadReply, attempt: number): void {
+    if (this.destroyed || attempt !== this.loadAttempt) return
+    if (reply.status === "retry") {
+      this.loadState.fail(attempt)
+      this.scheduleRetry()
+      return
+    }
+    this.loadState.succeed(attempt)
     switch (reply.status) {
       case "no_plan":
         this.setView("no_plan")
@@ -295,20 +333,17 @@ export class Engine {
         this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.clock.invalid")))
         this.alert(reply.message || t("practice.clock.invalid"))
         return
-      case "retry":
-        this.retryLoad()
-        return
       case "ok":
         this.loadFailures = 0
         this.open(reply)
     }
   }
 
-  private retryLoad(): void {
-    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.load.retrying")))
+  private scheduleRetry(): void {
     const seconds = BACKOFF_SECONDS[Math.min(this.loadFailures, BACKOFF_SECONDS.length - 1)]
     this.loadFailures += 1
-    this.retryTimer = setTimeout(() => this.load(), seconds * 1000)
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => this.load(false), seconds * 1000)
   }
 
   private open(reply: Extract<LoadReply, {status: "ok"}>): void {
@@ -710,6 +745,10 @@ export class Engine {
       this.alert(t("practice.fact.rejected"))
       return
     }
+    if (event.type === "sending" || event.type === "outcome") {
+      this.onTempoActivity(event)
+      return
+    }
 
     const before = this.pendingCount
     this.pendingCount = event.pending
@@ -726,8 +765,34 @@ export class Engine {
     }
     void this.refreshPendingBlocks()
     this.updateSync()
-    this.tempoLog.setPending(this.outbox.pendingEntryIds?.() ?? new Set())
+    const entryIds = this.outbox.pendingEntryIds?.() ?? new Set<string>()
+    this.tempoLog.setPending(entryIds)
+    if (this.tempoSent && entryIds.size === 0) {
+      this.tempoSent = false
+      this.tempoIndicator.saved()
+    }
     this.refreshTempoViews()
+  }
+
+  // Save indicator of the tempo log, driven by the `tempo_*` facts of the outbox.
+  private onTempoActivity(event: Extract<OutboxEvent, {type: "sending" | "outcome"}>): void {
+    if (!event.fact.kind.startsWith("tempo_")) return
+    if (event.type === "sending") {
+      this.tempoIndicator.saving()
+      return
+    }
+    switch (event.outcome) {
+      case "sent":
+        this.tempoSent = true
+        break
+      case "retry":
+        // Offline, the entry takes the pending form instead of an error.
+        if (this.online()) this.tempoIndicator.notSaved()
+        else this.tempoIndicator.clear()
+        break
+      default:
+        this.tempoIndicator.clear()
+    }
   }
 
   private announcePending(): void {
@@ -757,12 +822,19 @@ export class Engine {
   private updateSync(): void {
     const sync = this.root.querySelector("#practice-sync") as HTMLElement | null
     if (sync) {
-      sync.hidden = this.pendingCount === 0
+      // Offline, the banner shows the count.
+      sync.hidden = this.pendingCount === 0 || !this.online()
       const label = sync.querySelector(".practice-sync-text")
-      if (label) label.textContent = t("practice.sync.pending", {count: this.pendingCount})
+      if (label) label.textContent = this.pendingCount === 0 ? "" : tn("offline.pending", this.pendingCount)
     }
     for (const mark of this.root.querySelectorAll<HTMLElement>(".practice-pending-mark")) {
-      mark.hidden = !this.pendingBlockIds.has(mark.dataset.blockId ?? "")
+      const pending = this.pendingBlockIds.has(mark.dataset.blockId ?? "")
+      mark.hidden = !pending
+      const row = mark.closest("li")
+      if (row) {
+        if (pending) row.dataset.pending = "true"
+        else delete row.dataset.pending
+      }
     }
     const notice = this.root.querySelector("#practice-sign-in") as HTMLElement | null
     if (notice) notice.hidden = !this.held
@@ -776,6 +848,11 @@ export class Engine {
   }
 
   private onWake = () => this.tick()
+
+  // The tag moves between the header (online) and the banner (offline).
+  private onConnectivity = () => {
+    if (!this.destroyed) this.updateSync()
+  }
 
   // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
   private onPageHide = () => {
@@ -824,7 +901,7 @@ export class Engine {
 
   private renderLoading(): void {
     this.setView("loading")
-    this.setRoot(el("p", {id: "practice-loading", class: "practice-notice"}, t("practice.loading")))
+    this.setRoot()
   }
 
   private renderRest(): void {
@@ -915,9 +992,9 @@ export class Engine {
       progress,
       progressText,
     )
-    const sync = el("p", {id: "practice-sync", class: "practice-sync"})
+    const sync = el("p", {id: "practice-sync", class: "practice-sync tag offline-pending"})
     sync.hidden = true
-    sync.append(icon("pending-sync"), el("span", {class: "practice-sync-text"}))
+    sync.append(el("span", {class: "practice-sync-text"}))
     const signIn = el("p", {id: "practice-sign-in", class: "practice-notice"}, `${t("practice.fact.sign_in")} `)
     signIn.hidden = true
     signIn.append(el("a", {id: "practice-sign-in-link", href: "/", class: "practice-link"}, t("practice.fact.sign_in_link")))
@@ -960,6 +1037,7 @@ export class Engine {
         pendingMark(block.id),
       )
       const item = el("li", {class: "practice-block-item"})
+      if (this.pendingBlockIds.has(block.id)) item.dataset.pending = "true"
       item.append(button)
       list.append(item)
     }
@@ -1232,6 +1310,9 @@ export class Engine {
       el("h3", {id: "tempo-log-heading", class: "practice-notes-label"}, `${t("practice.tempo_log.heading")} · ${tn("practice.tempo_log.count", entries.length)}`),
       el("button", {type: "button", id: "tempo-log-add", class: "practice-button tempo-log-add"}, t("practice.tempo_log.add", {bpm: this.metroBpm})),
     )
+    const indicator = el("div", {id: "tempo-log-save-indicator", class: "save-indicator", role: "status", "phx-update": "ignore"})
+    section.append(indicator)
+    this.tempoIndicator.attach(indicator)
     if (entries.length === 0) {
       section.append(el("p", {id: "tempo-log-empty", class: "metronome-note"}, t("practice.tempo_log.empty")))
       return section
@@ -1241,7 +1322,10 @@ export class Engine {
       const item = el("li", {id: `tempo-entry-${entry.id}`, class: "tempo-entry"})
       const when = this.entryDate(entry, {dateStyle: "medium", timeStyle: "short"})
       item.append(el("span", {class: "tempo-entry-text gr-numeral"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")} — ${when}`))
-      if (entry.pending) item.append(this.pendingText())
+      if (entry.pending) {
+        item.dataset.pending = "true"
+        item.append(this.pendingText())
+      }
       item.append(
         el(
           "button",
@@ -1261,9 +1345,7 @@ export class Engine {
   }
 
   private pendingText(): HTMLElement {
-    const mark = el("span", {class: "tempo-entry-pending"})
-    mark.append(icon("pending-sync"), el("span", {}, t("practice.tempo_log.pending")))
-    return mark
+    return pendingMeta()
   }
 
   /** Redraws the log and the summary's tempo lines in place, keeping the focused control. */
@@ -1346,7 +1428,10 @@ export class Engine {
     const list = el("ul", {id: "practice-summary-tempos-list"})
     for (const entry of entries) {
       const item = el("li", {}, `${entry.exercise_name} — ${entry.bpm} ${t("practice.metronome.bpm_unit")}`)
-      if (entry.pending) item.append(" ", this.pendingText())
+      if (entry.pending) {
+        item.dataset.pending = "true"
+        item.append(this.pendingText())
+      }
       list.append(item)
     }
     wrap.append(list)
@@ -1530,8 +1615,13 @@ export class Engine {
   }
 }
 
+/** "· not saved yet": the separator is joined here, not part of the translated text. */
+function pendingMeta(): HTMLElement {
+  return el("span", {class: "pending-meta"}, ` · ${t("offline.item_pending")}`)
+}
+
 function pendingMark(blockId: string): HTMLElement {
-  const mark = el("span", {class: "practice-pending-mark", "data-block-id": blockId}, t("practice.block.pending_mark"))
+  const mark = el("span", {class: "practice-pending-mark pending-meta", "data-block-id": blockId}, t("offline.item_pending"))
   mark.hidden = true
   return mark
 }

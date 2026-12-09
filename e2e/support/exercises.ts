@@ -37,7 +37,7 @@ export async function fillExercise(page: Page, values: ExerciseValues) {
 /** Presses Save and waits for the confirmation. */
 export async function saveExercise(page: Page) {
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 }
 
 /** Creates an exercise through the editor, leaving the page on the saved exercise. */

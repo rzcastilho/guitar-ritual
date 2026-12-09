@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 test("unsaved: the menu link and Practice today show the dialog", async ({ page, context }) => {
   await context.setOffline(true);
   await addFromLibrary(page, "Escalas");
-  await expect(page.locator("#plan-board .plan-unsaved").first()).toBeVisible();
+  await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
 
   await page.locator("#practice-today").click();
   await expect(page.locator("#plan-leave-dialog")).toBeVisible();
@@ -31,7 +31,7 @@ test("unsaved: the menu link and Practice today show the dialog", async ({ page,
 test("Leave anyway proceeds", async ({ page, context }) => {
   await context.setOffline(true);
   await addFromLibrary(page, "Escalas");
-  await expect(page.locator("#plan-board .plan-unsaved").first()).toBeVisible();
+  await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
   await context.setOffline(false);
   await context.setOffline(true);
 
@@ -55,7 +55,7 @@ test("reload with unsaved changes triggers beforeunload; a clean state does not"
 
   await context.setOffline(true);
   await addFromLibrary(page, "Escalas");
-  await expect(page.locator("#plan-board .plan-unsaved").first()).toBeVisible();
+  await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
   const prevented = await page.evaluate(() => {
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
@@ -66,7 +66,7 @@ test("reload with unsaved changes triggers beforeunload; a clean state does not"
 
 test("clean state: no prompt when leaving", async ({ page }) => {
   await addFromLibrary(page, "Escalas");
-  await expect(page.locator("#plan-board .plan-unsaved")).toHaveCount(0);
+  await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
   await page.locator("#practice-today").click();
   await expect(page).toHaveURL(/\/practice/);
   await expect(page.locator("#plan-leave-dialog")).toHaveCount(0);

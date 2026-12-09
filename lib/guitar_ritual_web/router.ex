@@ -157,6 +157,8 @@ defmodule GuitarRitualWeb.Router do
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
       post "/plans/seed", TestSupportController, :seed_plan
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
+      post "/loads/fail-next", TestSupportController, :fail_next_load
+      post "/loads/delay-next", TestSupportController, :delay_next_load
       get "/practice/sessions", TestSupportController, :practice_sessions
       get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
       post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries

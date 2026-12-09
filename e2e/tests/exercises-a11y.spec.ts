@@ -94,7 +94,7 @@ for (const viewport of VIEWPORTS) {
       await fillExercise(page, { name: "From A again" });
       await page.context().setOffline(true);
       await page.locator("#save-exercise").click();
-      await expect(page.locator("#exercise-alert p")).toBeVisible();
+      await expect(page.locator("#exercise-save-indicator [data-state='not-saved']")).toBeVisible();
       await expectNoViolations(page);
       await page.context().setOffline(false);
     });
@@ -126,7 +126,7 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.keyboard.type(" II");
   await page.locator("#save-exercise").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue("Major scales II");
 
   await page.locator("#delete-exercise").focus();

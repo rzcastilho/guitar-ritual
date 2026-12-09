@@ -7,6 +7,7 @@ import {
   openPlan,
   signInFresh,
 } from "../support/plans";
+import { expectIndicator } from "../support/states";
 
 // US4: unsaved changes stay visible and are resent in order, once (quickstart § 5).
 
@@ -20,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.locator("#day-3-select").click();
 });
 
-const unsaved = (page: import("@playwright/test").Page) => page.locator("#plan-board .plan-unsaved");
+const unsaved = (page: import("@playwright/test").Page) => page.locator("#plan-board [data-pending='true']");
 
 test("offline edits show unsaved markers and are saved exactly once when back online", async ({ page, context }) => {
   await context.setOffline(true);
@@ -31,13 +32,14 @@ test("offline edits show unsaved markers and are saved exactly once when back on
   await expect(drawnBlocks(page)).toHaveCount(2);
 
   await expect(unsaved(page).first()).toBeVisible();
-  await expect(page.locator("#day-3-unsaved")).toBeVisible();
-  await expect(page.locator("#plan-status")).toContainText("não salvas");
+  await expect(page.locator("#day-3[data-pending='true']")).toBeVisible();
+  await expect(page.locator("#offline-banner")).toBeVisible();
+  await expect(page.locator("#offline-pending")).toBeVisible();
 
   await context.setOffline(false);
   await expect(page.locator(".phx-connected").first()).toBeVisible();
   await expect(unsaved(page)).toHaveCount(0);
-  await expect(page.locator("#plan-status")).toContainText("salvas");
+  await expectIndicator(page, "#plan-save-indicator", "saved");
 
   await page.reload();
   await expect(page.locator("#day-3 .plan-block-name")).toHaveText(["Escalas", "Arpejos"]);
@@ -48,10 +50,11 @@ test("a failed change is retried after a backoff and saved once", async ({ page 
   await failNextChange(page);
   await addFromLibrary(page, "Escalas");
   await expect(drawnBlocks(page)).toHaveCount(1);
-  await expect(page.locator("#plan-status")).toContainText("não salvas");
+  await expectIndicator(page, "#plan-save-indicator", "not_saved");
 
-  await expect(unsaved(page)).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator("#plan-status")).toContainText("salvas");
+  await page.locator("#plan-save-retry").click();
+  await expectIndicator(page, "#plan-save-indicator", "saved");
+  await expect(unsaved(page)).toHaveCount(0);
 
   await page.reload();
   await expect(drawnBlocks(page)).toHaveCount(1);

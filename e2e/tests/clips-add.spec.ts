@@ -59,7 +59,7 @@ test("Enter in the link field adds the clip and does not save the exercise", asy
 
   await expect(page.locator(".clip-row")).toHaveCount(1);
   await expect(page).toHaveURL(/\/exercises\/new$/);
-  await expect(page.locator("#exercise-status p")).toHaveCount(0);
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toHaveCount(0);
 });
 
 test("add is visible within one second", async ({ page }) => {

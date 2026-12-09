@@ -178,6 +178,9 @@ describe("theme", () => {
         expect(status().textContent).toContain("Not saved. Your changes are still on screen.")
         expect(status().querySelector('[role="alert"]')).not.toBeNull()
         expect(retry()?.textContent).toBe("Try again")
+        // Same markup as every other save indicator (contracts/ui-states.md § 3).
+        expect(status().querySelector('[data-state="not-saved"] .save-icon')).not.toBeNull()
+        expect(retry()?.classList.contains("outline-button-danger")).toBe(true)
         expect(root.getAttribute("data-theme")).toBe("dark")
         vi.advanceTimersByTime(10000)
         expect(retry()).not.toBeNull()

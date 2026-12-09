@@ -9,9 +9,10 @@ defmodule GuitarRitualWeb.ExercisesLive do
   use GuitarRitualWeb, :live_view
 
   import GuitarRitualWeb.ExerciseComponents
+  import GuitarRitualWeb.StateComponents, only: [load_failed: 1]
 
   alias GuitarRitual.Exercises
-  alias GuitarRitual.Exercises.{Category, Exercise}
+  alias GuitarRitual.Exercises.{Category, Exercise, FaultInjection}
 
   @max_query_length 200
 
@@ -21,6 +22,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
      socket
      |> assign(page_title: gettext("page_title.exercises"))
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
+     |> assign(load_failed?: false)
      |> stream(:exercises, [])}
   end
 
@@ -29,21 +31,50 @@ defmodule GuitarRitualWeb.ExercisesLive do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
     category = params |> Map.get("category") |> Category.parse()
 
-    scope = socket.assigns.current_scope
-    exercises = Exercises.list_library(scope, q: q, category: category)
-    %{own: own, templates: templates} = Exercises.library_counts(scope)
-
-    {:noreply,
-     socket
-     |> assign(q: q, category: category)
-     |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
-     |> stream(:exercises, exercises, reset: true)}
+    {:noreply, socket |> assign(q: q, category: category) |> load_exercises() |> push_loaded()}
   end
 
+  # Reruns the query for the current `q` and `category`; the client's "Try again" lands here.
   @impl true
+  def handle_event("retry_load", _params, socket),
+    do: {:noreply, socket |> load_exercises() |> push_loaded()}
+
   def handle_event("filter", params, socket) do
     query = list_query(Map.get(params, "q", ""), Map.get(params, "category"))
     {:noreply, push_patch(socket, to: ~p"/exercises?#{query}", replace: true)}
+  end
+
+  # A database failure keeps the last counts and rows and shows the failure block instead (R-04).
+  # The load seams apply only to the connected load, so the first paint never consumes them.
+  defp load_exercises(socket) do
+    scope = socket.assigns.current_scope
+
+    if connected?(socket) do
+      FaultInjection.maybe_delay!({:load, "exercises"})
+      FaultInjection.maybe_fail!({:load, "exercises"})
+    end
+
+    exercises =
+      Exercises.list_library(scope, q: socket.assigns.q, category: socket.assigns.category)
+
+    %{own: own, templates: templates} = Exercises.library_counts(scope)
+
+    socket
+    |> assign(load_failed?: false)
+    |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
+    |> stream(:exercises, exercises, reset: true)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      assign(socket, load_failed?: true)
+  end
+
+  defp push_loaded(socket) do
+    if connected?(socket) do
+      status = if socket.assigns.load_failed?, do: "failed", else: "ok"
+      push_event(socket, "exercises:loaded", %{status: status})
+    else
+      socket
+    end
   end
 
   # Only the non-default parts go into the address.
@@ -124,31 +155,50 @@ defmodule GuitarRitualWeb.ExercisesLive do
         </p>
       <% end %>
 
-      <ul id="exercises" phx-update="stream" class="exercise-list">
-        <li :for={{id, exercise} <- @streams.exercises} id={id} class="exercise-item">
-          <a href={exercise_path(exercise, @q, @category)} class="exercise-link">
-            <span class="exercise-name">{exercise.name}</span>
-            <.origin_badge origin={Exercise.origin(exercise)} />
-            <.category_badge category={exercise.category} />
-            <span class="exercise-duration">
-              {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
-            </span>
-            <span class="exercise-tempo">
-              {gettext("exercise.tempo_range",
-                start: exercise.default_start_bpm,
-                target: exercise.default_target_bpm
-              )}
-            </span>
-            <span class="exercise-material">
-              {material_text(exercise.clip_count)}
-            </span>
-          </a>
-        </li>
-      </ul>
+      <div id="exercises-region" phx-hook="ExerciseList">
+        <.load_failed
+          :if={@load_failed?}
+          screen="exercises"
+          title={gettext("state.load_failed.exercises.title")}
+          retry="retry_load"
+        />
+        <ul
+          id="exercises"
+          phx-update="stream"
+          class={["exercise-list", @load_failed? && "hidden"]}
+        >
+          <li :for={{id, exercise} <- @streams.exercises} id={id} class="exercise-item">
+            <a href={exercise_path(exercise, @q, @category)} class="exercise-link">
+              <span class="exercise-name">{exercise.name}</span>
+              <.origin_badge origin={Exercise.origin(exercise)} />
+              <.category_badge category={exercise.category} />
+              <span class="exercise-duration">
+                {gettext("exercise.duration_minutes", count: exercise.default_duration_minutes)}
+              </span>
+              <span class="exercise-tempo">
+                {gettext("exercise.tempo_range",
+                  start: exercise.default_start_bpm,
+                  target: exercise.default_target_bpm
+                )}
+              </span>
+              <span class="exercise-material">
+                {material_text(exercise.clip_count)}
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
 
-      <.invitation :if={@own_count == 0 and @total_count > 0} new_path={@new_path} />
+      <.invitation
+        :if={@own_count == 0 and @total_count > 0 and not @load_failed?}
+        new_path={@new_path}
+      />
 
-      <section :if={@total_count == 0} id="exercises-empty" class="exercise-panel">
+      <section
+        :if={@total_count == 0 and not @load_failed?}
+        id="exercises-empty"
+        class="exercise-panel"
+      >
         <h2>{gettext("exercises.empty.title")}</h2>
         <p>{gettext("exercises.empty.body")}</p>
         <a id="empty-new-exercise" href={@new_path} class="primary-button action-link">
@@ -157,7 +207,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
       </section>
 
       <section
-        :if={@total_count > 0 and @shown_count == 0}
+        :if={@total_count > 0 and @shown_count == 0 and not @load_failed?}
         id="exercises-no-results"
         class="exercise-panel"
       >

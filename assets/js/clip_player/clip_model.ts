@@ -4,7 +4,7 @@ export type Clip = {key: string; videoId: string; start: number; end: number; na
 
 export type Status = "idle" | "loading" | "ready" | "playing" | "paused" | "finished" | "failed"
 
-export type Failure = "unavailable" | "load"
+export type Failure = "offline" | "removed" | "embedding" | "load"
 
 export type Decision = "none" | "loop" | "finish" | "to_start"
 
@@ -14,9 +14,6 @@ export type Speed = (typeof SPEEDS)[number]
 
 // Same pattern as `VideoClip.video_id` on the server (FR-016).
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
-
-// Platform error codes for a video that cannot be played here (removed, private, not embeddable).
-const UNAVAILABLE_CODES = new Set([2, 100, 101, 150])
 
 /** The end the player honors: the clip end, never past the video's real length. */
 export function effectiveEnd(clip: Clip, duration: number | null): number {
@@ -60,6 +57,10 @@ export function watchUrl(videoId: string, start: number): string | null {
   return `https://www.youtube.com/watch?v=${videoId}&t=${t}s`
 }
 
-export function failureOf(errorCode: number): Failure {
-  return UNAVAILABLE_CODES.has(errorCode) ? "unavailable" : "load"
+/** Why a video cannot play (data-model.md `Video failure`): offline wins over any platform code. */
+export function failureOf(errorCode: number, online = true): Failure {
+  if (!online) return "offline"
+  if (errorCode === 100) return "removed"
+  if (errorCode === 101 || errorCode === 150) return "embedding"
+  return "load"
 }

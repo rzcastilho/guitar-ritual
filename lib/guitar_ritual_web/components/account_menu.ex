@@ -87,7 +87,7 @@ defmodule GuitarRitualWeb.AccountMenu do
           {option_label(option)}
         </button>
       </div>
-      <div id="theme-save-status" class="theme-save-status"></div>
+      <div id="theme-save-status" class="save-indicator theme-save-status"></div>
       <p id="theme-announcement" class="theme-announcement" role="status"></p>
     </div>
     """

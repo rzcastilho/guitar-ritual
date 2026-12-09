@@ -60,7 +60,7 @@ test("saving again updates the same exercise", async ({ page }) => {
 
   await fillExercise(page, { name: "Second" });
   await page.locator("#save-exercise").click();
-  await expect(page.locator("#exercise-status p").first()).toBeVisible();
+  await expect(page.locator("#exercise-save-indicator [data-state='saved']")).toBeVisible();
 
   expect(page.url()).toBe(url);
   await page.reload();

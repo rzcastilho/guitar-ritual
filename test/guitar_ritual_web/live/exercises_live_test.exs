@@ -1,9 +1,12 @@
 defmodule GuitarRitualWeb.ExercisesLiveTest do
-  use GuitarRitualWeb.ConnCase, async: true
+  # async: false: the load-failure tests arm the global fault-injection seam.
+  use GuitarRitualWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures
   import GuitarRitual.TemplatesFixtures
+
+  alias GuitarRitual.Exercises.FaultInjection
 
   setup :register_and_sign_in
   setup %{user: user}, do: %{scope: scope_fixture(user)}
@@ -324,6 +327,44 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-empty")
       refute has_element?(view, "#exercises-invitation")
       refute has_element?(view, "#exercises-count")
+    end
+  end
+
+  describe "load failure" do
+    setup %{scope: scope}, do: %{exercise: exercise_fixture(scope, %{name: "Escalas"})}
+
+    test "a failed load shows the failure block in the frame and retry loads again", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      assert has_element?(view, "#exercises-region #exercises")
+
+      FaultInjection.fail_next!({:load, "exercises"})
+      view |> form("#exercise-filter-form", %{q: "esc"}) |> render_change()
+      assert_patch(view)
+
+      assert_push_event(view, "exercises:loaded", %{status: "failed"})
+      assert has_element?(view, "#exercises-load-failed")
+      assert has_element?(view, "#exercises-load-retry")
+      assert has_element?(view, "#top-bar")
+      refute has_element?(view, "#exercises-no-results")
+
+      view |> element("#exercises-load-retry") |> render_click()
+
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      refute has_element?(view, "#exercises-load-failed")
+      assert has_element?(view, "#exercises .exercise-name", "Escalas")
+    end
+
+    test "the retry_load event reruns the query", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      FaultInjection.fail_next!({:load, "exercises"})
+      view |> form("#exercise-filter-form", %{q: "e"}) |> render_change()
+      assert has_element?(view, "#exercises-load-failed")
+
+      render_hook(view, "retry_load", %{})
+
+      assert_push_event(view, "exercises:loaded", %{status: "ok"})
+      refute has_element?(view, "#exercises-load-failed")
     end
   end
 end

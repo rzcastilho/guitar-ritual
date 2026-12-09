@@ -29,9 +29,9 @@ test("opening any address offline shows the offline notice", async ({ page, cont
   await context.setOffline(false);
 });
 
-test("a live indicator appears when the connection drops and goes away on restore", async ({ page, context }) => {
+test("a live banner appears when the connection drops and goes away on restore", async ({ page, context }) => {
   await page.goto("/terms");
-  const indicator = page.locator("#offline-indicator");
+  const indicator = page.locator("#offline-banner");
   await expect(indicator).toBeHidden();
   const before = await page.locator("main").innerHTML();
 
@@ -44,7 +44,6 @@ test("a live indicator appears when the connection drops and goes away on restor
 
   await context.setOffline(false);
   await expect(indicator).toBeHidden();
-  await expect(indicator).toBeEmpty();
 });
 
 test("the offline page follows the emulated color scheme in both directions", async ({ page }) => {

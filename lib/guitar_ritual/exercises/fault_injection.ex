@@ -3,7 +3,9 @@ defmodule GuitarRitual.Exercises.FaultInjection do
   Test seam that makes the next save fail once (R-06).
 
   Keys name the seam: `:exercise_save` (the default), `:plan_change`, `:practice_fact`
-  and `:theme_save` (the account theme preference). Only builds with
+  and `:theme_save` (the account theme preference). Load seams use the key `{:load, screen}` with
+  `screen` one of `"exercises"`, `"plan"`, `"practice"`: `fail_next!/1` makes the next load fail once
+  and `delay_next!/2` makes it sleep once (`maybe_delay!/1`). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.
   """
 
@@ -21,10 +23,26 @@ defmodule GuitarRitual.Exercises.FaultInjection do
     def maybe_fail!(key) do
       if :persistent_term.get({__MODULE__, key}, false) do
         :persistent_term.put({__MODULE__, key}, false)
-        raise DBConnection.ConnectionError, "injected #{key} failure"
+        raise DBConnection.ConnectionError, "injected #{inspect(key)} failure"
       end
 
       :ok
+    end
+
+    @doc "Arms the delay of seam `key`: the next `maybe_delay!(key)` sleeps `ms` once."
+    def delay_next!(key, ms) when is_integer(ms) and ms >= 0,
+      do: :persistent_term.put({__MODULE__, :delay, key}, ms)
+
+    @doc "Sleeps once for the delay armed by `delay_next!(key, ms)`, then disarms it."
+    def maybe_delay!(key) do
+      case :persistent_term.get({__MODULE__, :delay, key}, nil) do
+        nil ->
+          :ok
+
+        ms ->
+          :persistent_term.put({__MODULE__, :delay, key}, nil)
+          Process.sleep(ms)
+      end
     end
   else
     @doc false
@@ -38,5 +56,11 @@ defmodule GuitarRitual.Exercises.FaultInjection do
 
     @doc false
     def maybe_fail!(_key), do: :ok
+
+    @doc false
+    def delay_next!(_key, _ms), do: :ok
+
+    @doc false
+    def maybe_delay!(_key), do: :ok
   end
 end

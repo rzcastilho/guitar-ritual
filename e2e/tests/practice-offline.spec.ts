@@ -24,9 +24,11 @@ test.beforeEach(async ({ page }) => {
 test("offline completions show as pending and are stored once after reconnecting", async ({ page, context }) => {
   await context.setOffline(true);
   await page.locator("#practice-complete").click();
-  await expect(page.locator("#practice-sync")).toBeVisible();
-  await expect(page.locator("#practice-sync")).toContainText("Pendente de envio");
+  // Offline the banner carries the count; the header tag takes over once online.
+  await expect(page.locator("#offline-banner")).toBeVisible();
+  await expect(page.locator("#offline-pending")).toBeVisible();
   await expect(practiceItems(page).nth(0).locator(".practice-pending-mark")).toBeVisible();
+  await expect(page.locator("#practice-blocks > li").nth(0)).toHaveAttribute("data-pending", "true");
 
   await page.locator("#practice-complete").click();
   await page.locator("#practice-complete").click();
@@ -46,7 +48,7 @@ test("offline completions show as pending and are stored once after reconnecting
 test("leaving with unsent progress asks for confirmation", async ({ page, context }) => {
   await context.setOffline(true);
   await page.locator("#practice-complete").click();
-  await expect(page.locator("#practice-sync")).toBeVisible();
+  await expect(page.locator("#offline-pending")).toBeVisible();
 
   const dialog = page.waitForEvent("dialog");
   await page.close({ runBeforeUnload: true });

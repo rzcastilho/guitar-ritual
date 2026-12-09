@@ -54,7 +54,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert exercise.default_duration_minutes == 15
       assert exercise.default_start_bpm == 60
       assert exercise.default_target_bpm == 120
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
       assert has_element?(view, "#back-to-list")
       assert_patch(view, ~p"/exercises/#{exercise.id}")
     end
@@ -206,7 +206,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       view |> form("#exercise-form", exercise: %{default_start_bpm: "80"}) |> render_submit()
 
       assert Exercises.get_exercise(scope, exercise.id).default_start_bpm == 80
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
 
       baseline =
         view
@@ -345,15 +345,44 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       |> form("#exercise-form", exercise: %{name: "Alternate", instructions: "Slow"})
       |> render_submit()
 
-      assert has_element?(view, "#exercise-alert p")
+      assert_push_event(view, "exercise:save_result", %{status: "failed"})
+      refute has_element?(view, "#exercise-alert p")
       assert has_element?(view, "#exercise_name[value='Alternate']")
+      assert has_element?(view, "#exercise_instructions", "Slow")
       assert Exercises.count_exercises(scope) == 1
 
       view |> form("#exercise-form") |> render_submit()
 
-      refute has_element?(view, "#exercise-alert p")
-      assert has_element?(view, "#exercise-status p")
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
       assert Exercises.count_exercises(scope) == 2
+    end
+
+    test "the save indicator follows the save button and the old saved paragraph is gone", %{
+      conn: conn,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#save-exercise + #exercise-save-indicator")
+
+      view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
+
+      refute has_element?(view, "#exercise-status p")
+    end
+
+    test "invalid input and a deleted exercise report their own result", %{
+      conn: conn,
+      scope: scope,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view |> form("#exercise-form", exercise: %{name: "   "}) |> render_submit()
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+
+      :ok = Exercises.delete_exercise(scope, exercise.id)
+      view |> form("#exercise-form", exercise: %{name: "Gone"}) |> render_submit()
+      assert_push_event(view, "exercise:save_result", %{status: "deleted_elsewhere"})
     end
 
     test "a stale save offers reload, which shows the latest values", %{
@@ -369,6 +398,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       assert has_element?(b, "#stale-exercise-dialog #stale-reload")
       assert has_element?(b, "#exercise-alert p")
+      assert_push_event(b, "exercise:save_result", %{status: "stale"})
       assert Exercises.get_exercise(scope, exercise.id).name == "From A"
 
       b |> element("#stale-reload") |> render_click()
@@ -386,7 +416,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       b |> element("#stale-overwrite") |> render_click()
 
       assert Exercises.get_exercise(scope, exercise.id).name == "From B"
-      assert has_element?(b, "#exercise-status p")
+      assert_push_event(b, "exercise:save_result", %{status: "saved"})
     end
 
     test "tabs that never saved are never warned", %{conn: conn, exercise: exercise} do
@@ -395,7 +425,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
       a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
       refute has_element?(b, "#exercise-alert p")
-      assert has_element?(a, "#exercise-status p")
+      assert_push_event(a, "exercise:save_result", %{status: "saved"})
     end
 
     test "deleted elsewhere offers save as new", %{conn: conn, scope: scope, exercise: exercise} do

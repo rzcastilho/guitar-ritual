@@ -66,7 +66,7 @@ for (const viewport of VIEWPORTS) {
 
       await context.setOffline(true);
       await addFromLibrary(page, "Escalas");
-      await expect(page.locator("#plan-board .plan-unsaved").first()).toBeVisible();
+      await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
       await expectNoViolations(page);
 
       await page.locator("#practice-today").click();

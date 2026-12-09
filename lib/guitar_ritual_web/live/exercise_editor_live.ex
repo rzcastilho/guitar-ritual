@@ -286,34 +286,47 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
-        socket |> assign(confirm: nil) |> saved(exercise, warnings)
+        socket
+        |> assign(confirm: nil)
+        |> saved(exercise, warnings)
+        |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
         socket
         |> assign(attempted?: true, saved?: false, warnings: [], confirm: nil)
         |> assign_form(changeset, true)
+        |> save_result("invalid")
         |> push_event("exercise:focus_invalid", %{})
 
       {:error, :stale, _latest} ->
         socket
         |> assign(confirm: :stale, saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("stale")
         |> push_event("exercise:open_dialog", %{id: "stale-exercise-dialog"})
 
       {:error, :not_found} ->
         socket
         |> assign(confirm: :deleted_elsewhere, saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("deleted_elsewhere")
 
       {:error, :template} ->
-        put_flash(socket, :info, gettext("exercise.template.read_only"))
+        socket
+        |> put_flash(:info, gettext("exercise.template.read_only"))
+        |> save_result("invalid")
 
       :failed ->
         socket
-        |> assign(save_state: :failed, saved?: false, warnings: [])
+        |> assign(saved?: false, warnings: [])
         |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> save_result("failed")
     end
   end
+
+  # Tells the form's save indicator how the attempt ended (contracts/live-events.md § 2).
+  defp save_result(socket, status),
+    do: push_event(socket, "exercise:save_result", %{status: status})
 
   # Writes are single statements, so a failure stores nothing partial (R-06). Only the
   # exception module is logged; its message and the params can echo exercise content.
@@ -610,7 +623,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           phx-hook="ExerciseEditor"
           data-baseline={baseline_json(@exercise || @prefill)}
         >
-          <template id="exercise-offline-message">{gettext("exercise.save.failed")}</template>
           <.text_field
             field={@form[:name]}
             label={gettext("exercise.field.name")}
@@ -691,6 +703,13 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
             >
               {gettext("exercise.save")}
             </button>
+            <div
+              id="exercise-save-indicator"
+              class="save-indicator"
+              role="status"
+              phx-update="ignore"
+            >
+            </div>
             <.link
               navigate={back_path(@from, @list_query)}
               id="back-to-list"
@@ -714,8 +733,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
           <div id="exercise-alert" role="alert" class="exercise-alert">
             <%= cond do %>
-              <% @save_state == :failed -> %>
-                <p>{gettext("exercise.save.failed")}</p>
               <% @confirm == :stale -> %>
                 <p>{gettext("exercise.stale.body")}</p>
               <% @confirm == :deleted_elsewhere -> %>
@@ -743,7 +760,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
           <div id="exercise-status" role="status" class="exercise-status">
             <%= if @saved? do %>
-              <p>{gettext("exercise.saved")}</p>
               <p :if={:duplicate_name in @warnings} class="exercise-warning">
                 {gettext("exercise.duplicate_name_warning")}
               </p>

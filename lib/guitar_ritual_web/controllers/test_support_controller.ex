@@ -137,6 +137,31 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @load_screens ~w(exercises plan practice)
+    @max_delay_ms 15_000
+
+    @doc "`POST /__test__/loads/fail-next`: the next load of `screen` fails once."
+    def fail_next_load(conn, %{"screen" => screen}) when screen in @load_screens do
+      FaultInjection.fail_next!({:load, screen})
+      send_resp(conn, :no_content, "")
+    end
+
+    def fail_next_load(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+    @doc "`POST /__test__/loads/delay-next`: the next load of `screen` sleeps `ms` once."
+    def delay_next_load(conn, %{"screen" => screen, "ms" => ms}) when screen in @load_screens do
+      case Integer.parse(to_string(ms)) do
+        {ms, ""} when ms in 0..@max_delay_ms ->
+          FaultInjection.delay_next!({:load, screen}, ms)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    def delay_next_load(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
     @doc """
     `GET /__test__/practice/sessions?date=YYYY-MM-DD`: the signed-in user's completed
     session records of that day.

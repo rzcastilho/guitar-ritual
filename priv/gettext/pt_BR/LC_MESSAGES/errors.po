@@ -21,30 +21,30 @@ msgstr "Página não encontrada"
 msgid "page_title.server_error"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:19
 #, elixir-autogen
 msgid "errors.not_found.heading"
 msgstr "Página não encontrada"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:16
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:20
 #, elixir-autogen
 msgid "errors.not_found.body"
 msgstr "Não encontramos o endereço que você tentou abrir."
 
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:15
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:19
 #, elixir-autogen
 msgid "errors.server_error.heading"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:16
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:33
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:19
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:18
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:18
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:22
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:22
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr "Voltar ao início"
@@ -105,7 +105,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:80
+#: lib/guitar_ritual_web/live/plan_live.ex:86
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."
