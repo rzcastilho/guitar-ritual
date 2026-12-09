@@ -279,6 +279,8 @@
   "exercises.new": "New exercise",
   "exercises.count": "{count, plural, one {# exercise} other {# exercises}}",
   "exercises.origin.own": "your exercise",
+  "exercises.origin.template": "template",
+  "exercises.deleteFailed": "The exercise wasn't deleted. Check your connection and try again.",
   "exercises.defaults": "Default duration and tempo",
   "exercises.material": "Attached material",
   "exercises.material.videos": "{count, plural, one {# video} other {# videos}}",

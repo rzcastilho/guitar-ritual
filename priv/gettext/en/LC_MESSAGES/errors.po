@@ -1,0 +1,141 @@
+## "msgid"s in this file come from POT (.pot) files.
+##
+## Do not add, change, or remove "msgid"s manually here as
+## they're tied to the ones in the corresponding POT file
+## (with the same domain).
+##
+## Use "mix gettext.extract --merge" or "mix gettext.merge"
+## to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#, elixir-autogen
+msgid "page_title.not_found"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#, elixir-autogen
+msgid "page_title.server_error"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:20
+#, elixir-autogen
+msgid "errors.not_found.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:21
+#, elixir-autogen
+msgid "errors.not_found.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
+#, elixir-autogen
+msgid "errors.server_error.heading"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:33
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:21
+#, elixir-autogen
+msgid "errors.server_error.body"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
+#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:23
+#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:23
+#, elixir-autogen
+msgid "errors.back_to_start"
+msgstr ""
+
+msgid "exercise.error.name_required"
+msgstr "Give the exercise a name before saving."
+
+msgid "exercise.error.category_invalid"
+msgstr "Choose one of the categories."
+
+msgid "exercise.error.duration_invalid"
+msgstr "Duration must be 5 to 120 minutes, in steps of 5."
+
+msgid "exercise.error.tempo_range"
+msgstr "Tempo must be between 40 and 240 bpm."
+
+msgid "exercise.error.tempo_whole_number"
+msgstr "Tempo must be a whole number."
+
+msgid "exercise.error.name_too_long"
+msgid_plural "exercise.error.name_too_long"
+msgstr[0] "The name can have at most %{count} character."
+msgstr[1] "The name can have at most %{count} characters."
+
+msgid "exercise.error.instructions_too_long"
+msgid_plural "exercise.error.instructions_too_long"
+msgstr[0] "Instructions can have at most %{count} character."
+msgstr[1] "Instructions can have at most %{count} characters."
+
+msgid "clip.error.link_required"
+msgstr "That link wasn't recognized. Paste the full address of a YouTube video."
+
+msgid "clip.error.link_not_recognized"
+msgstr "That link wasn't recognized. Paste the full address of a YouTube video."
+
+msgid "clip.error.time_format"
+msgstr "Enter start and end as minutes:seconds, for example 2:15."
+
+msgid "clip.error.time_too_long"
+msgstr "Enter start and end as minutes:seconds, for example 2:15."
+
+msgid "clip.error.end_required"
+msgstr "Enter start and end as minutes:seconds, for example 2:15."
+
+msgid "clip.error.end_after_start"
+msgstr "The clip's end has to come after its start."
+
+msgid "clip.error.name_too_long"
+msgid_plural "clip.error.name_too_long"
+msgstr[0] "The name can have at most %{count} character."
+msgstr[1] "The name can have at most %{count} characters."
+
+msgid "clip.error.limit"
+msgid_plural "clip.error.limit"
+msgstr[0] "An exercise can have at most %{count} clip."
+msgstr[1] "An exercise can have at most %{count} clips."
+
+msgid "plan.error.notes_too_long"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plan_live.ex:86
+#, elixir-autogen
+msgid "plan.error.day_full"
+msgstr ""
+
+msgid "plan.error.tool_unavailable"
+msgstr ""
+
+msgid "plan.error.day_invalid"
+msgstr ""
+
+msgid "plan.error.change_invalid"
+msgstr ""
+
+msgid "plan.error.name_invalid"
+msgstr ""
+
+msgid "plan.error.origin_invalid"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "practice.error.empty_day"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "practice.error.invalid_date"
+msgstr ""
+
+#: lib/guitar_ritual_web/practice_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "practice.error.load_failed"
+msgstr ""

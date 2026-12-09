@@ -50,14 +50,14 @@ test.describe("exercise list", () => {
 
     await expect(region.locator("[data-skeleton]")).toHaveCount(0, { timeout: 5000 });
     await expect(region).not.toHaveAttribute("aria-busy", "true");
-    await expect(page.locator("#exercises .exercise-name")).toHaveText("Escalas");
+    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
   });
 
   test("a fast filter never attaches the skeleton", async ({ page }) => {
     await countSkeletons(page);
     await delayNextLoad(page, "exercises", 100);
     await page.locator("#exercise-search").fill("esc");
-    await expect(page.locator("#exercises .exercise-name")).toHaveText("Escalas");
+    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
     await page.waitForTimeout(500);
     expect(await skeletons(page)).toBe(0);
   });
@@ -71,7 +71,7 @@ test.describe("exercise list", () => {
     await page.locator("#exercises-load-retry").click();
 
     await expect(page.locator("#exercises-load-failed")).toHaveCount(0);
-    await expect(page.locator("#exercises .exercise-name")).toHaveText("Escalas");
+    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
   });
 
   test("no reply within 10 s shows the failure block", async ({ page }) => {
@@ -98,7 +98,7 @@ test("the first visit of the exercise list shows no skeleton", async ({ page }) 
     }).observe(document, { childList: true, subtree: true });
   });
   await openList(page);
-  await expect(page.locator("#exercises .exercise-name")).toHaveText("Escalas");
+  await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
   expect(await skeletons(page)).toBe(0);
 });
 

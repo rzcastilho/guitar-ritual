@@ -74,6 +74,61 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     end
   end
 
+  describe "exercise-screens block (014, research R-01, R-14)" do
+    defp exercise_block do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+      {"exercise-screens", body} = List.keyfind(tokens_only_sections(css), "exercise-screens", 0)
+      body
+    end
+
+    test "is a tokens-only block without color literals" do
+      body = exercise_block()
+
+      refute Regex.match?(@color_literal, body), "exercise-screens contains a color literal"
+      refute Regex.match?(@named_color, body), "exercise-screens contains a named color"
+      refute Regex.match?(@legacy, body), "exercise-screens uses a legacy variable"
+    end
+
+    test "styles the list row, chip, stepper, summary, clip row, delete and preview" do
+      body = exercise_block()
+
+      for selector <-
+            ~w(.exercise-row .chip .stepper .well .exercise-summary #summary-material .clip-row
+               .clip-thumb .delete-button[data-state="armed"] .icon-button-circular
+               #clip-preview-selector #clip-preview-player-speeds) do
+        assert body =~ selector, "exercise-screens does not style #{selector}"
+      end
+    end
+
+    test "keeps the 44-point hit areas and the reduced-motion rule" do
+      body = exercise_block()
+
+      assert body =~ "min-block-size: var(--gr-size-target-min)"
+      assert body =~ "inline-size: var(--gr-size-target-min)"
+      assert body =~ "@media (prefers-reduced-motion: reduce)"
+      assert body =~ "transition-duration: 0s"
+    end
+
+    test "layout measures live outside the block as custom properties" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+      [measures | _] = String.split(css, "/* @tokens-only begin exercise-screens */")
+
+      assert measures =~ "--exercise-row-identity-basis: 240px"
+      assert measures =~ "--exercise-editor-form-basis: 600px"
+    end
+
+    test "the legacy exercise and clip rules are gone" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      for legacy <-
+            ~w(.exercise-item .exercise-link .exercise-name .exercises-header .clip-loop-input
+                       .clip-loop-switch .clip-remove) do
+        refute css =~ ~r/(?<![\w-])#{Regex.escape(legacy)}(?![\w-])\s*[,{]/,
+               "legacy selector #{legacy} remains in app.css"
+      end
+    end
+  end
+
   test "no legacy variables remain" do
     for file <- @css_files do
       refute Regex.match?(@legacy, read(file)), "#{file} still uses a legacy variable"

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {ExerciseEditor, isDirty, renderSummary} from "../js/exercise_editor"
+import {ExerciseEditor, isDirty, renderSummary, stepValue, syncSteppers} from "../js/exercise_editor"
 
 const CATEGORIES = {
   technique: {label: "Technique", token: "--color-category-technique"},
@@ -27,7 +27,8 @@ function page() {
       <p id="summary-name"></p>
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
-      <p id="summary-material"></p>
+      <dl id="summary-material"><dt>Video clips</dt><dd id="summary-videos"></dd></dl>
+      <p id="summary-instructions-only" hidden>Instructions only</p>
     </aside>`
   return {
     form: document.getElementById("exercise-form") as HTMLFormElement,
@@ -299,7 +300,7 @@ describe("dirty tracking and leave guard", () => {
   describe("save indicator", () => {
     const submit = (form: HTMLFormElement) => form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))
 
-    it("goes Saving on submit and Saved on a saved result, which clears after 3 s", () => {
+    it("goes Saving on submit and Saved on a saved result, which stays until the next edit", () => {
       vi.useFakeTimers()
       const {form} = editor()
       submit(form)
@@ -307,6 +308,9 @@ describe("dirty tracking and leave guard", () => {
       pushed["exercise:save_result"]({status: "saved"})
       expect(state()).toBe("saved")
       vi.advanceTimersByTime(3000)
+      expect(state()).toBe("saved")
+      const name = document.getElementById("exercise_name") as HTMLInputElement
+      name.dispatchEvent(new Event("input", {bubbles: true}))
       expect(state()).toBeUndefined()
     })
 
@@ -341,7 +345,7 @@ describe("dirty tracking and leave guard", () => {
       submit(form)
       pushed["exercise:save_result"]({status: "saved"})
       vi.advanceTimersByTime(10_000)
-      expect(state()).toBeUndefined()
+      expect(state()).toBe("saved")
     })
 
     it("Try again submits the form again", () => {
@@ -425,23 +429,28 @@ describe("summary material", () => {
     form.appendChild(row)
   }
 
+  const hidden = (id: string) => (document.getElementById(id) as HTMLElement).hidden
+
   it("follows the number of clip rows on mount and updated()", () => {
     const {form, panel} = page()
     renderSummary(form, panel)
-    expect(text("summary-material")).toBe("Instructions only")
+    expect(hidden("summary-material")).toBe(true)
+    expect(hidden("summary-instructions-only")).toBe(false)
 
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     addRow(form)
     hook.updated()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
+    expect(hidden("summary-material")).toBe(false)
+    expect(hidden("summary-instructions-only")).toBe(true)
 
     addRow(form)
     hook.updated()
-    expect(text("summary-material")).toBe("2 videos")
+    expect(text("summary-videos")).toBe("2 videos")
 
     form.querySelector(".clip-row")?.remove()
     hook.updated()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
   })
 
   it("writes the text on mount", () => {
@@ -449,7 +458,88 @@ describe("summary material", () => {
     addRow(form)
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     hook.mounted()
-    expect(text("summary-material")).toBe("1 video")
+    expect(text("summary-videos")).toBe("1 video")
+    hook.cleanup?.()
+  })
+})
+
+describe("stepValue", () => {
+  it("moves one step from a value on the step", () => {
+    expect(stepValue("15", 1, 5, 120, 5)).toBe(20)
+    expect(stepValue("15", -1, 5, 120, 5)).toBe(10)
+    expect(stepValue("100", 1, 40, 240, 1)).toBe(101)
+  })
+
+  it("snaps an off-step value to the next step in the pressed direction", () => {
+    expect(stepValue("17", 1, 5, 120, 5)).toBe(20)
+    expect(stepValue("17", -1, 5, 120, 5)).toBe(15)
+  })
+
+  it("clamps out-of-range values", () => {
+    expect(stepValue("500", -1, 5, 120, 5)).toBe(115)
+    expect(stepValue("500", 1, 5, 120, 5)).toBe(120)
+    expect(stepValue("-3", 1, 5, 120, 5)).toBe(10)
+    expect(stepValue("120", 1, 5, 120, 5)).toBe(120)
+    expect(stepValue("5", -1, 5, 120, 5)).toBe(5)
+  })
+
+  it("starts at the minimum when the value is empty", () => {
+    expect(stepValue("", 1, 40, 240, 1)).toBe(40)
+    expect(stepValue("", -1, 40, 240, 1)).toBe(40)
+  })
+})
+
+describe("steppers in the form", () => {
+  const stepperPage = () => {
+    document.body.innerHTML = `
+      <form id="exercise-form">
+        <button type="button" id="dec" data-stepper-step="-1" aria-controls="dur">−</button>
+        <input type="number" id="dur" name="exercise[default_duration_minutes]" min="5" max="120" step="5" value="15">
+        <button type="button" id="inc" data-stepper-step="1" aria-controls="dur">+</button>
+      </form>`
+    return document.getElementById("exercise-form") as HTMLFormElement
+  }
+
+  it("presses change the value and dispatch input", () => {
+    const form = stepperPage()
+    const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
+    hook.mounted()
+    const seen = vi.fn()
+    form.addEventListener("input", seen)
+    document.getElementById("inc")?.click()
+    expect((document.getElementById("dur") as HTMLInputElement).value).toBe("20")
+    expect(seen).toHaveBeenCalled()
+    hook.cleanup?.()
+  })
+
+  it("disables − and + at the limits", () => {
+    const form = stepperPage()
+    const input = document.getElementById("dur") as HTMLInputElement
+    input.value = "5"
+    syncSteppers(form)
+    expect((document.getElementById("dec") as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById("inc") as HTMLButtonElement).disabled).toBe(false)
+    input.value = "120"
+    syncSteppers(form)
+    expect((document.getElementById("dec") as HTMLButtonElement).disabled).toBe(false)
+    expect((document.getElementById("inc") as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it("typing after a save clears the sticky Saved message", () => {
+    const form = stepperPage()
+    form.insertAdjacentHTML("afterend", '<div id="exercise-save-indicator" data-view-href="/exercises"></div>')
+    const hook = Object.assign(Object.create(ExerciseEditor), {
+      el: form,
+      handleEvent: (name: string, cb: (payload?: unknown) => void) => {
+        if (name === "exercise:save_result") (hook as {saved?: typeof cb}).saved = cb
+      },
+    })
+    hook.mounted()
+    hook.saved({status: "saved"})
+    expect(document.getElementById("exercise-saved-view")?.getAttribute("href")).toBe("/exercises")
+    const input = document.getElementById("dur") as HTMLInputElement
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(document.getElementById("exercise-saved-view")).toBeNull()
     hook.cleanup?.()
   })
 })

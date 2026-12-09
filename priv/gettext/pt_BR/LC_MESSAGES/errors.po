@@ -75,22 +75,22 @@ msgstr[0] "As instruções podem ter no máximo %{count} caractere."
 msgstr[1] "As instruções podem ter no máximo %{count} caracteres."
 
 msgid "clip.error.link_required"
-msgstr "Cole o link de um vídeo do YouTube."
+msgstr "Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube."
 
 msgid "clip.error.link_not_recognized"
-msgstr "Link não reconhecido. Use o link de um vídeo do YouTube, como youtube.com/watch?v=… ou youtu.be/…."
+msgstr "Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube."
 
 msgid "clip.error.time_format"
-msgstr "O formato esperado é minutos:segundos, como 2:15."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.time_too_long"
-msgstr "O tempo não pode passar de 720:00."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.end_required"
-msgstr "O fim é obrigatório."
+msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
 msgid "clip.error.end_after_start"
-msgstr "O fim deve vir depois do início."
+msgstr "O fim do trecho precisa vir depois do início."
 
 msgid "clip.error.name_too_long"
 msgid_plural "clip.error.name_too_long"

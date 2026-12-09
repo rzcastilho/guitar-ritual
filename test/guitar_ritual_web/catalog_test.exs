@@ -236,4 +236,123 @@ defmodule GuitarRitualWeb.CatalogTest do
       end
     end
   end
+
+  describe "exercise list and editor catalog (014, contracts/catalog-keys.md)" do
+    @exercise_keys ~w(
+     clip.add clip.added clip.adding clip.default_name  clip.empty
+     clip.field.end clip.field.name  clip.field.start 
+     clip.field.url clip.field.url_hint clip.form.legend clip.interval_label clip.limit_reached
+      clip.new_tab_hint clip.offline clip.open_on_youtube clip.open_on_youtube_named
+       clip.removed  clip.unavailable
+     common.clear common.confirm_delete common.decrease common.delete common.edit
+     common.increase editor.error.name editor.summary.in_plan editor.summary.videos
+     editor.video.length editor.video.loop editor.video.name_placeholder editor.video.remove
+     editor.video.title exercise.already_deleted exercise.back_to_list 
+     exercise.category.ear_training exercise.category.improvisation
+     exercise.category.repertoire exercise.category.technique exercise.category.theory
+     exercise.category.warm_up  
+      exercise.deleted exercise.deleted_elsewhere.body
+     exercise.duplicate_name_warning exercise.duration_minutes exercise.editor.edit_heading
+     exercise.editor.new_heading exercise.field.category exercise.field.duration
+     exercise.field.instructions exercise.field.instructions_hint exercise.field.name
+     exercise.field.start_bpm exercise.field.target_bpm exercise.material.instructions_only
+     exercise.material.videos.one exercise.origin.own exercise.origin.template exercise.save
+     exercise.save_as_new exercise.saving exercise.stale.body exercise.stale.overwrite
+     exercise.stale.reload exercise.stale.title 
+     exercise.summary.untitled exercise.tempo_range exercise.unit.bpm exercise.unit.minutes
+     exercise.unsaved.body exercise.unsaved.discard exercise.unsaved.stay
+     exercise.unsaved.title exercises.category.label 
+     exercises.confirm_delete_named exercises.count.one exercises.defaults
+     exercises.delete_failed exercises.delete_named exercises.edit_named exercises.empty
+     exercises.empty.body exercises.empty.title exercises.filter.all exercises.heading
+     exercises.material exercises.new  exercises.origin.template
+     exercises.row.defaults exercises.row.meta exercises.search.label menu.exercises
+     page_title.exercise_edit page_title.exercise_new page_title.exercises
+     plan.used_in_blocks.one clip.field.time_placeholder clip.field.url_placeholder
+    )
+    @exercise_error_keys ~w(
+     clip.error.end_after_start clip.error.end_required clip.error.limit
+     clip.error.link_not_recognized clip.error.link_required clip.error.name_too_long
+     clip.error.time_format clip.error.time_too_long exercise.error.category_invalid
+     exercise.error.duration_invalid exercise.error.instructions_too_long
+     exercise.error.name_required exercise.error.name_too_long exercise.error.tempo_range
+     exercise.error.tempo_whole_number
+    )
+
+    defp domain_messages(locale, domain) do
+      "#{@priv}/#{locale}/LC_MESSAGES/#{domain}.po"
+      |> Expo.PO.parse_file!()
+      |> Map.fetch!(:messages)
+      |> Map.new(&{IO.iodata_to_binary(&1.msgid), &1})
+    end
+
+    for locale <- ~w(pt_BR en) do
+      test "#{locale}: every id the list and editor render has a non-empty msgstr" do
+        messages = domain_messages(unquote(locale), "default")
+
+        for key <- @exercise_keys do
+          assert %{} = message = messages[key], "#{key} is missing in #{unquote(locale)}"
+          assert texts(message) != []
+
+          for text <- texts(message) do
+            assert String.trim(text) != "", "#{key} is empty in #{unquote(locale)}"
+          end
+        end
+      end
+
+      test "#{locale}: the exercise and clip validation messages have a msgstr" do
+        messages = domain_messages(unquote(locale), "errors")
+
+        for key <- @exercise_error_keys do
+          assert %{} = message = messages[key], "#{key} is missing in #{unquote(locale)}"
+
+          for text <- texts(message) do
+            assert String.trim(text) != "", "#{key} is empty in #{unquote(locale)}"
+          end
+        end
+      end
+    end
+
+    test "new ids are in the template" do
+      template = domain_messages_from_pot()
+
+      for key <-
+            ~w(exercises.row.meta exercises.row.defaults exercises.defaults exercises.material
+               exercises.origin.template exercises.edit_named exercises.delete_named
+               exercises.confirm_delete_named common.delete common.confirm_delete common.clear
+               common.edit common.decrease common.increase exercises.empty exercises.delete_failed
+               editor.summary.in_plan editor.summary.videos editor.video.title editor.video.length
+               editor.video.loop editor.video.remove editor.video.name_placeholder
+               editor.error.name) do
+        assert MapSet.member?(template, key), "#{key} is missing in default.pot"
+      end
+    end
+
+    defp domain_messages_from_pot do
+      "#{@priv}/default.pot"
+      |> Expo.PO.parse_file!()
+      |> Map.fetch!(:messages)
+      |> MapSet.new(&IO.iodata_to_binary(&1.msgid))
+    end
+
+    test "design copy wins for the revalued ids (en)" do
+      en = domain_messages("en", "default")
+
+      assert texts(en["exercise.origin.own"]) == ["your exercise"]
+      assert texts(en["exercise.material.instructions_only"]) == ["Instructions only"]
+      assert texts(en["exercise.save"]) == ["Save exercise"]
+      assert texts(en["exercise.back_to_list"]) == ["← Back to exercises"]
+      assert texts(en["clip.add"]) == ["Add clip"]
+      assert texts(en["exercise.material.videos.one"]) == ["%{count} video", "%{count} videos"]
+    end
+
+    test "design copy wins for the revalued ids (pt_BR)" do
+      pt = domain_messages("pt_BR", "default")
+
+      assert texts(pt["exercise.origin.own"]) == ["seu exercício"]
+      assert texts(pt["exercise.material.instructions_only"]) == ["Só instruções"]
+      assert texts(pt["exercise.save"]) == ["Salvar exercício"]
+      assert texts(pt["exercises.row.defaults"]) == ["%{minutes} min · %{start}→%{target} bpm"]
+    end
+  end
 end

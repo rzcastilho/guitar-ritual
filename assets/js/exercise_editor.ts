@@ -1,6 +1,8 @@
+import {t} from "./i18n/catalog"
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
+import {bindTwoPressDelete} from "./two_press_delete"
 
 /** Without an `exercise:save_result` after this long, the save counts as failed. */
 export const SAVE_RESULT_TIMEOUT_MS = 10_000
@@ -40,7 +42,11 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   const counts = JSON.parse(panel.dataset.materialCounts ?? "{}") as Record<string, string>
   const clipCount = form.querySelectorAll(".clip-row").length
   const material = counts[String(clipCount)]
-  if (material !== undefined) set("summary-material", material)
+  if (material !== undefined && clipCount > 0) set("summary-videos", material)
+  const list = panel.querySelector<HTMLElement>("#summary-material")
+  const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
+  if (list) list.hidden = clipCount === 0
+  if (instructionsOnly) instructionsOnly.hidden = clipCount > 0
 
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
@@ -54,6 +60,41 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
       target: field(form, "default_target_bpm"),
     }),
   )
+}
+
+/**
+ * The value after pressing − (`direction` -1) or + (1) on a stepper: the next multiple of `step`
+ * counted from `min`, kept inside `[min, max]`. An empty or unreadable value starts at `min`.
+ */
+export function stepValue(current: string, direction: -1 | 1, min: number, max: number, step: number): number {
+  const value = Number.parseFloat(current)
+  if (!Number.isFinite(value)) return min
+  const clamped = Math.min(Math.max(value, min), max)
+  const steps = (clamped - min) / step
+  const next = direction > 0 ? Math.floor(steps + 1e-9) + 1 : Math.ceil(steps - 1e-9) - 1
+  return Math.min(Math.max(min + next * step, min), max)
+}
+
+function stepperInput(button: HTMLElement): HTMLInputElement | null {
+  const input = document.getElementById(button.getAttribute("aria-controls") ?? "")
+  return input instanceof HTMLInputElement ? input : null
+}
+
+/** Disables − at the minimum and + at the maximum of every stepper in the form. */
+export function syncSteppers(form: HTMLElement): void {
+  for (const button of form.querySelectorAll<HTMLButtonElement>("[data-stepper-step]")) {
+    const input = stepperInput(button)
+    if (!input) continue
+    const value = Number.parseFloat(input.value)
+    const atLimit =
+      Number.isFinite(value) &&
+      (Number(button.dataset.stepperStep) < 0 ? value <= Number(input.min) : value >= Number(input.max))
+    if (atLimit && document.activeElement === button) {
+      const other = form.querySelector<HTMLElement>(`[data-stepper-step][aria-controls="${input.id}"]:not(#${button.id})`)
+      other?.focus()
+    }
+    button.disabled = atLimit
+  }
 }
 
 const FIELDS = [
@@ -103,6 +144,7 @@ export function isDirty(form: HTMLFormElement): boolean {
 
 type HookContext = {
   el: HTMLFormElement
+  pushEvent?: (event: string, payload: Record<string, unknown>, reply: (payload: Record<string, unknown>) => void) => void
   handleEvent?: (event: string, cb: (payload?: unknown) => void) => void
   js?: () => {navigate(href: string): void}
   dirty?: boolean
@@ -129,8 +171,24 @@ export function showClipOfflineMessage(): void {
 export const ExerciseEditor = {
   mounted(this: HookContext & {updated(): void}) {
     const update = () => this.updated()
+    // Typing in the form ends the sticky "Saved. View exercises" (the clip fields do not count).
+    const edited = (event: Event) => {
+      const target = event.target
+      const inForm = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+      if (inForm && target.form === this.el && this.indicator?.state === "saved") this.indicator.clear()
+    }
+    const onStep = (event: Event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-stepper-step]") : null
+      const input = button && stepperInput(button)
+      if (!button || !input || button.disabled) return
+      const direction = Number(button.dataset.stepperStep) < 0 ? -1 : 1
+      input.value = String(stepValue(input.value, direction, Number(input.min), Number(input.max), Number(input.step) || 1))
+      input.dispatchEvent(new Event("input", {bubbles: true}))
+    }
+    this.el.addEventListener("input", edited)
     this.el.addEventListener("input", update)
     this.el.addEventListener("change", update)
+    this.el.addEventListener("click", onStep)
     this.dirty = false
     this.updated()
 
@@ -165,7 +223,13 @@ export const ExerciseEditor = {
     this.handleEvent?.("exercise:save_result", (payload?: unknown) => {
       stopTimer()
       const status = (payload as {status?: string} | undefined)?.status
-      if (status === "saved") indicator.saved()
+      if (status === "saved") {
+        const href = document.getElementById("exercise-save-indicator")?.dataset.viewHref
+        indicator.saved({
+          sticky: true,
+          link: href ? {id: "exercise-saved-view", href, label: t("editor.view_exercises")} : undefined,
+        })
+      }
       else if (status === "failed") indicator.notSaved()
       else indicator.clear()
     })
@@ -189,6 +253,20 @@ export const ExerciseEditor = {
     }
     window.addEventListener("submit", onSubmit, true)
 
+    const announcer = () => document.getElementById("exercise-announcer")
+    const unbindDelete = bindTwoPressDelete(this.el, {
+      pushEvent: (event, payload, reply) => this.pushEvent?.(event, payload, reply),
+      announce: text => {
+        const el = announcer()
+        if (el) el.textContent = text
+      },
+      failedMessage: this.el.dataset.failedMessage ?? "",
+      onDeleted: () => {
+        this.dirty = false
+      },
+      isOffline: () => Boolean(this.offline) || !navigator.onLine,
+    })
+
     const uninstallGuard = installLeaveGuard({
       isDirty: () => Boolean(this.dirty),
       dialogId: "unsaved-changes-dialog",
@@ -200,6 +278,9 @@ export const ExerciseEditor = {
     })
 
     this.cleanup = () => {
+      unbindDelete()
+      this.el.removeEventListener("input", edited)
+      this.el.removeEventListener("click", onStep)
       uninstallGuard()
       stopTimer()
       indicator.destroy()
@@ -222,6 +303,7 @@ export const ExerciseEditor = {
   updated(this: HookContext) {
     const panel = document.getElementById("exercise-summary")
     if (panel) renderSummary(this.el, panel)
+    syncSteppers(this.el)
     this.dirty = isDirty(this.el)
   },
 

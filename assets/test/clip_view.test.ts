@@ -189,6 +189,18 @@ describe("untrusted text", () => {
   })
 })
 
+describe("Portuguese speeds", () => {
+  it("formats the rates with the locale's decimal separator", async () => {
+    document.documentElement.lang = "pt-BR"
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(text("#practice-player-speed-0.5")).toBe("0,5×")
+    expect(text("#practice-player-speed-0.75")).toBe("0,75×")
+    expect(text("#practice-player-speed-1")).toBe("1×")
+  })
+})
+
 describe("English", () => {
   it("renders from the shipped en.json catalog", async () => {
     document.documentElement.lang = "en"
@@ -200,5 +212,21 @@ describe("English", () => {
     expect(text("#practice-player-speeds-label")).toBe("Speed")
     expect(text("#practice-player-speed-0.75")).toBe("0.75×")
     expect(text("#practice-player-status")).toBe("Selected clip: Solo intro")
+  })
+})
+
+describe("design layout", () => {
+  it("puts the media button in the video area and shows elapsed, progress and length", () => {
+    const fake = fakeFactory()
+    const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
+    createClipPlayerView("clip-preview-player", controller, document.body, {layout: "design"})
+    controller.cue(CLIP)
+    expect($("#clip-preview-player-video").contains($("#clip-preview-player-play"))).toBe(true)
+    expect($("#clip-preview-player-play").getAttribute("aria-disabled")).toBeNull()
+    expect(text("#clip-preview-player-elapsed")).toBe("0:00")
+    expect(text("#clip-preview-player-length")).toBe("0:30")
+    expect($("#clip-preview-player-loop").getAttribute("aria-pressed")).toBe("true")
+    expect($("#clip-preview-player-loop").classList.contains("chip")).toBe(true)
+    expect(text("#clip-preview-player-speed-0.5")).toBe("0,5×")
   })
 })

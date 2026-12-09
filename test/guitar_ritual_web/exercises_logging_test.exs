@@ -54,8 +54,8 @@ defmodule GuitarRitualWeb.ExercisesLoggingTest do
         list |> form("#exercise-filter-form", %{"q" => sentinel}) |> render_change()
 
         # delete
-        view |> element("#delete-exercise") |> render_click()
-        view |> element("#confirm-delete") |> render_click()
+        render_hook(view, "delete_impact", %{})
+        render_hook(view, "delete_exercise", %{})
       end)
 
     refute log =~ sentinel

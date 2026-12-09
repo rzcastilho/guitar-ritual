@@ -15,6 +15,19 @@ defmodule GuitarRitual.Exercises.FaultInjectionTest do
     assert FaultInjection.maybe_fail!(key) == :ok
   end
 
+  test "the :exercise_delete seam fails once and leaves the save seam alone" do
+    assert FaultInjection.maybe_fail!(:exercise_delete) == :ok
+
+    FaultInjection.fail_next!(:exercise_delete)
+    assert FaultInjection.maybe_fail!() == :ok
+
+    assert_raise DBConnection.ConnectionError, fn ->
+      FaultInjection.maybe_fail!(:exercise_delete)
+    end
+
+    assert FaultInjection.maybe_fail!(:exercise_delete) == :ok
+  end
+
   test "a load seam does not fire for another screen" do
     FaultInjection.fail_next!({:load, "plan"})
     assert FaultInjection.maybe_fail!({:load, "exercises"}) == :ok

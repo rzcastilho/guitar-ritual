@@ -1,9 +1,19 @@
 // DOM of the clip player (contracts/ui-clip-player.md § 2), driven by `PlaybackState`.
 // Clip names are untrusted: only `textContent`. No form controls other than plain buttons.
 
-import {t} from "../i18n/catalog"
+import {currentLocale, t} from "../i18n/catalog"
 import type {ClipController, PlaybackState} from "./controller"
 import {SPEEDS, clipLength, elapsed, formatClipTime, watchUrl, type Status} from "./clip_model"
+
+/** "0,5×" in pt-BR, "0.5×" in en: the rate is formatted for the locale before it is bound. */
+function speedOption(rate: number): string {
+  return t("clip_player.speed.option", {speed: rate.toLocaleString(currentLocale())})
+}
+
+export type ClipPlayerOptions = {
+  /** `design`: the editor preview layout (media button over the video, elapsed/progress/length). */
+  layout?: "default" | "design"
+}
 
 export type ClipPlayerView = {
   /** The `#P` element, ready to be inserted. */
@@ -40,10 +50,16 @@ export function createClipPlayerView(
   prefix: string,
   controller: ClipController,
   parent?: HTMLElement,
+  options: ClipPlayerOptions = {},
 ): ClipPlayerView {
+  const design = options.layout === "design"
   const id = (suffix: string) => `${prefix}-${suffix}`
 
-  const root = el("div", {id: prefix, class: "clip-player", "data-status": "idle"})
+  const root = el("div", {
+    id: prefix,
+    class: design ? "clip-player clip-player-design" : "clip-player",
+    "data-status": "idle",
+  })
 
   const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
@@ -79,6 +95,8 @@ export function createClipPlayerView(
 
   const title = el("p", {id: id("title"), class: "clip-player-title"})
   const position = el("p", {id: id("position"), class: "gr-numeral"})
+  const elapsedEl = el("span", {id: id("elapsed"), class: "gr-numeral", "aria-label": t("editor.preview.elapsed_label")})
+  const lengthEl = el("span", {id: id("length"), class: "gr-numeral text-tertiary", "aria-label": t("editor.preview.length_label")})
   const progress = el("progress", {
     id: id("progress"),
     max: "0",
@@ -90,12 +108,17 @@ export function createClipPlayerView(
   const restart = button(id("restart"), t("clip_player.restart"))
   const loop = button(id("loop"), t("clip_player.loop"))
   loop.setAttribute("aria-pressed", "false")
+  if (design) {
+    play.className = "clip-media-button"
+    loop.classList.add("chip")
+    restart.classList.add("secondary-button")
+  }
 
   const speeds = el("div", {role: "group", id: id("speeds"), "aria-labelledby": id("speeds-label")})
   speeds.append(el("span", {id: id("speeds-label")}, t("clip_player.speed.label")))
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
-    const b = button(id(`speed-${speedKey(rate)}`), t("clip_player.speed.option", {speed: rate}))
+    const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
     b.setAttribute("aria-pressed", "false")
     speedButtons.set(rate, b)
     speeds.append(b)
@@ -110,8 +133,17 @@ export function createClipPlayerView(
   const status = el("p", {id: id("status"), role: "status", "aria-live": "polite", class: "sr-only"})
 
   const controls = el("div", {class: "clip-player-controls"})
-  controls.append(play, restart, loop, speeds, open)
-  root.append(video, title, position, progress, controls, status)
+  if (design) {
+    // The name and the media button sit over the 16:9 area; the bar spans only the clip.
+    video.append(title, play)
+    const bar = el("div", {class: "clip-player-bar"})
+    bar.append(elapsedEl, progress, lengthEl)
+    controls.append(restart, loop, speeds, open)
+    root.append(video, bar, controls, status)
+  } else {
+    controls.append(play, restart, loop, speeds, open)
+    root.append(video, title, position, progress, controls, status)
+  }
   parent?.append(root)
 
   // Buttons stay in the tab order while disabled: `aria-disabled` + ignoring the click.
@@ -187,6 +219,8 @@ export function createClipPlayerView(
         length: formatClipTime(length),
       })
       position.textContent = text
+      elapsedEl.textContent = formatClipTime(elapsed(state.position, clip, state.duration))
+      lengthEl.textContent = formatClipTime(length)
       progress.setAttribute("max", String(length))
       progress.setAttribute("value", String(elapsed(state.position, clip, state.duration)))
       progress.setAttribute("aria-valuetext", text)
@@ -199,14 +233,16 @@ export function createClipPlayerView(
     }
 
     play.textContent = playLabel(state.status)
-    for (const b of [play, restart, loop]) setDisabled(b, inactive)
+    // A cued clip (idle with a clip) can be played: that is what loads the platform player.
+    setDisabled(play, busy || failed || !clip)
+    for (const b of [restart, loop]) setDisabled(b, inactive)
     loop.setAttribute("aria-pressed", String(state.loop))
 
     for (const [rate, b] of speedButtons) {
       const offered = state.availableRates.some(r => r === rate)
       b.setAttribute("aria-pressed", String(state.rate === rate))
       setDisabled(b, inactive || !offered)
-      b.textContent = t("clip_player.speed.option", {speed: rate})
+      b.textContent = speedOption(rate)
       if (!offered && !failed) {
         b.append(" ", el("span", {class: "sr-only"}, t("clip_player.speed.unavailable")))
       }

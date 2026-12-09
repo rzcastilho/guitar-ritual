@@ -5,9 +5,11 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   use Phoenix.Component
   use Gettext, backend: GuitarRitualWeb.Gettext
 
+  use Phoenix.VerifiedRoutes, endpoint: GuitarRitualWeb.Endpoint, router: GuitarRitualWeb.Router
+
   import GuitarRitualWeb.CoreComponents, only: [icon: 1, translate_error: 1]
 
-  alias GuitarRitual.Exercises.{Category, ClipTime, YouTubeLink}
+  alias GuitarRitual.Exercises.{Category, ClipTime, Exercise, YouTubeLink}
   alias GuitarRitual.YouTube
   alias Phoenix.LiveView.JS
 
@@ -32,6 +34,180 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   end
 
   @doc """
+  A category chip (02 § 2.1): the 12-point dot beside the category name, so colour is never the
+  only cue. `category: nil` is the "All" chip, which has no dot.
+
+  * `variant: :toggle` (default) is a `button[aria-pressed]` for the list filter; give it
+    `phx-click` and `phx-value-category` through the global attributes.
+  * `variant: :radio` is a `label` around a radio input for the editor's category field; it is
+    `checked` when selected and keeps the native radio-group keyboard behavior.
+  """
+  attr :category, :atom, default: nil
+  attr :variant, :atom, values: [:toggle, :radio], default: :toggle
+  attr :id, :string, default: nil
+  attr :pressed, :boolean, default: false, doc: "toggle variant: the chip is the active filter"
+  attr :checked, :boolean, default: false, doc: "radio variant: the radio is selected"
+  attr :name, :string, default: nil, doc: "radio variant: the input name"
+  attr :invalid, :boolean, default: false, doc: "radio variant: marks the input `aria-invalid`"
+  attr :rest, :global
+
+  def category_chip(%{variant: :radio} = assigns) do
+    ~H"""
+    <label class="chip category-option" {@rest}>
+      <input
+        type="radio"
+        name={@name}
+        id={@id}
+        value={@category}
+        checked={@checked}
+        aria-invalid={@invalid && "true"}
+      />
+      <.chip_content category={@category} />
+    </label>
+    """
+  end
+
+  def category_chip(assigns) do
+    ~H"""
+    <button type="button" id={@id} class="chip" aria-pressed={to_string(@pressed)} {@rest}>
+      <.chip_content category={@category} />
+    </button>
+    """
+  end
+
+  attr :category, :atom, default: nil
+
+  defp chip_content(%{category: nil} = assigns) do
+    ~H"""
+    <span class="category-name">{gettext("exercises.filter.all")}</span>
+    """
+  end
+
+  defp chip_content(assigns) do
+    ~H"""
+    <span
+      class="category-marker"
+      aria-hidden="true"
+      style={"background: var(#{Category.css_token(@category)})"}
+    ></span>
+    <span class="category-name">{Category.label(@category)}</span>
+    """
+  end
+
+  @doc """
+  One row of the exercise list (contracts/ui-exercise-list.md § 2): identity, defaults, material
+  and actions as four wrapping columns. An own exercise offers Edit; a team template offers only
+  Customize and never a delete control. `list_query` is the list's `q`/`category`, carried by the
+  links so the editor's "Back to list" restores the view.
+  """
+  attr :id, :string, required: true
+  attr :exercise, :map, required: true
+  attr :list_query, :map, default: %{}
+
+  def exercise_row(assigns) do
+    exercise = assigns.exercise
+
+    assigns =
+      assign(assigns,
+        origin: Exercise.origin(exercise),
+        edit_path: ~p"/exercises/#{exercise.id}?#{assigns.list_query}",
+        customize_path: ~p"/exercises/new?#{Map.put(assigns.list_query, "template", exercise.id)}"
+      )
+
+    ~H"""
+    <li id={@id} class="exercise-row" data-origin={@origin}>
+      <div class="exercise-row-col exercise-row-col-identity">
+        <div class="exercise-row-title">
+          <span
+            class="category-marker"
+            aria-hidden="true"
+            style={"background: var(#{Category.css_token(@exercise.category)})"}
+          ></span>
+          <h2 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
+            {@exercise.name}
+          </h2>
+        </div>
+        <p class="exercise-row-meta">
+          {gettext("exercises.row.meta",
+            category: Category.label(@exercise.category),
+            origin: row_origin_label(@origin)
+          )}
+        </p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-defaults">
+        <p class="exercise-row-defaults gr-numeral">
+          {gettext("exercises.row.defaults",
+            minutes: @exercise.default_duration_minutes,
+            start: @exercise.default_start_bpm,
+            target: @exercise.default_target_bpm
+          )}
+        </p>
+        <p class="exercise-row-caption">{gettext("exercises.defaults")}</p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-material">
+        <p class="exercise-row-material">{material_text(@exercise.clip_count)}</p>
+        <p class="exercise-row-caption">{gettext("exercises.material")}</p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-actions">
+        <%= if @origin == :own do %>
+          <a
+            id={"edit-#{@exercise.id}"}
+            href={@edit_path}
+            class="outline-button"
+            aria-label={gettext("exercises.edit_named", name: @exercise.name)}
+          >
+            {gettext("common.edit")}
+          </a>
+          <.two_press_delete_button id={"delete-#{@exercise.id}"} exercise={@exercise} />
+        <% else %>
+          <a
+            id={"customize-#{@exercise.id}"}
+            href={@customize_path}
+            class="outline-button"
+            aria-label={gettext("exercise.template.customize_named", name: @exercise.name)}
+          >
+            {gettext("exercise.template.customize")}
+          </a>
+        <% end %>
+      </div>
+    </li>
+    """
+  end
+
+  @doc """
+  The two-press delete button (contracts/ui-exercise-list.md § 4) with its impact and alert slots.
+  `assets/js/two_press_delete.ts` owns `data-state`, the labels and `aria-describedby` once the
+  page is live, so LiveView patches ignore those attributes. `id` is the button's id; the slots
+  take the exercise id.
+  """
+  attr :id, :string, required: true
+  attr :exercise, :map, required: true
+
+  def two_press_delete_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      class="outline-button delete-button"
+      data-two-press-delete
+      data-exercise-id={@exercise.id}
+      data-state="idle"
+      aria-label={gettext("exercises.delete_named", name: @exercise.name)}
+      data-idle-label={gettext("exercises.delete_named", name: @exercise.name)}
+      data-confirm-label={gettext("exercises.confirm_delete_named", name: @exercise.name)}
+      phx-mounted={
+        JS.ignore_attributes(["data-state", "aria-label", "aria-describedby", "aria-disabled"])
+      }
+    >
+      <span class="delete-idle">{gettext("common.delete")}</span>
+      <span class="delete-armed">{gettext("common.confirm_delete")}</span>
+    </button>
+    <span id={"delete-impact-#{@exercise.id}"} class="delete-impact"></span>
+    <p id={"delete-error-#{@exercise.id}"} class="field-error" role="alert"></p>
+    """
+  end
+
+  @doc """
   The origin of a library row: a text label (never colour alone) telling a team template
   from the user's own exercise.
   """
@@ -45,6 +221,9 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     </span>
     """
   end
+
+  defp row_origin_label(:template), do: gettext("exercises.origin.template")
+  defp row_origin_label(:own), do: gettext("exercise.origin.own")
 
   defp origin_label(:template), do: gettext("exercise.origin.template")
   defp origin_label(:own), do: gettext("exercise.origin.own")
@@ -89,7 +268,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         <.link
           id="template-customize"
           navigate={@customize_path}
-          class="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold"
+          class="outline-button"
           aria-label={gettext("exercise.template.customize_named", name: @template.name)}
         >
           {gettext("exercise.template.customize")}
@@ -120,7 +299,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <h2>{gettext("exercises.invitation.title")}</h2>
       <p>{gettext("exercises.invitation.body")}</p>
       <p class="muted">{gettext("exercises.invitation.customize_hint")}</p>
-      <a id={@new_id} href={@new_path} class="primary-button action-link">
+      <a id={@new_id} href={@new_path} class="outline-button">
         {gettext("exercises.invitation.new_exercise")}
       </a>
     </section>
@@ -154,14 +333,14 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       id={@id}
       phx-update="ignore"
       aria-labelledby="exercise-summary-heading"
-      class="exercise-summary"
+      class="exercise-summary card"
       data-categories={Jason.encode!(@categories)}
       data-untitled={gettext("exercise.summary.untitled")}
       data-material-counts={Jason.encode!(material_counts())}
       data-duration-template={gettext("exercise.duration_minutes", count: "{count}")}
       data-tempo-template={gettext("exercise.tempo_range", start: "{start}", target: "{target}")}
     >
-      <h2 id="exercise-summary-heading">{gettext("exercise.summary.heading")}</h2>
+      <h2 id="exercise-summary-heading">{gettext("editor.summary.in_plan")}</h2>
       <p id="summary-category">
         <.category_badge category={@category} />
       </p>
@@ -174,8 +353,88 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <p id="summary-tempo" class="gr-numeral">
         {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
       </p>
-      <p id="summary-material">{material_text(@clip_count)}</p>
+      <dl id="summary-material" hidden={@clip_count == 0}>
+        <dt>{gettext("editor.summary.videos")}</dt>
+        <dd id="summary-videos">{material_text(@clip_count)}</dd>
+      </dl>
+      <p id="summary-instructions-only" hidden={@clip_count > 0}>
+        {gettext("exercise.material.instructions_only")}
+      </p>
     </aside>
+    """
+  end
+
+  @doc """
+  A number field between 44-point − and + buttons (contracts/ui-exercise-editor.md § 2).
+  `assets/js/exercise_editor.ts` handles the buttons (`data-stepper-step`); the input stays a
+  native number input, so typing and the arrow keys work without script. `id` names the
+  wrapper; the buttons are `{id}-decrease` and `{id}-increase`.
+  """
+  attr :id, :string, required: true
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :label, :string, required: true
+  attr :unit, :string, required: true
+  attr :min, :integer, required: true
+  attr :max, :integer, required: true
+  attr :step, :integer, default: 1
+
+  def stepper(assigns) do
+    value = Phoenix.HTML.Form.normalize_value("number", assigns.field.value)
+    number = with value when is_binary(value) <- value, {n, ""} <- Integer.parse(value), do: n
+
+    assigns =
+      assign(assigns,
+        value: value,
+        error: List.first(assigns.field.errors),
+        at_min?: is_integer(number) and number <= assigns.min,
+        at_max?: is_integer(number) and number >= assigns.max
+      )
+
+    ~H"""
+    <div id={@id} class="stepper well">
+      <label for={@field.id}>{@label}</label>
+      <div class="stepper-row">
+        <button
+          type="button"
+          id={"#{@id}-decrease"}
+          class="icon-button-circular"
+          data-stepper-step="-1"
+          aria-controls={@field.id}
+          aria-label={gettext("common.decrease", label: @label)}
+          disabled={@at_min?}
+        >
+          <.icon name="hero-minus" class="size-5" />
+        </button>
+        <span class="stepper-value">
+          <input
+            type="number"
+            id={@field.id}
+            name={@field.name}
+            value={@value}
+            min={@min}
+            max={@max}
+            step={@step}
+            inputmode="numeric"
+            class="stepper-input"
+            aria-invalid={@error && "true"}
+            aria-describedby={@error && "#{@field.id}_error"}
+          />
+          <span class="stepper-unit">{@unit}</span>
+        </span>
+        <button
+          type="button"
+          id={"#{@id}-increase"}
+          class="icon-button-circular"
+          data-stepper-step="1"
+          aria-controls={@field.id}
+          aria-label={gettext("common.increase", label: @label)}
+          disabled={@at_max?}
+        >
+          <.icon name="hero-plus" class="size-5" />
+        </button>
+      </div>
+      <p :if={@error} id={"#{@field.id}_error"} class="field-error">{translate_error(@error)}</p>
+    </div>
     """
   end
 
@@ -220,8 +479,8 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   end
 
   @doc """
-  One clip of the draft list (contracts/ui-clips.md § 1). The hidden inputs carry the
-  values that Save stores; the typed link, title and availability are display only.
+  One clip of the draft list (contracts/ui-exercise-editor.md § 4.1). The hidden inputs carry
+  the values that Save stores, the loop flag included; the loop chip only flips the draft.
   """
   attr :clip, :map, required: true
   attr :index, :integer, required: true
@@ -238,36 +497,37 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <input type="hidden" name={clip_name(@index, :start_seconds)} value={@clip.start_seconds} />
       <input type="hidden" name={clip_name(@index, :end_seconds)} value={@clip.end_seconds} />
       <input type="hidden" name={clip_name(@index, :name)} value={@clip.name} />
-      <img
-        :if={@clip.status == :available}
-        class="clip-thumb"
-        src={YouTube.thumbnail_url(@clip.video_id)}
-        alt=""
-        loading="lazy"
-        referrerpolicy="no-referrer"
-      />
-      <span
-        :if={@clip.status != :available}
-        class="clip-thumb clip-thumb-placeholder"
-        aria-hidden="true"
-      ></span>
+      <input type="hidden" name={clip_name(@index, :loop)} value={to_string(@clip.loop)} />
+      <span class="clip-thumb">
+        <img
+          src={YouTube.thumbnail_url(@clip.video_id)}
+          alt=""
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      </span>
       <div class="clip-details">
         <p class="clip-name" id={"clip-name-#{@clip.key}"} data-user-data>{@clip.name}</p>
-        <p :if={@clip.status == :available and @clip.title} class="clip-title" data-user-data>
-          {@clip.title}
-        </p>
         <p class="clip-times">
           <span class="sr-only">{gettext("clip.interval_label")}</span>
           <span class="clip-interval gr-numeral">{ClipTime.interval(
             @clip.start_seconds,
             @clip.end_seconds
           )}</span>
-          <span class="sr-only">{gettext("clip.duration_label")}</span>
-          <span class="clip-duration gr-numeral">{ClipTime.duration(
-            @clip.start_seconds,
-            @clip.end_seconds
+          <span class="clip-duration gr-numeral">{gettext("editor.video.length",
+            length: ClipTime.duration(@clip.start_seconds, @clip.end_seconds)
           )}</span>
         </p>
+        <a
+          id={"clip-link-#{@clip.key}"}
+          class="clip-link"
+          href={YouTubeLink.watch_url(@clip.video_id)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>{YouTubeLink.display_url(@clip.video_id)}</span>
+          <span class="sr-only">{gettext("clip.new_tab_hint")}</span>
+        </a>
         <p :if={@clip.status == :unavailable} class="clip-unavailable">
           <.icon name="hero-exclamation-triangle" class="size-5" />
           <span>{gettext("clip.unavailable")}</span>
@@ -284,40 +544,28 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           <span>{gettext("clip.open_on_youtube")}</span>
           <span class="sr-only">{gettext("clip.new_tab_hint")}</span>
         </a>
-        <label class="clip-loop" for={"clip-loop-#{@clip.key}"}>
-          <input type="hidden" name={clip_name(@index, :loop)} value="false" />
-          <input
-            type="checkbox"
-            class="clip-loop-input"
-            id={"clip-loop-#{@clip.key}"}
-            name={clip_name(@index, :loop)}
-            value="true"
-            checked={@clip.loop}
-            aria-describedby={"clip-name-#{@clip.key}"}
-          />
-          <span class="clip-loop-switch" aria-hidden="true"></span>
-          <span>{gettext("clip.loop")}</span>
-        </label>
-        <button
-          type="button"
-          id={"clip-preview-#{@clip.key}"}
-          class="secondary-button clip-preview-button"
-          data-clip-preview={@clip.key}
-          aria-label={gettext("clip.preview_named", name: @clip.name)}
-        >
-          {gettext("clip.preview")}
-        </button>
-        <button
-          type="button"
-          id={"clip-remove-#{@clip.key}"}
-          class="secondary-button clip-remove"
-          phx-click="remove_clip"
-          phx-value-key={@clip.key}
-          aria-label={gettext("clip.remove_named", name: @clip.name)}
-        >
-          {gettext("clip.remove")}
-        </button>
       </div>
+      <button
+        type="button"
+        id={"clip-loop-#{@clip.key}"}
+        class="chip"
+        aria-pressed={to_string(@clip.loop)}
+        aria-describedby={"clip-name-#{@clip.key}"}
+        phx-click="toggle_clip_loop"
+        phx-value-key={@clip.key}
+      >
+        {gettext("editor.video.loop")}
+      </button>
+      <button
+        type="button"
+        id={"clip-remove-#{@clip.key}"}
+        class="icon-button-circular-outline clip-remove"
+        phx-click="remove_clip"
+        phx-value-key={@clip.key}
+        aria-label={gettext("editor.video.remove", name: @clip.name)}
+      >
+        <.icon name="hero-x-mark" class="size-5" />
+      </button>
     </li>
     """
   end
@@ -329,11 +577,12 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   attr :clips, :list, required: true
   attr :clip_form, Phoenix.HTML.Form, required: true
   attr :announcement, :any, default: nil
+  attr :alert, :string, default: nil
 
   def clip_section(assigns) do
     ~H"""
     <section id="clips-section" class="clips-section" aria-labelledby="clips-heading">
-      <h2 id="clips-heading">{gettext("clip.section.heading")}</h2>
+      <h2 id="clips-heading">{gettext("editor.video.title")}</h2>
       <ol :if={@clips != []} id="clip-list" class="clip-list">
         <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
       </ol>
@@ -350,26 +599,34 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           hint={gettext("clip.field.url_hint")}
           autocomplete="off"
           inputmode="url"
+          placeholder={gettext("clip.field.url_placeholder")}
+          class="clip-field-url"
         />
         <.clip_field
           form={@clip_form}
           field={:start}
           label={gettext("clip.field.start")}
-          hint={gettext("clip.field.time_hint")}
           autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="clip-field-time"
         />
         <.clip_field
           form={@clip_form}
           field={:end}
           label={gettext("clip.field.end")}
           autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="clip-field-time"
         />
         <.clip_field
           form={@clip_form}
           field={:name}
           label={gettext("clip.field.name")}
-          hint={gettext("clip.field.name_hint")}
           autocomplete="off"
+          placeholder={gettext("editor.video.name_placeholder")}
+          class="clip-field-name"
         />
         <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
           {gettext("clip.limit_reached")}
@@ -378,14 +635,14 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           type="submit"
           form="clip-form"
           id="add-clip"
-          class="primary-button"
+          class="secondary-button"
           disabled={length(@clips) >= 20}
         >
           {gettext("clip.add")}
         </button>
       </fieldset>
 
-      <div id="clip-alert" role="alert" class="exercise-alert"></div>
+      <div id="clip-alert" role="alert" class="sr-only">{@alert}</div>
       <div id="clip-status" role="status" class="exercise-status">
         <p :if={@announcement == :added}>{gettext("clip.added")}</p>
         <p :if={match?({:removed, _}, @announcement)}>
@@ -401,7 +658,8 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   attr :field, :atom, required: true
   attr :label, :string, required: true
   attr :hint, :string, default: nil
-  attr :rest, :global, include: ~w(autocomplete inputmode)
+  attr :class, :string, default: nil
+  attr :rest, :global, include: ~w(autocomplete inputmode placeholder)
 
   defp clip_field(assigns) do
     id = "clip_#{assigns.field}"
@@ -419,7 +677,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       )
 
     ~H"""
-    <div class="field">
+    <div class={["field", @class]}>
       <label for={@id}>{@label}</label>
       <p :if={@hint} id={"#{@id}_hint"} class="muted">{@hint}</p>
       <input

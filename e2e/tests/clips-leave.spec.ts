@@ -34,7 +34,7 @@ test("toggling loop and removing a clip are unsaved changes", async ({ page }) =
   await expect(page.locator(".clip-row")).toHaveCount(1);
   await expect(page.locator(".phx-connected")).toBeVisible();
 
-  await page.locator(".clip-row input[type=checkbox][name$='[loop]']").check();
+  await page.locator(".clip-row button[id^='clip-loop-']").click();
   await page.locator("#back-to-list").click();
   await expect(page.locator("#unsaved-changes-dialog")).toBeVisible();
   await page.locator("#unsaved-stay").click();

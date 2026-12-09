@@ -30,7 +30,7 @@ defmodule GuitarRitual.ProductionBuildTest do
       [_, guarded] =
         String.split(source, "if Application.compile_env(:guitar_ritual, :test_routes, false) do")
 
-      for path <- ["/exercises/seed", "/exercises/fail-next-save"] do
+      for path <- ["/exercises/seed", "/exercises/fail-next-save", "/exercises/fail-next-delete"] do
         assert guarded =~ ~s(post "#{path}")
 
         refute String.split(

@@ -24,6 +24,10 @@ defmodule GuitarRitual.Exercises.YouTubeLink do
   @spec watch_url(String.t()) :: String.t()
   def watch_url(id) when is_binary(id), do: "https://www.youtube.com/watch?v=" <> id
 
+  @doc "The link shown on a clip row (no scheme, no `www.`): `youtube.com/watch?v={id}`."
+  @spec display_url(String.t()) :: String.t()
+  def display_url(id) when is_binary(id), do: "youtube.com/watch?v=" <> id
+
   defp with_scheme(input) do
     if String.contains?(input, "://"), do: input, else: "https://" <> input
   end

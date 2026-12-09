@@ -119,6 +119,12 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc "`POST /__test__/exercises/fail-next-delete`: the next exercise deletion fails once."
+    def fail_next_delete(conn, _params) do
+      FaultInjection.fail_next!(:exercise_delete)
+      send_resp(conn, :no_content, "")
+    end
+
     @doc "`POST /__test__/plans/fail-next-change`: the next plan change fails once."
     def fail_next_plan_change(conn, _params) do
       FaultInjection.fail_next!(:plan_change)

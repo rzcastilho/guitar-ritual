@@ -209,5 +209,10 @@
   "media.video.reason.removed": "O vídeo foi removido ou tornado privado.",
   "media.video.reason.embedding": "O autor não permite a reprodução em outros sites.",
   "media.video.reason.load": "Ele não carregou.",
-  "media.video.open_on_youtube": "Abrir no YouTube"
+  "media.video.open_on_youtube": "Abrir no YouTube",
+  "editor.saved": "Salvo.",
+  "editor.view_exercises": "Ver exercícios",
+  "editor.preview.clips": "Trechos",
+  "editor.preview.elapsed_label": "Tempo no trecho",
+  "editor.preview.length_label": "Duração do trecho"
 }

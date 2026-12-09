@@ -33,7 +33,7 @@ test("edited and removed clips show after reloading Practice; no section when no
   const other = await context.newPage();
   await other.goto(editorUrl);
   await expect(other.locator(".phx-connected")).toBeVisible();
-  await other.locator(".clip-row input[type=checkbox][name$='[loop]']").first().check();
+  await other.locator(".clip-row button[id^='clip-loop-']").first().click();
   await other.locator(".clip-row").nth(1).locator(".clip-remove").click();
   await saveExercise(other);
 

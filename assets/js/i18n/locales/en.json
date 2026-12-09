@@ -209,5 +209,10 @@
   "media.video.reason.removed": "The video was removed or made private.",
   "media.video.reason.embedding": "The owner doesn't allow it to play on other sites.",
   "media.video.reason.load": "It didn't load.",
-  "media.video.open_on_youtube": "Open on YouTube"
+  "media.video.open_on_youtube": "Open on YouTube",
+  "editor.saved": "Saved.",
+  "editor.view_exercises": "View exercises",
+  "editor.preview.clips": "Clips",
+  "editor.preview.elapsed_label": "Time in clip",
+  "editor.preview.length_label": "Clip length"
 }

@@ -2,8 +2,9 @@ defmodule GuitarRitual.Exercises.FaultInjection do
   @moduledoc """
   Test seam that makes the next save fail once (R-06).
 
-  Keys name the seam: `:exercise_save` (the default), `:plan_change`, `:practice_fact`
-  and `:theme_save` (the account theme preference). Load seams use the key `{:load, screen}` with
+  Keys name the seam: `:exercise_save` (the default), `:exercise_delete` (the next exercise
+  deletion from the list or the editor), `:plan_change`, `:practice_fact` and `:theme_save`
+  (the account theme preference). Load seams use the key `{:load, screen}` with
   `screen` one of `"exercises"`, `"plan"`, `"practice"`: `fail_next!/1` makes the next load fail once
   and `delay_next!/2` makes it sleep once (`maybe_delay!/1`). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.

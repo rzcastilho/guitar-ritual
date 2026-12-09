@@ -11,7 +11,18 @@ const WARNING_ICON = `${SVG_OPEN}<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3
 const CHECK_ICON = `${SVG_OPEN}<path d="M3 8.5l3.2 3.2L13 4.8"/></svg>`
 
 /** Pure renderer shared with theme.ts: the DOM of contracts/ui-states.md § 3. */
-export function renderIndicator(state: Exclude<SaveState, "idle">, retryId: string): HTMLElement {
+export type SavedOptions = {
+  /** Keep "saved" on screen until `clear()`, `saving()` or `notSaved()` (no timer). */
+  sticky?: boolean
+  /** A link shown beside the label, e.g. "View exercises". */
+  link?: {id: string; href: string; label: string}
+}
+
+export function renderIndicator(
+  state: Exclude<SaveState, "idle">,
+  retryId: string,
+  saved: SavedOptions = {},
+): HTMLElement {
   const wrapper = document.createElement("span")
   wrapper.className = "save-indicator-state"
   wrapper.dataset.state = state === "not_saved" ? "not-saved" : state
@@ -26,8 +37,16 @@ export function renderIndicator(state: Exclude<SaveState, "idle">, retryId: stri
   }
 
   const label = document.createElement("span")
-  label.textContent = t(`state.${state}`)
+  label.textContent = state === "saved" && saved.link ? t("editor.saved") : t(`state.${state}`)
   wrapper.append(mark, label)
+
+  if (state === "saved" && saved.link) {
+    const link = document.createElement("a")
+    link.id = saved.link.id
+    link.href = saved.link.href
+    link.textContent = saved.link.label
+    wrapper.append(link)
+  }
 
   if (state === "not_saved") {
     label.setAttribute("role", "alert")
@@ -47,6 +66,7 @@ export class SaveIndicator {
   state: SaveState = "idle"
 
   private el: HTMLElement | null = null
+  private savedOptions: SavedOptions = {}
   private savedTimer: ReturnType<typeof setTimeout> | undefined
   private readonly retryId: string
   private readonly onRetry: () => void
@@ -68,8 +88,10 @@ export class SaveIndicator {
     this.set("saving")
   }
 
-  saved(): void {
+  saved(options: SavedOptions = {}): void {
+    this.savedOptions = options
     this.set("saved")
+    if (options.sticky) return
     this.savedTimer = setTimeout(() => {
       this.savedTimer = undefined
       this.set("idle")
@@ -100,7 +122,7 @@ export class SaveIndicator {
 
   private render(): void {
     if (!this.el) return
-    this.el.replaceChildren(...(this.state === "idle" ? [] : [renderIndicator(this.state, this.retryId)]))
+    this.el.replaceChildren(...(this.state === "idle" ? [] : [renderIndicator(this.state, this.retryId, this.savedOptions)]))
   }
 
   private onClick = (event: Event): void => {

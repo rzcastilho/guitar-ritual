@@ -96,4 +96,24 @@ describe("SaveIndicator", () => {
     indicator.attach(fresh)
     expect(fresh.querySelector("[data-state='not-saved']")).not.toBeNull()
   })
+
+  it("sticky saved has no timer and shows the link until cleared", () => {
+    indicator.saved({sticky: true, link: {id: "view", href: "/exercises?q=a", label: "View exercises"}})
+    vi.advanceTimersByTime(SAVED_VISIBLE_MS * 10)
+    expect(stateEl()?.dataset.state).toBe("saved")
+    expect(region.textContent).toContain("Saved.")
+    expect(region.querySelector<HTMLAnchorElement>("#view")?.getAttribute("href")).toBe("/exercises?q=a")
+
+    indicator.clear()
+    expect(region.children).toHaveLength(0)
+  })
+
+  it("sticky saved ends on saving() and notSaved()", () => {
+    indicator.saved({sticky: true})
+    indicator.saving()
+    expect(stateEl()?.dataset.state).toBe("saving")
+    indicator.saved({sticky: true})
+    indicator.notSaved()
+    expect(stateEl()?.dataset.state).toBe("not-saved")
+  })
 })

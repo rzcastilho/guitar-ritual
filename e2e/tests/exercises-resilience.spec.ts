@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createExercise, fillExercise, signInFresh } from "../support/exercises";
+import { armDelete, createExercise, fillExercise, signInFresh } from "../support/exercises";
 
 // US5: failed, stale and deleted-elsewhere saves (quickstart § 8).
 
@@ -84,8 +84,8 @@ test("deleted in one tab, saved in the other: Save as new", async ({ page }) => 
   await createExercise(page, { name: "Spider walk" });
   const other = await openSecondTab(page);
 
+  await armDelete(page, "#delete-exercise");
   await page.locator("#delete-exercise").click();
-  await page.locator("#confirm-delete").click();
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
 
   await fillExercise(other, { name: "Revived" });

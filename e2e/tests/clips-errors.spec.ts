@@ -64,6 +64,17 @@ test("focus moves to the first invalid field", async ({ page }) => {
   await expect(page.locator("#clip_start")).toBeFocused();
 });
 
+test("a failed add is announced in the alert region, which clears on the next edit", async ({ page }) => {
+  await fillClip(page, { url: "nope", end: "1:00" });
+  await submit(page);
+
+  await expect(page.locator("#clip-alert[role=alert]")).toHaveText(/\S/);
+  await expect(page.locator("#clip_url")).toHaveAttribute("aria-invalid", "true");
+
+  await page.locator("#clip_url").fill(LINK_FORMS[0]);
+  await expect(page.locator("#clip-alert")).toHaveText("");
+});
+
 test("errors disappear once the input is fixed and added", async ({ page }) => {
   await fillClip(page, { url: "nope", end: "1:00" });
   await submit(page);

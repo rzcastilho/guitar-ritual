@@ -101,13 +101,14 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       %{conn: log_in_user(conn, user), exercise: exercise}
     end
 
-    test "unsaved and delete dialogs are fully translated", %{conn: conn, exercise: exercise} do
+    test "unsaved dialog and delete button are fully translated", %{
+      conn: conn,
+      exercise: exercise
+    } do
       {:ok, view, _} = live(conn, "/exercises/#{exercise.id}")
 
-      view |> element("#delete-exercise") |> render_click()
-
       assert has_element?(view, "#unsaved-changes-dialog")
-      assert has_element?(view, "#delete-exercise-dialog")
+      assert has_element?(view, "#delete-exercise[data-two-press-delete]")
       assert_translated(render(view))
     end
 
@@ -149,7 +150,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     test "with items is fully translated", %{conn: conn, scope: scope} do
       GuitarRitual.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises")
-      assert has_element?(view, "#exercises .exercise-link")
+      assert has_element?(view, "#exercises .exercise-row")
       assert has_element?(view, "#exercises-count")
       assert_translated(render(view))
     end
@@ -195,7 +196,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
 
       assert has_element?(view, ".clip-row[data-status='unavailable']")
       assert has_element?(view, "[id^='clip-open-']")
-      assert has_element?(view, "[id^='clip-preview-'][aria-label]")
+      assert has_element?(view, "[id^='clip-remove-'][aria-label]")
       assert has_element?(view, "#clip-status p")
       assert_translated(render(view))
     end
@@ -241,7 +242,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
 
       {:ok, view, _} = live(log_in_user(conn, user), "/exercises")
-      assert has_element?(view, ".exercise-material")
+      assert has_element?(view, ".exercise-row-material")
       assert_translated(render(view))
     end
   end

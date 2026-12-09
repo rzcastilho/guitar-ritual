@@ -142,6 +142,22 @@ export class ClipController {
     })
   }
 
+  /** Shows `clip` ready to play without creating the platform player (no platform request). */
+  cue(clip: Clip): void {
+    this.epoch++
+    this.clearTimers()
+    this.autoplay = false
+    this.destroyAdapter()
+    this.update({
+      clip,
+      status: "idle",
+      loop: clip.loop,
+      position: clip.start,
+      duration: null,
+      failure: null,
+    })
+  }
+
   /** New block focus: the speed goes back to 1× (the loop is reset by the next `select`). */
   resetForBlock(): void {
     this.update({rate: 1})
@@ -159,6 +175,9 @@ export class ClipController {
       case "paused":
       case "finished":
         this.play(status !== "paused")
+        break
+      case "idle":
+        this.select(clip, {play: true})
         break
       default:
         break

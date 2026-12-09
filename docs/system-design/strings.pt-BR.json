@@ -279,6 +279,8 @@
   "exercises.new": "Novo exercício",
   "exercises.count": "{count, plural, one {# exercício} other {# exercícios}}",
   "exercises.origin.own": "seu exercício",
+  "exercises.origin.template": "modelo",
+  "exercises.deleteFailed": "O exercício não foi excluído. Confira a conexão e tente de novo.",
   "exercises.defaults": "Duração e andamento padrão",
   "exercises.material": "Material anexado",
   "exercises.material.videos": "{count, plural, one {# vídeo} other {# vídeos}}",

@@ -27,7 +27,7 @@ export async function openNewExercise(page: Page, query = "") {
 /** Fills the editor with `values`; omitted fields keep their current value. */
 export async function fillExercise(page: Page, values: ExerciseValues) {
   if (values.name !== undefined) await page.locator("#exercise_name").fill(values.name);
-  if (values.category) await page.locator(`#exercise_category_${values.category}`).check();
+  if (values.category) await page.locator(`label.category-option:has(#exercise_category_${values.category})`).click();
   if (values.duration) await page.locator("#exercise_default_duration_minutes").fill(values.duration);
   if (values.startBpm) await page.locator("#exercise_default_start_bpm").fill(values.startBpm);
   if (values.targetBpm) await page.locator("#exercise_default_target_bpm").fill(values.targetBpm);
@@ -61,4 +61,42 @@ export async function openList(page: Page, query = "") {
   await page.goto(`/exercises${query}`);
   await expect(page.locator("#exercises-heading")).toBeVisible();
   await expect(page.locator(".phx-connected")).toBeVisible();
+}
+
+/** Presses a two-press delete button once and waits until it is armed; the caller presses it again to confirm. */
+export async function armDelete(page: Page, selector: string) {
+  const button = page.locator(selector);
+  await button.click();
+  await expect(button).toHaveAttribute("data-state", "armed");
+}
+
+/** Makes the next `delete_exercise` (list or editor) reply `failed` (test-only endpoint of the e2e build). */
+export async function failNextDelete(page: Page) {
+  const csrf = await page.locator("meta[name='csrf-token']").getAttribute("content");
+  const response = await page.request.post("/__test__/exercises/fail-next-delete", {
+    form: { _csrf_token: csrf ?? "" },
+  });
+  expect(response.status()).toBe(204);
+}
+
+/** Drives a stepper (`#stepper-duration`, `#stepper-start-bpm`, `#stepper-target-bpm`) through its −/+ buttons. */
+export function stepper(page: Page, id: string) {
+  const root = page.locator(`#${id}`);
+  return {
+    decrease: root.locator("[data-stepper-step^='-']"),
+    increase: root.locator("[data-stepper-step]:not([data-stepper-step^='-'])"),
+    input: root.locator("input"),
+    /** Presses −, `times` times. */
+    async down(times = 1) {
+      for (let i = 0; i < times; i++) await this.decrease.click();
+    },
+    /** Presses +, `times` times. */
+    async up(times = 1) {
+      for (let i = 0; i < times; i++) await this.increase.click();
+    },
+    /** The current numeric value. */
+    async value() {
+      return Number(await this.input.inputValue());
+    },
+  };
 }

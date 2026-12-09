@@ -31,10 +31,13 @@ test("customize, change the duration, save: own copy at 10 min, template untouch
   await page.locator("#exercise-search").fill(id);
   const rows = page.locator("#exercises li", { hasText: id });
   await expect(rows).toHaveCount(2);
-  await expect(rows.locator("[data-role=origin-badge][data-origin=own]")).toHaveCount(1);
+  await expect(page.locator("#exercises li[data-origin=own]", { hasText: id })).toHaveCount(1);
   await expect(page.locator("#exercises-count")).toContainText(/^\s*2 de \d+/);
 
-  await rows.locator("[data-role=origin-badge][data-origin=template]").locator("xpath=ancestor::li").locator("a").first().click();
-  await expect(page.locator("#template-view")).toBeVisible();
-  await expect(page.locator("#template-duration")).toContainText("20");
+  // A template row offers only Customize, which opens the editor with a copy (no delete control).
+  const templateRow = page.locator("#exercises li[data-origin=template]", { hasText: id });
+  await expect(templateRow.locator("a[id^=edit-], button[id^=delete-]")).toHaveCount(0);
+  await templateRow.locator("a[id^=customize-]").click();
+  await expect(page.locator("#exercise-form")).toBeVisible();
+  await expect(page.locator("#exercise_default_duration_minutes")).toHaveValue("20");
 });

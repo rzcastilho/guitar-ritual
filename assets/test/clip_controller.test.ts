@@ -444,3 +444,20 @@ describe("failures never stall (US5)", () => {
     expect(controller.state.position).toBeLessThan(65)
   })
 })
+
+describe("cue", () => {
+  it("shows the clip as idle without creating the platform player, and play loads it", async () => {
+    const fake = fakeFactory()
+    const factory = vi.fn(fake.factory)
+    const controller = new ClipController(document.createElement("div"), {adapter: factory, context: "preview"})
+    const clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: true}
+    controller.cue(clip)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(factory).not.toHaveBeenCalled()
+    expect(controller.state).toMatchObject({status: "idle", loop: true, position: 135})
+    controller.togglePlay()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(factory).toHaveBeenCalledTimes(1)
+    expect(controller.state.status).not.toBe("idle")
+  })
+})

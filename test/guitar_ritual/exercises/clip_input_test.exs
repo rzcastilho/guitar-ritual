@@ -125,4 +125,41 @@ defmodule GuitarRitual.Exercises.ClipInputTest do
   test "a whitespace-only name falls back to the default name" do
     assert_ok(%{"name" => "   "}, %{video_id: @id, start_seconds: 0, end_seconds: 60, name: nil})
   end
+
+  describe "fix-it copy of the errors catalog" do
+    @link %{
+      "pt_BR" => "Não reconheci esse link. Cole o endereço completo de um vídeo do YouTube.",
+      "en" => "That link wasn't recognized. Paste the full address of a YouTube video."
+    }
+    @time %{
+      "pt_BR" => "Informe início e fim no formato minutos:segundos, por exemplo 2:15.",
+      "en" => "Enter start and end as minutes:seconds, for example 2:15."
+    }
+    @order %{
+      "pt_BR" => "O fim do trecho precisa vir depois do início.",
+      "en" => "The clip's end has to come after its start."
+    }
+
+    defp message(locale, id) do
+      Gettext.with_locale(GuitarRitualWeb.Gettext, locale, fn ->
+        Gettext.dgettext(GuitarRitualWeb.Gettext, "errors", id)
+      end)
+    end
+
+    for locale <- ["pt_BR", "en"] do
+      test "#{locale}: link, time and order errors read as one fix-it sentence each" do
+        locale = unquote(locale)
+
+        for id <- ~w(clip.error.link_required clip.error.link_not_recognized) do
+          assert message(locale, id) == @link[locale]
+        end
+
+        for id <- ~w(clip.error.time_format clip.error.time_too_long clip.error.end_required) do
+          assert message(locale, id) == @time[locale]
+        end
+
+        assert message(locale, "clip.error.end_after_start") == @order[locale]
+      end
+    end
+  end
 end

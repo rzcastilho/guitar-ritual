@@ -66,7 +66,7 @@ msgstr "Plano"
 msgid "page_title.practice"
 msgstr "Prática"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:23
+#: lib/guitar_ritual_web/live/exercises_live.ex:25
 #, elixir-autogen
 msgid "page_title.exercises"
 msgstr "Exercícios"
@@ -172,11 +172,11 @@ msgstr "A janela de login foi bloqueada"
 msgid "sign_in.notice.blocked.body"
 msgstr "Permita pop-ups para este site no navegador e pressione o botão novamente."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:718
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:754
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:756
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:785
 #, elixir-autogen, elixir-format
 msgid "exercise.back_to_list"
-msgstr "Voltar à lista"
+msgstr "← Voltar aos exercícios"
 
 #: lib/guitar_ritual/exercises/category.ex:24
 #, elixir-autogen, elixir-format
@@ -208,107 +208,101 @@ msgstr "Teoria"
 msgid "exercise.category.warm_up"
 msgstr "Aquecimento"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:764
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:797
 #, elixir-autogen, elixir-format
 msgid "exercise.duplicate_name_warning"
 msgstr "Você já tem um exercício com este nome. Ele foi salvo mesmo assim."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:67
-#: lib/guitar_ritual_web/components/exercise_components.ex:161
-#: lib/guitar_ritual_web/components/exercise_components.ex:172
+#: lib/guitar_ritual_web/components/exercise_components.ex:246
+#: lib/guitar_ritual_web/components/exercise_components.ex:340
+#: lib/guitar_ritual_web/components/exercise_components.ex:351
 #: lib/guitar_ritual_web/components/plan_components.ex:106
-#: lib/guitar_ritual_web/live/exercises_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "exercise.duration_minutes"
 msgstr "%{count} min"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:609
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:646
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.edit_heading"
 msgstr "Editar exercício"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:608
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.new_heading"
 msgstr "Novo exercício"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:633
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:671
 #, elixir-autogen, elixir-format
 msgid "exercise.field.category"
 msgstr "Categoria"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:651
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:688
 #, elixir-autogen, elixir-format
 msgid "exercise.field.duration"
 msgstr "Duração padrão"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:677
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:713
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions"
 msgstr "Instruções"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:679
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:715
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions_hint"
 msgstr "Instruções e pontos de atenção"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:628
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:666
 #, elixir-autogen, elixir-format
 msgid "exercise.field.name"
-msgstr "Nome"
+msgstr "Nome do exercício"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:660
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:697
 #, elixir-autogen, elixir-format
 msgid "exercise.field.start_bpm"
 msgstr "Andamento inicial"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:669
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:705
 #, elixir-autogen, elixir-format
 msgid "exercise.field.target_bpm"
 msgstr "Andamento alvo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:189
+#: lib/guitar_ritual_web/components/exercise_components.ex:361
+#: lib/guitar_ritual_web/components/exercise_components.ex:448
 #, elixir-autogen, elixir-format
 msgid "exercise.material.instructions_only"
-msgstr "Somente instruções"
+msgstr "Só instruções"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:704
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:741
 #, elixir-autogen, elixir-format
 msgid "exercise.save"
-msgstr "Salvar"
+msgstr "Salvar exercício"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:702
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:739
 #, elixir-autogen, elixir-format
 msgid "exercise.saving"
 msgstr "Salvando…"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:164
-#, elixir-autogen, elixir-format
-msgid "exercise.summary.heading"
-msgstr "Resumo"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:159
-#: lib/guitar_ritual_web/components/exercise_components.ex:169
+#: lib/guitar_ritual_web/components/exercise_components.ex:338
+#: lib/guitar_ritual_web/components/exercise_components.ex:348
 #, elixir-autogen, elixir-format
 msgid "exercise.summary.untitled"
 msgstr "Exercício sem nome"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:70
-#: lib/guitar_ritual_web/components/exercise_components.ex:162
-#: lib/guitar_ritual_web/components/exercise_components.ex:175
+#: lib/guitar_ritual_web/components/exercise_components.ex:249
+#: lib/guitar_ritual_web/components/exercise_components.ex:341
+#: lib/guitar_ritual_web/components/exercise_components.ex:354
 #: lib/guitar_ritual_web/components/plan_components.ex:109
-#: lib/guitar_ritual_web/live/exercises_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "exercise.tempo_range"
 msgstr "%{start} → %{target} bpm"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:661
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:670
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:698
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:706
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.bpm"
 msgstr "bpm"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:652
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:689
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.minutes"
 msgstr "minutos"
@@ -325,193 +319,147 @@ msgid "page_title.exercise_new"
 msgstr "Novo exercício"
 
 #: lib/guitar_ritual_web/components/plan_components.ex:72
-#: lib/guitar_ritual_web/live/exercises_live.ex:137
+#: lib/guitar_ritual_web/live/exercises_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "exercises.category.label"
 msgstr "Categoria"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:217
-#, elixir-autogen, elixir-format
-msgid "exercises.clear_filters"
-msgstr "Limpar filtros"
-
-#: lib/guitar_ritual_web/live/exercises_live.ex:154
+#: lib/guitar_ritual_web/live/exercises_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "exercises.count.one"
 msgid_plural "exercises.count.other"
 msgstr[0] "%{shown} de %{count} exercício"
 msgstr[1] "%{shown} de %{count} exercícios"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:203
+#: lib/guitar_ritual_web/live/exercises_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "exercises.empty.body"
 msgstr "Crie seu primeiro exercício para montar sua biblioteca."
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:202
+#: lib/guitar_ritual_web/live/exercises_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "exercises.empty.title"
 msgstr "Nenhum exercício ainda"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:140
+#: lib/guitar_ritual_web/components/exercise_components.ex:82
 #, elixir-autogen, elixir-format
 msgid "exercises.filter.all"
 msgstr "Todas as categorias"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:106
+#: lib/guitar_ritual_web/live/exercises_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "exercises.heading"
 msgstr "Exercícios"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:110
-#: lib/guitar_ritual_web/live/exercises_live.ex:205
-#: lib/guitar_ritual_web/live/exercises_live.ex:220
+#: lib/guitar_ritual_web/live/exercises_live.ex:174
+#: lib/guitar_ritual_web/live/exercises_live.ex:270
 #, elixir-autogen, elixir-format
 msgid "exercises.new"
 msgstr "Novo exercício"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:214
-#, elixir-autogen, elixir-format
-msgid "exercises.no_results"
-msgstr "Nenhum exercício encontrado."
-
-#: lib/guitar_ritual_web/live/exercises_live.ex:126
+#: lib/guitar_ritual_web/live/exercises_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "exercises.search.label"
 msgstr "Buscar pelo nome"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:774
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:807
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.body"
 msgstr "Você tem alterações que não foram salvas. Se sair agora, elas serão perdidas."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:781
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:814
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.discard"
 msgstr "Descartar alterações"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:778
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:811
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.stay"
 msgstr "Continuar editando"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:773
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.title"
 msgstr "Alterações não salvas"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:257
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "exercise.already_deleted"
 msgstr "Este exercício já foi excluído."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:810
-#, elixir-autogen, elixir-format
-msgid "exercise.cancel"
-msgstr "Cancelar"
-
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:730
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:818
-#, elixir-autogen, elixir-format
-msgid "exercise.delete"
-msgstr "Excluir exercício"
-
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:790
-#, elixir-autogen, elixir-format
-msgid "exercise.delete_confirm.body"
-msgstr "Excluir “%{name}” para sempre? Esta ação não pode ser desfeita."
-
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:789
-#, elixir-autogen, elixir-format
-msgid "exercise.delete_confirm.title"
-msgstr "Excluir este exercício?"
-
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:256
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:271
+#: lib/guitar_ritual_web/live/exercises_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "exercise.deleted"
 msgstr "Exercício excluído."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:739
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:770
 #, elixir-autogen, elixir-format
 msgid "exercise.deleted_elsewhere.body"
 msgstr "Este exercício foi excluído em outro lugar. Você pode salvá-lo como um novo exercício."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:747
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:778
 #, elixir-autogen, elixir-format
 msgid "exercise.save_as_new"
 msgstr "Salvar como novo exercício"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:737
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:827
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:768
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:823
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.body"
 msgstr "Este exercício foi alterado em outro lugar desde que você o abriu."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:849
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:845
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.overwrite"
 msgstr "Sobrescrever com minhas alterações"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:839
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:835
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.reload"
 msgstr "Recarregar a versão mais recente"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:826
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:822
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.title"
 msgstr "Exercício alterado em outro lugar"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:336
-#, elixir-format, elixir-autogen
-msgid "clip.section.heading"
-msgstr "Vídeos"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:340
+#: lib/guitar_ritual_web/components/exercise_components.ex:589
 #, elixir-format, elixir-autogen
 msgid "clip.empty"
-msgstr "Nenhum trecho de vídeo ainda. Adicione um abaixo."
+msgstr "Nenhum trecho adicionado ainda."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:345
+#: lib/guitar_ritual_web/components/exercise_components.ex:594
 #, elixir-format, elixir-autogen
 msgid "clip.form.legend"
 msgstr "Adicionar um trecho de vídeo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:349
+#: lib/guitar_ritual_web/components/exercise_components.ex:598
 #, elixir-format, elixir-autogen
 msgid "clip.field.url"
-msgstr "Link do YouTube"
+msgstr "Link do vídeo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:350
+#: lib/guitar_ritual_web/components/exercise_components.ex:599
 #, elixir-format, elixir-autogen
 msgid "clip.field.url_hint"
 msgstr "Cole o link de um vídeo do YouTube."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:357
+#: lib/guitar_ritual_web/components/exercise_components.ex:608
 #, elixir-format, elixir-autogen
 msgid "clip.field.start"
 msgstr "Início"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:364
+#: lib/guitar_ritual_web/components/exercise_components.ex:617
 #, elixir-format, elixir-autogen
 msgid "clip.field.end"
 msgstr "Fim"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:358
-#, elixir-format, elixir-autogen
-msgid "clip.field.time_hint"
-msgstr "Minutos e segundos, como 2:15. O início é opcional."
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:370
+#: lib/guitar_ritual_web/components/exercise_components.ex:626
 #, elixir-format, elixir-autogen
 msgid "clip.field.name"
-msgstr "Nome (opcional)"
+msgstr "Nome do trecho"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:371
-#, elixir-format, elixir-autogen
-msgid "clip.field.name_hint"
-msgstr "Até 100 caracteres. Se vazio, o trecho recebe um nome automático."
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:384
+#: lib/guitar_ritual_web/components/exercise_components.ex:641
 #, elixir-format, elixir-autogen
 msgid "clip.add"
 msgstr "Adicionar trecho"
@@ -520,76 +468,52 @@ msgstr "Adicionar trecho"
 msgid "clip.adding"
 msgstr "Adicionando…"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:390
+#: lib/guitar_ritual_web/components/exercise_components.ex:647
 #, elixir-format, elixir-autogen
 msgid "clip.added"
 msgstr "Trecho adicionado"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:392
+#: lib/guitar_ritual_web/components/exercise_components.ex:649
 #, elixir-format, elixir-autogen
 msgid "clip.removed"
 msgstr "Trecho removido: %{name}"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:318
-#, elixir-format, elixir-autogen
-msgid "clip.remove"
-msgstr "Remover"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:316
-#, elixir-format, elixir-autogen
-msgid "clip.remove_named"
-msgstr "Remover trecho %{name}"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:299
-#, elixir-format, elixir-autogen
-msgid "clip.loop"
-msgstr "Repetir trecho"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:273
+#: lib/guitar_ritual_web/components/exercise_components.ex:533
 #, elixir-format, elixir-autogen
 msgid "clip.unavailable"
 msgstr "Indisponível"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:284
-#, elixir-format, elixir-autogen
-msgid "clip.open_on_youtube"
-msgstr "Abrir no YouTube"
 
 #, elixir-format
 msgid "clip.open_on_youtube_named"
 msgstr "Abrir %{name} no YouTube"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:285
+#: lib/guitar_ritual_web/components/exercise_components.ex:529
+#: lib/guitar_ritual_web/components/exercise_components.ex:545
 #, elixir-format, elixir-autogen
 msgid "clip.new_tab_hint"
 msgstr "(abre em uma nova aba)"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:260
+#: lib/guitar_ritual_web/components/exercise_components.ex:512
 #, elixir-format, elixir-autogen
 msgid "clip.interval_label"
 msgstr "Intervalo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:265
-#, elixir-format, elixir-autogen
-msgid "clip.duration_label"
-msgstr "Duração"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:375
+#: lib/guitar_ritual_web/components/exercise_components.ex:632
 #, elixir-format, elixir-autogen
 msgid "clip.limit_reached"
 msgstr "Um exercício pode ter no máximo 20 trechos. Remova um para adicionar outro."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:395
+#: lib/guitar_ritual_web/components/exercise_components.ex:652
 #, elixir-format, elixir-autogen
 msgid "clip.offline"
 msgstr "Você está offline. Reconecte para adicionar trechos; o que você digitou foi mantido."
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:401
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:433
 #, elixir-format, elixir-autogen
 msgid "clip.default_name"
 msgstr "Trecho %{n}"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:185
+#: lib/guitar_ritual_web/components/exercise_components.ex:444
 #, elixir-format, elixir-autogen
 msgid "exercise.material.videos.one"
 msgid_plural "exercise.material.videos.other"
@@ -682,12 +606,13 @@ msgstr "Ficar"
 msgid "plan.leave.discard"
 msgstr "Sair mesmo assim"
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:794
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:256
+#: lib/guitar_ritual_web/live/exercises_live.ex:70
 #, elixir-autogen
 msgid "plan.used_in_blocks.one"
 msgid_plural "plan.used_in_blocks.other"
-msgstr[0] "Este exercício é usado em %{count} bloco do seu plano. Ele será removido do plano."
-msgstr[1] "Este exercício é usado em %{count} blocos do seu plano. Eles serão removidos do plano."
+msgstr[0] "usado em %{count} bloco"
+msgstr[1] "usado em %{count} blocos"
 
 #: lib/guitar_ritual/plans/day.ex:10
 #, elixir-autogen
@@ -760,74 +685,67 @@ msgstr "Você ainda não tem um plano de estudos. Monte o seu para praticar por 
 msgid "practice.no_plan.link"
 msgstr "Montar meu plano"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:308
-#, elixir-format, elixir-autogen
-msgid "clip.preview"
-msgstr "Prévia"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:306
-#, elixir-format, elixir-autogen
-msgid "clip.preview_named"
-msgstr "Prévia de %{name}"
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:50
+#: lib/guitar_ritual_web/components/exercise_components.ex:226
+#: lib/guitar_ritual_web/components/exercise_components.ex:229
 #, elixir-autogen, elixir-format
 msgid "exercise.origin.own"
-msgstr "Meu"
+msgstr "seu exercício"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:49
+#: lib/guitar_ritual_web/components/exercise_components.ex:228
 #, elixir-autogen, elixir-format
 msgid "exercise.origin.template"
 msgstr "Modelo"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:121
+#: lib/guitar_ritual_web/components/exercise_components.ex:300
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.body"
 msgstr "Veja os modelos abaixo ou crie seu primeiro exercício."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:122
+#: lib/guitar_ritual_web/components/exercise_components.ex:301
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.customize_hint"
 msgstr "Abra um modelo e use Personalizar para criar sua própria cópia."
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:124
+#: lib/guitar_ritual_web/components/exercise_components.ex:303
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.new_exercise"
 msgstr "Novo exercício"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:120
+#: lib/guitar_ritual_web/components/exercise_components.ex:299
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.title"
 msgstr "Sua biblioteca já tem modelos"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:95
+#: lib/guitar_ritual_web/components/exercise_components.ex:169
+#: lib/guitar_ritual_web/components/exercise_components.ex:274
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize"
 msgstr "Personalizar"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:93
+#: lib/guitar_ritual_web/components/exercise_components.ex:167
+#: lib/guitar_ritual_web/components/exercise_components.ex:272
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize_named"
 msgstr "Personalizar %{name}"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:102
+#: lib/guitar_ritual_web/components/exercise_components.ex:281
 #, elixir-autogen, elixir-format
 msgid "exercise.template.back"
 msgstr "Voltar para a biblioteca"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:75
+#: lib/guitar_ritual_web/components/exercise_components.ex:254
 #, elixir-autogen, elixir-format
 msgid "exercise.template.instructions_heading"
 msgstr "Instruções e pontos de atenção"
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:83
+#: lib/guitar_ritual_web/components/exercise_components.ex:262
 #, elixir-autogen, elixir-format
 msgid "exercise.template.no_instructions"
 msgstr "Este modelo não tem instruções."
 
 #: lib/guitar_ritual_web/live/exercise_editor_live.ex:135
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:258
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:316
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:273
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "exercise.template.read_only"
 msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia."
@@ -857,7 +775,7 @@ msgstr "Escuro"
 msgid "account.theme.option.light"
 msgstr "Claro"
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:162
+#: lib/guitar_ritual_web/live/exercises_live.ex:240
 #, elixir-format, elixir-autogen
 msgid "state.load_failed.exercises.title"
 msgstr "Não foi possível carregar seus exercícios."
@@ -983,3 +901,157 @@ msgstr "Não foi possível entrar."
 #, elixir-autogen, elixir-format
 msgid "login.failed.text"
 msgstr "O Google não confirmou o seu acesso desta vez. Verifique a conexão e tente de novo em instantes."
+
+#: lib/guitar_ritual_web/live/exercises_live.ex:286
+#, elixir-autogen, elixir-format
+msgid "common.clear"
+msgstr "Limpar"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:203
+#: lib/guitar_ritual_web/exercise_catalog.ex:16
+#, elixir-autogen, elixir-format
+msgid "common.confirm_delete"
+msgstr "Confirmar exclusão"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:403
+#: lib/guitar_ritual_web/exercise_catalog.ex:17
+#, elixir-autogen, elixir-format
+msgid "common.decrease"
+msgstr "Diminuir %{label}"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:202
+#: lib/guitar_ritual_web/exercise_catalog.ex:15
+#, elixir-autogen, elixir-format
+msgid "common.delete"
+msgstr "Excluir"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:159
+#, elixir-autogen, elixir-format
+msgid "common.edit"
+msgstr "Editar"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:430
+#: lib/guitar_ritual_web/exercise_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "common.increase"
+msgstr "Aumentar %{label}"
+
+#: lib/guitar_ritual_web/exercise_catalog.ex:27
+#, elixir-autogen, elixir-format
+msgid "editor.error.name"
+msgstr "Dê um nome ao exercício antes de salvar."
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:343
+#: lib/guitar_ritual_web/exercise_catalog.ex:20
+#, elixir-autogen, elixir-format
+msgid "editor.summary.in_plan"
+msgstr "Como aparece no plano"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:357
+#: lib/guitar_ritual_web/exercise_catalog.ex:21
+#, elixir-autogen, elixir-format
+msgid "editor.summary.videos"
+msgstr "Trechos de vídeo"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:517
+#: lib/guitar_ritual_web/exercise_catalog.ex:23
+#, elixir-autogen, elixir-format
+msgid "editor.video.length"
+msgstr "%{length} de duração"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:557
+#: lib/guitar_ritual_web/exercise_catalog.ex:24
+#, elixir-autogen, elixir-format
+msgid "editor.video.loop"
+msgstr "Repetir trecho"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:628
+#: lib/guitar_ritual_web/exercise_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "editor.video.name_placeholder"
+msgstr "Ex.: demonstração lenta"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:565
+#: lib/guitar_ritual_web/exercise_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "editor.video.remove"
+msgstr "Remover trecho %{name}"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:585
+#: lib/guitar_ritual_web/exercise_catalog.ex:22
+#, elixir-autogen, elixir-format
+msgid "editor.video.title"
+msgstr "Trechos de vídeo do YouTube"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:197
+#: lib/guitar_ritual_web/exercise_catalog.ex:14
+#, elixir-autogen, elixir-format
+msgid "exercises.confirm_delete_named"
+msgstr "Confirmar exclusão de %{name}"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:145
+#, elixir-autogen, elixir-format
+msgid "exercises.defaults"
+msgstr "Duração e andamento padrão"
+
+#: lib/guitar_ritual_web/exercise_catalog.ex:19
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:288
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:661
+#: lib/guitar_ritual_web/live/exercises_live.ex:95
+#: lib/guitar_ritual_web/live/exercises_live.ex:235
+#, elixir-autogen, elixir-format
+msgid "exercises.delete_failed"
+msgstr "O exercício não foi excluído. Confira a conexão e tente de novo."
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:195
+#: lib/guitar_ritual_web/components/exercise_components.ex:196
+#: lib/guitar_ritual_web/exercise_catalog.ex:13
+#, elixir-autogen, elixir-format
+msgid "exercises.delete_named"
+msgstr "Excluir %{name}"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:157
+#, elixir-autogen, elixir-format
+msgid "exercises.edit_named"
+msgstr "Editar %{name}"
+
+#: lib/guitar_ritual_web/live/exercises_live.ex:279
+#, elixir-autogen, elixir-format
+msgid "exercises.empty"
+msgstr "Nenhum exercício com esse filtro. Limpe a busca ou crie um novo exercício."
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:149
+#, elixir-autogen, elixir-format
+msgid "exercises.material"
+msgstr "Material anexado"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:225
+#, elixir-autogen, elixir-format
+msgid "exercises.origin.template"
+msgstr "modelo"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:139
+#, elixir-autogen, elixir-format
+msgid "exercises.row.defaults"
+msgstr "%{minutes} min · %{start}→%{target} bpm"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:131
+#, elixir-autogen, elixir-format
+msgid "exercises.row.meta"
+msgstr "%{category} · %{origin}"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:544
+#, elixir-autogen, elixir-format
+msgid "clip.open_on_youtube"
+msgstr "Abrir no YouTube"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:611
+#: lib/guitar_ritual_web/components/exercise_components.ex:620
+#, elixir-autogen, elixir-format
+msgid "clip.field.time_placeholder"
+msgstr "0:00"
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:602
+#, elixir-autogen, elixir-format
+msgid "clip.field.url_placeholder"
+msgstr "https://…"

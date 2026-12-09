@@ -3,16 +3,15 @@ import {bindClipPreview, readClip} from "../js/clip_preview"
 import {isDirty} from "../js/exercise_editor"
 import {fakeFactory} from "./support/fake_video"
 
-const row = (key: string, name: string, loop = false) => `
+const row = (key: string, name: string, loop = false, index = 0) => `
   <li id="clip-row-${key}" class="clip-row">
-    <input type="hidden" name="exercise[clips][0][key]" value="${key}">
-    <input type="hidden" name="exercise[clips][0][video_id]" value="dQw4w9WgXcQ">
-    <input type="hidden" name="exercise[clips][0][start_seconds]" value="135">
-    <input type="hidden" name="exercise[clips][0][end_seconds]" value="165">
-    <input type="hidden" name="exercise[clips][0][name]" value="${name}">
-    <input type="hidden" name="exercise[clips][0][loop]" value="false">
-    <input type="checkbox" id="clip-loop-${key}" name="exercise[clips][0][loop]" value="true" ${loop ? "checked" : ""}>
-    <button type="button" id="clip-preview-${key}" data-clip-preview="${key}">Preview</button>
+    <input type="hidden" name="exercise[clips][${index}][key]" value="${key}">
+    <input type="hidden" name="exercise[clips][${index}][video_id]" value="dQw4w9WgXcQ">
+    <input type="hidden" name="exercise[clips][${index}][start_seconds]" value="135">
+    <input type="hidden" name="exercise[clips][${index}][end_seconds]" value="165">
+    <input type="hidden" name="exercise[clips][${index}][name]" value="${name}">
+    <input type="hidden" name="exercise[clips][${index}][loop]" value="${loop}">
+    <button type="button" id="clip-loop-${key}" class="chip" aria-pressed="${loop}">Loop</button>
   </li>`
 
 function page() {
@@ -38,65 +37,98 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+// jsdom delivers mutation records on a timer, which fake timers hold back.
+async function settle() {
+  vi.useRealTimers()
+  await new Promise(resolve => setTimeout(resolve, 10))
+  vi.useFakeTimers()
+}
+const tick = () => vi.advanceTimersByTimeAsync(200)
+const pick = (key: string) => document.getElementById(`clip-preview-pick-${key}`)!
+
 describe("clip preview", () => {
-  it("reads the draft values and the live loop checkbox", () => {
+  it("reads the draft values including the loop flag", () => {
     page()
     const el = document.getElementById("clip-row-k1") as HTMLElement
     expect(readClip(el)).toEqual({key: "k1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: false})
-    ;(document.getElementById("clip-loop-k1") as HTMLInputElement).checked = true
+    ;(el.querySelector('input[name$="[loop]"]') as HTMLInputElement).value = "true"
     expect(readClip(el).loop).toBe(true)
   })
 
-  it("does not request the platform before the first click, then loads the clip", async () => {
+  it("shows a selector with the first clip pressed and cues it without a platform request", async () => {
     const {container} = page()
-    const fake = fakeFactory()
-    const factory = vi.fn(fake.factory)
+    const factory = vi.fn(fakeFactory().factory)
     bindClipPreview(container, {adapter: factory})
     await vi.advanceTimersByTimeAsync(500)
     expect(factory).not.toHaveBeenCalled()
-    expect(document.getElementById("clip-preview-player")).toBeNull()
-
-    document.getElementById("clip-preview-k1")!.click()
-    await vi.advanceTimersByTimeAsync(200)
-    expect(factory).toHaveBeenCalledTimes(1)
     expect(container.hidden).toBe(false)
-    expect(document.getElementById("clip-preview-player")).not.toBeNull()
+    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
+    expect(pick("k1").textContent).toContain("2:15 – 2:45")
+    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
   })
 
-  it("previews an unsaved clip with a toggled loop", async () => {
+  it("loads the platform only on the first play", async () => {
     const {container} = page()
-    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", true))
+    const factory = vi.fn(fakeFactory().factory)
+    bindClipPreview(container, {adapter: factory})
+    document.getElementById("clip-preview-player-play")!.click()
+    await tick()
+    expect(factory).toHaveBeenCalledTimes(1)
+  })
+
+  it("loads the picked clip at once, from the draft (unsaved clip, loop on)", async () => {
+    const {container} = page()
+    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", true, 1))
     const fake = fakeFactory()
     bindClipPreview(container, {adapter: fake.factory})
-    document.getElementById("clip-preview-k2")!.click()
-    await vi.advanceTimersByTimeAsync(200)
+    pick("k2").click()
+    await tick()
+    expect(pick("k2").getAttribute("aria-pressed")).toBe("true")
+    expect(pick("k1").getAttribute("aria-pressed")).toBe("false")
     expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Fresh")
     expect(document.getElementById("clip-preview-player-loop")?.getAttribute("aria-pressed")).toBe("true")
   })
 
-  it("closes when the previewed row is removed", async () => {
+  it("adds a newly added clip to the selector", async () => {
     const {container} = page()
-    const fake = fakeFactory()
-    bindClipPreview(container, {adapter: fake.factory})
-    document.getElementById("clip-preview-k1")!.click()
-    await vi.advanceTimersByTimeAsync(200)
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
+    await settle()
+    expect(pick("k2")).not.toBeNull()
+    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("selects the first remaining clip when the selected one is removed", async () => {
+    const {container} = page()
+    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    pick("k2").click()
+    await tick()
+    document.getElementById("clip-row-k2")!.remove()
+    await settle()
+    expect(container.hidden).toBe(false)
+    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
+    expect(document.getElementById("clip-preview-pick-k2")).toBeNull()
+    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
+  })
+
+  it("hides when the last clip is removed", async () => {
+    const {container} = page()
+    bindClipPreview(container, {adapter: fakeFactory().factory})
     document.getElementById("clip-row-k1")!.remove()
-    vi.useRealTimers()
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await settle()
     expect(container.hidden).toBe(true)
   })
 
-  it("never dirties the form and leaves the stored loop alone", async () => {
+  it("never dirties the form and leaves the draft loop alone", async () => {
     const {container, form} = page()
-    const fake = fakeFactory()
-    bindClipPreview(container, {adapter: fake.factory})
-    document.getElementById("clip-preview-k1")!.click()
-    await vi.advanceTimersByTimeAsync(200)
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    pick("k1").click()
+    await tick()
     document.getElementById("clip-preview-player-loop")!.click()
-    document.getElementById("clip-preview-player-play")!.click()
     document.getElementById("clip-preview-player-speed-0.5")!.click()
     expect(isDirty(form)).toBe(false)
-    expect((document.getElementById("clip-loop-k1") as HTMLInputElement).checked).toBe(false)
+    expect(readClip(document.getElementById("clip-row-k1")!).loop).toBe(false)
     expect(container.querySelectorAll("[name]").length).toBe(0)
   })
 })
