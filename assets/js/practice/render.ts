@@ -4,7 +4,7 @@
 
 import {currentLocale, t, tn} from "../i18n/catalog"
 import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMinutes} from "./session"
-import type {BlockStatus, PracticeBlock, Session} from "./session"
+import type {BlockStatus, DisplayStatus, PracticeBlock, Session} from "./session"
 import type {Signature} from "./metronome"
 import {canStep} from "./tempo"
 import type {StepDelta} from "./tempo"
@@ -65,6 +65,8 @@ export type BlockItemState = {
   remaining: string
   /** The server has not confirmed the block's data yet. */
   pending: boolean
+  /** The word shown in the meta line; `data-status` keeps the fact status. */
+  display?: DisplayStatus
 }
 
 export function renderBlockItem(
@@ -94,7 +96,7 @@ export function renderBlockItem(
       t("practice.block.meta", {
         category: t(`practice.category.${block.category}`),
         minutes: block.durationMinutes,
-        state: t(`practice.state.${status}`),
+        state: t(`practice.state.${state.display ?? status}`),
       }),
     ),
     el("span", {class: "practice-remaining"}, state.remaining),
@@ -211,6 +213,8 @@ export type ToolsColumnState = {
   selected: BuiltTool
   /** Panel content per tool (the metronome section). */
   panels: Partial<Record<BuiltTool, HTMLElement>>
+  /** The block has clips: the no-tools sentence says the videos come from the exercise. */
+  hasClips?: boolean
 }
 
 export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
@@ -220,10 +224,10 @@ export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
     el("p", {class: "practice-tools-note"}, t("practice.tools.note")),
   )
   if (state.tools.length === 0) {
-    const [before = "", after = ""] = t("practice.tools.none", {link: "\u0000"}).split("\u0000")
+    const [before = "", after = ""] = t(state.hasClips ? "practice.tools.none_with_video" : "practice.tools.none", {link: "\u0000"}).split("\u0000")
     const none = el("p", {id: "practice-tools-none"}, before)
     none.append(
-      el("a", {id: "practice-tools-plan-link", href: "/plan", class: "practice-link"}, t("practice.tools.none_link")),
+      el("a", {id: "practice-tools-plan-link", href: "/plan", class: "practice-link inline-link"}, t("practice.tools.none_link")),
       document.createTextNode(after),
     )
     section.append(none)

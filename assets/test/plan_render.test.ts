@@ -148,7 +148,7 @@ describe("renderEditor", () => {
     expect(document.getElementById("block-heading")?.tagName).toBe("H2")
   })
 
-  it("orders the actions with Remove last and outlined, and gives each move a reason span", () => {
+  it("orders the actions as icon moves, More actions and a danger Remove, with a reason span per move", () => {
     editor("a")
     const buttons = [...document.querySelectorAll("#block-actions > button")].map(b => b.id)
     expect(buttons).toEqual([
@@ -156,11 +156,34 @@ describe("renderEditor", () => {
       "block-move-down",
       "block-move-prev-day",
       "block-move-next-day",
-      "block-duplicate",
+      "block-more",
       "block-remove",
     ])
-    expect(document.getElementById("block-remove")?.classList.contains("outline-button")).toBe(true)
+    for (const id of ["block-move-up", "block-move-down", "block-move-prev-day", "block-move-next-day"]) {
+      const move = document.getElementById(id)!
+      expect(move.classList.contains("block-icon-action")).toBe(true)
+      expect(move.getAttribute("aria-label")).toBe(move.getAttribute("title"))
+      expect(move.getAttribute("aria-label")).not.toBe("")
+      expect(move.querySelector("[class*='hero-']")?.getAttribute("aria-hidden")).toBe("true")
+      expect(move.getAttribute("aria-describedby")).toBe(`${id}-reason`)
+    }
+    const more = document.getElementById("block-more")!
+    expect(more.getAttribute("aria-expanded")).toBe("false")
+    expect(more.getAttribute("aria-controls")).toBe("block-more-menu")
+    const menu = document.getElementById("block-more-menu")!
+    expect(menu.hidden).toBe(true)
+    expect(menu.contains(document.getElementById("block-duplicate"))).toBe(true)
+    expect(document.getElementById("block-remove")?.classList.contains("block-action-danger")).toBe(true)
     expect(document.getElementById("block-move-up-reason")?.classList.contains("sr-only")).toBe(true)
+  })
+
+  it("renders the metronome toggle with a check icon that follows aria-pressed", () => {
+    editor("a")
+    const toggle = document.getElementById("block-metronome")!
+    expect(toggle.classList.contains("tool-toggle")).toBe(true)
+    expect(toggle.getAttribute("aria-pressed")).toBe("false")
+    const check = toggle.querySelector(".tool-toggle-check.hero-check")!
+    expect(check.getAttribute("aria-hidden")).toBe("true")
   })
 
   it("renders the steppers with limits, units and error lines", () => {

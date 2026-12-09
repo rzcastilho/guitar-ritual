@@ -52,7 +52,8 @@ test("account menu: open focuses the first panel control, re-activation and Esca
 });
 
 test("account menu without a photo shows the person placeholder", async ({ page }) => {
-  await signIn(page, { sub: "e2e-shell-nophoto", picture: "", omit: ["picture"] });
+  // A name gives initials; the person icon is for an account with no name and no photo.
+  await signIn(page, { sub: "e2e-shell-nophoto", picture: "", omit: ["picture", "name"] });
   await expect(page.locator("#account-menu-placeholder")).toBeVisible();
   await expect(page.locator("#account-menu-placeholder svg, #account-menu-placeholder .hero-user")).toHaveCount(1);
   await expect(page.locator("#account-menu-avatar")).toHaveCount(0);
@@ -83,12 +84,20 @@ test("tab icon links are present and resolve", async ({ page, request }) => {
   }
 });
 
-test("sign-in lockup is plain text: not focusable, no navigation or account menu", async ({ page }) => {
+test("sign-in lockup links home with an accessible name; no navigation or account menu", async ({ page }) => {
   await page.goto("/sign-in");
-  await expect(page.locator("span#brand-lockup")).toBeVisible();
-  await expect(page.locator("a#brand-lockup")).toHaveCount(0);
+  await expect(page.locator("a#brand-lockup")).toBeVisible();
+  await expect(page.locator("a#brand-lockup")).toHaveAttribute("href", "/");
+  await expect(page.locator("a#brand-lockup")).toHaveAttribute("aria-label", /.+/);
   await expect(page.locator("#main-nav")).toHaveCount(0);
   await expect(page.locator("#account-menu")).toHaveCount(0);
-  const tabbable = await page.locator("#brand-lockup").evaluate((el) => el.tabIndex);
-  expect(tabbable).toBe(-1);
+});
+
+test("terms, privacy and offline keep the plain-text lockup", async ({ page }) => {
+  for (const path of ["/terms", "/privacy", "/offline"]) {
+    await page.goto(path);
+    await expect(page.locator("span#brand-lockup")).toBeVisible();
+    await expect(page.locator("a#brand-lockup")).toHaveCount(0);
+    expect(await page.locator("#brand-lockup").evaluate((el) => el.tabIndex)).toBe(-1);
+  }
 });

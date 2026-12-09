@@ -49,10 +49,11 @@ defmodule GuitarRitualWeb.ShellComponents do
   attr :mode, :atom, default: :link, values: [:link, :text]
   attr :href, :string, default: nil
   attr :id, :string, default: "brand-lockup"
+  attr :aria_label, :string, default: nil
 
   def brand_lockup(%{mode: :link} = assigns) do
     ~H"""
-    <a id={@id} class="brand-lockup" href={@href || ~p"/plan"}>
+    <a id={@id} class="brand-lockup" href={@href || ~p"/plan"} aria-label={@aria_label}>
       <.pick_symbol />
       <span class="brand-wordmark">{gettext("app.name")}</span>
     </a>
@@ -93,7 +94,29 @@ defmodule GuitarRitualWeb.ShellComponents do
   end
 
   @doc """
-  A round user avatar: the photo when there is one, otherwise a person icon.
+  The initials of `name` (data-model.md § 1): the first grapheme of the first and of the last word,
+  upcased. One word gives one letter. A blank or missing name gives `nil`.
+  """
+  @spec initials(String.t() | nil) :: String.t() | nil
+  def initials(name) when is_binary(name) do
+    case String.split(name) do
+      [] ->
+        nil
+
+      [only] ->
+        only |> String.first() |> String.upcase()
+
+      [first | rest] ->
+        String.upcase(String.first(first) <> String.first(List.last(rest)))
+    end
+  end
+
+  def initials(_name), do: nil
+
+  @doc """
+  A round user avatar: the photo when there is one, the user's initials when there is no photo or
+  it fails to load (`AvatarFallback` hook), and a person icon only for a blank name
+  (data-model.md § 2).
   """
   attr :user, :map, required: true
   attr :size, :integer, default: 36
@@ -101,24 +124,42 @@ defmodule GuitarRitualWeb.ShellComponents do
   attr :placeholder_id, :string, default: nil
 
   def avatar(assigns) do
+    assigns = assign(assigns, :initials, initials(Map.get(assigns.user, :name)))
+
     ~H"""
-    <img
-      :if={@user.photo_url}
-      id={@id}
-      class="avatar"
-      style={"--avatar-size: #{@size}px"}
-      src={@user.photo_url}
-      alt=""
-      referrerpolicy="no-referrer"
-    />
     <span
-      :if={!@user.photo_url}
-      id={@placeholder_id || @id}
-      class="avatar avatar-placeholder"
+      id={"#{@id}-frame"}
+      class="avatar-frame"
       style={"--avatar-size: #{@size}px"}
+      phx-hook="AvatarFallback"
+      phx-update="ignore"
       aria-hidden="true"
     >
-      <.icon name="hero-user" class="avatar-icon" />
+      <img
+        :if={@user.photo_url}
+        id={@id}
+        class="avatar"
+        src={@user.photo_url}
+        alt=""
+        referrerpolicy="no-referrer"
+      />
+      <%!-- Drawn from `data-initials` by CSS, so the letters are not text a name check can count. --%>
+      <span
+        :if={@initials}
+        id={"#{@id}-initials"}
+        class="avatar avatar-initials"
+        data-initials={@initials}
+        hidden={!!@user.photo_url}
+        aria-hidden="true"
+      ></span>
+      <span
+        :if={!@user.photo_url && !@initials}
+        id={@placeholder_id || @id}
+        class="avatar avatar-placeholder"
+        aria-hidden="true"
+      >
+        <.icon name="hero-user" class="avatar-icon" />
+      </span>
     </span>
     """
   end

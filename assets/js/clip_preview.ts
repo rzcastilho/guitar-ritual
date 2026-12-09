@@ -41,7 +41,6 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
   selector.id = "clip-preview-selector"
   selector.setAttribute("role", "group")
   selector.setAttribute("aria-label", t("editor.preview.clips"))
-  container.append(selector)
 
   const host = document.createElement("div")
   const controller = new ClipController(host, {
@@ -62,6 +61,13 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
   }
 
   const build = () => {
+    // One clip is already named by its card, so the picker only exists with two or more.
+    if (clips.length < 2) {
+      selector.replaceChildren()
+      selector.remove()
+      return
+    }
+    if (!selector.isConnected) container.prepend(selector)
     selector.replaceChildren(
       ...clips.map(clip => {
         const b = document.createElement("button")
@@ -90,6 +96,7 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
       selected = null
       shown = ""
       selector.replaceChildren()
+      selector.remove()
       return
     }
     container.hidden = false

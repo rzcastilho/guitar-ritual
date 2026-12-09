@@ -79,7 +79,7 @@ for (const screen of FOUNDATION_SCREENS) {
       return [...document.querySelectorAll("body *")]
         .filter((el) => luminance(getComputedStyle(el).backgroundColor) > 0.6)
         // Icon glyphs are painted with currentColor through a mask, so they are not surfaces. Inverse (light) provider button and accent-filled primary actions are the allowed light fills.
-        .filter((el) => !el.matches(".google-button, .primary-button, .practice-primary, .action-link, .pick-symbol *, .category-marker, .category-badge, .practice-swatch, [class*=\"hero-\"]"))
+        .filter((el) => !el.matches(".google-button, .primary-button, .practice-primary, .action-link, .segmented-option[aria-pressed=\"true\"], .tool-toggle[aria-pressed=\"true\"], .pick-symbol *, .category-marker, .category-badge, .practice-swatch, [class*=\"hero-\"]"))
         .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
     });
     expect(light).toEqual([]);

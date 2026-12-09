@@ -78,7 +78,8 @@ test("US2-1: the control fits the panel at 320 wide in Portuguese", async ({ pag
         top: Math.round(r.top),
         height: Math.round(r.height),
         fits: el.scrollWidth <= el.clientWidth,
-        border: parseFloat(cs.borderTopWidth),
+        fill: cs.backgroundColor,
+        weight: Number(cs.fontWeight),
         pressed: el.getAttribute("aria-pressed") === "true",
       };
     }),
@@ -90,7 +91,11 @@ test("US2-1: the control fits the panel at 320 wide in Portuguese", async ({ pag
     expect(b.fits).toBe(true);
   }
   const pressed = boxes.find((b) => b.pressed)!;
-  for (const b of boxes.filter((x) => !x.pressed)) expect(pressed.border).toBeGreaterThan(b.border);
+  // Segmented control (018 R-04): the selected option is filled and heavier, not only recoloured.
+  for (const b of boxes.filter((x) => !x.pressed)) {
+    expect(pressed.fill).not.toBe(b.fill);
+    expect(pressed.weight).toBeGreaterThan(b.weight);
+  }
 
   const inside = await page.evaluate(() => {
     const panel = document.getElementById("account-menu-panel")!.getBoundingClientRect();

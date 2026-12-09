@@ -77,7 +77,8 @@ for (const { path, header } of FIVE) {
         const title = document.querySelector(`${header} .page-header-main`)?.getBoundingClientRect() ?? { right: 0, bottom: 0 };
         const asideRect = aside?.getBoundingClientRect();
         return {
-          vw: document.documentElement.clientWidth,
+          // The stable scrollbar gutter (018 FR-014) is reserved outside the root box.
+          vw: document.documentElement.getBoundingClientRect().width,
           topBarWidth: topBar.width,
           mainWidth: main.width,
           mainLeft: main.left,

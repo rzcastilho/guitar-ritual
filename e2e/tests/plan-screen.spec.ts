@@ -30,7 +30,7 @@ test.describe("US1 — the week at a glance", () => {
     await openPlanBoard(page);
 
     await expect(page.locator("#plan-intro")).toBeVisible();
-    await expect(page.locator("#week-total")).toHaveText("4h 05");
+    await expect(page.locator("#week-total")).toHaveText("4h 05min");
     await expect(page.locator("#study-days")).toHaveText("5 de 7");
     await expect(page.locator("#practice-today")).toBeVisible();
 
@@ -47,14 +47,14 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#block-panel-empty")).toBeVisible();
   });
 
-  test("the library comes first and no link leads to other plans", async ({ page }) => {
+  test("the week comes first and no link leads to other plans", async ({ page }) => {
     await seedPlan(page, WEEK);
     await openPlanBoard(page);
     await page.setViewportSize({ width: 600, height: 900 });
 
     const library = await box(page, "#plan-library");
     const main = await box(page, "#plan-main");
-    expect(library.y + library.height).toBeLessThanOrEqual(main.y + 1);
+    expect(main.y + main.height).toBeLessThanOrEqual(library.y + 1);
     await expect(page.getByText("Meus planos")).toHaveCount(0);
   });
 

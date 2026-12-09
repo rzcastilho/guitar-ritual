@@ -309,4 +309,17 @@ defmodule GuitarRitualWeb.ExerciseComponentsTest do
       assert count(doc, "[data-clip-preview]") == 0
     end
   end
+
+  describe "two_press_delete_button/1" do
+    test "uses the destructive pill style, never the neutral outline" do
+      doc =
+        render(&ExerciseComponents.two_press_delete_button/1,
+          id: "delete-1",
+          exercise: %{id: 1, name: "Escalas"}
+        )
+
+      assert attrs(doc, "button#delete-1.delete-button.block-action-danger", "type") == ["button"]
+      assert count(doc, "button#delete-1.outline-button") == 0
+    end
+  end
 end

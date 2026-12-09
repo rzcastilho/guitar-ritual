@@ -54,6 +54,28 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#summary-material[hidden] #summary-videos")
     end
 
+    test "has one instructions label, no separate hint, and a short minutes unit", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "label[for='exercise_instructions']")
+      refute has_element?(view, "#exercise_instructions_hint")
+      refute has_element?(view, "#exercise_instructions[aria-describedby]")
+      assert has_element?(view, "#stepper-duration .stepper-unit", "min")
+    end
+
+    test "puts a clip field's hint after its input", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      html = view |> element("#clips-section") |> render()
+      document = LazyHTML.from_fragment(html)
+
+      assert document |> LazyHTML.query(".clip-fields .field > input + p.muted") |> Enum.count() >=
+               1
+
+      assert document |> LazyHTML.query(".clip-fields .field > p.muted + input") |> Enum.count() ==
+               0
+    end
+
     test "an empty name is reported below the field", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
@@ -293,6 +315,36 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#delete-exercise[data-two-press-delete][data-state=idle]")
       refute has_element?(view, "#delete-exercise-dialog")
       refute has_element?(view, "#confirm-delete")
+    end
+
+    test "the delete button is destructive and sits last in the actions row", %{
+      conn: conn,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#delete-exercise.block-action-danger")
+      refute has_element?(view, "#delete-exercise.outline-button")
+
+      buttons =
+        view
+        |> element("form .form-actions")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("button")
+        |> LazyHTML.attribute("id")
+
+      assert List.last(buttons) == "delete-exercise"
+    end
+
+    test "the alert and status regions stay in the DOM with their roles", %{
+      conn: conn,
+      exercise: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#exercise-alert[role=alert]")
+      assert has_element?(view, "#exercise-status[role=status]")
     end
 
     test "a new exercise has no delete button", %{conn: conn} do

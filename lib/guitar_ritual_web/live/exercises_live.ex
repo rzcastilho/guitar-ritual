@@ -177,54 +177,62 @@ defmodule GuitarRitualWeb.ExercisesLive do
       </.page_header>
 
       <%= if @total_count > 0 do %>
-        <.form
-          for={%{}}
-          as={:filter}
-          id="exercise-filter-form"
-          role="search"
-          class="exercise-filter"
-          phx-change="filter"
-          phx-submit="filter"
-        >
-          <div class="field">
-            <label for="exercise-search">{gettext("exercises.search.label")}</label>
-            <input
-              type="search"
-              id="exercise-search"
-              name="q"
-              value={@q}
-              autocomplete="off"
-              phx-debounce="200"
-            />
-          </div>
-          <div class="field">
-            <span id="exercise-category-label">{gettext("exercises.category.label")}</span>
-            <div
-              id="exercise-category-chips"
-              role="group"
-              aria-labelledby="exercise-category-label"
-            >
-              <.category_chip
-                id="category-chip-all"
-                pressed={is_nil(@category)}
-                phx-click="filter_category"
-                phx-value-category=""
-              />
-              <.category_chip
-                :for={category <- Category.all()}
-                id={"category-chip-#{category}"}
-                category={category}
-                pressed={@category == category}
-                phx-click="filter_category"
-                phx-value-category={category}
-              />
+        <div id="exercise-toolbar" class="exercise-toolbar">
+          <.form
+            for={%{}}
+            as={:filter}
+            id="exercise-filter-form"
+            role="search"
+            class="exercise-filter"
+            phx-change="filter"
+            phx-submit="filter"
+          >
+            <div class="field">
+              <label for="exercise-search">{gettext("exercises.search.label")}</label>
+              <div class="search-field">
+                <.icon name="hero-magnifying-glass" class="search-field-icon" />
+                <input
+                  type="search"
+                  id="exercise-search"
+                  name="q"
+                  value={@q}
+                  placeholder={gettext("exercises.search.placeholder")}
+                  autocomplete="off"
+                  phx-debounce="200"
+                />
+              </div>
             </div>
-          </div>
-        </.form>
+            <div class="field">
+              <span id="exercise-category-label">{gettext("exercises.category.label")}</span>
+              <div
+                id="exercise-category-chips"
+                role="group"
+                aria-labelledby="exercise-category-label"
+              >
+                <.category_chip
+                  id="category-chip-all"
+                  pressed={is_nil(@category)}
+                  phx-click="filter_category"
+                  phx-value-category=""
+                />
+                <.category_chip
+                  :for={category <- Category.all()}
+                  id={"category-chip-#{category}"}
+                  category={category}
+                  pressed={@category == category}
+                  phx-click="filter_category"
+                  phx-value-category={category}
+                />
+              </div>
+            </div>
+          </.form>
 
-        <p id="exercises-count" role="status" aria-live="polite" class="exercise-count">
-          {ngettext("exercises.count.one", "exercises.count.other", @total_count, shown: @shown_count)}
-        </p>
+          <p id="exercises-count" role="status" aria-live="polite" class="exercise-count">
+            {ngettext("exercises.count.one", "exercises.count.other", @total_count,
+              shown: @shown_count
+            )}
+          </p>
+        </div>
       <% end %>
 
       <p id="exercises-announcer" class="sr-only" role="status" aria-live="polite"></p>

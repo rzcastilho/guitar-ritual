@@ -90,13 +90,13 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       assert has_element?(view, "nav a[aria-current='page'][href='/plan']")
     end
 
-    test "puts the library before the week and has no link to other plans", %{conn: conn} do
+    test "puts the week before the library and has no link to other plans", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/plan")
       html = render(view)
 
       {library, _} = :binary.match(html, ~s(id="plan-library"))
       {main, _} = :binary.match(html, ~s(id="plan-main"))
-      assert library < main
+      assert main < library
       refute html =~ "Meus planos"
       refute has_element?(view, "a[href='/plans']")
     end

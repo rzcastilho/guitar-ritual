@@ -296,7 +296,7 @@ defmodule GuitarRitualWeb.CatalogTest do
       exercise.deleted exercise.deleted_elsewhere.body
      exercise.duplicate_name_warning exercise.duration_minutes exercise.editor.edit_heading
      exercise.editor.new_heading exercise.field.category exercise.field.duration
-     exercise.field.instructions exercise.field.instructions_hint exercise.field.name
+     exercise.field.instructions exercise.field.name
      exercise.field.start_bpm exercise.field.target_bpm exercise.material.instructions_only
      exercise.material.videos.one exercise.origin.own exercise.origin.template exercise.save
      exercise.save_as_new exercise.saving exercise.stale.body exercise.stale.overwrite
@@ -434,10 +434,8 @@ defmodule GuitarRitualWeb.CatalogTest do
       landing.facts.free.label
       landing.facts.tools.value
       landing.facts.tools.label
-      landing.facts.install.value
-      landing.facts.install.label
-      landing.facts.languages.value
-      landing.facts.languages.label
+      landing.facts.days.value
+      landing.facts.days.label
       landing.features.eyebrow
       landing.features.title
       landing.features.text
@@ -481,7 +479,6 @@ defmodule GuitarRitualWeb.CatalogTest do
       "landing.facts.tools.label" =>
         {"Ferramentas na tela de prática: cronômetro, metrônomo e trechos de vídeo",
          "Tools on the practice screen: timer, metronome and video clips"},
-      "landing.facts.languages.label" => {"Idioma: português", "Language: Portuguese"},
       "landing.features.text" =>
         {"Chega de alternar entre o vídeo, o metrônomo do celular e um caderno de anotações.",
          "No more switching between the video, the metronome on your phone and a notebook."},

@@ -10,6 +10,21 @@ defmodule GuitarRitualWeb.PageControllerTest do
     end
   end
 
+  describe "static pages" do
+    for path <- ["/terms", "/privacy"] do
+      test "#{path} is one article.prose-page of heading, note, paragraph and back link", %{
+        conn: conn
+      } do
+        doc = conn |> get(unquote(path)) |> document()
+
+        assert has_selector?(doc, "main article.prose-page > h1")
+        assert has_selector?(doc, "article.prose-page > div[role='note']")
+        assert has_selector?(doc, "article.prose-page > p")
+        assert has_selector?(doc, "article.prose-page > p > a#back-link")
+      end
+    end
+  end
+
   describe "GET /" do
     test "shows the landing page to a signed-out visitor", %{conn: conn} do
       doc = conn |> get(~p"/") |> document()
@@ -68,7 +83,14 @@ defmodule GuitarRitualWeb.PageControllerTest do
 
       assert [bar_child] = doc |> LazyHTML.query("#top-bar .top-bar-inner > *") |> Enum.to_list()
       assert LazyHTML.attribute(bar_child, "id") == ["brand-lockup"]
-      refute has_selector?(doc, "#top-bar a, #top-bar button")
+      # The sign-in lockup is the one public lockup that links home (018 R-17).
+      assert LazyHTML.attribute(bar_child, "href") == ["/"]
+      assert [label] = LazyHTML.attribute(bar_child, "aria-label")
+      assert label != ""
+      refute has_selector?(doc, "#top-bar button")
+
+      agreement = doc |> LazyHTML.query("#sign-in-agreement") |> LazyHTML.text()
+      refute agreement =~ ~r/\s\.\s*$/
 
       assert LazyHTML.query(doc, "#sign-in-features li") |> Enum.count() == 3
 

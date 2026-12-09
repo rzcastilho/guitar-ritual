@@ -20,6 +20,7 @@ import {getOutbox} from "./outbox"
 import {
   adjacentBlock,
   blockStatus,
+  displayStatus,
   completeBlock,
   createSession,
   durationMs,
@@ -1026,14 +1027,18 @@ export class Engine {
 
   private listItems(): HTMLElement[] {
     const session = this.session!
-    return session.blocks.map((block, index) =>
-      renderBlockItem(block, blockStatus(session, block.id), {
+    return session.blocks.map((block, index) => {
+      const status = blockStatus(session, block.id)
+      const focused = session.focusBlockId === block.id
+      const remainingMs = focused && this.timer ? this.timer.remaining() : entryOf(session, block.id).remainingMs
+      return renderBlockItem(block, status, {
         number: index + 1,
-        focused: session.focusBlockId === block.id,
+        focused,
+        display: displayStatus(status, {running: focused && (this.timer?.running ?? false), remainingMs, durationMs: durationMs(block)}),
         remaining: this.remainingLabel(block),
         pending: this.pendingBlockIds.has(block.id),
-      }),
-    )
+      })
+    })
   }
 
   private focusView(): HTMLElement[] {
@@ -1065,7 +1070,7 @@ export class Engine {
   private toolsView(block: PracticeBlock): HTMLElement {
     const tools: BuiltTool[] = this.hasMetronome(block) ? ["metronome"] : []
     const selected = tools.includes(this.selectedTool) ? this.selectedTool : (tools[0] ?? "metronome")
-    return renderToolsColumn({tools, selected, panels: tools.length > 0 ? {metronome: this.metronomeView()} : {}})
+    return renderToolsColumn({tools, selected, panels: tools.length > 0 ? {metronome: this.metronomeView()} : {}, hasClips: block.clips.length > 0})
   }
 
   private renderTools(): void {

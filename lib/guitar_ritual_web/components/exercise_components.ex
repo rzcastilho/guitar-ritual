@@ -164,7 +164,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           <a
             id={"edit-#{@exercise.id}"}
             href={@edit_path}
-            class="outline-button"
+            class="outline-button button-compact"
             aria-label={gettext("exercises.edit_named", name: @exercise.name)}
           >
             {gettext("common.edit")}
@@ -174,7 +174,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           <a
             id={"customize-#{@exercise.id}"}
             href={@customize_path}
-            class="outline-button"
+            class="outline-button button-compact"
             aria-label={gettext("exercise.template.customize_named", name: @exercise.name)}
           >
             {gettext("exercise.template.customize")}
@@ -199,7 +199,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     <button
       type="button"
       id={@id}
-      class="outline-button delete-button"
+      class="delete-button block-action-danger button-compact"
       data-two-press-delete
       data-exercise-id={@exercise.id}
       data-state="idle"
@@ -690,7 +690,6 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     ~H"""
     <div class={["field", @class]}>
       <label for={@id}>{@label}</label>
-      <p :if={@hint} id={"#{@id}_hint"} class="muted">{@hint}</p>
       <input
         type="text"
         id={@id}
@@ -701,6 +700,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         aria-describedby={if @describedby == "", do: nil, else: @describedby}
         {@rest}
       />
+      <p :if={@hint} id={"#{@id}_hint"} class="muted">{@hint}</p>
       <p :if={@error} id={"#{@id}_error"} class="field-error">{translate_error(@error)}</p>
     </div>
     """

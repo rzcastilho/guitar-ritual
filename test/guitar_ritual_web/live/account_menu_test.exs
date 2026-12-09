@@ -47,8 +47,33 @@ defmodule GuitarRitualWeb.AccountMenuTest do
       assert has_element?(view, "#account-provider")
     end
 
-    test "uses a placeholder when there is no photo", %{conn: conn} do
-      conn = log_in_user(conn, user_fixture(%{picture: nil}))
+    test "shows the initials when there is no photo", %{conn: conn} do
+      conn = log_in_user(conn, user_fixture(%{picture: nil, name: "Ana Souza"}))
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(
+               view,
+               "#account-menu-trigger #account-menu-avatar-initials[data-initials=AS]"
+             )
+
+      assert has_element?(view, "#account-photo-initials[data-initials=AS]")
+      refute has_element?(view, "#account-menu-placeholder")
+      refute has_element?(view, "#account-menu-trigger .avatar-frame hr")
+    end
+
+    test "the avatar frame carries the fallback hook", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(
+               view,
+               ~s(#account-menu-avatar-frame[phx-hook=AvatarFallback][phx-update=ignore] #account-menu-avatar)
+             )
+
+      refute has_element?(view, "#account-menu hr, #account-menu [role=separator]")
+    end
+
+    test "uses a placeholder when there is no photo and no name", %{conn: conn} do
+      conn = log_in_user(conn, user_fixture(%{picture: nil, name: nil}))
       {:ok, view, _html} = live(conn, "/plan")
 
       assert has_element?(view, "#account-menu-trigger #account-menu-placeholder .hero-user")
@@ -74,7 +99,15 @@ defmodule GuitarRitualWeb.AccountMenuTest do
       assert has_element?(view, "#account-menu-panel #theme-preference[phx-hook=ThemeControl]")
       assert has_element?(view, "#theme-preference[phx-update=ignore]")
       assert has_element?(view, "#theme-label")
-      assert has_element?(view, ~s(#theme-options[role=group][aria-labelledby=theme-label]))
+
+      assert has_element?(
+               view,
+               ~s(#theme-options.segmented[role=group][aria-labelledby=theme-label])
+             )
+
+      for value <- ~w(system dark light) do
+        assert has_element?(view, "#theme-option-#{value}.theme-option.segmented-option")
+      end
 
       for value <- ~w(system dark light) do
         assert has_element?(

@@ -56,12 +56,8 @@
           label={gettext("landing.facts.tools.label")}
         />
         <.fact
-          value={gettext("landing.facts.install.value")}
-          label={gettext("landing.facts.install.label")}
-        />
-        <.fact
-          value={gettext("landing.facts.languages.value")}
-          label={gettext("landing.facts.languages.label")}
+          value={gettext("landing.facts.days.value")}
+          label={gettext("landing.facts.days.label")}
         />
       </ul>
     </div>
@@ -124,6 +120,7 @@
 
   <section id="faq" class="landing-section" aria-labelledby="landing-faq-title">
     <div class="landing-container landing-faq-inner">
+      <p class="landing-eyebrow">{gettext("landing.faq.eyebrow")}</p>
       <h2 id="landing-faq-title" class="landing-section-title">{gettext("landing.faq.title")}</h2>
       <.question
         id="landing-q-free"

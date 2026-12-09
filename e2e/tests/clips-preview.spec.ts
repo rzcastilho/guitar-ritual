@@ -60,7 +60,7 @@ test("removing the selected clip selects the first remaining; the last hides the
 
   await page.locator("#clip-preview-selector button").nth(1).click();
   await page.locator(".clip-row").nth(1).locator(".clip-remove").click();
-  await expect(page.locator("#clip-preview-selector button")).toHaveCount(1);
+  await expect(page.locator("#clip-preview-selector")).toHaveCount(0);
   await expect(page.locator("#clip-preview-player-title")).toHaveText("A");
 
   await page.locator(".clip-row").first().locator(".clip-remove").click();

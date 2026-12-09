@@ -95,6 +95,6 @@ test("two blocks of the same exercise are independent", async ({ page }) => {
   await blocks.nth(1).click();
   await expect(page.locator("#block-duration")).toHaveValue("15");
   await expect(page.locator("#block-metronome")).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#day-3-total")).toContainText("1h 15");
+  await expect(page.locator("#day-3-total")).toContainText("1h 15min");
   await savedAll(page);
 });

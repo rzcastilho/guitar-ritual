@@ -63,7 +63,7 @@ export function createClipPlayerView(
 
   const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
-  const loading = el("p", {id: id("loading"), tabindex: "-1"}, t("clip_player.loading"))
+  const loading = el("p", {id: id("loading"), class: "clip-player-loading", tabindex: "-1"}, t("clip_player.loading"))
   const failure = el("div", {id: id("failure"), class: "clip-failure", hidden: ""})
   const failureIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg")
   failureIcon.setAttribute("class", "clip-failure-icon")
@@ -80,6 +80,7 @@ export function createClipPlayerView(
   )
   const failureText = el("p", {id: id("failure-text"), class: "clip-failure-text"})
   const retry = button(id("retry"), t("clip_player.retry"))
+  retry.className = "secondary-button button-compact"
   const openYoutube = el("a", {
     id: id("open-youtube"),
     class: "clip-failure-link",
@@ -110,15 +111,20 @@ export function createClipPlayerView(
   loop.setAttribute("aria-pressed", "false")
   if (design) {
     play.className = "clip-media-button"
-    loop.classList.add("chip")
-    restart.classList.add("secondary-button")
   }
+  for (const b of [restart, loop]) b.className = "outline-button button-compact"
 
-  const speeds = el("div", {role: "group", id: id("speeds"), "aria-labelledby": id("speeds-label")})
+  const speeds = el("div", {
+    role: "group",
+    id: id("speeds"),
+    class: "segmented",
+    "aria-labelledby": id("speeds-label"),
+  })
   speeds.append(el("span", {id: id("speeds-label")}, t("clip_player.speed.label")))
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
+    b.className = "segmented-option"
     b.setAttribute("aria-pressed", "false")
     speedButtons.set(rate, b)
     speeds.append(b)
@@ -126,10 +132,15 @@ export function createClipPlayerView(
 
   const open = el("a", {
     id: id("open"),
+    class: "external-link",
     target: "_blank",
     rel: "noopener noreferrer",
   })
-  open.append(t("clip_player.open"), el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")))
+  open.append(
+    t("clip_player.open"),
+    el("span", {class: "hero-arrow-top-right-on-square", "aria-hidden": "true"}),
+    el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")),
+  )
   const status = el("p", {id: id("status"), role: "status", "aria-live": "polite", class: "sr-only"})
 
   const controls = el("div", {class: "clip-player-controls"})

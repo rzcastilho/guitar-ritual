@@ -711,14 +711,11 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
 
           <div class="field">
             <label for={@form[:instructions].id}>{gettext("exercise.field.instructions")}</label>
-            <p id="exercise_instructions_hint" class="muted">
-              {gettext("exercise.field.instructions_hint")}
-            </p>
             <textarea
               id={@form[:instructions].id}
               name={@form[:instructions].name}
               rows="3"
-              aria-describedby={describedby(@form[:instructions], "exercise_instructions_hint")}
+              aria-describedby={describedby(@form[:instructions])}
               aria-invalid={@form[:instructions].errors != [] && "true"}
             >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
             <.field_errors field={@form[:instructions]} />

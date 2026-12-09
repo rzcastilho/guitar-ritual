@@ -85,7 +85,7 @@ test("US2-1: items show number, name and 'category · duration · state'", async
   const items = practiceItems(page);
   await expect(items).toHaveCount(3);
   await expect(items.nth(0).locator(".practice-block-number")).toHaveText("1");
-  await expect(items.nth(0).locator(".practice-block-meta")).toContainText("10 min · Em andamento");
+  await expect(items.nth(0).locator(".practice-block-meta")).toContainText("10 min · Próximo");
   await expect(items.nth(1).locator(".practice-block-meta")).toContainText("Pendente");
   await expect(page.locator("#practice-progress")).toHaveAttribute("aria-valuetext", "0 de 30 min");
 });

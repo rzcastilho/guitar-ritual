@@ -95,7 +95,7 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
       for selector <-
             ~w(.exercise-row .chip .stepper .well .exercise-summary #summary-material .clip-row
                .clip-thumb .delete-button[data-state="armed"] .icon-button-circular
-               #clip-preview-selector #clip-preview-player-speeds) do
+               #clip-preview-selector .clip-player-design) do
         assert body =~ selector, "exercise-screens does not style #{selector}"
       end
     end

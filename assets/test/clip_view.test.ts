@@ -46,6 +46,30 @@ describe("structure", () => {
     expect($("#practice-player-status").getAttribute("aria-live")).toBe("polite")
   })
 
+  it("uses the design-system classes for the controls", () => {
+    setup()
+    expect($("#practice-player-restart").className).toBe("outline-button button-compact")
+    expect($("#practice-player-loop").className).toBe("outline-button button-compact")
+    expect($("#practice-player-loop").getAttribute("aria-pressed")).toBe("false")
+
+    const speeds = $("#practice-player-speeds")
+    expect(speeds.getAttribute("role")).toBe("group")
+    expect(speeds.classList.contains("segmented")).toBe(true)
+    for (const rate of ["0.5", "0.75", "1"]) {
+      const option = $(`#practice-player-speed-${rate}`)
+      expect(option.classList.contains("segmented-option")).toBe(true)
+      expect(option.hasAttribute("aria-pressed")).toBe(true)
+    }
+
+    const open = $("#practice-player-open")
+    expect(open.classList.contains("external-link")).toBe(true)
+    const icon = open.querySelector(".hero-arrow-top-right-on-square")
+    expect(icon?.getAttribute("aria-hidden")).toBe("true")
+    expect(open.querySelector(".sr-only")?.textContent).toBe(ptBR["clip_player.open_new_tab_hint"])
+
+    expect($("#practice-player-loading").classList.contains("clip-player-loading")).toBe(true)
+  })
+
   it("supports another id prefix", () => {
     const fake = fakeFactory()
     const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
@@ -226,7 +250,7 @@ describe("design layout", () => {
     expect(text("#clip-preview-player-elapsed")).toBe("0:00")
     expect(text("#clip-preview-player-length")).toBe("0:30")
     expect($("#clip-preview-player-loop").getAttribute("aria-pressed")).toBe("true")
-    expect($("#clip-preview-player-loop").classList.contains("chip")).toBe(true)
+    expect($("#clip-preview-player-loop").classList.contains("outline-button")).toBe(true)
     expect(text("#clip-preview-player-speed-0.5")).toBe("0,5×")
   })
 })

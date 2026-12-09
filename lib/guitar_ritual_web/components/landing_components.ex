@@ -22,14 +22,23 @@ defmodule GuitarRitualWeb.LandingComponents do
     assigns = assign(assigns, :parts, parts)
 
     ~H"""
-    <%= for part <- @parts do %>
-      <%= case part do %>
-        <% "ritual" -> %>
-          <span class="landing-gradient-word">{gettext("landing.hero.title_highlight")}</span>
-        <% text -> %>
-          {text}
-      <% end %>
-    <% end %>
+    <.title_part :for={part <- @parts} part={part} />
+    """
+  end
+
+  # One component per part, rendered from a one-line `:for`, so no whitespace text node is
+  # inserted before the comma that follows the highlighted word (R-15).
+  attr :part, :string, required: true
+
+  defp title_part(%{part: "ritual"} = assigns) do
+    ~H"""
+    <span class="landing-gradient-word">{gettext("landing.hero.title_highlight")}</span>
+    """
+  end
+
+  defp title_part(assigns) do
+    ~H"""
+    {@part}
     """
   end
 
