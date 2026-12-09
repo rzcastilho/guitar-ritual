@@ -29,6 +29,7 @@
   "plan.block.unavailable.no_prev_day": "Segunda-feira não tem dia anterior.",
   "plan.block.unavailable.no_next_day": "Domingo não tem próximo dia.",
   "plan.block.add_to_day": "Adicionar {exercise} a {day}",
+  "plan.status.plan_deleted": "Este plano foi excluído. Suas alterações não salvas nele foram descartadas.",
   "plan.status.gone": "Este item foi removido em outro lugar.",
   "plan.error.day_full": "Este dia já tem 30 blocos.",
   "exercise.error.duration_invalid": "A duração deve ser de 5 a 120 minutos, em passos de 5.",

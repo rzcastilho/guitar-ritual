@@ -319,9 +319,11 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     end
 
     @doc """
-    `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
+    `POST /__test__/plans/seed`: creates one of the signed-in user's plans with blocks and
+    replies `{"plan_id": …}`.
 
-    Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
+    Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
+    active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
     `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
     """
@@ -331,7 +333,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       with %{user: %User{id: user_id}} = scope <- conn.assigns[:current_scope],
            true <- is_list(groups),
            {:ok, specs} <- parse_seed_groups(groups) do
-        {:ok, plan} = Plans.create_plan(scope)
+        plan = insert_seed_plan(scope, params)
         now = DateTime.utc_now()
 
         for {{day, count, minutes, extras}, index} <- Enum.with_index(specs) do
@@ -346,17 +348,19 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
               do: "Seeded exercise #{day}",
               else: "Seeded exercise #{day} (#{earlier + 1})"
 
+          # Several seeded plans of one user share their exercises by name.
           exercise =
-            Repo.insert!(%Exercise{
-              user_id: user_id,
-              name: name,
-              name_key: NameKey.normalize(name),
-              category: :technique,
-              default_duration_minutes: minutes,
-              default_start_bpm: 60,
-              default_target_bpm: 120,
-              instructions: extras.instructions
-            })
+            Repo.get_by(Exercise, user_id: user_id, name_key: NameKey.normalize(name)) ||
+              Repo.insert!(%Exercise{
+                user_id: user_id,
+                name: name,
+                name_key: NameKey.normalize(name),
+                category: :technique,
+                default_duration_minutes: minutes,
+                default_start_bpm: 60,
+                default_target_bpm: 120,
+                instructions: extras.instructions
+              })
 
           rows =
             for position <- offset..(offset + count - 1) do
@@ -380,10 +384,52 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
           insert_seed_clips(exercise, extras.clips, now)
         end
 
-        send_resp(conn, :no_content, "")
+        json(conn, %{plan_id: plan.id})
       else
         _ -> send_resp(conn, :bad_request, "")
       end
+    end
+
+    @doc """
+    `POST /__test__/plans/seed-many`: creates `count` (1..100) empty plans named
+    `<prefix> <n>` for the signed-in user, none of them active unless the user had no active
+    plan (then the first one is).
+    """
+    def seed_many_plans(conn, params) do
+      with %{user: %User{}} = scope <- conn.assigns[:current_scope],
+           {count, ""} when count in 1..100 <- Integer.parse(to_string(params["count"])) do
+        prefix = if is_binary(params["prefix"]), do: params["prefix"], else: "Plan"
+
+        ids =
+          for n <- 1..count do
+            insert_seed_plan(scope, %{"name" => "#{prefix} #{n}"}).id
+          end
+
+        json(conn, %{plan_ids: ids})
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    defp insert_seed_plan(%{user: user}, params) do
+      name =
+        case params["name"] do
+          name when is_binary(name) and name != "" -> name
+          _ -> "Plan #{System.unique_integer([:positive])}"
+        end
+
+      active =
+        case params["active"] do
+          value when value in [true, "true"] -> true
+          value when value in [false, "false"] -> false
+          _ -> not Repo.exists?(from(p in Plans.Plan, where: p.user_id == ^user.id and p.active))
+        end
+
+      if active do
+        Repo.update_all(from(p in Plans.Plan, where: p.user_id == ^user.id), set: [active: false])
+      end
+
+      Repo.insert!(Plans.Plan.create_changeset(user.id, name, active))
     end
 
     # Form-encoded `blocks[0][day]` arrives as a map keyed by index.

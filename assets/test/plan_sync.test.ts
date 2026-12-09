@@ -17,8 +17,11 @@ function harness() {
   const applied: Change[] = []
   const rejected: Array<{change: Change; reply: Reply}> = []
   const dropped: Change[][] = []
+  const planGone: Array<{message: string | undefined; dropped: Change[]}> = []
   let n = 0
   const queue = new SyncQueue({
+    planId: "plan-1",
+    onPlanGone: (message, changes) => planGone.push({message, dropped: changes}),
     push: (change, reply) => sent.push({change, reply}),
     onStatus: status => statuses.push(status),
     onApplied: change => applied.push(change),
@@ -26,7 +29,7 @@ function harness() {
     onDropped: changes => dropped.push(changes),
     uuid: () => `change-${++n}`,
   })
-  return {queue, sent, statuses, applied, rejected, dropped}
+  return {queue, sent, statuses, applied, rejected, dropped, planGone}
 }
 
 const ok = (): Reply => ({status: "ok"})
@@ -35,6 +38,37 @@ const update = (block_id: string, value: number | string = 20) =>
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
+
+describe("plan scope", () => {
+  it("stamps every change with the plan id", () => {
+    const {queue, sent} = harness()
+    queue.enqueue(update("a"))
+    queue.queueNotes("b", "hello")
+    queue.flushNotes("b")
+    sent[0].reply(ok())
+    expect(sent.map(s => s.change.plan_id)).toEqual(["plan-1", "plan-1"])
+  })
+
+  it("plan_gone drops the whole queue and the debounced notes and stops sending", () => {
+    const {queue, sent, planGone, statuses} = harness()
+    queue.enqueue(update("a"))
+    queue.enqueue(update("b"))
+    queue.queueNotes("c", "typing")
+
+    sent[0].reply({status: "plan_gone", message: "Deleted"})
+
+    expect(planGone).toHaveLength(1)
+    expect(planGone[0].message).toBe("Deleted")
+    expect(planGone[0].dropped.map(c => c.id)).toEqual(["change-1", "change-2"])
+    expect(queue.isDirty()).toBe(false)
+    expect(statuses).not.toContain("saved")
+
+    queue.enqueue(update("d"))
+    vi.advanceTimersByTime(NOTES_DEBOUNCE_MS * 2)
+    expect(sent).toHaveLength(1)
+    expect(queue.pending()).toHaveLength(0)
+  })
+})
 
 describe("ordering", () => {
   it("sends one change at a time, in order", () => {

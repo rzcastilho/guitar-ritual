@@ -41,7 +41,7 @@ export function requestOf(button: HTMLElement): AddRequest {
 }
 
 function selectedDay(): DayNumber | null {
-  const day = Number(document.getElementById("plan-board")?.dataset.selectedDay)
+  const day = Number(document.querySelector<HTMLElement>(".plan-board")?.dataset.selectedDay)
   return isDay(day) ? day : null
 }
 
@@ -63,7 +63,7 @@ export const PlanLibrary = {
       const button = target?.closest("button[data-exercise-id]")
       if (!(button instanceof HTMLElement)) return
       document
-        .getElementById("plan-board")
+        .querySelector<HTMLElement>(".plan-board")
         ?.dispatchEvent(new CustomEvent(ADD_EVENT, {detail: requestOf(button)}))
     }
     const onDay = (event: Event) => {

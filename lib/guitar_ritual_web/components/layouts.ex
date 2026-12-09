@@ -186,6 +186,14 @@ defmodule GuitarRitualWeb.Layouts do
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
       </p>
+      <p
+        :if={Phoenix.Flash.get(@flash, :error)}
+        id="flash-error"
+        role="alert"
+        class="flash-notice flash-error"
+      >
+        {Phoenix.Flash.get(@flash, :error)}
+      </p>
       {render_slot(@inner_block)}
     </main>
     """

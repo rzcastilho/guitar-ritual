@@ -18,6 +18,12 @@ defmodule GuitarRitualWeb.PracticeMessages do
   @doc "Label of the link from the no-plan state to the Plan."
   def no_plan_link, do: gettext("practice.no_plan.link")
 
+  @doc "The no-active-plan state: plans exist but none is active."
+  def no_active_plan, do: gettext("practice.no_active_plan")
+
+  @doc "Label of the link from the no-active state to the plan list."
+  def choose_plan, do: gettext("practice.choose_plan")
+
   @doc "The device date is outside the accepted window."
   def invalid_date, do: dgettext("errors", "practice.error.invalid_date")
 

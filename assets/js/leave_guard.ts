@@ -12,8 +12,11 @@ export type LeaveGuardOptions = {
   ignoreForm?: Element
   /** Called when the visitor chose Leave anyway, before the exit proceeds. */
   onDiscard?: () => void
-  /** Navigates a LiveView link without a full page load (`this.js().navigate`). */
-  navigate?: (href: string) => void
+  /**
+   * Follows a LiveView link without a full page load: `"patch"` for `data-phx-link="patch"`
+   * (`this.js().patch`), `"redirect"` otherwise (`this.js().navigate`).
+   */
+  navigate?: (href: string, kind: "patch" | "redirect") => void
 }
 
 /**
@@ -76,7 +79,8 @@ export function installLeaveGuard(options: LeaveGuardOptions): () => void {
     try {
       if (leave.trigger instanceof HTMLAnchorElement) {
         const href = leave.trigger.getAttribute("href") ?? leave.href
-        if (leave.trigger.hasAttribute("data-phx-link") && navigate) navigate(href)
+        const kind = leave.trigger.getAttribute("data-phx-link") === "patch" ? "patch" : "redirect"
+        if (leave.trigger.hasAttribute("data-phx-link") && navigate) navigate(href, kind)
         else leave.trigger.click()
       } else if (leave.trigger instanceof HTMLElement) {
         leave.trigger.click()

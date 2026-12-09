@@ -13,6 +13,8 @@ defmodule GuitarRitual.Plans.Change do
 
   schema "plan_changes" do
     belongs_to :user, User
+    field :action, :string
+    field :result, :map
     field :inserted_at, :utc_datetime_usec
   end
 end

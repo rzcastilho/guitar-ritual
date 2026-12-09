@@ -155,6 +155,19 @@ describe("mergeState", () => {
     expect(mergeState(session, saved()).focusBlockId).toBe("c")
   })
 
+  it("a state saved for another plan's blocks yields all-pending blocks and a valid focus", () => {
+    const other = saved({
+      focus_block_id: "x",
+      blocks: {x: {remaining_ms: 0, completed: true}, y: {remaining_ms: 1_000, completed: false}},
+      counted_block_ids: ["x"],
+    })
+    const merged = mergeState(fresh(), other)
+    expect(Object.values(merged.entries).every(entry => !entry.completed)).toBe(true)
+    expect(merged.entries.a.remainingMs).toBe(600_000)
+    expect(merged.countedBlockIds).toEqual([])
+    expect(merged.focusBlockId).toBe("a")
+  })
+
   it("caps the remaining time to a shortened duration", () => {
     const session = createSession({date: "2026-12-08", weekday: 2, planId: "p", blocks: [block("a", 10), block("b", 5), block("c", 5)]})
     expect(mergeState(session, saved()).entries.b.remainingMs).toBe(300_000)

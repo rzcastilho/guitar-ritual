@@ -105,7 +105,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:90
+#: lib/guitar_ritual_web/live/plan_live.ex:292
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."
@@ -119,23 +119,38 @@ msgstr "Escolha um dia da semana."
 msgid "plan.error.change_invalid"
 msgstr "Não foi possível aplicar esta alteração."
 
+#: lib/guitar_ritual_web/live/plan_live.ex:353
+#, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr "O nome do plano é inválido."
 
 msgid "plan.error.origin_invalid"
 msgstr "A origem do plano é inválida."
 
-#: lib/guitar_ritual_web/practice_messages.ex:28
+#: lib/guitar_ritual_web/practice_messages.ex:34
 #, elixir-autogen, elixir-format
 msgid "practice.error.empty_day"
 msgstr "Este dia não tem blocos. Escolha outro dia."
 
-#: lib/guitar_ritual_web/practice_messages.ex:22
+#: lib/guitar_ritual_web/practice_messages.ex:28
 #, elixir-autogen, elixir-format
 msgid "practice.error.invalid_date"
 msgstr "A data deste aparelho parece incorreta. Ajuste o relógio e recarregue a página."
 
-#: lib/guitar_ritual_web/practice_messages.ex:25
+#: lib/guitar_ritual_web/practice_messages.ex:31
 #, elixir-autogen, elixir-format
 msgid "practice.error.load_failed"
 msgstr "Não foi possível carregar a sessão. Tentando de novo…"
+
+msgid "plan.error.name_required"
+msgstr "Informe um nome para o plano."
+
+msgid "plan.error.name_too_long"
+msgstr "O nome pode ter no máximo %{limit} caracteres."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "plan.error.limit"
+msgid_plural "plan.error.limit.other"
+msgstr[0] "Você pode ter no máximo %{limit} plano."
+msgstr[1] "Você pode ter no máximo %{limit} planos."

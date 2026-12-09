@@ -4,7 +4,10 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
 
   import Phoenix.LiveViewTest
   import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 1]
-  import GuitarRitual.PlansFixtures, only: [plan_fixture: 1, block_with_clips_fixture: 4]
+
+  import GuitarRitual.PlansFixtures,
+    only: [plan_fixture: 1, plan_fixture: 2, block_with_clips_fixture: 4]
+
   import GuitarRitual.PracticeFixtures
 
   alias GuitarRitual.Exercises.FaultInjection
@@ -33,6 +36,33 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
       {:ok, view, _} = live(conn, ~p"/practice")
       render_hook(view, "load", today_params())
       assert_reply(view, %{status: "no_plan"})
+    end
+  end
+
+  describe "with plans but none active" do
+    setup %{scope: scope} do
+      %{plan: plan_fixture(scope, name: "Idle", active: false)}
+    end
+
+    test "offers to choose a plan", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-no-active-plan")
+      assert has_element?(view, "#practice-choose-plan[href='/plan#plan-list']")
+      refute has_element?(view, "#practice-no-plan")
+      refute has_element?(view, "#practice-engine")
+    end
+  end
+
+  describe "with an active plan among several" do
+    test "builds the engine and shows neither empty state", %{conn: conn, scope: scope} do
+      plan_fixture(scope, name: "Idle", active: false)
+      plan_fixture(scope, name: "Current", active: true)
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-engine")
+      refute has_element?(view, "#practice-no-plan")
+      refute has_element?(view, "#practice-no-active-plan")
     end
   end
 

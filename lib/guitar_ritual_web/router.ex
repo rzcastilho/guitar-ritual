@@ -95,7 +95,8 @@ defmodule GuitarRitualWeb.Router do
 
     live_session :plan,
       on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
-      live "/plan", PlanLive
+      live "/plan", PlanLive, :index
+      live "/plan/:id", PlanLive, :show
     end
   end
 
@@ -158,6 +159,7 @@ defmodule GuitarRitualWeb.Router do
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
       post "/plans/seed", TestSupportController, :seed_plan
+      post "/plans/seed-many", TestSupportController, :seed_many_plans
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
       post "/loads/fail-next", TestSupportController, :fail_next_load
       post "/loads/delay-next", TestSupportController, :delay_next_load

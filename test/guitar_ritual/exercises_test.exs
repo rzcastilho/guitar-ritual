@@ -353,6 +353,21 @@ defmodule GuitarRitual.ExercisesTest do
       assert Enum.map(remaining, & &1.id) == [kept_first.id, kept_second.id]
       assert Enum.all?(remaining, &(&1.exercise_id == other.id))
     end
+
+    test "an exercise used in two plans is counted and removed across both", %{scope: scope} do
+      a = plan_fixture(scope)
+      b = plan_fixture(scope, name: "Second", active: false)
+      doomed = exercise_fixture(scope, %{name: "Doomed"})
+
+      block_fixture(scope, a, doomed, %{day: 1})
+      block_fixture(scope, b, doomed, %{day: 2})
+      block_fixture(scope, b, doomed, %{day: 3})
+
+      assert GuitarRitual.Plans.count_blocks_using_exercise(scope, doomed.id) == 3
+      assert :ok = Exercises.delete_exercise(scope, doomed.id)
+      assert GuitarRitual.Plans.count_blocks_using_exercise(scope, doomed.id) == 0
+      assert Repo.aggregate(Block, :count) == 0
+    end
   end
 
   describe "ownership" do

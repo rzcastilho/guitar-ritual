@@ -111,8 +111,8 @@ test.describe("plan", () => {
   test("a slow load shows the skeleton and a failed load shows Try again", async ({ page }) => {
     await delayNextLoad(page, "plan", 1000);
     await page.reload();
-    await expect(page.locator("#plan-board [data-skeleton]")).toBeVisible();
-    await expect(page.locator("#plan-board")).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".plan-board [data-skeleton]")).toBeVisible();
+    await expect(page.locator(".plan-board")).toHaveAttribute("aria-busy", "true");
     await expect(page.locator("#day-1")).toBeVisible({ timeout: 5000 });
 
     await failNextLoad(page, "plan");

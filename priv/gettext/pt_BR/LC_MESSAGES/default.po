@@ -58,7 +58,7 @@ msgstr "Termos de uso"
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:196
+#: lib/guitar_ritual_web/live/plan_live.ex:539
 #, elixir-autogen
 msgid "page_title.plan"
 msgstr "Plano"
@@ -512,77 +512,77 @@ msgid_plural "exercise.material.videos.other"
 msgstr[0] "%{count} vídeo"
 msgstr[1] "%{count} vídeos"
 
-#: lib/guitar_ritual/plans.ex:168
+#: lib/guitar_ritual/plans.ex:249
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:20
+#: lib/guitar_ritual_web/components/plan_components.ex:261
 #, elixir-autogen
 msgid "plan.empty.heading"
 msgstr "Você ainda não tem um plano"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:21
+#: lib/guitar_ritual_web/components/plan_components.ex:262
 #, elixir-autogen
 msgid "plan.empty.body"
 msgstr "Crie seu plano semanal e monte a semana com os exercícios da sua biblioteca."
 
-#: lib/guitar_ritual_web/components/plan_components.ex:29
+#: lib/guitar_ritual_web/components/plan_components.ex:271
 #, elixir-autogen
 msgid "plan.create"
 msgstr "Criar plano"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:157
+#: lib/guitar_ritual_web/components/plan_components.ex:185
 #, elixir-autogen
 msgid "plan.practice_today"
 msgstr "Praticar hoje"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:50
+#: lib/guitar_ritual_web/components/plan_components.ex:292
 #, elixir-autogen
 msgid "plan.library.title"
 msgstr "Biblioteca"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:68
+#: lib/guitar_ritual_web/components/plan_components.ex:310
 #, elixir-autogen
 msgid "plan.library.search_label"
 msgstr "Buscar exercício"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:140
+#: lib/guitar_ritual_web/components/plan_components.ex:382
 #, elixir-autogen
 msgid "plan.library.empty"
 msgstr "Você ainda não tem exercícios. Crie o primeiro para montar seu plano."
 
-#: lib/guitar_ritual_web/components/plan_components.ex:144
+#: lib/guitar_ritual_web/components/plan_components.ex:386
 #, elixir-autogen
 msgid "plan.library.no_results"
 msgstr "Nenhum exercício com esse filtro."
 
-#: lib/guitar_ritual_web/components/plan_components.ex:151
+#: lib/guitar_ritual_web/components/plan_components.ex:393
 #, elixir-autogen
 msgid "plan.library.clear_filters"
 msgstr "Limpar filtros"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:54
+#: lib/guitar_ritual_web/components/plan_components.ex:296
 #, elixir-autogen
 msgid "plan.library.new_exercise"
 msgstr "Criar novo exercício"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:181
+#: lib/guitar_ritual_web/live/plan_live.ex:522
 #, elixir-autogen
 msgid "plan.leave.title"
 msgstr "Sair sem salvar?"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:182
+#: lib/guitar_ritual_web/live/plan_live.ex:523
 #, elixir-autogen
 msgid "plan.leave.body"
 msgstr "Há alterações do plano que ainda não foram salvas. Se você sair agora, elas serão perdidas."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:186
+#: lib/guitar_ritual_web/live/plan_live.ex:527
 #, elixir-autogen
 msgid "plan.leave.stay"
 msgstr "Ficar"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:189
+#: lib/guitar_ritual_web/live/plan_live.ex:530
 #, elixir-autogen
 msgid "plan.leave.discard"
 msgstr "Sair mesmo assim"
@@ -630,18 +630,18 @@ msgstr "Sábado"
 msgid "plan.day.sunday"
 msgstr "Domingo"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:27
+#: lib/guitar_ritual_web/components/plan_components.ex:269
 #, elixir-autogen
 msgid "plan.creating"
 msgstr "Criando…"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:96
+#: lib/guitar_ritual_web/live/plan_live.ex:298
 #, elixir-autogen
 msgid "plan.status.gone"
 msgstr "Este item foi removido em outro lugar."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:93
-#: lib/guitar_ritual_web/live/plan_live.ex:100
+#: lib/guitar_ritual_web/live/plan_live.ex:295
+#: lib/guitar_ritual_web/live/plan_live.ex:305
 #, elixir-autogen
 msgid "plan.error.generic"
 msgstr "Não foi possível salvar esta alteração."
@@ -1039,32 +1039,32 @@ msgstr "0:00"
 msgid "clip.field.url_placeholder"
 msgstr "https://…"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:136
+#: lib/guitar_ritual_web/components/plan_components.ex:116
 #, elixir-autogen
 msgid "plan.intro"
 msgstr "Escolha um dia, adicione exercícios da biblioteca e ajuste duração, andamento e ferramentas de cada bloco."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:148
+#: lib/guitar_ritual_web/components/plan_components.ex:176
 #, elixir-autogen
 msgid "plan.week_total"
 msgstr "Total na semana"
 
-#: lib/guitar_ritual_web/live/plan_live.ex:152
+#: lib/guitar_ritual_web/components/plan_components.ex:180
 #, elixir-autogen
 msgid "plan.study_days"
 msgstr "Dias de estudo"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:74
+#: lib/guitar_ritual_web/components/plan_components.ex:316
 #, elixir-autogen
 msgid "plan.library.search_placeholder"
 msgstr "Nome do exercício"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:85
+#: lib/guitar_ritual_web/components/plan_components.ex:327
 #, elixir-autogen
 msgid "plan.library.filter_label"
 msgstr "Filtrar por categoria"
 
-#: lib/guitar_ritual_web/components/plan_components.ex:128
+#: lib/guitar_ritual_web/components/plan_components.ex:370
 #, elixir-autogen
 msgid "plan.library.item_meta"
 msgstr "%{category} · %{minutes} min"
@@ -1481,3 +1481,180 @@ msgstr "7"
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
 msgstr "Perguntas"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:53
+#: lib/guitar_ritual_web/live/plan_live.ex:374
+#, elixir-autogen
+msgid "plan.not_found"
+msgstr "Este plano não foi encontrado."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:398
+#, elixir-autogen
+msgid "plan.status.plan_deleted"
+msgstr "Este plano foi excluído. Suas alterações não salvas nele foram descartadas."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:82
+#: lib/guitar_ritual_web/live/plan_live.ex:117
+#: lib/guitar_ritual_web/live/plan_live.ex:143
+#: lib/guitar_ritual_web/live/plan_live.ex:169
+#: lib/guitar_ritual_web/live/plan_live.ex:199
+#: lib/guitar_ritual_web/live/plan_live.ex:221
+#, elixir-autogen
+msgid "plan.error.action_failed"
+msgstr "Não foi possível concluir a ação. Tente novamente."
+
+#: lib/guitar_ritual_web/components/plan_components.ex:36
+#, elixir-autogen
+msgid "plan.list.title"
+msgstr "Seus planos"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:60
+#, elixir-autogen
+msgid "plan.list.no_active_notice"
+msgstr "Nenhum plano está ativo. Escolha um para praticar."
+
+#: lib/guitar_ritual_web/components/plan_components.ex:77
+#, elixir-autogen
+msgid "plan.active_badge"
+msgstr "Ativo"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:119
+#, elixir-autogen
+msgid "plan.state.active"
+msgstr "Plano ativo"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:119
+#, elixir-autogen
+msgid "plan.state.inactive"
+msgstr "Não ativo"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:90
+#: lib/guitar_ritual_web/components/plan_components.ex:130
+#, elixir-autogen
+msgid "plan.make_active"
+msgstr "Tornar ativo"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:85
+#, elixir-autogen
+msgid "plan.make_active_named"
+msgstr "Tornar ativo: %{name}"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:187
+#, elixir-autogen
+msgid "plan.practice_today_active"
+msgstr "Praticar hoje: %{name}"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:190
+#, elixir-autogen
+msgid "plan.practice_today_choose"
+msgstr "Praticar hoje: escolha um plano ativo"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:212
+#, elixir-autogen
+msgid "plan.status.activated"
+msgstr "Plano ativado."
+
+#: lib/guitar_ritual_web/practice_messages.ex:22
+#, elixir-autogen
+msgid "practice.no_active_plan"
+msgstr "Nenhum plano está ativo. Escolha qual plano usar na prática de hoje."
+
+#: lib/guitar_ritual_web/practice_messages.ex:25
+#, elixir-autogen
+msgid "practice.choose_plan"
+msgstr "Escolher um plano"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:45
+#, elixir-autogen, elixir-format
+msgid "plan.list.new"
+msgstr "Novo plano"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:223
+#, elixir-autogen, elixir-format
+msgid "plan.name.label"
+msgstr "Nome do plano"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:56
+#, elixir-autogen, elixir-format
+msgid "plan.new.cancel"
+msgstr "Cancelar"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:55
+#, elixir-autogen, elixir-format
+msgid "plan.new.save"
+msgstr "Criar plano"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:139
+#, elixir-autogen, elixir-format
+msgid "plan.rename"
+msgstr "Renomear"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:169
+#, elixir-autogen, elixir-format
+msgid "plan.rename.cancel"
+msgstr "Cancelar"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:168
+#, elixir-autogen, elixir-format
+msgid "plan.rename.save"
+msgstr "Salvar nome"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:318
+#, elixir-autogen, elixir-format
+msgid "plan.status.created"
+msgstr "Plano criado."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:186
+#, elixir-autogen, elixir-format
+msgid "plan.status.renamed"
+msgstr "Plano renomeado."
+
+#: lib/guitar_ritual/plans.ex:347
+#, elixir-autogen, elixir-format
+msgid "plan.copy_name"
+msgstr "Cópia de %{name}"
+
+#: lib/guitar_ritual_web/components/plan_components.ex:148
+#, elixir-autogen, elixir-format
+msgid "plan.duplicate"
+msgstr "Duplicar"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "plan.status.duplicated"
+msgstr "Plano duplicado."
+
+#: lib/guitar_ritual_web/components/plan_components.ex:158
+#, elixir-autogen, elixir-format
+msgid "plan.delete"
+msgstr "Excluir"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:489
+#, elixir-autogen, elixir-format
+msgid "plan.delete.active_note"
+msgstr "Este é o seu plano ativo. Nenhum outro plano será ativado."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:486
+#, elixir-autogen, elixir-format
+msgid "plan.delete.body"
+msgstr "Excluir \"%{name}\" e seus blocos? Seu histórico de prática é mantido."
+
+#: lib/guitar_ritual_web/live/plan_live.ex:502
+#, elixir-autogen, elixir-format
+msgid "plan.delete.cancel"
+msgstr "Manter plano"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:515
+#, elixir-autogen, elixir-format
+msgid "plan.delete.confirm"
+msgstr "Excluir plano"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:485
+#, elixir-autogen, elixir-format
+msgid "plan.delete.title"
+msgstr "Excluir este plano?"
+
+#: lib/guitar_ritual_web/live/plan_live.ex:136
+#, elixir-autogen, elixir-format
+msgid "plan.status.deleted"
+msgstr "Plano excluído."

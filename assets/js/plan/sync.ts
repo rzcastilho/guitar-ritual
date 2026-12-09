@@ -8,14 +8,17 @@ export type Reply =
   | {status: "unavailable"; message?: string}
   | {status: "gone"; message?: string}
   | {status: "retry"; message?: string}
+  | {status: "plan_gone"; message?: string}
 
 export type SyncStatus = "saved" | "unsaved" | "resending"
 
-export type ChangeInput = Change extends infer C ? (C extends Change ? Omit<C, "id"> : never) : never
+export type ChangeInput = Change extends infer C ? (C extends Change ? Omit<C, "id" | "plan_id"> : never) : never
 
 export type Activity = "sending" | "idle" | "failed"
 
 export type SyncOptions = {
+  /** The plan every change belongs to. */
+  planId: string
   /** Sends one change; `onReply` receives the server's answer. */
   push: (change: Change, onReply: (reply: Reply) => void) => void
   /** Called whenever the queue or its statuses change. */
@@ -29,6 +32,11 @@ export type SyncOptions = {
   onRejected?: (change: Change, reply: Reply) => void
   /** Queued changes discarded because they reference an item that is gone. */
   onDropped?: (changes: Change[]) => void
+  /**
+   * The plan no longer exists: every pending change and debounced note was discarded and
+   * nothing more is sent (contracts/plan-sync-protocol-delta.md).
+   */
+  onPlanGone?: (message: string | undefined, dropped: Change[]) => void
   /** Change ids; defaults to `crypto.randomUUID`. */
   uuid?: () => string
 }
@@ -58,6 +66,7 @@ export class SyncQueue {
   private replyTimer: ReturnType<typeof setTimeout> | null = null
   private backoffTimer: ReturnType<typeof setTimeout> | null = null
   private everUnsaved = false
+  private planGone = false
 
   constructor(private readonly options: SyncOptions) {}
 
@@ -83,6 +92,8 @@ export class SyncQueue {
 
   /** Queues a change with a fresh id and sends it when the line is free. */
   enqueue(input: ChangeInput): Change {
+    // A deleted plan takes nothing more: the change is not even queued.
+    if (this.planGone) return {...input, id: this.newId(), plan_id: this.options.planId} as Change
     // Repeated stepper presses on one field replace the value still waiting to be sent.
     if (input.op === "update" && input.field !== "notes") {
       const waiting = this.queue.find(
@@ -96,7 +107,7 @@ export class SyncQueue {
         return waiting
       }
     }
-    const change = {...input, id: this.newId()} as Change
+    const change = {...input, id: this.newId(), plan_id: this.options.planId} as Change
     this.queue.push({...change, status: "pending"} as QueuedChange)
     this.changed()
     // Made while the socket is down, or the browser knows it is offline before the socket
@@ -111,6 +122,7 @@ export class SyncQueue {
    * A newer value replaces one that is still waiting.
    */
   queueNotes(blockId: string, value: string): void {
+    if (this.planGone) return
     const waiting = this.notes.get(blockId)
     if (waiting) clearTimeout(waiting.timer)
     const timer = setTimeout(() => this.flushNotes(blockId), NOTES_DEBOUNCE_MS)
@@ -199,7 +211,7 @@ export class SyncQueue {
   }
 
   private pump(): void {
-    if (!this.connected || this.backoffTimer !== null) return
+    if (this.planGone || !this.connected || this.backoffTimer !== null) return
     if (this.queue.some(queued => queued.status === "inflight")) return
     const head = this.queue[0]
     if (!head) return
@@ -234,6 +246,9 @@ export class SyncQueue {
         break
       case "retry":
         this.fail()
+        return
+      case "plan_gone":
+        this.discardAll(reply.message)
         return
       case "gone":
         this.remove(change)
@@ -277,6 +292,21 @@ export class SyncQueue {
 
   private remove(change: Change): void {
     this.queue = this.queue.filter(queued => queued.id !== change.id)
+  }
+
+  // The plan is gone: nothing queued or debouncing can ever be saved.
+  private discardAll(message: string | undefined): void {
+    this.planGone = true
+    this.clearReplyTimer()
+    this.clearBackoff()
+    this.attempt += 1
+    for (const waiting of this.notes.values()) clearTimeout(waiting.timer)
+    this.notes.clear()
+    const dropped = this.queue.map(({status: _status, ...change}) => change as Change)
+    this.queue = []
+    this.everUnsaved = false
+    this.changed()
+    this.options.onPlanGone?.(message, dropped)
   }
 
   private dropDependents(gone: Change): void {

@@ -97,7 +97,9 @@ defmodule GuitarRitual.Plans.ConstraintsTest do
     end)
 
     assert_constraint("plans_origin_valid", fn -> insert_plan(other.user.id, "ok", "copied") end)
-    assert_constraint("plans_user_id_index", fn -> insert_plan(scope.user.id, "again", "own") end)
+
+    # Several plans per user are allowed (010); only one of them may be active.
+    assert %{num_rows: 1} = insert_plan(scope.user.id, "again", "own")
   end
 
   defp insert_plan(user_id, name, origin) do
