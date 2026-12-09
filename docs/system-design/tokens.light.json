@@ -40,6 +40,16 @@
         "$value": "#eeeefa",
         "$description": "Selected day in the plan and focused block in the session."
       },
+      "band": {
+        "$type": "color",
+        "$value": "#e9e9f1",
+        "$description": "Full-width bands of the landing page (facts strip, how-it-works)."
+      },
+      "surface-tint": {
+        "$type": "color",
+        "$value": "#eef0fb",
+        "$description": "Start of the wide feature card gradient on the landing page."
+      },
       "media": {
         "$type": "color",
         "$value": "#0c0d12",

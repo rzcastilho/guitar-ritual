@@ -116,8 +116,8 @@ defmodule GuitarRitualWeb.UserAuth do
 
   defp return_to_for(_conn), do: nil
 
-  defp sign_in_path(nil), do: ~p"/"
-  defp sign_in_path(return_to), do: "/?" <> URI.encode_query(return_to: return_to)
+  defp sign_in_path(nil), do: ~p"/sign-in"
+  defp sign_in_path(return_to), do: "/sign-in?" <> URI.encode_query(return_to: return_to)
 
   ## Signing in and out
 
@@ -150,7 +150,7 @@ defmodule GuitarRitualWeb.UserAuth do
 
     conn
     |> configure_session(drop: true)
-    |> redirect(to: ~p"/")
+    |> redirect(to: ~p"/sign-in")
   end
 
   ## LiveView

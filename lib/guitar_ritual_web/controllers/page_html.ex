@@ -1,10 +1,11 @@
 defmodule GuitarRitualWeb.PageHTML do
   @moduledoc """
-  Templates of the public screens: sign-in, terms and privacy.
+  Templates of the public screens: landing, sign-in, terms and privacy.
   """
   use GuitarRitualWeb, :html
 
   import GuitarRitualWeb.StateComponents, only: [notice: 1]
+  import GuitarRitualWeb.LandingComponents
 
   embed_templates "page_html/*"
 

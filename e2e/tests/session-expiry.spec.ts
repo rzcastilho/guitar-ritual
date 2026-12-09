@@ -30,10 +30,10 @@ test("US5-1/2/4: an expired session returns to the same screen and keeps device 
   await ageSession(page, FOURTEEN_DAYS_MINUTES + 1);
 
   await page.goto("/exercises");
-  await expect(page).toHaveURL(/\/\?return_to=%2Fexercises$/);
+  await expect(page).toHaveURL(/\/sign-in\?return_to=%2Fexercises$/);
   await expect(page.locator("#notice-restricted")).toBeVisible();
 
-  await signIn(page, { sub: "e2e-expiry" }, /\/exercises$/, "/?return_to=%2Fexercises");
+  await signIn(page, { sub: "e2e-expiry" }, /\/exercises$/, "/sign-in?return_to=%2Fexercises");
 
   await expect(page.locator("body")).toHaveAttribute("data-user-id", userId!);
   expect(await page.evaluate(() => localStorage.getItem("e2e-marker"))).toBe("kept");

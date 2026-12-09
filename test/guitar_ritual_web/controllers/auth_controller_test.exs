@@ -58,6 +58,19 @@ defmodule GuitarRitualWeb.AuthControllerTest do
              |> LazyHTML.query("main#main.page-main-centered #sign-in-outcome")
              |> Enum.count() == 1
     end
+
+    test "the no-script continue link returns to the sign-in screen with the outcome", %{
+      conn: conn
+    } do
+      doc =
+        conn
+        |> get(~p"/auth/google/callback", %{"error" => "access_denied"})
+        |> html_response(200)
+        |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("#sign-in-outcome-continue") |> LazyHTML.attribute("href") ==
+               ["/sign-in?outcome=failed"]
+    end
   end
 
   describe "GET /auth/google" do

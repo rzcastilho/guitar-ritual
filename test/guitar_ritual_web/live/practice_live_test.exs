@@ -16,7 +16,7 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
     do: %{"date" => Date.to_iso8601(today()), "weekday" => weekday}
 
   test "signed-out visitors are redirected to sign in" do
-    assert {:error, {:redirect, %{to: "/?return_to=%2Fpractice"}}} =
+    assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
              live(Phoenix.ConnTest.build_conn(), ~p"/practice")
   end
 

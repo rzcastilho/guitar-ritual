@@ -72,6 +72,9 @@ describe("isSafeInternalPath", () => {
     ["/\\evil.example", false],
     ["https://evil.example", false],
     ["javascript:alert(1)", false],
+    ["/sign-in", false],
+    ["/sign-in?x=1", false],
+    ["/sign-in/", false],
     ["/sign-out", false],
     ["/auth", false],
     ["/auth/google", false],
@@ -384,7 +387,7 @@ describe("initOutcomePage", () => {
     const {bus, navigate} = page('data-outcome="failed"')
     expect(bus.sent).toEqual([{type: "sign-in-outcome", outcome: "failed"}])
     vi.advanceTimersByTime(600)
-    expect(navigate).toHaveBeenCalledWith("/?outcome=failed")
+    expect(navigate).toHaveBeenCalledWith("/sign-in?outcome=failed")
   })
 
   it("never navigates to an unsafe destination", () => {

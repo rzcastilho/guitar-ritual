@@ -46,7 +46,7 @@ defmodule GuitarRitualWeb.ReturnTo do
   defp excluded?(path) do
     path = String.trim_trailing(path, "/")
 
-    path in ["", "/sign-out", "/auth"] or
+    path in ["", "/sign-in", "/sign-out", "/auth"] or
       String.starts_with?(path, ["/auth/", "/__simulated_google/", "/__test__/"])
   end
 end

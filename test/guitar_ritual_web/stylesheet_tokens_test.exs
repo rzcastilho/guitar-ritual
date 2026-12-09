@@ -186,6 +186,55 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     end
   end
 
+  describe "landing block (017, research R-06)" do
+    defp landing_body do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+      {"landing", body} = List.keyfind(tokens_only_sections(css), "landing", 0)
+      body
+    end
+
+    test "is a tokens-only block without color literals, legacy variables, raw lengths or @apply" do
+      body = landing_body()
+
+      refute Regex.match?(@color_literal, body), "landing contains a color literal"
+      refute Regex.match?(@named_color, body), "landing contains a named color"
+      refute Regex.match?(@legacy, body), "landing uses a legacy variable"
+      refute Regex.match?(@raw_unit, body), "landing contains a raw length or time"
+      refute body =~ "@apply", "landing uses @apply"
+    end
+
+    test "every selector of the landing rules is scoped to .landing" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      selectors =
+        ~r/(?<![\w-])\.landing[\w-]*[^{};]*\{/
+        |> Regex.scan(css)
+        |> List.flatten()
+
+      assert selectors != []
+
+      for rule <- selectors, part <- rule |> String.trim_trailing("{") |> String.split(",") do
+        assert part =~ ~r/(?<![\w-])\.landing[\w-]*/,
+               "landing rule not scoped: #{String.trim(part)}"
+      end
+    end
+
+    test "the landing effects live only under landing selectors" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      rules =
+        ~r/[^{}]*\{[^{}]*(?:background-clip:\s*text|-webkit-text-stroke)[^{}]*\}/
+        |> Regex.scan(css)
+        |> List.flatten()
+
+      assert rules != []
+
+      for rule <- rules do
+        assert rule =~ ".landing", "landing-only effect outside .landing: #{String.trim(rule)}"
+      end
+    end
+  end
+
   test "no legacy variables remain" do
     for file <- @css_files do
       refute Regex.match?(@legacy, read(file)), "#{file} still uses a legacy variable"

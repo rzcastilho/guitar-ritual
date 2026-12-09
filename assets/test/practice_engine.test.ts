@@ -498,7 +498,7 @@ describe("engine pending markers and notices", () => {
     expect($("#practice-sign-in")!.hidden).toBe(true)
     listeners.forEach(l => l({type: "change", pending: 1, held: true}))
     expect($("#practice-sign-in")!.hidden).toBe(false)
-    expect($("#practice-sign-in-link")!.getAttribute("href")).toBe("/")
+    expect($("#practice-sign-in-link")!.getAttribute("href")).toBe("/sign-in")
 
     listeners.forEach(l => l({type: "rejected", fact: {id: "f", kind: "day_state", date: "2026-12-08", weekday: 2, plan_id: null}}))
     expect(text("#practice-alert")).toContain("não pôde ser salvo")

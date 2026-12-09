@@ -1,6 +1,21 @@
 defmodule GuitarRitualWeb.PageController do
   use GuitarRitualWeb, :controller
 
+  # The public landing page for signed-out visitors (017); signed-in ones never reach it.
+  # Old `/?return_to=…` links are forwarded to the sign-in screen; `outcome` is ignored here.
+  def landing(conn, %{"return_to" => return_to}) do
+    case GuitarRitualWeb.ReturnTo.sanitize(return_to) do
+      nil -> redirect(conn, to: ~p"/sign-in")
+      safe -> redirect(conn, to: ~p"/sign-in?#{[return_to: safe]}")
+    end
+  end
+
+  def landing(conn, _params) do
+    conn
+    |> assign(:body_class, "landing")
+    |> render_page(:landing, gettext("page_title.landing"))
+  end
+
   # The popup flow needs the opener link to survive a hop to Google (R-03).
   def sign_in(conn, params) do
     conn

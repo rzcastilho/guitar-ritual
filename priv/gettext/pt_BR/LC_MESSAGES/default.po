@@ -12,8 +12,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: lib/guitar_ritual_web/components/layouts/root.html.heex:7
-#: lib/guitar_ritual_web/components/shell_components.ex:55
-#: lib/guitar_ritual_web/components/shell_components.ex:64
+#: lib/guitar_ritual_web/components/shell_components.ex:57
+#: lib/guitar_ritual_web/components/shell_components.ex:66
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
 #: lib/guitar_ritual_web/controllers/page_html/offline.html.heex:7
@@ -22,14 +22,14 @@ msgstr ""
 msgid "app.name"
 msgstr "Guitar Ritual"
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:31
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:12
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:12
 #, elixir-autogen
 msgid "layout.skip_to_content"
 msgstr "Ir para o conteúdo"
 
-#: lib/guitar_ritual_web/components/shell_components.ex:76
+#: lib/guitar_ritual_web/components/shell_components.ex:78
 #, elixir-autogen
 msgid "menu.label"
 msgstr "Principal"
@@ -43,17 +43,17 @@ msgstr "Praticar"
 msgid "menu.exercises"
 msgstr "Exercícios"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:11
+#: lib/guitar_ritual_web/controllers/page_controller.ex:26
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:19
+#: lib/guitar_ritual_web/controllers/page_controller.ex:34
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/guitar_ritual_web/controllers/page_controller.ex:20
+#: lib/guitar_ritual_web/controllers/page_controller.ex:35
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
@@ -843,17 +843,19 @@ msgstr "Tentar de novo com Google"
 msgid "login.data_use"
 msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua conta. Não publicamos nada em seu nome."
 
-#: lib/guitar_ritual_web/controllers/page_html.ex:33
+#: lib/guitar_ritual_web/controllers/page_html.ex:34
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
-#: lib/guitar_ritual_web/controllers/page_html.ex:46
+#: lib/guitar_ritual_web/components/layouts.ex:125
+#: lib/guitar_ritual_web/controllers/page_html.ex:47
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
-#: lib/guitar_ritual_web/controllers/page_html.ex:48
+#: lib/guitar_ritual_web/components/layouts.ex:126
+#: lib/guitar_ritual_web/controllers/page_html.ex:49
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr "Política de privacidade"
@@ -1071,3 +1073,410 @@ msgstr "Filtrar por categoria"
 #, elixir-autogen
 msgid "plan.library.item_meta"
 msgstr "%{category} · %{minutes} min"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:160
+#: lib/guitar_ritual_web/landing_catalog.ex:78
+#, elixir-autogen, elixir-format
+msgid "landing.cta.action"
+msgstr "Começar com Google"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:158
+#: lib/guitar_ritual_web/landing_catalog.ex:77
+#, elixir-autogen, elixir-format
+msgid "landing.cta.text"
+msgstr "Monte a primeira semana em poucos minutos e comece o bloco de hoje."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:156
+#: lib/guitar_ritual_web/landing_catalog.ex:76
+#, elixir-autogen, elixir-format
+msgid "landing.cta.title"
+msgstr "Vinte minutos hoje valem mais que duas horas no domingo."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:29
+#: lib/guitar_ritual_web/landing_catalog.ex:27
+#, elixir-autogen, elixir-format
+msgid "landing.demo.alt"
+msgstr "Demonstração da tela de prática: lista de blocos da sessão, cronômetro do bloco atual e metrônomo"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:121
+#: lib/guitar_ritual_web/landing_catalog.ex:40
+#, elixir-autogen, elixir-format
+msgid "landing.demo.beat"
+msgstr "%{n}"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:99
+#: lib/guitar_ritual_web/landing_catalog.ex:32
+#, elixir-autogen, elixir-format
+msgid "landing.demo.block.chords"
+msgstr "Troca de acordes"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:101
+#: lib/guitar_ritual_web/landing_catalog.ex:34
+#, elixir-autogen, elixir-format
+msgid "landing.demo.block.improv"
+msgstr "Improviso em lá menor"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:100
+#: lib/guitar_ritual_web/landing_catalog.ex:33
+#, elixir-autogen, elixir-format
+msgid "landing.demo.block.riff"
+msgstr "Riff da semana"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:98
+#: lib/guitar_ritual_web/landing_catalog.ex:31
+#, elixir-autogen, elixir-format
+msgid "landing.demo.block.warmup"
+msgstr "Aquecimento cromático"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:125
+#: lib/guitar_ritual_web/landing_catalog.ex:35
+#, elixir-autogen, elixir-format
+msgid "landing.demo.block_meta"
+msgstr "%{minutes} min · %{bpm} bpm"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:114
+#: lib/guitar_ritual_web/landing_catalog.ex:30
+#, elixir-autogen, elixir-format
+msgid "landing.demo.day"
+msgstr "Sessão de hoje"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:38
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:42
+#: lib/guitar_ritual_web/landing_catalog.ex:28
+#, elixir-autogen, elixir-format
+msgid "landing.demo.pause"
+msgstr "Pausar demonstração"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:39
+#: lib/guitar_ritual_web/landing_catalog.ex:29
+#, elixir-autogen, elixir-format
+msgid "landing.demo.resume"
+msgstr "Retomar demonstração"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:148
+#: lib/guitar_ritual_web/components/landing_components.ex:190
+#: lib/guitar_ritual_web/components/landing_components.ex:194
+#: lib/guitar_ritual_web/landing_catalog.ex:38
+#, elixir-autogen, elixir-format
+msgid "landing.demo.tempo"
+msgstr "104"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:149
+#: lib/guitar_ritual_web/components/landing_components.ex:191
+#: lib/guitar_ritual_web/components/landing_components.ex:195
+#: lib/guitar_ritual_web/landing_catalog.ex:39
+#, elixir-autogen, elixir-format
+msgid "landing.demo.tempo_unit"
+msgstr "bpm"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:132
+#: lib/guitar_ritual_web/landing_catalog.ex:36
+#, elixir-autogen, elixir-format
+msgid "landing.demo.timer_label"
+msgstr "Tempo do bloco"
+
+#: lib/guitar_ritual_web/components/landing_components.ex:134
+#: lib/guitar_ritual_web/landing_catalog.ex:37
+#, elixir-autogen, elixir-format
+msgid "landing.demo.timer_start"
+msgstr "07:42"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:52
+#: lib/guitar_ritual_web/landing_catalog.ex:43
+#, elixir-autogen, elixir-format
+msgid "landing.facts.free.label"
+msgstr "Gratuito, sem plano pago"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:51
+#: lib/guitar_ritual_web/landing_catalog.ex:42
+#, elixir-autogen, elixir-format
+msgid "landing.facts.free.value"
+msgstr "R$ 0"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:60
+#: lib/guitar_ritual_web/landing_catalog.ex:47
+#, elixir-autogen, elixir-format
+msgid "landing.facts.install.label"
+msgstr "Instalações: roda no navegador"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:59
+#: lib/guitar_ritual_web/landing_catalog.ex:46
+#, elixir-autogen, elixir-format
+msgid "landing.facts.install.value"
+msgstr "0"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:49
+#: lib/guitar_ritual_web/landing_catalog.ex:41
+#, elixir-autogen, elixir-format
+msgid "landing.facts.label"
+msgstr "O que você recebe"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:64
+#: lib/guitar_ritual_web/landing_catalog.ex:49
+#, elixir-autogen, elixir-format
+msgid "landing.facts.languages.label"
+msgstr "Idioma: português"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:63
+#: lib/guitar_ritual_web/landing_catalog.ex:48
+#, elixir-autogen, elixir-format
+msgid "landing.facts.languages.value"
+msgstr "1"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:56
+#: lib/guitar_ritual_web/landing_catalog.ex:45
+#, elixir-autogen, elixir-format
+msgid "landing.facts.tools.label"
+msgstr "Ferramentas na tela de prática: cronômetro, metrônomo e trechos de vídeo"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:55
+#: lib/guitar_ritual_web/landing_catalog.ex:44
+#, elixir-autogen, elixir-format
+msgid "landing.facts.tools.value"
+msgstr "3"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:131
+#: lib/guitar_ritual_web/landing_catalog.ex:69
+#, elixir-autogen, elixir-format
+msgid "landing.faq.free.a"
+msgstr "Sim. O Guitar Ritual é gratuito e não tem plano pago."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:130
+#: lib/guitar_ritual_web/landing_catalog.ex:68
+#, elixir-autogen, elixir-format
+msgid "landing.faq.free.q"
+msgstr "É gratuito mesmo?"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:141
+#: lib/guitar_ritual_web/landing_catalog.ex:73
+#, elixir-autogen, elixir-format
+msgid "landing.faq.google.a"
+msgstr "Para você não precisar criar mais uma senha. Usamos o seu nome, e-mail e foto para criar a conta, e não publicamos nada em seu nome. Por enquanto, o Google é a única opção de entrada."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:140
+#: lib/guitar_ritual_web/landing_catalog.ex:72
+#, elixir-autogen, elixir-format
+msgid "landing.faq.google.q"
+msgstr "Por que o acesso é com a conta Google?"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:136
+#: lib/guitar_ritual_web/landing_catalog.ex:71
+#, elixir-autogen, elixir-format
+msgid "landing.faq.install.a"
+msgstr "Não. Ele roda no navegador do computador, do tablet ou do celular."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:135
+#: lib/guitar_ritual_web/landing_catalog.ex:70
+#, elixir-autogen, elixir-format
+msgid "landing.faq.install.q"
+msgstr "Preciso instalar alguma coisa?"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:127
+#: lib/guitar_ritual_web/landing_catalog.ex:67
+#, elixir-autogen, elixir-format
+msgid "landing.faq.title"
+msgstr "Perguntas frequentes"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:146
+#: lib/guitar_ritual_web/landing_catalog.ex:75
+#, elixir-autogen, elixir-format
+msgid "landing.faq.upload.a"
+msgstr "Não há envio de arquivos. Vídeos entram por link do YouTube."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:145
+#: lib/guitar_ritual_web/landing_catalog.ex:74
+#, elixir-autogen, elixir-format
+msgid "landing.faq.upload.q"
+msgstr "Posso enviar meus arquivos de áudio e vídeo?"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:72
+#: lib/guitar_ritual_web/landing_catalog.ex:50
+#, elixir-autogen, elixir-format
+msgid "landing.features.eyebrow"
+msgstr "Recursos"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:82
+#: lib/guitar_ritual_web/landing_catalog.ex:54
+#, elixir-autogen, elixir-format
+msgid "landing.features.plan.text"
+msgstr "Distribua blocos de exercício pelos dias, com duração, andamento inicial e alvo. A cor mostra a categoria e o nome confirma."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:81
+#: lib/guitar_ritual_web/landing_catalog.ex:53
+#, elixir-autogen, elixir-format
+msgid "landing.features.plan.title"
+msgstr "Plano da semana"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:76
+#: lib/guitar_ritual_web/landing_catalog.ex:52
+#, elixir-autogen, elixir-format
+msgid "landing.features.text"
+msgstr "Chega de alternar entre o vídeo, o metrônomo do celular e um caderno de anotações."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:74
+#: lib/guitar_ritual_web/landing_catalog.ex:51
+#, elixir-autogen, elixir-format
+msgid "landing.features.title"
+msgstr "Tudo o que você abre para estudar, em uma tela só."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:89
+#: lib/guitar_ritual_web/landing_catalog.ex:56
+#, elixir-autogen, elixir-format
+msgid "landing.features.tools.text"
+msgstr "O metrônomo parte do seu último andamento limpo. Ao fim do bloco, você anota o bpm em que saiu limpo."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:88
+#: lib/guitar_ritual_web/landing_catalog.ex:55
+#, elixir-autogen, elixir-format
+msgid "landing.features.tools.title"
+msgstr "Metrônomo e andamento limpo"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:96
+#: lib/guitar_ritual_web/landing_catalog.ex:58
+#, elixir-autogen, elixir-format
+msgid "landing.features.video.text"
+msgstr "Cole um link do YouTube, marque início e fim, e o trecho toca em repetição dentro da sessão. Assim você estuda só a parte que importa."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:95
+#: lib/guitar_ritual_web/landing_catalog.ex:57
+#, elixir-autogen, elixir-format
+msgid "landing.features.video.title"
+msgstr "Vídeo no ponto certo"
+
+#: lib/guitar_ritual_web/components/layouts.ex:121
+#: lib/guitar_ritual_web/landing_catalog.ex:19
+#, elixir-autogen, elixir-format
+msgid "landing.footer.label"
+msgstr "Rodapé"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:6
+#: lib/guitar_ritual_web/landing_catalog.ex:20
+#, elixir-autogen, elixir-format
+msgid "landing.hero.badge"
+msgstr "Gratuito · no navegador · em português"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:12
+#: lib/guitar_ritual_web/landing_catalog.ex:24
+#, elixir-autogen, elixir-format
+msgid "landing.hero.cta"
+msgstr "Começar com Google"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:19
+#: lib/guitar_ritual_web/landing_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "landing.hero.note"
+msgstr "Sem cartão e sem instalar nada. Você entra com a sua conta Google."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:16
+#: lib/guitar_ritual_web/landing_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "landing.hero.secondary"
+msgstr "Ver como funciona"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:9
+#: lib/guitar_ritual_web/landing_catalog.ex:23
+#, elixir-autogen, elixir-format
+msgid "landing.hero.text"
+msgstr "Monte o plano da semana, pratique com cronômetro, metrônomo e trechos de vídeo na mesma tela, e registre o andamento limpo de cada exercício."
+
+#: lib/guitar_ritual_web/components/landing_components.ex:19
+#: lib/guitar_ritual_web/landing_catalog.ex:21
+#, elixir-autogen, elixir-format
+msgid "landing.hero.title"
+msgstr "Seu estudo de guitarra vira %{ritual}, um bloco por vez."
+
+#: lib/guitar_ritual_web/components/landing_components.ex:28
+#: lib/guitar_ritual_web/landing_catalog.ex:22
+#, elixir-autogen, elixir-format
+msgid "landing.hero.title_highlight"
+msgstr "ritual"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:106
+#: lib/guitar_ritual_web/landing_catalog.ex:59
+#, elixir-autogen, elixir-format
+msgid "landing.how.eyebrow"
+msgstr "Como funciona"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:111
+#: lib/guitar_ritual_web/landing_catalog.ex:62
+#, elixir-autogen, elixir-format
+msgid "landing.how.step1.text"
+msgstr "Escolha exercícios da biblioteca ou crie os seus, e distribua pelos dias com duração e andamento alvo."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:110
+#: lib/guitar_ritual_web/landing_catalog.ex:61
+#, elixir-autogen, elixir-format
+msgid "landing.how.step1.title"
+msgstr "Monte a semana"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:115
+#: lib/guitar_ritual_web/landing_catalog.ex:64
+#, elixir-autogen, elixir-format
+msgid "landing.how.step2.text"
+msgstr "A sessão abre com o cronômetro, o material do exercício e as ferramentas que você escolheu para cada bloco."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:114
+#: lib/guitar_ritual_web/landing_catalog.ex:63
+#, elixir-autogen, elixir-format
+msgid "landing.how.step2.title"
+msgstr "Pratique o bloco de hoje"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:119
+#: lib/guitar_ritual_web/landing_catalog.ex:66
+#, elixir-autogen, elixir-format
+msgid "landing.how.step3.text"
+msgstr "Ao fim do bloco, anote o bpm em que saiu limpo. Amanhã o metrônomo começa dali."
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:118
+#: lib/guitar_ritual_web/landing_catalog.ex:65
+#, elixir-autogen, elixir-format
+msgid "landing.how.step3.title"
+msgstr "Registre o andamento limpo"
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:107
+#: lib/guitar_ritual_web/landing_catalog.ex:60
+#, elixir-autogen, elixir-format
+msgid "landing.how.title"
+msgstr "Três passos, repetidos todo dia."
+
+#: lib/guitar_ritual_web/components/layouts.ex:106
+#: lib/guitar_ritual_web/landing_catalog.ex:16
+#, elixir-autogen, elixir-format
+msgid "landing.nav.faq"
+msgstr "Perguntas"
+
+#: lib/guitar_ritual_web/components/layouts.ex:104
+#: lib/guitar_ritual_web/landing_catalog.ex:14
+#, elixir-autogen, elixir-format
+msgid "landing.nav.features"
+msgstr "Recursos"
+
+#: lib/guitar_ritual_web/components/layouts.ex:105
+#: lib/guitar_ritual_web/landing_catalog.ex:15
+#, elixir-autogen, elixir-format
+msgid "landing.nav.how"
+msgstr "Como funciona"
+
+#: lib/guitar_ritual_web/components/layouts.ex:103
+#: lib/guitar_ritual_web/landing_catalog.ex:13
+#, elixir-autogen, elixir-format
+msgid "landing.nav.label"
+msgstr "Nesta página"
+
+#: lib/guitar_ritual_web/components/layouts.ex:110
+#: lib/guitar_ritual_web/landing_catalog.ex:17
+#, elixir-autogen, elixir-format
+msgid "landing.sign_in"
+msgstr "Entrar"
+
+#: lib/guitar_ritual_web/components/layouts.ex:113
+#: lib/guitar_ritual_web/landing_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "landing.start_free"
+msgstr "Começar grátis"
+
+#: lib/guitar_ritual_web/controllers/page_controller.ex:16
+#: lib/guitar_ritual_web/landing_catalog.ex:12
+#, elixir-autogen, elixir-format
+msgid "page_title.landing"
+msgstr "Guitar Ritual — seu estudo de guitarra, um bloco por vez"

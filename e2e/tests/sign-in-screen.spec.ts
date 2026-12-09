@@ -5,7 +5,7 @@ import { LEGACY_CLASSES, SIGNED_OUT_SCREENS } from "../support/screens";
 
 test("the top bar holds only the brand and the card follows the contract order", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/sign-in");
 
   await expect(page.locator("#top-bar .top-bar-inner > *")).toHaveCount(1);
   await expect(page.locator("#top-bar .top-bar-inner > #brand-lockup")).toBeVisible();
@@ -37,7 +37,7 @@ test("the top bar holds only the brand and the card follows the contract order",
 
 test("the Google button is at least 44 tall and as wide as the card content", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/sign-in");
 
   const button = await page.locator("#google-sign-in").boundingBox();
   const card = await page.locator("#sign-in-card").evaluate((node) => {
@@ -60,7 +60,7 @@ test("the Google button is at least 44 tall and as wide as the card content", as
 test("the light Google button looks the same in dark and light schemes", async ({ page }) => {
   const colors = async (scheme: "dark" | "light") => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    await page.goto("/sign-in");
     return page.locator("#google-sign-in").evaluate((node) => {
       const style = getComputedStyle(node);
       return [style.backgroundColor, style.color, style.borderTopColor];
@@ -74,7 +74,7 @@ test("the light Google button looks the same in dark and light schemes", async (
 });
 
 test("no visible text carries an exclamation mark", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   const text = await page.locator("body").innerText();
   expect(text).not.toContain("!");
 });
@@ -83,7 +83,7 @@ test("US3: a blocked popup shows the blocked notice in the status region, label 
   await page.addInitScript(() => {
     window.open = () => null;
   });
-  await page.goto("/");
+  await page.goto("/sign-in");
   const label = await page.locator("#google-sign-in-label").textContent();
   await page.locator("#google-sign-in").click();
 
@@ -93,7 +93,7 @@ test("US3: a blocked popup shows the blocked notice in the status region, label 
 });
 
 test("US3: a failed outcome sits in the alert region with the triangle and no exclamation mark", async ({ page }) => {
-  await page.goto("/?outcome=failed");
+  await page.goto("/sign-in?outcome=failed");
   await expect(page.locator("[role=alert] #notice-failed .notice-icon")).toBeVisible();
   await expect(page.locator("#google-sign-in-label")).toHaveText("Tentar de novo com Google");
   expect(await page.locator("body").innerText()).not.toContain("!");
@@ -103,7 +103,7 @@ test("US3: a failed outcome sits in the alert region with the triangle and no ex
 
 test("US4: at 360 the card stacks below the intro, headline 28px, button fills the card", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
+  await page.goto("/sign-in");
 
   const intro = await page.locator("#sign-in-intro").boundingBox();
   const card = await page.locator("#sign-in-card").boundingBox();
@@ -127,7 +127,7 @@ test("US4: at 360 the card stacks below the intro, headline 28px, button fills t
 
 test("US4: at 1440 the headline is 44px and intro and card share a row, centered in 1120", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/sign-in");
 
   const size = await page.locator("#sign-in-headline").evaluate((n) => getComputedStyle(n).fontSize);
   expect(size).toBe("44px");
@@ -143,7 +143,7 @@ test("US4: at 1440 the headline is 44px and intro and card share a row, centered
   expect(Math.abs(layout!.x - (1440 - (layout!.x + layout!.width)))).toBeLessThanOrEqual(1);
 });
 
-for (const path of ["/", "/terms", "/privacy", "/offline", "/this-path-does-not-exist", "/__test__/boom"]) {
+for (const path of ["/sign-in", "/terms", "/privacy", "/offline", "/this-path-does-not-exist", "/__test__/boom"]) {
   for (const width of [320, 360, 1440, 1920]) {
     test(`US4: ${path} at ${width}px has no horizontal scroll`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

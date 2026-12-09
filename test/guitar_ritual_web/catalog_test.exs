@@ -397,4 +397,139 @@ defmodule GuitarRitualWeb.CatalogTest do
       assert texts(pt["exercises.row.defaults"]) == ["%{minutes} min · %{start}→%{target} bpm"]
     end
   end
+
+  describe "landing catalog (017 contracts/catalog-keys.md)" do
+    @landing_ids ~w(
+      page_title.landing
+      landing.nav.label
+      landing.nav.features
+      landing.nav.how
+      landing.nav.faq
+      landing.sign_in
+      landing.start_free
+      landing.footer.label
+      landing.hero.badge
+      landing.hero.title
+      landing.hero.title_highlight
+      landing.hero.text
+      landing.hero.cta
+      landing.hero.secondary
+      landing.hero.note
+      landing.demo.alt
+      landing.demo.pause
+      landing.demo.resume
+      landing.demo.day
+      landing.demo.block.warmup
+      landing.demo.block.chords
+      landing.demo.block.riff
+      landing.demo.block.improv
+      landing.demo.block_meta
+      landing.demo.timer_label
+      landing.demo.timer_start
+      landing.demo.tempo
+      landing.demo.tempo_unit
+      landing.demo.beat
+      landing.facts.label
+      landing.facts.free.value
+      landing.facts.free.label
+      landing.facts.tools.value
+      landing.facts.tools.label
+      landing.facts.install.value
+      landing.facts.install.label
+      landing.facts.languages.value
+      landing.facts.languages.label
+      landing.features.eyebrow
+      landing.features.title
+      landing.features.text
+      landing.features.plan.title
+      landing.features.plan.text
+      landing.features.tools.title
+      landing.features.tools.text
+      landing.features.video.title
+      landing.features.video.text
+      landing.how.eyebrow
+      landing.how.title
+      landing.how.step1.title
+      landing.how.step1.text
+      landing.how.step2.title
+      landing.how.step2.text
+      landing.how.step3.title
+      landing.how.step3.text
+      landing.faq.title
+      landing.faq.free.q
+      landing.faq.free.a
+      landing.faq.install.q
+      landing.faq.install.a
+      landing.faq.google.q
+      landing.faq.google.a
+      landing.faq.upload.q
+      landing.faq.upload.a
+      landing.cta.title
+      landing.cta.text
+      landing.cta.action
+    )
+
+    @landing_interim %{
+      "landing.hero.badge" =>
+        {"Gratuito · no navegador · em português", "Free · in the browser · in Portuguese"},
+      "landing.hero.text" =>
+        {"Monte o plano da semana, pratique com cronômetro, metrônomo e trechos de vídeo na mesma tela, e registre o andamento limpo de cada exercício.",
+         "Build your week, practice with timer, metronome and video clips on one screen, and log the clean tempo of each exercise."},
+      "landing.demo.alt" =>
+        {"Demonstração da tela de prática: lista de blocos da sessão, cronômetro do bloco atual e metrônomo",
+         "Demo of the practice screen: session block list, timer for the current block and metronome"},
+      "landing.facts.tools.label" =>
+        {"Ferramentas na tela de prática: cronômetro, metrônomo e trechos de vídeo",
+         "Tools on the practice screen: timer, metronome and video clips"},
+      "landing.facts.languages.label" => {"Idioma: português", "Language: Portuguese"},
+      "landing.features.text" =>
+        {"Chega de alternar entre o vídeo, o metrônomo do celular e um caderno de anotações.",
+         "No more switching between the video, the metronome on your phone and a notebook."},
+      "landing.features.tools.title" =>
+        {"Metrônomo e andamento limpo", "Metronome and clean tempo"},
+      "landing.features.tools.text" =>
+        {"O metrônomo parte do seu último andamento limpo. Ao fim do bloco, você anota o bpm em que saiu limpo.",
+         "The metronome starts from your last clean tempo. At the end of the block, you log the bpm you played cleanly."},
+      "landing.features.video.text" =>
+        {"Cole um link do YouTube, marque início e fim, e o trecho toca em repetição dentro da sessão. Assim você estuda só a parte que importa.",
+         "Paste a YouTube link, mark start and end, and the clip loops inside the session. That way you practice only the part that matters."},
+      "landing.how.step1.text" =>
+        {"Escolha exercícios da biblioteca ou crie os seus, e distribua pelos dias com duração e andamento alvo.",
+         "Pick exercises from the library or create your own, and spread them across the days with duration and target tempo."},
+      "landing.faq.upload.a" =>
+        {"Não há envio de arquivos. Vídeos entram por link do YouTube.",
+         "There is no file upload. Videos come in as YouTube links."}
+    }
+
+    defp landing_text(locale, id) do
+      catalog = Expo.PO.parse_file!("#{@priv}/#{locale}/LC_MESSAGES/default.po")
+      message = Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == id))
+      assert message, "#{id} is missing in #{locale}"
+      message |> texts() |> Enum.join()
+    end
+
+    test "every landing id is in the template" do
+      template = Expo.PO.parse_file!("#{@priv}/default.pot")
+      pot_ids = MapSet.new(template.messages, &IO.iodata_to_binary(&1.msgid))
+
+      for id <- @landing_ids, do: assert(id in pot_ids, "#{id} is missing in default.pot")
+    end
+
+    for locale <- ["pt_BR", "en"], id <- @landing_ids do
+      test "#{locale}: #{id} is a semantic key with a non-empty msgstr and no exclamation" do
+        id = unquote(id)
+        assert id =~ @key_pattern
+        text = landing_text(unquote(locale), id)
+        assert String.trim(text) != ""
+        refute text =~ "!"
+      end
+    end
+
+    for {id, {pt, en}} <- @landing_interim do
+      test "interim copy of #{id} matches the contract" do
+        assert landing_text("pt_BR", unquote(id)) == unquote(pt)
+        assert landing_text("en", unquote(id)) == unquote(en)
+      end
+    end
+  end
 end

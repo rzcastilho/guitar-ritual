@@ -180,10 +180,10 @@ for (const scheme of ["dark", "light"] as const) {
 // 013 FR-014 / contracts/ui-sign-in.md § 5: the public pages in both themes, every notice state on `/`,
 // the keyboard order and the 44px targets.
 const NOTICE_STATES = [
-  { name: "none", path: "/" },
+  { name: "none", path: "/sign-in" },
   { name: "restricted", path: "/plan" },
-  { name: "canceled", path: "/?outcome=canceled" },
-  { name: "failed", path: "/?outcome=failed" },
+  { name: "canceled", path: "/sign-in?outcome=canceled" },
+  { name: "failed", path: "/sign-in?outcome=failed" },
 ] as const;
 
 for (const scheme of ["dark", "light"] as const) {
@@ -202,7 +202,7 @@ for (const scheme of ["dark", "light"] as const) {
     }
 
     for (const { name, path } of NOTICE_STATES) {
-      test(`axe finds no critical violations on / with the ${name} notice`, async ({ page }) => {
+      test(`axe finds no critical violations on /sign-in with the ${name} notice`, async ({ page }) => {
         await page.goto(path);
         await expect(page.locator("#google-sign-in")).toBeVisible();
         const results = await new AxeBuilder({ page })
@@ -212,11 +212,11 @@ for (const scheme of ["dark", "light"] as const) {
       });
     }
 
-    test("axe finds no critical violations on / with the blocked notice", async ({ page }) => {
+    test("axe finds no critical violations on /sign-in with the blocked notice", async ({ page }) => {
       await page.addInitScript(() => {
         window.open = () => null;
       });
-      await page.goto("/");
+      await page.goto("/sign-in");
       await page.locator("#google-sign-in").click();
       await expect(page.locator("#notice-blocked")).toBeVisible();
       const results = await new AxeBuilder({ page })
@@ -227,8 +227,8 @@ for (const scheme of ["dark", "light"] as const) {
   });
 }
 
-test("keyboard: Tab order on / and a visible focus ring on each stop", async ({ page }) => {
-  await page.goto("/");
+test("keyboard: Tab order on /sign-in and a visible focus ring on each stop", async ({ page }) => {
+  await page.goto("/sign-in");
   const order = [".skip-link", "#google-sign-in", "#terms-link", "#privacy-link"];
   for (const selector of order) {
     await page.keyboard.press("Tab");
@@ -241,7 +241,7 @@ test("keyboard: Tab order on / and a visible focus ring on each stop", async ({ 
 
 test("targets: 44px tall on the public pages", async ({ page }) => {
   const targets = [
-    { path: "/", ids: ["#terms-link", "#privacy-link"] },
+    { path: "/sign-in", ids: ["#terms-link", "#privacy-link"] },
     { path: "/terms", ids: ["#back-link"] },
     { path: "/privacy", ids: ["#back-link"] },
     { path: "/offline", ids: ["#try-again"] },

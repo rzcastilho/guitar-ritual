@@ -36,13 +36,13 @@ msgstr "Não encontramos o endereço que você tentou abrir."
 msgid "errors.server_error.heading"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:33
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:36
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:21
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:34
+#: lib/guitar_ritual_web/components/layouts/root.html.heex:37
 #: lib/guitar_ritual_web/controllers/error_html/404.html.heex:23
 #: lib/guitar_ritual_web/controllers/error_html/500.html.heex:23
 #, elixir-autogen

@@ -16,9 +16,9 @@ Routes marked "Exists" were read from the application router on December 8, 2026
 
 | Screen | Picture | Source | Route | Status in the app | Documented in |
 |---|---|---|---|---|---|
-| Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` when signed out | Proposed. Today `/` shows the sign-in page. | 03 §25 |
-| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/` (sign-in) | Exists. | 03 §19 |
-| Sign in, not completed | [`sign-in-error.png`](screens/sign-in-error.png) | [`LoginErro.dc.html`](screens/source/LoginErro.dc.html) | `/` after a failed or cancelled sign-in | Exists as a state of sign-in. | 03 §19; 02 §8 |
+| Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` when signed out | Built at `/`; signed-in visitors go to `/plan`. Adds landing-only tokens `color.bg.band` and `color.bg.surface-tint`. | 03 §25 |
+| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Exists. | 03 §19 |
+| Sign in, not completed | [`sign-in-error.png`](screens/sign-in-error.png) | [`LoginErro.dc.html`](screens/source/LoginErro.dc.html) | `/sign-in` after a failed or cancelled sign-in | Exists as a state of sign-in. | 03 §19; 02 §8 |
 | Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan` | Exists. | 03 §1–4 |
 | Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Exists. | 03 §5–15 |
 | Exercise editor | [`exercise-editor.png`](screens/exercise-editor.png) | [`Exercicio.dc.html`](screens/source/Exercicio.dc.html) | `/exercises/new`, `/exercises/:id` | Exists. | 03 §11–15 |

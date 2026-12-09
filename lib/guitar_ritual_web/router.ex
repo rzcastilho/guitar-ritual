@@ -72,7 +72,8 @@ defmodule GuitarRitualWeb.Router do
   scope "/", GuitarRitualWeb do
     pipe_through [:browser, :redirect_if_authenticated]
 
-    get "/", PageController, :sign_in
+    get "/", PageController, :landing
+    get "/sign-in", PageController, :sign_in
   end
 
   scope "/", GuitarRitualWeb do

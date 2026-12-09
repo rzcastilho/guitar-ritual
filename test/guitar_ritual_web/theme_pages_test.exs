@@ -38,7 +38,7 @@ defmodule GuitarRitualWeb.ThemePagesTest do
   end
 
   describe "signed out" do
-    for path <- ["/", "/terms", "/privacy"] do
+    for path <- ["/", "/sign-in", "/terms", "/privacy"] do
       test "#{path} renders neither theme attribute", %{conn: conn} do
         conn = get(conn, unquote(path))
         attrs = html_attrs(conn, conn.status)

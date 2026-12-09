@@ -22,7 +22,8 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
   @internal [:plan, :practice, :exercises, :exercise_new]
 
   @screens [
-    sign_in: "/",
+    landing: "/",
+    sign_in: "/sign-in",
     terms: "/terms",
     privacy: "/privacy",
     offline: "/offline",

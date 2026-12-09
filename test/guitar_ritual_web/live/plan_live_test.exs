@@ -23,7 +23,7 @@ defmodule GuitarRitualWeb.PlanLiveTest do
   end
 
   test "signed-out visitors are redirected to sign in" do
-    assert {:error, {:redirect, %{to: "/?return_to=%2Fplan"}}} =
+    assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fplan"}}} =
              live(Phoenix.ConnTest.build_conn(), ~p"/plan")
   end
 

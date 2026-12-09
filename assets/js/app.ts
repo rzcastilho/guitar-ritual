@@ -14,6 +14,7 @@ import {PlanLibrary} from "./plan/library"
 import {PracticeEngine} from "./practice/engine"
 import {startOutbox} from "./practice/outbox"
 import {initSessionOwner} from "./session_owner"
+import {initLanding} from "./landing"
 import {initSignIn} from "./sign_in"
 import {initTheme, ThemeControl} from "./theme"
 import {ClipPreview} from "./clip_preview"
@@ -50,6 +51,7 @@ liveSocket.connect()
 initConnection(liveSocket.getSocket())
 
 initSignIn()
+initLanding()
 initTheme()
 
 initDialogs()

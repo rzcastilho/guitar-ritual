@@ -28,7 +28,7 @@ defmodule GuitarRitualWeb.SessionControllerTest do
 
       conn = delete(conn, ~p"/sign-out")
 
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/sign-in"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) == nil
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == nil
       assert Accounts.fetch_scope_by_token(token) == nil
@@ -41,19 +41,19 @@ defmodule GuitarRitualWeb.SessionControllerTest do
       conn = delete(conn, ~p"/sign-out")
       conn = conn |> recycle() |> get(~p"/plan")
 
-      assert redirected_to(conn) =~ "/"
+      assert redirected_to(conn) =~ "/sign-in"
       assert conn.assigns.current_scope == nil
     end
 
     test "is idempotent when signed out" do
       conn = Plug.Test.init_test_session(build_conn(), %{}) |> delete(~p"/sign-out")
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/sign-in"
     end
 
     test "is idempotent for an already revoked token", %{conn: conn, token: token} do
       Accounts.delete_session(token)
       conn = delete(conn, ~p"/sign-out")
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/sign-in"
     end
 
     test "is CSRF protected", %{conn: conn, token: token} do

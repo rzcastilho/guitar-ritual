@@ -11,10 +11,57 @@ defmodule GuitarRitualWeb.PageControllerTest do
   end
 
   describe "GET /" do
+    test "shows the landing page to a signed-out visitor", %{conn: conn} do
+      doc = conn |> get(~p"/") |> document()
+      assert has_selector?(doc, "#landing-hero")
+      refute has_selector?(doc, "#google-sign-in")
+    end
+
+    test "sends a signed-in visitor to the Plan" do
+      conn = build_conn() |> log_in_user(user_fixture()) |> get(~p"/")
+      assert redirected_to(conn) == "/plan"
+    end
+
+    test "a revoked token shows the landing page without a notice and drops the token", %{
+      conn: conn
+    } do
+      user = user_fixture()
+      conn = log_in_user(conn, user)
+      token = Plug.Conn.get_session(conn, :user_token)
+      GuitarRitual.Accounts.delete_session(token)
+
+      conn = get(conn, ~p"/")
+      doc = document(conn)
+
+      assert has_selector?(doc, "#landing-hero")
+      refute has_selector?(doc, "#notice-restricted")
+      assert Plug.Conn.get_session(conn, :user_token) == nil
+    end
+
+    test "forwards a safe return_to to the sign-in screen", %{conn: conn} do
+      conn = get(conn, ~p"/", %{"return_to" => "/practice"})
+      assert redirected_to(conn) == "/sign-in?return_to=%2Fpractice"
+    end
+
+    test "drops an unsafe, excluded or self-referencing return_to", %{conn: conn} do
+      for value <- ["https://evil.example", "/sign-in", "/"] do
+        conn = get(conn, ~p"/", %{"return_to" => value})
+        assert redirected_to(conn) == "/sign-in", "return_to #{value}"
+      end
+    end
+
+    test "ignores an outcome", %{conn: conn} do
+      doc = conn |> get(~p"/", %{"outcome" => "failed"}) |> document()
+      assert has_selector?(doc, "#landing-hero")
+      refute has_selector?(doc, "#notice-failed")
+    end
+  end
+
+  describe "the sign-in screen at /sign-in" do
     test "shows the brand-only bar, the introduction and the card in contract order", %{
       conn: conn
     } do
-      doc = conn |> get(~p"/") |> document()
+      doc = conn |> get(~p"/sign-in") |> document()
 
       assert LazyHTML.query(doc, "html[lang='pt-BR']") |> Enum.count() == 1
       assert LazyHTML.query(doc, "main#main h1#sign-in-headline") |> Enum.count() == 1
@@ -47,12 +94,12 @@ defmodule GuitarRitualWeb.PageControllerTest do
     end
 
     test "shows no visible notice on a plain visit", %{conn: conn} do
-      doc = conn |> get(~p"/") |> document()
+      doc = conn |> get(~p"/sign-in") |> document()
       refute has_selector?(doc, ".notice:not([hidden])")
     end
 
     test "the Google button is the only button in main", %{conn: conn} do
-      doc = conn |> get(~p"/") |> document()
+      doc = conn |> get(~p"/sign-in") |> document()
 
       assert [button] = doc |> LazyHTML.query("main button") |> Enum.to_list()
       assert LazyHTML.attribute(button, "id") == ["google-sign-in"]
@@ -64,25 +111,30 @@ defmodule GuitarRitualWeb.PageControllerTest do
     end
 
     test "lets the popup keep its opener", %{conn: conn} do
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/sign-in")
       assert get_resp_header(conn, "cross-origin-opener-policy") == ["same-origin-allow-popups"]
     end
 
     test "hands a safe return_to to the button, and drops an unsafe one", %{conn: conn} do
-      doc = conn |> get(~p"/", %{"return_to" => "/practice"}) |> document()
+      doc = conn |> get(~p"/sign-in", %{"return_to" => "/practice"}) |> document()
 
       assert doc |> LazyHTML.query("#google-sign-in") |> LazyHTML.attribute("data-return-to") == [
                "/practice"
              ]
 
-      doc = build_conn() |> get(~p"/", %{"return_to" => "https://evil.example"}) |> document()
+      doc =
+        build_conn() |> get(~p"/sign-in", %{"return_to" => "https://evil.example"}) |> document()
 
       assert doc |> LazyHTML.query("#google-sign-in") |> LazyHTML.attribute("data-return-to") ==
                []
     end
 
     test "shows the restricted notice in the status region after a redirect", %{conn: conn} do
-      doc = conn |> with_restricted_flash() |> get(~p"/", %{"return_to" => "/plan"}) |> document()
+      doc =
+        conn
+        |> with_restricted_flash()
+        |> get(~p"/sign-in", %{"return_to" => "/plan"})
+        |> document()
 
       assert has_selector?(doc, "#sign-in-notice[role='status'] #notice-restricted.notice-info")
       refute has_selector?(doc, "#notice-restricted[hidden]")
@@ -95,10 +147,10 @@ defmodule GuitarRitualWeb.PageControllerTest do
     end
 
     test "shows no restricted notice on a direct visit", %{conn: conn} do
-      doc = conn |> get(~p"/") |> document()
+      doc = conn |> get(~p"/sign-in") |> document()
       refute has_selector?(doc, "#notice-restricted")
 
-      doc = build_conn() |> get(~p"/", %{"return_to" => "/plan"}) |> document()
+      doc = build_conn() |> get(~p"/sign-in", %{"return_to" => "/plan"}) |> document()
       refute has_selector?(doc, "#notice-restricted")
     end
 
@@ -106,7 +158,7 @@ defmodule GuitarRitualWeb.PageControllerTest do
       doc =
         conn
         |> with_restricted_flash()
-        |> get(~p"/", %{"return_to" => "/plan", "outcome" => "canceled"})
+        |> get(~p"/sign-in", %{"return_to" => "/plan", "outcome" => "canceled"})
         |> document()
 
       refute has_selector?(doc, "#notice-restricted")
@@ -115,7 +167,7 @@ defmodule GuitarRitualWeb.PageControllerTest do
     test "a failed outcome shows the failed notice in the alert region with the retry label", %{
       conn: conn
     } do
-      doc = conn |> get(~p"/", %{"outcome" => "failed"}) |> document()
+      doc = conn |> get(~p"/sign-in", %{"outcome" => "failed"}) |> document()
 
       assert has_selector?(doc, "#sign-in-alert[role='alert'] #notice-failed.notice-error")
       refute has_selector?(doc, "#notice-failed[hidden]")
@@ -129,7 +181,7 @@ defmodule GuitarRitualWeb.PageControllerTest do
     end
 
     test "a canceled outcome shows the neutral notice in the status region", %{conn: conn} do
-      doc = conn |> get(~p"/", %{"outcome" => "canceled"}) |> document()
+      doc = conn |> get(~p"/sign-in", %{"outcome" => "canceled"}) |> document()
 
       assert has_selector?(doc, "#sign-in-notice[role='status'] #notice-canceled.notice-neutral")
       refute has_selector?(doc, "#notice-canceled[hidden]")
@@ -138,19 +190,14 @@ defmodule GuitarRitualWeb.PageControllerTest do
 
     test "the alert region holds no visible notice in other states", %{conn: conn} do
       for params <- [%{}, %{"outcome" => "canceled"}, %{"outcome" => "bogus"}] do
-        doc = build_conn() |> get(~p"/", params) |> document()
+        doc = build_conn() |> get(~p"/sign-in", params) |> document()
         assert has_selector?(doc, "#sign-in-alert[role='alert']")
         refute has_selector?(doc, "#sign-in-alert .notice:not([hidden])")
       end
 
-      doc = conn |> with_restricted_flash() |> get(~p"/") |> document()
+      doc = conn |> with_restricted_flash() |> get(~p"/sign-in") |> document()
       refute has_selector?(doc, "#sign-in-alert .notice:not([hidden])")
       assert has_selector?(doc, "#notice-blocked[hidden]")
-    end
-
-    test "sends a signed-in visitor to the Plan" do
-      conn = build_conn() |> log_in_user(user_fixture()) |> get(~p"/")
-      assert redirected_to(conn) == "/plan"
     end
   end
 
@@ -164,6 +211,30 @@ defmodule GuitarRitualWeb.PageControllerTest do
         assert has_selector?(doc, "#provisional-notice")
         assert has_selector?(doc, "main a[href='/']")
       end
+    end
+  end
+
+  describe "GET /sign-in" do
+    test "shows the sign-in screen with the popup-friendly opener policy", %{conn: conn} do
+      conn = get(conn, ~p"/sign-in")
+      doc = document(conn)
+
+      assert has_selector?(doc, "main#main h1#sign-in-headline")
+      assert has_selector?(doc, "#google-sign-in")
+      assert get_resp_header(conn, "cross-origin-opener-policy") == ["same-origin-allow-popups"]
+    end
+
+    test "hands a safe return_to to the button", %{conn: conn} do
+      doc = conn |> get(~p"/sign-in", %{"return_to" => "/practice"}) |> document()
+
+      assert doc |> LazyHTML.query("#google-sign-in") |> LazyHTML.attribute("data-return-to") ==
+               ["/practice"]
+    end
+
+    test "redirects a signed-in user to /plan", %{conn: conn} do
+      user = GuitarRitual.AccountsFixtures.user_fixture()
+      conn = conn |> log_in_user(user) |> get(~p"/sign-in")
+      assert redirected_to(conn) == "/plan"
     end
   end
 

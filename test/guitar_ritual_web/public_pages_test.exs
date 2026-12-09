@@ -15,7 +15,7 @@ defmodule GuitarRitualWeb.PublicPagesTest do
       |> elem(0)
 
     [
-      {"/", html_response(get(conn, ~p"/"), 200)},
+      {"/sign-in", html_response(get(conn, ~p"/sign-in"), 200)},
       {"/terms", html_response(get(conn, ~p"/terms"), 200)},
       {"/privacy", html_response(get(conn, ~p"/privacy"), 200)},
       {"/offline", html_response(get(conn, ~p"/offline"), 200)},
@@ -31,6 +31,16 @@ defmodule GuitarRitualWeb.PublicPagesTest do
 
       assert document |> LazyHTML.query(".#{class}") |> Enum.count() == 0,
              "#{name} still uses .#{class}"
+    end
+  end
+
+  # FR-013: the landing look is confined to the landing page.
+  test "no landing class appears outside the landing page", %{conn: conn} do
+    for {name, html} <- pages(conn) do
+      document = LazyHTML.from_document(html)
+
+      assert document |> LazyHTML.query("body.landing, [class*='landing']") |> Enum.count() == 0,
+             "#{name} carries a landing class"
     end
   end
 

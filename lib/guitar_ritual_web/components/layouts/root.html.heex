@@ -27,7 +27,10 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-  <body data-user-id={assigns[:current_scope] && @current_scope.user.id}>
+  <body
+    class={assigns[:body_class]}
+    data-user-id={assigns[:current_scope] && @current_scope.user.id}
+  >
     <a href="#main" class="skip-link">{gettext("layout.skip_to_content")}</a>
     <div id="server-error" role="alert" hidden>
       <p>{dgettext("errors", "errors.server_error.body")}</p>

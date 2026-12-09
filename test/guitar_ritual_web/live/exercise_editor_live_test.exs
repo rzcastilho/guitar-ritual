@@ -1168,7 +1168,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
 
   test "signed-out visitors are sent to sign in", %{conn: conn} do
     assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/exercises/new")
-    assert to == "/" or String.starts_with?(to, "/?")
+    assert to == "/sign-in" or String.starts_with?(to, "/sign-in?")
   end
 
   describe "template view" do

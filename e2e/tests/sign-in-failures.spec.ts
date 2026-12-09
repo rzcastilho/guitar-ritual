@@ -47,7 +47,7 @@ test("US4-1: declining on the consent screen shows the canceled notice", async (
   await closed;
 
   await expectOnlyNotice(page, "#notice-canceled");
-  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  await expect(page).toHaveURL(/\/sign-in(\?.*)?$/);
 });
 
 test("US4-2: a provider failure shows the failed notice", async ({ page }) => {
@@ -65,7 +65,7 @@ test("US4-3: a blocked popup shows the blocked notice and keeps the label", asyn
   await page.addInitScript(() => {
     window.open = () => null;
   });
-  await page.goto("/");
+  await page.goto("/sign-in");
   const initialLabel = await page.locator("#google-sign-in-label").textContent();
 
   await page.locator("#google-sign-in").focus();
@@ -124,7 +124,7 @@ test("a tampered state is reported as failed and nobody is signed in", async ({ 
 
   await expectOnlyNotice(page, "#notice-failed");
   await page.goto("/plan");
-  await expect(page).toHaveURL(/\/\?return_to=/);
+  await expect(page).toHaveURL(/\/sign-in\?return_to=/);
 });
 
 test("a reused code is reported as failed", async ({ page }) => {
@@ -139,16 +139,16 @@ test("a reused code is reported as failed", async ({ page }) => {
 
 test("the popup opened as a tab falls back to the outcome in the address", async ({ page }) => {
   for (const outcome of ["canceled", "failed"]) {
-    await page.goto(`/?outcome=${outcome}`);
+    await page.goto(`/sign-in?outcome=${outcome}`);
     await expectOnlyNotice(page, `#notice-${outcome}`);
   }
 
-  await page.goto("/?outcome=whatever");
+  await page.goto("/sign-in?outcome=whatever");
   expect(await visibleNotices(page)).toEqual([]);
 });
 
 test("POST /__test__/sign-in-failures records failures and answers 204", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   const csrf = await page.locator("meta[name='csrf-token']").getAttribute("content");
 
   const response = await page.request.post("/__test__/sign-in-failures", {

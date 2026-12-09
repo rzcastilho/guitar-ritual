@@ -14,14 +14,14 @@ defmodule GuitarRitualWeb.UserAuthTest do
     test "each frame route redirects to sign-in with the path to return to", %{conn: conn} do
       for path <- @frame_paths do
         conn = get(conn, path)
-        assert redirected_to(conn) == "/?" <> URI.encode_query(return_to: path)
+        assert redirected_to(conn) == "/sign-in?" <> URI.encode_query(return_to: path)
         assert Phoenix.Flash.get(conn.assigns.flash, :restricted)
       end
     end
 
     test "the return path keeps its query string", %{conn: conn} do
       conn = get(conn, "/exercises?tab=scales")
-      assert redirected_to(conn) == "/?return_to=%2Fexercises%3Ftab%3Dscales"
+      assert redirected_to(conn) == "/sign-in?return_to=%2Fexercises%3Ftab%3Dscales"
     end
 
     test "redirects are never cached", %{conn: conn} do
@@ -31,7 +31,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
     end
 
     test "the sign-in screen shows the restricted notice after the redirect", %{conn: conn} do
-      conn = conn |> get("/practice") |> recycle() |> get("/?return_to=%2Fpractice")
+      conn = conn |> get("/practice") |> recycle() |> get("/sign-in?return_to=%2Fpractice")
       doc = conn |> html_response(200) |> LazyHTML.from_document()
 
       assert doc |> LazyHTML.query("#sign-in-notice #notice-restricted") |> Enum.count() == 1
@@ -41,7 +41,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
     end
 
     test "without a redirect there is no restricted notice", %{conn: conn} do
-      doc = conn |> get("/") |> html_response(200) |> LazyHTML.from_document()
+      doc = conn |> get("/sign-in") |> html_response(200) |> LazyHTML.from_document()
       assert doc |> LazyHTML.query("#notice-restricted") |> Enum.count() == 0
     end
 
@@ -67,7 +67,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
     end
 
     test "the sign-in address redirects to the Plan", %{conn: conn} do
-      assert conn |> get("/") |> redirected_to() == "/plan"
+      assert conn |> get("/sign-in") |> redirected_to() == "/plan"
     end
 
     test "a revoked session is refused at mount", %{conn: conn} do
@@ -75,7 +75,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
 
       for path <- @frame_paths do
         assert {:error, {:redirect, %{to: to}}} = live(conn, path)
-        assert to == "/?" <> URI.encode_query(return_to: path)
+        assert to == "/sign-in?" <> URI.encode_query(return_to: path)
       end
     end
 
@@ -83,7 +83,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
       {:ok, view, _} = live(conn, "/practice")
       Repo.delete_all(UserSession)
 
-      assert {:error, {:redirect, %{to: "/?return_to=%2Fpractice"}}} =
+      assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
                render_click(view, "any-event", %{})
     end
 
@@ -132,7 +132,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
       {:ok, view, _} = live(conn, "/practice")
       expire_sessions()
 
-      assert {:error, {:redirect, %{to: "/?return_to=%2Fpractice"}}} =
+      assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
                render_click(view, "any-event", %{})
 
       user_id = user.id
@@ -143,7 +143,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
     test "the expiry log carries the user id and nothing personal", %{conn: conn, user: user} do
       expire_sessions()
 
-      assert conn |> get("/plan") |> redirected_to() == "/?return_to=%2Fplan"
+      assert conn |> get("/plan") |> redirected_to() == "/sign-in?return_to=%2Fplan"
 
       user_id = user.id
       assert_receive {:logged, %{meta: %{user_id: ^user_id} = meta}}
@@ -154,7 +154,7 @@ defmodule GuitarRitualWeb.UserAuthTest do
     test "an expired session at mount redirects with the restricted notice", %{conn: conn} do
       expire_sessions()
       assert {:error, {:redirect, %{to: to, flash: flash}}} = live(conn, "/exercises")
-      assert to == "/?return_to=%2Fexercises"
+      assert to == "/sign-in?return_to=%2Fexercises"
       assert flash["restricted"]
     end
   end

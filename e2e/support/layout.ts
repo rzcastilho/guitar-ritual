@@ -9,14 +9,17 @@ export async function expectLayoutSound(page: Page) {
     const visible = (e: Element) => {
       const r = e.getBoundingClientRect();
       const s = getComputedStyle(e);
-      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+      // `checkVisibility` also rejects content of a closed <details>, which keeps its box.
+      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && e.checkVisibility();
     };
 
     const leaves = Array.from(document.body.querySelectorAll("h1,h2,h3,p,li,a,button,span,label"))
       .filter(visible)
       // Skip the focus-revealed skip link, which sits off-screen until focused, and the
       // screen-reader-only text, which is clipped to a pixel by design.
-      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"));
+      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"))
+      // Decorative art (hidden from assistive tech) may layer shapes on purpose.
+      .filter((e) => !e.closest('[aria-hidden="true"]'));
 
     const overlaps: string[] = [];
     const boxes = leaves

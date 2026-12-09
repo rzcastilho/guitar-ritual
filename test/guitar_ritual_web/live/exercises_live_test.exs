@@ -284,7 +284,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
 
   test "signed-out visitors are redirected" do
     conn = Phoenix.ConnTest.build_conn() |> get(~p"/exercises")
-    assert redirected_to(conn) =~ "/?return_to="
+    assert redirected_to(conn) =~ "/sign-in?return_to="
   end
 
   describe "templates" do

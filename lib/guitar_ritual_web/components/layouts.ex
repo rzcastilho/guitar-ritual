@@ -89,6 +89,48 @@ defmodule GuitarRitualWeb.Layouts do
   end
 
   @doc """
+  Layout of the public landing page (017): sticky top bar with the lockup, the page
+  navigation and the sign-in buttons, `<main>` and the footer. The matching `landing`
+  class goes on `<body>` through the `:body_class` assign.
+  """
+  slot :inner_block, required: true
+
+  def landing(assigns) do
+    ~H"""
+    <header id="landing-top-bar" class="landing-top-bar">
+      <div class="landing-container landing-top-bar-inner">
+        <.brand_lockup mode={:link} href={~p"/"} />
+        <nav id="landing-nav" aria-label={gettext("landing.nav.label")}>
+          <a href="#features">{gettext("landing.nav.features")}</a>
+          <a href="#how">{gettext("landing.nav.how")}</a>
+          <a href="#faq">{gettext("landing.nav.faq")}</a>
+        </nav>
+        <div class="landing-top-bar-actions">
+          <a id="landing-sign-in" class="outline-button" href={~p"/sign-in"}>
+            {gettext("landing.sign_in")}
+          </a>
+          <a id="landing-start-free" class="primary-button" href={~p"/sign-in"} hidden>
+            {gettext("landing.start_free")}
+          </a>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      {render_slot(@inner_block)}
+    </main>
+    <footer id="landing-footer" class="landing-footer" aria-label={gettext("landing.footer.label")}>
+      <div class="landing-container landing-footer-inner">
+        <.brand_lockup mode={:link} href={~p"/"} id="landing-footer-lockup" />
+        <div class="landing-footer-links">
+          <a href={~p"/terms"}>{gettext("login.terms")}</a>
+          <a href={~p"/privacy"}>{gettext("login.privacy")}</a>
+        </div>
+      </div>
+    </footer>
+    """
+  end
+
+  @doc """
   Layout of the sign-in outcome page shown in the popup: a brand-only top bar
   (no menu, no user data) and `<main>`.
   """

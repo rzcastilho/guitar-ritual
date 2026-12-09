@@ -49,7 +49,7 @@ for (const width of [320, 768, 1024, 1280, 1920]) {
 
 // US3 / SC-003 / FR-012: the shared page structure on the five screens, 1920 down to 320.
 const FIVE = [
-  { path: "/", header: "#sign-in-layout" },
+  { path: "/sign-in", header: "#sign-in-layout" },
   { path: "/plan", header: "#plan-header" },
   { path: "/practice", header: "#practice-page-header" },
   { path: "/exercises", header: "#exercises-header" },

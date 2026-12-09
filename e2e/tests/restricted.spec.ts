@@ -7,7 +7,7 @@ for (const path of ["/plan", "/practice", "/exercises"]) {
   test(`US2-1: signed out, ${path} goes to sign-in with the restricted notice`, async ({ page }) => {
     await page.goto(path);
 
-    await expect(page).toHaveURL(new RegExp(`^[^?]*/\\?return_to=${encodeURIComponent(path)}$`));
+    await expect(page).toHaveURL(new RegExp(`^[^?]*/sign-in\\?return_to=${encodeURIComponent(path)}$`));
     await expect(page.locator("#notice-restricted")).toBeVisible();
     await expect(page.locator("#google-sign-in")).toBeVisible();
   });
@@ -36,8 +36,8 @@ test("US2-3: a signed-out visitor can still read the public pages", async ({ pag
 
 test("US2: malicious return_to values fall back to the Plan", async ({ page }) => {
   for (const bad of ["//evil.example", "https://evil.example/x", "/\\evil.example", "javascript:alert(1)", "/sign-out", "/auth/google"]) {
-    await page.goto(`/?return_to=${encodeURIComponent(bad)}`);
-    const popup = await openConsent(page, `/?return_to=${encodeURIComponent(bad)}`);
+    await page.goto(`/sign-in?return_to=${encodeURIComponent(bad)}`);
+    const popup = await openConsent(page, `/sign-in?return_to=${encodeURIComponent(bad)}`);
     await fillConsent(popup, { sub: "e2e-malicious" });
     await popup.locator("#sim-continue").click();
     await expect(page).toHaveURL(/\/plan$/);

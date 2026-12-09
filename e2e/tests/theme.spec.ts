@@ -53,7 +53,7 @@ async function open(page: Page, path: string, theme: "dark" | "light" = "dark") 
 
 // The sign-in screen is shown signed out; the other four need a session.
 async function openScreen(page: Page, screen: (typeof FOUNDATION_SCREENS)[number]) {
-  if (screen.path !== "/") await signIn(page);
+  if (screen.path !== "/sign-in") await signIn(page);
   await open(page, screen.path);
 }
 

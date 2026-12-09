@@ -18,8 +18,8 @@ export async function fillConsent(popup: Page, persona: Persona = {}) {
   for (const field of persona.omit ?? []) await popup.locator(`#sim-omit-${field}`).check();
 }
 
-/** Presses the Google button on `/` and returns the simulator popup. */
-export async function openConsent(page: Page, url = "/") {
+/** Presses the Google button on `/sign-in` and returns the simulator popup. */
+export async function openConsent(page: Page, url = "/sign-in") {
   await page.goto(url);
   const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator("#google-sign-in").click()]);
   await expect(popup.locator("#simulated-google-form")).toBeVisible();
@@ -27,7 +27,7 @@ export async function openConsent(page: Page, url = "/") {
 }
 
 /** Signs in through the simulated Google popup (opened from `from`) and waits to land on `destination`. */
-export async function signIn(page: Page, persona: Persona = {}, destination = /\/plan$/, from = "/") {
+export async function signIn(page: Page, persona: Persona = {}, destination = /\/plan$/, from = "/sign-in") {
   const popup = await openConsent(page, from);
   await fillConsent(popup, persona);
   await popup.locator("#sim-continue").click();

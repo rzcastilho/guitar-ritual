@@ -84,7 +84,7 @@ test("tab icon links are present and resolve", async ({ page, request }) => {
 });
 
 test("sign-in lockup is plain text: not focusable, no navigation or account menu", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   await expect(page.locator("span#brand-lockup")).toBeVisible();
   await expect(page.locator("a#brand-lockup")).toHaveCount(0);
   await expect(page.locator("#main-nav")).toHaveCount(0);

@@ -2,11 +2,12 @@ import type { APIRequestContext } from "@playwright/test";
 
 // Every screen the baseline accessibility rules apply to (FR-013, FR-015).
 // `/__test__/boom` always raises, so it is the 500 page (test routes are compiled into e2e builds).
-export const SCREENS = ["/", "/terms", "/privacy", "/plan", "/practice", "/exercises", "/exercises/new", "/offline", "/this-path-does-not-exist", "/__test__/boom"];
+export const SCREENS = ["/", "/sign-in", "/terms", "/privacy", "/plan", "/practice", "/exercises", "/exercises/new", "/offline", "/this-path-does-not-exist", "/__test__/boom"];
 
 // Pages without a signed-in user, which follow the system color scheme (011 FR-008).
 export const SIGNED_OUT_SCREENS = [
-  { name: "sign-in", path: "/" },
+  { name: "landing", path: "/" },
+  { name: "sign-in", path: "/sign-in" },
   { name: "terms", path: "/terms" },
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/this-path-does-not-exist" },
@@ -29,7 +30,7 @@ export async function isServed(request: APIRequestContext, path: string): Promis
 
 // The five screens the visual-foundations specs (010) cover.
 export const FOUNDATION_SCREENS = [
-  { name: "sign-in", path: "/" },
+  { name: "sign-in", path: "/sign-in" },
   { name: "plan", path: "/plan" },
   { name: "practice", path: "/practice" },
   { name: "exercises", path: "/exercises" },

@@ -45,7 +45,7 @@ test("US3-3: signing out returns to sign-in and internal addresses are restricte
 
   await page.locator(trigger).click();
   await page.locator("#sign-out").click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.locator("#google-sign-in")).toBeVisible();
   await expect(page.locator("#notice-restricted")).toHaveCount(0);
 

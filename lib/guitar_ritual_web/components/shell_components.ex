@@ -43,14 +43,16 @@ defmodule GuitarRitualWeb.ShellComponents do
   end
 
   @doc """
-  The brand lockup: pick symbol and wordmark. `:link` leads to `/plan`;
+  The brand lockup: pick symbol and wordmark. `:link` leads to `/plan` (or to `href`);
   `:text` is neither a link nor focusable.
   """
   attr :mode, :atom, default: :link, values: [:link, :text]
+  attr :href, :string, default: nil
+  attr :id, :string, default: "brand-lockup"
 
   def brand_lockup(%{mode: :link} = assigns) do
     ~H"""
-    <a id="brand-lockup" class="brand-lockup" href={~p"/plan"}>
+    <a id={@id} class="brand-lockup" href={@href || ~p"/plan"}>
       <.pick_symbol />
       <span class="brand-wordmark">{gettext("app.name")}</span>
     </a>

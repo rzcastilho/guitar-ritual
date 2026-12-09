@@ -55,7 +55,7 @@ export function isSafeInternalPath(path: unknown): path is string {
   if (/[\x00-\x20\x7f\\]/.test(path)) return false
 
   const pathname = path.split(/[?#]/)[0].replace(/\/+$/, "")
-  if (pathname === "" || pathname === "/sign-out" || pathname === "/auth") return false
+  if (pathname === "" || pathname === "/sign-in" || pathname === "/sign-out" || pathname === "/auth") return false
   return !pathname.startsWith("/auth/")
 }
 
@@ -110,7 +110,7 @@ export function initOutcomePage(deps: SignInDeps): void {
 
   // Still open: no opener to report to (popup opened as a tab), so nobody is stranded.
   window.setTimeout(() => {
-    deps.navigate(message.outcome === "success" ? message.destination : `/?outcome=${message.outcome}`)
+    deps.navigate(message.outcome === "success" ? message.destination : `/sign-in?outcome=${message.outcome}`)
   }, SELF_NAVIGATE_MS)
 }
 

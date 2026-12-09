@@ -8,7 +8,7 @@ const focusRing = (page: import("@playwright/test").Page) =>
   });
 
 test("sign-in: Tab reaches the Google button, terms, then privacy with a visible focus ring", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip-link")).toBeFocused();
 

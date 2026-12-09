@@ -1019,7 +1019,7 @@ export class Engine {
     sync.append(el("span", {class: "practice-sync-text"}))
     const signIn = el("p", {id: "practice-sign-in", class: "practice-notice"}, `${t("practice.fact.sign_in")} `)
     signIn.hidden = true
-    signIn.append(el("a", {id: "practice-sign-in-link", href: "/", class: "practice-link"}, t("practice.fact.sign_in_link")))
+    signIn.append(el("a", {id: "practice-sign-in-link", href: "/sign-in", class: "practice-link"}, t("practice.fact.sign_in_link")))
     header.append(sync, signIn)
     return header
   }

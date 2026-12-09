@@ -9,7 +9,7 @@ const style = (page: Page, selector: string, props: string[]) =>
   }, props);
 
 test("focus ring shows under keyboard modality and not after a pointer click", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.locator("#google-sign-in")).toBeFocused();
@@ -58,7 +58,7 @@ test("selection is marked by weight 600 as well as color", async ({ page }) => {
 });
 
 test("disabled controls are dimmed with a default cursor and no hover change", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sign-in");
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", '<button id="d" class="secondary-button" disabled>x</button>');
   });
