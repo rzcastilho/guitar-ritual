@@ -148,6 +148,7 @@ msgstr "Informe um nome para o plano."
 msgid "plan.error.name_too_long"
 msgstr "O nome pode ter no máximo %{limit} caracteres."
 
+#: lib/guitar_ritual_web/live/gallery_plan_live.ex:110
 #: lib/guitar_ritual_web/live/plan_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"

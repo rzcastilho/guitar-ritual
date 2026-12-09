@@ -54,4 +54,66 @@ defmodule GuitarRitual.GalleryFixtures do
     {:ok, results} = TeamContent.apply(identity, body)
     results
   end
+
+  @doc """
+  Loads a plan whose week shares one template between two blocks (days 1 and 3) and uses a second
+  template once (day 1, position 5, to exercise position gaps). Option `:shared_name` and
+  `:other_name` set the Portuguese names of the two templates (to build name clashes).
+  Returns `%{key, title, shared_key, other_key, shared_name, other_name}`.
+  """
+  def shared_template_plan!(opts \\ []) do
+    n = System.unique_integer([:positive])
+    shared_name = Keyword.get(opts, :shared_name, "Compartilhado #{n}")
+    other_name = Keyword.get(opts, :other_name, "Outro #{n}")
+    shared_key = "shared-#{n}"
+    other_key = "other-#{n}"
+
+    templates = [
+      template_attrs(%{
+        key: shared_key,
+        texts: %{
+          "pt" => %{"name" => shared_name, "instructions" => "Instruções #{n}"},
+          "en" => %{"name" => "Shared #{n}", "instructions" => "Instructions #{n}"}
+        }
+      }),
+      template_attrs(%{
+        key: other_key,
+        texts: %{
+          "pt" => %{"name" => other_name, "instructions" => "Instruções outro #{n}"},
+          "en" => %{"name" => "Other #{n}", "instructions" => "Other instructions #{n}"}
+        }
+      })
+    ]
+
+    block = fn template, day, position ->
+      %{
+        "template" => template,
+        "day" => day,
+        "position" => position,
+        "duration_minutes" => 10,
+        "start_bpm" => 60,
+        "target_bpm" => 80
+      }
+    end
+
+    input =
+      plan_input(%{
+        blocks: [
+          block.(shared_key, 1, 1),
+          block.(other_key, 1, 5),
+          block.(shared_key, 3, 1)
+        ]
+      })
+
+    load_plans!([input], templates: templates)
+
+    %{
+      key: input["key"],
+      title: input["texts"]["pt"]["title"],
+      shared_key: shared_key,
+      other_key: other_key,
+      shared_name: shared_name,
+      other_name: other_name
+    }
+  end
 end

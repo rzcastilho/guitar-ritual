@@ -163,6 +163,8 @@ defmodule GuitarRitualWeb.Router do
       post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
+      post "/plans/fail-next-copy", TestSupportController, :fail_next_copy
+      post "/plans/seed-copies", TestSupportController, :seed_copies
       post "/plans/seed", TestSupportController, :seed_plan
       post "/plans/seed-many", TestSupportController, :seed_many_plans
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact

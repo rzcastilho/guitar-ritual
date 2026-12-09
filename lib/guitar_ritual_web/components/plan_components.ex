@@ -9,7 +9,7 @@ defmodule GuitarRitualWeb.PlanComponents do
   alias Phoenix.LiveView.JS
 
   import GuitarRitualWeb.ExerciseComponents,
-    only: [category_chip: 1, invitation: 1]
+    only: [category_chip: 1, invitation: 1, team_origin: 1]
 
   import GuitarRitualWeb.CoreComponents, only: [icon: 1]
   import GuitarRitualWeb.ShellComponents, only: [page_header: 1]
@@ -114,6 +114,12 @@ defmodule GuitarRitualWeb.PlanComponents do
       </:title>
       <:subtitle>
         <p id="plan-intro">{gettext("plan.intro")}</p>
+        <p :if={@plan.origin == :gallery} id="plan-origin" class="plan-origin" data-user-data>
+          {gettext("plan.origin.copied_from",
+            title: @plan.source_title,
+            author: gettext("gallery.author.team")
+          )}
+        </p>
         <div class="plan-header-bar">
           <p id="plan-active-state" class="plan-active-state">
             {if @plan.active, do: gettext("plan.state.active"), else: gettext("plan.state.inactive")}
@@ -379,6 +385,7 @@ defmodule GuitarRitualWeb.PlanComponents do
                   minutes: exercise.default_duration_minutes
                 )}
               </span>
+              <.team_origin exercise={exercise} class="library-item-team-origin" />
             </span>
             <.icon name="hero-plus" class="library-item-icon" />
           </button>

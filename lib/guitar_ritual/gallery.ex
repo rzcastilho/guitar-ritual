@@ -175,6 +175,84 @@ defmodule GuitarRitual.Gallery do
     end
   end
 
+  @doc """
+  Reads a listed plan and its templates for copying (contracts/contexts.md § 3). Must be called
+  inside a transaction: the plan, its blocks and their templates are locked `FOR SHARE`, so a
+  concurrent team update cannot change them mid-copy. Unknown, malformed or unlisted keys are
+  `{:error, :not_found}`. This reads only; no user write function lives in this module (FR-011).
+  """
+  @spec fetch_for_copy(term()) :: {:ok, map()} | {:error, :not_found}
+  def fetch_for_copy(key) do
+    with true <- valid_key?(key),
+         %{} = plan <- lock_listed(key) do
+      blocks = locked_blocks(plan.id)
+      template_ids = blocks |> Enum.map(& &1.template_id) |> Enum.uniq()
+
+      {:ok,
+       %{
+         key: plan.key,
+         title: plan.title,
+         blocks: blocks,
+         templates: locked_templates(template_ids, blocks)
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp lock_listed(key) do
+    from(p in ReadyPlan,
+      where: p.team_key == ^key and p.listed,
+      lock: "FOR SHARE",
+      select: %{id: p.id, key: p.team_key, title: p.title}
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  defp locked_blocks(plan_id) do
+    from(b in ReadyBlock,
+      where: b.gallery_plan_id == ^plan_id,
+      order_by: [asc: b.day, asc: b.position],
+      lock: "FOR SHARE",
+      select: %{
+        day: b.day,
+        position: b.position,
+        duration_minutes: b.duration_minutes,
+        start_bpm: b.start_bpm,
+        target_bpm: b.target_bpm,
+        tools: b.tools,
+        template_id: b.exercise_id
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&%{&1 | tools: Enum.map(&1.tools, fn tool -> String.to_existing_atom(tool) end)})
+  end
+
+  # Templates in first-use order, as the copy assigns names in that order.
+  defp locked_templates(template_ids, blocks) do
+    by_id =
+      from(e in Exercise,
+        where: e.id in ^template_ids and is_nil(e.user_id),
+        lock: "FOR SHARE",
+        select: %{
+          id: e.id,
+          name: e.name,
+          category: e.category,
+          default_duration_minutes: e.default_duration_minutes,
+          default_start_bpm: e.default_start_bpm,
+          default_target_bpm: e.default_target_bpm,
+          instructions: e.instructions
+        }
+      )
+      |> Repo.all(@repo_opts)
+      |> Map.new(&{&1.id, &1})
+
+    blocks
+    |> Enum.map(& &1.template_id)
+    |> Enum.uniq()
+    |> Enum.map(&Map.fetch!(by_id, &1))
+  end
+
   defp valid_key?(key), do: is_binary(key) and Regex.match?(@key_format, key)
 
   defp fetch_listed(key) do

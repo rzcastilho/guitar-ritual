@@ -2,7 +2,8 @@ defmodule GuitarRitual.Plans.Plan do
   @moduledoc """
   A user's weekly plan (data-model.md § 1). A user holds several; at most one is active.
 
-  Nothing is cast from user input: the owner comes from the `Scope`.
+  Nothing is cast from user input: the owner comes from the `Scope`. The `source_*` fields
+  (the ready-made plan a copy came from) are set only by `copy_changeset/3`.
   """
   use Ecto.Schema
 
@@ -19,7 +20,10 @@ defmodule GuitarRitual.Plans.Plan do
   schema "plans" do
     belongs_to :user, User
     field :name, :string
-    field :origin, Ecto.Enum, values: [:own], default: :own
+    field :origin, Ecto.Enum, values: [:own, :gallery], default: :own
+    field :source_key, :string
+    field :source_title, :string
+    field :source_author, :string
     field :active, :boolean, default: false
 
     has_many :blocks, Block
@@ -48,6 +52,28 @@ defmodule GuitarRitual.Plans.Plan do
     %__MODULE__{user_id: user_id, origin: :own, active: active}
     |> name_changeset(%{name: name})
     |> check_constraint(:origin, name: :plans_origin_valid, message: "plan.error.origin_invalid")
+    |> assoc_constraint(:user)
+  end
+
+  @doc """
+  A new inactive plan for `user_id` copied from a ready-made plan; `source` holds
+  `:source_key`, `:source_title` and `:source_author`. The name is validated like `name_changeset/2`.
+  """
+  def copy_changeset(user_id, name, %{source_key: key, source_title: title, source_author: author}) do
+    %__MODULE__{
+      user_id: user_id,
+      origin: :gallery,
+      active: false,
+      source_key: key,
+      source_title: title,
+      source_author: author
+    }
+    |> name_changeset(%{name: name})
+    |> check_constraint(:origin, name: :plans_origin_valid, message: "plan.error.origin_invalid")
+    |> check_constraint(:source_key,
+      name: :plans_source_consistent,
+      message: "plan.error.origin_invalid"
+    )
     |> assoc_constraint(:user)
   end
 end

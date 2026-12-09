@@ -137,6 +137,38 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc """
+    `POST /__test__/plans/fail-next-copy` `{"step": "exercises" | "plan" | "blocks"}`: the next
+    ready-made plan copy fails once after that step.
+    """
+    def fail_next_copy(conn, %{"step" => step}) when step in ~w(exercises plan blocks) do
+      FaultInjection.fail_next!(:"plan_copy_#{step}")
+      send_resp(conn, :no_content, "")
+    end
+
+    def fail_next_copy(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/plans/seed-copies` `{"count": 0..10}`: records `count` committed `copy`
+    requests, dated now, for the signed-in user.
+    """
+    def seed_copies(conn, params) do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           {count, ""} when count in 0..10 <- Integer.parse(to_string(params["count"])) do
+        now = DateTime.utc_now()
+
+        rows =
+          for _ <- 1..count//1 do
+            %{id: Ecto.UUID.generate(), user_id: user_id, action: "copy", inserted_at: now}
+          end
+
+        if rows != [], do: Repo.insert_all(Plans.Change, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
     @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
     def fail_next_practice_fact(conn, _params) do
       FaultInjection.fail_next!(:practice_fact)

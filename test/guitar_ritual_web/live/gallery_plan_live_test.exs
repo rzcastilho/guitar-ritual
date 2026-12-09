@@ -4,6 +4,7 @@ defmodule GuitarRitualWeb.GalleryPlanLiveTest do
   import Phoenix.LiveViewTest
   import GuitarRitual.GalleryFixtures
   import GuitarRitual.TemplatesFixtures
+  import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 1]
 
   setup do
     template_fixture(%{key: "chromatic-1-2-3-4"})
@@ -197,6 +198,219 @@ defmodule GuitarRitualWeb.GalleryPlanLiveTest do
 
       assert {:ok, %{title: "Semana <b>forte</b>"}} =
                GuitarRitual.Gallery.get_plan(socket_scope(), "week")
+    end
+  end
+
+  describe "copy" do
+    setup :register_and_sign_in
+
+    defp copy_event(view, request_id \\ Ecto.UUID.generate(), event \\ "copy"),
+      do: render_hook(element(view, "#gallery-copy"), event, %{"request_id" => request_id})
+
+    test "offers the button, and the question only after a copy", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+
+      assert has_element?(view, "#gallery-copy")
+      assert has_element?(view, "#gallery-copy-status")
+      refute has_element?(view, "#gallery-copy-question")
+    end
+
+    test "copy opens the question naming the plan; Yes activates and opens Practice", %{
+      conn: conn,
+      user: user
+    } do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-question")
+      assert has_element?(view, "#gallery-copy-yes")
+      assert has_element?(view, "#gallery-copy-not-now")
+
+      assert render(element(view, "#gallery-copy-question-title")) =~
+               "Semana &lt;b&gt;forte&lt;/b&gt;"
+
+      render_click(element(view, "#gallery-copy-yes"))
+      assert_redirect(view, ~p"/practice")
+
+      scope = scope_fixture(user)
+
+      assert %{name: "Semana <b>forte</b>", origin: :gallery} =
+               GuitarRitual.Plans.get_active_plan(scope)
+    end
+
+    test "a copy event for the same request id keeps one plan", %{conn: conn, user: user} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      id = Ecto.UUID.generate()
+      copy_event(view, id)
+      copy_event(view, id)
+
+      scope = scope_fixture(user)
+      assert length(GuitarRitual.Plans.list_plans(scope)) == 1
+    end
+
+    test "activate_copy without a copy is ignored", %{conn: conn, user: user} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      render_hook(view, "activate_copy", %{})
+
+      scope = scope_fixture(user)
+      assert GuitarRitual.Plans.list_plans(scope) == []
+    end
+
+    test "Not now opens the inactive copy and leaves the active plan alone", %{
+      conn: conn,
+      user: user
+    } do
+      load_week()
+      scope = scope_fixture(user)
+      {:ok, %{plan: own}} = GuitarRitual.Plans.create_plan(scope, Ecto.UUID.generate(), "Mine")
+
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+      render_click(element(view, "#gallery-copy-not-now"))
+
+      copy = Enum.find(GuitarRitual.Plans.list_plans(scope), &(&1.id != own.id))
+      assert_redirect(view, ~p"/plan/#{copy.id}")
+      refute copy.active
+      assert GuitarRitual.Plans.get_active_plan(scope).id == own.id
+    end
+
+    test "the dialog closes through the same answer", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+
+      assert render(view) =~ ~s(data-close-click="#gallery-copy-not-now")
+    end
+
+    test "with no plans, Not now leaves no active plan", %{conn: conn, user: user} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+      render_click(element(view, "#gallery-copy-not-now"))
+
+      assert GuitarRitual.Plans.get_active_plan(scope_fixture(user)) == nil
+    end
+
+    test "not_now without a copy is ignored", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      assert render_hook(view, "not_now", %{})
+      assert has_element?(view, "#gallery-copy")
+    end
+
+    test "the exercise view has no copy control", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week/exercises/spider-walk")
+      refute has_element?(view, "#gallery-copy")
+    end
+  end
+
+  describe "copy failure and limit" do
+    setup :register_and_sign_in
+
+    test "a failed copy shows the message and a retry with the same id works", %{
+      conn: conn,
+      user: user
+    } do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      id = Ecto.UUID.generate()
+
+      GuitarRitual.Exercises.FaultInjection.fail_next!(:plan_copy_blocks)
+      copy_event(view, id)
+      assert has_element?(view, "#gallery-copy-error")
+      assert GuitarRitual.Plans.list_plans(scope_fixture(user)) == []
+
+      copy_event(view, id)
+      assert has_element?(view, "#gallery-copy-question")
+      refute has_element?(view, "#gallery-copy-error")
+      assert length(GuitarRitual.Plans.list_plans(scope_fixture(user))) == 1
+    end
+
+    test "at the plan limit the limit message is shown", %{conn: conn, user: user} do
+      load_week()
+      scope = scope_fixture(user)
+
+      for n <- 1..GuitarRitual.Plans.max_plans(),
+          do: {:ok, _} = GuitarRitual.Plans.create_plan(scope, Ecto.UUID.generate(), "P #{n}")
+
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-error")
+      refute has_element?(view, "#gallery-copy-question")
+    end
+
+    test "a plan that is gone shows the unavailable page with a way back", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      GuitarRitual.Repo.delete_all(GuitarRitual.Gallery.ReadyPlan)
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-unavailable")
+      assert has_element?(view, "#gallery-unavailable-back")
+    end
+  end
+
+  describe "copying again" do
+    setup :register_and_sign_in
+
+    test "a second copy warns, Cancel creates nothing, Copy again adds a copy", %{
+      conn: conn,
+      user: user
+    } do
+      load_week()
+      scope = scope_fixture(user)
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+      refute has_element?(view, "#gallery-copy-again")
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-again")
+      assert has_element?(view, "#gallery-copy-again-confirm")
+      assert has_element?(view, "#gallery-copy-again-cancel")
+      assert length(GuitarRitual.Plans.list_plans(scope)) == 1
+
+      render_click(element(view, "#gallery-copy-again-cancel"))
+      refute has_element?(view, "#gallery-copy-again")
+      assert length(GuitarRitual.Plans.list_plans(scope)) == 1
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-again")
+      copy_event(view, Ecto.UUID.generate(), "copy_again")
+      refute has_element?(view, "#gallery-copy-again")
+      assert has_element?(view, "#gallery-copy-question")
+      assert length(GuitarRitual.Plans.list_plans(scope)) == 2
+    end
+
+    test "cancel_copy without a warning is harmless", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      render_hook(view, "cancel_copy", %{})
+      refute has_element?(view, "#gallery-copy-again")
+    end
+  end
+
+  describe "copy while signed out" do
+    test "no control is offered and nothing is created", %{conn: conn} do
+      load_week()
+      assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/gallery/plans/week")
+      assert to =~ "return_to"
+
+      import Ecto.Query
+      alias GuitarRitual.Repo
+
+      assert Repo.aggregate(GuitarRitual.Plans.Plan, :count) == 0
+      assert Repo.aggregate(GuitarRitual.Plans.Block, :count) == 0
+      assert Repo.aggregate(GuitarRitual.Plans.Change, :count) == 0
+
+      assert Repo.aggregate(
+               from(e in GuitarRitual.Exercises.Exercise, where: not is_nil(e.user_id)),
+               :count
+             ) == 0
     end
   end
 

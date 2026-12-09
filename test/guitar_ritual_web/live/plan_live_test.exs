@@ -1062,4 +1062,35 @@ defmodule GuitarRitualWeb.PlanLiveTest do
       refute has_element?(view, "#plans-#{second.id}")
     end
   end
+
+  defp copied_plan!(scope) do
+    source = GuitarRitual.GalleryFixtures.shared_template_plan!()
+
+    {:ok, %{plan: plan}} =
+      GuitarRitual.Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+    {plan, source}
+  end
+
+  describe "origin of a copied plan" do
+    test "shows #plan-origin for a copy and not for an own plan", %{conn: conn, scope: scope} do
+      {copy, source} = copied_plan!(scope)
+      own = plan_fixture(scope, name: "Minha")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{copy.id}")
+      assert has_element?(view, "#plan-origin")
+      assert render(element(view, "#plan-origin")) =~ source.title
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{own.id}")
+      refute has_element?(view, "#plan-origin")
+    end
+
+    test "keeps the origin after a rename", %{conn: conn, scope: scope} do
+      {copy, _} = copied_plan!(scope)
+      {:ok, _} = Plans.rename_plan(scope, Ecto.UUID.generate(), copy.id, "Novo nome")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{copy.id}")
+      assert has_element?(view, "#plan-origin")
+    end
+  end
 end

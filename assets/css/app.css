@@ -5061,6 +5061,42 @@ body:has(.phx-server-error) #server-error {
   font-weight: var(--gr-font-weight-semibold);
 }
 
+.gallery-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem;
+}
+
+.gallery-copy-button {
+  min-height: var(--gr-size-target-min);
+  min-width: var(--gr-size-target-min);
+}
+
+.gallery-copy-button[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.gallery-copy-status:empty {
+  display: none;
+}
+
+.plan-origin {
+  margin: 0;
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+/* "From the team" label on copied exercises (012-copy-plan). */
+.exercise-row-team-origin,
+.library-item-team-origin {
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+  color: var(--gr-color-text-secondary);
+}
+
 .gallery-week,
 .gallery-blocks {
   display: grid;

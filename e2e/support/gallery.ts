@@ -68,3 +68,15 @@ export async function deleteAllPlans(request: APIRequestContext) {
   const response = await request.delete("/__test__/team/plans");
   expect(response.status()).toBe(204);
 }
+
+/** Makes the next plan copy fail at `step` (test-only seam; one use). */
+export async function failNextCopy(request: APIRequestContext, step: "exercises" | "plan" | "blocks") {
+  const response = await request.post("/__test__/plans/fail-next-copy", { data: { step } });
+  expect(response.status()).toBe(204);
+}
+
+/** Records `count` copies for the signed-in user as made just now (rate-limit tests). */
+export async function seedCopies(request: APIRequestContext, count: number) {
+  const response = await request.post("/__test__/plans/seed-copies", { data: { count } });
+  expect(response.status()).toBe(204);
+}

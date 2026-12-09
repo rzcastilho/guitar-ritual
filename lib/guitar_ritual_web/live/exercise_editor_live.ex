@@ -646,6 +646,9 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
               else: gettext("exercise.editor.edit_heading")}
           </h1>
         </:title>
+        <:subtitle :if={@exercise && Exercise.from_team?(@exercise)}>
+          <p id="exercise-team-origin">{gettext("exercise.origin.from_team")}</p>
+        </:subtitle>
       </.page_header>
 
       <div class="exercise-editor">

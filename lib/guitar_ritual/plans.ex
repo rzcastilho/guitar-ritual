@@ -12,7 +12,9 @@ defmodule GuitarRitual.Plans do
 
   alias GuitarRitual.Accounts.Scope
   alias GuitarRitual.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
-  alias GuitarRitual.Plans.{Block, Change, Day, Plan, Tool}
+  alias GuitarRitual.Clock
+  alias GuitarRitual.Gallery
+  alias GuitarRitual.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
   alias GuitarRitual.Repo
 
   # Bound parameters hold names and notes, so queries are never logged (R-19).
@@ -21,6 +23,8 @@ defmodule GuitarRitual.Plans do
   @max_blocks_per_day 30
   @over_limit_minutes 240
   @max_plans 100
+  @copy_rate_max 10
+  @copy_rate_window_s 3600
   @max_name_length 100
 
   @doc "The plan `id` of the scope's user, or `nil` (malformed, missing and foreign ids alike)."
@@ -125,7 +129,13 @@ defmodule GuitarRitual.Plans do
             block_view(block, name, category, team_key)
           end)
 
-        %{plan_id: plan.id, name: plan.name, active: plan.active, blocks: blocks}
+        %{
+          plan_id: plan.id,
+          name: plan.name,
+          active: plan.active,
+          origin: origin(plan),
+          blocks: blocks
+        }
     end
   end
 
@@ -359,6 +369,188 @@ defmodule GuitarRitual.Plans do
     end
   end
 
+  defp origin(%Plan{origin: :gallery} = plan),
+    do: %{key: plan.source_key, title: plan.source_title, author: plan.source_author}
+
+  defp origin(%Plan{}), do: nil
+
+  @doc "Whether the user owns a plan copied from the ready-made plan `key`."
+  def copied_from_gallery?(%Scope{user: user}, key) when is_binary(key) do
+    Repo.exists?(
+      from(p in Plan, where: p.user_id == ^user.id and p.source_key == ^key),
+      @repo_opts
+    )
+  end
+
+  def copied_from_gallery?(%Scope{}, _key), do: false
+
+  @doc """
+  Copies the listed ready-made plan `key` into the scope user's account, at most once per
+  `request_id`, in one transaction (contracts/contexts.md § 1). The copy is inactive, carries its
+  origin, and gets its own exercises (one per distinct template) and blocks.
+
+  Returns `{:ok, %{plan: plan, exercises_count: k, duplicate: boolean}}`,
+  `{:already_copied, %{title: title}}` (unless `again: true`), `{:error, :not_found}`,
+  `{:rate_limited, minutes}`, `{:limit, max}`, `{:invalid, errors}`, `:gone` or `:failed` (a database error, rolled back).
+  """
+  def copy_ready_plan(%Scope{user: user}, request_id, key, opts \\ []) do
+    again? = Keyword.get(opts, :again, false)
+
+    with_request(user.id, request_id, "copy", fn ->
+      with :ok <- check_copy_rate(user.id, request_id),
+           :ok <- check_plan_limit(user.id),
+           {:ok, source} <- Gallery.fetch_for_copy(key) do
+        if not again? and already_copied?(user.id, source.key) do
+          {:already_copied, %{title: source.title}}
+        else
+          payload = insert_copy(user.id, source)
+          {:ok, payload, %{plan_id: payload.plan.id}}
+        end
+      end
+    end)
+  rescue
+    # The transaction has rolled back: nothing was added, and the same request id may be retried.
+    _error -> :failed
+  end
+
+  # At most @copy_rate_max committed `copy` ledger rows per @copy_rate_window_s (R-05). Refusals and
+  # failures roll back, so only successful copies are counted. The user-row lock serialises this.
+  defp check_copy_rate(user_id, request_id) do
+    now = Clock.utc_now()
+    since = DateTime.add(now, -@copy_rate_window_s, :second)
+
+    {count, oldest} =
+      Repo.one(
+        from(c in Change,
+          where:
+            c.user_id == ^user_id and c.action == "copy" and c.inserted_at > ^since and
+              c.id != ^request_id,
+          select: {count(c.id), min(c.inserted_at)}
+        ),
+        @repo_opts
+      )
+
+    if count >= @copy_rate_max do
+      free_at = oldest |> DateTime.truncate(:second) |> DateTime.add(@copy_rate_window_s, :second)
+      {:rate_limited, max(1, ceil(DateTime.diff(free_at, now, :millisecond) / 60_000))}
+    else
+      :ok
+    end
+  end
+
+  # The user's plan count against the 010 limit (`@max_plans`), the same rule as create/duplicate.
+  defp check_plan_limit(user_id) do
+    count = Repo.aggregate(from(p in Plan, where: p.user_id == ^user_id), :count, :id, @repo_opts)
+    if count >= @max_plans, do: {:limit, @max_plans}, else: :ok
+  end
+
+  defp already_copied?(user_id, key) do
+    Repo.exists?(
+      from(p in Plan,
+        where: p.user_id == ^user_id and p.origin == :gallery and p.source_key == ^key
+      ),
+      @repo_opts
+    )
+  end
+
+  defp insert_copy(user_id, source) do
+    now = DateTime.utc_now()
+    origin = %{source_key: source.key, source_title: source.title, source_author: "team"}
+
+    taken =
+      from(e in Exercise, where: e.user_id == ^user_id, select: e.name_key)
+      |> Repo.all(@repo_opts)
+      |> MapSet.new()
+
+    template_by_id = Map.new(source.templates, &{&1.id, &1})
+
+    ordered =
+      Enum.map(ReadyCopy.distinct_templates(source.blocks), &Map.fetch!(template_by_id, &1))
+
+    names = ReadyCopy.assign_names(ordered, taken, gettext("plan.copy.team_mark"))
+    copies = Map.new(ordered, &{&1.id, Ecto.UUID.generate()})
+
+    exercise_rows =
+      Enum.map(ordered, fn template ->
+        name = Map.fetch!(names, template.id)
+
+        Map.merge(origin, %{
+          id: Map.fetch!(copies, template.id),
+          user_id: user_id,
+          name: name,
+          name_key: NameKey.normalize(name),
+          category: template.category,
+          default_duration_minutes: template.default_duration_minutes,
+          default_start_bpm: template.default_start_bpm,
+          default_target_bpm: template.default_target_bpm,
+          instructions: template.instructions,
+          lock_version: 1,
+          listed: false,
+          inserted_at: now,
+          updated_at: now
+        })
+      end)
+
+    Repo.insert_all(Exercise, exercise_rows, @repo_opts)
+    copy_clips(copies, now)
+    FaultInjection.maybe_fail!(:plan_copy_exercises)
+
+    plan =
+      Repo.insert!(Plan.copy_changeset(user_id, source.title, origin), @repo_opts)
+
+    FaultInjection.maybe_fail!(:plan_copy_plan)
+
+    block_rows =
+      source.blocks
+      |> ReadyCopy.positions()
+      |> Enum.map(fn block ->
+        %{
+          id: Ecto.UUID.generate(),
+          plan_id: plan.id,
+          exercise_id: Map.fetch!(copies, block.template_id),
+          day: block.day,
+          position: block.position,
+          duration_minutes: block.duration_minutes,
+          start_bpm: block.start_bpm,
+          target_bpm: block.target_bpm,
+          tools: block.tools,
+          notes: "",
+          inserted_at: now,
+          updated_at: now
+        }
+      end)
+
+    Repo.insert_all(Block, block_rows, @repo_opts)
+    FaultInjection.maybe_fail!(:plan_copy_blocks)
+
+    %{plan: plan, exercises_count: length(exercise_rows)}
+  end
+
+  # Templates have no clips today; when they gain some, each is copied for the user's exercise.
+  defp copy_clips(copies, now) do
+    template_ids = Map.keys(copies)
+
+    rows =
+      from(c in VideoClip, where: c.exercise_id in ^template_ids)
+      |> Repo.all(@repo_opts)
+      |> Enum.map(fn clip ->
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: Map.fetch!(copies, clip.exercise_id),
+          position: clip.position,
+          video_id: clip.video_id,
+          start_seconds: clip.start_seconds,
+          end_seconds: clip.end_seconds,
+          name: clip.name,
+          loop: clip.loop,
+          inserted_at: now,
+          updated_at: now
+        }
+      end)
+
+    if rows != [], do: Repo.insert_all(VideoClip, rows, @repo_opts)
+  end
+
   @doc """
   Makes `plan_id` the user's only active plan, at most once per `request_id` (R-02, R-03).
   Activating the active plan is a no-op success; `updated_at` is untouched.
@@ -486,6 +678,25 @@ defmodule GuitarRitual.Plans do
   # The plan is gone by design: the stored outcome is the answer.
   defp replay(_user_id, "delete", %{"plan_id" => plan_id, "was_active" => was_active}),
     do: %{plan_id: plan_id, was_active: was_active, duplicate: true}
+
+  defp replay(user_id, "copy", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil ->
+        Repo.rollback(:gone)
+
+      plan ->
+        count =
+          Repo.one(
+            from(b in Block,
+              where: b.plan_id == ^plan.id,
+              select: count(b.exercise_id, :distinct)
+            ),
+            @repo_opts
+          )
+
+        %{plan: plan, exercises_count: count, duplicate: true}
+    end
+  end
 
   defp replay(_user_id, _action, _result), do: Repo.rollback(:gone)
 

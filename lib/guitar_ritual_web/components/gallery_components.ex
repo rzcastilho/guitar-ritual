@@ -5,7 +5,7 @@ defmodule GuitarRitualWeb.GalleryComponents do
   """
   use GuitarRitualWeb, :html
 
-  import GuitarRitualWeb.ExerciseComponents, only: [category_badge: 1]
+  import GuitarRitualWeb.ExerciseComponents, only: [category_badge: 1, confirm_dialog: 1]
 
   alias GuitarRitual.Gallery.{Level, Topic}
   alias GuitarRitual.Plans.Day
@@ -129,6 +129,13 @@ defmodule GuitarRitualWeb.GalleryComponents do
   end
 
   attr :plan, :map, required: true
+  attr :copy, :map, default: nil, doc: "the just-made copy (`id`, `name`), once there is one"
+  attr :warn_again, :boolean, default: false, doc: "the user already has a copy of this plan"
+
+  attr :copy_error, :string,
+    default: nil,
+    doc: "why the last copy was refused or did not complete"
+
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
 
@@ -156,6 +163,7 @@ defmodule GuitarRitualWeb.GalleryComponents do
       >
         {@plan.description}
       </p>
+      <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
       <p id="gallery-plan-totals" class="gallery-plan-totals">
         {ngettext(
           "gallery.plan.study_days.one",
@@ -213,6 +221,127 @@ defmodule GuitarRitualWeb.GalleryComponents do
         </li>
       </ol>
     </article>
+    """
+  end
+
+  attr :plan, :map, required: true
+  attr :copy, :map, default: nil
+  attr :warn_again, :boolean, default: false
+  attr :copy_error, :string, default: nil
+
+  # The copy button, its status region and the "make it active?" question (ui-copy.md §§ 2–3).
+  defp copy_control(assigns) do
+    ~H"""
+    <div class="gallery-copy">
+      <button
+        id="gallery-copy"
+        type="button"
+        class="primary-button gallery-copy-button"
+        phx-hook=".CopyRequest"
+        data-plan-key={@plan.key}
+        data-idle-text={gettext("gallery.copy.button")}
+        data-busy-text={gettext("gallery.copy.in_progress")}
+      >
+        {gettext("gallery.copy.button")}
+      </button>
+      <div id="gallery-copy-status" role="status" aria-live="polite" class="gallery-copy-status">
+        <p :if={@copy_error} id="gallery-copy-error" role="alert">{@copy_error}</p>
+      </div>
+    </div>
+
+    <.confirm_dialog
+      :if={@warn_again}
+      id="gallery-copy-again"
+      close_click="#gallery-copy-again-cancel"
+      title={gettext("plan.copy.again_title")}
+      body={gettext("plan.copy.again_body")}
+    >
+      <:actions>
+        <button
+          type="button"
+          id="gallery-copy-again-confirm"
+          class="primary-button"
+          data-copy-again
+        >
+          {gettext("plan.copy.again_confirm")}
+        </button>
+        <button
+          type="button"
+          id="gallery-copy-again-cancel"
+          class="secondary-button"
+          autofocus
+          phx-click={
+            JS.push("cancel_copy") |> JS.dispatch("gr:close-dialog", to: "#gallery-copy-again")
+          }
+        >
+          {gettext("plan.copy.again_cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
+    <.confirm_dialog
+      :if={@copy}
+      id="gallery-copy-question"
+      close_click="#gallery-copy-not-now"
+      title={gettext("plan.copy.activate_title", name: @copy.name)}
+      body={gettext("plan.copy.activate_body")}
+    >
+      <:actions>
+        <button
+          type="button"
+          id="gallery-copy-yes"
+          class="primary-button"
+          autofocus
+          phx-click="activate_copy"
+        >
+          {gettext("plan.copy.yes")}
+        </button>
+        <button type="button" id="gallery-copy-not-now" class="secondary-button" phx-click="not_now">
+          {gettext("plan.copy.not_now")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyRequest">
+      export default {
+        mounted() {
+          this.el.addEventListener("click", () => this.request("copy"))
+          this.onAgain = event => {
+            if (event.target.closest("[data-copy-again]")) this.request("copy_again")
+          }
+          document.addEventListener("click", this.onAgain)
+        },
+        destroyed() {
+          document.removeEventListener("click", this.onAgain)
+        },
+        request(event) {
+          if (this.el.getAttribute("aria-disabled") === "true") return
+          const storeKey = "gr:copy:" + this.el.dataset.planKey
+          let requestId = sessionStorage.getItem(storeKey)
+          if (!requestId) {
+            requestId = crypto.randomUUID()
+            sessionStorage.setItem(storeKey, requestId)
+          }
+          this.setBusy(true)
+          this.pushEvent(event, {request_id: requestId}, reply => {
+            this.setBusy(false)
+            if (["copied", "refused", "cancelled"].includes(reply.outcome)) {
+              sessionStorage.removeItem(storeKey)
+            }
+            const open = id => {
+              const dialog = document.getElementById(id)
+              if (dialog) dialog.dispatchEvent(new CustomEvent("gr:open-dialog", {bubbles: true}))
+            }
+            if (reply.outcome === "copied") open("gallery-copy-question")
+            if (reply.outcome === "warning") open("gallery-copy-again")
+          })
+        },
+        setBusy(busy) {
+          this.el.setAttribute("aria-disabled", busy ? "true" : "false")
+          this.el.textContent = busy ? this.el.dataset.busyText : this.el.dataset.idleText
+        },
+      }
+    </script>
     """
   end
 

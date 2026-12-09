@@ -137,3 +137,19 @@ export type StepperField = "duration" | "start-bpm" | "target-bpm";
 export async function stepper(page: Page, field: StepperField, dir: "decrease" | "increase") {
   await page.locator(`#block-${field}-stepper-${dir}`).click();
 }
+
+/** Makes the next ready-made plan copy fail once, after `step`. */
+export async function failNextCopy(page: Page, step: "exercises" | "plan" | "blocks") {
+  const response = await page.request.post("/__test__/plans/fail-next-copy", {
+    form: { _csrf_token: await csrf(page), step },
+  });
+  expect(response.status()).toBeLessThan(300);
+}
+
+/** Records `count` copy requests, dated now, for the signed-in user. */
+export async function seedCopies(page: Page, count: number) {
+  const response = await page.request.post("/__test__/plans/seed-copies", {
+    form: { _csrf_token: await csrf(page), count: String(count) },
+  });
+  expect(response.status()).toBeLessThan(300);
+}

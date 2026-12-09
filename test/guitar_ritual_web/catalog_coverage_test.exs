@@ -219,6 +219,35 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       assert_translated(render(view))
     end
 
+    test "copy question is fully translated", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/gallery/plans/coverage")
+
+      render_hook(element(view, "#gallery-copy"), "copy", %{
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert has_element?(view, "#gallery-copy-question")
+      assert_translated(render(view))
+    end
+
+    test "the copy texts exist in both catalogs" do
+      keys = ~w(gallery.copy.button gallery.copy.in_progress plan.copy.team_mark
+                plan.copy.activate_title plan.copy.activate_body plan.copy.yes plan.copy.not_now
+                plan.origin.copied_from exercise.origin.from_team)
+
+      for locale <- ["pt_BR", "en"] do
+        messages =
+          for %Expo.Message.Singular{msgid: msgid, msgstr: msgstr} <-
+                Expo.PO.parse_file!("priv/gettext/#{locale}/LC_MESSAGES/default.po").messages,
+              into: %{},
+              do: {IO.iodata_to_binary(msgid), IO.iodata_to_binary(msgstr)}
+
+        for key <- keys do
+          assert String.trim(Map.get(messages, key, "")) != "", "#{locale}: #{key}"
+        end
+      end
+    end
+
     test "unavailable state is fully translated", %{conn: conn} do
       {:ok, view, _} = live(conn, "/gallery/plans/missing")
       assert has_element?(view, "#gallery-unavailable")
