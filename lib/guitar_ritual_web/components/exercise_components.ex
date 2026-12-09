@@ -45,6 +45,11 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   attr :category, :atom, default: nil
   attr :variant, :atom, values: [:toggle, :radio], default: :toggle
   attr :id, :string, default: nil
+
+  attr :compact, :boolean,
+    default: false,
+    doc: "toggle variant: the 36-point chip of the plan library"
+
   attr :pressed, :boolean, default: false, doc: "toggle variant: the chip is the active filter"
   attr :checked, :boolean, default: false, doc: "radio variant: the radio is selected"
   attr :name, :string, default: nil, doc: "radio variant: the input name"
@@ -69,7 +74,13 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
   def category_chip(assigns) do
     ~H"""
-    <button type="button" id={@id} class="chip" aria-pressed={to_string(@pressed)} {@rest}>
+    <button
+      type="button"
+      id={@id}
+      class={["chip", @compact && "chip-compact"]}
+      aria-pressed={to_string(@pressed)}
+      {@rest}
+    >
       <.chip_content category={@category} />
     </button>
     """

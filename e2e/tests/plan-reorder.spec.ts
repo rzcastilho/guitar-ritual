@@ -44,7 +44,7 @@ test("previous and next day move the block to the end of the adjacent day", asyn
   await expect(names(page, 3)).toHaveText(["Arpejos", "Acordes"]);
   await expect(names(page, 4)).toHaveText(["Escalas"]);
   await expect(page.locator("#day-4")).toHaveAttribute("data-selected", "true");
-  await expect(page.locator("#block-heading")).toContainText("Quinta-feira");
+  await expect(page.locator("#block-context")).toContainText("Quinta");
   await page.locator("#block-move-prev-day").click();
   await expect(names(page, 3)).toHaveText(["Arpejos", "Acordes", "Escalas"]);
   await savedAll(page);

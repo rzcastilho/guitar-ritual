@@ -5,7 +5,7 @@ import {
   duplicateBlock,
   moveBlock,
   moveUnavailableKey,
-  formatMinutes,
+  formatDuration,
   isOverLimit,
   selectBlock,
   selectDay,
@@ -71,13 +71,19 @@ describe("totals", () => {
     expect(isOverLimit(245)).toBe(true)
   })
 
-  it("formats minutes and hours", () => {
-    expect(formatMinutes(0)).toBe("0 min")
-    expect(formatMinutes(45)).toBe("45 min")
-    expect(formatMinutes(60)).toBe("1 h")
-    expect(formatMinutes(120)).toBe("2 h")
-    expect(formatMinutes(245)).toBe("4 h 5 min")
-    expect(formatMinutes(65)).toBe("1 h 5 min")
+  it("formats durations below and above an hour", () => {
+    expect(formatDuration(0)).toBe("0 min")
+    expect(formatDuration(45)).toBe("45 min")
+    expect(formatDuration(59)).toBe("59 min")
+    expect(formatDuration(60)).toBe("1h 00")
+    expect(formatDuration(65)).toBe("1h 05")
+    expect(formatDuration(245)).toBe("4h 05")
+  })
+
+  it("counts the days with at least one block", () => {
+    expect(studyDays(applySnapshot(plan([]), 1))).toBe(0)
+    const blocks = [block("a", 1, 0, 30), block("b", 1, 1, 30), block("c", 3, 0, 15), block("d", 7, 0, 5)]
+    expect(studyDays(applySnapshot(plan(blocks), 1))).toBe(3)
   })
 })
 

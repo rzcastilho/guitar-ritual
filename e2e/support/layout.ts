@@ -47,3 +47,12 @@ export async function expectLayoutSound(page: Page) {
   expect(report.overlaps, "overlapping boxes").toEqual([]);
   expect(report.clipped, "clipped text").toEqual([]);
 }
+
+/** Widths the layout rules of the Plan screen are checked at (quickstart § 4). */
+export const PLAN_WIDTHS = [320, 375, 768, 1024, 1440, 1920] as const;
+
+/** The page itself never scrolls sideways; inner scroll regions are allowed to. */
+export async function expectNoPageHScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "page-level horizontal scroll").toBeLessThanOrEqual(0);
+}

@@ -105,7 +105,7 @@ msgstr[1] "An exercise can have at most %{count} clips."
 msgid "plan.error.notes_too_long"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:86
+#: lib/guitar_ritual_web/live/plan_live.ex:90
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr ""

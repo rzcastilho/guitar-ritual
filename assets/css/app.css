@@ -397,13 +397,8 @@ body:has(.phx-server-error) #server-error {
   display: none;
 }
 
-.page-header-aside .plan-summary {
-  margin-block: 0;
-}
-
 /* Column children of the five screens may shrink below their content width. */
 .page-main > *,
-.plan-layout > *,
 .exercise-editor > *,
 #practice-engine > * {
   min-inline-size: 0;
@@ -1328,96 +1323,25 @@ body:has(.phx-server-error) #server-error {
 }
 /* @tokens-only end exercise-screens */
 
-/* Plan screen -------------------------------------------------------------------- */
+/* @tokens-only begin plan-screen */
+/* Plan screen (015): shared pieces first; each story adds its rules below. The 920/260/560
+   layout lengths live in the non-token section after the blocks. */
 
-.plan-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin-block: 0.75rem;
-  font-weight: 700;
-}
-
-.plan-summary:empty {
-  display: none;
-}
-
-.plan-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.plan-board {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+.plan-layout > * {
   min-inline-size: 0;
 }
 
-.plan-week {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+.plan-library {
+  min-inline-size: 0;
 }
 
-.plan-day {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border: 2px solid var(--gr-color-border-control);
-  border-radius: 4px;
+/* Glyphs for the selection and block actions; a check shows only on the selected control, so
+   selection never relies on colour. */
+.plan-icon {
+  flex: none;
+  font-weight: var(--gr-font-weight-bold);
 }
 
-.plan-day[data-selected="true"] {
-  border-color: var(--gr-color-accent-default);
-  border-width: 3px;
-}
-
-.plan-day[data-rest="true"] {
-  border-style: solid;
-}
-
-.plan-day-heading {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.plan-day-select,
-.plan-block-select {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--gr-color-border-control);
-  border-radius: 4px;
-  background: var(--gr-color-bg-surface);
-  color: var(--gr-color-text-primary);
-  font: inherit;
-  font-weight: 700;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.plan-day-select:hover,
-.plan-block-select:hover {
-  background: var(--gr-color-bg-raised);
-}
-
-.plan-day-select[aria-pressed="true"],
-.plan-block-select[aria-pressed="true"] {
-  border-color: var(--gr-color-accent-default);
-  outline: 3px solid var(--gr-focus-ring-color);
-  outline-offset: -3px;
-}
-
-/* A check mark shows only on the selected control, so selection never relies on colour. */
 .plan-icon-check {
   display: none;
 }
@@ -1462,63 +1386,508 @@ body:has(.phx-server-error) #server-error {
   content: "\25CF";
 }
 
-.plan-icon {
-  flex: none;
-  font-weight: 700;
+/* Pending form (R-06): the dashed border takes the place of the reserved 2-point border. */
+.plan-day[data-pending="true"] {
+  border: var(--gr-border-width-emphasis) dashed var(--gr-color-border-neutral-emphasis);
 }
 
-.plan-today-badge {
-  margin-inline-start: auto;
-  padding: 0.125rem 0.5rem;
-  border: 2px solid var(--gr-color-accent-default);
-  border-radius: 999px;
-  color: var(--gr-color-text-link);
-  font-size: 0.875rem;
+.pending-meta {
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-caption);
+}
+
+/* US1 — header, layout and week ------------------------------------------------------- */
+.card {
+  padding: var(--gr-space-9);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-radius: var(--gr-radius-xl);
+  background: var(--gr-color-bg-surface);
+}
+
+.page-header-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gr-space-6) var(--gr-space-10);
+}
+
+.inline-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-4) var(--gr-space-10);
+  margin: 0;
+}
+
+.inline-stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gr-space-4);
+}
+
+.inline-stat dt {
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-body-small);
+}
+
+.inline-stat dd {
+  margin: 0;
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+.plan-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gr-space-10);
+  margin-block-start: var(--gr-space-10);
+}
+
+.plan-main,
+.plan-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-10);
+  min-inline-size: 0;
+}
+
+.plan-week-card {
+  overflow-x: auto;
+}
+
+.plan-week-card:focus-visible,
+.plan-day-select:focus-visible,
+.plan-block-select:focus-visible {
+  outline: var(--gr-focus-ring-width) solid var(--gr-focus-ring-color);
+  outline-offset: var(--gr-focus-ring-offset);
+}
+
+.plan-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--gr-space-5);
+}
+
+.plan-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-4);
+  min-inline-size: 0;
+  padding: var(--gr-space-4);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-radius: var(--gr-radius-lg);
+}
+
+.plan-day[data-selected="true"] {
+  border-color: var(--gr-color-accent-default);
+  background: var(--gr-color-bg-day-selected);
+}
+
+.plan-day-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.plan-day-select {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--gr-space-1);
+  inline-size: 100%;
+  padding: var(--gr-space-2);
+  border: 0;
+  background: none;
+  color: var(--gr-color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.plan-day-name {
+  font-family: var(--gr-font-family-display);
+  font-size: var(--gr-font-size-body-large);
+  font-weight: var(--gr-font-weight-semibold);
 }
 
 .plan-day-total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  margin: 0;
-  font-weight: 600;
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-body-small);
 }
 
 .plan-day-total[data-over-limit="true"] {
-  padding: 0.25rem 0.5rem;
-  border: 2px solid var(--gr-color-border-control);
-  border-radius: 4px;
-  background: var(--gr-color-bg-raised);
+  color: var(--gr-color-text-danger);
+  font-weight: var(--gr-font-weight-semibold);
 }
 
 .plan-rest-label {
   margin: 0;
-  color: var(--gr-color-text-secondary);
-  font-style: italic;
+  padding-inline: var(--gr-space-2);
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-body-small);
 }
 
 .plan-blocks {
-  display: grid;
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .plan-block {
-  display: grid;
-  gap: 0.25rem;
+  list-style: none;
+}
+
+.plan-block-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gr-space-1);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--gr-space-5);
+  border: var(--gr-border-width-emphasis) solid transparent;
+  border-radius: var(--gr-radius-md);
+  background: var(--gr-color-bg-raised);
+  color: var(--gr-color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--gr-motion-duration-fast) var(--gr-motion-easing-standard);
+}
+
+.plan-block-select[aria-pressed="true"] {
+  border-color: var(--gr-color-accent-default);
+}
+
+.plan-block[data-pending="true"] .plan-block-select {
+  border-style: dashed;
+  border-color: var(--gr-color-border-neutral-emphasis);
+}
+
+.plan-block-category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gr-space-3);
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-caption);
+}
+
+.plan-block-category .category-marker {
+  flex: none;
+  inline-size: var(--gr-space-4);
+  block-size: var(--gr-space-4);
+  border-radius: var(--gr-radius-circle);
 }
 
 .plan-block-name {
-  flex: 1 1 8rem;
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+  line-height: var(--gr-font-line-height-heading);
+}
+
+.plan-block-meta {
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-caption);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-block-select,
+  .plan-day-select {
+    transition-duration: 0s;
+  }
+}
+/* Library card (US2): add-to line, new-exercise button, search, compact chips, items. */
+.plan-library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-6);
+}
+
+.plan-library > h2,
+.plan-library > p {
+  margin: 0;
+}
+
+.library-add-to {
+  color: var(--gr-color-text-secondary);
+  font-size: var(--gr-font-size-body-small);
+}
+
+.library-add-to strong {
+  color: var(--gr-color-text-primary);
+  font-weight: var(--gr-font-weight-semibold);
+}
+
+.library-filter {
+  margin: 0;
+}
+
+.library-filter .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-2);
+}
+
+.library-filter input[type="search"] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--gr-size-target-min);
+  padding: var(--gr-space-5) var(--gr-space-7);
+  background: var(--gr-color-bg-page);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-control);
+  border-radius: var(--gr-radius-md);
+  color: var(--gr-color-text-primary);
+  font-family: var(--gr-font-family-body);
+  font-size: var(--gr-font-size-body-small);
+}
+
+.library-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-4);
+}
+
+.chip-compact {
+  padding: var(--gr-space-2) var(--gr-space-6);
+  font-size: var(--gr-font-size-caption);
+}
+
+/* The hit area stays 44 points while the chip looks 36 points tall. */
+.chip-compact::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--gr-space-2));
+}
+
+.library-items {
+  display: grid;
+  gap: var(--gr-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-add {
+  display: flex;
+  align-items: center;
+  gap: var(--gr-space-5);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--gr-space-4) var(--gr-space-6);
+  background: var(--gr-color-bg-page);
+  border: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-radius: var(--gr-radius-md);
+  color: var(--gr-color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--gr-motion-duration-fast) var(--gr-motion-easing-standard),
+    border-color var(--gr-motion-duration-fast) var(--gr-motion-easing-standard);
+}
+
+.library-add:hover {
+  background: var(--gr-color-bg-raised);
+  border-color: var(--gr-color-accent-default);
+}
+
+.library-item-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.library-item-name {
+  overflow-wrap: anywhere;
+  font-size: var(--gr-font-size-body-small);
+  font-weight: var(--gr-font-weight-medium);
+}
+
+.library-item-meta {
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-caption);
+}
+
+.library-item-icon {
+  flex: none;
+  color: var(--gr-color-accent-default);
+}
+
+#library-no-results {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gr-space-5);
+}
+
+#library-no-results > p {
+  margin: 0;
+  color: var(--gr-color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-add {
+    transition-duration: 0s;
+  }
+}
+/* Selected block editor (US3): card, header with actions, steppers, tools and notes. */
+.block-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gr-space-8);
+}
+
+.block-editor > p {
+  margin: 0;
+}
+
+.block-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gr-space-6);
+}
+
+.block-context {
+  margin: 0;
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-caption);
+}
+
+.block-editor .block-heading {
+  display: block;
+  margin: 0;
+  font-family: var(--gr-font-family-display);
+  font-size: var(--gr-font-size-h2-large);
   overflow-wrap: anywhere;
 }
 
-.plan-block-duration {
-  font-weight: 600;
+.block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-4);
 }
+
+.button-compact {
+  padding: var(--gr-space-3) var(--gr-space-6);
+}
+
+.block-actions [aria-disabled="true"] {
+  cursor: default;
+}
+
+.block-editor .block-rule {
+  margin: 0;
+  color: var(--gr-color-text-tertiary);
+  font-size: var(--gr-font-size-body-small);
+}
+
+.block-steppers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-8);
+}
+
+.block-steppers .stepper-input {
+  inline-size: 4ch;
+  min-block-size: var(--gr-size-target-min);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--gr-color-text-primary);
+  font-family: var(--gr-font-family-display);
+  font-size: var(--gr-font-size-title);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--gr-font-weight-semibold);
+  text-align: center;
+  appearance: textfield;
+}
+
+.block-steppers .stepper-input[aria-invalid="true"] {
+  border-color: var(--gr-color-border-danger);
+}
+
+.block-steppers .field-error[hidden] {
+  display: none;
+}
+
+.block-editor-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gr-space-8);
+}
+
+.block-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gr-space-4);
+}
+
+.block-tools > p {
+  margin: 0;
+}
+
+.block-editor .block-field {
+  margin: 0;
+}
+
+.block-editor .block-notes {
+  resize: vertical;
+}
+
+/* @tokens-only end plan-screen */
+
+/* Plan screen layout lengths (015): not design tokens, so outside the tokens-only block. */
+.plan-layout > .plan-library {
+  flex: 1 1 260px;
+}
+
+.library-add {
+  min-block-size: 56px;
+}
+
+.chip-compact {
+  min-block-size: 36px;
+}
+
+.plan-layout > .plan-main {
+  flex: 999 1 560px;
+}
+
+.block-steppers > .stepper {
+  flex: 1 1 200px;
+  max-inline-size: 240px;
+}
+
+.block-editor-columns > * {
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+.plan-week {
+  min-inline-size: 920px;
+}
+
+.plan-day-select {
+  min-block-size: 52px;
+}
+
+.plan-block-select {
+  min-block-size: 64px;
+}
+
+
 
 .block-panel {
   padding: 0.75rem;
@@ -1670,60 +2039,6 @@ body:has(.phx-server-error) #server-error {
 
 @media (prefers-reduced-motion: reduce) {
   .block-action {
-    transition: none;
-  }
-}
-
-.plan-library {
-  min-inline-size: 0;
-}
-
-.library-items {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.library-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--gr-color-border-control);
-  border-radius: 4px;
-  background: var(--gr-color-bg-surface);
-  color: var(--gr-color-text-primary);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.library-add:hover {
-  background: var(--gr-color-bg-raised);
-}
-
-@media (min-width: 1024px) {
-  .plan-layout {
-    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
-  }
-
-  .plan-week {
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plan-day-select,
-  .plan-block-select,
-  .block-toggle,
-  .library-add {
     transition: none;
   }
 }
@@ -2517,7 +2832,6 @@ body:has(.phx-server-error) #server-error {
 .action-link,
 .secondary-button,
 .practice-button,
-.library-add,
 .outline-button,
 .block-action,
 .block-action-danger,
@@ -2551,8 +2865,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .secondary-button,
-.practice-button,
-.library-add {
+.practice-button {
   background: var(--gr-color-bg-raised);
   border-color: var(--gr-color-border-control);
   color: var(--gr-color-text-primary);
@@ -2702,8 +3015,6 @@ body:has(.phx-server-error) #server-error {
 /* Selected chips and keys: selected surface, accent border, weight 600 as the non-color cue. */
 .block-toggle[aria-pressed="true"],
 .category-option:has(> input:checked),
-.plan-day-select[aria-pressed="true"],
-.plan-block-select[aria-pressed="true"],
 .practice-block[aria-pressed="true"],
 .clip-player-controls [aria-pressed="true"],
 .metronome-mute[aria-checked="true"],
@@ -2718,15 +3029,11 @@ body:has(.phx-server-error) #server-error {
   border-width: var(--gr-border-width-default);
 }
 
-.block-toggle[aria-pressed="true"],
-.plan-day-select[aria-pressed="true"],
-.plan-block-select[aria-pressed="true"] {
+.block-toggle[aria-pressed="true"] {
   outline: none;
 }
 
-.block-toggle[aria-pressed="true"]:focus-visible,
-.plan-day-select[aria-pressed="true"]:focus-visible,
-.plan-block-select[aria-pressed="true"]:focus-visible {
+.block-toggle[aria-pressed="true"]:focus-visible {
   outline: var(--gr-focus-ring-width) solid var(--gr-focus-ring-color);
   outline-offset: var(--gr-focus-ring-offset);
 }
@@ -2770,8 +3077,6 @@ body:has(.phx-server-error) #server-error {
 .metronome-tap,
 .metronome-toggle,
 .metronome-signature-option,
-.plan-day-select,
-.plan-block-select,
 .block-toggle,
 .category-option {
   box-sizing: border-box;
@@ -2789,12 +3094,6 @@ body:has(.phx-server-error) #server-error {
   border-radius: var(--gr-radius-md);
   color: var(--gr-color-text-primary);
   font-family: var(--gr-font-family-body);
-}
-
-.plan-day-select,
-.plan-block-select {
-  border-width: var(--gr-border-width-default);
-  border-color: var(--gr-color-border-control);
 }
 /* @tokens-only end interaction-states */
 
@@ -3073,27 +3372,14 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* Pending form (R-06): an item the server has not confirmed yet. The dashed border is reserved
-   for it; the outer size is unchanged (the plan-day border is already 2 points, the other items
-   cancel the added border with a negative margin). */
-.plan-day[data-pending="true"],
-.plan-block[data-pending="true"],
+   for it; the outer size is unchanged (the items cancel the added border with a negative margin).
+   The plan items are styled in the plan-screen block. */
 #practice-blocks > li[data-pending="true"],
 .tempo-entry[data-pending="true"],
 #practice-summary-tempos-list > li[data-pending="true"] {
   border: 2px dashed var(--gr-color-border-neutral-emphasis);
   border-radius: 4px;
-}
-
-.plan-block[data-pending="true"],
-#practice-blocks > li[data-pending="true"],
-.tempo-entry[data-pending="true"],
-#practice-summary-tempos-list > li[data-pending="true"] {
   margin: -2px;
-}
-
-.pending-meta {
-  color: var(--gr-color-text-secondary);
-  font-size: 0.875rem;
 }
 
 /* @tokens-only begin sign-in-screen */

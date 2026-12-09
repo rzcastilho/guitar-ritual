@@ -74,12 +74,13 @@ describe("week", () => {
     for (const day of [1, 2, 3, 4, 5, 6, 7]) {
       expect(document.getElementById(`day-${day}`)).not.toBeNull()
       expect(document.getElementById(`day-${day}`)?.dataset.rest).toBe("true")
-      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe("0 min")
+      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe(day === 1 ? "0 min · hoje" : "0 min")
+      expect(document.querySelector(`#day-${day} .plan-rest-label`)?.textContent).toBe("Descanso")
     }
     const monday = document.getElementById("day-1-select")
     expect(monday?.getAttribute("aria-pressed")).toBe("true")
     expect(monday?.getAttribute("aria-current")).toBe("date")
-    expect(monday?.textContent).toContain("Hoje")
+    expect(monday?.textContent).toContain("hoje")
     expect(document.getElementById("day-2-select")?.hasAttribute("aria-current")).toBe(false)
     expect(document.getElementById("day-2-select")?.getAttribute("aria-pressed")).toBe("false")
     expect(document.querySelectorAll("[data-rest='true']").length).toBe(7)
@@ -93,10 +94,10 @@ describe("week", () => {
       blocks: [block("a", 3, 0), block("b", 3, 1, {duration_minutes: 45}), block("c", 5, 0)],
     })
 
-    expect(text("day-3-total")).toBe("1 h")
+    expect(text("day-3-total")).toBe("1h 00")
     expect(text("day-5-total")).toBe("15 min")
-    expect(text("week-total")).toContain("1 h 15 min")
-    expect(text("study-days")).toBe("2 dias de estudo")
+    expect(text("week-total")).toContain("1h 15")
+    expect(text("study-days")).toBe("2 de 7")
     expect(document.querySelectorAll("#day-3 .plan-block").length).toBe(2)
     expect(document.getElementById("day-3")?.dataset.rest).toBeUndefined()
     expect(document.querySelectorAll("[data-rest='true']").length).toBe(5)
@@ -119,8 +120,9 @@ describe("week", () => {
 
     document.getElementById("block-a-select")?.click()
     expect(document.getElementById("block-a-select")?.getAttribute("aria-pressed")).toBe("true")
-    expect(document.getElementById("day-3-select")?.getAttribute("aria-pressed")).toBe("false")
-    expect(document.getElementById("block-heading")?.textContent).toContain("Quarta-feira")
+    // The block's day stays selected too (a day is always selected).
+    expect(document.getElementById("day-3-select")?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.getElementById("block-context")?.textContent).toContain("Quarta")
     expect(document.getElementById("block-panel-empty")).toBeNull()
 
     document.getElementById("day-5-select")?.click()
@@ -138,15 +140,42 @@ describe("week", () => {
     expect((window as unknown as {pwned?: number}).pwned).toBeUndefined()
   })
 
-  it("labels template blocks with an origin badge and own blocks with none", () => {
+  it("starts on today with no block selected and moves focus on selection", () => {
+    harness({id: "p1", name: "x", blocks: [block("a", 3, 0)]})
+
+    expect(document.getElementById("plan-board")?.dataset.selectedDay).toBe("1")
+    expect(document.querySelectorAll("[aria-pressed='true']").length).toBe(1)
+    document.getElementById("block-a-select")?.click()
+    expect(document.activeElement?.id).toBe("block-a-select")
+    document.getElementById("day-5-select")?.click()
+    expect(document.activeElement?.id).toBe("day-5-select")
+  })
+
+  it("keeps the summary values in step with edits", () => {
+    harness({
+      id: "p1",
+      name: "x",
+      blocks: [block("a", 1, 0, {duration_minutes: 120}), block("b", 2, 0, {duration_minutes: 120}), block("c", 3, 0, {duration_minutes: 5})],
+    })
+    expect(text("week-total")).toBe("4h 05")
+    expect(text("study-days")).toBe("3 de 7")
+
+    document.getElementById("block-c-select")?.click()
+    document.getElementById("block-remove")?.click()
+    expect(text("week-total")).toBe("4h 00")
+    expect(text("study-days")).toBe("2 de 7")
+  })
+
+  it("shows no origin badge on blocks but keeps data-origin for tests", () => {
     harness({
       id: "p1",
       name: "x",
       blocks: [block("a", 1, 0, {origin: "template"}), block("b", 1, 1, {origin: "own"})],
     })
 
-    expect(document.querySelector("#block-a [data-role=origin-badge][data-origin=template]")).not.toBeNull()
-    expect(document.querySelector("#block-b [data-role=origin-badge]")).toBeNull()
+    expect(document.querySelector("#block-a [data-role=origin-badge]")).toBeNull()
+    expect(document.getElementById("block-a-select")?.dataset.origin).toBe("template")
+    expect(document.getElementById("block-b-select")?.dataset.origin).toBe("own")
   })
 })
 
@@ -191,7 +220,18 @@ describe("adding from the library", () => {
 
     changes()[0].reply({status: "ok", block: block(id, 1, 0, {exercise_name: "Nome do servidor", duration_minutes: 30})})
     expect(document.querySelector(`#block-${id} .plan-block-name`)?.textContent).toBe("Nome do servidor")
-    expect(text("day-1-total")).toBe("30 min")
+    expect(text("day-1-total")).toBe("30 min · hoje")
+  })
+
+  it("selects the new block and refuses beyond 30 blocks per day", () => {
+    const blocks = Array.from({length: 30}, (_, i) => block(`f${i}`, 5, i))
+    const {root, changes} = harness({id: "p1", name: "x", blocks})
+    document.getElementById("day-5-select")?.click()
+
+    add(root)
+    expect(document.querySelectorAll("#day-5 .plan-block").length).toBe(30)
+    expect(changes().length).toBe(0)
+    expect(document.getElementById("plan-alert")?.textContent).not.toBe("")
   })
 
   it("a refused add disappears again and the message is announced", () => {
@@ -394,7 +434,7 @@ describe("library items", () => {
     page()
     relabel(document, 3)
     const button = document.getElementById("library-exercise-a") as HTMLElement
-    expect(button.getAttribute("aria-label")).toMatch(/^Adicionar Escalas a Quarta-feira/)
+    expect(button.getAttribute("aria-label")).toMatch(/^Adicionar Escalas a Quarta/)
     expect(requestOf(button)).toEqual({
       exerciseId: "a",
       name: "Escalas",
@@ -408,7 +448,7 @@ describe("library items", () => {
   it("relays a click to the board and relabels when the day changes", () => {
     const {root} = harness()
     const items = document.getElementById("library-items") as HTMLElement
-    const hook = {el: items, mounted: PlanLibrary.mounted, updated: PlanLibrary.updated} as never
+    const hook = {el: items, sync: PlanLibrary.sync, mounted: PlanLibrary.mounted, updated: PlanLibrary.updated} as never
     PlanLibrary.mounted.call(hook)
 
     const seen: unknown[] = []
@@ -438,6 +478,60 @@ describe("block panel", () => {
     return h
   }
 
+  const press = (id: string) => (document.getElementById(id) as HTMLButtonElement).click()
+
+  it("a stepper press commits an update and repeated presses coalesce per field", () => {
+    const {changes, board} = open()
+    press("block-duration-stepper-increase")
+    expect(input("block-duration").value).toBe("20")
+    expect(changes().at(-1)?.payload).toMatchObject({op: "update", field: "duration_minutes", value: 20})
+    expect(text("day-3-total")).toBe("35 min")
+
+    // The first update is in flight; the next two presses wait and collapse into one.
+    press("block-duration-stepper-increase")
+    press("block-duration-stepper-increase")
+    expect(input("block-duration").value).toBe("30")
+    expect(board.sync.pending().filter(c => c.op === "update")).toHaveLength(2)
+    expect(board.sync.pending().at(-1)).toMatchObject({value: 30})
+  })
+
+  it("disables a stepper button at its limit and moves focus to the opposite button", () => {
+    open({duration_minutes: 10, start_bpm: 41, target_bpm: 240})
+    const decrease = document.getElementById("block-duration-stepper-decrease") as HTMLButtonElement
+    decrease.focus()
+    press("block-duration-stepper-decrease")
+    expect(input("block-duration").value).toBe("5")
+    expect(decrease.disabled).toBe(true)
+    expect(document.activeElement?.id).toBe("block-duration-stepper-increase")
+
+    press("block-start-bpm-stepper-decrease")
+    expect(input("block-start-bpm").value).toBe("40")
+    expect((document.getElementById("block-start-bpm-stepper-decrease") as HTMLButtonElement).disabled).toBe(true)
+    expect((document.getElementById("block-target-bpm-stepper-increase") as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it("accepts a starting tempo above the target and keeps them independent", () => {
+    const {board} = open({target_bpm: 90})
+    commit("block-start-bpm", "130")
+    commit("block-target-bpm", "120")
+    expect(board.sync.pending()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({field: "start_bpm", value: 130}),
+        expect.objectContaining({field: "target_bpm", value: 120}),
+      ]),
+    )
+    expect(document.getElementById("block-start-bpm-error")?.hidden).toBe(true)
+  })
+
+  it("refuses a typed off-step duration without storing it", () => {
+    const {changes} = open()
+    const before = changes().length
+    commit("block-duration", "17")
+    expect(changes()).toHaveLength(before)
+    expect(document.getElementById("block-duration-error")?.hidden).toBe(false)
+    expect(input("block-duration").value).toBe("15")
+  })
+
   it("shows the empty hint, then the selected block's values and the rule", () => {
     open({duration_minutes: 30, start_bpm: 70, target_bpm: 90, notes: "oi", tools: ["metronome"]})
 
@@ -458,7 +552,7 @@ describe("block panel", () => {
     commit("block-duration", "45")
 
     expect(changes().at(-1)?.payload).toMatchObject({op: "update", block_id: "a", field: "duration_minutes", value: 45})
-    expect(text("day-3-total")).toBe("1 h")
+    expect(text("day-3-total")).toBe("1h 00")
     expect(document.getElementById("block-duration-error")?.hidden).toBe(true)
   })
 
@@ -652,10 +746,10 @@ describe("reorder, move, duplicate and remove", () => {
 
     expect(ids(3)).toEqual(["a", "c"])
     expect(ids(4)).toEqual(["d", "b"])
-    expect(button("day-4-select").getAttribute("aria-pressed")).toBe("false")
+    expect(button("day-4-select").getAttribute("aria-pressed")).toBe("true")
     expect(document.getElementById("day-4")?.dataset.selected).toBe("true")
     expect(button("block-b-select").getAttribute("aria-pressed")).toBe("true")
-    expect(text("block-heading")).toContain("Quinta-feira")
+    expect(text("block-context")).toContain("Quinta")
     expect(changes().at(-1)?.payload).toMatchObject({op: "move", direction: "next_day"})
     expect(text("day-3-total")).toBe("30 min")
     expect(text("day-4-total")).toBe("30 min")
@@ -674,7 +768,7 @@ describe("reorder, move, duplicate and remove", () => {
     expect((document.getElementById("block-duration") as HTMLInputElement).value).toBe("25")
     expect((document.getElementById("block-notes") as HTMLTextAreaElement).value).toBe("nota")
     expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("true")
-    expect(text("day-3-total")).toBe("1 h 5 min")
+    expect(text("day-3-total")).toBe("1h 05")
   })
 
   it("duplicate on a full day is refused with an alert and sends nothing", () => {

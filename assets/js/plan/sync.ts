@@ -83,6 +83,19 @@ export class SyncQueue {
 
   /** Queues a change with a fresh id and sends it when the line is free. */
   enqueue(input: ChangeInput): Change {
+    // Repeated stepper presses on one field replace the value still waiting to be sent.
+    if (input.op === "update" && input.field !== "notes") {
+      const waiting = this.queue.find(
+        queued =>
+          queued.op === "update" && queued.status === "pending" && queued.block_id === input.block_id && queued.field === input.field,
+      )
+      if (waiting && waiting.op === "update") {
+        waiting.value = input.value
+        this.changed()
+        this.pump()
+        return waiting
+      }
+    }
     const change = {...input, id: this.newId()} as Change
     this.queue.push({...change, status: "pending"} as QueuedChange)
     this.changed()

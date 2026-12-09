@@ -1,13 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { addFromLibrary, createExercise, openPlan, openPlanBoard, seedPlan, signInFresh } from "../support/plans";
+import { expectTargetsLargeEnough } from "../support/targets";
+import { addFromLibrary, createExercise, openPlan, openPlanBoard, seedPlan, signInFresh, stepper } from "../support/plans";
 
 // Accessibility of the Plan screen (ui-plan-screen.md § 7, FR-015, SC-006).
 
 const VIEWPORTS = [
   { name: "320 px", width: 320, height: 800 },
   { name: "1280 px", width: 1280, height: 900 },
+  { name: "1440 px", width: 1440, height: 900 },
 ];
+const SCHEMES = ["dark", "light"] as const;
 
 async function expectNoViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -108,8 +111,9 @@ test("keyboard only: a plan is created and a block added, adjusted and moved", a
   await page.keyboard.press("Enter");
   await expect(page.locator("#block-duration")).toBeVisible();
 
-  await page.locator("#block-duration").focus();
-  await page.keyboard.press("ArrowUp");
+  await page.locator("#block-duration-stepper-increase").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#block-duration")).toHaveValue("20");
   await page.locator("#block-notes").focus();
   await page.keyboard.type("Devagar");
   await page.keyboard.press("Tab");
@@ -120,7 +124,7 @@ test("keyboard only: a plan is created and a block added, adjusted and moved", a
   await expect(page.locator("#day-2 .plan-block")).toHaveCount(0);
 });
 
-test("Tab order: header, week, block panel, library", async ({ page }) => {
+test("Tab order: header, library, week, block panel", async ({ page }) => {
   await signInFresh(page);
   await seedPlan(page, [{ day: 1, count: 2, duration_minutes: 15 }]);
   await openPlanBoard(page);
@@ -136,7 +140,7 @@ test("Tab order: header, week, block panel, library", async ({ page }) => {
       );
       return all.findIndex((e) => e === el || el.contains(e));
     };
-    return [position("#practice-today"), position("#day-1-select"), position("#block-duration"), position("#library-q")];
+    return [position("#practice-today"), position("#library-q"), position("#day-1-select"), position("#block-duration")];
   });
   expect(order.every((index) => index >= 0)).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -159,4 +163,122 @@ test("reduced motion disables transitions on the populated plan", async ({ page 
     });
   });
   expect(slow).toEqual([]);
+});
+
+for (const scheme of SCHEMES) {
+  for (const width of [320, 1440]) {
+    test(`axe with the block editor open, ${scheme} theme at ${width} px`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 900 });
+      await signInFresh(page);
+      await seedPlan(page, [{ day: 1, count: 2, duration_minutes: 15 }]);
+      await openPlanBoard(page);
+      await page.locator("#day-1 .plan-block button").first().click();
+      await expect(page.locator("#block-duration")).toBeVisible();
+      await expectNoViolations(page);
+
+      // A stepper at its limit and the empty prompt are covered too.
+      await stepper(page, "duration", "decrease");
+      await stepper(page, "duration", "decrease");
+      await expect(page.locator("#block-duration-stepper-decrease")).toBeDisabled();
+      await expectNoViolations(page);
+      await page.locator("#block-remove").click();
+      await expect(page.locator("#block-panel-empty")).toBeVisible();
+      await expectNoViolations(page);
+    });
+  }
+}
+
+// contracts/ui-plan-screen.md § 6, automated.
+
+async function openPopulatedPlan(page: Page) {
+  await seedPlan(page, [
+    { day: 1, count: 2, duration_minutes: 15 },
+    { day: 3, count: 1, duration_minutes: 30 },
+  ]);
+  await openPlanBoard(page);
+  await page.locator("#day-1 .plan-block button").first().click();
+  await expect(page.locator("#block-duration")).toBeVisible();
+}
+
+const CONTROLS = "a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1']), #plan-week-card";
+
+for (const width of [320, 1440]) {
+  test.describe(`§ 6 checks at ${width} px`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signInFresh(page);
+      await createExercise(page, { name: "Escalas", duration: "15" });
+      await openPopulatedPlan(page);
+    });
+
+    test("every button, textarea and scroll region has an accessible name", async ({ page }) => {
+      const unnamed = await page.evaluate(() => {
+        const nameOf = (e: Element) => {
+          const byId = (e.getAttribute("aria-labelledby") ?? "")
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent ?? "")
+            .join(" ");
+          const labels = Array.from((e as HTMLTextAreaElement).labels ?? []).map((l) => l.textContent).join(" ");
+          return `${e.getAttribute("aria-label") ?? ""} ${byId} ${labels} ${e.textContent ?? ""}`.trim();
+        };
+        const scrollers = Array.from(document.querySelectorAll("#plan-board *, #plan-week-card")).filter(
+          (e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== "visible",
+        );
+        const all = [...Array.from(document.querySelectorAll("button, textarea")), ...scrollers];
+        return all.filter((e) => nameOf(e) === "").map((e) => e.outerHTML.slice(0, 80));
+      });
+      expect(unnamed).toEqual([]);
+
+      await expect(page.locator("#block-duration-stepper-decrease")).toHaveAttribute("aria-label", /\S/);
+      await expect(page.locator("#block-duration-stepper-increase")).toHaveAttribute("aria-label", /\S/);
+      await expect(page.locator("#library-items button").first()).toHaveAttribute("aria-label", /\S+/);
+    });
+
+    test("every interactive box is at least 44 x 44", async ({ page }) => {
+      await expectTargetsLargeEnough(page);
+    });
+
+    test("every control shows a focus indicator after keyboard focus", async ({ page }) => {
+      const handles = await page.locator(CONTROLS).elementHandles();
+      const missing: string[] = [];
+      for (const handle of handles) {
+        if (!(await handle.isVisible())) continue;
+        await handle.scrollIntoViewIfNeeded();
+        await handle.focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+        const shown = await handle.evaluate((e) => {
+          const s = getComputedStyle(e);
+          const outline = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
+          return outline || s.boxShadow !== "none";
+        });
+        if (!shown) missing.push(await handle.evaluate((e) => e.outerHTML.slice(0, 80)));
+      }
+      expect(missing).toEqual([]);
+    });
+  });
+}
+
+for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+  test(`no page-level horizontal scroll at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInFresh(page);
+    await openPopulatedPlan(page);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("reduced motion: day headers, blocks and steppers have no transition", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signInFresh(page);
+  await openPopulatedPlan(page);
+  const durations = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("#day-1-select, #day-1 .plan-block button, #block-duration-stepper-increase")).map(
+      (e) => getComputedStyle(e).transitionDuration,
+    ),
+  );
+  expect(durations.length).toBeGreaterThanOrEqual(3);
+  for (const d of durations) expect(d.split(",").every((p) => parseFloat(p) === 0)).toBe(true);
 });

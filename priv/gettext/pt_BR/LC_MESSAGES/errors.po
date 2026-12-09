@@ -105,7 +105,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:86
+#: lib/guitar_ritual_web/live/plan_live.ex:90
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."

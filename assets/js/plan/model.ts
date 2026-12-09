@@ -121,13 +121,13 @@ export function isOverLimit(minutes: number): boolean {
   return minutes > OVER_LIMIT_MINUTES
 }
 
-/** "45 min", "1 h", "4 h 5 min" (R-15). */
-export function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return tn("plan.minutes", rest)
-  if (rest === 0) return tn("plan.hours", hours)
-  return t("plan.hours_minutes", {hours: tn("plan.hours", hours), minutes: tn("plan.minutes", rest)})
+/** "45 min" below an hour, "4h 05" from an hour on (data-model § 3). */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return tn("plan.duration.minutes", minutes)
+  return t("plan.duration.hours", {
+    hours: String(Math.floor(minutes / 60)),
+    minutes: String(minutes % 60).padStart(2, "0"),
+  })
 }
 
 /** The day holding `blockId`, or undefined. */

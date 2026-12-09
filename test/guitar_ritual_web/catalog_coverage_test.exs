@@ -320,6 +320,24 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
       end
     end
 
+    test "the plan screen client keys of 015 exist and the removed ones are gone" do
+      catalog = client_catalog()
+
+      for key <- ~w(plan.duration.minutes plan.duration.hours plan.week.today_note
+                    plan.week.label plan.study_days_value plan.block.meta plan.block.context
+                    plan.block.tools plan.block.notes_placeholder plan.block.unit_minutes
+                    plan.block.unit_bpm plan.library.add_to common.decrease common.increase
+                    category.warm_up category.technique category.theory category.repertoire
+                    category.improvisation category.ear_training) do
+        assert Map.has_key?(catalog, key), "missing client text: #{key}"
+      end
+
+      for key <- ~w(plan.minutes plan.hours plan.hours_minutes plan.study_days plan.week_total
+                    plan.today plan.block.select) do
+        refute Map.has_key?(catalog, key), "obsolete client text: #{key}"
+      end
+    end
+
     test "the practice texts of the screen contract exist in the client catalog" do
       catalog = client_catalog()
 

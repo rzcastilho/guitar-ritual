@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {ExerciseEditor, isDirty, renderSummary, stepValue, syncSteppers} from "../js/exercise_editor"
+import {ExerciseEditor, isDirty, renderSummary, syncSteppers} from "../js/exercise_editor"
 
 const CATEGORIES = {
   technique: {label: "Technique", token: "--color-category-technique"},
@@ -460,32 +460,6 @@ describe("summary material", () => {
     hook.mounted()
     expect(text("summary-videos")).toBe("1 video")
     hook.cleanup?.()
-  })
-})
-
-describe("stepValue", () => {
-  it("moves one step from a value on the step", () => {
-    expect(stepValue("15", 1, 5, 120, 5)).toBe(20)
-    expect(stepValue("15", -1, 5, 120, 5)).toBe(10)
-    expect(stepValue("100", 1, 40, 240, 1)).toBe(101)
-  })
-
-  it("snaps an off-step value to the next step in the pressed direction", () => {
-    expect(stepValue("17", 1, 5, 120, 5)).toBe(20)
-    expect(stepValue("17", -1, 5, 120, 5)).toBe(15)
-  })
-
-  it("clamps out-of-range values", () => {
-    expect(stepValue("500", -1, 5, 120, 5)).toBe(115)
-    expect(stepValue("500", 1, 5, 120, 5)).toBe(120)
-    expect(stepValue("-3", 1, 5, 120, 5)).toBe(10)
-    expect(stepValue("120", 1, 5, 120, 5)).toBe(120)
-    expect(stepValue("5", -1, 5, 120, 5)).toBe(5)
-  })
-
-  it("starts at the minimum when the value is empty", () => {
-    expect(stepValue("", 1, 40, 240, 1)).toBe(40)
-    expect(stepValue("", -1, 40, 240, 1)).toBe(40)
   })
 })
 

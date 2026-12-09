@@ -20,7 +20,8 @@ test("search and category filter the library like the Exercises screen", async (
   await expect(page.locator("#library-items")).toContainText("Escalas maiores");
 
   await page.locator("#library-q").fill("");
-  await page.locator("#library-category").selectOption("theory");
+  await page.locator("#library-category-theory").click();
+  await expect(page.locator("#library-category-theory")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#library-items li")).toHaveCount(1);
   await expect(page.locator("#library-items")).toContainText("Acordes abertos");
 });
@@ -48,7 +49,7 @@ test("items are named after the exercise and the selected day", async ({ page })
   await expect(item).toHaveAttribute("aria-label", /Escalas maiores a .+/);
 
   await page.locator("#day-5-select").click();
-  await expect(item).toHaveAttribute("aria-label", /^Adicionar Escalas maiores a Sexta-feira/);
+  await expect(item).toHaveAttribute("aria-label", /^Adicionar Escalas maiores a Sexta/);
 });
 
 test("a library without exercises invites to create the first", async ({ page }) => {

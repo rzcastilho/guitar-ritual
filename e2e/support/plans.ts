@@ -87,3 +87,15 @@ export function drawnBlocks(page: Page) {
 export async function addFromLibrary(page: Page, name: string) {
   await page.locator("#library-items button", { hasText: name }).first().click();
 }
+
+/** The week card region of the Plan screen. */
+export function weekCard(page: Page) {
+  return page.locator("#plan-week-card");
+}
+
+export type StepperField = "duration" | "start-bpm" | "target-bpm";
+
+/** Presses the − or + button of a block editor stepper. */
+export async function stepper(page: Page, field: StepperField, dir: "decrease" | "increase") {
+  await page.locator(`#block-${field}-stepper-${dir}`).click();
+}

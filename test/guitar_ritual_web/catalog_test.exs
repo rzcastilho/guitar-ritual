@@ -167,6 +167,48 @@ defmodule GuitarRitualWeb.CatalogTest do
     end
   end
 
+  describe "plan screen server catalog (015 contracts/catalog-keys.md §§ 1-2)" do
+    @plan_ids ~w(
+      plan.intro plan.week_total plan.study_days plan.library.search_placeholder
+      plan.library.filter_label plan.library.item_meta
+      plan.library.search_label plan.library.no_results
+      plan.library.new_exercise plan.library.clear_filters plan.library.title
+      plan.library.empty plan.practice_today
+      plan.day.monday plan.day.tuesday plan.day.wednesday plan.day.thursday plan.day.friday
+      plan.day.saturday plan.day.sunday
+      plan.default_name plan.empty.heading plan.empty.body plan.create plan.creating
+      plan.leave.title plan.leave.body plan.leave.stay plan.leave.discard
+      plan.status.gone plan.error.generic page_title.plan
+    )
+
+    test "every plan id has a non-empty en msgstr" do
+      for id <- @plan_ids do
+        assert theme_text("en", id) != "", "#{id} has an empty en msgstr"
+      end
+    end
+
+    test "the revalued pt_BR copy follows the design" do
+      assert theme_text("pt_BR", "plan.day.monday") == "Segunda"
+      assert theme_text("pt_BR", "plan.day.friday") == "Sexta"
+      assert theme_text("pt_BR", "plan.day.saturday") == "Sábado"
+      assert theme_text("pt_BR", "plan.library.new_exercise") == "Criar novo exercício"
+      assert theme_text("en", "plan.library.new_exercise") == "Create new exercise"
+    end
+
+    test "unused plan.today and plan.rest_day are gone from every catalog" do
+      for file <- ["default.pot", "pt_BR/LC_MESSAGES/default.po", "en/LC_MESSAGES/default.po"] do
+        ids =
+          "#{@priv}/#{file}"
+          |> Expo.PO.parse_file!()
+          |> Map.fetch!(:messages)
+          |> Enum.map(&IO.iodata_to_binary(&1.msgid))
+
+        refute "plan.today" in ids
+        refute "plan.rest_day" in ids
+      end
+    end
+  end
+
   defp texts(%Message.Singular{msgstr: msgstr}), do: [IO.iodata_to_binary(msgstr)]
 
   defp texts(%Message.Plural{msgstr: forms}),

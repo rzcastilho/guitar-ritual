@@ -3,6 +3,9 @@ import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
 import {bindTwoPressDelete} from "./two_press_delete"
+import {stepValue, stepperInput, syncSteppers} from "./stepper"
+
+export {stepValue, syncSteppers}
 
 /** Without an `exercise:save_result` after this long, the save counts as failed. */
 export const SAVE_RESULT_TIMEOUT_MS = 10_000
@@ -60,41 +63,6 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
       target: field(form, "default_target_bpm"),
     }),
   )
-}
-
-/**
- * The value after pressing − (`direction` -1) or + (1) on a stepper: the next multiple of `step`
- * counted from `min`, kept inside `[min, max]`. An empty or unreadable value starts at `min`.
- */
-export function stepValue(current: string, direction: -1 | 1, min: number, max: number, step: number): number {
-  const value = Number.parseFloat(current)
-  if (!Number.isFinite(value)) return min
-  const clamped = Math.min(Math.max(value, min), max)
-  const steps = (clamped - min) / step
-  const next = direction > 0 ? Math.floor(steps + 1e-9) + 1 : Math.ceil(steps - 1e-9) - 1
-  return Math.min(Math.max(min + next * step, min), max)
-}
-
-function stepperInput(button: HTMLElement): HTMLInputElement | null {
-  const input = document.getElementById(button.getAttribute("aria-controls") ?? "")
-  return input instanceof HTMLInputElement ? input : null
-}
-
-/** Disables − at the minimum and + at the maximum of every stepper in the form. */
-export function syncSteppers(form: HTMLElement): void {
-  for (const button of form.querySelectorAll<HTMLButtonElement>("[data-stepper-step]")) {
-    const input = stepperInput(button)
-    if (!input) continue
-    const value = Number.parseFloat(input.value)
-    const atLimit =
-      Number.isFinite(value) &&
-      (Number(button.dataset.stepperStep) < 0 ? value <= Number(input.min) : value >= Number(input.max))
-    if (atLimit && document.activeElement === button) {
-      const other = form.querySelector<HTMLElement>(`[data-stepper-step][aria-controls="${input.id}"]:not(#${button.id})`)
-      other?.focus()
-    }
-    button.disabled = atLimit
-  }
 }
 
 const FIELDS = [

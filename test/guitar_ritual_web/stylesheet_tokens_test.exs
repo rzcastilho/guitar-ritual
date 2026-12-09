@@ -129,6 +129,18 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     end
   end
 
+  describe "plan-screen block (015)" do
+    test "is a tokens-only block without color literals, legacy variables or @apply" do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+      {"plan-screen", body} = List.keyfind(tokens_only_sections(css), "plan-screen", 0)
+
+      refute Regex.match?(@color_literal, body), "plan-screen contains a color literal"
+      refute Regex.match?(@named_color, body), "plan-screen contains a named color"
+      refute Regex.match?(@legacy, body), "plan-screen uses a legacy variable"
+      refute body =~ "@apply", "plan-screen uses @apply"
+    end
+  end
+
   test "no legacy variables remain" do
     for file <- @css_files do
       refute Regex.match?(@legacy, read(file)), "#{file} still uses a legacy variable"

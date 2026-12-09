@@ -40,8 +40,12 @@ defmodule GuitarRitualWeb.PlanLive do
 
   def handle_event("library_filter", params, socket) do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
+    {:noreply, socket |> assign(q: q) |> load_library()}
+  end
+
+  def handle_event("library_category", params, socket) do
     category = params |> Map.get("category") |> Category.parse()
-    {:noreply, socket |> assign(q: q, category: category) |> load_library()}
+    {:noreply, socket |> assign(category: category) |> load_library()}
   end
 
   def handle_event("clear_filters", _params, socket),
@@ -128,6 +132,9 @@ defmodule GuitarRitualWeb.PlanLive do
           <:title>
             <h1 id="plan-heading">{@plan.name}</h1>
           </:title>
+          <:subtitle>
+            <p id="plan-intro">{gettext("plan.intro")}</p>
+          </:subtitle>
           <:aside>
             <div
               id="plan-save-indicator"
@@ -136,20 +143,23 @@ defmodule GuitarRitualWeb.PlanLive do
               phx-update="ignore"
             >
             </div>
-            <p id="plan-summary" class="plan-summary gr-numeral" phx-update="ignore">
-              <span id="week-total"></span>
-              <span id="study-days"></span>
-            </p>
+            <dl id="plan-summary" class="inline-stats">
+              <div class="inline-stat">
+                <dt>{gettext("plan.week_total")}</dt>
+                <dd id="week-total" class="gr-numeral" phx-update="ignore"></dd>
+              </div>
+              <div class="inline-stat">
+                <dt>{gettext("plan.study_days")}</dt>
+                <dd id="study-days" class="gr-numeral" phx-update="ignore"></dd>
+              </div>
+            </dl>
+            <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
+              {gettext("plan.practice_today")}
+            </.link>
           </:aside>
         </.page_header>
 
-        <.link navigate={~p"/practice"} id="practice-today" class="primary-button action-link">
-          {gettext("plan.practice_today")}
-        </.link>
-
         <div class="plan-layout">
-          <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
-
           <.library_panel
             streams={@streams}
             q={@q}
@@ -158,6 +168,10 @@ defmodule GuitarRitualWeb.PlanLive do
             own_count={@own_count}
             shown_count={@shown_count}
           />
+
+          <div id="plan-main" class="plan-main">
+            <div id="plan-board" class="plan-board" phx-hook="PlanBoard" phx-update="ignore"></div>
+          </div>
         </div>
 
         <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>
