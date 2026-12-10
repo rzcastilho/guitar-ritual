@@ -49,8 +49,9 @@ test("updating a template changes it and its blocks but not the copy or the bloc
   await page.locator("#day-2-select").click();
   const newBlock = page.locator("#day-2 .plan-block", { hasText: renamed });
   await expect(newBlock).toHaveCount(1);
-  await expect(newBlock).toContainText("20");
-  await expect(newBlock).not.toContainText("45");
+  // The meta line only: the random id in the name may contain "45" too.
+  await expect(newBlock.locator(".plan-block-meta")).toContainText("20 min");
+  await expect(newBlock.locator(".plan-block-meta")).not.toContainText("45");
   expect(before).toContain("20");
 
   // The copy keeps the old text; the template shows the new one.

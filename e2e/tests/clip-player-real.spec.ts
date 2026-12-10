@@ -24,7 +24,7 @@ for (const rate of [1, 0.5]) {
     await signInFresh(page);
     await page.addInitScript(() => localStorage.setItem("clip-player:measure", "1"));
     await seedPlan(page, [
-      { day: new Date().getDay(), count: 1, duration_minutes: 10, clips: [{ video_id: VIDEO_ID, start: START, end: END, name: "Real", loop: true }] },
+      { day: ((new Date().getDay() + 6) % 7) + 1, count: 1, duration_minutes: 10, clips: [{ video_id: VIDEO_ID, start: START, end: END, name: "Real", loop: true }] },
     ]);
     await openPractice(page);
     await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "ready", { timeout: 20_000 });

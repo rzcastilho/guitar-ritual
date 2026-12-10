@@ -255,6 +255,28 @@ describe("adding from the library", () => {
     expect(text("day-1-total")).toBe("30 min · hoje")
   })
 
+  it("keeps an edit made before the add was confirmed when the canonical block arrives", () => {
+    const {root, changes} = harness()
+    add(root)
+    const id = (changes()[0].payload as {block_id: string}).block_id
+
+    const duration = document.getElementById("block-duration") as HTMLInputElement
+    duration.value = "45"
+    duration.dispatchEvent(new Event("input", {bubbles: true}))
+    duration.dispatchEvent(new Event("change", {bubbles: true}))
+    expect(text("day-1-total")).toBe("45 min · hoje")
+
+    // The add reply carries the stored defaults; the queued edit must still show.
+    changes()[0].reply({status: "ok", block: block(id, 1, 0, {duration_minutes: 20})})
+    expect(text("day-1-total")).toBe("45 min · hoje")
+    expect(duration.value).toBe("45")
+
+    // The edit is sent next and confirmed without a block: nothing moves back.
+    expect(changes()[1].payload).toMatchObject({op: "update", block_id: id, field: "duration_minutes", value: 45})
+    changes()[1].reply({status: "ok"})
+    expect(text("day-1-total")).toBe("45 min · hoje")
+  })
+
   it("selects the new block and refuses beyond 30 blocks per day", () => {
     const blocks = Array.from({length: 30}, (_, i) => block(`f${i}`, 5, i))
     const {root, changes} = harness({id: "p1", name: "x", blocks})

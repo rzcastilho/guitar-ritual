@@ -53,11 +53,23 @@ describe("bindTwoPressDelete", () => {
     a.click()
     a.click()
     expect(pushed.map((p) => p.event)).toEqual(["delete_impact"])
+    expect(a.dataset.ready).toBeUndefined()
     pushed[0]!.reply({impact: null})
+    expect(a.dataset.ready).toBe("true")
     a.click()
     expect(pushed.map((p) => p.event)).toEqual(["delete_impact", "delete_exercise"])
     expect(a.dataset.state).toBe("deleting")
+    expect(a.dataset.ready).toBeUndefined()
     expect(a.getAttribute("aria-disabled")).toBe("true")
+  })
+
+  it("drops the ready mark when reverting", () => {
+    const {a, pushed} = mount()
+    a.click()
+    pushed[0]!.reply({impact: null})
+    a.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}))
+    expect(a.dataset.state).toBe("idle")
+    expect(a.dataset.ready).toBeUndefined()
   })
 
   it("shows the impact text and links it with aria-describedby", () => {

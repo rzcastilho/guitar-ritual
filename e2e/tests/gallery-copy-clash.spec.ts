@@ -25,6 +25,7 @@ test("an existing exercise with a template's name keeps its name; the copy is ma
   const list = page.locator("#exercises");
   await expect(list).toContainText("Cromático 1-2-3-4 (da equipe)");
   // The user's own exercise keeps its original name.
-  await expect(list.getByText("Cromático 1-2-3-4", { exact: true })).toBeVisible();
+  // Team templates are global, so a template of that name may be listed too: check the own row.
+  await expect(list.locator("li[data-origin=own]").getByText("Cromático 1-2-3-4", { exact: true })).toBeVisible();
   await expect(list.locator("[data-role=team-origin]").first()).toBeVisible();
 });

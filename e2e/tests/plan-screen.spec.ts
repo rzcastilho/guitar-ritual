@@ -111,12 +111,18 @@ test.describe("US1 — the week at a glance", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await addFromLibrary(page, name);
 
+    // The week is redrawn when the server confirms the add, which can detach the measured node
+    // (its computed style is then empty): wait for the confirmed block and retry the measure.
+    await expect(page.locator("#plan-week .plan-block .pending-meta")).toHaveCount(0);
     const nameLine = page.locator("#plan-week .plan-block-name").first();
-    const lines = await nameLine.evaluate((e) => {
-      const lineHeight = parseFloat(getComputedStyle(e).lineHeight);
-      return Math.round(e.getBoundingClientRect().height / lineHeight);
-    });
-    expect(lines).toBeLessThanOrEqual(2);
+    await expect
+      .poll(() =>
+        nameLine.evaluate((e) => {
+          const lineHeight = parseFloat(getComputedStyle(e).lineHeight);
+          return Math.round(e.getBoundingClientRect().height / lineHeight);
+        }),
+      )
+      .toBeLessThanOrEqual(2);
     await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
   });
 

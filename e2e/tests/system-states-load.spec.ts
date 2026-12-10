@@ -32,6 +32,10 @@ async function countSkeletons(page: Page) {
 const skeletons = (page: Page) =>
   page.evaluate(() => (window as unknown as { __skeletons: number }).__skeletons);
 
+// This project runs after the template and gallery ones, whose team templates are listed for
+// everyone: only the signed-in user's own rows are checked.
+const ownRowNames = (page: Page) => page.locator("#exercises li[data-origin=own] .exercise-row-name");
+
 test.describe("exercise list", () => {
   test.beforeEach(async ({ page }) => {
     await signInFresh(page);
@@ -50,14 +54,14 @@ test.describe("exercise list", () => {
 
     await expect(region.locator("[data-skeleton]")).toHaveCount(0, { timeout: 5000 });
     await expect(region).not.toHaveAttribute("aria-busy", "true");
-    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
+    await expect(ownRowNames(page)).toHaveText("Escalas");
   });
 
   test("a fast filter never attaches the skeleton", async ({ page }) => {
     await countSkeletons(page);
     await delayNextLoad(page, "exercises", 100);
     await page.locator("#exercise-search").fill("esc");
-    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
+    await expect(ownRowNames(page)).toHaveText("Escalas");
     await page.waitForTimeout(500);
     expect(await skeletons(page)).toBe(0);
   });
@@ -71,7 +75,7 @@ test.describe("exercise list", () => {
     await page.locator("#exercises-load-retry").click();
 
     await expect(page.locator("#exercises-load-failed")).toHaveCount(0);
-    await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
+    await expect(ownRowNames(page)).toHaveText("Escalas");
   });
 
   test("no reply within 10 s shows the failure block", async ({ page }) => {
@@ -98,7 +102,7 @@ test("the first visit of the exercise list shows no skeleton", async ({ page }) 
     }).observe(document, { childList: true, subtree: true });
   });
   await openList(page);
-  await expect(page.locator("#exercises .exercise-row-name")).toHaveText("Escalas");
+  await expect(ownRowNames(page)).toHaveText("Escalas");
   expect(await skeletons(page)).toBe(0);
 });
 

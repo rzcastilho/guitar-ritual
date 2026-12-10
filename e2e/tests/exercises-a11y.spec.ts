@@ -146,6 +146,7 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#delete-exercise")).toHaveAttribute("data-state", "armed");
   await expect(page.locator("#delete-exercise")).toBeFocused();
+  await expect(page.locator("#delete-exercise")).toHaveAttribute("data-ready", "true");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
   // The search and category filter are kept in the address, so only the other exercise remains.

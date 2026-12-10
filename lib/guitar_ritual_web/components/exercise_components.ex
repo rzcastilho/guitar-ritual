@@ -188,7 +188,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
   @doc """
   The two-press delete button (contracts/ui-exercise-list.md § 4) with its impact and alert slots.
-  `assets/js/two_press_delete.ts` owns `data-state`, the labels and `aria-describedby` once the
+  `assets/js/two_press_delete.ts` owns `data-state`, `data-ready`, the labels and `aria-describedby` once the
   page is live, so LiveView patches ignore those attributes. `id` is the button's id; the slots
   take the exercise id.
   """
@@ -208,7 +208,13 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       data-idle-label={gettext("exercises.delete_named", name: @exercise.name)}
       data-confirm-label={gettext("exercises.confirm_delete_named", name: @exercise.name)}
       phx-mounted={
-        JS.ignore_attributes(["data-state", "aria-label", "aria-describedby", "aria-disabled"])
+        JS.ignore_attributes([
+          "data-state",
+          "data-ready",
+          "aria-label",
+          "aria-describedby",
+          "aria-disabled"
+        ])
       }
     >
       <span class="delete-idle">{gettext("common.delete")}</span>

@@ -28,7 +28,11 @@ export default defineConfig({
   // Templates are visible to every user, so the specs that load them (and the gallery ones) run after the rest, which
   // expect an empty template library (globalSetup clears it before the run).
   projects: [
-    { name: "chromium", testIgnore: [/(templates|gallery)-.*\.spec\.ts/, /system-states-load\.spec\.ts/], use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium",
+      testIgnore: [/(templates|gallery)-.*\.spec\.ts/, /system-states-load\.spec\.ts/, /practice-metronome-timing\.spec\.ts/],
+      use: { ...devices["Desktop Chrome"] },
+    },
     {
       name: "templates",
       testMatch: /templates-.*\.spec\.ts/,
@@ -42,6 +46,16 @@ export default defineConfig({
       name: "load-faults",
       testMatch: /system-states-load\.spec\.ts/,
       dependencies: ["chromium", "templates", ...galleryProjects.map(project => project.name)],
+      fullyParallel: false,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // The @timing specs measure frame and audio-clock latency on the real clock: they run last
+      // and alone, so the other workers do not load the host while they measure.
+      name: "timing",
+      testMatch: /practice-metronome-timing\.spec\.ts/,
+      dependencies: ["load-faults"],
       fullyParallel: false,
       workers: 1,
       use: { ...devices["Desktop Chrome"] },

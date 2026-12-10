@@ -82,12 +82,17 @@ test("controls are at least 44 px", async ({ page }) => {
       await page.clock.runFor(1100);
   await expect(page.locator("#tempo-log-list > li")).toHaveCount(1);
 
-  const controls = page.locator("#metronome button:visible, #tempo-log button:visible");
-  expect(await controls.count()).toBeGreaterThan(0);
-  for (const control of await controls.all()) {
-    const box = await control.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  // The tempo log redraws once the entry is saved; measure every control in one pass so a
+  // redraw cannot swap the buttons between counting and measuring.
+  const boxes = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>("#metronome button, #tempo-log button"))
+      .filter((b) => b.checkVisibility())
+      .map((b) => ({ id: b.id, width: b.getBoundingClientRect().width, height: b.getBoundingClientRect().height })),
+  );
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const box of boxes) {
+    expect(box.height, box.id).toBeGreaterThanOrEqual(44);
+    expect(box.width, box.id).toBeGreaterThanOrEqual(44);
   }
 });
 

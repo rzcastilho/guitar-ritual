@@ -57,6 +57,8 @@ test("a default number is not reused while it is still shown", async ({ page }) 
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
   await page.locator(".clip-row").first().locator(".clip-remove").click();
+  // addClip counts the rows first: wait for the removal so it counts one.
+  await expect(page.locator(".clip-row")).toHaveCount(1);
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
 
   const names = await page.locator(".clip-name").allTextContents();

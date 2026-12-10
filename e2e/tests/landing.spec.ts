@@ -92,6 +92,9 @@ test("each call to action reaches the sign-in screen in one step", async ({ page
 });
 
 test("Start free appears only between the hero and the closing call and leads to sign-in", async ({ page }) => {
+  // The landing scrolls smoothly; with reduced motion each scroll lands at once, so the button's
+  // state is settled before it is checked or clicked.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("#landing-start-free")).toBeHidden();
@@ -103,6 +106,7 @@ test("Start free appears only between the hero and the closing call and leads to
   await expect(page.locator("#landing-start-free")).toBeHidden();
 
   await page.locator("#features").scrollIntoViewIfNeeded();
+  await expect(page.locator("#landing-start-free")).toBeVisible();
   await page.locator("#landing-start-free").click();
   await expect(page).toHaveURL(/\/sign-in$/);
 });

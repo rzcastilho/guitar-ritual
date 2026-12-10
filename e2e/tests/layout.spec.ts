@@ -117,6 +117,8 @@ for (const width of [320, 1440]) {
       if (isGated(path)) await signIn(page);
       await page.goto(path);
       await page.locator("h1").first().waitFor();
+      // A web font that finishes loading between the two measures would move the text.
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const boxes = (theme: string) =>
         page.evaluate((t) => {
