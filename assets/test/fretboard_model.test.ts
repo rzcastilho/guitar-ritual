@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {positions, regionFrets} from "../js/music/theory"
+import {t as tr} from "../js/i18n/catalog"
+import {CHORDS, positions, regionFrets, SCALES, TUNINGS} from "../js/music/theory"
 import {
   defaultConfig,
   fromPayload,
@@ -19,6 +20,14 @@ import {
   stepPosition,
   setTuning,
   setLabel,
+  setMarkType,
+  toggleMark,
+  clearMarks,
+  affectsTuning,
+  markCount,
+  setName,
+  canStart,
+  startFromAuto,
   toggleMirror,
   toggleString,
   addSeventh,
@@ -31,7 +40,9 @@ import {
   toggleExtra,
   toggleHighlight,
   type FretboardConfig,
+  type FretboardPayload,
   type FretboardState,
+  type Mark,
 } from "../js/fretboard/model"
 
 const blank = (): FretboardState => fromPayload(null)
@@ -117,7 +128,7 @@ describe("serialize", () => {
   it("equals the normalized configuration with keys in stored order", () => {
     const state = setMode(blank(), "scale")
     expect(serialize(state)).toBe(
-      '{"mode":"scale","root":0,"scale":"major","chord":"major","chord_root":0,"extras":[],"highlights":[0],"strings":[true,true,true,true,true,true],"label":"interval","mirrored":false,"region":{"kind":"whole","from":0,"to":17,"shape":"E","position":1}}',
+      '{"mode":"scale","root":0,"scale":"major","chord":"major","chord_root":0,"extras":[],"highlights":[0],"strings":[true,true,true,true,true,true],"label":"interval","mirrored":false,"region":{"kind":"whole","from":0,"to":17,"shape":"E","position":1},"marks":[],"name":""}',
     )
   })
 
@@ -424,5 +435,327 @@ describe("Notes per string region", () => {
     expect(region(setPosition(state, 0)).position).toBe(1)
     expect(region(stepPosition(state, -1)).position).toBe(1)
     expect(region(stepPosition(state, 1)).position).toBe(2)
+  })
+})
+
+describe("manual drawings (feature 024)", () => {
+  const withMarks = (state: FretboardState, marks: Mark[], name = ""): FretboardState => ({
+    ...state,
+    config: {...config(state), marks, name},
+  })
+  const drawn = (): FretboardState => {
+    const manual = setMode(blank(), "manual")
+    return withMarks(manual, [
+      {string: 6, fret: 5, type: "root"},
+      {string: 3, fret: 7, type: "highlight"},
+    ])
+  }
+
+  it("defaults have no marks and no name", () => {
+    expect(defaultConfig("manual")).toMatchObject({mode: "manual", marks: [], name: ""})
+  })
+
+  it("serializes the 13 keys, marks sorted with ordered keys, and the trimmed name", () => {
+    const state = withMarks(
+      setMode(blank(), "manual"),
+      [
+        {type: "root", fret: 5, string: 6},
+        {type: "note", fret: 9, string: 3},
+        {type: "third", fret: 2, string: 3},
+      ],
+      "  Lick 1  ",
+    )
+    const parsed = JSON.parse(serialize(state))
+    expect(Object.keys(parsed)).toEqual([
+      "mode", "root", "scale", "chord", "chord_root", "extras", "highlights", "strings",
+      "label", "mirrored", "region", "marks", "name",
+    ])
+    expect(parsed.name).toBe("Lick 1")
+    expect(parsed.marks.map((m: Mark) => [m.string, m.fret])).toEqual([[3, 2], [3, 9], [6, 5]])
+    expect(Object.keys(parsed.marks[0])).toEqual(["string", "fret", "type"])
+  })
+
+  it("automatic modes serialize empty marks and name too", () => {
+    const parsed = JSON.parse(serialize(setMode(blank(), "scale")))
+    expect(parsed.marks).toEqual([])
+    expect(parsed.name).toBe("")
+  })
+
+  it("normalize leaves extras and highlights alone in Manual", () => {
+    const manual = {...defaultConfig("manual"), extras: [3, 3], highlights: [7, 4]}
+    expect(normalize(manual)).toEqual(manual)
+  })
+
+  it("fromPayload defaults marks and name and sets autoSource", () => {
+    const legacy = {...defaultConfig("chord")} as Partial<FretboardConfig>
+    delete legacy.marks
+    delete legacy.name
+    const state = fromPayload(legacy as FretboardPayload)
+    expect(config(state).marks).toEqual([])
+    expect(config(state).name).toBe("")
+    expect(state.autoSource).toBe("chord")
+    expect(state.mark).toBe("note")
+
+    const saved = fromPayload({...defaultConfig("manual"), marks: [{string: 1, fret: 1, type: "note"}]})
+    expect(saved.autoSource).toBeNull()
+    expect(fromPayload(null).autoSource).toBeNull()
+  })
+
+  it("autoSource follows the automatic modes", () => {
+    expect(setMode(blank(), "manual").autoSource).toBeNull()
+    expect(setMode(setMode(blank(), "scale"), "manual").autoSource).toBe("scale")
+    const chordThenManual = setMode(setMode(setMode(blank(), "scale"), "chord"), "manual")
+    expect(chordThenManual.autoSource).toBe("chord")
+  })
+
+  it("entering Manual resets the brush to note and keeps marks and fields", () => {
+    const state = {...drawn(), mark: "third" as const}
+    const scale = setMode(state, "scale")
+    expect(scale.mark).toBe("third")
+    const back = setMode(scale, "manual")
+    expect(back.mark).toBe("note")
+    expect(config(back).marks).toEqual(config(state).marks)
+  })
+
+  it("Manual → Scale → Manual round trip keeps the scale and the drawing", () => {
+    let state = setScale(setRoot(setMode(blank(), "scale"), 9), "minor_pentatonic")
+    state = withMarks(setMode(state, "manual"), [{string: 6, fret: 5, type: "root"}], "X")
+    const scale = setMode(state, "scale")
+    expect(config(scale)).toMatchObject({mode: "scale", scale: "minor_pentatonic", root: 9})
+    const manual = setMode(scale, "manual")
+    expect(config(manual).marks).toEqual([{string: 6, fret: 5, type: "root"}])
+    expect(config(manual).name).toBe("X")
+    expect(config(manual).scale).toBe("minor_pentatonic")
+  })
+
+  it("Both → Manual takes the chord root; Manual → Both gives it back", () => {
+    let state = setMode(blank(), "both")
+    state = setChordRoot(setRoot(state, 2), 7)
+    const manual = setMode(state, "manual")
+    expect(config(manual).root).toBe(7)
+    expect(config(setMode(manual, "both")).chord_root).toBe(7)
+  })
+
+  it("Blank keeps the manual drawing for later", () => {
+    const state = setMode(drawn(), "blank")
+    expect(state.config).toBeNull()
+    expect(config(setMode(state, "manual")).marks).toHaveLength(2)
+  })
+
+  it("Notes per string does not fall back when entering Manual", () => {
+    let state = setRegionKind(setMode(blank(), "scale"), "nps")
+    state = setMode(state, "manual")
+    expect(config(state).region.kind).toBe("nps")
+    expect(state.notice).toBeNull()
+    expect(regionFrets(config(state), "standard")).toEqual({from: 0, to: 17})
+  })
+
+  it("sameFretboard compares marks and name", () => {
+    const a = drawn()
+    expect(sameFretboard(config(a), config(a))).toBe(true)
+    expect(sameFretboard(config(a), config(withMarks(a, [], "")))).toBe(false)
+    expect(sameFretboard(config(withMarks(a, [], "x")), config(withMarks(a, [], " x ")))).toBe(true)
+    expect(sameFretboard(config(withMarks(a, [], "x")), config(withMarks(a, [], "y")))).toBe(false)
+  })
+
+  it("positions of a drawn state come from its marks", () => {
+    expect(positions(config(drawn()), "standard")).toHaveLength(2)
+  })
+})
+
+describe("setMarkType and toggleMark", () => {
+  const manual = (): FretboardState => setMode(blank(), "manual")
+
+  it("setMarkType changes only the brush", () => {
+    const state = manual()
+    const next = setMarkType(state, "fifth")
+    expect(next.mark).toBe("fifth")
+    expect(next.config).toBe(state.config)
+  })
+
+  it("toggleMark outcomes", () => {
+    let state = setMarkType(manual(), "root")
+    let r = toggleMark(state, 6, 5)
+    expect(r.outcome).toEqual({kind: "added"})
+    expect(config(r.state).marks).toEqual([{string: 6, fret: 5, type: "root"}])
+    state = setMarkType(r.state, "third")
+    r = toggleMark(state, 6, 5)
+    expect(r.outcome).toEqual({kind: "replaced", from: "root"})
+    expect(config(r.state).marks).toEqual([{string: 6, fret: 5, type: "third"}])
+    r = toggleMark(r.state, 6, 5)
+    expect(r.outcome).toEqual({kind: "removed"})
+    expect(config(r.state).marks).toEqual([])
+  })
+
+  it("a string turned off refuses the mark", () => {
+    const state = toggleString(manual(), 3)
+    const r = toggleMark(state, 3, 2)
+    expect(r.outcome).toEqual({kind: "string_off"})
+    expect(r.state).toBe(state)
+  })
+
+  it("automatic modes and Blank ignore it", () => {
+    const scale = setMode(blank(), "scale")
+    expect(toggleMark(scale, 1, 1)).toEqual({state: scale, outcome: {kind: "ignored"}})
+    expect(toggleMark(blank(), 1, 1).outcome).toEqual({kind: "ignored"})
+  })
+
+  it("place then remove is not a change (FR-021)", () => {
+    const state = manual()
+    const placed = toggleMark(state, 2, 7).state
+    const removed = toggleMark(placed, 2, 7).state
+    expect(sameFretboard(config(removed), config(state))).toBe(true)
+    expect(sameFretboard(config(placed), config(state))).toBe(false)
+  })
+
+  it("markCount skips strings turned off", () => {
+    let state = manual()
+    state = toggleMark(state, 1, 1).state
+    state = toggleMark(state, 2, 1).state
+    expect(markCount(config(state))).toBe(2)
+    expect(markCount(config(toggleString(state, 2)))).toBe(1)
+  })
+})
+
+describe("canStart and startFromAuto", () => {
+  document.documentElement.lang = "en"
+  const manualAfter = (mode: "scale" | "chord", change: (s: FretboardState) => FretboardState = (s) => s) =>
+    setMode(change(setMode(blank(), mode)), "manual")
+  const typeAt = (state: FretboardState, string: number, fret: number) =>
+    config(state).marks.find((m) => m.string === string && m.fret === fret)?.type
+
+  it("needs Manual and an automatic mode shown since the editor opened", () => {
+    expect(canStart(setMode(blank(), "manual"))).toBe(false)
+    expect(canStart(manualAfter("scale"))).toBe(true)
+    expect(canStart(setMode(setMode(blank(), "scale"), "scale"))).toBe(false)
+    expect(canStart(fromPayload({...defaultConfig("manual")}))).toBe(false)
+    expect(canStart(fromPayload({...defaultConfig("chord")}))).toBe(false)
+    expect(canStart(setMode(fromPayload({...defaultConfig("chord")}), "manual"))).toBe(true)
+  })
+
+  it("autoSource is the mode shown last", () => {
+    const state = setMode(setMode(setMode(blank(), "scale"), "chord"), "manual")
+    expect(state.autoSource).toBe("chord")
+    expect(startFromAuto(state, "standard", tr).config?.name).toBe("C Major")
+  })
+
+  it("does nothing when it cannot start", () => {
+    const state = setMode(blank(), "manual")
+    expect(startFromAuto(state, "standard", tr)).toBe(state)
+  })
+
+  it("A minor pentatonic: every scale note, the root marked, the highlighted root and name kept", () => {
+    const state = manualAfter("scale", (s) => setScale(setRoot(s, 9), "minor_pentatonic"))
+    const started = startFromAuto(state, "standard", tr)
+    const source = setMode(state, "scale").config as FretboardConfig
+    expect(config(started).mode).toBe("manual")
+    expect(config(started).root).toBe(9)
+    expect(config(started).name).toBe("A Minor pentatonic")
+    expect(config(started).marks).toHaveLength(positions(source, "standard").length)
+    expect(typeAt(started, 6, 5)).toBe("root")
+    expect(typeAt(started, 6, 8)).toBe("note")
+    expect(started.autoSource).toBe("scale")
+  })
+
+  it("keeps a typed name and trims it", () => {
+    const state = setName(manualAfter("scale"), "  Mine ")
+    expect(config(startFromAuto(state, "standard", tr)).name.trim()).toBe("Mine")
+  })
+
+  it("maps highlights to third, fifth and seventh and leaves the rest highlights", () => {
+    const state = manualAfter("chord", (s) => highlightFamily(highlightFamily(setChord(s, "dom7"), "third"), "fifth"))
+    const started = startFromAuto(highlightFamily(state, "seventh"), "standard", tr)
+    const types = new Set(config(started).marks.map((m) => m.type))
+    expect([...types].sort()).toEqual(["fifth", "root", "seventh", "third"])
+  })
+
+  it("a diminished fifth and a blues flat five are fifths, an augmented fifth reads ♯5", () => {
+    const dim = startFromAuto(manualAfter("chord", (s) => highlightFamily(setChord(s, "diminished"), "fifth")), "standard", tr)
+    expect(config(dim).marks.some((m) => m.type === "fifth")).toBe(true)
+    const blues = startFromAuto(manualAfter("scale", (s) => highlightFamily(setScale(s, "blues"), "fifth")), "standard", tr)
+    expect(config(blues).marks.some((m) => m.type === "fifth")).toBe(true)
+    const aug = startFromAuto(manualAfter("chord", (s) => highlightFamily(setChord(s, "augmented"), "fifth")), "standard", tr)
+    const labels = positions(config(aug), "standard").filter((p) => p.mark === "fifth").map((p) => p.label)
+    expect(labels).toContain("♯5")
+  })
+
+  it("a diminished seventh reads ♭♭7 and a major 6th is a plain highlight", () => {
+    const dim7 = startFromAuto(manualAfter("chord", (s) => highlightFamily(setChord(s, "dim7"), "seventh")), "standard", tr)
+    expect(positions(config(dim7), "standard").filter((p) => p.mark === "seventh").map((p) => p.label)).toContain("♭♭7")
+    const six = startFromAuto(manualAfter("chord", (s) => highlightAll(setChord(s, "maj6"))), "standard", tr)
+    expect(config(six).marks.some((m) => m.type === "highlight")).toBe(true)
+  })
+
+  it("skips strings turned off and honours a Fret range region", () => {
+    const off = startFromAuto(manualAfter("scale", (s) => toggleString(s, 1)), "standard", tr)
+    expect(config(off).marks.some((m) => m.string === 1)).toBe(false)
+    const ranged = startFromAuto(manualAfter("scale", (s) => setFretTo(setFretFrom(setRegionKind(s, "frets"), 5), 8)), "standard", tr)
+    expect(config(ranged).marks.every((m) => m.fret >= 5 && m.fret <= 8)).toBe(true)
+    expect(config(ranged).marks.length).toBeGreaterThan(0)
+  })
+
+  it("SC-004: every scale and chord, root and tuning starts with the same notes", () => {
+    for (const mode of ["scale", "chord"] as const) {
+      for (const id of mode === "scale" ? SCALES : CHORDS) {
+        for (let root = 0; root < 12; root++) {
+          for (const tuning of TUNINGS) {
+            const picked = mode === "scale" ? setScale(setRoot(setMode(blank(), mode), root), id as never) : setChord(setRoot(setMode(blank(), mode), root), id as never)
+            const state = setTuning(setMode(picked, "manual"), tuning)
+            const source = config(picked)
+            const started = config(startFromAuto(state, tuning, tr))
+            const expected = positions(source, tuning).map((p) => `${p.string}:${p.fret}:${p.pitch}`).sort()
+            const got = positions(started, tuning).map((p) => `${p.string}:${p.fret}:${p.pitch}`).sort()
+            expect(got).toEqual(expected)
+          }
+        }
+      }
+    }
+  })
+})
+
+describe("clearMarks", () => {
+  it("removes every mark and keeps the other fields", () => {
+    let state = setMode(blank(), "manual")
+    state = setName(setRoot(state, 4), "Box 1")
+    state = toggleString(state, 2)
+    state = toggleMark(state, 6, 5).state
+    state = toggleMark(state, 2, 3).state
+    const before = config(state)
+    const cleared = config(clearMarks(state))
+    expect(cleared.marks).toEqual([])
+    expect(cleared).toEqual({...before, marks: []})
+  })
+
+  it("is a no-op when there are no marks or no drawing", () => {
+    const state = setMode(blank(), "manual")
+    expect(clearMarks(state)).toBe(state)
+    expect(clearMarks(blank())).toEqual(blank())
+  })
+})
+
+describe("affectsTuning", () => {
+  const manual = (marks: Mark[], strings = [true, true, true, true, true, true]) =>
+    serialize({config: {...defaultConfig("manual"), marks, strings}})
+  const mark = (string: number, fret: number): Mark => ({string, fret, type: "note"})
+
+  it("is false for blank and unreadable values", () => {
+    expect(affectsTuning("blank")).toBe(false)
+    expect(affectsTuning("not json")).toBe(false)
+  })
+
+  it("is true for an automatic scale configuration", () => {
+    expect(affectsTuning(serialize({config: defaultConfig("scale")}))).toBe(true)
+  })
+
+  it("is false for a manual drawing without marks", () => {
+    expect(affectsTuning(manual([]))).toBe(false)
+  })
+
+  it("is false when every mark is on a string that is off", () => {
+    expect(affectsTuning(manual([mark(2, 3)], [true, false, true, true, true, true]))).toBe(false)
+  })
+
+  it("is true with one visible mark", () => {
+    expect(affectsTuning(manual([mark(2, 3), mark(3, 4)], [true, false, true, true, true, true]))).toBe(true)
   })
 })

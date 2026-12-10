@@ -12,9 +12,12 @@ defmodule Fretmonk.Exercises.Fretboard do
   @external_resource @formulas_path
   @formulas @formulas_path |> File.read!() |> Jason.decode!()
 
-  @modes ["scale", "chord", "both"]
+  @modes ["scale", "chord", "both", "manual"]
+  @mark_types ["note", "root", "third", "fifth", "seventh", "highlight"]
+  @mark_keys ~w(string fret type)
+  @max_name 60
   @labels ["interval", "note"]
-  @keys ~w(mode root scale chord chord_root extras highlights strings label mirrored region)
+  @keys ~w(mode root scale chord chord_root extras highlights strings label mirrored region marks name)
   @region_keys ~w(kind from to shape position)
   @regions ["whole", "frets", "caged", "nps"]
   @shapes ["C", "A", "G", "E", "D"]
@@ -36,6 +39,10 @@ defmodule Fretmonk.Exercises.Fretboard do
   @doc "The diagram modes (Blank is not stored)."
   @spec modes() :: [String.t()]
   def modes, do: @modes
+
+  @doc "The mark types of a manual drawing, in button order."
+  @spec mark_types() :: [String.t()]
+  def mark_types, do: @mark_types
 
   @doc "Scale ids."
   @spec scales() :: [String.t()]
@@ -96,6 +103,8 @@ defmodule Fretmonk.Exercises.Fretboard do
       map
       |> Map.new(fn {key, value} -> {to_string(key), value} end)
       |> Map.put_new("region", @default_region)
+      |> Map.put_new("marks", [])
+      |> Map.put_new("name", "")
 
     if valid?(map), do: {:ok, map}, else: :error
   end
@@ -107,6 +116,8 @@ defmodule Fretmonk.Exercises.Fretboard do
   highlights within base ∪ extras, plus the root (0).
   """
   @spec normalize(t()) :: t()
+  def normalize(%{"mode" => "manual"} = config), do: normalize_drawing(config)
+
   def normalize(config) do
     base = base(config)
     extras = config["extras"] |> Enum.uniq() |> Enum.reject(&MapSet.member?(base, &1))
@@ -119,7 +130,16 @@ defmodule Fretmonk.Exercises.Fretboard do
       |> Enum.uniq()
       |> Enum.sort()
 
-    %{config | "extras" => Enum.sort(extras), "highlights" => highlights}
+    normalize_drawing(%{config | "extras" => Enum.sort(extras), "highlights" => highlights})
+  end
+
+  # Marks sorted by string then fret, name trimmed; kept as given in every mode.
+  defp normalize_drawing(config) do
+    %{
+      config
+      | "marks" => Enum.sort_by(config["marks"], &{&1["string"], &1["fret"]}),
+        "name" => String.trim(config["name"])
+    }
   end
 
   @doc """
@@ -149,7 +169,8 @@ defmodule Fretmonk.Exercises.Fretboard do
       map["mode"] in @modes and map["scale"] in @scale_ids and map["chord"] in @chord_ids and
       map["label"] in @labels and pitch_class?(map["root"]) and pitch_class?(map["chord_root"]) and
       intervals?(map["extras"]) and intervals?(map["highlights"]) and
-      strings?(map["strings"]) and is_boolean(map["mirrored"]) and region?(map["region"], map)
+      strings?(map["strings"]) and is_boolean(map["mirrored"]) and region?(map["region"], map) and
+      marks?(map["marks"]) and name?(map["name"])
   end
 
   defp region?(%{} = region, map) do
@@ -164,10 +185,31 @@ defmodule Fretmonk.Exercises.Fretboard do
 
   defp nps_applicable?(%{"kind" => "nps"} = region, map) do
     max = if map["scale"] in @pentatonics, do: 5, else: 7
-    map["mode"] == "scale" and map["scale"] != "blues" and region["position"] <= max
+    map["mode"] in ["scale", "manual"] and map["scale"] != "blues" and region["position"] <= max
   end
 
   defp nps_applicable?(_, _), do: true
+
+  defp marks?(marks) when is_list(marks) do
+    Enum.all?(marks, &mark?/1) and
+      marks |> Enum.map(&{&1["string"], &1["fret"]}) |> then(&(&1 == Enum.uniq(&1)))
+  end
+
+  defp marks?(_), do: false
+
+  defp mark?(%{} = mark) do
+    Enum.sort(Map.keys(mark)) == Enum.sort(@mark_keys) and
+      is_integer(mark["string"]) and mark["string"] in 1..6//1 and fret?(mark["fret"]) and
+      mark["type"] in @mark_types
+  end
+
+  defp mark?(_), do: false
+
+  defp name?(name) when is_binary(name) do
+    String.valid?(name) and name |> String.trim() |> String.graphemes() |> length() <= @max_name
+  end
+
+  defp name?(_), do: false
 
   defp fret?(value), do: is_integer(value) and value in 0..17
 

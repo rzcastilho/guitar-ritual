@@ -25,6 +25,11 @@ export type ChordId = keyof typeof formulas.chords
 export type Family = "root" | "third" | "fifth" | "seventh" | "other"
 export type Kind = "chord" | "scale" | "extra"
 
+export type MarkType = "note" | "root" | "third" | "fifth" | "seventh" | "highlight"
+
+/** Mark types of a manual drawing, in button order. */
+export const MARK_TYPES: readonly MarkType[] = ["note", "root", "third", "fifth", "seventh", "highlight"]
+
 export type Position = {
   string: 1 | 2 | 3 | 4 | 5 | 6
   fret: number
@@ -34,6 +39,8 @@ export type Position = {
   label: string
   family: Family
   highlighted: boolean
+  /** The mark type of a manual drawing; absent in the automatic modes. */
+  mark?: MarkType
 }
 
 type Formula = {intervals: number[]; spelling: Record<string, string>}
@@ -223,8 +230,26 @@ export function npsPattern(c: FretboardConfig, t: Tuning): {string: number; fret
   return build(lowest) ?? build(lowest + 12) ?? []
 }
 
+/** Text of a mark: the plain label of its interval, with ♯5 and ♭♭7 kept for fifth and seventh marks. */
+export function manualLabel(type: MarkType, interval: number): string {
+  const i = mod12(interval)
+  if (type === "fifth" && i === 8) return "♯5"
+  if (type === "seventh" && i === 9) return "♭♭7"
+  return formulas.labels[i]
+}
+
+const MARK_FAMILY: Record<MarkType, Family> = {
+  note: "other",
+  root: "root",
+  third: "third",
+  fifth: "fifth",
+  seventh: "seventh",
+  highlight: "other",
+}
+
 /** Frets the region covers; Whole neck is 0–17. */
 export function regionFrets(c: FretboardConfig, t: Tuning): {from: number; to: number} {
+  if (c.mode === "manual") return {from: 0, to: MAX_FRET}
   const {kind, from, to} = c.region
   if (kind === "frets") return {from, to}
   if (kind === "caged") {
@@ -240,6 +265,7 @@ export function regionFrets(c: FretboardConfig, t: Tuning): {from: number; to: n
 
 /** Whether a position belongs to the region (string is 1 = highest). */
 export function inRegion(c: FretboardConfig, t: Tuning): (string: number, fret: number) => boolean {
+  if (c.mode === "manual") return () => true
   if (c.region.kind === "nps" && npsAvailable(c)) {
     const keys = new Set(npsPattern(c, t).map((p) => `${p.string}:${p.fret}`))
     return (string, fret) => keys.has(`${string}:${fret}`)
@@ -250,6 +276,7 @@ export function inRegion(c: FretboardConfig, t: Tuning): (string: number, fret: 
 
 /** Every marked position of the region on the enabled strings (string 1 first). */
 export function positions(c: FretboardConfig, t: Tuning): Position[] {
+  if (c.mode === "manual") return manualPositions(c, t)
   const inside = inRegion(c, t)
   const shown = shownKinds(c)
   const root = referenceRoot(c)
@@ -278,6 +305,29 @@ export function positions(c: FretboardConfig, t: Tuning): Position[] {
   return out
 }
 
+/** One position per mark on an enabled string: string 1 first, then fret ascending. */
+function manualPositions(c: FretboardConfig, t: Tuning): Position[] {
+  const open = openPitches(t)
+  return c.marks
+    .filter((m) => c.strings[m.string - 1])
+    .sort((a, b) => a.string - b.string || a.fret - b.fret)
+    .map((m) => {
+      const pitch = mod12(open[m.string - 1] + m.fret)
+      const interval = mod12(pitch - c.root)
+      return {
+        string: m.string as Position["string"],
+        fret: m.fret,
+        pitch,
+        interval,
+        kind: "chord",
+        label: manualLabel(m.type, interval),
+        family: MARK_FAMILY[m.type],
+        highlighted: m.type !== "note",
+        mark: m.type,
+      }
+    })
+}
+
 /** Fret window of the session view: at least five frets, kept inside 0–17. */
 export function crop(ps: Position[]): {from: number; to: number} | null {
   if (ps.length === 0) return null
@@ -295,6 +345,7 @@ type Translate = (key: string, bindings?: Record<string, string | number>) => st
 
 /** Name shown in the status line and the accessible label, e.g. "A Minor 7th over C Major". */
 export function diagramName(c: FretboardConfig, t: Translate): string {
+  if (c.mode === "manual") return c.name.trim() || t("fretboard.manual.default_name")
   const scale = `${t(noteKey(c.root))} ${t(`fretboard.scale.${c.scale}`)}`
   const chord = `${t(noteKey(c.mode === "both" ? c.chord_root : c.root))} ${t(`fretboard.chord.${c.chord}`)}`
   if (c.mode === "scale") return scale

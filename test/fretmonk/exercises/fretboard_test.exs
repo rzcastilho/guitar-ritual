@@ -18,14 +18,17 @@ defmodule Fretmonk.Exercises.FretboardTest do
         "strings" => List.duplicate(true, 6),
         "label" => "interval",
         "mirrored" => false,
-        "region" => Fretboard.default_region()
+        "region" => Fretboard.default_region(),
+        "marks" => [],
+        "name" => ""
       },
       overrides
     )
   end
 
   test "id lists equal the formula file" do
-    assert Fretboard.modes() == ["scale", "chord", "both"]
+    assert Fretboard.modes() == ["scale", "chord", "both", "manual"]
+    assert Fretboard.mark_types() == ~w(note root third fifth seventh highlight)
     assert Fretboard.scales() == @formulas["scales"] |> Map.keys() |> Enum.sort()
     assert Fretboard.chords() == @formulas["chords"] |> Map.keys() |> Enum.sort()
     assert length(Fretboard.scales()) == 12
@@ -85,6 +88,11 @@ defmodule Fretmonk.Exercises.FretboardTest do
       end
 
       assert Fretboard.decode(Map.delete(config(), "mirrored")) == :error
+    end
+
+    test "absent region, marks and name take their defaults" do
+      legacy = Map.drop(config(), ~w(region marks name))
+      assert Fretboard.decode(legacy) == {:ok, config()}
     end
 
     test "rule 2: ids" do
@@ -203,6 +211,104 @@ defmodule Fretmonk.Exercises.FretboardTest do
       end
 
       assert {:ok, _} = Fretboard.decode(with_region(%{"kind" => "nps", "position" => 7}, scale))
+    end
+  end
+
+  describe "manual drawings: marks and name" do
+    defp mark(string, fret, type \\ "note"),
+      do: %{"string" => string, "fret" => fret, "type" => type}
+
+    defp manual(overrides), do: config(Map.merge(%{"mode" => "manual"}, overrides))
+
+    test "valid marks are accepted, unsorted marks are stored sorted" do
+      cfg = manual(%{"marks" => [mark(6, 5, "root"), mark(3, 7, "highlight"), mark(3, 2)]})
+      assert {:ok, decoded} = Fretboard.decode(cfg)
+
+      assert Fretboard.normalize(decoded)["marks"] ==
+               [mark(3, 2), mark(3, 7, "highlight"), mark(6, 5, "root")]
+    end
+
+    test "every mark type, fret 0 and fret 17 are accepted" do
+      marks = for {type, i} <- Enum.with_index(Fretboard.mark_types()), do: mark(1, i * 3, type)
+      assert {:ok, _} = Fretboard.decode(manual(%{"marks" => [mark(6, 0), mark(1, 17) | marks]}))
+    end
+
+    test "each marks refusal" do
+      for marks <- [
+            [mark(1, 1, "ninth")],
+            [mark(0, 1)],
+            [mark(7, 1)],
+            [mark(1, -1)],
+            [mark(1, 18)],
+            [mark(1, "3")],
+            [mark("1", 3)],
+            [mark(1, 3.0)],
+            [mark(2, 5), mark(2, 5)],
+            [mark(2, 5), mark(2, 5, "root")],
+            [Map.put(mark(1, 1), "color", "red")],
+            [Map.delete(mark(1, 1), "type")],
+            ["x"],
+            [nil],
+            %{},
+            "x",
+            nil
+          ] do
+        assert Fretboard.decode(manual(%{"marks" => marks})) == :error
+      end
+    end
+
+    test "name rules" do
+      assert {:ok, _} = Fretboard.decode(manual(%{"name" => String.duplicate("🎸", 60)}))
+      assert Fretboard.decode(manual(%{"name" => String.duplicate("🎸", 61)})) == :error
+      assert Fretboard.decode(manual(%{"name" => 5})) == :error
+      assert Fretboard.decode(manual(%{"name" => nil})) == :error
+
+      padded = "  " <> String.duplicate("a", 60) <> "  "
+      assert {:ok, _} = Fretboard.decode(manual(%{"name" => padded}))
+      assert Fretboard.decode(manual(%{"name" => String.duplicate("a", 61)})) == :error
+
+      # A combining sequence is one grapheme cluster.
+      assert {:ok, _} = Fretboard.decode(manual(%{"name" => String.duplicate("e\u0301", 60)}))
+    end
+
+    test "the name is trimmed; blanks become empty" do
+      assert Fretboard.normalize(manual(%{"name" => "  Lick 1 — Am  "}))["name"] == "Lick 1 — Am"
+      assert Fretboard.normalize(manual(%{"name" => "   "}))["name"] == ""
+    end
+
+    test "marks and name are kept as given in the automatic modes" do
+      cfg = config(%{"marks" => [mark(6, 5, "root")], "name" => " X "})
+      assert {:ok, decoded} = Fretboard.decode(cfg)
+      normalized = Fretboard.normalize(decoded)
+      assert normalized["marks"] == [mark(6, 5, "root")]
+      assert normalized["name"] == "X"
+    end
+
+    test "the Notes-per-string rule checks the scale in Manual" do
+      nps = %{"kind" => "nps", "position" => 3}
+      assert {:ok, _} = Fretboard.decode(manual(%{"scale" => "major", "region" => with_nps(nps)}))
+      assert Fretboard.decode(manual(%{"scale" => "blues", "region" => with_nps(nps)})) == :error
+
+      assert Fretboard.decode(
+               manual(%{
+                 "scale" => "minor_pentatonic",
+                 "region" => with_nps(%{nps | "position" => 6})
+               })
+             ) == :error
+    end
+
+    defp with_nps(overrides), do: Map.merge(Fretboard.default_region(), overrides)
+
+    test "automatic fields are stored as given in Manual, not normalized" do
+      assert {:ok, decoded} = Fretboard.decode(manual(%{"extras" => [1], "highlights" => [4, 4]}))
+      normalized = Fretboard.normalize(decoded)
+      assert normalized["extras"] == [1]
+      assert normalized["highlights"] == [4, 4]
+    end
+
+    test "put_change refuses a bad mark with the single error" do
+      cs = Fretboard.put_change(changeset(), manual(%{"marks" => [mark(9, 1)]}))
+      assert cs.errors == [fretboard: {"fretboard.error.invalid", []}]
     end
   end
 

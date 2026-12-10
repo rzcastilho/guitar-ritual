@@ -357,6 +357,25 @@ describe("signature and tuning", () => {
       expect(events).toEqual(["drop_d"])
     })
 
+    const manual = (marks: unknown[]) =>
+      JSON.stringify({mode: "manual", strings: [true, true, true, true, true, true], marks})
+
+    it("warns for a manual drawing with a visible mark and Cancel leaves it unchanged", () => {
+      const events = active(manual([{string: 6, fret: 5, type: "root"}]))
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(true)
+      click("#tablature-tuning-cancel")
+      expect(events).toEqual([])
+      expect($("#tablature-tuning-standard").getAttribute("aria-pressed")).toBe("true")
+    })
+
+    it("changes at once for a manual drawing without marks", () => {
+      const events = active(manual([]))
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(false)
+      expect(events).toEqual(["drop_d"])
+    })
+
     it("changes at once and still dispatches when the fretboard is blank", () => {
       const events = active("blank")
       click("#tablature-tuning-drop_d")

@@ -8,6 +8,7 @@ import {
   diagramName,
   family,
   intervalLabel,
+  MARK_TYPES,
   MAX_FRET,
   noteKey,
   npsAvailable,
@@ -17,6 +18,7 @@ import {
   regionFrets,
   SHAPES,
   stringNames,
+  type MarkType,
   type Position,
   type Tuning,
 } from "../music/theory"
@@ -56,13 +58,14 @@ export function positionName(tuning: Tuning, string: number, fret: number, p?: P
   const name = stringNames(tuning)[string - 1]
   if (!p) return t("fretboard.position_empty", {string: name, fret})
   const note = t(noteKey(p.pitch))
+  if (p.mark) return t("fretboard.position", {string: name, fret, name: `${note}, ${t(`fretboard.manual.spoken.${p.mark}`)}`})
   return t("fretboard.position", {string: name, fret, name: `${note}, ${t(`fretboard.family.${p.family}`)}`})
 }
 
 /** "In the session it shows as: {name} · {count} notes", or the empty variant. */
 export function statusText(config: FretboardConfig, tuning: Tuning): string {
   const count = positions(config, tuning).length
-  if (config.region.kind === "whole") {
+  if (config.mode === "manual" || config.region.kind === "whole") {
     if (count === 0) return t("fretboard.preview_empty")
     return tn("fretboard.preview", count, {name: diagramName(config, t)})
   }
@@ -133,6 +136,7 @@ function buildBoard(config: FretboardConfig, tuning: Tuning, options: BoardOptio
         cell.dataset.kind = p.kind
         cell.dataset.family = p.family
         cell.dataset.highlighted = String(p.highlighted)
+        if (p.mark) cell.dataset.mark = p.mark
         cell.append(el("span", {class: "fb-note"}, positionText(config, p)))
       }
       return cell
@@ -155,16 +159,28 @@ export const renderBoard = (config: FretboardConfig, tuning: Tuning, focus?: Foc
 
 /** The legend key of a position: its highlighted family, or the plain note / scale layer. */
 function legendKey(p: Position): string {
+  if (p.mark) return p.mark
   if (p.highlighted) return p.family
   return p.kind === "chord" ? "note" : "scale_layer"
 }
 
 const LEGEND_ORDER = ["root", "third", "fifth", "seventh", "other", "note", "scale_layer"]
+const MANUAL_LEGEND_ORDER: readonly MarkType[] = ["root", "third", "fifth", "seventh", "highlight", "note"]
 
 /** The mark types present in the diagram, each as a swatch and a word (never color alone). */
 export function renderLegend(config: FretboardConfig, tuning: Tuning, id = "fretboard-legend"): HTMLElement {
   const present = new Set(positions(config, tuning).map(legendKey))
   const legend = el("ul", {id, class: "fb-legend", "aria-label": t("fretboard.legend.title")})
+  if (config.mode === "manual") {
+    for (const type of MANUAL_LEGEND_ORDER.filter((k) => present.has(k))) {
+      const item = el("li", {class: "fb-legend-item"})
+      const swatch = el("span", {class: "fb-legend-swatch", "aria-hidden": "true"})
+      swatch.dataset.mark = type
+      item.append(swatch, el("span", {}, t(`fretboard.manual.mark.${type}`)))
+      legend.append(item)
+    }
+    return legend
+  }
   for (const key of LEGEND_ORDER.filter((k) => present.has(k))) {
     const item = el("li", {class: "fb-legend-item"})
     const swatch = el("span", {class: "fb-legend-swatch", "aria-hidden": "true"})
@@ -197,6 +213,7 @@ export function renderSession(config: FretboardConfig, tuning: Tuning): HTMLElem
   board.setAttribute("aria-label", t("fretboard.diagram", {name: diagramName(config, t), from: window.from, to: window.to, count: ps.length}))
   wrap.append(
     board,
+    el("p", {id: "practice-fretboard-name", class: "fb-frets"}, tn("fretboard.session_name", ps.length, {name: diagramName(config, t)})),
     renderLegend(config, tuning, "practice-fretboard-legend"),
     el("p", {id: "practice-fretboard-frets", class: "fb-frets"}, t("fretboard.frets", {from: window.from, to: window.to})),
   )
@@ -380,4 +397,58 @@ export function renderRegion(config: FretboardConfig): HTMLElement {
     box.append(steppers)
   }
   return box
+}
+
+/**
+ * The Manual toolbar (contracts/ui-manual.md § 1): the mark-type group, the instruction and the
+ * announcer. Built once; the editor updates the pressed button and the announcement.
+ */
+export function renderManual(mark: MarkType): HTMLElement {
+  const box = el("div", {id: "fretboard-manual", class: "fb-manual"})
+  const group = el("div", {id: "fretboard-marks", class: "fb-chips", role: "group", "aria-label": t("fretboard.manual.marks_title")})
+  for (const type of MARK_TYPES) {
+    const b = el("button", {type: "button", id: `fretboard-mark-${type}`, class: "fb-chip fb-mark-button", "data-value": type})
+    b.setAttribute("aria-pressed", String(type === mark))
+    const swatch = el("span", {class: "fb-legend-swatch", "aria-hidden": "true"})
+    swatch.dataset.mark = type
+    b.append(swatch, el("span", {}, t(`fretboard.manual.mark.${type}`)))
+    group.append(b)
+  }
+  const nameLabel = el("label", {for: "fretboard-name", class: "fb-field-label"}, t("fretboard.manual.name_label"))
+  const nameInput = el("input", {
+    id: "fretboard-name",
+    type: "text",
+    class: "fb-select fb-name-input",
+    autocomplete: "off",
+    placeholder: t("fretboard.manual.name_placeholder"),
+  })
+  const nameField = el("div", {class: "fb-field"})
+  nameField.append(nameLabel, nameInput)
+  const start = el("button", {type: "button", id: "fretboard-start", class: "fb-chip fb-start"}, t("fretboard.manual.start"))
+  const hint = el("p", {id: "fretboard-start-hint", class: "fb-field-label"}, t("fretboard.manual.start_unavailable"))
+  const startField = el("div", {class: "fb-field"})
+  startField.append(start, hint)
+  const clear = el("button", {type: "button", id: "fretboard-clear", class: "fb-chip fb-clear"}, t("fretboard.manual.clear"))
+  box.append(
+    nameField,
+    startField,
+    renderStartDialog(),
+    group,
+    clear,
+    el("p", {id: "fretboard-manual-help", class: "fb-field-label"}, t("fretboard.manual.help")),
+    el("p", {id: "fretboard-manual-announce", class: "fb-manual-announce", role: "status"}),
+  )
+  return box
+}
+
+/** The confirmation of Start when marks exist; the editor fills the message and opens it. */
+function renderStartDialog(): HTMLElement {
+  const dialog = el("dialog", {id: "fretboard-start-dialog", class: "confirm-dialog", "aria-labelledby": "fretboard-start-dialog-body"})
+  const actions = el("div", {class: "confirm-dialog-actions"})
+  actions.append(
+    el("button", {type: "button", id: "fretboard-start-confirm", class: "fb-chip"}, t("fretboard.manual.confirm")),
+    el("button", {type: "button", id: "fretboard-start-cancel", class: "fb-chip"}, t("fretboard.manual.cancel")),
+  )
+  dialog.append(el("p", {id: "fretboard-start-dialog-body"}), actions)
+  return dialog
 }

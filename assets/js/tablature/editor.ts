@@ -5,6 +5,7 @@
 import {t, tn} from "../i18n/catalog"
 import {closeDialog, openDialog} from "../dialog"
 import {stringNames, TUNINGS} from "../music/theory"
+import {affectsTuning} from "../fretboard/model"
 import {
   addMeasure,
   canAddMeasure,
@@ -335,9 +336,9 @@ export function mountEditor(el: HTMLElement): EditorHandle {
 
   const form = (): HTMLElement | null => el.closest("form") ?? document.getElementById("exercise-form")
 
-  const fretboardIsActive = (): boolean => {
+  const fretboardAffected = (): boolean => {
     const input = form()?.querySelector<HTMLInputElement>("#exercise_fretboard")
-    return input !== null && input !== undefined && input.value !== "blank"
+    return input !== null && input !== undefined && affectsTuning(input.value)
   }
 
   const notifyTuning = (tuning: TabState["tuning"]) =>
@@ -346,7 +347,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   const onTuning = (target: HTMLElement) => {
     const tuning = target.dataset.value as TabState["tuning"]
     if (tuning === state.tuning) return
-    const fretboardActive = fretboardIsActive()
+    const fretboardActive = fretboardAffected()
     const change = () => {
       const next = setTuning(state, tuning)
       // The fretboard recomputes once the change is applied, never on Cancel.

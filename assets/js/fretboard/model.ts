@@ -8,16 +8,26 @@ import {
   MAX_FRET,
   npsAvailable,
   npsPositionCount,
+  positions,
+  referenceRoot,
+  diagramName,
   seventhToAdd,
+  type Position,
   type ChordId,
   type Family,
+  type MarkType,
   type RegionKind,
   type ScaleId,
   type Shape,
   type Tuning,
 } from "../music/theory"
 
-export type Mode = "scale" | "chord" | "both"
+export type AutoMode = "scale" | "chord" | "both"
+export type Mode = AutoMode | "manual"
+export type {MarkType}
+
+/** One mark of a manual drawing (data-model.md § 3); string 1 is the highest string. */
+export type Mark = {string: number; fret: number; type: MarkType}
 export type Label = "interval" | "note"
 
 /** Which frets of the neck are marked (data-model.md § 2); every value is always present. */
@@ -48,6 +58,8 @@ export type FretboardConfig = {
   label: Label
   mirrored: boolean
   region: Region
+  marks: Mark[]
+  name: string
 }
 
 export type Focus = {string: number; fret: number}
@@ -61,11 +73,17 @@ export type FretboardState = {
   focus: Focus
   /** Announced fallback of the region; not stored, not serialized. */
   notice: RegionNotice | null
+  /** The mark type placed by the next activation in Manual; editor-only, not serialized. */
+  mark: MarkType
+  /** The automatic mode most recently shown since the editor opened; editor-only. */
+  autoSource: AutoMode | null
 }
 
 /** The server value of a block or exercise: the configuration plus the tuning. */
-export type FretboardPayload = Omit<FretboardConfig, "region"> & {
+export type FretboardPayload = Omit<FretboardConfig, "region" | "marks" | "name"> & {
   region?: Region
+  marks?: Mark[]
+  name?: string
   tuning?: Tuning
 }
 
@@ -81,6 +99,8 @@ const KEYS = [
   "label",
   "mirrored",
   "region",
+  "marks",
+  "name",
 ] as const
 
 const REGION_KEYS = ["kind", "from", "to", "shape", "position"] as const
@@ -99,6 +119,8 @@ export function defaultConfig(mode: Mode): FretboardConfig {
     label: "interval",
     mirrored: false,
     region: {...DEFAULT_REGION},
+    marks: [],
+    name: "",
   }
 }
 
@@ -107,6 +129,7 @@ const sortedUnique = (values: readonly number[]): number[] =>
 
 /** Same rules as the server: extras minus base, highlights within the shown set plus the root. */
 export function normalize(config: FretboardConfig): FretboardConfig {
+  if (config.mode === "manual") return config
   const inBase = base(config)
   const extras = sortedUnique(config.extras.filter((i) => !inBase.has(i)))
   const shown = new Set([...inBase.keys(), ...extras])
@@ -121,6 +144,10 @@ export function serializeConfig(config: FretboardConfig): string {
   const region: Record<string, unknown> = {}
   for (const key of REGION_KEYS) region[key] = config.region[key]
   ordered.region = region
+  ordered.marks = [...config.marks]
+    .sort((a, b) => a.string - b.string || a.fret - b.fret)
+    .map((m) => ({string: m.string, fret: m.fret, type: m.type}))
+  ordered.name = config.name.trim()
   return JSON.stringify(ordered)
 }
 
@@ -135,10 +162,26 @@ export function fromPayload(
   tuning: Tuning = "standard",
 ): FretboardState {
   const focus = {string: 1, fret: 0}
-  if (!payload) return {config: null, lastConfig: null, tuning, focus, notice: null}
+  const editor = {mark: "note" as MarkType}
+  if (!payload) {
+    return {config: null, lastConfig: null, tuning, focus, notice: null, ...editor, autoSource: null}
+  }
   const {tuning: payloadTuning, ...rest} = payload
-  const config = normalize({...rest, region: rest.region ?? {...DEFAULT_REGION}})
-  return {config, lastConfig: config, tuning: payloadTuning ?? tuning, focus, notice: null}
+  const config = normalize({
+    ...rest,
+    region: rest.region ?? {...DEFAULT_REGION},
+    marks: rest.marks ?? [],
+    name: rest.name ?? "",
+  })
+  return {
+    config,
+    lastConfig: config,
+    tuning: payloadTuning ?? tuning,
+    focus,
+    notice: null,
+    ...editor,
+    autoSource: config.mode === "manual" ? null : config.mode,
+  }
 }
 
 /** Whether two diagrams are equal by value (`null` = Blank). */
@@ -159,21 +202,27 @@ function update(state: FretboardState, change: Partial<FretboardConfig>): Fretbo
 
 /**
  * Mode switch. Leaving Blank restores the last diagram (the default one when there is none);
- * layers take the single root as both roots, and back again.
+ * layers take the single root as both roots, and back again (Manual is a single-root mode).
+ * Automatic modes become the Start source; entering Manual resets the brush to "note".
  */
 export function setMode(state: FretboardState, mode: Mode | "blank"): FretboardState {
   if (mode === "blank") {
     return {...state, config: null, lastConfig: state.config ?? state.lastConfig, notice: null}
   }
+  const tracked: FretboardState = {
+    ...state,
+    mark: mode === "manual" ? "note" : state.mark,
+    autoSource: mode === "manual" ? state.autoSource : mode,
+  }
   const from = state.config ?? state.lastConfig
   if (from === null) {
     const config = defaultConfig(mode)
-    return reconcileRegion({...state, config, lastConfig: config})
+    return reconcileRegion({...tracked, config, lastConfig: config})
   }
   let next: FretboardConfig = {...from, mode}
   if (mode === "both" && from.mode !== "both") next = {...next, chord_root: from.root}
   if (mode !== "both" && from.mode === "both") next = {...next, root: from.chord_root}
-  return reconcileRegion(replace(state, next))
+  return reconcileRegion(replace(tracked, next))
 }
 
 /**
@@ -182,7 +231,7 @@ export function setMode(state: FretboardState, mode: Mode | "blank"): FretboardS
  */
 function reconcileRegion(state: FretboardState): FretboardState {
   const config = state.config
-  if (config === null || config.region.kind !== "nps") return state
+  if (config === null || config.mode === "manual" || config.region.kind !== "nps") return state
   if (!npsAvailable(config)) {
     const notice: RegionNotice = config.mode === "scale" ? "blues" : config.mode
     return {...replace(state, {...config, region: {...config.region, kind: "whole"}}), notice}
@@ -359,4 +408,102 @@ export function moveFocus(state: FretboardState, key: FocusKey): FretboardState 
           : {string, fret: fret + step}
   if (next.string < 1 || next.string > rows || next.fret < 0 || next.fret > MAX_FRET) return state
   return {...state, focus: next}
+}
+
+/** Stores the drawing name as typed; it is trimmed when serialized (`Fretboard.name`). */
+export const setName = (state: FretboardState, name: string): FretboardState => update(state, {name})
+
+/** Chooses the mark type the next activation places; not a change of the drawing. */
+export const setMarkType = (state: FretboardState, mark: MarkType): FretboardState => ({...state, mark})
+
+/** What `toggleMark` did, for the announcement. */
+export type MarkOutcome =
+  | {kind: "added" | "removed" | "string_off" | "ignored"}
+  | {kind: "replaced"; from: MarkType}
+
+/** Marks the drawing shows: those on strings that are turned on. */
+export function markCount(config: FretboardConfig): number {
+  return config.marks.filter((m) => config.strings[m.string - 1]).length
+}
+
+/**
+ * Whether a tuning change alters what the stored fretboard value shows: false for Blank or an
+ * unreadable value, true for an automatic configuration, and for Manual only with visible marks.
+ */
+export function affectsTuning(value: string): boolean {
+  if (value === "blank") return false
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!parsed || typeof parsed !== "object") return false
+    const payload = parsed as Partial<FretboardPayload>
+    if (payload.mode !== "manual") return true
+    const strings = payload.strings ?? []
+    return (payload.marks ?? []).some((m) => strings[m.string - 1])
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Applies the current mark at a position (Manual only, string on): a free position gains it,
+ * the same type removes it and another type replaces it.
+ */
+export function toggleMark(
+  state: FretboardState,
+  string: number,
+  fret: number,
+): {state: FretboardState; outcome: MarkOutcome} {
+  const config = state.config
+  if (config === null || config.mode !== "manual") return {state, outcome: {kind: "ignored"}}
+  if (!config.strings[string - 1]) return {state, outcome: {kind: "string_off"}}
+  const current = config.marks.find((m) => m.string === string && m.fret === fret)
+  const others = config.marks.filter((m) => m !== current)
+  if (!current) {
+    return {state: update(state, {marks: [...others, {string, fret, type: state.mark}]}), outcome: {kind: "added"}}
+  }
+  if (current.type === state.mark) return {state: update(state, {marks: others}), outcome: {kind: "removed"}}
+  return {
+    state: update(state, {marks: [...others, {string, fret, type: state.mark}]}),
+    outcome: {kind: "replaced", from: current.type},
+  }
+}
+
+/** Removes every mark, hidden ones included; name, root, strings, label and mirroring stay. */
+export function clearMarks(state: FretboardState): FretboardState {
+  if (state.config === null || state.config.marks.length === 0) return state
+  return update(state, {marks: []})
+}
+
+/** Start is available in Manual once an automatic mode has been shown since the editor opened. */
+export function canStart(state: FretboardState): boolean {
+  return state.config?.mode === "manual" && state.autoSource !== null
+}
+
+/** The mark type of a source position (data-model.md § 5, "Start mapping"). */
+function toMark(p: Position): MarkType {
+  if (p.interval === 0) return "root"
+  if (!p.highlighted) return "note"
+  const kind = family(p.label)
+  return kind === "third" || kind === "fifth" || kind === "seventh" ? kind : "highlight"
+}
+
+/**
+ * Replaces the marks with the notes of the automatic diagram shown last; the root and, when the
+ * name is empty, the name follow the source. The mode stays Manual.
+ */
+export function startFromAuto(
+  state: FretboardState,
+  tuning: Tuning,
+  translate: (key: string, bindings?: Record<string, string | number>) => string,
+): FretboardState {
+  const config = state.config
+  if (!canStart(state) || config === null || state.autoSource === null) return state
+  const source = setMode(state, state.autoSource).config
+  if (source === null) return state
+  const marks: Mark[] = positions(source, tuning).map((p) => ({string: p.string, fret: p.fret, type: toMark(p)}))
+  return update(state, {
+    marks,
+    root: referenceRoot(source),
+    name: config.name.trim() || diagramName(source, translate),
+  })
 }

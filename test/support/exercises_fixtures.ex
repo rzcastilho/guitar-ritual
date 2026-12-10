@@ -103,7 +103,8 @@ defmodule Fretmonk.ExercisesFixtures do
 
   @doc """
   A fretboard configuration (string keys); `overrides` replace keys. It carries no `region` until
-  the server requires one; pass `%{"region" => default_region(...)}` to include it.
+  the server requires one; pass `%{"region" => default_region(...)}` to include it. `marks` and
+  `name` default to `[]` and `""`; override them like any other key.
   """
   def fretboard_config(overrides \\ %{}) do
     Map.merge(
@@ -117,7 +118,9 @@ defmodule Fretmonk.ExercisesFixtures do
         "highlights" => [0],
         "strings" => List.duplicate(true, 6),
         "label" => "interval",
-        "mirrored" => false
+        "mirrored" => false,
+        "marks" => [],
+        "name" => ""
       },
       Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
     )

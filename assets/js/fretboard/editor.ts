@@ -2,10 +2,14 @@
 // The hook owns `#fretboard-editor` (`phx-update="ignore"`): it builds the controls and the
 // board, keeps the hidden input in step with the state and never sends a server event, so
 // a click never waits for the network.
-import {t} from "../i18n/catalog"
-import {CHORDS, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type Shape, type Tuning} from "../music/theory"
+import {t, tn} from "../i18n/catalog"
+import {closeDialog, openDialog} from "../dialog"
+import {CHORDS, diagramName, MARK_TYPES, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type MarkType, type Shape, type Tuning} from "../music/theory"
 import {
   addSeventh,
+  canStart,
+  clearMarks,
+  startFromAuto,
   clearExtras,
   fromPayload,
   highlightAll,
@@ -16,6 +20,8 @@ import {
   setChordRoot,
   setMode,
   setLabel,
+  setMarkType,
+  setName,
   setFretFrom,
   setFretTo,
   setRegionKind,
@@ -25,6 +31,7 @@ import {
   setTuning,
   stepPosition,
   toggleMirror,
+  toggleMark,
   toggleString,
   toggleExtra,
   toggleHighlight,
@@ -33,12 +40,21 @@ import {
   type FocusKey,
   type FretboardState,
   type Label,
+  type MarkOutcome,
   type Mode,
 } from "./model"
-import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderQuick, renderRegion, statusText} from "./view"
+import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderManual, renderQuick, renderRegion, statusText} from "./view"
 
 const FOCUS_KEYS: readonly FocusKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
-const MODES = ["blank", "scale", "chord", "both"] as const
+const MODES = ["blank", "scale", "chord", "both", "manual"] as const
+
+const NAME_MAX = 60
+
+/** The first `max` user-perceived characters of `text` (emoji and combining marks stay whole). */
+function cutGraphemes(text: string, max: number): string {
+  const parts = Array.from(new Intl.Segmenter(undefined, {granularity: "grapheme"}).segment(text), (s) => s.segment)
+  return parts.length <= max ? text : parts.slice(0, max).join("")
+}
 
 function readInitial(host: HTMLElement): FretboardState {
   const tuning = TUNINGS.includes(host.dataset.tuning as Tuning)
@@ -224,9 +240,98 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     }
   })
 
+  const manualBox = renderManual(state.mark)
+  const announce = manualBox.querySelector<HTMLElement>("#fretboard-manual-announce") as HTMLElement
+  const markButtons = MARK_TYPES.map((type) => manualBox.querySelector<HTMLButtonElement>(`#fretboard-mark-${type}`) as HTMLButtonElement)
+  const nameInput = manualBox.querySelector<HTMLInputElement>("#fretboard-name") as HTMLInputElement
+  nameInput.addEventListener("input", () => {
+    const cut = cutGraphemes(nameInput.value, NAME_MAX)
+    if (cut !== nameInput.value) nameInput.value = cut
+    apply(setName(state, cut))
+  })
+  manualBox.querySelector("#fretboard-marks")?.addEventListener("click", (event) => {
+    const type = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-value]")?.dataset.value
+    if (!type || !MARK_TYPES.includes(type as MarkType)) return
+    state = setMarkType(state, type as MarkType)
+    pressed(markButtons, type)
+  })
+
+  const startButton = manualBox.querySelector<HTMLButtonElement>("#fretboard-start") as HTMLButtonElement
+  const startHint = manualBox.querySelector<HTMLElement>("#fretboard-start-hint") as HTMLElement
+  const startDialog = manualBox.querySelector<HTMLDialogElement>("#fretboard-start-dialog") as HTMLDialogElement
+  const startSource = (): string => {
+    const source = state.autoSource === null ? null : setMode(state, state.autoSource).config
+    return source === null ? "" : diagramName(source, t)
+  }
+  const start = () => {
+    const source = startSource()
+    const next = startFromAuto(state, state.tuning, t)
+    if (next === state || next.config === null) return
+    announce.textContent = tn("fretboard.manual.announce.started", next.config.marks.length, {source, count: next.config.marks.length})
+    apply(next)
+  }
+  startButton.addEventListener("click", () => {
+    if (!canStart(state) || state.config === null) return
+    const count = state.config.marks.length
+    if (count === 0) return start()
+    const body = startDialog.querySelector<HTMLElement>("#fretboard-start-dialog-body")
+    if (body) body.textContent = tn("fretboard.manual.confirm_start", count, {source: startSource(), count})
+    openDialog(startDialog, startButton)
+  })
+  startDialog.querySelector("#fretboard-start-confirm")?.addEventListener("click", () => {
+    closeDialog(startDialog)
+    start()
+  })
+  startDialog.querySelector("#fretboard-start-cancel")?.addEventListener("click", () => closeDialog(startDialog))
+
+  const clearButton = manualBox.querySelector<HTMLButtonElement>("#fretboard-clear") as HTMLButtonElement
+  clearButton.addEventListener("click", () => {
+    const next = clearMarks(state)
+    if (next === state) return
+    announce.textContent = t("fretboard.manual.announce.cleared")
+    apply(next)
+  })
+
+  const announcement = (outcome: MarkOutcome, string: number, fret: number, mark: MarkType): string => {
+    const spoken = (type: MarkType) => t(`fretboard.manual.spoken.${type}`)
+    const name = stringNames(state.tuning)[string - 1]
+    switch (outcome.kind) {
+      case "added":
+        return t("fretboard.manual.announce.added", {mark: spoken(mark), string: name, fret})
+      case "removed":
+        return t("fretboard.manual.announce.removed", {mark: spoken(mark), string: name, fret})
+      case "replaced":
+        return t("fretboard.manual.announce.replaced", {from: spoken(outcome.from), to: spoken(mark), string: name, fret})
+      case "string_off":
+        return t("fretboard.manual.announce.string_off", {string: name})
+      default:
+        return ""
+    }
+  }
+  const place = (string: number, fret: number) => {
+    const {state: next, outcome} = toggleMark(state, string, fret)
+    if (outcome.kind === "ignored") return
+    announce.textContent = announcement(outcome, string, fret, state.mark)
+    if (next !== state) apply(next)
+  }
+
   const legendBox = el("div", {id: "fretboard-legend-field", class: "fb-field"})
   const boardBox = el("div", {id: "fretboard-board", class: "fb-box", tabindex: "0", role: "group"})
+  boardBox.addEventListener("click", (event) => {
+    const cell = (event.target as HTMLElement).closest<HTMLElement>(".fb-cell")
+    const row = cell?.closest<HTMLElement>(".fb-row")
+    if (!cell || !row || state.config?.mode !== "manual") return
+    const next: FretboardState = {...state, focus: {string: Number(row.dataset.string), fret: Number(cell.dataset.fret)}}
+    state = next
+    place(next.focus.string, next.focus.fret)
+  })
   boardBox.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (state.config?.mode !== "manual") return
+      event.preventDefault()
+      place(state.focus.string, state.focus.fret)
+      return
+    }
     if (!FOCUS_KEYS.includes(event.key as FocusKey) || event.altKey || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     const next = moveFocus(state, event.key as FocusKey)
@@ -236,7 +341,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   })
   const status = el("p", {id: "fretboard-status", class: "fb-status", "aria-live": "polite"})
 
-  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, regionField, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
+  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, regionField, manualBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
   host.append(modeGroup, ...shown)
 
   const visible = (config: FretboardConfig | null) => ({
@@ -244,9 +349,10 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     [chordRootField.wrap.id]: config?.mode === "both",
     [scale.wrap.id]: config?.mode === "scale" || config?.mode === "both",
     [chord.wrap.id]: config?.mode === "chord" || config?.mode === "both",
-    [degreesBox.id]: config !== null,
-    [quickBox.id]: config !== null,
-    [regionField.id]: config !== null,
+    [degreesBox.id]: config !== null && config.mode !== "manual",
+    [quickBox.id]: config !== null && config.mode !== "manual",
+    [regionField.id]: config !== null && config.mode !== "manual",
+    [manualBox.id]: config?.mode === "manual",
     [stringsField.wrap.id]: config !== null,
     [labelField.wrap.id]: config !== null,
     [mirrorField.id]: config !== null,
@@ -278,7 +384,16 @@ export function mountEditor(host: HTMLElement): EditorHandle {
       status.textContent = ""
       return
     }
-    rootField.label.textContent = t(mode === "both" ? "fretboard.scale_root" : "fretboard.root")
+    rootField.label.textContent = t(
+      mode === "both" ? "fretboard.scale_root" : mode === "manual" ? "fretboard.manual.root_label" : "fretboard.root",
+    )
+    pressed(markButtons, state.mark)
+    const startable = canStart(state)
+    startButton.setAttribute("aria-disabled", String(!startable))
+    startButton.setAttribute("aria-label", startable ? t("fretboard.manual.start") : `${t("fretboard.manual.start")}. ${t("fretboard.manual.start_unavailable")}`)
+    startHint.hidden = startable
+    clearButton.disabled = config.marks.length === 0
+    if (nameInput.value !== config.name) nameInput.value = config.name
     root.group.setAttribute("aria-label", rootField.label.textContent)
     pressed(root.buttons, String(config.root))
     pressed(chordRoot.buttons, String(config.chord_root))

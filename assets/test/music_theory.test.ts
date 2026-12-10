@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {
   CHORDS,
+  MARK_TYPES,
   SCALES,
   TUNINGS,
   base,
@@ -9,7 +10,9 @@ import {
   diagramName,
   family,
   hasSeventh,
+  inRegion,
   intervalLabel,
+  manualLabel,
   noteKey,
   npsAvailable,
   npsPattern,
@@ -449,5 +452,98 @@ describe("Notes per string region", () => {
         }
       }
     }
+  })
+})
+
+describe("manual drawings (feature 024)", () => {
+  const manual = (overrides: Partial<FretboardConfig> = {}): FretboardConfig => ({
+    ...defaultConfig("manual"),
+    root: 9,
+    ...overrides,
+  })
+  const one = (config: FretboardConfig, tuning: Tuning = "standard"): Position => {
+    const [first] = positions(config, tuning)
+    return first
+  }
+
+  it("lists the mark types in button order", () => {
+    expect([...MARK_TYPES]).toEqual(["note", "root", "third", "fifth", "seventh", "highlight"])
+  })
+
+  it("manualLabel keeps ♯5 and ♭♭7 only for fifth and seventh marks", () => {
+    expect(manualLabel("fifth", 8)).toBe("♯5")
+    expect(manualLabel("seventh", 9)).toBe("♭♭7")
+    expect(manualLabel("note", 8)).toBe("♭6")
+    expect(manualLabel("third", 9)).toBe("6")
+    expect(manualLabel("fifth", 7)).toBe("5")
+    expect(manualLabel("seventh", 10)).toBe("♭7")
+    expect(manualLabel("root", 0)).toBe("1")
+  })
+
+  it.each([
+    {mark: {string: 6, fret: 5, type: "root"}, label: "1", note: 9, root: 9, tuning: "standard"},
+    {mark: {string: 5, fret: 4, type: "third"}, label: "3", note: 1, root: 9, tuning: "standard"},
+    {mark: {string: 3, fret: 7, type: "highlight"}, label: "4", note: 2, root: 9, tuning: "standard"},
+    {mark: {string: 2, fret: 13, type: "third"}, label: "♭3", note: 0, root: 9, tuning: "standard"},
+    {mark: {string: 4, fret: 6, type: "fifth"}, label: "♯5", note: 8, root: 0, tuning: "standard"},
+    {mark: {string: 6, fret: 5, type: "note"}, label: "7", note: 8, root: 9, tuning: "half_step_down"},
+  ] as const)("computes $label for $mark", ({mark, label, note, root, tuning}) => {
+    const p = one(manual({root, marks: [{...mark}]}), tuning)
+    expect(p.label).toBe(label)
+    expect(p.pitch).toBe(note)
+    expect(p.mark).toBe(mark.type)
+    expect(p.highlighted).toBe(mark.type !== "note")
+    expect(p.kind).toBe("chord")
+  })
+
+  it("orders positions string 1 first, then fret ascending, and sets the family", () => {
+    const marks = [
+      {string: 6, fret: 5, type: "root"},
+      {string: 1, fret: 9, type: "seventh"},
+      {string: 1, fret: 2, type: "highlight"},
+    ] as const
+    const ps = positions(manual({marks: marks.map((m) => ({...m}))}), "standard")
+    expect(ps.map((p) => [p.string, p.fret])).toEqual([
+      [1, 2],
+      [1, 9],
+      [6, 5],
+    ])
+    expect(ps.map((p) => p.family)).toEqual(["other", "seventh", "root"])
+  })
+
+  it("skips marks on strings that are off", () => {
+    const marks = [
+      {string: 1, fret: 1, type: "note"},
+      {string: 2, fret: 1, type: "note"},
+    ] as const
+    const strings = [true, false, true, true, true, true]
+    expect(positions(manual({strings, marks: marks.map((m) => ({...m}))}), "standard")).toHaveLength(1)
+  })
+
+  it("ignores the stored region and covers the whole neck", () => {
+    const region = {kind: "frets", from: 3, to: 5, shape: "E", position: 1} as const
+    const config = manual({region, marks: [{string: 1, fret: 12, type: "note"}]})
+    expect(positions(config, "standard")).toHaveLength(1)
+    expect(regionFrets(config, "standard")).toEqual({from: 0, to: 17})
+    expect(inRegion(config, "standard")(3, 17)).toBe(true)
+  })
+
+  it("an empty drawing has no positions", () => {
+    expect(positions(manual(), "standard")).toEqual([])
+  })
+
+  it("crop follows the marks", () => {
+    const at = (fret: number) => ({string: 1, fret, type: "note"}) as const
+    const crops = (frets: number[]) =>
+      crop(positions(manual({marks: frets.map((f) => ({...at(f)}))}), "standard"))
+    expect(crops([5, 7])).toEqual({from: 5, to: 9})
+    expect(crops([16])).toEqual({from: 13, to: 17})
+    expect(crops([])).toBeNull()
+  })
+
+  it("diagramName is the trimmed name or the default", () => {
+    expect(diagramName(manual({name: "  Lick 1  "}), t)).toBe("Lick 1")
+    expect(diagramName(manual({name: "   "}), t)).toBe(t("fretboard.manual.default_name"))
+    expect(diagramName(manual(), t)).toBe(t("fretboard.manual.default_name"))
   })
 })

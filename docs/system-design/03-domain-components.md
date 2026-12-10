@@ -169,7 +169,7 @@ The most product-specific component. It exists in two densities: editor and sess
 | Layer note diameter | 18 | 20 |
 | Note text | mono 500, 10 | mono 500, 9 (see the note in `01-foundations.md`, 2.2) |
 | Minimum width | 780, with horizontal scroll | the panel's width |
-| Fret is clickable | no in this slice (manual mode is a later slice) | no |
+| Fret is clickable | yes, in Manual mode (each click applies the chosen mark) | no |
 
 ### 11.2 Notes
 
@@ -189,6 +189,17 @@ The text inside a note is the interval (1, ♭3, 5...), the note letter, or noth
 
 A highlighted note is filled; a plain note is hollow. The difference does not depend on hue.
 
+**Manual marks.** In Manual mode each mark type also has its own silhouette, so no type depends on hue. The colors reuse the tokens above; the ring width is `border-width.mark-ring` (4 px). The legend swatch has the same shape as the mark.
+
+| Mark | Shape | Fill / border |
+|---|---|---|
+| Note | hollow circle, 2-point border | `degree.note-fill` / `degree.note-border` |
+| Root | filled square (radius `radius.xs`) | `degree.root` |
+| Third | filled circle | `degree.third` |
+| Fifth | filled circle with an outer ring (gap ring) | `degree.fifth` |
+| Seventh | filled circle with a dashed outer ring | `degree.seventh` |
+| Highlight | hollow circle with a double border | `degree.other` |
+
 ### 11.3 Variations
 
 - **Disabled string:** the whole row takes `opacity.string-off` (0.35) and has no notes.
@@ -203,7 +214,7 @@ A highlighted note is filled; a plain note is hollow. The difference does not de
 
 ### 11.4 Accessibility
 
-- In the editor, the fretboard is one tab stop: a focusable group whose arrow keys move a visible focus between positions (Up toward string 1, Down toward string 6, Left and Right by fret, swapped when mirrored). Each position has a full name: string, fret, note and mark type ("String B, fret 13, C, third"). Activating a position does nothing in this slice; per-fret buttons arrive with manual mode.
+- In the editor, the fretboard is one tab stop: a focusable group whose arrow keys move a visible focus between positions (Up toward string 1, Down toward string 6, Left and Right by fret, swapped when mirrored). Each position has a full name: string, fret, note and mark type ("String B, fret 13, C, third"). In Manual mode, activating a position (click, or Enter or Space on the focused board) applies the current mark type there, and applying the same mark again removes it; in the automatic modes activating a position does nothing. The last action is announced in a status region (`#fretboard-manual-announce`), and every fret stays reachable by keyboard.
 - In the session, the whole fretboard is an image with a text description that includes the drawing name.
 - The legend is required whenever more than one note type is present.
 

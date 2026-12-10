@@ -1205,6 +1205,19 @@ describe("fretboard tool panel (022)", () => {
     expect($("#practice-fretboard-edit")!.getAttribute("href")).toBe("/exercises/ex-2")
   })
 
+  it("draws a manual drawing with its name caption, and shows the notice when it has no marks", async () => {
+    const manual = (marks: unknown[]) => cfg({mode: "manual", name: "My lick", marks, region: undefined})
+    await setup(reply(manual([{string: 1, fret: 5, type: "root"}, {string: 2, fret: 7, type: "note"}])))
+    expect(text("#practice-fretboard-name")).toMatch(/^My lick · 2 not/)
+    expect($("#practice-fretboard-empty")).toBeNull()
+  })
+
+  it("shows the notice for a manual drawing without marks", async () => {
+    await setup(reply(cfg({mode: "manual", name: "Empty", marks: []})))
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
   it("shows the notice when every string is off", async () => {
     await setup(reply(cfg({strings: [false, false, false, false, false, false]})))
     expect($("#practice-fretboard-empty")).not.toBeNull()

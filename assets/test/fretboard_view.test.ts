@@ -86,6 +86,22 @@ describe("renderBoard", () => {
   })
 })
 
+describe("statusText in Manual", () => {
+  const manual = (change: Partial<FretboardConfig>) => config({mode: "manual", ...change})
+  it("names the drawing and counts the marks with a plural", () => {
+    const two = [{string: 1, fret: 5, type: "root" as const}, {string: 2, fret: 3, type: "note" as const}]
+    expect(statusText(manual({name: "Lick", marks: two}), "standard")).toBe("In the session it shows as: Lick · 2 notes")
+    expect(statusText(manual({name: "Lick", marks: two.slice(0, 1)}), "standard")).toBe("In the session it shows as: Lick · 1 note")
+  })
+  it("falls back to the default name and the empty text", () => {
+    expect(statusText(manual({name: "  ", marks: [{string: 1, fret: 5, type: "root"}]}), "standard")).toContain("Manual drawing")
+    expect(statusText(manual({marks: []}), "standard")).toBe("In the session it shows as: no notes marked")
+  })
+  it("shows markup literally", () => {
+    expect(statusText(manual({name: "<i>x</i>", marks: [{string: 1, fret: 5, type: "root"}]}), "standard")).toContain("<i>x</i>")
+  })
+})
+
 describe("statusText", () => {
   it("gives the name and the plural count", () => {
     const c = config({scale: "minor_pentatonic", root: 9})
@@ -208,6 +224,38 @@ describe("renderSession", () => {
     expect(board.hasAttribute("tabindex")).toBe(false)
     expect(board.querySelector("[tabindex], [aria-label], [id^='fb-pos-']")).toBeNull()
     expect(view.querySelector("#practice-fretboard-legend")).not.toBeNull()
+  })
+
+  it("shows a visible name caption with the note count, in every mode", () => {
+    const view = session(config({root: 9, scale: "minor_pentatonic"}))
+    expect(view.querySelector("#practice-fretboard-name")?.textContent).toMatch(/ · \d+ notes$/)
+  })
+
+  it("crops a manual drawing and captions its name, markup shown literally", () => {
+    const c = config({
+      mode: "manual",
+      name: "<b>Lick</b>",
+      marks: [
+        {string: 1, fret: 5, type: "root"},
+        {string: 2, fret: 7, type: "note"},
+      ],
+    })
+    const view = session(c)
+    expect(view.querySelector("#practice-fretboard-name")?.textContent).toBe("<b>Lick</b> · 2 notes")
+    expect(view.querySelector("#practice-fretboard-name b")).toBeNull()
+    expect(view.querySelector("#practice-fretboard")?.getAttribute("aria-label")).toContain("<b>Lick</b>")
+    const frets = Array.from(view.querySelectorAll(".fb-row[data-string='1'] .fb-cell")).map((n) => Number((n as HTMLElement).dataset.fret))
+    expect(frets).toContain(5)
+    expect(frets).toContain(7)
+  })
+
+  it("singular caption for one mark", () => {
+    const view = session(config({mode: "manual", name: "", marks: [{string: 1, fret: 5, type: "root"}]}))
+    expect(view.querySelector("#practice-fretboard-name")?.textContent).toBe("Manual drawing · 1 note")
+  })
+
+  it("is null for a manual drawing without marks", () => {
+    expect(renderSession(config({mode: "manual", marks: []}), "standard")).toBeNull()
   })
 
   it("is null when no note is marked", () => {
@@ -428,5 +476,50 @@ describe("Notes per string region view", () => {
   it("builds the notice text", () => {
     expect(noticeText(null)).toBe("")
     expect(noticeText("blues")).toContain("blues")
+  })
+})
+
+describe("Manual board", () => {
+  const manual = (marks: FretboardConfig["marks"], change: Partial<FretboardConfig> = {}) =>
+    config({mode: "manual", root: 9, marks, ...change})
+
+  it("draws data-mark and the mark text, and names positions with the mark", () => {
+    const c = manual([
+      {string: 6, fret: 5, type: "root"},
+      {string: 5, fret: 4, type: "third"},
+    ])
+    const board = mount(c)
+    const root = board.querySelector<HTMLElement>("#fb-pos-6-5")!
+    expect(root.dataset.mark).toBe("root")
+    expect(root.querySelector(".fb-note")?.textContent).toBe("1")
+    expect(root.getAttribute("aria-label")).toBe("String E, fret 5, A, root")
+    expect(board.querySelector<HTMLElement>("#fb-pos-5-4")?.dataset.mark).toBe("third")
+    expect(board.querySelectorAll("[data-mark]")).toHaveLength(2)
+    expect(board.querySelector("#fb-pos-1-1")?.getAttribute("aria-label")).toContain("empty")
+  })
+
+  it("draws no mark on a string turned off and no cell is outside a region", () => {
+    const c = manual([{string: 6, fret: 5, type: "root"}], {strings: [true, true, true, true, true, false]})
+    const board = mount(c)
+    expect(board.querySelector("[data-mark]")).toBeNull()
+    expect(board.querySelector('.fb-row[data-string="6"]')?.getAttribute("data-off")).toBe("true")
+    expect(board.querySelector("[data-outside]")).toBeNull()
+  })
+
+  it("lists only the present types in order", () => {
+    const c = manual([
+      {string: 1, fret: 1, type: "note"},
+      {string: 2, fret: 1, type: "highlight"},
+      {string: 3, fret: 1, type: "root"},
+    ])
+    const items = [...renderLegend(c, "standard").querySelectorAll<HTMLElement>("li .fb-legend-swatch")]
+    expect(items.map((i) => i.dataset.mark)).toEqual(["root", "highlight", "note"])
+    expect(renderLegend(manual([]), "standard").children).toHaveLength(0)
+  })
+
+  it("the status ignores the stored region", () => {
+    const c = manual([{string: 1, fret: 1, type: "note"}], {region: {kind: "frets", from: 3, to: 5, shape: "E", position: 1}})
+    expect(statusText(c, "standard")).not.toMatch(/3–5/)
+    expect(statusText(manual([]), "standard")).toContain("no notes marked")
   })
 })

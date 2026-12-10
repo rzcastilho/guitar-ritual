@@ -5951,6 +5951,7 @@ body:has(.phx-server-error) #server-error {
 
 .fb-status {
   min-block-size: var(--fm-space-9);
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-caption);
@@ -5959,6 +5960,7 @@ body:has(.phx-server-error) #server-error {
 /* Session diagram: read-only, denser, scrolls sideways on a narrow screen. */
 .fb-session {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--fm-space-6);
   overflow-x: auto;
 }
@@ -6039,6 +6041,7 @@ body:has(.phx-server-error) #server-error {
 
 .fb-frets {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-caption);
 }
@@ -6050,6 +6053,83 @@ body:has(.phx-server-error) #server-error {
 
 .fb-session-empty p {
   margin: 0;
+}
+
+/*
+ * Manual marks: six shapes told apart without color (hollow circle, filled square, filled
+ * circle, ringed circle, dashed-ring circle, double-border circle). Notes and swatches share them.
+ */
+.fb-manual {
+  display: grid;
+  gap: var(--fm-space-4);
+}
+
+.fb-name-input {
+  inline-size: 100%;
+}
+
+.fb-manual-announce {
+  min-block-size: var(--fm-space-9);
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.fb-mark-button {
+  gap: var(--fm-space-3);
+}
+
+.fretboard .fb-cell[data-mark="note"] .fb-note,
+.fb-legend-swatch[data-mark="note"] {
+  background: var(--fm-color-degree-note-fill);
+  border: 2px solid var(--fm-color-degree-note-border);
+  border-radius: var(--fm-radius-circle);
+  color: var(--fm-color-text-primary);
+}
+
+.fretboard .fb-cell[data-mark="root"] .fb-note,
+.fb-legend-swatch[data-mark="root"] {
+  background: var(--fm-color-degree-root);
+  border: 2px solid var(--fm-color-degree-root);
+  border-radius: var(--fm-radius-sm);
+  color: var(--fm-color-text-on-accent);
+}
+
+.fretboard .fb-cell[data-mark="third"] .fb-note,
+.fb-legend-swatch[data-mark="third"] {
+  background: var(--fm-color-degree-third);
+  border: 2px solid var(--fm-color-degree-third);
+  border-radius: var(--fm-radius-circle);
+  color: var(--fm-color-text-on-accent);
+}
+
+.fretboard .fb-cell[data-mark="fifth"] .fb-note,
+.fb-legend-swatch[data-mark="fifth"] {
+  background: var(--fm-color-degree-fifth);
+  border: var(--fm-border-width-mark-ring) solid var(--fm-color-degree-fifth);
+  border-radius: var(--fm-radius-circle);
+  box-shadow: inset 0 0 0 2px var(--fm-color-bg-page);
+  color: var(--fm-color-text-on-accent);
+}
+
+.fretboard .fb-cell[data-mark="seventh"] .fb-note,
+.fb-legend-swatch[data-mark="seventh"] {
+  background: var(--fm-color-degree-note-fill);
+  border: var(--fm-border-width-mark-ring) dashed var(--fm-color-degree-seventh);
+  border-radius: var(--fm-radius-circle);
+  color: var(--fm-color-text-primary);
+}
+
+.fretboard .fb-cell[data-mark="highlight"] .fb-note,
+.fb-legend-swatch[data-mark="highlight"] {
+  background: var(--fm-color-degree-note-fill);
+  border: var(--fm-border-width-mark-ring) double var(--fm-color-degree-other);
+  border-radius: var(--fm-radius-circle);
+  color: var(--fm-color-text-primary);
+}
+
+.fb-manual .fb-chips {
+  max-inline-size: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

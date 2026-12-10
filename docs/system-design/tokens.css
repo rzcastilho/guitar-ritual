@@ -113,6 +113,7 @@
   /* border-width */
   --fm-border-width-default: 1px;
   --fm-border-width-emphasis: 2px;
+  --fm-border-width-mark-ring: 4px;
   /* size */
   --fm-size-target-min: 44px;
   --fm-size-target-compact: 36px;

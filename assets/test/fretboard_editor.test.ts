@@ -55,10 +55,10 @@ describe("Blank", () => {
 })
 
 describe("modes", () => {
-  it("has four mode buttons", () => {
+  it("has five mode buttons", () => {
     page()
     const values = [...document.querySelectorAll<HTMLElement>("#fretboard-mode button")].map((b) => b.dataset.value)
-    expect(values).toEqual(["blank", "scale", "chord", "both"])
+    expect(values).toEqual(["blank", "scale", "chord", "both", "manual"])
   })
 
   it("Scale shows root and scale, with the default C major on the board", () => {
@@ -472,5 +472,217 @@ describe("Notes per string controls", () => {
     expect(region().kind).toBe("whole")
     click("#fretboard-region-frets")
     expect($("#fretboard-region-notice").hidden).toBe(true)
+  })
+})
+
+describe("Manual drawing", () => {
+  const manual = () => {
+    page()
+    click("#fretboard-mode-manual")
+  }
+  const marksOf = () => (JSON.parse(stored()) as {marks: {string: number; fret: number; type: string}[]}).marks
+  const pressedMarks = () =>
+    [...document.querySelectorAll<HTMLElement>("#fretboard-marks button")].filter((b) => b.getAttribute("aria-pressed") === "true")
+
+  it("shows the Manual fields and hides the automatic ones", () => {
+    manual()
+    for (const id of ["root", "strings", "label", "mirror", "legend"]) expect(visible(`#fretboard-${id}-field`)).toBe(true)
+    for (const id of ["#fretboard-manual", "#fretboard-board", "#fretboard-status"]) expect(visible(id)).toBe(true)
+    for (const id of ["chord-root", "scale", "chord", "degrees", "quick", "region"]) {
+      expect(visible(`#fretboard-${id}-field`)).toBe(false)
+    }
+    expect($("#fretboard-mode-manual").getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("has six mark buttons with exactly one pressed, note first", () => {
+    manual()
+    const buttons = document.querySelectorAll("#fretboard-marks button")
+    expect(buttons).toHaveLength(6)
+    expect(pressedMarks().map((b) => b.id)).toEqual(["fretboard-mark-note"])
+    click("#fretboard-mark-root")
+    expect(pressedMarks().map((b) => b.id)).toEqual(["fretboard-mark-root"])
+  })
+
+  it("a click places the current mark, the same mark removes it, another replaces it", () => {
+    manual()
+    click("#fretboard-mark-root")
+    click("#fb-pos-6-5")
+    expect(marksOf()).toEqual([{string: 6, fret: 5, type: "root"}])
+    expect($("#fb-pos-6-5").dataset.mark).toBe("root")
+    expect($("#fretboard-manual-announce").textContent).toContain("Added root")
+    click("#fretboard-mark-third")
+    click("#fb-pos-6-5")
+    expect(marksOf()).toEqual([{string: 6, fret: 5, type: "third"}])
+    expect($("#fretboard-manual-announce").textContent).toContain("Replaced root with third")
+    click("#fb-pos-6-5")
+    expect(marksOf()).toEqual([])
+    expect($("#fretboard-manual-announce").textContent).toContain("Removed third")
+  })
+
+  it("Enter and Space apply the mark at the focused position", () => {
+    manual()
+    const board = $("#fretboard-board")
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}))
+    expect(marksOf()).toEqual([{string: 1, fret: 0, type: "note"}])
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}))
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: " ", bubbles: true}))
+    expect(marksOf()).toHaveLength(2)
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: " ", bubbles: true}))
+    expect(marksOf()).toHaveLength(1)
+  })
+
+  it("mirrored boards reverse the arrow keys", () => {
+    manual()
+    click("#fretboard-mirror")
+    const board = $("#fretboard-board")
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}))
+    board.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}))
+    expect(marksOf()).toEqual([{string: 1, fret: 1, type: "note"}])
+  })
+
+  it("choosing a mark type is not a change; automatic modes ignore clicks", () => {
+    manual()
+    const before = changes
+    click("#fretboard-mark-fifth")
+    expect(changes).toBe(before)
+    click("#fretboard-mode-scale")
+    const stored1 = stored()
+    click("#fb-pos-6-5")
+    expect(stored()).toBe(stored1)
+  })
+
+  it("a string turned off hides its marks and refuses new ones", () => {
+    manual()
+    click("#fb-pos-6-5")
+    click("#fretboard-string-6")
+    expect($("#fb-pos-6-5").dataset.mark).toBeUndefined()
+    click("#fb-pos-6-7")
+    expect(marksOf()).toHaveLength(1)
+    expect($("#fretboard-manual-announce").textContent).toContain("is turned off")
+    click("#fretboard-string-6")
+    expect($("#fb-pos-6-5").dataset.mark).toBe("note")
+  })
+
+  it("has a labelled name field that is stored trimmed", () => {
+    manual()
+    click("#fb-pos-1-3")
+    const input = $<HTMLInputElement>("#fretboard-name")
+    expect(document.querySelector("label[for='fretboard-name']")).not.toBeNull()
+    input.value = "  Lick  "
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    expect((JSON.parse(stored()) as {name: string}).name).toBe("Lick")
+    expect(input.value).toBe("  Lick  ")
+    expect($("#fretboard-status").textContent).toContain("Lick")
+  })
+
+  it("cuts a pasted name at 60 characters, counting an emoji as one", () => {
+    manual()
+    const input = $<HTMLInputElement>("#fretboard-name")
+    input.value = "a".repeat(70)
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(input.value).toHaveLength(60)
+    input.value = "👍🏽".repeat(61)
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(Array.from(new Intl.Segmenter(undefined, {granularity: "grapheme"}).segment(input.value))).toHaveLength(60)
+    expect((JSON.parse(stored()) as {name: string}).name).toBe(input.value)
+  })
+
+  it("restores the name when a stored drawing opens", () => {
+    page({...defaultConfig("manual"), name: "Box 1"})
+    expect($<HTMLInputElement>("#fretboard-name").value).toBe("Box 1")
+  })
+
+  it("never pushes a server event", () => {
+    manual()
+    let pushed = 0
+    document.addEventListener("phx:push", () => (pushed += 1))
+    click("#fb-pos-1-3")
+    expect(pushed).toBe(0)
+  })
+})
+
+describe("Start from the automatic configuration", () => {
+  const afterScale = () => {
+    page()
+    click("#fretboard-mode-scale")
+    click("#fretboard-mode-manual")
+  }
+  const marksOf = () => (JSON.parse(stored()) as {marks: unknown[]}).marks
+  const dialog = () => $<HTMLDialogElement>("#fretboard-start-dialog")
+
+  it("is disabled with its name and hint when no automatic mode was shown", () => {
+    page()
+    click("#fretboard-mode-manual")
+    expect($("#fretboard-start").getAttribute("aria-disabled")).toBe("true")
+    expect($("#fretboard-start").getAttribute("aria-label")).toContain("Choose a scale or chord first")
+    expect(visible("#fretboard-start-hint")).toBe(true)
+    click("#fretboard-start")
+    expect(marksOf()).toEqual([])
+  })
+
+  it("starts at once when there are no marks and announces it", () => {
+    afterScale()
+    expect($("#fretboard-start").getAttribute("aria-disabled")).toBe("false")
+    expect(visible("#fretboard-start-hint")).toBe(false)
+    click("#fretboard-start")
+    expect(marksOf().length).toBeGreaterThan(0)
+    expect($("#fretboard-manual-announce").textContent).toContain("Started from C Major")
+    expect(dialog().open).toBe(false)
+  })
+
+  it("asks first when marks exist; cancel leaves them and focus returns to Start", () => {
+    afterScale()
+    click("#fb-pos-6-5")
+    $("#fretboard-start").focus()
+    click("#fretboard-start")
+    expect(dialog().open).toBe(true)
+    expect($("#fretboard-start-dialog-body").textContent).toContain("Replace the 1 mark")
+    click("#fretboard-start-cancel")
+    expect(dialog().open).toBe(false)
+    expect(marksOf()).toHaveLength(1)
+    expect(document.activeElement?.id).toBe("fretboard-start")
+  })
+
+  it("replaces the marks on confirmation", () => {
+    afterScale()
+    click("#fb-pos-6-5")
+    click("#fretboard-start")
+    click("#fretboard-start-confirm")
+    expect(dialog().open).toBe(false)
+    expect(marksOf().length).toBeGreaterThan(1)
+    expect(document.activeElement?.id).toBe("fretboard-start")
+  })
+})
+
+describe("Clear the fretboard", () => {
+  const manual = () => {
+    page()
+    click("#fretboard-mode-manual")
+  }
+  const marksOf = () => (JSON.parse(stored()) as {marks: unknown[]}).marks
+
+  it("is disabled while there are no marks", () => {
+    manual()
+    expect($<HTMLButtonElement>("#fretboard-clear").disabled).toBe(true)
+    click("#fretboard-clear")
+    expect($("#fretboard-manual-announce").textContent).toBe("")
+  })
+
+  it("stays enabled when the only marks are on hidden strings", () => {
+    manual()
+    click("#fb-pos-6-5")
+    click("#fretboard-string-6")
+    expect($<HTMLButtonElement>("#fretboard-clear").disabled).toBe(false)
+  })
+
+  it("removes every mark and announces it", () => {
+    manual()
+    click("#fb-pos-6-5")
+    click("#fb-pos-5-4")
+    expect($<HTMLButtonElement>("#fretboard-clear").disabled).toBe(false)
+    click("#fretboard-clear")
+    expect(marksOf()).toEqual([])
+    expect($("#fretboard-manual-announce").textContent).toBe("Cleared every mark")
+    expect($<HTMLButtonElement>("#fretboard-clear").disabled).toBe(true)
   })
 })

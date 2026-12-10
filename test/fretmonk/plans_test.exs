@@ -684,6 +684,26 @@ defmodule Fretmonk.PlansTest do
       assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
     end
 
+    test "the practice payload carries the manual marks and name", ctx do
+      %{scope: scope, plan: plan} = ctx
+      marks = [%{"string" => 6, "fret" => 5, "type" => "root"}]
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(
+            %{"mode" => "manual", "marks" => marks, "name" => "Lick"},
+            [],
+            %{name: "Manual"}
+          )
+        )
+
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert %{"mode" => "manual", "marks" => ^marks, "name" => "Lick"} = block.fretboard
+    end
+
     test "the practice payload carries the exercise region", ctx do
       %{scope: scope, plan: plan} = ctx
       region = %{"kind" => "frets", "from" => 5, "to" => 8, "shape" => "E", "position" => 1}
@@ -965,6 +985,45 @@ defmodule Fretmonk.PlansTest do
       |> Repo.update!()
 
       assert Repo.get!(Fretmonk.Exercises.Exercise, copy.id).fretboard["region"] == region
+    end
+  end
+
+  describe "manual drawing in a team copy" do
+    test "the copy carries marks and name and later edits stay independent", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      marks = [%{"string" => 6, "fret" => 5, "type" => "root"}]
+      config = fretboard_config(%{"mode" => "manual", "marks" => marks, "name" => "Lick"})
+
+      template =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where: is_nil(e.user_id) and e.team_key == ^source.shared_key
+          )
+        )
+
+      template |> Ecto.Changeset.change(fretboard: config) |> Repo.update!()
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      copy =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^scope.user.id and e.source_key == ^source.key and
+                not is_nil(e.fretboard)
+          )
+        )
+
+      assert copy.fretboard["marks"] == marks
+      assert copy.fretboard["name"] == "Lick"
+
+      template
+      |> Ecto.Changeset.change(fretboard: %{config | "marks" => [], "name" => "Other"})
+      |> Repo.update!()
+
+      kept = Repo.get!(Fretmonk.Exercises.Exercise, copy.id)
+      assert kept.fretboard["marks"] == marks
+      assert kept.fretboard["name"] == "Lick"
     end
   end
 end

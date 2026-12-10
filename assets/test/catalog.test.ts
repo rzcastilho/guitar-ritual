@@ -208,6 +208,22 @@ describe("locale files", () => {
     }
   })
 
+  it("manual drawing keys exist in both locales with the same plural forms", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const isManualKey = (k: string) =>
+      k === "fretboard.mode.manual" || k === "fretboard.session_name" || k.startsWith("fretboard.manual.")
+    const keys = Object.keys(pt).filter(isManualKey)
+    expect(keys.length).toBeGreaterThanOrEqual(32)
+    expect(Object.keys(en).filter(isManualKey).sort()).toEqual(keys.slice().sort())
+    for (const key of ["fretboard.manual.announce.started", "fretboard.manual.confirm_start", "fretboard.session_name"]) {
+      for (const catalog of [pt, en]) {
+        expect(Object.keys(catalog[key] as Record<string, string>).sort(), key).toEqual(["one", "other"])
+      }
+    }
+    expect(shape(en)).toEqual(shape(pt))
+  })
+
   it("fretboard.region.* and region preview keys exist in both locales", () => {
     const pt = load("pt-BR.json")
     const en = load("en.json")

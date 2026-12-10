@@ -116,3 +116,31 @@ test("the session shows the cropped window of the stored region, offline", async
   await expect(page.locator("#practice-fretboard-frets")).toHaveText(/(Frets|Casas) 5–9/);
   await context.setOffline(false);
 });
+
+test("a manual drawing shows cropped with its name caption, offline after load", async ({ page, context }) => {
+  await seedPlan(page, [
+    {
+      day: 2,
+      count: 1,
+      duration_minutes: 10,
+      tools: ["fretboard_scales"],
+      fretboard: {
+        ...SCALE,
+        mode: "manual",
+        name: "Box 1",
+        marks: [
+          { string: 6, fret: 5, type: "root" },
+          { string: 5, fret: 7, type: "third" },
+        ],
+      },
+    },
+  ]);
+  await openPractice(page);
+  await context.setOffline(true);
+
+  await expect(page.locator("#practice-fretboard")).toHaveAttribute("role", "img");
+  await expect(page.locator("#practice-fretboard-name")).toContainText("Box 1 · 2");
+  await expect(page.locator("#practice-fretboard [data-mark]")).toHaveCount(2);
+  await expect(page.locator("#practice-fretboard-legend")).toBeVisible();
+  await expect(page.locator("#practice-fretboard-empty")).toHaveCount(0);
+});

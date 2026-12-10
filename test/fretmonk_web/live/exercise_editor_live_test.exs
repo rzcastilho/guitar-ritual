@@ -1480,6 +1480,69 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#exercise-form[data-baseline*='minor_pentatonic']")
     end
 
+    test "a manual drawing is saved and reopens with mode, marks, name and shared fields",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Licks"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      marks = [
+        %{"string" => 6, "fret" => 5, "type" => "root"},
+        %{"string" => 5, "fret" => 4, "type" => "third"}
+      ]
+
+      value =
+        Jason.encode!(
+          fretboard_config(%{
+            "mode" => "manual",
+            "marks" => marks,
+            "name" => "Box 1",
+            "label" => "note",
+            "mirrored" => true,
+            "strings" => [true, true, true, true, false, true]
+          })
+        )
+
+      view |> element("#exercise-form") |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      stored = Exercises.get_exercise(scope, exercise.id).fretboard
+
+      assert %{"mode" => "manual", "name" => "Box 1", "label" => "note", "mirrored" => true} =
+               stored
+
+      assert stored["marks"] == Enum.sort_by(marks, &{&1["string"], &1["fret"]})
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(view, "#fretboard-editor[data-initial*='\"mode\":\"manual\"']")
+      assert has_element?(view, "#fretboard-editor[data-initial*='Box 1']")
+      assert has_element?(view, "#fretboard-editor[data-initial*='\"type\":\"third\"']")
+    end
+
+    test "forged marks are refused and the editor state is kept", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      for marks <- [
+            [%{"string" => 1, "fret" => 18, "type" => "note"}],
+            [%{"string" => 1, "fret" => 3, "type" => "bogus"}],
+            [
+              %{"string" => 1, "fret" => 3, "type" => "note"},
+              %{"string" => 1, "fret" => 3, "type" => "root"}
+            ]
+          ] do
+        value = Jason.encode!(fretboard_config(%{"mode" => "manual", "marks" => marks}))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => value}})
+
+        assert has_element?(view, "#fretboard-error[role='alert']")
+        assert has_element?(view, "#fretboard-editor[data-initial='blank']")
+        assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+      end
+    end
+
     test "a forged value shows the error and saves nothing", %{conn: conn, user: user} do
       scope = scope_fixture(user)
       exercise = exercise_fixture(scope, %{name: "Before"})

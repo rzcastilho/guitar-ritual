@@ -328,6 +328,19 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert material(view, two) == "2 vídeos · braço"
     end
 
+    test "a manual drawing with no marks lists as fretboard", %{conn: conn, scope: scope} do
+      {:ok, empty, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{"mode" => "manual", "marks" => [], "name" => ""}, [], %{
+            name: "Empty manual"
+          })
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert material(view, empty) == "braço"
+    end
+
     test "pt-BR plural", %{scope: scope} do
       Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
       _ = scope

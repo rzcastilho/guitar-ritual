@@ -17,8 +17,8 @@ export function marked(page: Page): Locator {
   return page.locator("#fretboard-board [data-kind]");
 }
 
-/** Picks a fretboard mode (blank, scale, chord, both). */
-export async function pickMode(page: Page, mode: "blank" | "scale" | "chord" | "both") {
+/** Picks a fretboard mode (blank, scale, chord, both, manual). */
+export async function pickMode(page: Page, mode: "blank" | "scale" | "chord" | "both" | "manual") {
   await page.locator(`#fretboard-mode [data-value="${mode}"]`).click();
   await expect(page.locator(`#fretboard-mode [data-value="${mode}"]`)).toHaveAttribute("aria-pressed", "true");
 }
@@ -50,4 +50,23 @@ export function regionHint(page: Page): Locator {
 /** The status line of the editor. */
 export function regionStatus(page: Page): Locator {
   return page.locator("#fretboard-status");
+}
+
+export type MarkType = "note" | "root" | "third" | "fifth" | "seventh" | "highlight";
+
+/** Chooses the Manual mark type placed by the next activation. */
+export async function pickMark(page: Page, type: MarkType) {
+  await page.locator(`#fretboard-mark-${type}`).click();
+  await expect(page.locator(`#fretboard-mark-${type}`)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Activates a position with the mouse (applies the current mark in Manual). */
+export async function activate(page: Page, string: number, fret: number) {
+  await position(page, string, fret).click();
+}
+
+/** The marks the editor would submit. */
+export async function storedMarks(page: Page) {
+  const value = await storedFretboard(page);
+  return value === "blank" ? [] : (value.marks as { string: number; fret: number; type: string }[]);
 }

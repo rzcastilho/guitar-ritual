@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
-import { marked, openNewWithFretboard, pickMode, pickRegion, position, regionHint } from "../support/fretboard";
+import { activate, marked, openNewWithFretboard, pickMark, pickMode, pickRegion, position, regionHint } from "../support/fretboard";
 import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
 
 // US6: keyboard, screen reader (quickstart § 3 step 6).
@@ -195,4 +195,46 @@ test("axe finds no violations in the session diagram", async ({ page }) => {
   await expect(page.locator("#practice-fretboard")).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
+});
+
+// US6 (024): Manual mode.
+test.describe("manual", () => {
+  test.beforeEach(async ({ page }) => {
+    await signInFresh(page);
+    await openNewWithFretboard(page);
+    await pickMode(page, "manual");
+    for (const [type, string, fret] of [["root", 6, 5], ["third", 5, 4], ["fifth", 4, 7], ["seventh", 3, 5], ["highlight", 2, 6], ["note", 1, 3]] as const) {
+      await pickMark(page, type);
+      await activate(page, string, fret);
+    }
+  });
+
+  test("axe finds no violations in the editor with every mark type placed", async ({ page }) => {
+    const results = await new AxeBuilder({ page }).include("#fretboard-editor").withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("the announcer is a status region and the controls have names", async ({ page }) => {
+    await expect(page.locator("#fretboard-manual-announce")).toHaveAttribute("role", "status");
+    await expect(page.locator("#fretboard-marks")).toHaveAttribute("role", "group");
+    await expect(page.locator("#fretboard-marks")).toHaveAccessibleName(/.+/);
+    await expect(page.locator("#fretboard-name")).toHaveAccessibleName(/.+/);
+    await expect(page.locator("#fretboard-clear")).toHaveAccessibleName(/.+/);
+    await expect(page.locator("#fretboard-start")).toHaveAccessibleName(/.+/);
+    await expect(page.locator("#fretboard-status")).toHaveAttribute("aria-live", "polite");
+    await expect(position(page, 6, 5)).toHaveAttribute("aria-label", /.+/);
+    await expect(position(page, 1, 1)).toHaveAttribute("aria-label", /.+/);
+  });
+
+  test("the legend lists one shape per mark type, told apart without color", async ({ page }) => {
+    const swatches = page.locator("#fretboard-legend [data-mark]");
+    await expect(swatches).toHaveCount(6);
+    const shapes = await swatches.evaluateAll((nodes) =>
+      nodes.map((n) => {
+        const s = getComputedStyle(n);
+        return [s.borderTopStyle, s.borderTopWidth, s.borderTopLeftRadius, s.boxShadow === "none" ? "" : "ring", s.backgroundColor].join("|");
+      }),
+    );
+    expect(new Set(shapes).size).toBe(6);
+  });
 });

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test("a new exercise starts Blank: only the mode control is shown", async ({ page }) => {
   await openNewWithFretboard(page);
 
-  await expect(page.locator("#fretboard-mode button")).toHaveCount(4);
+  await expect(page.locator("#fretboard-mode button")).toHaveCount(5);
   await expect(page.locator("#fretboard-mode-blank")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#fretboard-board")).toBeHidden();
   await expect(page.locator("#fretboard-status")).toBeHidden();

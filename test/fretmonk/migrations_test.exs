@@ -6,6 +6,7 @@ defmodule Fretmonk.MigrationsTest do
     20261207170715 20261207220303 20261207220306 20261207230108 20261208001410
     20261208011352 20261208035954 20261208124538 20261208135747 20261208220614
     20261209181257 20261209193001 20261209205634 20261210174501 20261210193602 20261210211558
+    20261210222059
   )
 
   test "the migration files keep their versions" do
@@ -190,6 +191,97 @@ defmodule Fretmonk.MigrationsTest do
       assert {%{"mode" => "chord"} = has, _} = after_down["b_has"]
       refute Map.has_key?(has, "region")
       assert {nil, _} = after_down["c_null"]
+    end
+  end
+
+  describe "fretboard marks and name backfill (feature 024)" do
+    @marks_version 20_261_210_222_059
+
+    setup do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      %{user_id: Ecto.UUID.dump!(user.id)}
+    end
+
+    defp insert_fretboard(user_id, json, name) do
+      Ecto.Adapters.SQL.query!(
+        Fretmonk.Repo,
+        """
+        INSERT INTO exercises
+          (id, user_id, name, name_key, category, default_duration_minutes,
+           default_start_bpm, default_target_bpm, instructions, inserted_at, updated_at, fretboard)
+        VALUES
+          (gen_random_uuid(), $1, $2, $2, 'technique', 15, 60, 120, '', now(), now(), #{json})
+        """,
+        [user_id, name]
+      )
+    end
+
+    defp rows_by_name(user_id) do
+      %{rows: rows} =
+        Ecto.Adapters.SQL.query!(
+          Fretmonk.Repo,
+          "SELECT name, fretboard, lock_version FROM exercises WHERE user_id = $1",
+          [user_id]
+        )
+
+      Map.new(rows, fn [name, fretboard, lock] -> {name, {fretboard, lock}} end)
+    end
+
+    defp run_marks_migration(direction) do
+      module = Fretmonk.Repo.Migrations.AddMarksToExerciseFretboards
+
+      unless Code.ensure_loaded?(module) do
+        Code.require_file(
+          "priv/repo/migrations/20261210222059_add_marks_to_exercise_fretboards.exs"
+        )
+      end
+
+      Ecto.Migration.Runner.run(
+        Fretmonk.Repo,
+        Fretmonk.Repo.config(),
+        @marks_version,
+        module,
+        :forward,
+        direction,
+        :up,
+        log: false
+      )
+    end
+
+    test "up backfills marks and name; down removes them; lock_version untouched", %{
+      user_id: user_id
+    } do
+      insert_fretboard(user_id, ~s('{"mode":"scale"}'::jsonb), "a_plain")
+      insert_fretboard(user_id, "NULL", "b_null")
+
+      insert_fretboard(
+        user_id,
+        ~s('{"mode":"manual","marks":[{"string":1}],"name":"X"}'::jsonb),
+        "c_full"
+      )
+
+      insert_fretboard(user_id, ~s('{"mode":"manual","marks":[]}'::jsonb), "d_no_name")
+      before = rows_by_name(user_id)
+
+      run_marks_migration(:up)
+      up = rows_by_name(user_id)
+
+      assert {%{"mode" => "scale", "marks" => [], "name" => ""}, _} = up["a_plain"]
+      assert {nil, _} = up["b_null"]
+      assert {%{"marks" => [%{"string" => 1}], "name" => "X"}, _} = up["c_full"]
+      assert {%{"marks" => [], "name" => ""}, _} = up["d_no_name"]
+
+      assert Map.new(up, fn {k, {_, l}} -> {k, l} end) ==
+               Map.new(before, fn {k, {_, l}} -> {k, l} end)
+
+      run_marks_migration(:down)
+      down = rows_by_name(user_id)
+
+      assert {%{"mode" => "scale"} = plain, _} = down["a_plain"]
+      refute Map.has_key?(plain, "marks") or Map.has_key?(plain, "name")
+      assert {nil, _} = down["b_null"]
+      assert {%{"mode" => "manual"} = full, _} = down["c_full"]
+      refute Map.has_key?(full, "marks") or Map.has_key?(full, "name")
     end
   end
 end

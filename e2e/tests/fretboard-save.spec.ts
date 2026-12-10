@@ -166,3 +166,31 @@ test("a region change after reopening shows the leave guard; reverting clears it
   await page.locator("#back-to-list").click();
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
 });
+
+test("a manual drawing is saved and reopened with marks and name; unsaved marks trigger the guard", async ({ page }) => {
+  await openNewWithFretboard(page);
+  await fillExercise(page, { name: "Manual lick" });
+  await pickMode(page, "manual");
+  await page.locator("#fretboard-mark-root").click();
+  await page.locator("#fb-pos-6-5").click();
+  await page.locator("#fretboard-mark-third").click();
+  await page.locator("#fb-pos-5-4").click();
+  await page.locator("#fretboard-name").fill("Box 1");
+  await saveExercise(page);
+
+  await page.reload();
+  await expect(page.locator("#fretboard-mode")).toBeVisible();
+  await expect(page.locator(".phx-connected")).toBeVisible();
+  await expect(page.locator("#fretboard-mode-manual")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#fretboard-name")).toHaveValue("Box 1");
+  await expect(page.locator("#fb-pos-6-5")).toHaveAttribute("data-mark", "root");
+  await expect(page.locator("#fb-pos-5-4")).toHaveAttribute("data-mark", "third");
+
+  await page.locator("#fb-pos-1-3").click();
+  await page.locator("#back-to-list").click();
+  await expect(page.locator("#unsaved-changes-dialog")).toBeVisible();
+  await page.locator("#unsaved-stay").click();
+  await page.locator("#fb-pos-1-3").click();
+  await page.locator("#back-to-list").click();
+  await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
+});
