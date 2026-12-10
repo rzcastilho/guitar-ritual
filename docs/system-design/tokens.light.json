@@ -1,5 +1,5 @@
 {
-  "$description": "Guitar Ritual design tokens, light theme. Overrides for tokens.json: only colors, the overlay shadow and the focus ring change. The whole theme is a proposal; no screen of the design has been drawn in it.",
+  "$description": "Fretmonk design tokens, light theme. Overrides for tokens.json: only colors, the overlay shadow and the focus ring change. The whole theme is a proposal; no screen of the design has been drawn in it.",
   "$extensions": {
     "proposed": true
   },

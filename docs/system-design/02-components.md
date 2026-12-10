@@ -160,7 +160,7 @@ For integer values with a fixed step: duration, tempos, frets, position.
 - 1-point bottom line in `border.subtle`. No background of its own.
 - Container: maximum width `size.container`, padding 14 × 32, items vertically centered, spacing 12 × 32, wrapping.
 - Order: brand, main navigation (takes the free space), account menu.
-- **Brand:** the text "Guitar Ritual" in display 700, 18.
+- **Brand:** the lockup from `05-brand.md`: the reduced symbol at 24 and the text "Fretmonk" in display 700, 18, with a gap of 9.
 
 ### 6.2 Main navigation
 

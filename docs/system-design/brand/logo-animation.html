@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fretmonk: animação do símbolo</title>
+<meta name="claude:search" content="Animação da marca Fretmonk. Um monge sentado tocando guitarra é desenhado em linhas claras sobre fundo escuro; a câmera aproxima do capuz, que se torna o símbolo ao lado do nome Fretmonk. Tem botão para repetir. Logo reveal, logo animation, splash.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
+<style>
+/* Plan: one dark stage, 16:9, line drawing in near-white with a single lilac accent. */
+:root{--bg:#14151c;--ink:#ececf4;--muted:#a3a5b8;--accent:#a5a8ff;--line:#767993}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{width:min(100%,calc((100vh - 150px)*16/9));aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid #2c2e3d;background:radial-gradient(ellipse 60% 55% at 50% 45%,#a5a8ff1f,transparent 70%),var(--bg)}
+.stage svg{display:block;width:100%;height:100%}
+.ln{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:2.2}
+.word{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:150px;fill:var(--ink)}
+</style>
+<div class="stage">
+<svg id="svg" viewBox="0 0 1280 720" role="img" aria-labelledby="t d">
+<title id="t">Animação do símbolo Fretmonk</title>
+<desc id="d">Um monge sentado de pernas cruzadas toca guitarra. A imagem aproxima do capuz, que se torna o símbolo ao lado do nome Fretmonk.</desc>
+<g id="floor" opacity="0"><ellipse cx="640" cy="606" rx="260" ry="16" fill="#000000" opacity=".35"/></g>
+<g id="cam">
+  <g id="body">
+    <!-- robe -->
+    <path class="ln" pathLength="1" d="M17 59C0 68-12 96-17 128"/>
+    <path class="ln" pathLength="1" d="M47 59C64 68 76 96 81 128"/>
+    <!-- crossed legs -->
+    <path class="ln" pathLength="1" d="M-36 150c0-16 26-24 68-24s68 8 68 24-26 22-68 22-68-6-68-22z"/>
+    <path class="ln thin" pathLength="1" d="M-8 150c14 8 30 10 40 10s26-2 40-10"/>
+    <!-- guitar: body, neck, head -->
+    <path class="ln" pathLength="1" d="M34 96c9-4 17 0 20 7 12-1 22 8 22 19s-10 21-24 21c-16 0-28-10-28-24 0-9 3-18 10-23z"/>
+    <circle cx="50" cy="120" r="6" class="ln thin" pathLength="1"/>
+    <path class="ln" pathLength="1" d="M33 101L-22 74"/>
+    <path class="ln" pathLength="1" d="M-22 74l-13-2 5-10 12 4z"/>
+    <path class="ln thin" pathLength="1" d="M-18 76l66 44"/>
+    <!-- fretting arm -->
+    <path class="ln" pathLength="1" d="M10 70C-2 72-10 76-12 84"/>
+    <!-- strumming arm -->
+    <g id="arm"><path class="ln" pathLength="1" d="M54 70c12 6 16 22 8 42"/></g>
+    <!-- beat marks -->
+    <g id="beats" fill="var(--accent)" opacity="0">
+      <circle cx="96" cy="92" r="2.4"/><circle cx="106" cy="92" r="2.4"/><circle cx="116" cy="92" r="2.4"/><circle cx="126" cy="92" r="2.4"/>
+    </g>
+  </g>
+  <g id="head">
+    <path class="ln" pathLength="1" transform="matrix(1 0 0 -1 0 64)" d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/>
+    <path class="ln" pathLength="1" d="M21 49v-9a11 11 0 0 1 22 0v9"/>
+    <circle id="dot" cx="32" cy="41" r="4" fill="var(--accent)"/>
+  </g>
+</g>
+<text id="word" class="word" x="0" y="360" dominant-baseline="central" opacity="0">Fretmonk</text>
+</svg>
+</div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 20px;font-size:14px;color:var(--muted)}
+.bar button{font:inherit;font-weight:500;color:var(--ink);min-height:44px;padding:8px 20px;border-radius:999px;background:transparent;border:1px solid var(--line);cursor:pointer}
+.bar button:hover{background:#232532}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<div class="bar">
+<button type="button" id="replay">Repetir</button>
+<span id="note">Proposta de animação para abertura e tela de carregamento · 7,5 segundos · sem som</span>
+</div>
+
+<script>
+(function () {
+  var svg = document.getElementById('svg'), cam = document.getElementById('cam'), body = document.getElementById('body');
+  var arm = document.getElementById('arm'), dot = document.getElementById('dot'), word = document.getElementById('word');
+  var beats = document.getElementById('beats'), floor = document.getElementById('floor');
+  var lines = Array.prototype.slice.call(svg.querySelectorAll('.ln'));
+  lines.forEach(function (l) { l.style.strokeDasharray = '1'; });
+  var bodyLines = lines.filter(function (l) { return body.contains(l); });
+  var headLines = lines.filter(function (l) { return !body.contains(l); });
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  var ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+  var lerp = function (a, b, p) { return a + (b - a) * p; };
+
+  // Start pose: whole figure centered. End pose: the hood as the symbol, left of the name.
+  var S0 = 3, X0 = 640 - 32 * S0, Y0 = 350 - 89 * S0;
+  var SZ = 6.2, XZ = 640 - 32 * SZ, YZ = 360 - 32 * SZ;
+  var S1 = 3.4, GAP = 44, SYMW = 44 * S1, X1, Y1 = 360 - 32 * S1, WX;
+  function layout() {
+    var w = 690;
+    try { w = word.getBBox().width || w; } catch (e) {}
+    var x0 = (1280 - (SYMW + GAP + w)) / 2;
+    X1 = x0 - 10 * S1; WX = x0 + SYMW + GAP;
+    word.setAttribute('x', WX);
+  }
+  var BEAT = 577, T_DRAW = 1500, T_PLAY = 4700, T_ZOOM = 1300, T_HOLD = 250, T_SETTLE = 950, T_END = T_PLAY + T_ZOOM + T_HOLD + T_SETTLE + 200;
+
+  function render(t) {
+    // 1. draw the figure, head first
+    headLines.forEach(function (l, i) { l.style.strokeDashoffset = 1 - ease(clamp((t - i * 120) / 700)); });
+    bodyLines.forEach(function (l, i) { l.style.strokeDashoffset = 1 - ease(clamp((t - 350 - i * 90) / 800)); });
+    dot.setAttribute('opacity', clamp((t - 300) / 300));
+    floor.setAttribute('opacity', clamp((t - 600) / 600) * (1 - clamp((t - T_PLAY) / 500)));
+    // 2. play: the arm strums and the dot pulses on the beat
+    var playing = clamp((t - T_DRAW) / 300) * (1 - clamp((t - T_PLAY + 200) / 300));
+    var phase = (t - T_DRAW) / BEAT;
+    arm.setAttribute('transform', 'rotate(' + (Math.sin(phase * Math.PI) * 7 * playing).toFixed(2) + ' 54 70)');
+    var pulse = Math.pow(1 - (phase - Math.floor(phase)), 3) * playing;
+    dot.setAttribute('r', (4 + pulse * 1.6).toFixed(2));
+    beats.setAttribute('opacity', playing);
+    var b = ((Math.floor(phase) % 4) + 4) % 4;
+    for (var i = 0; i < 4; i++) beats.children[i].setAttribute('r', i === b ? 3.6 : 2.2);
+    for (i = 0; i < 4; i++) beats.children[i].setAttribute('opacity', i === b ? 1 : 0.35);
+    var breathe = 1 + Math.sin(t / 900) * 0.006 * (1 - clamp((t - T_PLAY) / 400));
+    // 3. zoom into the hood until it fills the frame; the body lets go
+    var z = ease(clamp((t - T_PLAY) / T_ZOOM));
+    // 4. the hood settles as the symbol and the name arrives
+    var k = ease(clamp((t - T_PLAY - T_ZOOM - T_HOLD) / T_SETTLE));
+    var s = lerp(lerp(S0, SZ, z), S1, k) * breathe;
+    var x = lerp(lerp(X0, XZ, z), X1, k), y = lerp(lerp(Y0, YZ, z), Y1, k);
+    cam.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') scale(' + s.toFixed(4) + ')');
+    body.setAttribute('opacity', 1 - clamp((t - T_PLAY) / 700));
+    var w = ease(clamp((t - T_PLAY - T_ZOOM - T_HOLD - 520) / (T_SETTLE - 320)));
+    word.setAttribute('opacity', w);
+    word.setAttribute('transform', 'translate(' + ((1 - w) * 110).toFixed(2) + ' 0)');
+  }
+
+  var raf = 0, start = 0;
+  function tick(now) {
+    var t = now - start;
+    render(Math.min(t, T_END));
+    if (t < T_END) raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    cancelAnimationFrame(raf);
+    layout();
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduce) { render(T_END); return; }
+    start = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+  document.getElementById('replay').addEventListener('click', function () {
+    cancelAnimationFrame(raf); layout(); start = performance.now(); raf = requestAnimationFrame(tick);
+  });
+  window.__fmSeek = function (t) { cancelAnimationFrame(raf); layout(); render(t); };
+  render(0);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(play); else play();
+})();
+</script>
+</body>
+</html>
