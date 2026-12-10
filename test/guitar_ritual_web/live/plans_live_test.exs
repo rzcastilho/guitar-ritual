@@ -1,0 +1,370 @@
+defmodule GuitarRitualWeb.PlansLiveTest do
+  use GuitarRitualWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import GuitarRitual.ExercisesFixtures
+  import GuitarRitual.PlansFixtures, except: [change: 1, change: 2]
+
+  alias GuitarRitual.Plans
+
+  setup :register_and_sign_in
+  setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+  defp plan_names(scope), do: Enum.map(Plans.list_plans(scope), & &1.name)
+
+  test "signed-out visitors are redirected to sign in" do
+    assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fplans"}}} =
+             live(Phoenix.ConnTest.build_conn(), ~p"/plans")
+  end
+
+  describe "the list" do
+    setup %{scope: scope} do
+      first = plan_fixture(scope, name: "Alpha", active: true)
+      second = plan_fixture(scope, name: "Bravo", active: false)
+      %{first: first, second: second}
+    end
+
+    test "lists the plans, active first, with the Ativo tag only on the active one", %{
+      conn: conn,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-heading")
+      assert has_element?(view, "#plans-back[href='/plan']")
+      assert has_element?(view, "#plans-list li#plans-#{first.id}[data-active]")
+      assert has_element?(view, "#plans-list li#plans-#{second.id}")
+      refute has_element?(view, "#plans-#{second.id}[data-active]")
+      assert has_element?(view, "#plans-active-tag-#{first.id}")
+      refute has_element?(view, "#plans-active-tag-#{second.id}")
+      refute has_element?(view, "#plans-activate-#{first.id}")
+      assert has_element?(view, "#plans-activate-#{second.id}")
+      assert has_element?(view, "#plans-open-#{second.id}[href='/plan/#{second.id}']")
+      refute has_element?(view, "#plans-no-active-notice")
+      refute has_element?(view, "#plans-empty")
+    end
+
+    test "summarises the week of each plan", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      exercise = exercise_fixture(scope)
+      block_fixture(scope, first, exercise, %{day: 1, duration_minutes: 30})
+      block_fixture(scope, first, exercise, %{day: 3, duration_minutes: 30})
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-summary-#{first.id}", "2")
+      assert has_element?(view, "#plans-summary-#{first.id}", "1 h")
+      assert has_element?(view, "#plans-summary-#{second.id}", "Ainda sem blocos")
+    end
+
+    test "a copy from the gallery carries the Copiado de tag, an own plan does not", %{
+      conn: conn,
+      scope: scope,
+      first: first
+    } do
+      source = GuitarRitual.GalleryFixtures.shared_template_plan!()
+
+      {:ok, %{plan: copy}} =
+        Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-copied-tag-#{copy.id}")
+      refute has_element?(view, "#plans-copied-tag-#{first.id}")
+    end
+
+    test "never lists another user's plans", %{conn: conn} do
+      other = scope_fixture()
+      plan_fixture(other, name: "Not yours")
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+      refute render(view) =~ "Not yours"
+    end
+
+    test "the delete button is the two-press control naming the plan", %{
+      conn: conn,
+      first: first
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(
+               view,
+               "#plans-delete-#{first.id}[data-two-press-delete][data-delete-event='delete_plan'][data-plan-id='#{first.id}'][data-state='idle']"
+             )
+
+      assert has_element?(view, "#plans-delete-hint-#{first.id}")
+    end
+  end
+
+  describe "actions" do
+    setup %{scope: scope} do
+      first = plan_fixture(scope, name: "Alpha", active: true)
+      second = plan_fixture(scope, name: "Bravo", active: false)
+      %{first: first, second: second}
+    end
+
+    test "Tornar ativo moves the tag", %{conn: conn, scope: scope, first: first, second: second} do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-activate-#{second.id}") |> render_click()
+
+      assert Plans.get_active_plan(scope).id == second.id
+      assert has_element?(view, "#plans-active-tag-#{second.id}")
+      refute has_element?(view, "#plans-active-tag-#{first.id}")
+      assert has_element?(view, "#plans-action-status")
+    end
+
+    test "a foreign plan id cannot be activated", %{conn: conn, scope: scope, first: first} do
+      other = scope_fixture()
+      foreign = plan_fixture(other, name: "Foreign", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "activate_plan", %{
+        "plan_id" => foreign.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert has_element?(view, "#flash-error")
+      assert Plans.get_active_plan(scope).id == first.id
+    end
+
+    test "Novo plano creates a plan and opens it", %{conn: conn, scope: scope, first: first} do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-new") |> render_click()
+
+      new = Enum.find(Plans.list_plans(scope), &(&1.id != first.id and &1.name != "Bravo"))
+      assert_redirect(view, ~p"/plan/#{new.id}")
+      assert Plans.get_active_plan(scope).id == first.id
+    end
+
+    test "Novo plano at the limit flashes and creates nothing", %{conn: conn, scope: scope} do
+      for n <- 3..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}", active: false)
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-new") |> render_click()
+
+      assert has_element?(view, "#flash-error")
+      assert length(Plans.list_plans(scope)) == 100
+    end
+
+    test "Duplicar adds the copy and opens its rename form", %{
+      conn: conn,
+      scope: scope,
+      first: first
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-duplicate-#{first.id}") |> render_click()
+
+      copy = Enum.find(Plans.list_plans(scope), &(&1.id not in [first.id] and &1.name != "Bravo"))
+      assert has_element?(view, "#plans-#{copy.id}")
+      assert has_element?(view, "#plans-rename-form-#{copy.id}")
+      assert has_element?(view, "#plans-rename-form-#{copy.id}-name[phx-hook]")
+      refute copy.active
+
+      view |> form("#plans-rename-form-#{copy.id}", plan: %{name: "Gig copy"}) |> render_submit()
+
+      refute has_element?(view, "#plans-rename-form-#{copy.id}")
+      assert "Gig copy" in plan_names(scope)
+      assert Plans.get_plan(scope, first.id).active
+    end
+
+    test "Duplicar at the limit flashes and creates nothing", %{
+      conn: conn,
+      scope: scope,
+      first: first
+    } do
+      for n <- 3..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}", active: false)
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-duplicate-#{first.id}") |> render_click()
+
+      assert has_element?(view, "#flash-error")
+      assert length(Plans.list_plans(scope)) == 100
+    end
+
+    test "Renomear validates inline, saves and re-sorts", %{
+      conn: conn,
+      scope: scope,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-rename-#{second.id}") |> render_click()
+      assert has_element?(view, "#plans-rename-form-#{second.id}")
+
+      view |> form("#plans-rename-form-#{second.id}", plan: %{name: "   "}) |> render_change()
+      assert has_element?(view, "#plans-rename-form-#{second.id}-error")
+
+      view |> form("#plans-rename-form-#{second.id}", plan: %{name: "Zulu"}) |> render_submit()
+      refute has_element?(view, "#plans-rename-form-#{second.id}")
+      assert has_element?(view, "#plans-name-#{second.id}", "Zulu")
+      assert plan_names(scope) == ["Alpha", "Zulu"]
+    end
+
+    test "Escape closes the rename form", %{conn: conn, second: second} do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-rename-#{second.id}") |> render_click()
+      render_keydown(view, "close_plan_form", %{"key" => "Escape"})
+      refute has_element?(view, "#plans-rename-form-#{second.id}")
+    end
+
+    test "an action on a plan deleted elsewhere is the not-found flow", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), second.id)
+
+      view |> element("#plans-duplicate-#{second.id}") |> render_click()
+
+      assert has_element?(view, "#flash-error")
+      refute has_element?(view, "#plans-#{second.id}")
+      assert has_element?(view, "#plans-#{first.id}")
+    end
+  end
+
+  describe "delete" do
+    setup %{scope: scope} do
+      first = plan_fixture(scope, name: "Alpha", active: true)
+      second = plan_fixture(scope, name: "Bravo", active: false)
+      %{first: first, second: second}
+    end
+
+    test "deleting an inactive plan keeps the active one", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => second.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "deleted"})
+      refute has_element?(view, "#plans-#{second.id}")
+      assert Plans.get_active_plan(scope).id == first.id
+      refute has_element?(view, "#plans-no-active-notice")
+    end
+
+    test "deleting the active plan activates none and shows the notice", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => first.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "deleted"})
+      assert Plans.get_active_plan(scope) == nil
+      refute has_element?(view, "#plans-#{first.id}")
+      assert has_element?(view, "#plans-#{second.id}")
+      assert has_element?(view, "#plans-no-active-notice")
+      refute has_element?(view, "#plans-active-tag-#{second.id}")
+    end
+
+    test "the active plan's armed label and hint carry the active note", %{
+      conn: conn,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      note = Gettext.gettext(GuitarRitualWeb.Gettext, "plan.delete.active_note")
+
+      first_button = view |> element("#plans-delete-#{first.id}") |> render()
+      second_button = view |> element("#plans-delete-#{second.id}") |> render()
+
+      assert first_button =~ note
+      refute second_button =~ note
+    end
+
+    test "deleting the last plan shows the empty state", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), second.id)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => first.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "deleted"})
+      assert has_element?(view, "#plans-empty")
+      assert has_element?(view, "#plans-empty-gallery[href='/gallery']")
+      assert has_element?(view, "#plans-empty-scratch[phx-click='create_plan']")
+      refute has_element?(view, "#plans-list")
+      refute has_element?(view, "#plans-no-active-notice")
+    end
+
+    test "a plan already deleted elsewhere follows the not-found flow", %{
+      conn: conn,
+      scope: scope,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), second.id)
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => second.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "gone"})
+      assert has_element?(view, "#flash-error")
+      refute has_element?(view, "#plans-#{second.id}")
+    end
+
+    test "a foreign plan cannot be deleted", %{conn: conn} do
+      other = scope_fixture()
+      foreign = plan_fixture(other, name: "Foreign", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => foreign.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "gone"})
+      assert Plans.get_plan(other, foreign.id)
+    end
+  end
+
+  describe "without plans" do
+    test "shows the empty state with both ways to start", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-empty")
+      assert has_element?(view, "#plans-empty-gallery")
+      assert has_element?(view, "#plans-empty-scratch")
+      refute has_element?(view, "#plans-no-active-notice")
+    end
+
+    test "Montar do zero creates the first plan, which becomes active", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-empty-scratch") |> render_click()
+
+      plan = Plans.get_active_plan(scope)
+      assert plan
+      assert_redirect(view, ~p"/plan/#{plan.id}")
+    end
+  end
+end

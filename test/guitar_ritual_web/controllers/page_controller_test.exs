@@ -93,6 +93,10 @@ defmodule GuitarRitualWeb.PageControllerTest do
       refute agreement =~ ~r/\s\.\s*$/
 
       assert LazyHTML.query(doc, "#sign-in-features li") |> Enum.count() == 3
+      refute has_selector?(doc, "main#main.page-main-centered")
+      refute has_selector?(doc, ".public-page")
+      assert has_selector?(doc, "#sign-in-features li#feature-practice .hero-clock")
+      refute has_selector?(doc, "#sign-in-features .hero-musical-note")
 
       for id <- ~w(feature-plan feature-practice feature-progress) do
         assert has_selector?(doc, "#sign-in-features li##{id} strong")

@@ -20,14 +20,13 @@ function page() {
       data-categories='${JSON.stringify(CATEGORIES)}'
       data-untitled="Untitled exercise"
       data-duration-template="{count} min"
-      data-tempo-template="{start} → {target} bpm"
-      data-material-counts='${JSON.stringify({"0": "Instructions only", "1": "1 video", "2": "2 videos"})}'>
+      data-tempo-template="{start} → {target} bpm">
       <p id="summary-category"><span class="category-badge">
         <span class="category-marker"></span><span class="category-name"></span></span></p>
       <p id="summary-name"></p>
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
-      <dl id="summary-material"><dt>Video clips</dt><dd id="summary-videos"></dd></dl>
+      <table id="summary-material" hidden><caption>Attached material</caption><tbody id="summary-clips"></tbody></table>
       <p id="summary-instructions-only" hidden>Instructions only</p>
     </aside>`
   return {
@@ -423,42 +422,54 @@ describe("dirty tracking and leave guard", () => {
 describe("summary material", () => {
   beforeEach(() => page())
 
-  const addRow = (form: HTMLFormElement) => {
-    const row = document.createElement("div")
+  const addRow = (form: HTMLFormElement, name = "Intro", interval = "0:10–0:40") => {
+    const row = document.createElement("li")
     row.className = "clip-row"
+    row.innerHTML = `<p class="clip-name">${name}</p><span class="clip-interval">${interval}</span>`
     form.appendChild(row)
   }
 
   const hidden = (id: string) => (document.getElementById(id) as HTMLElement).hidden
+  const rows = () => Array.from(document.querySelectorAll("#summary-clips tr")).map((tr) => tr.textContent)
 
-  it("follows the number of clip rows on mount and updated()", () => {
+  it("lists one table row per clip row on mount and updated()", () => {
     const {form, panel} = page()
     renderSummary(form, panel)
     expect(hidden("summary-material")).toBe(true)
     expect(hidden("summary-instructions-only")).toBe(false)
+    expect(rows()).toEqual([])
 
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     addRow(form)
     hook.updated()
-    expect(text("summary-videos")).toBe("1 video")
+    expect(rows()).toEqual(["Intro0:10–0:40"])
     expect(hidden("summary-material")).toBe(false)
     expect(hidden("summary-instructions-only")).toBe(true)
 
-    addRow(form)
+    addRow(form, "Solo", "1:00–1:30")
     hook.updated()
-    expect(text("summary-videos")).toBe("2 videos")
+    expect(rows()).toEqual(["Intro0:10–0:40", "Solo1:00–1:30"])
 
     form.querySelector(".clip-row")?.remove()
     hook.updated()
-    expect(text("summary-videos")).toBe("1 video")
+    expect(rows()).toEqual(["Solo1:00–1:30"])
   })
 
-  it("writes the text on mount", () => {
+  it("puts the clip name in a row header and the interval in a cell", () => {
+    const {form, panel} = page()
+    addRow(form, "Intro", "0:10–0:40")
+    renderSummary(form, panel)
+    const tr = document.querySelector("#summary-clips tr")!
+    expect(tr.querySelector("th[scope='row']")!.textContent).toBe("Intro")
+    expect(tr.querySelector("td")!.textContent).toBe("0:10–0:40")
+  })
+
+  it("writes the rows on mount", () => {
     const {form} = page()
     addRow(form)
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     hook.mounted()
-    expect(text("summary-videos")).toBe("1 video")
+    expect(rows()).toEqual(["Intro0:10–0:40"])
     hook.cleanup?.()
   })
 })

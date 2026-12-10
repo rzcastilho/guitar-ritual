@@ -43,6 +43,7 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-empty")
       assert has_element?(view, "#empty-new-exercise[href^='/exercises/new']")
       assert has_element?(view, "#new-exercise[href^='/exercises/new']")
+      assert has_element?(view, "#new-exercise .hero-plus[aria-hidden='true']")
       assert primary_count(view) == 1
       refute has_element?(view, "#exercises-count")
       refute has_element?(view, "#exercises-no-results")
@@ -96,11 +97,37 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
     end
   end
 
+  describe "category names (pt-BR design copy)" do
+    test "rows show Improviso and Ouvido, each beside its marker dot", %{conn: conn, scope: scope} do
+      imp = exercise_fixture(scope, %{name: "Blues solo", category: :improvisation})
+      ear = exercise_fixture(scope, %{name: "Intervals", category: :ear_training})
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-#{imp.id} .category-marker")
+      assert has_element?(view, "#exercises-#{imp.id} .exercise-row-meta", "Improviso")
+      assert has_element?(view, "#exercises-#{ear.id} .category-marker")
+      assert has_element?(view, "#exercises-#{ear.id} .exercise-row-meta", "Ouvido")
+    end
+  end
+
   describe "search and filter" do
     setup %{scope: scope} do
       for n <- 1..3, do: exercise_fixture(scope, %{name: "Scale #{n}", category: :theory})
       for n <- 1..8, do: exercise_fixture(scope, %{name: "Picking #{n}", category: :technique})
       :ok
+    end
+
+    test "renders the intro and one label-free filter row of dotless chips", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(view, "#exercises-header p#exercises-intro")
+      assert has_element?(view, "#exercise-filter-form label.sr-only[for='exercise-search']")
+      refute has_element?(view, "#exercise-category-label")
+      assert has_element?(view, "#exercise-category-chips[role='group'][aria-label]")
+      assert has_element?(view, "#exercise-category-chips #category-chip-theory .category-name")
+      refute has_element?(view, "#exercise-category-chips .category-marker")
+      refute has_element?(view, "#exercise-filter-form .category-marker")
     end
 
     test "shows N of M and updates it", %{conn: conn} do

@@ -12,7 +12,7 @@ defmodule GuitarRitualWeb.Navigation do
       path: "/plan",
       label_key: "menu.plan",
       title_key: "page_title.plan",
-      live_views: [GuitarRitualWeb.PlanLive]
+      live_views: [GuitarRitualWeb.PlanLive, GuitarRitualWeb.PlansLive]
     },
     %{
       id: :practice,

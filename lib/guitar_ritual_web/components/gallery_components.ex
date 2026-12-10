@@ -107,10 +107,14 @@ defmodule GuitarRitualWeb.GalleryComponents do
   @doc "Shown when the team has not published any plan yet."
   def empty_state(assigns) do
     ~H"""
-    <div id="gallery-empty" class="gallery-panel">
+    <section id="gallery-empty" class="empty-state">
+      <.icon name="hero-squares-2x2" class="empty-state-icon" />
       <h2>{gettext("gallery.empty.heading")}</h2>
       <p>{gettext("gallery.empty.body")}</p>
-    </div>
+      <.link navigate="/plan" id="gallery-empty-back" class="outline-button">
+        {gettext("gallery.empty.action")}
+      </.link>
+    </section>
     """
   end
 

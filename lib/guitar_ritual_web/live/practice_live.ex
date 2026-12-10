@@ -115,7 +115,7 @@ defmodule GuitarRitualWeb.PracticeLive do
       </div>
       <div :if={@status == :no_active} id="practice-no-active-plan" class="practice-no-plan">
         <p>{PracticeMessages.no_active_plan()}</p>
-        <.link navigate="/plan#plan-list" id="practice-choose-plan" class="practice-link">
+        <.link navigate="/plans" id="practice-choose-plan" class="practice-link">
           {PracticeMessages.choose_plan()}
         </.link>
       </div>

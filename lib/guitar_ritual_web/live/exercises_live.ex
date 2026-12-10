@@ -169,8 +169,12 @@ defmodule GuitarRitualWeb.ExercisesLive do
         <:title>
           <h1 id="exercises-heading" tabindex="-1">{gettext("exercises.heading")}</h1>
         </:title>
+        <:subtitle>
+          <p id="exercises-intro">{gettext("exercises.intro")}</p>
+        </:subtitle>
         <:aside>
           <a id="new-exercise" href={@new_path} class="primary-button action-link">
+            <.icon name="hero-plus" />
             {gettext("exercises.new")}
           </a>
         </:aside>
@@ -188,7 +192,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
             phx-submit="filter"
           >
             <div class="field">
-              <label for="exercise-search">{gettext("exercises.search.label")}</label>
+              <label for="exercise-search" class="sr-only">{gettext("exercises.search.label")}</label>
               <div class="search-field">
                 <.icon name="hero-magnifying-glass" class="search-field-icon" />
                 <input
@@ -203,14 +207,14 @@ defmodule GuitarRitualWeb.ExercisesLive do
               </div>
             </div>
             <div class="field">
-              <span id="exercise-category-label">{gettext("exercises.category.label")}</span>
               <div
                 id="exercise-category-chips"
                 role="group"
-                aria-labelledby="exercise-category-label"
+                aria-label={gettext("exercises.category.label")}
               >
                 <.category_chip
                   id="category-chip-all"
+                  marker={false}
                   pressed={is_nil(@category)}
                   phx-click="filter_category"
                   phx-value-category=""
@@ -218,6 +222,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
                 <.category_chip
                   :for={category <- Category.all()}
                   id={"category-chip-#{category}"}
+                  marker={false}
                   category={category}
                   pressed={@category == category}
                   phx-click="filter_category"

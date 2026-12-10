@@ -49,9 +49,24 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#stepper-start-bpm #stepper-start-bpm-increase")
       assert has_element?(view, "#stepper-target-bpm #stepper-target-bpm-decrease")
       assert has_element?(view, "#exercise-save-indicator[data-view-href='/exercises']")
-      assert has_element?(view, "div.form-actions button#save-exercise.primary-button")
+
+      assert has_element?(
+               view,
+               "#exercise-editor-header .page-header-aside button#save-exercise.primary-button[form='exercise-form']"
+             )
+
+      assert has_element?(view, "#exercise-editor-header .page-header-aside a#cancel-exercise")
+      assert has_element?(view, "#exercise-form #exercise-info.card #exercise-info-heading")
+      assert has_element?(view, "#exercise-form #clips-section.card")
+      refute has_element?(view, "div.form-actions button#save-exercise")
       assert has_element?(view, "#summary-instructions-only:not([hidden])")
-      assert has_element?(view, "#summary-material[hidden] #summary-videos")
+
+      assert has_element?(
+               view,
+               "#exercise-summary #summary-block.plan-block-preview #summary-duration"
+             )
+
+      assert has_element?(view, "table#summary-material[hidden] caption")
     end
 
     test "has one instructions label, no separate hint, and a short minutes unit", %{conn: conn} do
@@ -63,17 +78,33 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#stepper-duration .stepper-unit", "min")
     end
 
-    test "puts a clip field's hint after its input", %{conn: conn} do
+    test "the clip URL hint spans the fields row and is linked to the URL input", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
       html = view |> element("#clips-section") |> render()
       document = LazyHTML.from_fragment(html)
 
-      assert document |> LazyHTML.query(".clip-fields .field > input + p.muted") |> Enum.count() >=
-               1
+      assert document
+             |> LazyHTML.query("fieldset.clip-fields > p#clip_url_hint.muted")
+             |> Enum.count() == 1
 
-      assert document |> LazyHTML.query(".clip-fields .field > p.muted + input") |> Enum.count() ==
-               0
+      assert document |> LazyHTML.query(".clip-fields .field > p.muted") |> Enum.count() == 0
+      assert has_element?(view, "#clip_url[aria-describedby~='clip_url_hint']")
+    end
+
+    test "every field label of the editor is a .field-label", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for selector <- [
+            "label.field-label[for='exercise_name']",
+            "#exercise-category legend.field-label",
+            "#stepper-duration label.field-label",
+            "label.field-label[for='exercise_instructions']",
+            "#clip-fields legend.field-label",
+            "label.field-label[for='clip_url']"
+          ] do
+        assert has_element?(view, selector), "missing #{selector}"
+      end
     end
 
     test "an empty name is reported below the field", %{conn: conn} do
@@ -468,13 +499,13 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       assert Exercises.count_exercises(scope) == 2
     end
 
-    test "the save indicator follows the save button and the old saved paragraph is gone", %{
+    test "the save indicator sits in the bottom row and the old saved paragraph is gone", %{
       conn: conn,
       exercise: exercise
     } do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
 
-      assert has_element?(view, "#save-exercise + #exercise-save-indicator")
+      assert has_element?(view, ".form-actions > #exercise-save-indicator")
 
       view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
 

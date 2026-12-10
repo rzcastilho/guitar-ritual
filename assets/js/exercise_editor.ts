@@ -42,14 +42,29 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
     if (name) name.textContent = info.label
   }
 
-  const counts = JSON.parse(panel.dataset.materialCounts ?? "{}") as Record<string, string>
-  const clipCount = form.querySelectorAll(".clip-row").length
-  const material = counts[String(clipCount)]
-  if (material !== undefined && clipCount > 0) set("summary-videos", material)
+  // One table row per clip row of the form: its name and its interval (R-19).
+  const clipRows = Array.from(form.querySelectorAll<HTMLElement>(".clip-row"))
+  const body = panel.querySelector<HTMLElement>("#summary-clips")
+  if (body) {
+    body.replaceChildren(
+      ...clipRows.map((row) => {
+        const tr = document.createElement("tr")
+        const name = document.createElement("th")
+        name.scope = "row"
+        name.dataset.userData = ""
+        name.textContent = row.querySelector(".clip-name")?.textContent ?? ""
+        const range = document.createElement("td")
+        range.className = "gr-numeral"
+        range.textContent = row.querySelector(".clip-interval")?.textContent ?? ""
+        tr.append(name, range)
+        return tr
+      }),
+    )
+  }
   const list = panel.querySelector<HTMLElement>("#summary-material")
   const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
-  if (list) list.hidden = clipCount === 0
-  if (instructionsOnly) instructionsOnly.hidden = clipCount > 0
+  if (list) list.hidden = clipRows.length === 0
+  if (instructionsOnly) instructionsOnly.hidden = clipRows.length > 0
 
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(

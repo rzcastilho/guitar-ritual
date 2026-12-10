@@ -146,6 +146,26 @@ describe("locale files", () => {
     }
   })
 
+  it("design-conformance keys exist and the renamed categories read as the design copy", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    expect(pt["plan.week.free"]).toBe("Livre")
+    expect(en["plan.week.free"]).toBe("Free")
+    expect(pt["practice.header.edit_plan"]).toBe("Editar plano")
+    expect(en["practice.header.edit_plan"]).toBe("Edit plan")
+    for (const prefix of ["category.", "practice.category."]) {
+      expect(pt[`${prefix}improvisation`]).toBe("Improviso")
+      expect(pt[`${prefix}ear_training`]).toBe("Ouvido")
+    }
+    expect(en["category.improvisation"]).toBe("Improvisation")
+    expect(en["category.ear_training"]).toBe("Ear training")
+    expect(en["practice.category.ear_training"]).toBe("Ear training")
+    for (const catalog of [pt, en]) {
+      expect(catalog, "practice.header.blocks").toHaveProperty("practice.header.blocks")
+      expect(catalog, "practice.header.total").toHaveProperty("practice.header.total")
+    }
+  })
+
   it("no practice value is written in capitals", () => {
     for (const file of files) {
       for (const [key, value] of Object.entries(load(file))) {

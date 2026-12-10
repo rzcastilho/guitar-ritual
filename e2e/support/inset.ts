@@ -6,7 +6,7 @@ export const MIN_LABEL_INSET = 12;
 // Upper bound for the app header at the 390 px viewport (ui-contract § 2).
 export const MAX_COMPACT_HEADER_HEIGHT = 120;
 
-const BUTTON_SCOPE = "button, a.primary-button, a.secondary-button, a.outline-button, a.action-link, a.practice-button";
+const BUTTON_SCOPE = "button, a.primary-button, a.secondary-button, a.outline-button, a.action-link";
 
 export type InsetViolation = { control: string; left: number; right: number; singleLine: boolean };
 

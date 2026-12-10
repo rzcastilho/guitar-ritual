@@ -106,7 +106,7 @@ describe("week", () => {
     for (const day of [1, 2, 3, 4, 5, 6, 7]) {
       expect(document.getElementById(`day-${day}`)).not.toBeNull()
       expect(document.getElementById(`day-${day}`)?.dataset.rest).toBe("true")
-      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe(day === 1 ? "0 min · hoje" : "0 min")
+      expect(document.getElementById(`day-${day}-total`)?.textContent).toBe(day === 1 ? "Livre · hoje" : "Livre")
       expect(document.querySelector(`#day-${day} .plan-rest-label`)?.textContent).toBe("Descanso")
     }
     const monday = document.getElementById("day-1-select")

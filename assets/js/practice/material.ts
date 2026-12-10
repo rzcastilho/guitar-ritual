@@ -5,7 +5,7 @@
 
 import {t} from "../i18n/catalog"
 import {ClipController, type AdapterFactory} from "../clip_player/controller"
-import {clipLength, formatClipTime, type Clip} from "../clip_player/clip_model"
+import {formatClipTime, type Clip} from "../clip_player/clip_model"
 import {youtubeAdapter} from "../clip_player/youtube_adapter"
 import {createClipPlayerView} from "../clip_player/view"
 import type {Clock} from "./timer"
@@ -134,7 +134,6 @@ export class Material {
   private buildPicker(clips: Clip[]): void {
     this.buttons.clear()
     const items = clips.map(clip => {
-      const length = formatClipTime(clipLength(clip, null))
       const button = el("button", {
         type: "button",
         id: `practice-clip-${clip.key}`,
@@ -143,7 +142,6 @@ export class Material {
       button.append(
         el("span", {class: "clip-pick-name"}, clip.name),
         el("span", {class: "clip-pick-interval"}, interval(clip)),
-        el("span", {class: "clip-pick-duration"}, length),
       )
       button.addEventListener("click", () => {
         if (this.controller.state.clip?.key !== clip.key) this.start(clip, true)
@@ -158,15 +156,9 @@ export class Material {
 
   private markSelected(key: string | null): void {
     for (const [clipKey, button] of this.buttons) {
-      const selected = clipKey === key
-      const badge = button.querySelector(".clip-pick-selected")
-      if (selected) {
-        button.setAttribute("aria-current", "true")
-        if (!badge) button.append(el("span", {class: "clip-pick-selected"}, t("clip_player.selected")))
-      } else {
-        button.removeAttribute("aria-current")
-        badge?.remove()
-      }
+      // The current chip is told apart by `aria-current` and the shared selected style (R-02, R-17).
+      if (clipKey === key) button.setAttribute("aria-current", "true")
+      else button.removeAttribute("aria-current")
     }
   }
 }

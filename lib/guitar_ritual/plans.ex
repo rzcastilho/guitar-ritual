@@ -98,6 +98,37 @@ defmodule GuitarRitual.Plans do
     |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
   end
 
+  @doc """
+  The rows of the "Meus planos" list, in `list_plans/1` order: each plan with its origin and
+  the minutes and study days of its week. A plan without blocks has `week_minutes: 0` and
+  `study_days: 0`. One owner-scoped aggregate query.
+  """
+  def list_plan_rows(%Scope{user: user}) do
+    from(p in Plan,
+      left_join: b in Block,
+      on: b.plan_id == p.id and b.duration_minutes > 0,
+      where: p.user_id == ^user.id,
+      group_by: p.id,
+      select: %{
+        id: p.id,
+        name: p.name,
+        active: p.active,
+        origin: p.origin,
+        source_author: p.source_author,
+        week_minutes: coalesce(sum(b.duration_minutes), 0),
+        study_days: count(b.day, :distinct),
+        inserted_at: p.inserted_at,
+        updated_at: p.updated_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&%{&1 | week_minutes: to_integer(&1.week_minutes)})
+    |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
+  end
+
+  defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
+  defp to_integer(n) when is_integer(n), do: n
+
   @doc "The plan limit per user (FR-006a)."
   def max_plans, do: @max_plans
 

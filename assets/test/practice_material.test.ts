@@ -86,18 +86,18 @@ describe("visibility", () => {
 })
 
 describe("clip list", () => {
-  it("shows name, interval, duration and a Selected badge with aria-current on the selected clip", async () => {
+  it("shows only name and interval, and marks the selected clip with aria-current", async () => {
     const {material} = setup()
     material.focus(block("a", CLIPS))
     await flush()
     const first = $("#practice-clip-c1")!
     expect(first.querySelector(".clip-pick-name")!.textContent).toBe("Solo intro")
     expect(first.querySelector(".clip-pick-interval")!.textContent).toBe("2:15–2:45")
-    expect(first.querySelector(".clip-pick-duration")!.textContent).toBe("0:30")
+    expect(first.querySelector(".clip-pick-duration")).toBeNull()
+    expect(first.querySelector(".clip-pick-selected")).toBeNull()
+    expect(Array.from(first.children).map(node => node.className)).toEqual(["clip-pick-name", "clip-pick-interval"])
     expect(first.getAttribute("aria-current")).toBe("true")
-    expect(first.querySelector(".clip-pick-selected")).not.toBeNull()
     expect($("#practice-clip-c2")!.getAttribute("aria-current")).toBeNull()
-    expect($("#practice-clip-c2")!.querySelector(".clip-pick-selected")).toBeNull()
   })
 
   it("picking another clip selects it and plays it from its own start", async () => {

@@ -109,9 +109,15 @@ export function createClipPlayerView(
   const restart = button(id("restart"), t("clip_player.restart"))
   const loop = button(id("loop"), t("clip_player.loop"))
   loop.setAttribute("aria-pressed", "false")
+  // The design layout's play button is an icon over the video; its text stays as a screen-reader label.
+  const playIcon = el("span", {class: "hero-play", "aria-hidden": "true"})
+  const playLabelEl = el("span", {class: "sr-only"}, t("clip_player.play"))
   if (design) {
     play.className = "clip-media-button"
+    play.replaceChildren(playIcon, playLabelEl)
   }
+  // Before the first play the poster covers the embed's own play button (019 R-17).
+  const poster = el("div", {class: "clip-player-poster", "aria-hidden": "true"})
   for (const b of [restart, loop]) b.className = "outline-button button-compact"
 
   const speeds = el("div", {
@@ -146,7 +152,7 @@ export function createClipPlayerView(
   const controls = el("div", {class: "clip-player-controls"})
   if (design) {
     // The name and the media button sit over the 16:9 area; the bar spans only the clip.
-    video.append(title, play)
+    video.append(poster, title, play)
     const bar = el("div", {class: "clip-player-bar"})
     bar.append(elapsedEl, progress, lengthEl)
     controls.append(restart, loop, speeds, open)
@@ -243,7 +249,13 @@ export function createClipPlayerView(
       openYoutube.hidden = !url
     }
 
-    play.textContent = playLabel(state.status)
+    if (design) {
+      playLabelEl.textContent = playLabel(state.status)
+      playIcon.className = state.status === "playing" ? "hero-pause" : "hero-play"
+      poster.hidden = !["idle", "loading", "ready"].includes(state.status)
+    } else {
+      play.textContent = playLabel(state.status)
+    }
     // A cued clip (idle with a clip) can be played: that is what loads the platform player.
     setDisabled(play, busy || failed || !clip)
     for (const b of [restart, loop]) setDisabled(b, inactive)

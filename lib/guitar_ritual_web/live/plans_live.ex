@@ -1,0 +1,469 @@
+defmodule GuitarRitualWeb.PlansLive do
+  @moduledoc """
+  "Meus planos": every plan of the user with its summary and the management actions
+  (open, make active, duplicate, rename, delete), plus "Novo plano" (contracts/ui-contract.md § 5).
+
+  Plans are streamed; the count and the active flag are their own assigns because streams
+  cannot be counted. Every action re-streams the rows so the stream items see the new state.
+  Plan names are user data and render as text only.
+  """
+  use GuitarRitualWeb, :live_view
+
+  alias GuitarRitual.Plans
+  alias GuitarRitual.Plans.Plan
+  alias GuitarRitualWeb.Duration
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(page_title: gettext("page_title.plans"))
+     |> assign(request_id: Ecto.UUID.generate(), status: nil)
+     |> assign(renaming_id: nil, rename_form: nil, rename_error: nil)
+     |> assign(plans_count: 0, has_active?: false)
+     |> stream_configure(:plans, dom_id: &"plans-#{&1.id}")
+     |> stream(:plans, [])
+     |> load_rows()}
+  end
+
+  @impl true
+  def handle_event("create_plan", params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.create_plan(scope, request_id, :default) end) do
+      {:ok, %{plan: plan}} -> {:noreply, push_navigate(socket, to: ~p"/plan/#{plan.id}")}
+      {:limit, limit} -> {:noreply, put_flash(socket, :error, limit_message(limit))}
+      _refusal -> {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  def handle_event("activate_plan", %{"plan_id" => plan_id} = params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.activate_plan(scope, request_id, plan_id) end) do
+      {:ok, _} -> {:noreply, done(socket, gettext("plan.status.activated"))}
+      :gone -> {:noreply, not_found(socket)}
+      _failure -> {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  def handle_event("duplicate_plan", %{"plan_id" => plan_id} = params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.duplicate_plan(scope, request_id, plan_id) end) do
+      {:ok, %{plan: copy}} ->
+        {:noreply,
+         socket
+         |> done(gettext("plan.status.duplicated"))
+         |> open_rename(copy.id, copy.name)
+         |> load_rows()}
+
+      {:limit, limit} ->
+        {:noreply, put_flash(socket, :error, limit_message(limit))}
+
+      :gone ->
+        {:noreply, not_found(socket)}
+
+      _failure ->
+        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  def handle_event("rename_plan", %{"plan_id" => plan_id}, socket) do
+    case Plans.get_plan(socket.assigns.current_scope, plan_id) do
+      %Plan{} = plan -> {:noreply, socket |> open_rename(plan.id, plan.name) |> load_rows()}
+      nil -> {:noreply, not_found(socket)}
+    end
+  end
+
+  def handle_event("close_plan_form", _params, socket),
+    do: {:noreply, socket |> close_rename() |> load_rows()}
+
+  def handle_event("validate_plan_name", %{"plan" => %{"name" => name}}, socket) do
+    {:noreply,
+     socket
+     |> assign(rename_form: name_form(name), rename_error: name_error(to_string(name)))
+     |> load_rows()}
+  end
+
+  def handle_event("save_rename", %{"plan" => %{"name" => name}} = params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+    plan_id = socket.assigns.renaming_id
+
+    case plan_id &&
+           guarded(fn -> Plans.rename_plan(scope, request_id, plan_id, to_string(name)) end) do
+      {:ok, _} ->
+        {:noreply, socket |> close_rename() |> done(gettext("plan.status.renamed"))}
+
+      {:invalid, errors} ->
+        {:noreply, invalid_name(socket, name, errors)}
+
+      :gone ->
+        {:noreply, not_found(socket)}
+
+      nil ->
+        {:noreply, socket}
+
+      _failure ->
+        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  # Answers the two-press delete button (assets/js/two_press_delete.ts): the row goes either
+  # way once the plan is gone; the active plan leaves nothing active (010).
+  def handle_event("delete_plan", %{"plan_id" => plan_id} = params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.delete_plan(scope, request_id, plan_id) end) do
+      {:ok, _} ->
+        message = gettext("plan.status.deleted")
+        socket = socket |> close_rename_for(plan_id) |> done(message)
+        {:reply, %{status: "deleted", message: message}, socket}
+
+      :gone ->
+        {:reply, %{status: "gone"}, not_found(socket)}
+
+      _failure ->
+        {:reply, %{status: "failed", message: gettext("plan.error.action_failed")}, socket}
+    end
+  end
+
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  # A database failure is not the user's fault: nothing changed, say so.
+  defp guarded(fun) do
+    fun.()
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> :failed
+  end
+
+  defp done(socket, status) do
+    socket
+    |> assign(request_id: Ecto.UUID.generate(), status: status)
+    |> load_rows()
+  end
+
+  defp not_found(socket) do
+    socket
+    |> put_flash(:error, gettext("plan.not_found"))
+    |> close_rename()
+    |> load_rows()
+  end
+
+  defp limit_message(limit),
+    do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
+
+  defp open_rename(socket, id, name) do
+    assign(socket,
+      renaming_id: id,
+      rename_form: name_form(name),
+      rename_error: nil,
+      request_id: Ecto.UUID.generate()
+    )
+  end
+
+  defp close_rename(socket),
+    do: assign(socket, renaming_id: nil, rename_form: nil, rename_error: nil)
+
+  defp close_rename_for(%{assigns: %{renaming_id: id}} = socket, id), do: close_rename(socket)
+  defp close_rename_for(socket, _plan_id), do: socket
+
+  defp name_form(name), do: to_form(%{"name" => name}, as: :plan)
+
+  defp invalid_name(socket, name, errors) do
+    message = Map.get(errors, :name) && name_error(to_string(name))
+
+    socket
+    |> assign(
+      rename_form: name_form(name),
+      rename_error: message || dgettext("errors", "plan.error.name_invalid")
+    )
+    |> load_rows()
+  end
+
+  # The first validation message for `name`, translated, or `nil` when it is acceptable.
+  defp name_error(name) do
+    case Plan.name_changeset(%Plan{}, %{name: name}).errors do
+      [{:name, error} | _] -> GuitarRitualWeb.CoreComponents.translate_error(error)
+      [] -> nil
+    end
+  end
+
+  defp load_rows(socket) do
+    rows = Plans.list_plan_rows(socket.assigns.current_scope)
+
+    socket
+    |> assign(plans_count: length(rows), has_active?: Enum.any?(rows, & &1.active))
+    |> stream(:plans, rows, reset: true)
+  end
+
+  defp summary(%{week_minutes: 0}), do: gettext("plans.no_blocks")
+
+  defp summary(%{week_minutes: minutes, study_days: days}) do
+    ngettext("plans.summary.one", "plans.summary.other", days,
+      count: days,
+      duration: Duration.format_minutes(minutes)
+    )
+  end
+
+  defp author(%{source_author: "team"}), do: gettext("gallery.author.team")
+  defp author(%{source_author: author}), do: author
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.frame
+      current_scope={@current_scope}
+      current_destination={@current_destination}
+      flash={@flash}
+    >
+      <.link navigate={~p"/plan"} id="plans-back" class="secondary-link">
+        {gettext("plans.back")}
+      </.link>
+
+      <.page_header id="plans-header">
+        <:title>
+          <h1 id="plans-heading" tabindex="-1">{gettext("plans.title")}</h1>
+        </:title>
+        <:subtitle>
+          <p id="plans-intro">{gettext("plans.intro")}</p>
+        </:subtitle>
+        <:aside>
+          <button
+            type="button"
+            id="plans-new"
+            class="primary-button"
+            phx-click="create_plan"
+            phx-value-request_id={@request_id}
+            phx-disable-with={gettext("plan.creating")}
+          >
+            <.icon name="hero-plus" />
+            {gettext("plans.new")}
+          </button>
+        </:aside>
+      </.page_header>
+
+      <p :if={@status} id="plans-action-status" role="status" class="plan-notice">{@status}</p>
+
+      <p
+        :if={@plans_count > 0 and not @has_active?}
+        id="plans-no-active-notice"
+        role="status"
+        class="plan-notice"
+      >
+        {gettext("plan.list.no_active_notice")}
+      </p>
+
+      <div
+        id="plans-region"
+        phx-hook="PlansList"
+        data-failed-message={gettext("plan.error.action_failed")}
+      >
+        <p id="plans-announcer" class="sr-only" role="status" aria-live="polite" phx-update="ignore">
+        </p>
+
+        <ul :if={@plans_count > 0} id="plans-list" class="plans-list" phx-update="stream">
+          <li
+            :for={{id, row} <- @streams.plans}
+            id={id}
+            class="plans-row"
+            data-active={row.active && "true"}
+          >
+            <.plan_row
+              row={row}
+              request_id={@request_id}
+              renaming?={@renaming_id == row.id}
+              rename_form={@rename_form}
+              rename_error={@rename_error}
+            />
+          </li>
+        </ul>
+        <section
+          :if={@plans_count == 0}
+          id="plans-empty"
+          class="card empty-state plans-empty"
+          aria-labelledby="plans-empty-title"
+        >
+          <h2 id="plans-empty-title">{gettext("plans.empty.title")}</h2>
+          <p>{gettext("plans.empty.text")}</p>
+          <div class="plans-empty-wells">
+            <.link navigate={~p"/gallery"} id="plans-empty-gallery" class="plans-empty-well">
+              <span class="plans-empty-well-title">{gettext("plans.empty.ready.title")}</span>
+              <span class="plans-empty-well-text">{gettext("plans.empty.ready.text")}</span>
+            </.link>
+            <button
+              type="button"
+              id="plans-empty-scratch"
+              class="plans-empty-well"
+              phx-click="create_plan"
+              phx-value-request_id={@request_id}
+              phx-disable-with={gettext("plan.creating")}
+            >
+              <span class="plans-empty-well-title">{gettext("plans.empty.scratch.title")}</span>
+              <span class="plans-empty-well-text">{gettext("plans.empty.scratch.text")}</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </Layouts.frame>
+    """
+  end
+
+  attr :row, :map, required: true
+  attr :request_id, :string, required: true
+  attr :renaming?, :boolean, default: false
+  attr :rename_form, :any, default: nil
+  attr :rename_error, :string, default: nil
+
+  defp plan_row(assigns) do
+    ~H"""
+    <div class="plans-row-main">
+      <h2 id={"plans-name-#{@row.id}"} class="plans-row-name" data-user-data>{@row.name}</h2>
+      <p id={"plans-summary-#{@row.id}"} class="plans-row-summary">{summary(@row)}</p>
+      <ul
+        :if={@row.active or @row.origin == :gallery}
+        class="plans-row-tags"
+        aria-label={gettext("plans.status.label")}
+      >
+        <li :if={@row.active} id={"plans-active-tag-#{@row.id}"} class="tag tag-active">
+          {gettext("plans.status.active")}
+        </li>
+        <li :if={@row.origin == :gallery} id={"plans-copied-tag-#{@row.id}"} class="tag">
+          {gettext("plans.status.copied_from", author: author(@row))}
+        </li>
+      </ul>
+    </div>
+    <div class="plans-row-actions">
+      <.link
+        navigate={~p"/plan/#{@row.id}"}
+        id={"plans-open-#{@row.id}"}
+        class="outline-button"
+        aria-label={gettext("plans.open_named", name: @row.name)}
+      >
+        {gettext("plans.open")}
+      </.link>
+      <button
+        :if={!@row.active}
+        type="button"
+        id={"plans-activate-#{@row.id}"}
+        class="secondary-button"
+        aria-label={gettext("plan.make_active_named", name: @row.name)}
+        phx-click="activate_plan"
+        phx-value-plan_id={@row.id}
+        phx-value-request_id={@request_id}
+      >
+        {gettext("plan.make_active")}
+      </button>
+      <button
+        type="button"
+        id={"plans-duplicate-#{@row.id}"}
+        class="outline-button"
+        aria-label={gettext("plans.duplicate_named", name: @row.name)}
+        phx-click="duplicate_plan"
+        phx-value-plan_id={@row.id}
+        phx-value-request_id={@request_id}
+      >
+        {gettext("plan.duplicate")}
+      </button>
+      <button
+        type="button"
+        id={"plans-rename-#{@row.id}"}
+        class="outline-button"
+        aria-label={gettext("plans.rename_named", name: @row.name)}
+        phx-click="rename_plan"
+        phx-value-plan_id={@row.id}
+      >
+        {gettext("plan.rename")}
+      </button>
+      <button
+        type="button"
+        id={"plans-delete-#{@row.id}"}
+        class="delete-button block-action-danger"
+        data-two-press-delete
+        data-delete-event="delete_plan"
+        data-plan-id={@row.id}
+        data-request-id={@request_id}
+        data-state="idle"
+        data-hint-id={"plans-delete-hint-#{@row.id}"}
+        data-hint={delete_hint(@row)}
+        aria-label={gettext("plans.delete_named", name: @row.name)}
+        data-idle-label={gettext("plans.delete_named", name: @row.name)}
+        data-confirm-label={confirm_label(@row)}
+      >
+        <span class="delete-idle">{gettext("plan.delete")}</span>
+        <span class="delete-armed">{gettext("common.confirm_delete")}</span>
+      </button>
+      <p id={"plans-delete-hint-#{@row.id}"} class="plans-delete-hint" aria-live="polite"></p>
+      <p id={"delete-error-#{@row.id}"} class="field-error" role="alert"></p>
+    </div>
+    <.form
+      :if={@renaming?}
+      for={@rename_form}
+      id={"plans-rename-form-#{@row.id}"}
+      class="plan-name-form plans-rename-form"
+      phx-change="validate_plan_name"
+      phx-submit="save_rename"
+      phx-window-keydown="close_plan_form"
+      phx-key="Escape"
+    >
+      <input type="hidden" name="request_id" value={@request_id} />
+      <div class="field">
+        <label for={"plans-rename-form-#{@row.id}-name"} class="field-label">
+          {gettext("plan.name.label")}
+        </label>
+        <input
+          type="text"
+          id={"plans-rename-form-#{@row.id}-name"}
+          name={@rename_form[:name].name}
+          value={@rename_form[:name].value}
+          autocomplete="off"
+          maxlength="200"
+          aria-invalid={if(@rename_error, do: "true")}
+          aria-describedby={if(@rename_error, do: "plans-rename-form-#{@row.id}-error")}
+          phx-hook=".SelectName"
+        />
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".SelectName">
+          export default {
+            mounted() {
+              this.el.focus()
+              this.el.select()
+            }
+          }
+        </script>
+        <p
+          :if={@rename_error}
+          id={"plans-rename-form-#{@row.id}-error"}
+          class="field-error"
+          role="alert"
+        >
+          {@rename_error}
+        </p>
+      </div>
+      <div class="plan-name-actions">
+        <button type="submit" class="primary-button">{gettext("plan.rename.save")}</button>
+        <button type="button" class="secondary-button" phx-click="close_plan_form">
+          {gettext("plan.rename.cancel")}
+        </button>
+      </div>
+    </.form>
+    """
+  end
+
+  defp delete_hint(%{active: true, name: name}) do
+    gettext("plans.delete.hint", name: name) <> " " <> gettext("plan.delete.active_note")
+  end
+
+  defp delete_hint(%{name: name}), do: gettext("plans.delete.hint", name: name)
+
+  defp confirm_label(%{active: true, name: name}) do
+    gettext("plans.delete.confirm_named", name: name) <>
+      ". " <> gettext("plan.delete.active_note")
+  end
+
+  defp confirm_label(%{name: name}), do: gettext("plans.delete.confirm_named", name: name)
+end

@@ -83,7 +83,7 @@ describe("engine rendering", () => {
     const {pushes} = await setup()
     expect(pushes).toEqual([{event: "load", payload: {date: "2026-12-08", weekday: 2}}])
     expect($("#practice-engine")!.dataset.view).toBe("session")
-    expect(text("#practice-day")).toContain("8 de dezembro")
+    expect(text("#practice-day")).toBe("Terça-feira")
     expect(text("#practice-block-count")).toBe("3 blocos")
     expect(text("#practice-total")).toBe("30 min")
     expect(text("#practice-progress-text")).toBe("0 de 30 min")
@@ -352,7 +352,7 @@ describe("engine completion", () => {
     vi.setSystemTime(new Date("2026-12-09T15:00:00Z"))
     engine.reconnected()
     expect(pushes).toHaveLength(1)
-    expect(text("#practice-day")).toContain("8 de dezembro")
+    expect(text("#practice-day")).toBe("Terça-feira")
   })
 })
 

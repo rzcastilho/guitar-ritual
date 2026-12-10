@@ -100,6 +100,7 @@ defmodule GuitarRitualWeb.Router do
       on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
       live "/plan", PlanLive, :index
       live "/plan/:id", PlanLive, :show
+      live "/plans", PlansLive, :index
     end
   end
 

@@ -105,7 +105,7 @@ msgstr[1] "An exercise can have at most %{count} clips."
 msgid "plan.error.notes_too_long"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:292
+#: lib/guitar_ritual_web/live/plan_live.ex:146
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr ""
@@ -119,7 +119,7 @@ msgstr ""
 msgid "plan.error.change_invalid"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:353
+#: lib/guitar_ritual_web/live/plans_live.ex:184
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr ""
@@ -149,7 +149,8 @@ msgid "plan.error.name_too_long"
 msgstr "The name can have at most %{limit} characters."
 
 #: lib/guitar_ritual_web/live/gallery_plan_live.ex:110
-#: lib/guitar_ritual_web/live/plan_live.ex:330
+#: lib/guitar_ritual_web/live/plan_live.ex:177
+#: lib/guitar_ritual_web/live/plans_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

@@ -70,6 +70,19 @@ describe("renderTimerCard", () => {
     expect(last.querySelector("button[disabled]")).toBeNull()
   })
 
+  it("draws the transport buttons with aria-hidden Heroicons and keeps their labels", () => {
+    const idleCard = renderTimerCard(session(FULL), idle)
+    const running = renderTimerCard(session(FULL), {running: true, zeroFilled: false})
+    expect(idleCard.querySelector("#practice-prev .hero-backward[aria-hidden='true']")).not.toBeNull()
+    expect(idleCard.querySelector("#practice-next .hero-forward[aria-hidden='true']")).not.toBeNull()
+    expect(idleCard.querySelector("#practice-start .hero-play[aria-hidden='true']")).not.toBeNull()
+    expect(running.querySelector("#practice-pause .hero-pause[aria-hidden='true']")).not.toBeNull()
+    expect(idleCard.querySelector("#practice-start")!.textContent).toBe("Iniciar")
+    expect(idleCard.querySelector("#practice-start")!.classList.contains("practice-primary-large")).toBe(true)
+    expect(running.querySelector("#practice-pause")!.classList.contains("practice-primary-large")).toBe(true)
+    expect(idleCard.querySelector(".practice-icon-play, .practice-icon-prev")).toBeNull()
+  })
+
   it("shows pause while running and start otherwise", () => {
     expect(renderTimerCard(session(FULL), {running: true, zeroFilled: false}).querySelector("#practice-pause")).not.toBeNull()
     expect(renderTimerCard(session(FULL), idle).querySelector("#practice-start")).not.toBeNull()
@@ -150,6 +163,19 @@ describe("renderHeader", () => {
     expect(header.querySelector("#practice-progress-text")!.textContent).toBe("15 de 45 min")
     expect(header.querySelector("#practice-progress-label")!.textContent).toBe("Progresso")
     expect(header.querySelector(".practice-progress > progress")).not.toBeNull()
+  })
+
+  it("renders one meta line: weekday, block count, total and the Editar plano link", () => {
+    const header = renderHeader(session(FULL))
+    const meta = header.querySelector("p#practice-meta")!
+    expect(meta.querySelector("#practice-day")!.textContent).toBe("Terça-feira")
+    expect(meta.querySelector("#practice-block-count")!.textContent).toBe("3 blocos")
+    expect(meta.querySelector("#practice-total")!.textContent).toBe("45 min")
+    const edit = meta.querySelector("a#practice-edit-plan")!
+    expect(edit.getAttribute("href")).toBe("/plan")
+    expect(edit.textContent).toBe("Editar plano")
+    expect(header.querySelector(".practice-day")).toBeNull()
+    expect(Array.from(header.children).map(node => node.id || node.className)).toEqual(["practice-meta", "practice-progress"])
   })
 })
 
@@ -249,6 +275,7 @@ describe("renderToolsColumn", () => {
     expect(tablist.querySelectorAll("[role=tab]")).toHaveLength(1)
     const tab = card.querySelector("#practice-tool-tab-metronome")!
     expect(tab.getAttribute("aria-selected")).toBe("true")
+    expect(tab.classList.contains("practice-tool-tab")).toBe(true)
     expect(tab.getAttribute("aria-controls")).toBe("practice-tool-panel-metronome")
     expect(tab.getAttribute("tabindex")).toBe("0")
     const body = card.querySelector("#practice-tool-panel-metronome")!

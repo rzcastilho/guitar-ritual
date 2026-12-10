@@ -1,9 +1,15 @@
-// The two-press delete button of the exercise list and editor (data-model.md § 3, research R-03).
+// The two-press delete button of the exercise list and editor (data-model.md § 3, research R-03)
+// and of the plans list (research R-14).
 //
 // The server renders `button[data-two-press-delete]` plus an impact element and an alert element
-// per exercise. This module owns the button's `data-state`, label and `aria-describedby`:
+// per row. This module owns the button's `data-state`, label and `aria-describedby`:
 //
 //   idle ─press→ armed(wait impact) ─reply→ armed(ready) ─press→ deleting ─reply→ gone | idle
+//
+// An exercise button (`data-exercise-id`) asks `delete_impact` first and pushes `delete_exercise`.
+// Any button may name its own event with `data-delete-event`: a plan button (`data-plan-id`,
+// `data-request-id`) pushes that event with `plan_id` and `request_id`, has no impact to fetch
+// (it is ready at once) and shows `data-hint` in the element `data-hint-id` while armed.
 //
 // An armed button returns to idle, deleting nothing, on Escape, focus leaving it, a pointer press
 // elsewhere, or another button being armed. There is no timeout on arming. Deletes are never
@@ -13,6 +19,7 @@
 export const DELETE_REPLY_TIMEOUT_MS = 10_000
 
 const BUTTON = "[data-two-press-delete]"
+const EXERCISE_EVENT = "delete_exercise"
 
 type Reply = (payload: Record<string, unknown>) => void
 
@@ -34,8 +41,10 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
   let armed: {button: HTMLButtonElement; phase: Phase; token: number; timer?: ReturnType<typeof setTimeout>} | null = null
   let tokens = 0
 
-  const slot = (button: HTMLButtonElement, prefix: string) =>
-    document.getElementById(`${prefix}-${button.dataset.exerciseId ?? ""}`)
+  const rowKey = (button: HTMLButtonElement) => button.dataset.exerciseId ?? button.dataset.planId ?? ""
+  const slot = (button: HTMLButtonElement, prefix: string) => document.getElementById(`${prefix}-${rowKey(button)}`)
+  const hintOf = (button: HTMLButtonElement) =>
+    button.dataset.hintId ? document.getElementById(button.dataset.hintId) : slot(button, "delete-impact")
 
   const setError = (button: HTMLButtonElement, text: string) => {
     const el = slot(button, "delete-error")
@@ -48,7 +57,7 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
     button.setAttribute("aria-label", button.dataset.idleLabel ?? button.getAttribute("aria-label") ?? "")
     button.removeAttribute("aria-describedby")
     button.removeAttribute("aria-disabled")
-    const impact = slot(button, "delete-impact")
+    const impact = hintOf(button)
     if (impact) impact.textContent = ""
   }
 
@@ -90,6 +99,16 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
     const confirmLabel = button.dataset.confirmLabel ?? ""
     button.setAttribute("aria-label", confirmLabel)
     deps.announce(confirmLabel)
+    if (button.dataset.deleteEvent) {
+      const hint = hintOf(button)
+      if (hint) {
+        hint.textContent = button.dataset.hint ?? ""
+        button.setAttribute("aria-describedby", hint.id)
+      }
+      armed.phase = "ready"
+      button.dataset.ready = "true"
+      return
+    }
     startTimer(token)
     deps.pushEvent("delete_impact", {id: button.dataset.exerciseId ?? ""}, guarded(token, (payload) => {
       const impact = typeof payload.impact === "string" ? payload.impact : null
@@ -117,7 +136,11 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
     delete button.dataset.ready
     button.setAttribute("aria-disabled", "true")
     startTimer(token)
-    deps.pushEvent("delete_exercise", {id: button.dataset.exerciseId ?? ""}, guarded(token, (payload) => {
+    const event = button.dataset.deleteEvent ?? EXERCISE_EVENT
+    const payload = button.dataset.deleteEvent
+      ? {plan_id: button.dataset.planId ?? "", request_id: button.dataset.requestId ?? ""}
+      : {id: button.dataset.exerciseId ?? ""}
+    deps.pushEvent(event, payload, guarded(token, (payload) => {
       if (payload.status === "deleted") {
         if (typeof payload.message === "string") deps.announce(payload.message)
         disarm()

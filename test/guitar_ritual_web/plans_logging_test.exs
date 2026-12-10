@@ -123,20 +123,24 @@ defmodule GuitarRitualWeb.PlansLoggingTest do
 
     log =
       capture_log([level: :debug], fn ->
-        {:ok, view, _} = live(conn, ~p"/plan")
+        {:ok, view, _} = live(conn, ~p"/plans")
 
-        view |> element("#plan-new") |> render_click()
-        view |> form("#plan-new-form", plan: %{name: sentinel <> "-new"}) |> render_submit()
-        view |> element("#plan-rename") |> render_click()
+        view |> element("#plans-rename-#{first.id}") |> render_click()
 
         view
-        |> form("#plan-rename-form", plan: %{name: sentinel <> "-renamed"})
+        |> form("#plans-rename-form-#{first.id}", plan: %{name: sentinel <> "-renamed"})
         |> render_submit()
 
-        view |> element("#plan-duplicate") |> render_click()
-        view |> element("#plan-make-active") |> render_click()
-        view |> element("#plan-delete") |> render_click()
-        view |> element("#plan-delete-confirm") |> render_click()
+        view |> element("#plans-duplicate-#{first.id}") |> render_click()
+        view |> element("#plans-activate-#{second.id}") |> render_click()
+
+        render_hook(view, "delete_plan", %{
+          "plan_id" => second.id,
+          "request_id" => Ecto.UUID.generate()
+        })
+
+        # creating navigates away, so it comes last
+        view |> element("#plans-new") |> render_click()
 
         {:ok, _} = GuitarRitual.Plans.delete_plan(scope, Ecto.UUID.generate(), first.id)
         :gone = GuitarRitual.Plans.delete_plan(scope, Ecto.UUID.generate(), second.id) && :gone

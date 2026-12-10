@@ -137,6 +137,80 @@ defmodule GuitarRitualWeb.CatalogTest do
     end
   end
 
+  describe "design conformance catalog values (019, contracts/catalog-keys.md)" do
+    @conformance %{
+      "pt_BR" => %{
+        "exercise.category.improvisation" => "Improviso",
+        "exercise.category.ear_training" => "Ouvido",
+        "gallery.topic.improvisation" => "Improviso",
+        "gallery.topic.ear_training" => "Ouvido",
+        "practice.heading" => "Sessão de hoje",
+        "gallery.heading" => "Galeria",
+        "login.feature.practice.text" => "Cronômetro, metrônomo e vídeos em uma tela.",
+        "plans.title" => "Meus planos",
+        "plans.empty.title" => "Você ainda não tem um plano",
+        "exercises.intro" =>
+          "Sua biblioteca. Cada exercício guarda instruções e trechos de vídeo, e pode virar um bloco em qualquer dia do plano.",
+        "editor.info.title" => "Informações",
+        "editor.summary.material" => "Material anexado",
+        "gallery.intro" =>
+          "Planos prontos da equipe. Copie um plano para a sua conta e adapte como quiser.",
+        "gallery.empty.action" => "Voltar ao plano",
+        "landing.nav.plans" => "Planos prontos",
+        "landing.plans.cta" => "Entrar para ver a galeria"
+      },
+      "en" => %{
+        "exercise.category.improvisation" => "Improvisation",
+        "exercise.category.ear_training" => "Ear training",
+        "practice.heading" => "Today's session",
+        "gallery.heading" => "Gallery",
+        "login.feature.practice.text" => "Timer, metronome and videos on one screen.",
+        "plans.title" => "My plans",
+        "plans.empty.title" => "You don't have a plan yet",
+        "editor.info.title" => "Details",
+        "editor.summary.material" => "Attached material",
+        "gallery.empty.action" => "Back to the plan",
+        "landing.nav.plans" => "Ready-made plans",
+        "landing.plans.cta" => "Sign in to see the gallery"
+      }
+    }
+
+    for {locale, values} <- @conformance, {id, value} <- values do
+      test "#{locale}: #{id} is #{inspect(value)}" do
+        catalog = Expo.PO.parse_file!("#{@priv}/#{unquote(locale)}/LC_MESSAGES/default.po")
+
+        message =
+          Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == unquote(id)))
+
+        assert message, "#{unquote(id)} is missing in #{unquote(locale)}"
+        assert texts(message) == [unquote(value)]
+      end
+    end
+
+    test "plans.summary has both plural forms in both locales" do
+      for {locale, forms} <- [
+            {"pt_BR",
+             [
+               "%{count} dia de estudo · %{duration} por semana",
+               "%{count} dias de estudo · %{duration} por semana"
+             ]},
+            {"en",
+             [
+               "%{count} practice day · %{duration} a week",
+               "%{count} practice days · %{duration} a week"
+             ]}
+          ] do
+        catalog = Expo.PO.parse_file!("#{@priv}/#{locale}/LC_MESSAGES/default.po")
+
+        message =
+          Enum.find(catalog.messages, &(IO.iodata_to_binary(&1.msgid) == "plans.summary.one"))
+
+        assert message, "plans.summary is missing in #{locale}"
+        assert texts(message) == forms
+      end
+    end
+  end
+
   describe "theme control catalog (data-model.md § 5)" do
     @theme_ids ~w(account.theme.label account.theme.option.system account.theme.option.dark
                   account.theme.option.light)
@@ -287,7 +361,7 @@ defmodule GuitarRitualWeb.CatalogTest do
       clip.new_tab_hint clip.offline clip.open_on_youtube clip.open_on_youtube_named
        clip.removed  clip.unavailable
      common.clear common.confirm_delete common.decrease common.delete common.edit
-     common.increase editor.error.name editor.summary.in_plan editor.summary.videos
+     common.increase editor.error.name editor.summary.in_plan editor.summary.material editor.info.title common.cancel exercises.intro
      editor.video.length editor.video.loop editor.video.name_placeholder editor.video.remove
      editor.video.title exercise.already_deleted exercise.back_to_list 
      exercise.category.ear_training exercise.category.improvisation
@@ -363,7 +437,7 @@ defmodule GuitarRitualWeb.CatalogTest do
                exercises.origin.template exercises.edit_named exercises.delete_named
                exercises.confirm_delete_named common.delete common.confirm_delete common.clear
                common.edit common.decrease common.increase exercises.empty exercises.delete_failed
-               editor.summary.in_plan editor.summary.videos editor.video.title editor.video.length
+               editor.summary.in_plan editor.summary.material editor.info.title common.cancel exercises.intro editor.video.title editor.video.length
                editor.video.loop editor.video.remove editor.video.name_placeholder
                editor.error.name) do
         assert MapSet.member?(template, key), "#{key} is missing in default.pot"

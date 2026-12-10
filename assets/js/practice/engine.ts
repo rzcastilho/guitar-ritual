@@ -955,7 +955,7 @@ export class Engine {
     const list = el("ul", {id: "practice-rest-days", class: "practice-rest-days"})
     counts.forEach((count, i) => {
       const weekday = i + 1
-      const button = el("button", {type: "button", id: `practice-rest-day-${weekday}`, class: "practice-button practice-rest-day"})
+      const button = el("button", {type: "button", id: `practice-rest-day-${weekday}`, class: "secondary-button practice-rest-day"})
       if (count === 0) button.setAttribute("aria-disabled", "true")
       button.append(
         el("span", {class: "practice-rest-day-name"}, capitalize(weekdayName(weekday))),
@@ -1011,9 +1011,9 @@ export class Engine {
       const practicing = el("p", {class: "practice-practicing"})
       practicing.append(
         el("span", {id: "practice-practicing"}, t("practice.header.practicing", {day: weekdayName(session.weekday)})),
-        el("button", {type: "button", id: "practice-choose-day", class: "practice-button"}, t("practice.rest.choose_day")),
+        el("button", {type: "button", id: "practice-choose-day", class: "secondary-button"}, t("practice.rest.choose_day")),
       )
-      header.querySelector("#practice-day")!.after(practicing)
+      header.querySelector("#practice-meta")!.after(practicing)
     }
     const sync = el("p", {id: "practice-sync", class: "practice-sync tag offline-pending"})
     sync.hidden = true

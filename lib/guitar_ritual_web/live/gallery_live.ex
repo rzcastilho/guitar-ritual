@@ -95,6 +95,9 @@ defmodule GuitarRitualWeb.GalleryLive do
         <:title>
           <h1 id="gallery-heading">{gettext("gallery.heading")}</h1>
         </:title>
+        <:subtitle>
+          <p id="gallery-intro">{gettext("gallery.intro")}</p>
+        </:subtitle>
       </.page_header>
 
       <section id="gallery-team" aria-labelledby="gallery-team-heading" class="gallery-section">

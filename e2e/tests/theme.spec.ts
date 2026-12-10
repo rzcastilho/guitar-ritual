@@ -12,8 +12,10 @@ const LIGHT_SURFACE = "rgb(255, 255, 255)";
 const LIGHT_RAISED = "rgb(236, 236, 242)";
 
 // Allowed fills of the accent (contracts/styles.md § 6): primary action, selected, progress, pick dot.
+// The video overlay play button is the one other accent fill (019 FR-019, ui-contract § 3).
 const ACCENT_ALLOWED = [
   ".primary-button",
+  ".clip-media-button",
   ".practice-primary",
   ".action-link",
   "[aria-pressed='true']",
@@ -32,7 +34,6 @@ const ACCENT_ALLOWED = [
   ".category-option:has(input:checked)",
   ".clip-loop-input:checked + .clip-loop-switch",
   ".clip-loop-switch",
-  ".block-toggle[aria-pressed='true']",
   // Category marks use the category palette, whose technique hue equals the accent value.
   ".category-marker",
   ".category-badge",
@@ -79,7 +80,7 @@ for (const screen of FOUNDATION_SCREENS) {
       return [...document.querySelectorAll("body *")]
         .filter((el) => luminance(getComputedStyle(el).backgroundColor) > 0.6)
         // Icon glyphs are painted with currentColor through a mask, so they are not surfaces. Inverse (light) provider button and accent-filled primary actions are the allowed light fills.
-        .filter((el) => !el.matches(".google-button, .primary-button, .practice-primary, .action-link, .segmented-option[aria-pressed=\"true\"], .tool-toggle[aria-pressed=\"true\"], .pick-symbol *, .category-marker, .category-badge, .practice-swatch, [class*=\"hero-\"]"))
+        .filter((el) => !el.matches(".google-button, .primary-button, .clip-media-button, .practice-primary, .action-link, .segmented-option[aria-pressed=\"true\"], .tool-toggle[aria-pressed=\"true\"], .pick-symbol *, .category-marker, .category-badge, .practice-swatch, [class*=\"hero-\"]"))
         .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
     });
     expect(light).toEqual([]);

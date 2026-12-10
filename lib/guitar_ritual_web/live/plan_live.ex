@@ -14,7 +14,6 @@ defmodule GuitarRitualWeb.PlanLive do
   alias GuitarRitual.Exercises
   alias GuitarRitual.Exercises.{Category, FaultInjection}
   alias GuitarRitual.Plans
-  alias GuitarRitual.Plans.Plan
 
   @max_query_length 200
 
@@ -22,12 +21,8 @@ defmodule GuitarRitualWeb.PlanLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(plan: nil, active_id: nil, active_name: nil, no_active?: false)
+     |> assign(plan: nil, active_name: nil)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
-     |> assign(open_rename: nil)
-     |> assign(name_form: nil, name_mode: nil, name_error: nil)
-     |> stream_configure(:plans, dom_id: &"plans-#{&1.id}")
-     |> stream(:plans, [])
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:library, [])
      |> load_library()}
@@ -42,8 +37,6 @@ defmodule GuitarRitualWeb.PlanLive do
         {:noreply,
          socket
          |> assign(plan: plan, action_status: socket.assigns.next_status, next_status: nil)
-         |> close_name_form()
-         |> open_rename_for_copy(plan)
          |> load_plans()
          |> load_library()}
 
@@ -79,145 +72,6 @@ defmodule GuitarRitualWeb.PlanLive do
         {:noreply, put_flash(socket, :error, limit_message(limit))}
 
       _refusal ->
-        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
-    end
-  end
-
-  def handle_event("new_plan", _params, socket),
-    do: {:noreply, open_name_form(socket, :new, "")}
-
-  def handle_event("rename_plan", _params, %{assigns: %{plan: plan}} = socket) when plan != nil,
-    do: {:noreply, open_name_form(socket, :rename, plan.name)}
-
-  def handle_event("rename_plan", _params, socket), do: {:noreply, socket}
-
-  def handle_event("duplicate_plan", params, %{assigns: %{plan: plan}} = socket)
-      when plan != nil do
-    scope = socket.assigns.current_scope
-    request_id = Map.get(params, "request_id", socket.assigns.request_id)
-
-    case guarded(fn -> Plans.duplicate_plan(scope, request_id, plan.id) end) do
-      {:ok, %{plan: copy}} ->
-        {:noreply,
-         socket
-         |> assign(
-           request_id: Ecto.UUID.generate(),
-           next_status: gettext("plan.status.duplicated"),
-           open_rename: copy.id
-         )
-         |> push_patch(to: ~p"/plan/#{copy.id}")}
-
-      {:limit, limit} ->
-        {:noreply, put_flash(socket, :error, limit_message(limit))}
-
-      :gone ->
-        {:noreply, not_found(socket)}
-
-      _failure ->
-        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
-    end
-  end
-
-  def handle_event("duplicate_plan", _params, socket), do: {:noreply, socket}
-
-  def handle_event("ask_delete", _params, socket),
-    do: {:noreply, assign(socket, request_id: Ecto.UUID.generate())}
-
-  def handle_event("cancel_delete", _params, socket), do: {:noreply, socket}
-
-  def handle_event("confirm_delete", %{"plan_id" => plan_id} = params, socket) do
-    scope = socket.assigns.current_scope
-    request_id = Map.get(params, "request_id", socket.assigns.request_id)
-
-    case guarded(fn -> Plans.delete_plan(scope, request_id, plan_id) end) do
-      {:ok, _deleted} ->
-        {:noreply,
-         socket
-         |> assign(request_id: Ecto.UUID.generate(), next_status: gettext("plan.status.deleted"))
-         |> push_patch(to: ~p"/plan")}
-
-      :gone ->
-        {:noreply, not_found(socket)}
-
-      _failure ->
-        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
-    end
-  end
-
-  def handle_event("close_plan_form", _params, socket), do: {:noreply, close_name_form(socket)}
-
-  def handle_event("validate_plan_name", %{"plan" => %{"name" => name}}, socket) do
-    {:noreply,
-     assign(socket, name_form: build_name_form(name), name_error: name_error(to_string(name)))}
-  end
-
-  def handle_event("save_new_plan", %{"plan" => %{"name" => name}} = params, socket) do
-    scope = socket.assigns.current_scope
-    request_id = Map.get(params, "request_id", socket.assigns.request_id)
-
-    case guarded(fn -> Plans.create_plan(scope, request_id, to_string(name)) end) do
-      {:ok, %{plan: plan}} ->
-        {:noreply, created(socket, plan)}
-
-      {:invalid, errors} ->
-        {:noreply, invalid_name(socket, name, errors)}
-
-      {:limit, limit} ->
-        {:noreply, put_flash(socket, :error, limit_message(limit))}
-
-      _refusal ->
-        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
-    end
-  end
-
-  def handle_event("save_rename", %{"plan" => %{"name" => name}} = params, socket) do
-    scope = socket.assigns.current_scope
-    request_id = Map.get(params, "request_id", socket.assigns.request_id)
-
-    case socket.assigns.plan &&
-           guarded(fn ->
-             Plans.rename_plan(scope, request_id, socket.assigns.plan.id, to_string(name))
-           end) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(
-           request_id: Ecto.UUID.generate(),
-           action_status: gettext("plan.status.renamed")
-         )
-         |> close_name_form()
-         |> reload_selected()
-         |> load_plans()}
-
-      {:invalid, errors} ->
-        {:noreply, invalid_name(socket, name, errors)}
-
-      :gone ->
-        {:noreply, not_found(socket)}
-
-      _failure ->
-        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
-    end
-  end
-
-  def handle_event("activate_plan", %{"plan_id" => plan_id, "request_id" => request_id}, socket) do
-    scope = socket.assigns.current_scope
-
-    case guarded(fn -> Plans.activate_plan(scope, request_id, plan_id) end) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(
-           request_id: Ecto.UUID.generate(),
-           action_status: gettext("plan.status.activated")
-         )
-         |> reload_selected()
-         |> load_plans()}
-
-      :gone ->
-        {:noreply, not_found(socket)}
-
-      _failure ->
         {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
     end
   end
@@ -316,57 +170,11 @@ defmodule GuitarRitualWeb.PlanLive do
   defp created(socket, plan) do
     socket
     |> assign(request_id: Ecto.UUID.generate(), next_status: gettext("plan.status.created"))
-    |> close_name_form()
     |> push_patch(to: ~p"/plan/#{plan.id}")
   end
 
-  # After a duplicate the copy opens in the rename form with its name selected.
-  defp open_rename_for_copy(%{assigns: %{open_rename: id}} = socket, %Plan{id: id} = plan),
-    do: socket |> assign(open_rename: nil) |> open_name_form(:rename, plan.name)
-
-  defp open_rename_for_copy(socket, _plan), do: assign(socket, open_rename: nil)
-
   defp limit_message(limit) do
     dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
-  end
-
-  defp open_name_form(socket, mode, name) do
-    assign(socket,
-      name_mode: mode,
-      name_form: build_name_form(name),
-      name_error: nil,
-      request_id: Ecto.UUID.generate()
-    )
-  end
-
-  defp close_name_form(socket),
-    do: assign(socket, name_mode: nil, name_form: nil, name_error: nil)
-
-  defp build_name_form(name), do: to_form(%{"name" => name}, as: :plan)
-
-  defp invalid_name(socket, name, errors) do
-    key = Map.get(errors, :name)
-    message = key && name_error(to_string(name))
-
-    assign(socket,
-      name_form: build_name_form(name),
-      name_error: message || dgettext("errors", "plan.error.name_invalid")
-    )
-  end
-
-  # The first validation message for `name`, translated, or `nil` when it is acceptable.
-  defp name_error(name) do
-    case Plan.name_changeset(%Plan{}, %{name: name}).errors do
-      [{:name, error} | _] -> GuitarRitualWeb.CoreComponents.translate_error(error)
-      [] -> nil
-    end
-  end
-
-  # The selected plan's own state (active flag) after a management action.
-  defp reload_selected(%{assigns: %{plan: nil}} = socket), do: socket
-
-  defp reload_selected(socket) do
-    assign(socket, plan: Plans.get_plan(socket.assigns.current_scope, socket.assigns.plan.id))
   end
 
   # Not-found flow: flash, refreshed list, default selection when the selected plan is gone.
@@ -381,17 +189,10 @@ defmodule GuitarRitualWeb.PlanLive do
     end
   end
 
+  # The active plan's name labels "Practice today" on a plan that is not the active one.
   defp load_plans(socket) do
-    plans = Plans.list_plans(socket.assigns.current_scope)
-    active = Enum.find(plans, & &1.active)
-
-    socket
-    |> assign(
-      active_id: active && active.id,
-      active_name: active && active.name,
-      no_active?: plans != [] and is_nil(active)
-    )
-    |> stream(:plans, plans, reset: true)
+    active = Plans.get_active_plan(socket.assigns.current_scope)
+    assign(socket, active_name: active && active.name)
   end
 
   defp plan_gone_reply,
@@ -426,26 +227,8 @@ defmodule GuitarRitualWeb.PlanLive do
     >
       <%= if @plan do %>
         <div class="plan-screen">
-          <.plan_list
-            plans={@streams.plans}
-            selected_id={@plan.id}
-            active_id={@active_id}
-            request_id={@request_id}
-            no_active?={@no_active?}
-            name_form={@name_form}
-            name_mode={@name_mode}
-            name_error={@name_error}
-          />
-
           <div class="plan-content">
-            <.plan_header
-              plan={@plan}
-              active_name={@active_name}
-              request_id={@request_id}
-              name_form={@name_form}
-              name_mode={@name_mode}
-              name_error={@name_error}
-            />
+            <.plan_header plan={@plan} active_name={@active_name} />
 
             <p
               :if={@action_status}
@@ -479,43 +262,6 @@ defmodule GuitarRitualWeb.PlanLive do
             </div>
 
             <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>
-
-            <.confirm_dialog
-              id="plan-delete-dialog"
-              title={gettext("plan.delete.title")}
-              body={gettext("plan.delete.body", name: @plan.name)}
-            >
-              <:extra :if={@plan.active}>
-                <span id="plan-delete-active-note">{gettext("plan.delete.active_note")}</span>
-              </:extra>
-              <:actions>
-                <button
-                  type="button"
-                  id="plan-delete-cancel"
-                  class="primary-button"
-                  autofocus
-                  phx-click={
-                    JS.push("cancel_delete")
-                    |> JS.dispatch("gr:close-dialog", to: "#plan-delete-dialog")
-                  }
-                >
-                  {gettext("plan.delete.cancel")}
-                </button>
-                <button
-                  type="button"
-                  id="plan-delete-confirm"
-                  class="secondary-button"
-                  phx-click={
-                    JS.push("confirm_delete",
-                      value: %{plan_id: @plan.id, request_id: @request_id}
-                    )
-                    |> JS.dispatch("gr:close-dialog", to: "#plan-delete-dialog")
-                  }
-                >
-                  {gettext("plan.delete.confirm")}
-                </button>
-              </:actions>
-            </.confirm_dialog>
 
             <.confirm_dialog
               id="plan-leave-dialog"

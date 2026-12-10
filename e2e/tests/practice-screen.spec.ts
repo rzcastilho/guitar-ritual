@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PRACTICE_WIDTHS, expectNoPageHScroll, practiceColumnRects } from "../support/layout";
+import { installFakePlayer } from "../support/clip_player";
 import { TUESDAY_NOON, columns, openPractice, practiceItems, seedPlan, signInFresh, toolTab, transport } from "../support/practice";
 
 // 016 US1: the timer card, prev/next and the single uppercase element.
@@ -35,6 +36,47 @@ test("US1-1: the timer card shows overline, name, timer, transport and actions i
   expect(await y("#practice-focus-heading")).toBeLessThan(await y("#practice-timer"));
   expect(await y("#practice-timer")).toBeLessThan(await y("#practice-start"));
   expect(await y("#practice-start")).toBeLessThan(await y("#practice-restart"));
+});
+
+test("header meta line: weekday, blocks, total and the edit-plan link, then the progress", async ({ page }) => {
+  const meta = page.locator("p#practice-meta");
+  await expect(meta).toBeVisible();
+  await expect(meta.locator("span#practice-day")).toHaveText("Terça-feira");
+  await expect(meta.locator("span#practice-block-count")).toContainText("3");
+  await expect(meta.locator("span#practice-total")).toContainText("30");
+  await expect(meta.locator("a#practice-edit-plan")).toHaveAttribute("href", "/plan");
+  await expect(meta.locator("a#practice-edit-plan")).toHaveText("Editar plano");
+  const order = await meta.evaluate((node) => Array.from(node.children).map((child) => child.id));
+  expect(order).toEqual(["practice-day", "practice-block-count", "practice-total", "practice-edit-plan"]);
+  const metaBox = (await meta.boundingBox())!;
+  const progressBox = (await page.locator(".practice-progress").first().boundingBox())!;
+  // The compact progress follows the meta line: at its inline end on the same row, or below it when wrapped.
+  expect(progressBox.x >= metaBox.x + metaBox.width - 1 || progressBox.y >= metaBox.y + metaBox.height - 1).toBe(true);
+});
+
+test("transport buttons carry aria-hidden Heroicons and the primary one is hero-sized", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [id, icon] of [["practice-prev", "hero-backward"], ["practice-next", "hero-forward"], ["practice-start", "hero-play"]]) {
+    await expect(page.locator(`#${id} span.${icon}[aria-hidden]`)).toHaveCount(1);
+  }
+  expect((await page.locator("#practice-start").boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  await page.locator("#practice-start").click();
+  await expect(page.locator("#practice-pause span.hero-pause[aria-hidden]")).toHaveCount(1);
+  expect((await page.locator("#practice-pause").boundingBox())!.height).toBeGreaterThanOrEqual(56);
+});
+
+test("the clip speed control exposes aria-pressed on every option", async ({ page }) => {
+  await installFakePlayer(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, clips: [{ video_id: "dQw4w9WgXcQ", start: 0, end: 30, name: "Demo", loop: false }] }]);
+  await openPractice(page);
+  await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "ready");
+  const options = page.locator("#practice-player-speeds button");
+  await expect(options.first()).toBeVisible();
+  const count = await options.count();
+  expect(count).toBeGreaterThan(1);
+  for (let i = 0; i < count; i++) {
+    await expect(options.nth(i)).toHaveAttribute("aria-pressed", /^(true|false)$/);
+  }
 });
 
 test("US1-6: prev and next move one block, never wrap, and mark the ends aria-disabled", async ({ page }) => {

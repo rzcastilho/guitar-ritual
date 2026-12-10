@@ -29,8 +29,10 @@ test("open plan, Copy, Yes: the copy is active and Practice opens", async ({ pag
   // The plan, with its origin line and the team's exercises, is in the account.
   await page.goto("/plan");
   await expect(page.locator("#plan-heading")).toHaveText("Pentatônica para iniciantes");
-  await expect(page.locator("#plan-active-state")).toContainText("ativo");
   await expect(page.locator("#plan-origin")).toContainText("Pentatônica para iniciantes");
+
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li[data-active] [id^='plans-name-']")).toHaveText("Pentatônica para iniciantes");
 
   await page.goto("/exercises");
   await expect(page.locator("#exercises [data-role=team-origin]").first()).toBeVisible();
@@ -50,6 +52,9 @@ for (const [label, decline] of [
 
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
     await expect(page.locator("#plan-heading")).toHaveText("Pentatônica para iniciantes");
-    await expect(page.locator("#plan-make-active")).toBeVisible();
+
+    await page.goto("/plans");
+    await expect(page.locator("#plans-list > li[data-active]")).toHaveCount(0);
+    await expect(page.locator("[id^='plans-activate-']")).toBeVisible();
   });
 }

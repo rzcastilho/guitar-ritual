@@ -22,8 +22,8 @@ test("a forced failure adds nothing and the retry works", async ({ page }) => {
   await expect(page.locator("#gallery-copy-error")).toBeVisible();
   await expect(page.locator("#gallery-copy-question")).toHaveCount(0);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(0);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(0);
 
   await page.goto(PLAN);
   await page.locator("#gallery-copy").click();
@@ -40,8 +40,8 @@ test("a double click makes one plan", async ({ page }) => {
   await page.locator("#gallery-copy-not-now").click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(1);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(1);
 });
 
 test("offline then retry reuses the stored request id and makes one plan", async ({ page }) => {
@@ -62,8 +62,8 @@ test("offline then retry reuses the stored request id and makes one plan", async
   await page.locator("#gallery-copy-not-now").click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(1);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(1);
 });
 
 test("the eleventh copy within an hour is refused and nothing is added", async ({ page }) => {
@@ -75,6 +75,6 @@ test("the eleventh copy within an hour is refused and nothing is added", async (
   await expect(page.locator("#gallery-copy-error")).toBeVisible();
   await expect(page.locator("#gallery-copy-question")).toHaveCount(0);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(0);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(0);
 });
