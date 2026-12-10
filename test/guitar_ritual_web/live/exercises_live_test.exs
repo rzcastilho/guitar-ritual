@@ -538,4 +538,32 @@ defmodule GuitarRitualWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercise-search[placeholder='Nome do exercício']")
     end
   end
+
+  defp copied_plan!(scope) do
+    source = GuitarRitual.GalleryFixtures.shared_template_plan!()
+
+    {:ok, %{plan: plan}} =
+      GuitarRitual.Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+    {plan, source}
+  end
+
+  describe "origin of copied exercises" do
+    test "marks copied exercises as from the team, and own ones not", %{conn: conn, scope: scope} do
+      copied_plan!(scope)
+      exercise_fixture(scope, %{name: "Meu exercício"})
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert has_element?(view, "#exercises [data-role=team-origin]")
+
+      marks =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#exercises [data-role=team-origin]")
+        |> Enum.count()
+
+      assert marks == 2
+    end
+  end
 end

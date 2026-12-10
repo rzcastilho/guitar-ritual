@@ -137,6 +137,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           <h2 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
             {@exercise.name}
           </h2>
+          <.team_origin exercise={@exercise} class="exercise-row-team-origin" />
         </div>
         <p class="exercise-row-meta">
           {gettext("exercises.row.meta",
@@ -235,6 +236,18 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
   defp row_origin_label(:template), do: gettext("exercises.origin.template")
   defp row_origin_label(:own), do: gettext("exercise.origin.own")
+
+  @doc "The \"From the team\" label of an exercise copied from a ready-made plan (text, not colour)."
+  attr :exercise, :map, required: true
+  attr :rest, :global
+
+  def team_origin(assigns) do
+    ~H"""
+    <span :if={Exercise.from_team?(@exercise)} data-role="team-origin" {@rest}>
+      {gettext("exercise.origin.from_team")}
+    </span>
+    """
+  end
 
   defp origin_label(:template), do: gettext("exercise.origin.template")
   defp origin_label(:own), do: gettext("exercise.origin.own")
@@ -468,6 +481,11 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   attr :id, :string, required: true
   attr :title, :string, required: true
   attr :body, :string, required: true
+
+  attr :close_click, :string,
+    default: nil,
+    doc: "selector of the button to click when the dialog is dismissed (e.g. with `Esc`)"
+
   slot :extra
   slot :actions, required: true
 
@@ -476,6 +494,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     <dialog
       id={@id}
       class="confirm-dialog"
+      data-close-click={@close_click}
       phx-mounted={JS.ignore_attributes(["open"])}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={"#{@id}-body"}

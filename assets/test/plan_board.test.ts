@@ -31,14 +31,14 @@ function block(id: string, day: number, position: number, extra: Partial<ServerB
 function page() {
   document.body.innerHTML = `
     <p id="plan-summary"><span id="week-total"></span><span id="study-days"></span></p>
-    <div id="plan-board"></div>
+    <div id="plan-board-p1" class="plan-board" data-plan-id="p1"></div>
     <ul id="library-items">
       <li><button type="button" id="library-exercise-a" data-exercise-id="a" data-name="Escalas"
         data-category="technique" data-duration="20" data-start-bpm="70" data-target-bpm="110"></button></li>
     </ul>
     <div id="plan-save-indicator" role="status"></div>
     <div id="plan-alert" role="alert"></div>`
-  return document.getElementById("plan-board") as HTMLElement
+  return document.getElementById("plan-board-p1") as HTMLElement
 }
 
 function harness(plan: ServerPlan = {id: "p1", name: "Meu plano", blocks: []}) {
@@ -65,6 +65,38 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
   vi.useRealTimers()
   document.body.innerHTML = ""
+})
+
+describe("plan scope", () => {
+  it("loads with the plan id and sends it on every change", () => {
+    const {pushed, changes, root} = harness()
+    expect(pushed[0].event).toBe("load")
+    expect(pushed[0].payload).toEqual({plan_id: "p1"})
+
+    add(root)
+    expect(changes()[0].payload.plan_id).toBe("p1")
+  })
+
+  it("a plan_gone reply to a change shows the message, drops the queue and refreshes the list", () => {
+    const {pushed, changes, root} = harness()
+    add(root)
+    changes()[0].reply({status: "plan_gone", message: "Plan deleted elsewhere"})
+
+    expect(text("plan-alert")).toBe("Plan deleted elsewhere")
+    expect(pushed.at(-1)?.event).toBe("refresh_plans")
+    expect(pushed.filter(p => p.event === "change")).toHaveLength(1)
+  })
+
+  it("a plan_gone reply to load shows the message and refreshes the list", () => {
+    const root = page()
+    const pushed: Pushed[] = []
+    const board = new Board(root, {push: (event, payload, reply) => pushed.push({event, payload: payload as never, reply})})
+    board.load()
+    pushed[0].reply({status: "plan_gone", message: "Gone"})
+
+    expect(text("plan-alert")).toBe("Gone")
+    expect(pushed[1].event).toBe("refresh_plans")
+  })
 })
 
 describe("week", () => {
@@ -143,7 +175,7 @@ describe("week", () => {
   it("starts on today with no block selected and moves focus on selection", () => {
     harness({id: "p1", name: "x", blocks: [block("a", 3, 0)]})
 
-    expect(document.getElementById("plan-board")?.dataset.selectedDay).toBe("1")
+    expect(document.getElementById("plan-board-p1")?.dataset.selectedDay).toBe("1")
     expect(document.querySelectorAll("[aria-pressed='true']").length).toBe(1)
     document.getElementById("block-a-select")?.click()
     expect(document.activeElement?.id).toBe("block-a-select")

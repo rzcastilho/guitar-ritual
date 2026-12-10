@@ -16,16 +16,26 @@ defmodule GuitarRitual.Plans.OwnershipTest do
     {:ok, owner: owner, intruder: intruder}
   end
 
-  defp add(scope, exercise_id, block_id) do
+  defp add(scope, exercise_id, block_id, plan_id \\ nil) do
+    plan_id =
+      case plan_id do
+        :none -> nil
+        nil -> (Plans.get_active_plan(scope) || %{id: Ecto.UUID.generate()}).id
+        id -> id
+      end
+
     Plans.apply_change(
       scope,
       PlansFixtures.change("add", %{
+        "plan_id" => plan_id,
         "block_id" => block_id,
         "exercise_id" => exercise_id,
         "day" => 1
       })
     )
   end
+
+  defp snapshot(scope), do: PlansFixtures.active_snapshot(scope)
 
   test "exercise own/foreign/missing/malformed give the same outcome for foreign ones",
        %{owner: owner, intruder: intruder} do
@@ -40,7 +50,20 @@ defmodule GuitarRitual.Plans.OwnershipTest do
 
     assert outcomes == [:gone, :gone]
     assert {:invalid, _} = add(intruder, "malformed", Ecto.UUID.generate())
-    assert Plans.snapshot(intruder).blocks == []
+    assert snapshot(intruder).blocks == []
+  end
+
+  test "a change for a foreign, missing or malformed plan is plan_gone and writes nothing",
+       %{owner: owner, intruder: intruder} do
+    exercise = exercise_fixture(intruder)
+    owner_plan = Plans.get_active_plan(owner)
+
+    for plan_id <- [owner_plan.id, Ecto.UUID.generate(), "malformed", nil] do
+      assert :plan_gone = add(intruder, exercise.id, Ecto.UUID.generate(), plan_id || :none)
+    end
+
+    assert snapshot(owner).blocks == []
+    assert Repo.aggregate(GuitarRitual.Plans.Change, :count) == 0
   end
 
   test "a foreign block id cannot be reused", %{owner: owner, intruder: intruder} do
@@ -48,9 +71,9 @@ defmodule GuitarRitual.Plans.OwnershipTest do
     own_exercise = exercise_fixture(intruder)
 
     assert :gone = add(intruder, own_exercise.id, block.id)
-    assert [%{id: id}] = Plans.snapshot(owner).blocks
+    assert [%{id: id}] = snapshot(owner).blocks
     assert id == block.id
-    assert Plans.snapshot(intruder).blocks == []
+    assert snapshot(intruder).blocks == []
   end
 
   test "a foreign change id is gone, not duplicate", %{owner: owner, intruder: intruder} do
@@ -63,6 +86,7 @@ defmodule GuitarRitual.Plans.OwnershipTest do
                owner,
                %{
                  "id" => shared,
+                 "plan_id" => Plans.get_active_plan(owner).id,
                  "op" => "add",
                  "block_id" => Ecto.UUID.generate(),
                  "exercise_id" => exercise.id,
@@ -75,6 +99,7 @@ defmodule GuitarRitual.Plans.OwnershipTest do
                intruder,
                %{
                  "id" => shared,
+                 "plan_id" => Plans.get_active_plan(intruder).id,
                  "op" => "add",
                  "block_id" => Ecto.UUID.generate(),
                  "exercise_id" => own.id,
@@ -83,11 +108,11 @@ defmodule GuitarRitual.Plans.OwnershipTest do
              )
   end
 
-  test "a user without a plan is gone, not an error" do
+  test "a user without a plan gets plan_gone, not an error" do
     scope = scope_fixture()
     exercise = exercise_fixture(scope)
-    assert :gone = add(scope, exercise.id, Ecto.UUID.generate())
-    assert Plans.get_plan(scope) == nil
+    assert :plan_gone = add(scope, exercise.id, Ecto.UUID.generate())
+    assert Plans.get_active_plan(scope) == nil
   end
 
   test "count_blocks_using_exercise only counts the user's blocks",
@@ -116,5 +141,21 @@ defmodule GuitarRitual.Plans.OwnershipTest do
     assert length(owner_clips) == 2
     assert length(intruder_clips) == 1
     assert MapSet.disjoint?(MapSet.new(owner_clips, & &1.id), MapSet.new(intruder_clips, & &1.id))
+  end
+
+  test "reads and writes give the same not-found outcome for foreign, missing and malformed plan ids",
+       %{owner: owner, intruder: intruder} do
+    owner_plan = Plans.get_active_plan(owner)
+    ids = [owner_plan.id, Ecto.UUID.generate(), "malformed", nil]
+
+    assert Enum.map(ids, &Plans.get_plan(intruder, &1)) == [nil, nil, nil, nil]
+    assert Enum.map(ids, &Plans.owns_plan?(intruder, &1)) == [false, false, false, false]
+    assert Enum.map(ids, &Plans.snapshot(intruder, &1)) == [nil, nil, nil, nil]
+
+    assert Enum.map(ids, &Plans.activate_plan(intruder, Ecto.UUID.generate(), &1)) ==
+             [:gone, :gone, :gone, :gone]
+
+    assert Plans.get_plan(owner, owner_plan.id).active
+    assert Plans.owns_plan?(owner, owner_plan.id)
   end
 end

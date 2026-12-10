@@ -4,7 +4,7 @@ import {PlanLibrary, relabel, renderAddTo, requestOf} from "../js/plan/library"
 
 function page() {
   document.body.innerHTML = `
-    <div id="plan-board" data-selected-day="5"></div>
+    <div id="plan-board-p1" class="plan-board" data-plan-id="p1" data-selected-day="5"></div>
     <p id="library-add-to"></p>
     <ul id="library-items">
       <li><button type="button" id="library-exercise-a" data-exercise-id="a" data-name="Escalas"
@@ -50,7 +50,7 @@ describe("items", () => {
   it("click dispatches plan:add with the item's defaults", () => {
     mount()
     const seen: unknown[] = []
-    document.getElementById("plan-board")?.addEventListener(ADD_EVENT, e => seen.push((e as CustomEvent).detail))
+    document.getElementById("plan-board-p1")?.addEventListener(ADD_EVENT, e => seen.push((e as CustomEvent).detail))
     document.getElementById("library-exercise-a")?.click()
     expect(seen).toEqual([requestOf(document.getElementById("library-exercise-a") as HTMLElement)])
     expect(seen[0]).toMatchObject({exerciseId: "a", duration: 20, startBpm: 70, targetBpm: 110})

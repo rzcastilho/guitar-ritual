@@ -1376,4 +1376,41 @@ defmodule GuitarRitualWeb.ExerciseEditorLiveTest do
       end
     end
   end
+
+  defp copied_plan!(scope) do
+    source = GuitarRitual.GalleryFixtures.shared_template_plan!()
+
+    {:ok, %{plan: plan}} =
+      GuitarRitual.Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+    {plan, source}
+  end
+
+  describe "origin of a copied exercise" do
+    setup :register_and_sign_in
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    test "shows #exercise-team-origin, kept after an edit; own exercises show none", %{
+      conn: conn,
+      scope: scope
+    } do
+      {plan, _} = copied_plan!(scope)
+      [block | _] = GuitarRitual.Repo.all(Ecto.assoc(plan, :blocks))
+      own = exercise_fixture(scope)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{block.exercise_id}")
+      assert has_element?(view, "#exercise-team-origin")
+
+      view
+      |> form("#exercise-form", exercise: %{name: "Renomeado"})
+      |> render_submit()
+
+      assert GuitarRitual.Exercises.Exercise.from_team?(
+               GuitarRitual.Repo.get!(GuitarRitual.Exercises.Exercise, block.exercise_id)
+             )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{own.id}")
+      refute has_element?(view, "#exercise-team-origin")
+    end
+  end
 end

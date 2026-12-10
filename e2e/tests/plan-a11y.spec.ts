@@ -69,7 +69,7 @@ for (const viewport of VIEWPORTS) {
 
       await context.setOffline(true);
       await addFromLibrary(page, "Escalas");
-      await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
+      await expect(page.locator(".plan-board [data-pending='true']").first()).toBeVisible();
       await expectNoViolations(page);
 
       await page.locator("#practice-today").click();
@@ -105,9 +105,9 @@ test("keyboard only: a plan is created and a block added, adjusted and moved", a
 
   await page.locator("#library-items button", { hasText: "Escalas" }).first().focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#plan-board .plan-block")).toHaveCount(1);
+  await expect(page.locator(".plan-board .plan-block")).toHaveCount(1);
 
-  await page.locator("#plan-board .plan-block button").first().focus();
+  await page.locator(".plan-board .plan-block button").first().focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#block-duration")).toBeVisible();
 
@@ -156,7 +156,7 @@ test("reduced motion disables transitions on the populated plan", async ({ page 
 
   const slow = await page.evaluate(() => {
     const toMs = (v: string) => v.split(",").map((p) => (p.trim().endsWith("ms") ? parseFloat(p) : parseFloat(p) * 1000));
-    return Array.from(document.querySelectorAll("#plan-board *, #plan-library *")).flatMap((e) => {
+    return Array.from(document.querySelectorAll(".plan-board *, #plan-library *")).flatMap((e) => {
       const s = getComputedStyle(e);
       const longest = Math.max(...toMs(s.animationDuration), ...toMs(s.transitionDuration));
       return longest > 0.01 ? [`${e.tagName} ${longest}ms`] : [];
@@ -222,7 +222,7 @@ for (const width of [320, 1440]) {
           const labels = Array.from((e as HTMLTextAreaElement).labels ?? []).map((l) => l.textContent).join(" ");
           return `${e.getAttribute("aria-label") ?? ""} ${byId} ${labels} ${e.textContent ?? ""}`.trim();
         };
-        const scrollers = Array.from(document.querySelectorAll("#plan-board *, #plan-week-card")).filter(
+        const scrollers = Array.from(document.querySelectorAll(".plan-board *, #plan-week-card")).filter(
           (e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== "visible",
         );
         const all = [...Array.from(document.querySelectorAll("button, textarea")), ...scrollers];

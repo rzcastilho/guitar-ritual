@@ -85,6 +85,9 @@ defmodule GuitarRitualWeb.Router do
       live "/exercises", ExercisesLive
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
+      live "/gallery", GalleryLive, :index
+      live "/gallery/plans/:key", GalleryPlanLive, :show
+      live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
     end
   end
 
@@ -95,7 +98,8 @@ defmodule GuitarRitualWeb.Router do
 
     live_session :plan,
       on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks] do
-      live "/plan", PlanLive
+      live "/plan", PlanLive, :index
+      live "/plan/:id", PlanLive, :show
     end
   end
 
@@ -110,6 +114,8 @@ defmodule GuitarRitualWeb.Router do
 
     put "/templates", TeamTemplateController, :update, log: false
     get "/templates/changes", TeamTemplateController, :changes, log: false
+    put "/content", TeamContentController, :update, log: false
+    get "/plans/changes", TeamContentController, :plan_changes, log: false
   end
 
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
@@ -157,7 +163,10 @@ defmodule GuitarRitualWeb.Router do
       post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
+      post "/plans/fail-next-copy", TestSupportController, :fail_next_copy
+      post "/plans/seed-copies", TestSupportController, :seed_copies
       post "/plans/seed", TestSupportController, :seed_plan
+      post "/plans/seed-many", TestSupportController, :seed_many_plans
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
       post "/loads/fail-next", TestSupportController, :fail_next_load
       post "/loads/delay-next", TestSupportController, :delay_next_load
@@ -173,8 +182,12 @@ defmodule GuitarRitualWeb.Router do
 
       get "/youtube/oembed", TestSupportController, :youtube_oembed
       post "/team/identities", TestSupportController, :grant_team_identity
+      post "/team/identities/revoke", TestSupportController, :revoke_team_identity
       post "/team/starter-content", TestSupportController, :apply_starter_content
       delete "/team/templates", TestSupportController, :reset_templates
+      post "/team/starter-plans", TestSupportController, :apply_starter_plans
+      post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
+      delete "/team/plans", TestSupportController, :reset_plans
     end
   end
 end

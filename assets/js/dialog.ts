@@ -38,7 +38,11 @@ export function initDialogs(): void {
     "close",
     event => {
       const dialog = target(event)
-      if (dialog) restoreFocus(dialog)
+      if (!dialog) return
+      restoreFocus(dialog)
+      // Dismissing (Esc) counts as the dialog's "no" answer when it names one.
+      const answer = dialog.dataset.closeClick
+      if (answer) document.querySelector<HTMLElement>(answer)?.click()
     },
     true,
   )

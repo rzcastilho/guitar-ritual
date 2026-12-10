@@ -47,7 +47,9 @@ export type BoardIO = {
   push: (event: string, payload: object, onReply: (reply: Reply | LoadReply) => void) => void
 }
 
-export type LoadReply = {status: "ok"; plan: ServerPlan} | {status: "no_plan"}
+export type LoadReply =
+  | {status: "ok"; plan: ServerPlan}
+  | {status: "plan_gone"; message?: string}
 
 /** What the library sends when an exercise is activated (`plan:add` on `#plan-board`). */
 export type AddRequest = {
@@ -87,6 +89,8 @@ export class Board {
   private readonly indicator: SaveIndicator
   private readonly loadState: LoadState
   private readonly unregisterPending: () => void
+  /** Read once: a different plan is a different board element (R-05). */
+  private readonly planId: string
 
   constructor(
     private readonly root: HTMLElement,
@@ -94,6 +98,7 @@ export class Board {
     private readonly options: BoardOptions = {},
   ) {
     this.uuid = options.uuid ?? (() => crypto.randomUUID())
+    this.planId = root.dataset.planId ?? ""
     this.indicator = new SaveIndicator({
       retryId: "plan-save-retry",
       onRetry: () => this.retrySave(),
@@ -106,6 +111,7 @@ export class Board {
       failure: () => loadFailed("plan", "plan", () => this.load()),
     })
     this.sync = new SyncQueue({
+      planId: this.planId,
       push: (change, onReply) => this.io.push("change", change, reply => onReply(reply as Reply)),
       onQueueChange: () => {
         this.render()
@@ -115,6 +121,7 @@ export class Board {
       onApplied: (change, reply) => this.applied(change, reply),
       onRejected: (change, reply) => this.rejected(change, reply),
       onDropped: changes => this.dropped(changes),
+      onPlanGone: (message, dropped) => this.planGone(message, dropped),
       uuid: options.uuid,
     })
     this.unregisterPending = registerPendingSource("plan", () => this.sync.pendingCount())
@@ -148,13 +155,17 @@ export class Board {
    */
   load(): void {
     const attempt = this.state ? undefined : this.loadState.start()
-    this.io.push("load", {}, reply => {
+    this.io.push("load", {plan_id: this.planId}, reply => {
       const loaded = reply as LoadReply | {status: "retry"}
       if (loaded.status === "retry") {
         this.loadState.fail(attempt)
         return
       }
       this.loadState.succeed(attempt)
+      if (loaded.status === "plan_gone") {
+        this.planGone(loaded.message, [])
+        return
+      }
       if (loaded.status !== "ok") return
       this.applyLoaded(loaded.plan)
       this.sync.reconnected()
@@ -538,6 +549,13 @@ export class Board {
     return true
   }
 
+  // The plan was deleted elsewhere: the server re-renders the list and picks another plan.
+  private planGone(message: string | undefined, dropped: Change[]): void {
+    this.dropped(dropped)
+    this.alert(message ?? t("plan.status.plan_deleted"))
+    this.io.push("refresh_plans", {}, () => {})
+  }
+
   private discardCopy(id: string): void {
     this.views.delete(id)
     if (this.state) this.state = removeBlock(this.state, id)
@@ -703,7 +721,7 @@ export class Board {
 type HookContext = {
   el: HTMLElement
   pushEvent: (event: string, payload: object, onReply: (reply: unknown) => void) => void
-  js?: () => {navigate(href: string): void}
+  js?: () => {navigate(href: string): void; patch(href: string): void}
   board?: Board
   cleanup?: () => void
 }
@@ -727,7 +745,8 @@ export const PlanBoard = {
       dialogId: "plan-leave-dialog",
       stayId: "plan-leave-stay",
       discardId: "plan-leave-discard",
-      navigate: href => this.js?.().navigate(href),
+      navigate: (href, kind) =>
+        kind === "patch" ? this.js?.().patch(href) : this.js?.().navigate(href),
     })
 
     this.cleanup = () => {

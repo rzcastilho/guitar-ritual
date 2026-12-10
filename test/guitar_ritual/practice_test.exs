@@ -326,4 +326,80 @@ defmodule GuitarRitual.PracticeTest do
       assert {:ok, %{state: %{blocks: %{}}}} = Practice.open(scope, yesterday, 1)
     end
   end
+
+  describe "with several plans" do
+    import GuitarRitual.PlansFixtures, only: [plan_fixture: 2, block_fixture: 4]
+    import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 1, scope_fixture: 0]
+
+    defp activate!(plan) do
+      user_id = plan.user_id
+
+      Repo.update_all(from(p in GuitarRitual.Plans.Plan, where: p.user_id == ^user_id),
+        set: [active: false]
+      )
+
+      Repo.update_all(from(p in GuitarRitual.Plans.Plan, where: p.id == ^plan.id),
+        set: [active: true]
+      )
+    end
+
+    test "open builds from the active plan only", %{scope: scope, plan_id: plan_id, day1: day1} do
+      other = plan_fixture(scope, name: "Other", active: false)
+      other_block = block_fixture(scope, other, exercise_fixture(scope), %{day: 1})
+
+      assert {:ok, %{plan_id: ^plan_id, blocks: blocks}} = Practice.open(scope, today(), 1)
+      assert Enum.map(blocks, & &1.id) == Enum.map(day1, & &1.id)
+
+      activate!(other)
+      assert {:ok, %{plan_id: other_id, blocks: [block]}} = Practice.open(scope, today(), 1)
+      assert other_id == other.id
+      assert block.id == other_block.id
+    end
+
+    test "switching plans mid-day shows pending blocks and keeps earlier sessions", ctx do
+      %{scope: scope, plan_id: plan_id, day1: day1} = ctx
+      assert {:ok, :applied} = Practice.record_fact(scope, session_fact(plan_id, day1))
+
+      other = plan_fixture(scope, name: "Other", active: false)
+      block_fixture(scope, other, exercise_fixture(scope), %{day: 1})
+      activate!(other)
+
+      assert {:ok, %{blocks: [block], state: state}} = Practice.open(scope, today(), 1)
+      refute state && Map.has_key?(state.blocks, block.id)
+      assert Repo.aggregate(CompletedSession, :count) == 1
+    end
+
+    test "no active plan opens as :no_plan", %{scope: scope, plan: plan} do
+      Repo.update_all(from(p in GuitarRitual.Plans.Plan, where: p.id == ^plan.id),
+        set: [active: false]
+      )
+
+      assert Practice.open(scope, today(), 1) == :no_plan
+    end
+
+    test "a fact for a non-active own plan keeps its plan_id", ctx do
+      %{scope: scope, day1: day1} = ctx
+      other = plan_fixture(scope, name: "Other", active: false)
+
+      assert {:ok, :applied} = Practice.record_fact(scope, session_fact(other.id, day1))
+      assert Repo.one!(CompletedSession).plan_id == other.id
+    end
+
+    test "a deleted or foreign plan_id is stored as NULL and still recorded", ctx do
+      %{scope: scope, day1: day1} = ctx
+      foreign = plan_fixture(scope_fixture(), [])
+
+      assert {:ok, :applied} = Practice.record_fact(scope, session_fact(foreign.id, day1))
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 session_fact(Ecto.UUID.generate(), day1, %{
+                   "date" => Date.to_iso8601(Date.add(today(), -1))
+                 })
+               )
+
+      assert Repo.all(CompletedSession) |> Enum.map(& &1.plan_id) == [nil, nil]
+    end
+  end
 end

@@ -15,7 +15,7 @@ defmodule GuitarRitualWeb.PracticeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, plan?: Plans.get_plan(socket.assigns.current_scope) != nil)}
+    {:ok, assign(socket, status: Plans.practice_status(socket.assigns.current_scope))}
   end
 
   @impl true
@@ -107,10 +107,16 @@ defmodule GuitarRitualWeb.PracticeLive do
           <h1 id="practice-heading">{PracticeMessages.heading()}</h1>
         </:title>
       </.page_header>
-      <div :if={!@plan?} id="practice-no-plan" class="practice-no-plan">
+      <div :if={@status == :no_plans} id="practice-no-plan" class="practice-no-plan">
         <p>{PracticeMessages.no_plan()}</p>
         <.link navigate={~p"/plan"} id="practice-no-plan-link" class="practice-link">
           {PracticeMessages.no_plan_link()}
+        </.link>
+      </div>
+      <div :if={@status == :no_active} id="practice-no-active-plan" class="practice-no-plan">
+        <p>{PracticeMessages.no_active_plan()}</p>
+        <.link navigate="/plan#plan-list" id="practice-choose-plan" class="practice-link">
+          {PracticeMessages.choose_plan()}
         </.link>
       </div>
       <p
@@ -123,7 +129,7 @@ defmodule GuitarRitualWeb.PracticeLive do
       </p>
       <p id="practice-alert" role="alert" phx-update="ignore" class="practice-alert"></p>
       <div
-        :if={@plan?}
+        :if={@status == :active}
         id="practice-engine"
         phx-hook="PracticeEngine"
         phx-update="ignore"

@@ -42,8 +42,14 @@ export async function createPlanBoard(page: Page) {
 }
 
 /** Seeds the signed-in user's plan (test-only endpoint of the e2e build). */
-export async function seedPlan(page: Page, blocks: SeedGroup[] = []) {
+export async function seedPlan(
+  page: Page,
+  blocks: SeedGroup[] = [],
+  options: { name?: string; active?: boolean } = {},
+): Promise<string> {
   const form: Record<string, string> = { _csrf_token: await csrf(page) };
+  if (options.name !== undefined) form.name = options.name;
+  if (options.active !== undefined) form.active = String(options.active);
   blocks.forEach((group, index) => {
     form[`blocks[${index}][day]`] = String(group.day);
     form[`blocks[${index}][count]`] = String(group.count);
@@ -67,7 +73,39 @@ export async function seedPlan(page: Page, blocks: SeedGroup[] = []) {
     headers: { "content-type": "application/x-www-form-urlencoded" },
     data: new URLSearchParams(fields).toString(),
   });
-  expect(response.status()).toBe(204);
+  expect(response.status()).toBe(200);
+  return (await response.json()).plan_id;
+}
+
+/** Creates one more plan for the signed-in user through the Plan screen's "new plan" form. */
+export async function seedNamedPlan(page: Page, { name, active }: { name: string; active?: boolean }) {
+  await page.locator("#plan-new").click();
+  await page.locator("#plan-new-form input[name='plan[name]']").fill(name);
+  await page.locator("#plan-new-form button[type='submit']").click();
+  await expect(page.locator("#plan-heading")).toHaveText(name);
+  if (active) await activatePlan(page, name);
+}
+
+/** Creates `count` plans named `<prefix> 1` … `<prefix> <count>`. */
+export async function seedPlans(page: Page, count: number, prefix = "Plan") {
+  for (let n = 1; n <= count; n++) await seedNamedPlan(page, { name: `${prefix} ${n}` });
+}
+
+/** The list entry of the plan named `name`. */
+function planItem(page: Page, name: string) {
+  return page.locator("#plan-items li", { hasText: name });
+}
+
+/** Selects the plan named `name` from the list and waits for it to be the one shown. */
+export async function selectPlan(page: Page, name: string) {
+  await planItem(page, name).locator("a[id^='plan-select-']").click();
+  await expect(page.locator("#plan-heading")).toHaveText(name);
+}
+
+/** Makes the plan named `name` the active one and waits for its badge. */
+export async function activatePlan(page: Page, name: string) {
+  await planItem(page, name).locator("button[id^='plan-activate-']").click();
+  await expect(planItem(page, name).locator("[id^='plan-active-badge-']")).toBeVisible();
 }
 
 /** Makes the next plan change fail once on the server. */
@@ -80,7 +118,7 @@ export async function failNextChange(page: Page) {
 
 /** Number of blocks currently drawn on the screen. */
 export function drawnBlocks(page: Page) {
-  return page.locator("#plan-board .plan-block");
+  return page.locator(".plan-board .plan-block");
 }
 
 /** Activates the library item of `name` on the selected day. */
@@ -98,4 +136,20 @@ export type StepperField = "duration" | "start-bpm" | "target-bpm";
 /** Presses the − or + button of a block editor stepper. */
 export async function stepper(page: Page, field: StepperField, dir: "decrease" | "increase") {
   await page.locator(`#block-${field}-stepper-${dir}`).click();
+}
+
+/** Makes the next ready-made plan copy fail once, after `step`. */
+export async function failNextCopy(page: Page, step: "exercises" | "plan" | "blocks") {
+  const response = await page.request.post("/__test__/plans/fail-next-copy", {
+    form: { _csrf_token: await csrf(page), step },
+  });
+  expect(response.status()).toBeLessThan(300);
+}
+
+/** Records `count` copy requests, dated now, for the signed-in user. */
+export async function seedCopies(page: Page, count: number) {
+  const response = await page.request.post("/__test__/plans/seed-copies", {
+    form: { _csrf_token: await csrf(page), count: String(count) },
+  });
+  expect(response.status()).toBeLessThan(300);
 }

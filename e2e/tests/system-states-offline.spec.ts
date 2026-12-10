@@ -85,11 +85,11 @@ test.describe("plan", () => {
     await expect(page.locator("#offline-banner")).toHaveAttribute("data-offline-context", "plan");
     await addFromLibrary(page, "Escalas");
     await expect(page.locator("#day-3[data-pending='true']")).toBeVisible();
-    await expect(page.locator("#plan-board .plan-block[data-pending='true']")).toHaveCount(1);
+    await expect(page.locator(".plan-board .plan-block[data-pending='true']")).toHaveCount(1);
     await expect(page.locator("#offline-pending")).toContainText("1 ");
 
     await context.setOffline(false);
-    await expect(page.locator("#plan-board [data-pending='true']")).toHaveCount(0);
+    await expect(page.locator(".plan-board [data-pending='true']")).toHaveCount(0);
     await expect(page.locator("#offline-pending")).toBeHidden();
   });
 });

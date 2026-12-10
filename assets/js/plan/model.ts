@@ -56,8 +56,11 @@ export type PlanState = {
 export type UpdateField = "duration_minutes" | "start_bpm" | "target_bpm" | "notes"
 export type Direction = "up" | "down" | "prev_day" | "next_day"
 
-/** A change as sent to the server (data-model.md § 5); `id` is its idempotency key. */
-export type Change = {id: string} & (
+/**
+ * A change as sent to the server (data-model.md § 5); `id` is its idempotency key and
+ * `plan_id` the plan the board was mounted for (it never changes, R-05).
+ */
+export type Change = {id: string; plan_id: string} & (
   | {op: "add"; block_id: string; exercise_id: string; day: DayNumber}
   | {op: "duplicate"; block_id: string; new_block_id: string}
   | {op: "update"; block_id: string; field: UpdateField; value: number | string}

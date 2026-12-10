@@ -137,6 +137,38 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc """
+    `POST /__test__/plans/fail-next-copy` `{"step": "exercises" | "plan" | "blocks"}`: the next
+    ready-made plan copy fails once after that step.
+    """
+    def fail_next_copy(conn, %{"step" => step}) when step in ~w(exercises plan blocks) do
+      FaultInjection.fail_next!(:"plan_copy_#{step}")
+      send_resp(conn, :no_content, "")
+    end
+
+    def fail_next_copy(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/plans/seed-copies` `{"count": 0..10}`: records `count` committed `copy`
+    requests, dated now, for the signed-in user.
+    """
+    def seed_copies(conn, params) do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           {count, ""} when count in 0..10 <- Integer.parse(to_string(params["count"])) do
+        now = DateTime.utc_now()
+
+        rows =
+          for _ <- 1..count//1 do
+            %{id: Ecto.UUID.generate(), user_id: user_id, action: "copy", inserted_at: now}
+          end
+
+        if rows != [], do: Repo.insert_all(Plans.Change, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
     @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
     def fail_next_practice_fact(conn, _params) do
       FaultInjection.fail_next!(:practice_fact)
@@ -295,13 +327,106 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     end
 
     @doc """
+    `POST /__test__/team/identities/revoke` `{"token": …}`: revokes the identity the token belongs to,
+    so specs can prove a revoked token is refused (`204`; `404` for an unknown token).
+    """
+    def revoke_team_identity(conn, %{"token" => token}) do
+      with {:ok, identity} <- GuitarRitual.Templates.authenticate(token),
+           :ok <- GuitarRitual.Templates.revoke_identity(identity.id) do
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :not_found, "")
+      end
+    end
+
+    def revoke_team_identity(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
     `DELETE /__test__/team/templates`: removes every template, so specs that expect an empty
     library start from one (the e2e `globalSetup` calls it).
     """
     def reset_templates(conn, _params) do
+      # Gallery blocks restrict template deletion, so the plans go first.
+      Repo.delete_all(GuitarRitual.Gallery.ReadyPlan)
       Repo.delete_all(from(e in Exercise, where: is_nil(e.user_id)))
       send_resp(conn, :no_content, "")
     end
+
+    @doc """
+    `DELETE /__test__/team/plans`: removes every gallery plan (texts and blocks cascade), so specs
+    that expect "no plans yet" start from one. Call it before `DELETE /__test__/team/templates`.
+    """
+    def reset_plans(conn, _params) do
+      Repo.delete_all(GuitarRitual.Gallery.ReadyPlan)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/team/starter-plans`: applies `priv/content/templates.json` and
+    `priv/content/plans.json` through the team operation as a fresh identity (records written).
+    """
+    def apply_starter_plans(conn, _params) do
+      {:ok, identity, _token} = GuitarRitual.Templates.grant_identity("starter content")
+      dir = :code.priv_dir(:guitar_ritual) |> Path.join("content")
+
+      params =
+        ["templates.json", "plans.json"]
+        |> Enum.map(&(dir |> Path.join(&1) |> File.read!() |> Phoenix.json_library().decode!()))
+        |> Enum.reduce(&Map.merge/2)
+
+      case GuitarRitual.TeamContent.apply(identity, params) do
+        {:ok, results} -> json(conn, results)
+        {:error, errors} -> conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})
+      end
+    end
+
+    @doc """
+    `POST /__test__/gallery/seed-many` `{"count": n}`: bulk-inserts `n` listed plans directly
+    (performance only; no records, no blocks).
+    """
+    def seed_many_gallery_plans(conn, %{"count" => count}) do
+      case Integer.parse(to_string(count)) do
+        {count, ""} when count in 1..@max_seed_count ->
+          now = DateTime.utc_now()
+          levels = GuitarRitual.Gallery.Level.values()
+          topics = GuitarRitual.Gallery.Topic.values()
+
+          rows =
+            for n <- 1..count do
+              title = "Seeded plan #{n |> Integer.to_string() |> String.pad_leading(4, "0")}"
+              description = "Seeded description #{n}"
+
+              %{
+                id: Ecto.UUID.generate(),
+                team_key: "seeded-#{n}",
+                level: Enum.at(levels, rem(n, 3)),
+                topics: [Enum.at(topics, rem(n, length(topics)))],
+                listed: true,
+                title: title,
+                title_key: NameKey.normalize(title),
+                description: description,
+                search_text: NameKey.normalize(title <> " " <> description),
+                study_days: 1,
+                weekly_minutes: 30,
+                content_digest: :crypto.hash(:sha256, title),
+                published_at: DateTime.add(now, -n, :second),
+                inserted_at: now,
+                updated_at: now
+              }
+            end
+
+          rows
+          |> Enum.chunk_every(1_000)
+          |> Enum.each(&Repo.insert_all(GuitarRitual.Gallery.ReadyPlan, &1))
+
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def seed_many_gallery_plans(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
     `POST /__test__/team/starter-content`: applies `priv/content/templates.json` as a fresh
@@ -319,9 +444,11 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     end
 
     @doc """
-    `POST /__test__/plans/seed`: creates the signed-in user's plan with blocks.
+    `POST /__test__/plans/seed`: creates one of the signed-in user's plans with blocks and
+    replies `{"plan_id": …}`.
 
-    Params: `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
+    Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
+    active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
     `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
     """
@@ -331,7 +458,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       with %{user: %User{id: user_id}} = scope <- conn.assigns[:current_scope],
            true <- is_list(groups),
            {:ok, specs} <- parse_seed_groups(groups) do
-        {:ok, plan} = Plans.create_plan(scope)
+        plan = insert_seed_plan(scope, params)
         now = DateTime.utc_now()
 
         for {{day, count, minutes, extras}, index} <- Enum.with_index(specs) do
@@ -346,17 +473,19 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
               do: "Seeded exercise #{day}",
               else: "Seeded exercise #{day} (#{earlier + 1})"
 
+          # Several seeded plans of one user share their exercises by name.
           exercise =
-            Repo.insert!(%Exercise{
-              user_id: user_id,
-              name: name,
-              name_key: NameKey.normalize(name),
-              category: :technique,
-              default_duration_minutes: minutes,
-              default_start_bpm: 60,
-              default_target_bpm: 120,
-              instructions: extras.instructions
-            })
+            Repo.get_by(Exercise, user_id: user_id, name_key: NameKey.normalize(name)) ||
+              Repo.insert!(%Exercise{
+                user_id: user_id,
+                name: name,
+                name_key: NameKey.normalize(name),
+                category: :technique,
+                default_duration_minutes: minutes,
+                default_start_bpm: 60,
+                default_target_bpm: 120,
+                instructions: extras.instructions
+              })
 
           rows =
             for position <- offset..(offset + count - 1) do
@@ -380,10 +509,52 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
           insert_seed_clips(exercise, extras.clips, now)
         end
 
-        send_resp(conn, :no_content, "")
+        json(conn, %{plan_id: plan.id})
       else
         _ -> send_resp(conn, :bad_request, "")
       end
+    end
+
+    @doc """
+    `POST /__test__/plans/seed-many`: creates `count` (1..100) empty plans named
+    `<prefix> <n>` for the signed-in user, none of them active unless the user had no active
+    plan (then the first one is).
+    """
+    def seed_many_plans(conn, params) do
+      with %{user: %User{}} = scope <- conn.assigns[:current_scope],
+           {count, ""} when count in 1..100 <- Integer.parse(to_string(params["count"])) do
+        prefix = if is_binary(params["prefix"]), do: params["prefix"], else: "Plan"
+
+        ids =
+          for n <- 1..count do
+            insert_seed_plan(scope, %{"name" => "#{prefix} #{n}"}).id
+          end
+
+        json(conn, %{plan_ids: ids})
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    defp insert_seed_plan(%{user: user}, params) do
+      name =
+        case params["name"] do
+          name when is_binary(name) and name != "" -> name
+          _ -> "Plan #{System.unique_integer([:positive])}"
+        end
+
+      active =
+        case params["active"] do
+          value when value in [true, "true"] -> true
+          value when value in [false, "false"] -> false
+          _ -> not Repo.exists?(from(p in Plans.Plan, where: p.user_id == ^user.id and p.active))
+        end
+
+      if active do
+        Repo.update_all(from(p in Plans.Plan, where: p.user_id == ^user.id), set: [active: false])
+      end
+
+      Repo.insert!(Plans.Plan.create_changeset(user.id, name, active))
     end
 
     # Form-encoded `blocks[0][day]` arrives as a map keyed by index.

@@ -30,6 +30,9 @@ defmodule GuitarRitual.Exercises.Exercise do
     field :lock_version, :integer, default: 1
     field :team_key, :string
     field :listed, :boolean, default: false
+    field :source_key, :string
+    field :source_title, :string
+    field :source_author, :string
     field :clip_count, :integer, virtual: true
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
@@ -122,6 +125,10 @@ defmodule GuitarRitual.Exercises.Exercise do
   @spec origin(t()) :: :template | :own
   def origin(%__MODULE__{team_key: nil}), do: :own
   def origin(%__MODULE__{}), do: :template
+
+  @doc "Whether the exercise was copied from a ready-made plan by the team."
+  @spec from_team?(t()) :: boolean()
+  def from_team?(%__MODULE__{source_author: author}), do: author == "team"
 
   @doc """
   Changeset used only by `GuitarRitual.Templates`: `attrs` come from validated team input

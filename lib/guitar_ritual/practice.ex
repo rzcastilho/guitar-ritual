@@ -388,15 +388,11 @@ defmodule GuitarRitual.Practice do
     )
   end
 
-  # A plan id that is not the scope's own plan is stored as NULL (FR-019).
+  # A plan id that is not one of the scope's own plans is stored as NULL (FR-012b, FR-019).
   defp own_plan_id(_scope, nil), do: nil
 
-  defp own_plan_id(scope, plan_id) do
-    case Plans.get_plan(scope) do
-      %{id: ^plan_id} -> plan_id
-      _ -> nil
-    end
-  end
+  defp own_plan_id(scope, plan_id),
+    do: if(Plans.owns_plan?(scope, plan_id), do: plan_id)
 
   ## Reads
 

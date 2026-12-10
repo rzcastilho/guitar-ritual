@@ -5,13 +5,57 @@ defmodule GuitarRitual.PlansFixtures do
   alias GuitarRitual.Exercises
   alias GuitarRitual.ExercisesFixtures
   alias GuitarRitual.Plans
+  alias GuitarRitual.Plans.Plan
+  alias GuitarRitual.Repo
 
+  import Ecto.Query, only: [from: 2]
   import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 1]
 
-  @doc "The scope's plan, created when missing."
-  def plan_fixture(%Scope{} = scope) do
-    {:ok, plan} = Plans.create_plan(scope)
-    plan
+  @doc """
+  The scope's plan, created when missing.
+
+  With options it always inserts one more plan for the user (several plans per user):
+  `:name` (default unique) and `:active` (default true only when the user has no active
+  plan yet). Returns the `Plan`.
+  """
+  def plan_fixture(scope, opts \\ [])
+
+  def plan_fixture(%Scope{} = scope, []) do
+    Plans.get_active_plan(scope) || plan_fixture(scope, active: true)
+  end
+
+  def plan_fixture(%Scope{user: user}, opts) do
+    name = Keyword.get(opts, :name, "Plan #{System.unique_integer([:positive])}")
+    active = Keyword.get_lazy(opts, :active, fn -> not active_plan?(user.id) end)
+
+    Repo.insert!(Plan.create_changeset(user.id, name, active))
+  end
+
+  @doc """
+  Adds `count` blocks on `day` (default 1, Monday), each carrying tools and notes, so
+  duplication tests can compare every copied field. Returns the blocks.
+  """
+  def blocks_with_tools_and_notes_fixture(%Scope{} = scope, plan, day \\ 1, count \\ 2) do
+    for n <- 1..count//1 do
+      block =
+        block_fixture(scope, plan, exercise_fixture(scope), %{
+          day: day,
+          notes: "Notes #{n}"
+        })
+
+      {:ok, _} =
+        Plans.apply_change(
+          scope,
+          change(
+            scope,
+            "set_tool",
+            %{"block_id" => block.id, "tool" => "metronome", "on" => true},
+            plan
+          )
+        )
+
+      Map.put(block, :tools, ["metronome"])
+    end
   end
 
   @doc """
@@ -22,7 +66,7 @@ defmodule GuitarRitual.PlansFixtures do
   `:notes`). Returns the canonical block map.
   """
   def block_fixture(%Scope{} = scope, plan, exercise, attrs \\ %{}) do
-    _ = plan_fixture_for(scope, plan)
+    plan = plan_fixture_for(scope, plan)
     attrs = Map.new(attrs)
     {day, attrs} = Map.pop(attrs, :day, 1)
     {block_id, attrs} = Map.pop(attrs, :block_id, Ecto.UUID.generate())
@@ -30,18 +74,24 @@ defmodule GuitarRitual.PlansFixtures do
     {:ok, %{block: block}} =
       Plans.apply_change(
         scope,
-        change("add", %{"block_id" => block_id, "exercise_id" => exercise.id, "day" => day})
+        change(
+          scope,
+          "add",
+          %{"block_id" => block_id, "exercise_id" => exercise.id, "day" => day},
+          plan
+        )
       )
 
     Enum.reduce(attrs, block, fn {field, value}, block ->
       {:ok, _} =
         Plans.apply_change(
           scope,
-          change("update", %{
-            "block_id" => block.id,
-            "field" => to_string(field),
-            "value" => value
-          })
+          change(
+            scope,
+            "update",
+            %{"block_id" => block.id, "field" => to_string(field), "value" => value},
+            plan
+          )
         )
 
       Map.put(block, field, value)
@@ -62,9 +112,21 @@ defmodule GuitarRitual.PlansFixtures do
     {exercise, block_fixture(scope, plan, exercise, Map.delete(attrs, :exercise))}
   end
 
-  @doc "A change map with a fresh id, as the client sends it."
+  @doc "A change map with a fresh id and no plan, as a malformed client would send it."
   def change(op, attrs \\ %{}),
     do: Map.merge(%{"id" => Ecto.UUID.generate(), "op" => op}, stringify(attrs))
+
+  @doc """
+  A change map for the scope's active plan (or `plan`), as the client sends it.
+  """
+  def change(%Scope{} = scope, op, attrs, plan \\ nil) do
+    plan_id = (plan || Plans.get_active_plan(scope)).id
+    Map.put(change(op, attrs), "plan_id", plan_id)
+  end
+
+  @doc "The snapshot of the scope's active plan."
+  def active_snapshot(%Scope{} = scope),
+    do: Plans.snapshot(scope, Plans.get_active_plan(scope).id)
 
   @doc "Adds `count` blocks on `day`, each from its own exercise; returns the blocks."
   def seed_blocks(%Scope{} = scope, plan, day, count) do
@@ -72,6 +134,9 @@ defmodule GuitarRitual.PlansFixtures do
       block_fixture(scope, plan, exercise_fixture(scope), %{day: day})
     end
   end
+
+  defp active_plan?(user_id),
+    do: Repo.exists?(from(p in Plan, where: p.user_id == ^user_id and p.active))
 
   defp plan_fixture_for(scope, plan), do: plan || plan_fixture(scope)
 

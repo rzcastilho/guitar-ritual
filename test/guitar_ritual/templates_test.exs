@@ -310,4 +310,74 @@ defmodule GuitarRitual.TemplatesTest do
       assert length(changes("race-1")) == 1
     end
   end
+
+  describe "apply_items/2" do
+    test "applies validated items inside the caller's transaction" do
+      identity = team_identity_fixture()
+
+      {:ok, items} =
+        Templates.Input.validate_batch(batch([template_attrs(%{"key" => "items-1"})]))
+
+      assert {:ok, [%{key: "items-1", status: :loaded}]} =
+               Repo.transaction(fn -> Templates.apply_items(identity, items) end)
+
+      assert Repo.get_by!(Exercise, team_key: "items-1").listed
+      assert length(changes("items-1")) == 1
+    end
+
+    test "rolls back with the caller's transaction" do
+      identity = team_identity_fixture()
+
+      {:ok, items} =
+        Templates.Input.validate_batch(batch([template_attrs(%{"key" => "items-2"})]))
+
+      assert {:error, :stop} =
+               Repo.transaction(fn ->
+                 Templates.apply_items(identity, items)
+                 Repo.rollback(:stop)
+               end)
+
+      refute Repo.get_by(Exercise, team_key: "items-2")
+      assert changes("items-2") == []
+    end
+
+    test "reports unchanged items without a record" do
+      identity = team_identity_fixture()
+      item = template_attrs(%{"key" => "items-3"})
+      {:ok, items} = Templates.Input.validate_batch(batch([item]))
+
+      Repo.transaction(fn -> Templates.apply_items(identity, items) end)
+
+      assert {:ok, [%{status: :unchanged}]} =
+               Repo.transaction(fn -> Templates.apply_items(identity, items) end)
+
+      assert length(changes("items-3")) == 1
+    end
+  end
+
+  describe "visible_keys/1" do
+    test "returns only the keys of listed templates" do
+      listed = template_fixture()
+      hidden = hidden_template_fixture()
+
+      keys = Templates.visible_keys([listed.team_key, hidden.team_key, "absent-key"])
+
+      assert MapSet.equal?(keys, MapSet.new([listed.team_key]))
+    end
+
+    test "is empty for an empty list" do
+      assert Templates.visible_keys([]) == MapSet.new()
+    end
+  end
+
+  describe "apply_batch/2 after the refactor" do
+    test "keeps the 009 result shape and error shape" do
+      identity = team_identity_fixture()
+
+      assert {:ok, [%{key: "shape-1", status: :loaded}]} =
+               Templates.apply_batch(identity, batch([template_attrs(%{"key" => "shape-1"})]))
+
+      assert {:error, [%{code: "templates_required"}]} = Templates.apply_batch(identity, %{})
+    end
+  end
 end

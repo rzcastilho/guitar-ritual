@@ -3,11 +3,11 @@ defmodule GuitarRitualWeb.FrameTest do
 
   import Phoenix.LiveViewTest
 
-  @paths ["/plan", "/practice", "/exercises"]
+  @paths ["/plan", "/practice", "/exercises", "/gallery"]
 
   setup :register_and_sign_in
 
-  test "menu has exactly three links in order", %{conn: conn} do
+  test "menu has exactly four links in order", %{conn: conn} do
     {:ok, view, _} = live(conn, "/plan")
 
     hrefs =
@@ -116,6 +116,6 @@ defmodule GuitarRitualWeb.FrameTest do
         doc |> LazyHTML.query("title") |> LazyHTML.text() |> String.trim()
       end
 
-    assert titles |> Enum.uniq() |> length() == 3
+    assert titles |> Enum.uniq() |> length() == length(@paths)
   end
 end

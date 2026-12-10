@@ -1,7 +1,18 @@
+import { readdirSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Tests run against a production-mode build served over HTTPS on localhost (plan.md R-17).
 const baseURL = "https://localhost:4443";
+
+// Gallery specs reset and reload the shared plans, so each file is its own project, chained one
+// after the other (the first is `gallery`); files within one project would otherwise run in parallel.
+const galleryFiles = readdirSync("./tests").filter((f) => /^gallery-.*\.spec\.ts$/.test(f)).sort();
+const galleryProjects = galleryFiles.map((file, i) => ({
+  name: i === 0 ? "gallery" : `gallery:${file.replace(/^gallery-|\.spec\.ts$/g, "")}`,
+  testMatch: file,
+  dependencies: [i === 0 ? "templates" : i === 1 ? "gallery" : `gallery:${galleryFiles[i - 1].replace(/^gallery-|\.spec\.ts$/g, "")}`],
+  use: { ...devices["Desktop Chrome"] },
+}));
 
 export default defineConfig({
   testDir: "./tests",
@@ -14,22 +25,23 @@ export default defineConfig({
     launchOptions: { args: ["--ignore-certificate-errors"] },
   },
   globalSetup: "./support/reset-templates.ts",
-  // Templates are visible to every user, so the specs that load them run after the rest, which
+  // Templates are visible to every user, so the specs that load them (and the gallery ones) run after the rest, which
   // expect an empty template library (globalSetup clears it before the run).
   projects: [
-    { name: "chromium", testIgnore: [/templates-.*\.spec\.ts/, /system-states-load\.spec\.ts/], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [/(templates|gallery)-.*\.spec\.ts/, /system-states-load\.spec\.ts/], use: { ...devices["Desktop Chrome"] } },
     {
       name: "templates",
       testMatch: /templates-.*\.spec\.ts/,
       dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
+    ...galleryProjects,
     {
       // The load fault seams are global to the server: any other list load would consume the armed
       // fault, so these specs run alone, after everything else.
       name: "load-faults",
       testMatch: /system-states-load\.spec\.ts/,
-      dependencies: ["chromium", "templates"],
+      dependencies: ["chromium", "templates", ...galleryProjects.map(project => project.name)],
       fullyParallel: false,
       workers: 1,
       use: { ...devices["Desktop Chrome"] },

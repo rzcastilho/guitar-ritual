@@ -1,0 +1,102 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { signInFresh } from "../support/exercises";
+import { openPlan } from "../support/plans";
+import { expectTargetsLargeEnough } from "../support/targets";
+import { deleteAllPlans, loadStarterPlans } from "../support/gallery";
+
+// Accessibility of the gallery screens: list, plan, exercise, unavailable state and the Plan empty
+// state that leads here (FR-024). Gallery data is global, so run serially.
+test.describe.configure({ mode: "serial" });
+
+const VIEWPORTS = [320, 1920];
+
+test.beforeEach(async ({ request }) => {
+  await deleteAllPlans(request);
+  await loadStarterPlans(request);
+});
+
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+async function expectAccessible(page: Page) {
+  await expectNoViolations(page);
+  await expectTargetsLargeEnough(page);
+}
+
+for (const width of VIEWPORTS) {
+  test(`axe and targets on the gallery screens at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInFresh(page);
+
+    await openPlan(page);
+    await expect(page.locator("#plan-empty")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto("/gallery");
+    await expect(page.locator("#gallery-plan-link-pentatonic-starter")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.locator("#gallery-plan-link-pentatonic-starter").click();
+    await expect(page.locator("#gallery-plan")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.locator("#gallery-block-1-1-open").click();
+    await expect(page.locator("#gallery-exercise-name")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto("/gallery/plans/no-such-plan");
+    await expect(page.locator("#gallery-unavailable")).toBeVisible();
+    await expectAccessible(page);
+  });
+}
+
+test("the gallery is keyboard operable with a visible focus", async ({ page }) => {
+  await signInFresh(page);
+  await page.goto("/gallery");
+  await expect(page.locator("#gallery-plan-link-pentatonic-starter")).toBeVisible();
+
+  const link = page.locator("#gallery-plan-link-pentatonic-starter");
+  await link.focus();
+  await expect(link).toBeFocused();
+  const visible = await link.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== "none";
+  });
+  expect(visible).toBe(true);
+
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#gallery-plan")).toBeVisible();
+
+  const open = page.locator("#gallery-block-1-1-open");
+  await open.focus();
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#gallery-exercise-name")).toBeVisible();
+
+  const back = page.locator("#gallery-exercise-back");
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#gallery-plan")).toBeVisible();
+});
+
+test("the gallery screens run without motion when reduced motion is requested", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signInFresh(page);
+
+  for (const path of ["/gallery", "/gallery/plans/pentatonic-starter", "/gallery/plans/no-such-plan"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    const slow = await page.evaluate(() => {
+      const toMs = (v: string) => v.split(",").map((p) => (p.trim().endsWith("ms") ? parseFloat(p) : parseFloat(p) * 1000));
+      return Array.from(document.querySelectorAll("*")).flatMap((e) => {
+        const s = getComputedStyle(e);
+        const longest = Math.max(...toMs(s.animationDuration), ...toMs(s.transitionDuration));
+        return longest > 0.01 ? [`${e.tagName} ${longest}ms`] : [];
+      });
+    });
+    expect(slow, path).toEqual([]);
+  }
+});

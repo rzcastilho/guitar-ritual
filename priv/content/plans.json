@@ -1,0 +1,607 @@
+{
+  "plans": [
+    {
+      "key": "pentatonic-starter",
+      "level": "beginner",
+      "topics": [
+        "scales",
+        "improvisation"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Pentatônica para iniciantes",
+          "description": "Quatro dias por semana, 20 minutos por dia: aquecimento cromático e a primeira posição da pentatônica menor, com a escala maior para ouvir a diferença."
+        },
+        "en": {
+          "title": "Pentatonic for beginners",
+          "description": "Four days a week, 20 minutes a day: a chromatic warm-up and the first minor pentatonic box, with the major scale to hear the difference."
+        }
+      },
+      "blocks": [
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 2,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 4,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 50,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "first-week-warmup",
+      "level": "beginner",
+      "topics": [
+        "technique",
+        "rhythm"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Primeira semana: aquecimento e ritmo",
+          "description": "Três dias curtos para criar o hábito: cromático com metrônomo e palhetada alternada em uma corda."
+        },
+        "en": {
+          "title": "First week: warm-up and rhythm",
+          "description": "Three short days to build the habit: chromatic exercise with a metronome and alternate picking on one string."
+        }
+      },
+      "blocks": [
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 55,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 55,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "alternate-picking-builder",
+      "level": "intermediate",
+      "topics": [
+        "technique",
+        "rhythm"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Construtor de palhetada alternada",
+          "description": "Cinco dias de velocidade com controle: palhetada alternada e cromático em andamentos crescentes."
+        },
+        "en": {
+          "title": "Alternate picking builder",
+          "description": "Five days of controlled speed: alternate picking and chromatic work at rising tempos."
+        }
+      },
+      "blocks": [
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 80,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 20,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 80,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 2,
+          "position": 2,
+          "duration_minutes": 20,
+          "start_bpm": 90,
+          "target_bpm": 130,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 90,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 25,
+          "start_bpm": 90,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 90,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 25,
+          "start_bpm": 100,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 6,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 100,
+          "target_bpm": 150,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "major-scale-shapes",
+      "level": "intermediate",
+      "topics": [
+        "scales",
+        "music-theory"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Escala maior em todo o braço",
+          "description": "Quatro dias para ligar as cinco formas da escala maior e entender de onde vem a pentatônica."
+        },
+        "en": {
+          "title": "Major scale across the neck",
+          "description": "Four days to link the five major scale shapes and see where the pentatonic comes from."
+        }
+      },
+      "blocks": [
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 20,
+          "start_bpm": 60,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 70,
+          "target_bpm": 100
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 25,
+          "start_bpm": 70,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 20,
+          "start_bpm": 80,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 4,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 80,
+          "target_bpm": 110
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 6,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "legato-and-speed",
+      "level": "advanced",
+      "topics": [
+        "technique"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Legato e velocidade",
+          "description": "Seis dias de legato (hammer-on e pull-off) combinados com palhetada alternada em andamentos altos."
+        },
+        "en": {
+          "title": "Legato and speed",
+          "description": "Six days of legato (hammer-ons and pull-offs) combined with alternate picking at high tempos."
+        }
+      },
+      "blocks": [
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 100,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 25,
+          "start_bpm": 80,
+          "target_bpm": 130,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 120,
+          "target_bpm": 160,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 100,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 30,
+          "start_bpm": 90,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 130,
+          "target_bpm": 170,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 100,
+          "target_bpm": 150,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "alternate-picking-single-string",
+          "day": 6,
+          "position": 1,
+          "duration_minutes": 20,
+          "start_bpm": 130,
+          "target_bpm": 180,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 6,
+          "position": 2,
+          "duration_minutes": 20,
+          "start_bpm": 110,
+          "target_bpm": 160,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "improv-over-the-neck",
+      "level": "advanced",
+      "topics": [
+        "improvisation",
+        "scales",
+        "music-theory"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Improviso por todo o braço",
+          "description": "Cinco dias para improvisar com a pentatônica e a escala maior em todas as posições, com foco em fraseado."
+        },
+        "en": {
+          "title": "Improvising across the neck",
+          "description": "Five days of improvising with the pentatonic and major scale in every position, focused on phrasing."
+        }
+      },
+      "blocks": [
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 90,
+          "target_bpm": 130,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 20,
+          "start_bpm": 100,
+          "target_bpm": 140,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 90,
+          "target_bpm": 130
+        },
+        {
+          "template": "major-scale-caged-shapes",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 90,
+          "target_bpm": 130,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "pentatonic-minor-box-1",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 30,
+          "start_bpm": 110,
+          "target_bpm": 150,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "legato-hammer-pull",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 100,
+          "target_bpm": 140
+        }
+      ]
+    }
+  ]
+}

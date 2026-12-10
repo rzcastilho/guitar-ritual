@@ -21,11 +21,11 @@ test.beforeEach(async ({ page }) => {
   await page.locator("#day-3-select").click();
 });
 
-const unsaved = (page: import("@playwright/test").Page) => page.locator("#plan-board [data-pending='true']");
+const unsaved = (page: import("@playwright/test").Page) => page.locator(".plan-board [data-pending='true']");
 
 test("offline edits show unsaved markers and are saved exactly once when back online", async ({ page, context }) => {
   await context.setOffline(true);
-  await expect(page.locator("#plan-board")).toBeVisible();
+  await expect(page.locator(".plan-board")).toBeVisible();
 
   await addFromLibrary(page, "Escalas");
   await addFromLibrary(page, "Arpejos");

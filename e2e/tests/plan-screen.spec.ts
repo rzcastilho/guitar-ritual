@@ -43,7 +43,7 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#day-3-total")).toHaveText("40 min · hoje");
     await expect(page.locator("#day-3-select")).toHaveAttribute("aria-current", "date");
     await expect(page.locator("#day-3-select")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#plan-board [aria-pressed='true']")).toHaveCount(1);
+    await expect(page.locator(".plan-board [aria-pressed='true']")).toHaveCount(1);
     await expect(page.locator("#block-panel-empty")).toBeVisible();
   });
 
@@ -85,7 +85,7 @@ test.describe("US1 — the week at a glance", () => {
 
     await page.locator("#day-5-select").click();
     await expect(page.locator("#day-5-select")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#plan-board .plan-block-select[aria-pressed='true']")).toHaveCount(0);
+    await expect(page.locator(".plan-board .plan-block-select[aria-pressed='true']")).toHaveCount(0);
   });
 
   test("245 minutes is flagged, 240 is not", async ({ page }) => {

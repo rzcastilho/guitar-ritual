@@ -72,7 +72,7 @@ test("the shortcut creates an exercise and returns to the plan, also when cancel
 
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.locator("#library-items")).toContainText("Do atalho");
-  await expect(page.locator("#plan-board .plan-block")).toHaveCount(0);
+  await expect(page.locator(".plan-board .plan-block")).toHaveCount(0);
 
   await page.locator("#library-new-exercise").click();
   await expect(page.locator("#exercise-form")).toBeVisible();

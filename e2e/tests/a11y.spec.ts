@@ -131,7 +131,7 @@ for (const scheme of ["dark", "light"] as const) {
       await addFromLibrary(page, "Escalas");
       await expect(page.locator("#offline-banner")).toBeVisible();
       await expect(page.locator("#offline-pending")).toBeVisible();
-      await expect(page.locator("#plan-board [data-pending='true']").first()).toBeVisible();
+      await expect(page.locator(".plan-board [data-pending='true']").first()).toBeVisible();
       await expectNoViolations(page);
       await context.setOffline(false);
 

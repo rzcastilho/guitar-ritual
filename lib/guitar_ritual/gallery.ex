@@ -1,0 +1,557 @@
+defmodule GuitarRitual.Gallery do
+  @moduledoc """
+  The team's ready-made plans (data-model.md § 1–5, research R-04/R-06/R-07).
+
+  This module holds the team-side write path (`apply_items/2`, called by
+  `GuitarRitual.TeamContent` inside its transaction) and the permanent record of changes.
+  There is deliberately no function that lets a user write a gallery plan (FR-011).
+  """
+  import Ecto.Query
+
+  alias GuitarRitual.Accounts.Scope
+  alias GuitarRitual.Exercises.{Exercise, NameKey}
+
+  alias GuitarRitual.Gallery.{
+    Level,
+    PlanChange,
+    PlanInput,
+    ReadyBlock,
+    ReadyPlan,
+    ReadyPlanText,
+    Topic
+  }
+
+  alias GuitarRitual.Plans
+  alias GuitarRitual.Repo
+  alias GuitarRitual.Templates.TeamIdentity
+
+  @repo_opts [log: false]
+  @display_language "pt"
+  @max_changes 500
+  @key_format ~r/\A[a-z0-9][a-z0-9-]{0,63}\z/
+
+  @page_size 20
+  @max_query_length 200
+  @max_terms 10
+
+  @type result :: %{key: String.t(), status: :loaded | :updated | :unchanged}
+  @type filters :: %{q: String.t(), level: Level.t() | nil, topic: Topic.t() | nil}
+  @type card :: %{
+          id: Ecto.UUID.t(),
+          key: String.t(),
+          title: String.t(),
+          description: String.t(),
+          level: Level.t(),
+          topics: [Topic.t()],
+          study_days: non_neg_integer(),
+          weekly_minutes: non_neg_integer(),
+          published_at: DateTime.t()
+        }
+
+  @doc "Number of cards in one page of the list."
+  @spec page_size() :: pos_integer()
+  def page_size, do: @page_size
+
+  @doc """
+  Reads the list filters from address parameters. An unknown level or topic means "All"
+  (`nil`); the search text is trimmed and capped, and whitespace-only becomes `""`.
+  """
+  @spec parse_filters(map()) :: filters()
+  def parse_filters(params) when is_map(params) do
+    %{
+      q: params |> Map.get("q") |> normalize_query(),
+      level: params |> Map.get("level") |> cast_with(Level),
+      topic: params |> Map.get("topic") |> cast_with(Topic)
+    }
+  end
+
+  def parse_filters(_params), do: parse_filters(%{})
+
+  @doc "The address parameters of `filters`: only the non-default parts, string keys."
+  @spec filters_to_params(filters()) :: %{optional(String.t()) => String.t()}
+  def filters_to_params(filters) do
+    [{"q", filters.q}, {"level", filters.level}, {"topic", filters.topic}]
+    |> Enum.reject(fn {_name, value} -> value in [nil, ""] end)
+    |> Map.new()
+  end
+
+  defp normalize_query(q) when is_binary(q),
+    do: q |> String.trim() |> String.slice(0, @max_query_length)
+
+  defp normalize_query(_q), do: ""
+
+  defp cast_with(value, module) do
+    case module.cast(value) do
+      {:ok, cast} -> cast
+      :error -> nil
+    end
+  end
+
+  @doc """
+  Turns typed text into a `to_tsquery` string: normalized (accent- and case-insensitive),
+  split on anything that is not a letter or digit, at most #{@max_terms} words, each a prefix
+  term (`word:*`) joined with `&`. Only letters and digits survive, so no tsquery operator can
+  be injected; blank input gives `""` (no search).
+  """
+  @spec search_terms(term()) :: String.t()
+  def search_terms(q) when is_binary(q) do
+    q
+    |> NameKey.normalize()
+    |> String.split(~r/[^\p{L}\p{N}]+/u, trim: true)
+    |> Enum.take(@max_terms)
+    |> Enum.map_join(" & ", &(&1 <> ":*"))
+  end
+
+  def search_terms(_q), do: ""
+
+  @doc """
+  Listed plans matching `filters`, newest first (`published_at` DESC, `title_key`, `id`; an
+  update keeps `published_at`), at most #{@page_size} starting at `offset`.
+  """
+  @spec list_plans(Scope.t(), filters(), non_neg_integer()) :: [card()]
+  def list_plans(%Scope{}, filters, offset) when is_integer(offset) and offset >= 0 do
+    filtered(filters)
+    |> order_by([p], desc: p.published_at, asc: p.title_key, asc: p.id)
+    |> limit(^@page_size)
+    |> offset(^offset)
+    |> select([p], %{
+      id: p.id,
+      key: p.team_key,
+      title: p.title,
+      description: p.description,
+      level: p.level,
+      topics: p.topics,
+      study_days: p.study_days,
+      weekly_minutes: p.weekly_minutes,
+      published_at: p.published_at
+    })
+    |> Repo.all(@repo_opts)
+  end
+
+  @doc "How many listed plans match `filters` (no page limit)."
+  @spec count_plans(Scope.t(), filters()) :: non_neg_integer()
+  def count_plans(%Scope{}, filters) do
+    filtered(filters) |> Repo.aggregate(:count, :id, @repo_opts)
+  end
+
+  @doc "Whether at least one listed plan exists (tells \"no plans yet\" from \"no match\")."
+  @spec any_plans?(Scope.t()) :: boolean()
+  def any_plans?(%Scope{}) do
+    from(p in ReadyPlan, where: p.listed) |> Repo.exists?(@repo_opts)
+  end
+
+  @doc """
+  A listed plan by team key, with its blocks ordered by `(day, position)` joined to their
+  templates (current name and category, R-05) and the totals of each day and of the week.
+  An unknown or malformed key and an unlisted plan are all `{:error, :not_found}`.
+  """
+  @spec get_plan(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
+  def get_plan(%Scope{}, key) do
+    with true <- valid_key?(key),
+         %{} = plan <- fetch_listed(key) do
+      blocks = plan_blocks(plan.id)
+
+      {:ok,
+       plan
+       |> Map.put(:blocks, blocks)
+       |> Map.put(:totals, Plans.totals(%{blocks: blocks}))}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  The template of one block of a listed plan, read-only. `{:error, :not_found}` unless the plan
+  is listed and one of its blocks references that template.
+  """
+  @spec get_plan_exercise(Scope.t(), term(), term()) :: {:ok, map()} | {:error, :not_found}
+  def get_plan_exercise(%Scope{}, plan_key, template_key) do
+    with true <- valid_key?(plan_key) and valid_key?(template_key),
+         %{} = template <- fetch_plan_template(plan_key, template_key) do
+      {:ok,
+       %{plan: %{key: template.plan_key, title: template.plan_title}, template: template.template}}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Reads a listed plan and its templates for copying (contracts/contexts.md § 3). Must be called
+  inside a transaction: the plan, its blocks and their templates are locked `FOR SHARE`, so a
+  concurrent team update cannot change them mid-copy. Unknown, malformed or unlisted keys are
+  `{:error, :not_found}`. This reads only; no user write function lives in this module (FR-011).
+  """
+  @spec fetch_for_copy(term()) :: {:ok, map()} | {:error, :not_found}
+  def fetch_for_copy(key) do
+    with true <- valid_key?(key),
+         %{} = plan <- lock_listed(key) do
+      blocks = locked_blocks(plan.id)
+      template_ids = blocks |> Enum.map(& &1.template_id) |> Enum.uniq()
+
+      {:ok,
+       %{
+         key: plan.key,
+         title: plan.title,
+         blocks: blocks,
+         templates: locked_templates(template_ids, blocks)
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp lock_listed(key) do
+    from(p in ReadyPlan,
+      where: p.team_key == ^key and p.listed,
+      lock: "FOR SHARE",
+      select: %{id: p.id, key: p.team_key, title: p.title}
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  defp locked_blocks(plan_id) do
+    from(b in ReadyBlock,
+      where: b.gallery_plan_id == ^plan_id,
+      order_by: [asc: b.day, asc: b.position],
+      lock: "FOR SHARE",
+      select: %{
+        day: b.day,
+        position: b.position,
+        duration_minutes: b.duration_minutes,
+        start_bpm: b.start_bpm,
+        target_bpm: b.target_bpm,
+        tools: b.tools,
+        template_id: b.exercise_id
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&%{&1 | tools: Enum.map(&1.tools, fn tool -> String.to_existing_atom(tool) end)})
+  end
+
+  # Templates in first-use order, as the copy assigns names in that order.
+  defp locked_templates(template_ids, blocks) do
+    by_id =
+      from(e in Exercise,
+        where: e.id in ^template_ids and is_nil(e.user_id),
+        lock: "FOR SHARE",
+        select: %{
+          id: e.id,
+          name: e.name,
+          category: e.category,
+          default_duration_minutes: e.default_duration_minutes,
+          default_start_bpm: e.default_start_bpm,
+          default_target_bpm: e.default_target_bpm,
+          instructions: e.instructions
+        }
+      )
+      |> Repo.all(@repo_opts)
+      |> Map.new(&{&1.id, &1})
+
+    blocks
+    |> Enum.map(& &1.template_id)
+    |> Enum.uniq()
+    |> Enum.map(&Map.fetch!(by_id, &1))
+  end
+
+  defp valid_key?(key), do: is_binary(key) and Regex.match?(@key_format, key)
+
+  defp fetch_listed(key) do
+    from(p in ReadyPlan,
+      where: p.team_key == ^key and p.listed,
+      select: %{
+        id: p.id,
+        key: p.team_key,
+        title: p.title,
+        description: p.description,
+        level: p.level,
+        topics: p.topics,
+        study_days: p.study_days,
+        weekly_minutes: p.weekly_minutes,
+        published_at: p.published_at
+      }
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  defp plan_blocks(plan_id) do
+    from(b in ReadyBlock,
+      join: e in Exercise,
+      on: e.id == b.exercise_id,
+      where: b.gallery_plan_id == ^plan_id,
+      order_by: [asc: b.day, asc: b.position],
+      select: %{
+        day: b.day,
+        position: b.position,
+        duration_minutes: b.duration_minutes,
+        start_bpm: b.start_bpm,
+        target_bpm: b.target_bpm,
+        tools: b.tools,
+        template: %{key: e.team_key, name: e.name, category: e.category}
+      }
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  defp fetch_plan_template(plan_key, template_key) do
+    from(p in ReadyPlan,
+      join: b in ReadyBlock,
+      on: b.gallery_plan_id == p.id,
+      join: e in Exercise,
+      on: e.id == b.exercise_id,
+      where: p.team_key == ^plan_key and p.listed and e.team_key == ^template_key,
+      limit: 1,
+      select: %{
+        plan_key: p.team_key,
+        plan_title: p.title,
+        template: %{
+          key: e.team_key,
+          name: e.name,
+          category: e.category,
+          default_duration_minutes: e.default_duration_minutes,
+          default_start_bpm: e.default_start_bpm,
+          default_target_bpm: e.default_target_bpm,
+          instructions: e.instructions
+        }
+      }
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  defp filtered(filters) do
+    from(p in ReadyPlan, where: p.listed)
+    |> filter_search(Map.get(filters, :q, ""))
+    |> filter_level(Map.get(filters, :level))
+    |> filter_topic(Map.get(filters, :topic))
+  end
+
+  defp filter_search(query, q) do
+    case search_terms(q) do
+      "" ->
+        query
+
+      tsquery ->
+        where(query, [p], fragment("? @@ to_tsquery('simple', ?)", p.search_document, ^tsquery))
+    end
+  end
+
+  defp filter_level(query, nil), do: query
+  defp filter_level(query, level), do: where(query, [p], p.level == ^level)
+
+  defp filter_topic(query, nil), do: query
+  defp filter_topic(query, topic), do: where(query, [p], ^topic in p.topics)
+
+  @doc """
+  Loads or updates validated plans inside the caller's transaction.
+
+  Existing rows are locked by key (`FOR UPDATE`, in key order) and the templates the blocks
+  reference are locked `FOR SHARE`, so a concurrent template change cannot slip between the
+  check and the write. A block whose template is not a listed template rolls the transaction
+  back with `{:template_unknown, plan_key, block_index}`; a concurrent first load of the same
+  key rolls back with `:conflict`. A change record is written only for `:loaded` and `:updated`.
+  """
+  @spec apply_items(TeamIdentity.t(), [PlanInput.t()]) :: [result()]
+  def apply_items(%TeamIdentity{} = identity, items) do
+    existing = lock_existing(items)
+    template_ids = lock_templates(items)
+
+    Enum.map(items, fn item ->
+      apply_item(identity, item, Map.get(existing, item.key), template_ids)
+    end)
+  end
+
+  @doc "The change records of one plan key, newest first (at most #{@max_changes})."
+  @spec list_changes(term()) :: {:ok, [PlanChange.t()]} | {:error, :key_invalid}
+  def list_changes(key) when is_binary(key) do
+    if Regex.match?(@key_format, key) do
+      {:ok,
+       from(c in PlanChange,
+         where: c.plan_key == ^key,
+         order_by: [desc: c.inserted_at, desc: c.id],
+         limit: @max_changes
+       )
+       |> Repo.all(@repo_opts)}
+    else
+      {:error, :key_invalid}
+    end
+  end
+
+  def list_changes(_key), do: {:error, :key_invalid}
+
+  defp lock_existing(items) do
+    keys = Enum.map(items, & &1.key)
+
+    ids =
+      from(p in ReadyPlan,
+        where: p.team_key in ^keys,
+        order_by: p.team_key,
+        select: p.id,
+        lock: "FOR UPDATE"
+      )
+      |> Repo.all(@repo_opts)
+
+    from(p in ReadyPlan, where: p.id in ^ids)
+    |> Repo.all(@repo_opts)
+    |> Map.new(&{&1.team_key, &1})
+  end
+
+  defp lock_templates(items) do
+    keys = items |> Enum.flat_map(& &1.blocks) |> Enum.map(& &1.template) |> Enum.uniq()
+
+    from(e in Exercise,
+      where: e.team_key in ^keys and e.listed and is_nil(e.user_id),
+      order_by: e.team_key,
+      select: {e.team_key, e.id},
+      lock: "FOR SHARE"
+    )
+    |> Repo.all(@repo_opts)
+    |> Map.new()
+  end
+
+  defp apply_item(identity, item, nil, template_ids) do
+    attrs = plan_attrs(item)
+    block_rows = block_rows(item, template_ids)
+    now = DateTime.utc_now()
+
+    plan =
+      %ReadyPlan{}
+      |> ReadyPlan.create_changeset(item.key, now, attrs)
+      |> Repo.insert(@repo_opts)
+      |> case do
+        {:ok, plan} -> plan
+        {:error, %{errors: [team_key: _]}} -> Repo.rollback(:conflict)
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+
+    insert_children(plan, item, block_rows)
+    record(identity, "load", item.key)
+    %{key: item.key, status: :loaded}
+  end
+
+  defp apply_item(identity, item, %ReadyPlan{} = existing, template_ids) do
+    attrs = plan_attrs(item)
+    block_rows = block_rows(item, template_ids)
+
+    if existing.content_digest == attrs.content_digest do
+      %{key: item.key, status: :unchanged}
+    else
+      plan =
+        existing
+        |> ReadyPlan.update_changeset(attrs)
+        |> Repo.update(@repo_opts)
+        |> case do
+          {:ok, plan} -> plan
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+
+      id = plan.id
+      from(t in ReadyPlanText, where: t.gallery_plan_id == ^id) |> Repo.delete_all(@repo_opts)
+      from(b in ReadyBlock, where: b.gallery_plan_id == ^id) |> Repo.delete_all(@repo_opts)
+      insert_children(plan, item, block_rows)
+      record(identity, "update", item.key)
+      %{key: item.key, status: :updated}
+    end
+  end
+
+  # The display copy is the Portuguese text. Without one the plan is unlisted and shows the
+  # first stored language, which no user path ever renders (R-02).
+  defp plan_attrs(item) do
+    {title, description, listed} =
+      case item.texts do
+        %{@display_language => text} ->
+          {text.title, text.description, true}
+
+        texts ->
+          {_lang, text} = texts |> Enum.sort_by(&elem(&1, 0)) |> List.first()
+          {text.title, text.description, false}
+      end
+
+    %{
+      level: item.level,
+      topics: item.topics,
+      listed: listed,
+      title: title,
+      title_key: NameKey.normalize(title),
+      description: description,
+      search_text: NameKey.normalize(title <> " " <> description),
+      study_days: item.blocks |> Enum.map(& &1.day) |> Enum.uniq() |> length(),
+      weekly_minutes: item.blocks |> Enum.map(& &1.duration_minutes) |> Enum.sum(),
+      content_digest: digest(item)
+    }
+  end
+
+  # SHA-256 of the canonical content. Topic order is already fixed by validation and tools are
+  # sorted, so reordering either is not a difference (R-06).
+  defp digest(item) do
+    canonical = {
+      item.level,
+      item.topics,
+      item.texts |> Enum.sort() |> Enum.map(fn {lang, t} -> {lang, t.title, t.description} end),
+      Enum.map(item.blocks, fn b ->
+        {b.template, b.day, b.position, b.duration_minutes, b.start_bpm, b.target_bpm,
+         Enum.sort(b.tools)}
+      end)
+    }
+
+    :crypto.hash(:sha256, :erlang.term_to_binary(canonical, [:deterministic]))
+  end
+
+  defp block_rows(item, template_ids) do
+    now = DateTime.utc_now()
+
+    Enum.map(item.blocks, fn block ->
+      exercise_id =
+        Map.get(template_ids, block.template) ||
+          Repo.rollback({:template_unknown, item.key, block.index})
+
+      %{
+        id: Ecto.UUID.generate(),
+        exercise_id: exercise_id,
+        day: block.day,
+        position: block.position,
+        duration_minutes: block.duration_minutes,
+        start_bpm: block.start_bpm,
+        target_bpm: block.target_bpm,
+        tools: Enum.sort(block.tools),
+        inserted_at: now,
+        updated_at: now
+      }
+    end)
+  end
+
+  defp insert_children(%ReadyPlan{id: plan_id}, item, block_rows) do
+    now = DateTime.utc_now()
+
+    text_rows =
+      for {language, text} <- item.texts do
+        %{
+          id: Ecto.UUID.generate(),
+          gallery_plan_id: plan_id,
+          language: language,
+          title: text.title,
+          description: text.description,
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    Repo.insert_all(ReadyPlanText, text_rows, @repo_opts)
+
+    Repo.insert_all(
+      ReadyBlock,
+      Enum.map(block_rows, &Map.put(&1, :gallery_plan_id, plan_id)),
+      @repo_opts
+    )
+  end
+
+  defp record(%TeamIdentity{} = identity, action, key) do
+    Repo.insert!(
+      %PlanChange{
+        team_identity_id: identity.id,
+        identity_label: identity.label,
+        action: action,
+        plan_key: key
+      },
+      @repo_opts
+    )
+  end
+end

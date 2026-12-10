@@ -108,12 +108,22 @@ describe("leave guard", () => {
 
   it("uses navigate for LiveView links", () => {
     const visited: string[] = []
-    install({navigate: href => visited.push(href)})
+    install({navigate: (href, kind) => visited.push(`${kind}:${href}`)})
     document.getElementById("menu-link")?.setAttribute("data-phx-link", "redirect")
     dirty = true
     click("menu-link")
     click("leave-discard")
-    expect(visited).toEqual(["/exercises"])
+    expect(visited).toEqual(["redirect:/exercises"])
+  })
+
+  it("replays a patch link with the patch kind", () => {
+    const visited: string[] = []
+    install({navigate: (href, kind) => visited.push(`${kind}:${href}`)})
+    document.getElementById("menu-link")?.setAttribute("data-phx-link", "patch")
+    dirty = true
+    click("menu-link")
+    click("leave-discard")
+    expect(visited).toEqual(["patch:/exercises"])
   })
 
   it("asks the browser to confirm unload only when dirty", () => {

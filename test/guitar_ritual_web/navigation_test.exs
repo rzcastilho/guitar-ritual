@@ -3,9 +3,20 @@ defmodule GuitarRitualWeb.NavigationTest do
 
   alias GuitarRitualWeb.Navigation
 
-  test "destinations are plan, practice, exercises in order" do
-    assert Enum.map(Navigation.destinations(), & &1.id) == [:plan, :practice, :exercises]
-    assert Enum.map(Navigation.destinations(), & &1.path) == ["/plan", "/practice", "/exercises"]
+  test "destinations are plan, practice, exercises, gallery in order" do
+    assert Enum.map(Navigation.destinations(), & &1.id) == [
+             :plan,
+             :practice,
+             :exercises,
+             :gallery
+           ]
+
+    assert Enum.map(Navigation.destinations(), & &1.path) == [
+             "/plan",
+             "/practice",
+             "/exercises",
+             "/gallery"
+           ]
   end
 
   test "each destination has label and title keys" do
@@ -18,6 +29,11 @@ defmodule GuitarRitualWeb.NavigationTest do
 
   test "the exercise editor highlights Exercises" do
     assert Navigation.for_live_view(GuitarRitualWeb.ExerciseEditorLive).id == :exercises
+  end
+
+  test "the gallery list and plan views highlight Galeria" do
+    assert Navigation.for_live_view(GuitarRitualWeb.GalleryLive).id == :gallery
+    assert Navigation.for_live_view(GuitarRitualWeb.GalleryPlanLive).id == :gallery
   end
 
   test "the plan is in its own live session so entering and leaving are document navigations" do

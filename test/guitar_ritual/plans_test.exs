@@ -18,6 +18,7 @@ defmodule GuitarRitual.PlansTest do
     Plans.apply_change(
       scope,
       PlansFixtures.change(
+        scope,
         "add",
         Map.merge(
           %{"block_id" => Ecto.UUID.generate(), "exercise_id" => exercise.id, "day" => day},
@@ -27,15 +28,144 @@ defmodule GuitarRitual.PlansTest do
     )
   end
 
-  describe "create_plan/1" do
-    test "twice leaves one row and returns the same plan" do
+  describe "create_plan/3" do
+    test "the first plan becomes active, later ones do not" do
       scope = scope_fixture()
-      assert Plans.snapshot(scope) == nil
+      assert Plans.practice_status(scope) == :no_plans
 
-      assert {:ok, %Plan{id: id, origin: :own}} = Plans.create_plan(scope)
-      assert {:ok, %Plan{id: ^id}} = Plans.create_plan(scope)
+      assert {:ok, %{plan: %Plan{origin: :own, active: true} = first, activated: true}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), :default)
+
+      assert {:ok, %{plan: %Plan{active: false}, activated: false}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "Second")
+
+      assert Plans.get_active_plan(scope).id == first.id
+      assert %{plan_id: id, blocks: []} = PlansFixtures.active_snapshot(scope)
+      assert id == first.id
+    end
+
+    test "a repeated request id returns the first plan and creates nothing" do
+      scope = scope_fixture()
+      request_id = Ecto.UUID.generate()
+
+      assert {:ok, %{plan: %Plan{id: id}, duplicate: false}} =
+               Plans.create_plan(scope, request_id, "Once")
+
+      assert {:ok, %{plan: %Plan{id: ^id}, duplicate: true}} =
+               Plans.create_plan(scope, request_id, "Once")
+
       assert Repo.aggregate(from(p in Plan, where: p.user_id == ^scope.user.id), :count) == 1
-      assert %{plan_id: ^id, blocks: []} = Plans.snapshot(scope)
+    end
+
+    test "refuses bad names, bad request ids and the 101st plan" do
+      scope = scope_fixture()
+
+      assert {:invalid, %{name: "plan.error.name_required"}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "   ")
+
+      assert {:invalid, %{name: "plan.error.name_too_long"}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), String.duplicate("n", 101))
+
+      assert {:invalid, %{request_id: _}} = Plans.create_plan(scope, "nope", "Name")
+
+      for n <- 1..Plans.max_plans(), do: plan_fixture(scope, name: "Plan #{n}")
+
+      assert {:limit, 100} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+    end
+  end
+
+  describe "reads" do
+    test "list_plans orders active first, then accent- and case-free name, then creation" do
+      scope = scope_fixture()
+      plan_fixture(scope, name: "Zeta", active: false)
+      plan_fixture(scope, name: "água", active: false)
+      active = plan_fixture(scope, name: "Mid", active: true)
+      plan_fixture(scope, name: "Beta", active: false)
+
+      assert [first | rest] = Plans.list_plans(scope)
+      assert first.id == active.id and first.active
+      assert Enum.map(rest, & &1.name) == ["água", "Beta", "Zeta"]
+    end
+
+    test "get_plan/2 returns only own plans" do
+      scope = scope_fixture()
+      plan = plan_fixture(scope)
+      other = plan_fixture(scope_fixture())
+
+      assert %Plan{id: id} = Plans.get_plan(scope, plan.id)
+      assert id == plan.id
+      assert Plans.get_plan(scope, other.id) == nil
+      assert Plans.get_plan(scope, Ecto.UUID.generate()) == nil
+      assert Plans.get_plan(scope, "malformed") == nil
+      refute Plans.owns_plan?(scope, other.id)
+      assert Plans.owns_plan?(scope, plan.id)
+      refute Plans.owns_plan?(scope, "malformed")
+    end
+
+    test "default_plan is the active one, else the most recently changed" do
+      scope = scope_fixture()
+      assert Plans.default_plan(scope) == nil
+      older = plan_fixture(scope, name: "Older", active: false)
+      newer = plan_fixture(scope, name: "Newer", active: false)
+
+      assert Plans.default_plan(scope).id == newer.id
+      assert Plans.practice_status(scope) == :no_active
+
+      Repo.update_all(from(p in Plan, where: p.id == ^older.id), set: [active: true])
+      assert Plans.default_plan(scope).id == older.id
+      assert Plans.practice_status(scope) == :active
+    end
+  end
+
+  describe "plan-scoped changes" do
+    test "a change to plan A never touches plan B", %{scope: scope, plan: a, exercise: exercise} do
+      b = plan_fixture(scope, name: "B", active: false)
+
+      assert {:ok, %{block: _}} =
+               Plans.apply_change(
+                 scope,
+                 PlansFixtures.change(
+                   scope,
+                   "add",
+                   %{
+                     "block_id" => Ecto.UUID.generate(),
+                     "exercise_id" => exercise.id,
+                     "day" => 2
+                   },
+                   a
+                 )
+               )
+
+      assert length(Plans.snapshot(scope, a.id).blocks) == 1
+      assert Plans.snapshot(scope, b.id).blocks == []
+    end
+
+    test "a change without plan_id is plan_gone and leaves no ledger row", %{
+      scope: scope,
+      exercise: exercise
+    } do
+      change =
+        PlansFixtures.change("add", %{
+          "block_id" => Ecto.UUID.generate(),
+          "exercise_id" => exercise.id,
+          "day" => 1
+        })
+
+      assert :plan_gone = Plans.apply_change(scope, change)
+      assert Repo.aggregate(Change, :count) == 0
+    end
+
+    test "plan_gone once the plan is deleted", %{scope: scope, plan: plan, exercise: exercise} do
+      change =
+        PlansFixtures.change(
+          scope,
+          "add",
+          %{"block_id" => Ecto.UUID.generate(), "exercise_id" => exercise.id, "day" => 1},
+          plan
+        )
+
+      Repo.delete!(plan)
+      assert :plan_gone = Plans.apply_change(scope, change)
     end
   end
 
@@ -62,7 +192,7 @@ defmodule GuitarRitual.PlansTest do
 
     test "the same exercise can fill several blocks", %{scope: scope, exercise: exercise} do
       for _ <- 1..3, do: assert({:ok, _} = add(scope, exercise, 2))
-      assert %{blocks: blocks} = Plans.snapshot(scope)
+      assert %{blocks: blocks} = PlansFixtures.active_snapshot(scope)
       assert Enum.map(blocks, & &1.position) == [0, 1, 2]
       assert Enum.all?(blocks, &(&1.exercise_id == exercise.id))
     end
@@ -72,13 +202,13 @@ defmodule GuitarRitual.PlansTest do
       add(scope, exercise, 2)
       add(scope, exercise, 1)
 
-      %{blocks: blocks} = Plans.snapshot(scope)
+      %{blocks: blocks} = PlansFixtures.active_snapshot(scope)
       assert Enum.map(blocks, &{&1.day, &1.position}) == [{1, 0}, {1, 1}, {2, 0}]
     end
 
     test "a repeated change id is applied once", %{scope: scope, exercise: exercise} do
       change =
-        PlansFixtures.change("add", %{
+        PlansFixtures.change(scope, "add", %{
           "block_id" => Ecto.UUID.generate(),
           "exercise_id" => exercise.id,
           "day" => 4
@@ -86,7 +216,7 @@ defmodule GuitarRitual.PlansTest do
 
       assert {:ok, %{block: _}} = Plans.apply_change(scope, change)
       assert {:ok, %{duplicate: true}} = Plans.apply_change(scope, change)
-      assert length(Plans.snapshot(scope).blocks) == 1
+      assert length(PlansFixtures.active_snapshot(scope).blocks) == 1
       assert Repo.aggregate(Change, :count) == 1
     end
 
@@ -95,13 +225,22 @@ defmodule GuitarRitual.PlansTest do
 
       assert :gone = add(scope, foreign, 1)
       assert :gone = add(scope, %{id: Ecto.UUID.generate()}, 1)
-      assert Plans.snapshot(scope).blocks == []
+      assert PlansFixtures.active_snapshot(scope).blocks == []
     end
 
-    test "without a plan is gone" do
+    test "without a plan is plan_gone" do
       scope = scope_fixture()
       exercise = exercise_fixture(scope)
-      assert :gone = add(scope, exercise, 1)
+
+      change =
+        PlansFixtures.change("add", %{
+          "plan_id" => Ecto.UUID.generate(),
+          "block_id" => Ecto.UUID.generate(),
+          "exercise_id" => exercise.id,
+          "day" => 1
+        })
+
+      assert :plan_gone = Plans.apply_change(scope, change)
     end
 
     test "malformed values are invalid", %{scope: scope, exercise: exercise} do
@@ -109,29 +248,32 @@ defmodule GuitarRitual.PlansTest do
       assert {:invalid, _} = add(scope, exercise, "3")
       assert {:invalid, _} = add(scope, exercise, 1, %{"block_id" => "nope"})
       assert {:invalid, _} = add(scope, %{id: "nope"}, 1)
-      assert {:invalid, _} = Plans.apply_change(scope, PlansFixtures.change("explode"))
+
+      assert {:invalid, _} =
+               Plans.apply_change(scope, PlansFixtures.change(scope, "explode", %{}))
+
       assert {:invalid, _} = Plans.apply_change(scope, %{"op" => "add"})
-      assert Plans.snapshot(scope).blocks == []
+      assert PlansFixtures.active_snapshot(scope).blocks == []
     end
 
     test "a block id used elsewhere is never overwritten", %{scope: scope, exercise: exercise} do
       {:ok, %{block: block}} = add(scope, exercise, 1)
       assert :gone = add(scope, exercise, 2, %{"block_id" => block.id})
-      assert length(Plans.snapshot(scope).blocks) == 1
+      assert length(PlansFixtures.active_snapshot(scope).blocks) == 1
     end
 
     test "the 31st block of a day is full", %{scope: scope, plan: plan, exercise: exercise} do
       seed_blocks(scope, plan, 5, 30)
       assert {:full, 5} = add(scope, exercise, 5)
       assert {:ok, _} = add(scope, exercise, 6)
-      assert Enum.count(Plans.snapshot(scope).blocks, &(&1.day == 5)) == 30
+      assert Enum.count(PlansFixtures.active_snapshot(scope).blocks, &(&1.day == 5)) == 30
       assert Plans.max_blocks_per_day() == 30
     end
 
     test "a refused change leaves no ledger row to block a corrected resend",
          %{scope: scope, exercise: exercise} do
       bad =
-        PlansFixtures.change("add", %{
+        PlansFixtures.change(scope, "add", %{
           "block_id" => Ecto.UUID.generate(),
           "exercise_id" => exercise.id,
           "day" => 9
@@ -143,7 +285,11 @@ defmodule GuitarRitual.PlansTest do
 
     test "touches the plan", %{scope: scope, plan: plan, exercise: exercise} do
       add(scope, exercise, 1)
-      assert DateTime.compare(Plans.get_plan(scope).updated_at, plan.updated_at) in [:gt, :eq]
+
+      assert DateTime.compare(Plans.get_plan(scope, plan.id).updated_at, plan.updated_at) in [
+               :gt,
+               :eq
+             ]
     end
   end
 
@@ -166,7 +312,7 @@ defmodule GuitarRitual.PlansTest do
       assert totals.over_limit == [3]
 
       add(scope, exercise, 2)
-      assert Plans.totals(Plans.snapshot(scope)).week_minutes == 15
+      assert Plans.totals(PlansFixtures.active_snapshot(scope)).week_minutes == 15
       assert %Plan{} = plan
     end
   end
@@ -180,7 +326,7 @@ defmodule GuitarRitual.PlansTest do
       do:
         Plans.apply_change(
           scope,
-          PlansFixtures.change("update", %{
+          PlansFixtures.change(scope, "update", %{
             "block_id" => block.id,
             "field" => field,
             "value" => value
@@ -191,7 +337,11 @@ defmodule GuitarRitual.PlansTest do
       do:
         Plans.apply_change(
           scope,
-          PlansFixtures.change("set_tool", %{"block_id" => block.id, "tool" => tool, "on" => on})
+          PlansFixtures.change(scope, "set_tool", %{
+            "block_id" => block.id,
+            "tool" => tool,
+            "on" => on
+          })
         )
 
     defp stored(block), do: Repo.get!(Block, block.id)
@@ -315,21 +465,33 @@ defmodule GuitarRitual.PlansTest do
       do:
         Plans.apply_change(
           scope,
-          PlansFixtures.change("move", %{"block_id" => block.id, "direction" => direction})
+          PlansFixtures.change(scope, "move", %{"block_id" => block.id, "direction" => direction})
         )
 
     defp duplicate(scope, block, new_id \\ Ecto.UUID.generate()),
       do:
         Plans.apply_change(
           scope,
-          PlansFixtures.change("duplicate", %{"block_id" => block.id, "new_block_id" => new_id})
+          PlansFixtures.change(scope, "duplicate", %{
+            "block_id" => block.id,
+            "new_block_id" => new_id
+          })
         )
 
     defp remove(scope, block),
-      do: Plans.apply_change(scope, PlansFixtures.change("remove", %{"block_id" => block.id}))
+      do:
+        Plans.apply_change(
+          scope,
+          PlansFixtures.change(scope, "remove", %{"block_id" => block.id})
+        )
 
     defp order(scope, day),
-      do: for(b <- Plans.snapshot(scope).blocks, b.day == day, do: {b.id, b.position})
+      do:
+        for(
+          b <- PlansFixtures.active_snapshot(scope).blocks,
+          b.day == day,
+          do: {b.id, b.position}
+        )
 
     test "up and down swap with the neighbour", %{scope: scope, blocks: [a, b, c]} do
       assert {:ok, _} = move(scope, b, "up")
@@ -371,7 +533,7 @@ defmodule GuitarRitual.PlansTest do
       assert {:full, 3} = move(scope, a, "next_day")
       assert length(order(scope, 2)) == 3
 
-      [full | _] = Enum.filter(Plans.snapshot(scope).blocks, &(&1.day == 3))
+      [full | _] = Enum.filter(PlansFixtures.active_snapshot(scope).blocks, &(&1.day == 3))
       assert {:full, 3} = duplicate(scope, full)
     end
 
@@ -428,7 +590,7 @@ defmodule GuitarRitual.PlansTest do
     end
 
     test "a replayed change id is applied once", %{scope: scope, blocks: [a, b, _]} do
-      change = PlansFixtures.change("move", %{"block_id" => b.id, "direction" => "up"})
+      change = PlansFixtures.change(scope, "move", %{"block_id" => b.id, "direction" => "up"})
       assert {:ok, _} = Plans.apply_change(scope, change)
       assert {:ok, %{duplicate: true}} = Plans.apply_change(scope, change)
       assert [{first, 0}, {second, 1} | _] = order(scope, 2)
@@ -443,7 +605,7 @@ defmodule GuitarRitual.PlansTest do
       set: [name: "Renamed"]
     )
 
-    assert [%{exercise_name: "Renamed"}] = Plans.snapshot(scope).blocks
+    assert [%{exercise_name: "Renamed"}] = PlansFixtures.active_snapshot(scope).blocks
     assert %Block{} = Repo.one(Block)
   end
 
@@ -622,7 +784,7 @@ defmodule GuitarRitual.PlansTest do
       assert own.origin == "own"
       assert tpl.origin == "template"
 
-      assert %{blocks: blocks} = Plans.snapshot(scope)
+      assert %{blocks: blocks} = PlansFixtures.active_snapshot(scope)
       assert Enum.map(blocks, & &1.origin) == ["own", "template"]
 
       assert %{blocks: day} = Plans.day_blocks(scope, 4)
@@ -635,7 +797,7 @@ defmodule GuitarRitual.PlansTest do
 
       template |> Ecto.Changeset.change(listed: false) |> Repo.update!()
 
-      assert %{blocks: [block]} = Plans.snapshot(scope)
+      assert %{blocks: [block]} = PlansFixtures.active_snapshot(scope)
       assert block.exercise_name == template.name
       assert block.origin == "template"
     end
@@ -668,7 +830,7 @@ defmodule GuitarRitual.PlansTest do
       assert {:ok, [%{status: :updated}]} =
                Templates.apply_batch(identity, %{"templates" => [item]})
 
-      assert %{blocks: [seen]} = Plans.snapshot(scope)
+      assert %{blocks: [seen]} = PlansFixtures.active_snapshot(scope)
       assert seen.exercise_name == "Nome novo"
       assert seen.category == :theory
       assert seen.duration_minutes == block.duration_minutes

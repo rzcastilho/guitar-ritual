@@ -27,6 +27,13 @@ defmodule GuitarRitualWeb.Navigation do
       label_key: "menu.exercises",
       title_key: "page_title.exercises",
       live_views: [GuitarRitualWeb.ExercisesLive, GuitarRitualWeb.ExerciseEditorLive]
+    },
+    %{
+      id: :gallery,
+      path: "/gallery",
+      label_key: "menu.gallery",
+      title_key: "page_title.gallery",
+      live_views: [GuitarRitualWeb.GalleryLive, GuitarRitualWeb.GalleryPlanLive]
     }
   ]
 
