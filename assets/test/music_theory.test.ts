@@ -4,14 +4,21 @@ import {
   SCALES,
   TUNINGS,
   base,
+  cagedShift,
   crop,
   diagramName,
   family,
   hasSeventh,
   intervalLabel,
   noteKey,
+  npsAvailable,
+  npsPattern,
+  npsPerString,
+  npsPositionCount,
+  openMidi,
   openPitches,
   positions,
+  regionFrets,
   seventhToAdd,
   stringNames,
   type Position,
@@ -19,6 +26,10 @@ import {
 } from "../js/music/theory"
 import {defaultConfig, type FretboardConfig} from "../js/fretboard/model"
 import {t} from "../js/i18n/catalog"
+import formulas from "../js/music/formulas.json"
+
+const formulaIntervals = (id: string): number[] =>
+  (formulas.scales as Record<string, {intervals: number[]}>)[id].intervals
 
 describe("stringNames", () => {
   it("lists the three tunings", () => {
@@ -275,5 +286,168 @@ describe("seventhToAdd and hasSeventh", () => {
     expect(hasSeventh(cfg({mode: "chord", chord: "major"}))).toBe(false)
     expect(hasSeventh(cfg({mode: "chord", chord: "maj7"}))).toBe(true)
     expect(hasSeventh(cfg({mode: "chord", chord: "major", extras: [10]}))).toBe(true)
+  })
+})
+
+describe("fret range region", () => {
+  const withRegion = (region: Partial<FretboardConfig["region"]>, change: Partial<FretboardConfig> = {}) => {
+    const c = defaultConfig("scale")
+    return {...c, ...change, region: {...c.region, ...region}}
+  }
+
+  it("covers 0-17 for the whole neck and the stored range for frets", () => {
+    expect(regionFrets(withRegion({}), "standard")).toEqual({from: 0, to: 17})
+    expect(regionFrets(withRegion({kind: "frets", from: 5, to: 8}), "standard")).toEqual({from: 5, to: 8})
+  })
+
+  it("marks only the C major notes on frets 5-8", () => {
+    const all = positions(withRegion({}), "standard")
+    const cropped = positions(withRegion({kind: "frets", from: 5, to: 8}), "standard")
+    expect(cropped.length).toBeGreaterThan(0)
+    expect(cropped.every((p) => p.fret >= 5 && p.fret <= 8)).toBe(true)
+    expect(cropped).toEqual(all.filter((p) => p.fret >= 5 && p.fret <= 8))
+  })
+
+  it("supports a single fret", () => {
+    const ps = positions(withRegion({kind: "frets", from: 5, to: 5}), "standard")
+    expect(ps.length).toBeGreaterThan(0)
+    expect(ps.every((p) => p.fret === 5)).toBe(true)
+  })
+
+  it("keeps the frets when a string is off", () => {
+    const c = withRegion({kind: "frets", from: 5, to: 8}, {strings: [true, true, true, true, true, false]})
+    expect(regionFrets(c, "standard")).toEqual({from: 5, to: 8})
+    expect(positions(c, "standard").every((p) => p.string !== 6)).toBe(true)
+  })
+
+  it("keeps the other region values stored when the kind is whole", () => {
+    expect(positions(withRegion({kind: "whole", from: 5, to: 8}), "standard")).toEqual(positions(withRegion({}), "standard"))
+  })
+})
+
+describe("CAGED region", () => {
+  const caged = (root: number, shape: FretboardConfig["region"]["shape"], change: Partial<FretboardConfig> = {}) => {
+    const c = defaultConfig("scale")
+    return {...c, root, ...change, region: {...c.region, kind: "caged" as const, shape}}
+  }
+
+  it("matches the fixed cases", () => {
+    expect(regionFrets(caged(7, "E"), "standard")).toEqual({from: 3, to: 7})
+    expect(regionFrets(caged(9, "A", {scale: "minor"}), "standard")).toEqual({from: 0, to: 4})
+    expect(regionFrets(caged(2, "C"), "standard")).toEqual({from: 2, to: 6})
+    expect(regionFrets(caged(11, "A"), "standard")).toEqual({from: 2, to: 6})
+    expect(regionFrets(caged(7, "G"), "standard")).toEqual({from: 0, to: 4})
+  })
+
+  it("follows the tuning", () => {
+    expect(regionFrets(caged(7, "E"), "half_step_down")).toEqual({from: 4, to: 8})
+    expect(regionFrets(caged(7, "E"), "drop_d")).toEqual({from: 3, to: 7})
+  })
+
+  it("uses the chord root in layers", () => {
+    const c = caged(0, "A", {mode: "both", chord_root: 9})
+    expect(regionFrets(c, "standard")).toEqual({from: 0, to: 4})
+  })
+
+  it("places the E shape root on fret 3 of strings 6 and 1 for G", () => {
+    const roots = positions(caged(7, "E"), "standard").filter((p) => p.family === "root" && p.fret === 3)
+    expect(roots.map((p) => p.string).sort()).toEqual([1, 6])
+  })
+
+  it("is allowed in every mode", () => {
+    for (const mode of ["scale", "chord", "both"] as const) {
+      const c = caged(7, "E", {mode, chord_root: 7})
+      expect(regionFrets(c, "standard")).toEqual({from: 3, to: 7})
+      expect(positions(c, "standard").every((p) => p.fret >= 3 && p.fret <= 7)).toBe(true)
+    }
+  })
+
+  it("sweeps 12 roots x 5 shapes x 3 tunings (SC-001)", () => {
+    for (const tuning of TUNINGS) {
+      for (let root = 0; root < 12; root++) {
+        for (const shape of ["C", "A", "G", "E", "D"] as const) {
+          const c = caged(root, shape)
+          const {from, to} = regionFrets(c, tuning)
+          expect(to - from).toBe(4)
+          expect(to).toBeLessThanOrEqual(15)
+          expect(from).toBe(cagedShift(c, tuning))
+          const whole = positions({...c, region: {...c.region, kind: "whole"}}, tuning)
+          const expected = whole.filter((p) => p.fret >= from && p.fret <= to)
+          expect(positions(c, tuning)).toEqual(expected)
+        }
+      }
+    }
+  })
+})
+
+describe("Notes per string region", () => {
+  const nps = (root: number, scale: FretboardConfig["scale"], position: number, change: Partial<FretboardConfig> = {}) => {
+    const c = defaultConfig("scale")
+    return {...c, root, scale, ...change, region: {...c.region, kind: "nps" as const, position}}
+  }
+
+  it("starts F melodic minor position 7 on string 6 fret 12, frets 11–17", () => {
+    const c = nps(5, "melodic_minor", 7)
+    const pattern = npsPattern(c, "standard")
+    expect(pattern[0]).toEqual({string: 6, fret: 12})
+    expect(regionFrets(c, "standard")).toEqual({from: 11, to: 17})
+    expect(npsPositionCount(c)).toBe(7)
+  })
+
+  it("plays A minor position 1 as 5, 7, 8 on string 6", () => {
+    const c = nps(9, "minor", 1)
+    const pattern = npsPattern(c, "standard")
+    expect(pattern.filter((p) => p.string === 6).map((p) => p.fret)).toEqual([5, 7, 8])
+    for (let string = 1; string <= 6; string++) expect(pattern.filter((p) => p.string === string)).toHaveLength(3)
+  })
+
+  it("uses two notes per string and five positions for pentatonics", () => {
+    const c = nps(9, "minor_pentatonic", 1)
+    expect(npsPerString(c)).toBe(2)
+    expect(npsPositionCount(c)).toBe(5)
+    expect(npsPattern(c, "standard")).toHaveLength(12)
+  })
+
+  it("is unavailable for chord, layers and blues only", () => {
+    expect(npsAvailable(nps(0, "major", 1, {mode: "chord"}))).toBe(false)
+    expect(npsAvailable(nps(0, "major", 1, {mode: "both"}))).toBe(false)
+    expect(npsAvailable(nps(0, "blues", 1))).toBe(false)
+    expect(SCALES.filter((id) => id !== "blues").every((id) => npsAvailable(nps(0, id, 1)))).toBe(true)
+  })
+
+  it("filters positions to the pattern", () => {
+    const c = nps(9, "minor", 1)
+    const keys = new Set(npsPattern(c, "standard").map((p) => `${p.string}:${p.fret}`))
+    const marked = positions(c, "standard")
+    expect(marked.length).toBeGreaterThan(0)
+    expect(marked.every((p) => keys.has(`${p.string}:${p.fret}`))).toBe(true)
+  })
+
+  it("sweeps every scale, root, position and tuning (SC-001)", () => {
+    for (const tuning of TUNINGS) {
+      for (const scale of SCALES.filter((id) => id !== "blues")) {
+        for (let root = 0; root < 12; root++) {
+          const base = nps(root, scale, 1)
+          const count = npsPositionCount(base)
+          const perString = npsPerString(base)
+          for (let position = 1; position <= count; position++) {
+            const c = nps(root, scale, position)
+            const pattern = npsPattern(c, tuning)
+            for (let string = 1; string <= 6; string++) {
+              expect(pattern.filter((p) => p.string === string)).toHaveLength(perString)
+            }
+            const open = openMidi(tuning)
+            const midi = (p: {string: number; fret: number}) => open[6 - p.string] + p.fret
+            expect(pattern.every((p) => p.fret >= 0 && p.fret <= 17)).toBe(true)
+            const ascending = pattern.map(midi)
+            expect(ascending.every((v, i) => i === 0 || v > ascending[i - 1])).toBe(true)
+            const degree = (formulaIntervals(scale)[position - 1] + root) % 12
+            expect(ascending[0] % 12).toBe(degree)
+            const pitches = ascending
+            expect(pitches.length).toBe(6 * perString)
+          }
+        }
+      }
+    }
   })
 })

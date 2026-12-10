@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {positions} from "../js/music/theory"
+import {positions, regionFrets} from "../js/music/theory"
 import {
   defaultConfig,
   fromPayload,
@@ -7,9 +7,16 @@ import {
   serialize,
   setChord,
   setChordRoot,
+  setFretFrom,
+  setFretTo,
   setMode,
+  setRegionKind,
+  sameFretboard,
   setRoot,
   setScale,
+  setPosition,
+  setShape,
+  stepPosition,
   setTuning,
   setLabel,
   toggleMirror,
@@ -110,7 +117,7 @@ describe("serialize", () => {
   it("equals the normalized configuration with keys in stored order", () => {
     const state = setMode(blank(), "scale")
     expect(serialize(state)).toBe(
-      '{"mode":"scale","root":0,"scale":"major","chord":"major","chord_root":0,"extras":[],"highlights":[0],"strings":[true,true,true,true,true,true],"label":"interval","mirrored":false}',
+      '{"mode":"scale","root":0,"scale":"major","chord":"major","chord_root":0,"extras":[],"highlights":[0],"strings":[true,true,true,true,true,true],"label":"interval","mirrored":false,"region":{"kind":"whole","from":0,"to":17,"shape":"E","position":1}}',
     )
   })
 
@@ -272,5 +279,150 @@ describe("moveFocus", () => {
     expect(moveFocus(at(2, 5, true), "ArrowLeft").focus.fret).toBe(6)
     expect(moveFocus(at(2, 5, true), "ArrowRight").focus.fret).toBe(4)
     expect(moveFocus(at(2, 0, true), "ArrowRight")).toEqual(at(2, 0, true))
+  })
+})
+
+describe("fret range region", () => {
+  const scaleState = (): FretboardState => setMode(blank(), "scale")
+  const region = (state: FretboardState) => config(state).region
+
+  it("switching to Fret range starts at 0-17 and clears the notice", () => {
+    const state = setRegionKind({...scaleState(), notice: "blues"}, "frets")
+    expect(region(state)).toMatchObject({kind: "frets", from: 0, to: 17})
+    expect(state.notice).toBeNull()
+  })
+
+  it("clamps the bounds to 0-17", () => {
+    const frets = setRegionKind(scaleState(), "frets")
+    expect(region(setFretFrom(frets, -1)).from).toBe(0)
+    expect(region(setFretFrom(frets, 25)).from).toBe(17)
+    expect(region(setFretTo(frets, 25)).to).toBe(17)
+    expect(region(setFretTo(frets, -3)).to).toBe(0)
+  })
+
+  it("pushes the other bound so from never passes to", () => {
+    let state = setFretTo(setFretFrom(setRegionKind(scaleState(), "frets"), 10), 17)
+    state = setFretTo(state, 7)
+    expect(region(state)).toMatchObject({from: 7, to: 7})
+    state = setFretFrom(setFretTo(setFretFrom(state, 2), 5), 9)
+    expect(region(state)).toMatchObject({from: 9, to: 9})
+  })
+
+  it("ignores non-finite values and Blank", () => {
+    const frets = setRegionKind(scaleState(), "frets")
+    expect(setFretFrom(frets, Number.NaN)).toBe(frets)
+    expect(setFretTo(blank(), 5)).toEqual(blank())
+    expect(setRegionKind(blank(), "frets")).toEqual(blank())
+  })
+
+  it("is a different diagram by value after a region change", () => {
+    const whole = scaleState()
+    const frets = setFretTo(setFretFrom(setRegionKind(whole, "frets"), 5), 8)
+    expect(sameFretboard(config(whole), config(frets))).toBe(false)
+    expect(sameFretboard(config(frets), config(setFretFrom(frets, 5)))).toBe(true)
+    expect(JSON.parse(serialize(frets)).region).toEqual({kind: "frets", from: 5, to: 8, shape: "E", position: 1})
+  })
+})
+
+describe("CAGED region", () => {
+  const caged = (): FretboardState => setShape(setRegionKind(setMode(blank(), "scale"), "caged"), "E")
+
+  it("sets the shape and clears the notice", () => {
+    const state = setShape({...caged(), notice: "blues"}, "A")
+    expect(config(state).region).toMatchObject({kind: "caged", shape: "A"})
+    expect(state.notice).toBeNull()
+    expect(setShape(blank(), "A")).toEqual(blank())
+  })
+
+  it("is a different diagram by value after a shape change", () => {
+    const a = caged()
+    expect(sameFretboard(config(a), config(setShape(a, "D")))).toBe(false)
+    expect(JSON.parse(serialize(setShape(a, "D"))).region).toEqual({kind: "caged", from: 0, to: 17, shape: "D", position: 1})
+  })
+
+  it("recomputes the window on root, chord root and tuning changes", () => {
+    let state = setRoot(caged(), 7)
+    expect(regionFrets(config(state), state.tuning)).toEqual({from: 3, to: 7})
+    state = setRoot(state, 9)
+    expect(regionFrets(config(state), state.tuning)).toEqual({from: 5, to: 9})
+    state = setTuning(setRoot(state, 7), "half_step_down")
+    expect(regionFrets(config(state), state.tuning)).toEqual({from: 4, to: 8})
+    const both = setChordRoot(setMode(caged(), "both"), 2)
+    expect(regionFrets(config(both), both.tuning)).toEqual({from: 10, to: 14})
+  })
+
+  it("keeps CAGED in every mode", () => {
+    for (const mode of ["chord", "both", "scale"] as const) {
+      expect(config(setMode(caged(), mode)).region.kind).toBe("caged")
+    }
+  })
+})
+
+describe("Notes per string region", () => {
+  const nps = (scale: FretboardConfig["scale"], position: number): FretboardState => {
+    const state = setScale(setMode(blank(), "scale"), scale)
+    const c = config(state)
+    return {...state, config: {...c, region: {...c.region, kind: "nps", position}}}
+  }
+  const region = (state: FretboardState) => config(state).region
+
+  it("falls back to Whole neck with a notice for blues, chord and layers", () => {
+    const blues = setScale(nps("minor_pentatonic", 4), "blues")
+    expect(region(blues)).toMatchObject({kind: "whole", position: 4})
+    expect(blues.notice).toBe("blues")
+    const chord = setMode(nps("major", 3), "chord")
+    expect(region(chord).kind).toBe("whole")
+    expect(chord.notice).toBe("chord")
+    const both = setMode(nps("major", 3), "both")
+    expect(region(both).kind).toBe("whole")
+    expect(both.notice).toBe("both")
+  })
+
+  it("resets the position to 1 when a pentatonic has fewer positions, else keeps it", () => {
+    const reset = setScale(nps("major", 7), "minor_pentatonic")
+    expect(region(reset)).toMatchObject({kind: "nps", position: 1})
+    expect(reset.notice).toBeNull()
+    expect(region(setScale(nps("major", 4), "minor_pentatonic"))).toMatchObject({kind: "nps", position: 4})
+  })
+
+  it("leaves a fret range alone when the mode changes", () => {
+    let state = setFretTo(setFretFrom(setRegionKind(setScale(setMode(blank(), "scale"), "major"), "frets"), 5), 8)
+    const before = region(state)
+    state = setMode(state, "chord")
+    expect(region(state)).toEqual(before)
+    expect(state.notice).toBeNull()
+  })
+
+  it("clears the notice on any region transition", () => {
+    const fallen = setScale(nps("minor_pentatonic", 4), "blues")
+    expect(setRegionKind(fallen, "frets").notice).toBeNull()
+    expect(setShape(fallen, "A").notice).toBeNull()
+    expect(setFretFrom(fallen, 2).notice).toBeNull()
+  })
+
+  it("is a different diagram after a fallback", () => {
+    const before = nps("minor_pentatonic", 4)
+    const after = setScale(before, "blues")
+    expect(sameFretboard(before.config, after.config)).toBe(false)
+  })
+
+  it("resets a stored position beyond the pentatonic count when choosing NPS", () => {
+    let state = setScale(setMode(blank(), "scale"), "minor_pentatonic")
+    const c = config(state)
+    state = {...state, config: {...c, region: {...c.region, kind: "frets", position: 7}}}
+    expect(region(setRegionKind(state, "nps"))).toMatchObject({kind: "nps", position: 1})
+  })
+
+  it("refuses NPS in chord mode", () => {
+    const state = setMode(blank(), "chord")
+    expect(setRegionKind(state, "nps")).toBe(state)
+  })
+
+  it("clamps the position between 1 and the count", () => {
+    const state = nps("minor_pentatonic", 1)
+    expect(region(setPosition(state, 9)).position).toBe(5)
+    expect(region(setPosition(state, 0)).position).toBe(1)
+    expect(region(stepPosition(state, -1)).position).toBe(1)
+    expect(region(stepPosition(state, 1)).position).toBe(2)
   })
 })

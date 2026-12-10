@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { fillExercise, openList, saveExercise, signInFresh } from "../support/exercises";
-import { openNewWithFretboard, pickMode, storedFretboard } from "../support/fretboard";
+import { openNewWithFretboard, pickMode, pickRegion, setFret, storedFretboard } from "../support/fretboard";
 
 // US4: Save, reopen, every choice restored (quickstart § 3 step 3).
 
@@ -93,4 +93,76 @@ test("extras, highlights, strings off, note names and mirror survive Save and re
   await expect(page.locator("#fretboard-mirror")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#fretboard-label-note")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#fretboard-string-2")).toHaveAttribute("aria-pressed", "false");
+});
+
+// 023 US4: the region is saved, restored on reopen and counted by the leave guard.
+
+async function reopen(page: import("@playwright/test").Page) {
+  await page.reload();
+  await expect(page.locator(".phx-connected")).toBeVisible();
+  await expect(page.locator("#fretboard-mode")).toBeVisible();
+}
+
+test("a fret range is restored after save and reload", async ({ page }) => {
+  await openNewWithFretboard(page);
+  await fillExercise(page, { name: "Range" });
+  await pickMode(page, "scale");
+  await pickRegion(page, "frets");
+  await setFret(page, "from", "5");
+  await setFret(page, "to", "8");
+  await saveExercise(page);
+
+  await reopen(page);
+  await expect(page.locator("#fretboard-region-frets")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#fretboard-fret-from-input")).toHaveValue("5");
+  await expect(page.locator("#fretboard-fret-to-input")).toHaveValue("8");
+  expect(await storedFretboard(page)).toMatchObject({ region: { kind: "frets", from: 5, to: 8 } });
+});
+
+test("a CAGED shape is restored after save and reload", async ({ page }) => {
+  await openNewWithFretboard(page);
+  await fillExercise(page, { name: "Shape" });
+  await pickMode(page, "scale");
+  await pickRegion(page, "caged");
+  const before = (await storedFretboard(page)) as { region: Record<string, unknown> };
+  await saveExercise(page);
+
+  await reopen(page);
+  await expect(page.locator("#fretboard-region-caged")).toHaveAttribute("aria-pressed", "true");
+  expect(await storedFretboard(page)).toMatchObject({ region: before.region });
+});
+
+test("a three-notes-per-string position is restored after save and reload", async ({ page }) => {
+  await openNewWithFretboard(page);
+  await fillExercise(page, { name: "Position" });
+  await pickMode(page, "scale");
+  await pickRegion(page, "nps");
+  await page.locator("#fretboard-position-inc").click();
+  const before = (await storedFretboard(page)) as { region: Record<string, unknown> };
+  expect(before.region).toMatchObject({ kind: "nps", position: 2 });
+  await saveExercise(page);
+
+  await reopen(page);
+  await expect(page.locator("#fretboard-region-nps")).toHaveAttribute("aria-pressed", "true");
+  expect(await storedFretboard(page)).toMatchObject({ region: before.region });
+});
+
+test("a region change after reopening shows the leave guard; reverting clears it", async ({ page }) => {
+  await openNewWithFretboard(page);
+  await fillExercise(page, { name: "Region guard" });
+  await pickMode(page, "scale");
+  await pickRegion(page, "frets");
+  await setFret(page, "from", "5");
+  await setFret(page, "to", "8");
+  await saveExercise(page);
+  await reopen(page);
+
+  await setFret(page, "to", "9");
+  await page.locator("#back-to-list").click();
+  await expect(page.locator("#unsaved-changes-dialog")).toBeVisible();
+  await page.locator("#unsaved-stay").click();
+
+  await setFret(page, "to", "8");
+  await page.locator("#back-to-list").click();
+  await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
 });

@@ -103,3 +103,16 @@ test("a chord on one string states the cropped fret range in the session", async
   await expect(page.locator("#practice-fretboard")).toBeVisible();
   await expect(page.locator("#practice-fretboard-frets")).toHaveText(/(Frets|Casas) 0–15/);
 });
+
+// 023 US4: the session crops to the stored region and works offline.
+
+test("the session shows the cropped window of the stored region, offline", async ({ page, context }) => {
+  const region = { kind: "frets", from: 5, to: 8, shape: "E", position: 1 };
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"], fretboard: { ...SCALE, region } }]);
+  await openPractice(page);
+
+  await context.setOffline(true);
+  await expect(page.locator("#practice-fretboard")).toBeVisible();
+  await expect(page.locator("#practice-fretboard-frets")).toHaveText(/(Frets|Casas) 5–9/);
+  await context.setOffline(false);
+});

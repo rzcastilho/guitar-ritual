@@ -684,6 +684,22 @@ defmodule Fretmonk.PlansTest do
       assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
     end
 
+    test "the practice payload carries the exercise region", ctx do
+      %{scope: scope, plan: plan} = ctx
+      region = %{"kind" => "frets", "from" => 5, "to" => 8, "shape" => "E", "position" => 1}
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{"region" => region}, [], %{name: "Cropped"})
+        )
+
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert block.fretboard["region"] == region
+    end
+
     test "tablature is not exposed across owners", ctx do
       %{plan: plan} = ctx
       other = scope_fixture()
@@ -907,10 +923,48 @@ defmodule Fretmonk.PlansTest do
       assert %{blocks: [day]} = Plans.day_blocks(scope, 3)
       assert day.instructions == "Texto novo"
 
-      kept = Repo.get!(Exercises.Exercise, copy.id)
+      kept = Repo.get!(Fretmonk.Exercises.Exercise, copy.id)
       assert kept.name == template.name
       assert kept.instructions == template.instructions
       assert kept.default_duration_minutes == 20
+    end
+  end
+
+  describe "region in a team copy" do
+    test "the copy carries the region and later edits stay independent", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      region = %{"kind" => "caged", "from" => 0, "to" => 17, "shape" => "A", "position" => 1}
+      config = fretboard_config(%{"region" => region})
+
+      template =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where: is_nil(e.user_id) and e.team_key == ^source.shared_key
+          )
+        )
+
+      template |> Ecto.Changeset.change(fretboard: config) |> Repo.update!()
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      copy =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^scope.user.id and e.source_key == ^source.key and
+                not is_nil(e.fretboard)
+          )
+        )
+
+      assert copy.fretboard["region"] == region
+
+      other = Map.put(region, "shape", "G")
+
+      template
+      |> Ecto.Changeset.change(fretboard: %{config | "region" => other})
+      |> Repo.update!()
+
+      assert Repo.get!(Fretmonk.Exercises.Exercise, copy.id).fretboard["region"] == region
     end
   end
 end

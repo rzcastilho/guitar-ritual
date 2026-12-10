@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
-import { marked, openNewWithFretboard, pickMode, position } from "../support/fretboard";
+import { marked, openNewWithFretboard, pickMode, pickRegion, position, regionHint } from "../support/fretboard";
 import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
 
 // US6: keyboard, screen reader (quickstart § 3 step 6).
@@ -79,6 +79,99 @@ test.describe("editor", () => {
 
   test("axe finds no violations in the editor", async ({ page }) => {
     const results = await new AxeBuilder({ page }).include("#fretboard-editor").withTags(WCAG).analyze();
+    expect(results.violations).toEqual([]);
+  });
+});
+
+// US5: the region controls (023).
+test.describe("region controls", () => {
+  test.beforeEach(async ({ page }) => {
+    await signInFresh(page);
+    await openNewWithFretboard(page);
+    await pickMode(page, "scale");
+  });
+
+  const focusedId = (page: import("@playwright/test").Page) => page.evaluate(() => document.activeElement?.id ?? "");
+
+  // Steppers at a bound are disabled, so Tab skips them (from 0 has no decrement, to 17 no increment).
+  // Keyboard-only: focus the kind button, activate it with Space/Enter, Tab on to the kind's controls, then the strings.
+  const walk = async (page: import("@playwright/test").Page, kind: "frets" | "caged" | "nps", expected: string[]) => {
+    await page.locator(`#fretboard-region-${kind}`).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(`#fretboard-region-${kind}`)).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#fretboard-region-nps").focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 12 && !seen.includes("fretboard-string-1"); i++) {
+      await page.keyboard.press("Tab");
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const s = getComputedStyle(el);
+        return { id: el.id, outline: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 };
+      });
+      expect(info.outline, `${info.id} shows focus`).toBe(true);
+      seen.push(info.id);
+    }
+    expect(seen).toEqual(expected);
+  };
+
+  test("fret range: kind, then both steppers, then strings", async ({ page }) => {
+    await walk(page, "frets", [
+      "fretboard-fret-from-input", "fretboard-fret-from-inc",
+      "fretboard-fret-to-dec", "fretboard-fret-to-input", "fretboard-string-1",
+    ]);
+    // The typed value applies with the keyboard alone.
+    await page.locator("#fretboard-fret-from-input").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(regionHint(page)).toHaveText(/1/);
+  });
+
+  test("CAGED: kind, then the five shapes, then strings", async ({ page }) => {
+    await walk(page, "caged", ["C", "A", "G", "E", "D"].map((s) => `fretboard-shape-${s}`).concat("fretboard-string-1"));
+    await page.locator("#fretboard-shape-G").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#fretboard-shape-G")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("notes per string: kind, then the position stepper, then strings", async ({ page }) => {
+    await page.locator("#fretboard-scale").selectOption("minor_pentatonic");
+    await walk(page, "nps", ["fretboard-position-inc", "fretboard-string-1"]);
+  });
+
+  test("the live hint announces politely and changes with the region", async ({ page }) => {
+    await expect(page.locator("#fretboard-region-hint")).toHaveAttribute("aria-live", "polite");
+    const before = await regionHint(page).textContent();
+    await pickRegion(page, "frets");
+    await expect(regionHint(page)).not.toHaveText(before ?? "");
+    const frets = await regionHint(page).textContent();
+    await pickRegion(page, "caged");
+    await expect(regionHint(page)).not.toHaveText(frets ?? "");
+  });
+
+  test("an unavailable Notes per string is read by name on focus and does not activate", async ({ page }) => {
+    await pickMode(page, "chord");
+    const nps = page.locator("#fretboard-region-nps");
+    await nps.focus();
+    expect(await focusedId(page)).toBe("fretboard-region-nps");
+    await expect(nps).toHaveAttribute("aria-disabled", "true");
+    await expect(nps).toHaveAccessibleName(/.{6,}/);
+    await page.keyboard.press("Enter");
+    await expect(nps).toHaveAttribute("aria-pressed", "false");
+  });
+
+  for (const kind of ["whole", "frets", "caged", "nps"] as const) {
+    test(`axe finds no violations with ${kind}`, async ({ page }) => {
+      await page.locator("#fretboard-scale").selectOption("minor_pentatonic");
+      await pickRegion(page, kind);
+      const results = await new AxeBuilder({ page }).include("#fretboard-region-field").withTags(WCAG).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+
+  test("axe finds no violations with the fallback notice and the unavailable chip", async ({ page }) => {
+    await pickRegion(page, "nps");
+    await page.locator("#fretboard-scale").selectOption("blues");
+    await expect(page.locator("#fretboard-region-notice")).toBeVisible();
+    const results = await new AxeBuilder({ page }).include("#fretboard-region-field").withTags(WCAG).analyze();
     expect(results.violations).toEqual([]);
   });
 });

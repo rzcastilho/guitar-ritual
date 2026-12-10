@@ -93,7 +93,18 @@ defmodule Fretmonk.ExercisesFixtures do
     end
   end
 
-  @doc "A fretboard configuration (string keys, every key present); `overrides` replace keys."
+  @doc "The default fretboard region (string keys, every sub-key present); `overrides` replace sub-keys."
+  def default_region(overrides \\ %{}) do
+    Map.merge(
+      %{"kind" => "whole", "from" => 0, "to" => 17, "shape" => "E", "position" => 1},
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
+
+  @doc """
+  A fretboard configuration (string keys); `overrides` replace keys. It carries no `region` until
+  the server requires one; pass `%{"region" => default_region(...)}` to include it.
+  """
   def fretboard_config(overrides \\ %{}) do
     Map.merge(
       %{

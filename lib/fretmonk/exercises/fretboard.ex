@@ -14,7 +14,12 @@ defmodule Fretmonk.Exercises.Fretboard do
 
   @modes ["scale", "chord", "both"]
   @labels ["interval", "note"]
-  @keys ~w(mode root scale chord chord_root extras highlights strings label mirrored)
+  @keys ~w(mode root scale chord chord_root extras highlights strings label mirrored region)
+  @region_keys ~w(kind from to shape position)
+  @regions ["whole", "frets", "caged", "nps"]
+  @shapes ["C", "A", "G", "E", "D"]
+  @pentatonics ["minor_pentatonic", "major_pentatonic"]
+  @default_region %{"kind" => "whole", "from" => 0, "to" => 17, "shape" => "E", "position" => 1}
 
   @scales @formulas
           |> Map.fetch!("scales")
@@ -39,6 +44,18 @@ defmodule Fretmonk.Exercises.Fretboard do
   @doc "Chord ids."
   @spec chords() :: [String.t()]
   def chords, do: @chord_ids
+
+  @doc "The region kinds."
+  @spec regions() :: [String.t()]
+  def regions, do: @regions
+
+  @doc "The CAGED shapes, in display order."
+  @spec shapes() :: [String.t()]
+  def shapes, do: @shapes
+
+  @doc "The region of a new diagram: the whole neck."
+  @spec default_region() :: map()
+  def default_region, do: @default_region
 
   @doc "Default interval labels, indexed by semitone."
   @spec labels() :: [String.t()]
@@ -75,7 +92,10 @@ defmodule Fretmonk.Exercises.Fretboard do
   end
 
   def decode(%{} = map) do
-    map = Map.new(map, fn {key, value} -> {to_string(key), value} end)
+    map =
+      map
+      |> Map.new(fn {key, value} -> {to_string(key), value} end)
+      |> Map.put_new("region", @default_region)
 
     if valid?(map), do: {:ok, map}, else: :error
   end
@@ -129,8 +149,27 @@ defmodule Fretmonk.Exercises.Fretboard do
       map["mode"] in @modes and map["scale"] in @scale_ids and map["chord"] in @chord_ids and
       map["label"] in @labels and pitch_class?(map["root"]) and pitch_class?(map["chord_root"]) and
       intervals?(map["extras"]) and intervals?(map["highlights"]) and
-      strings?(map["strings"]) and is_boolean(map["mirrored"])
+      strings?(map["strings"]) and is_boolean(map["mirrored"]) and region?(map["region"], map)
   end
+
+  defp region?(%{} = region, map) do
+    Enum.sort(Map.keys(region)) == Enum.sort(@region_keys) and
+      region["kind"] in @regions and fret?(region["from"]) and fret?(region["to"]) and
+      region["from"] <= region["to"] and region["shape"] in @shapes and
+      is_integer(region["position"]) and region["position"] in 1..7//1 and
+      nps_applicable?(region, map)
+  end
+
+  defp region?(_, _), do: false
+
+  defp nps_applicable?(%{"kind" => "nps"} = region, map) do
+    max = if map["scale"] in @pentatonics, do: 5, else: 7
+    map["mode"] == "scale" and map["scale"] != "blues" and region["position"] <= max
+  end
+
+  defp nps_applicable?(_, _), do: true
+
+  defp fret?(value), do: is_integer(value) and value in 0..17
 
   defp pitch_class?(value), do: is_integer(value) and value in 0..11
 

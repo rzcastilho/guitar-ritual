@@ -208,6 +208,16 @@ describe("locale files", () => {
     }
   })
 
+  it("fretboard.region.* and region preview keys exist in both locales", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const isRegionKey = (k: string) =>
+      k.startsWith("fretboard.region.") || ["fretboard.position_outside", "fretboard.preview_frets", "fretboard.preview_empty_frets"].includes(k)
+    const keys = Object.keys(pt).filter(isRegionKey)
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(isRegionKey).sort()).toEqual(keys.slice().sort())
+  })
+
   it("no practice value is written in capitals", () => {
     for (const file of files) {
       for (const [key, value] of Object.entries(load(file))) {

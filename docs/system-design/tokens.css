@@ -149,6 +149,7 @@
   /* opacity */
   --fm-opacity-disabled: 0.45;  /* proposed */
   --fm-opacity-string-off: 0.35;
+  --fm-opacity-fret-outside: 0.35;
 }
 
 :root[data-theme="light"] {

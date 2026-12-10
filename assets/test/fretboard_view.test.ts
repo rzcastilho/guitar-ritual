@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {defaultConfig, fromPayload, type FretboardConfig} from "../js/fretboard/model"
-import {renderBoard, renderDegrees, renderLegend, renderQuick, renderSession, statusText} from "../js/fretboard/view"
+import {renderBoard, renderDegrees, renderLegend, renderQuick, renderRegion, renderSession, regionHint, statusText, noticeText} from "../js/fretboard/view"
 import {positions} from "../js/music/theory"
 
 const config = (change: Partial<FretboardConfig> = {}): FretboardConfig => ({
@@ -274,5 +274,159 @@ describe("position names and focus", () => {
     const focused = board.querySelectorAll<HTMLElement>("[data-focused]")
     expect(focused).toHaveLength(1)
     expect(focused[0].id).toBe("fb-pos-3-2")
+  })
+})
+
+describe("fret range region view", () => {
+  const frets = (from: number, to: number, change: Partial<FretboardConfig> = {}) =>
+    config({...change, region: {...defaultConfig("scale").region, kind: "frets", from, to}})
+
+  it("states the frets in the status line", () => {
+    const c = frets(5, 8)
+    const count = positions(c, "standard").length
+    expect(statusText(c, "standard")).toBe(
+      `In the session it shows as: C Major (Ionian) · ${count} notes · Frets 5–8`,
+    )
+  })
+
+  it("says no notes marked with the frets when the range is empty", () => {
+    const c = frets(5, 8, {strings: [false, false, false, false, false, false]})
+    expect(statusText(c, "standard")).toBe("In the session it shows as: no notes marked · Frets 5–8")
+  })
+
+  it("keeps the whole-neck status text unchanged", () => {
+    expect(statusText(config(), "standard")).toContain("notes")
+    expect(statusText(config(), "standard")).not.toContain("Frets")
+  })
+
+  it("hints what the region covers", () => {
+    expect(regionHint(config(), "standard")).toBe("Shows the notes on every fret, 0 to 17.")
+    expect(regionHint(frets(5, 8), "standard")).toBe("Frets 5–8")
+  })
+
+  it("marks cells outside the region and names them", () => {
+    const board = mount(frets(5, 8))
+    const outside = board.querySelector<HTMLElement>("#fb-pos-1-2")!
+    expect(outside.dataset.outside).toBe("true")
+    expect(outside.dataset.kind).toBeUndefined()
+    expect(outside.getAttribute("aria-label")).toBe("String e, fret 2, outside the region")
+    expect(board.querySelector<HTMLElement>("#fb-pos-1-5")!.dataset.outside).toBeUndefined()
+    expect(board.querySelectorAll("[data-kind]").length).toBe(positions(frets(5, 8), "standard").length)
+  })
+
+  it("draws no outside cells for the whole neck", () => {
+    expect(mount(config()).querySelector("[data-outside]")).toBeNull()
+  })
+
+  it("lists only in-region marks in the legend", () => {
+    const c = frets(1, 1, {strings: [false, false, false, false, false, true]})
+    const legend = renderLegend(c, "standard")
+    expect(legend.querySelector("li")).not.toBeNull()
+    const whole = renderLegend(config(), "standard")
+    expect(legend.querySelectorAll("li").length).toBeLessThan(whole.querySelectorAll("li").length)
+  })
+
+  it("renders the kind group and the steppers only for Fret range", () => {
+    const whole = renderRegion(config())
+    expect(whole.querySelector("#fretboard-region-whole")!.getAttribute("aria-pressed")).toBe("true")
+    expect(whole.querySelector("#fretboard-fret-from")).toBeNull()
+    const ranged = renderRegion(frets(0, 17))
+    expect(ranged.querySelector("#fretboard-region-frets")!.getAttribute("aria-pressed")).toBe("true")
+    const dec = ranged.querySelector<HTMLButtonElement>("#fretboard-fret-from-dec")!
+    expect(dec.disabled).toBe(true)
+    expect(dec.getAttribute("aria-label")).toBe("First fret, already at the minimum")
+    expect(ranged.querySelector<HTMLButtonElement>("#fretboard-fret-to-inc")!.disabled).toBe(true)
+    expect(ranged.querySelector<HTMLInputElement>("#fretboard-fret-to-input")!.value).toBe("17")
+  })
+})
+
+describe("CAGED region view", () => {
+  const caged = (shape: "C" | "A" | "G" | "E" | "D", change: Partial<FretboardConfig> = {}) =>
+    config({...change, region: {...defaultConfig("scale").region, kind: "caged", shape}})
+
+  it("renders the five shape chips with aria-pressed", () => {
+    const box = renderRegion(caged("A"))
+    const group = box.querySelector("#fretboard-shape")!
+    expect(group.getAttribute("role")).toBe("group")
+    expect(group.getAttribute("aria-label")).toBe("CAGED shape")
+    for (const shape of ["C", "A", "G", "E", "D"]) {
+      const chip = box.querySelector<HTMLButtonElement>(`#fretboard-shape-${shape}`)!
+      expect(chip.getAttribute("aria-label")).toBe(`Shape ${shape}`)
+      expect(chip.getAttribute("aria-pressed")).toBe(String(shape === "A"))
+    }
+    expect(box.querySelector("#fretboard-region-caged")!.getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("renders no chips or steppers for other kinds", () => {
+    expect(renderRegion(config()).querySelector("#fretboard-shape")).toBeNull()
+    expect(renderRegion(caged("E")).querySelector("#fretboard-fret-from")).toBeNull()
+  })
+
+  it("states the frets in the hint and the status", () => {
+    const c = caged("E", {root: 7})
+    expect(regionHint(c, "standard")).toBe("Frets 3–7")
+    expect(regionHint(c, "half_step_down")).toBe("Frets 4–8")
+    expect(statusText(c, "standard")).toContain("Frets 3–7")
+  })
+
+  it("is available in every mode", () => {
+    for (const mode of ["chord", "both"] as const) {
+      const c = {...caged("E", {root: 7, chord_root: 7}), mode}
+      expect(renderRegion(c).querySelector("#fretboard-shape-E")).not.toBeNull()
+      expect(statusText(c, "standard")).toContain("Frets 3–7")
+    }
+  })
+})
+
+describe("Notes per string region view", () => {
+  const nps = (position: number, change: Partial<FretboardConfig> = {}) =>
+    config({...change, region: {...defaultConfig("scale").region, kind: "nps", position}})
+
+  it("offers the option with the per-string count when available", () => {
+    const b = renderRegion(nps(1)).querySelector("#fretboard-region-nps")!
+    expect(b.textContent).toBe("3 notes per string")
+    expect(b.getAttribute("aria-disabled")).toBeNull()
+    const pent = renderRegion(nps(1, {scale: "minor_pentatonic"})).querySelector("#fretboard-region-nps")!
+    expect(pent.textContent).toBe("2 notes per string")
+  })
+
+  it("disables the option with the reason in its name", () => {
+    const names = [
+      [{mode: "chord"} as const, "Notes per string, not available for chords"],
+      [{mode: "both"} as const, "Notes per string, not available for scale + chord"],
+      [{scale: "blues"} as const, "Notes per string, not available for the blues scale"],
+    ] as const
+    for (const [change, name] of names) {
+      const region = {...defaultConfig("scale").region}
+      const b = renderRegion(config({...change, region})).querySelector<HTMLButtonElement>("#fretboard-region-nps")!
+      expect(b.getAttribute("aria-disabled")).toBe("true")
+      expect(b.getAttribute("aria-label")).toBe(name)
+      expect(b.disabled).toBe(false)
+    }
+  })
+
+  it("renders the position stepper only for Notes per string", () => {
+    const box = renderRegion(nps(2))
+    expect(box.querySelector("#fretboard-position-value")?.textContent).toBe("Position 2 of 7")
+    expect(box.querySelector<HTMLButtonElement>("#fretboard-position-dec")!.disabled).toBe(false)
+    expect(renderRegion(config()).querySelector("#fretboard-position")).toBeNull()
+  })
+
+  it("disables the stepper at the bounds with the reason in the name", () => {
+    const first = renderRegion(nps(1)).querySelector<HTMLButtonElement>("#fretboard-position-dec")!
+    expect(first.disabled).toBe(true)
+    expect(first.getAttribute("aria-label")).toBe("Already at the first position")
+    const last = renderRegion(nps(7)).querySelector<HTMLButtonElement>("#fretboard-position-inc")!
+    expect(last.disabled).toBe(true)
+    expect(last.getAttribute("aria-label")).toBe("Already at the last position")
+  })
+
+  it("hints the frets and the position", () => {
+    expect(regionHint(nps(1, {root: 9, scale: "minor"}), "standard")).toBe("Frets 5–10 · Position 1 of 7")
+  })
+
+  it("builds the notice text", () => {
+    expect(noticeText(null)).toBe("")
+    expect(noticeText("blues")).toContain("blues")
   })
 })

@@ -82,6 +82,13 @@ const OPEN_PITCH: Record<Tuning, readonly number[]> = {
   half_step_down: [3, 10, 6, 1, 8, 3],
 }
 
+/** Open-string MIDI numbers, string 6 → 1 (Notes per string works on absolute pitch). */
+const OPEN_MIDI: Record<Tuning, readonly number[]> = {
+  standard: [40, 45, 50, 55, 59, 64],
+  drop_d: [38, 45, 50, 55, 59, 64],
+  half_step_down: [39, 44, 49, 54, 58, 63],
+}
+
 const NOTE_KEYS = ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"]
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12
@@ -145,8 +152,105 @@ function shownKinds(c: FretboardConfig): Map<number, Kind> {
   return shown
 }
 
-/** Every marked position on frets 0–17 of the enabled strings (string 1 first). */
+// Fretboard regions (data-model.md § 5, contracts/theory-and-model.md § 1).
+
+export type RegionKind = "whole" | "frets" | "caged" | "nps"
+export type Shape = "C" | "A" | "G" | "E" | "D"
+
+/** CAGED shapes in display order. */
+export const SHAPES: readonly Shape[] = ["C", "A", "G", "E", "D"]
+
+const SHAPE_PITCH: Record<Shape, number> = {C: 0, A: 9, G: 7, E: 4, D: 2}
+
+/** Open-string MIDI numbers of strings 6 → 1. */
+export function openMidi(t: Tuning): readonly number[] {
+  return OPEN_MIDI[t]
+}
+
+/** Semitones the tuning lowers the open strings by relative to the CAGED shapes' reference. */
+export function tuningOffset(t: Tuning): number {
+  return t === "half_step_down" ? 1 : 0
+}
+
+/** First fret (0–11) of the CAGED window of the config's shape, tuning-aware. */
+export function cagedShift(c: FretboardConfig, t: Tuning): number {
+  return mod12(referenceRoot(c) - SHAPE_PITCH[c.region.shape] + tuningOffset(t))
+}
+
+/** Notes per string needs one scale: not chord or layers, and not the six-note blues. */
+export function npsAvailable(c: FretboardConfig): boolean {
+  return c.mode === "scale" && c.scale !== "blues"
+}
+
+/** Number of Notes per string positions: one per scale degree (7 or 5). */
+export function npsPositionCount(c: FretboardConfig): 5 | 7 {
+  return scaleFormula(c.scale).intervals.length === 5 ? 5 : 7
+}
+
+/** Notes on each string: three for seven-note scales, two for pentatonics. */
+export function npsPerString(c: FretboardConfig): 2 | 3 {
+  return npsPositionCount(c) === 5 ? 2 : 3
+}
+
+/** Pattern of a Notes per string position on strings 6 → 1; empty when unavailable. */
+export function npsPattern(c: FretboardConfig, t: Tuning): {string: number; fret: number}[] {
+  if (!npsAvailable(c)) return []
+  const intervals = scaleFormula(c.scale).intervals
+  const count = npsPositionCount(c)
+  const perString = npsPerString(c)
+  const position = Math.min(Math.max(c.region.position, 1), count)
+  const open = OPEN_MIDI[t]
+  const startPc = mod12(c.root + intervals[position - 1])
+  const inScale = (pitch: number): boolean => intervals.includes(mod12(pitch - c.root))
+  let lowest = 0
+  while (mod12(open[0] + lowest) !== startPc) lowest++
+
+  const build = (start: number): {string: number; fret: number}[] | null => {
+    const out: {string: number; fret: number}[] = []
+    let pitch = open[0] + start
+    for (let index = 0; index < open.length; index++) {
+      for (let n = 0; n < perString; n++) {
+        const fret = pitch - open[index]
+        if (fret < 0 || fret > MAX_FRET) return null
+        out.push({string: 6 - index, fret})
+        do pitch++
+        while (!inScale(pitch))
+      }
+    }
+    return out
+  }
+
+  return build(lowest) ?? build(lowest + 12) ?? []
+}
+
+/** Frets the region covers; Whole neck is 0–17. */
+export function regionFrets(c: FretboardConfig, t: Tuning): {from: number; to: number} {
+  const {kind, from, to} = c.region
+  if (kind === "frets") return {from, to}
+  if (kind === "caged") {
+    const shift = cagedShift(c, t)
+    return {from: shift, to: shift + 4}
+  }
+  if (kind === "nps" && npsAvailable(c)) {
+    const frets = npsPattern(c, t).map((p) => p.fret)
+    if (frets.length > 0) return {from: Math.min(...frets), to: Math.max(...frets)}
+  }
+  return {from: 0, to: MAX_FRET}
+}
+
+/** Whether a position belongs to the region (string is 1 = highest). */
+export function inRegion(c: FretboardConfig, t: Tuning): (string: number, fret: number) => boolean {
+  if (c.region.kind === "nps" && npsAvailable(c)) {
+    const keys = new Set(npsPattern(c, t).map((p) => `${p.string}:${p.fret}`))
+    return (string, fret) => keys.has(`${string}:${fret}`)
+  }
+  const {from, to} = regionFrets(c, t)
+  return (_string, fret) => fret >= from && fret <= to
+}
+
+/** Every marked position of the region on the enabled strings (string 1 first). */
 export function positions(c: FretboardConfig, t: Tuning): Position[] {
+  const inside = inRegion(c, t)
   const shown = shownKinds(c)
   const root = referenceRoot(c)
   const highlights = new Set(c.highlights)
@@ -157,7 +261,7 @@ export function positions(c: FretboardConfig, t: Tuning): Position[] {
       const pitch = mod12(open + fret)
       const interval = mod12(pitch - root)
       const kind = shown.get(interval)
-      if (kind === undefined) continue
+      if (kind === undefined || !inside(index + 1, fret)) continue
       const label = intervalLabel(c, interval)
       out.push({
         string: (index + 1) as Position["string"],

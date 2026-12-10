@@ -1167,6 +1167,36 @@ describe("fretboard tool panel (022)", () => {
     expect(text("#practice-fretboard-frets")).toContain("0–15")
   })
 
+  const region = (kind: string, from: number, to: number, extra: Record<string, unknown> = {}) => ({
+    kind, from, to, shape: "E", position: 1, ...extra,
+  })
+
+  it("crops the session to the stored fret range", async () => {
+    await setup(reply(cfg({region: region("frets", 5, 8)})))
+    expect(text("#practice-fretboard-frets")).toContain("5–9")
+  })
+
+  it("keeps the window inside the neck for a range at the far end", async () => {
+    await setup(reply(cfg({region: region("frets", 15, 16)})))
+    expect(text("#practice-fretboard-frets")).toContain("13–17")
+  })
+
+  it("widens a range at the nut to five frets", async () => {
+    await setup(reply(cfg({region: region("frets", 0, 0)})))
+    expect(text("#practice-fretboard-frets")).toContain("0–4")
+  })
+
+  it("shows the notice when the region holds no notes", async () => {
+    await setup(reply(cfg({mode: "chord", strings: [true, false, false, false, false, false], region: region("frets", 1, 1)})))
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
+  it("draws the whole neck when the payload has no region", async () => {
+    await setup(reply(cfg()))
+    expect(text("#practice-fretboard-frets")).toContain("0–17")
+  })
+
   it("shows the notice with the edit link for Blank and for zero notes", async () => {
     await setup(reply(cfg()))
     click("#practice-block-f2")

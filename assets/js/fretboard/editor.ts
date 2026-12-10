@@ -3,7 +3,7 @@
 // board, keeps the hidden input in step with the state and never sends a server event, so
 // a click never waits for the network.
 import {t} from "../i18n/catalog"
-import {CHORDS, noteKey, SCALES, stringNames, TUNINGS, type Tuning} from "../music/theory"
+import {CHORDS, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type Shape, type Tuning} from "../music/theory"
 import {
   addSeventh,
   clearExtras,
@@ -16,9 +16,14 @@ import {
   setChordRoot,
   setMode,
   setLabel,
+  setFretFrom,
+  setFretTo,
+  setRegionKind,
   setRoot,
   setScale,
+  setShape,
   setTuning,
+  stepPosition,
   toggleMirror,
   toggleString,
   toggleExtra,
@@ -30,7 +35,7 @@ import {
   type Label,
   type Mode,
 } from "./model"
-import {el, positionId, renderBoard, renderDegrees, renderLegend, renderQuick, statusText} from "./view"
+import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderQuick, renderRegion, statusText} from "./view"
 
 const FOCUS_KEYS: readonly FocusKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
 const MODES = ["blank", "scale", "chord", "both"] as const
@@ -174,6 +179,51 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   const mirrorField = el("div", {id: "fretboard-mirror-field", class: "fb-field"})
   mirrorField.append(mirrorButton)
 
+  const regionControls = el("div", {id: "fretboard-region-slot"})
+  const regionHintText = el("p", {id: "fretboard-region-hint", class: "fb-field-label", "aria-live": "polite"})
+  const regionField = el("div", {id: "fretboard-region-field", class: "fb-field"})
+  const regionNotice = el("p", {id: "fretboard-region-notice", class: "fb-region-notice", role: "status"})
+  regionNotice.hidden = true
+  regionField.append(regionControls, regionHintText, regionNotice)
+
+  const setFret = (which: "from" | "to", value: number) =>
+    apply((which === "from" ? setFretFrom : setFretTo)(state, value))
+  regionControls.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement
+    const kind = target.closest<HTMLButtonElement>("#fretboard-region button")?.dataset.value
+    if (kind === "whole" || kind === "frets" || kind === "caged" || kind === "nps") return void apply(setRegionKind(state, kind))
+    const position = target.closest<HTMLButtonElement>("#fretboard-position .fb-step:not(:disabled)")
+    if (position) return void apply(stepPosition(state, position.dataset.action === "inc" ? 1 : -1))
+    const shape = target.closest<HTMLButtonElement>("#fretboard-shape button")?.dataset.value as Shape | undefined
+    if (shape && SHAPES.includes(shape)) return void apply(setShape(state, shape))
+    const stepButton = target.closest<HTMLButtonElement>("#fretboard-fret-from .fb-step:not(:disabled), #fretboard-fret-to .fb-step:not(:disabled)")
+    const which = stepButton?.closest(".fb-stepper")?.id.endsWith("from") ? "from" : "to"
+    if (!stepButton || state.config === null) return
+    setFret(which, state.config.region[which] + (stepButton.dataset.action === "inc" ? 1 : -1))
+  })
+  // Typed values apply on change (blur or Enter); anything that is not a whole number reverts.
+  const commitTyped = (input: HTMLInputElement) => {
+    const which = input.id === "fretboard-fret-from-input" ? "from" : "to"
+    if (/^-?\d+$/.test(input.value.trim())) setFret(which, Number(input.value))
+    else sync()
+  }
+  regionControls.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement
+    if (input.classList?.contains("fb-step-input")) commitTyped(input)
+  })
+  regionControls.addEventListener("keydown", (event) => {
+    const input = event.target as HTMLInputElement
+    if (!input.classList?.contains("fb-step-input") || state.config === null) return
+    const which = input.id === "fretboard-fret-from-input" ? "from" : "to"
+    if (event.key === "Enter") {
+      event.preventDefault()
+      commitTyped(input)
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault()
+      setFret(which, state.config.region[which] + (event.key === "ArrowUp" ? 1 : -1))
+    }
+  })
+
   const legendBox = el("div", {id: "fretboard-legend-field", class: "fb-field"})
   const boardBox = el("div", {id: "fretboard-board", class: "fb-box", tabindex: "0", role: "group"})
   boardBox.addEventListener("keydown", (event) => {
@@ -186,7 +236,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   })
   const status = el("p", {id: "fretboard-status", class: "fb-status", "aria-live": "polite"})
 
-  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
+  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, regionField, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
   host.append(modeGroup, ...shown)
 
   const visible = (config: FretboardConfig | null) => ({
@@ -196,6 +246,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     [chord.wrap.id]: config?.mode === "chord" || config?.mode === "both",
     [degreesBox.id]: config !== null,
     [quickBox.id]: config !== null,
+    [regionField.id]: config !== null,
     [stringsField.wrap.id]: config !== null,
     [labelField.wrap.id]: config !== null,
     [mirrorField.id]: config !== null,
@@ -247,6 +298,15 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     })
     pressed(labelButtons, config.label)
     mirrorButton.setAttribute("aria-pressed", String(config.mirrored))
+    const regionFocus = regionControls.contains(document.activeElement) ? document.activeElement?.id : ""
+    regionControls.replaceChildren(renderRegion(config))
+    regionHintText.textContent = regionHint(config, state.tuning)
+    regionNotice.hidden = state.notice === null
+    regionNotice.textContent = noticeText(state.notice)
+    if (regionFocus) {
+      const again = document.getElementById(regionFocus) as HTMLButtonElement | null
+      if (again && !again.disabled) again.focus()
+    }
     drawBoard(config)
     legendBox.replaceChildren(renderLegend(config, state.tuning))
     const text = statusText(config, state.tuning)
@@ -283,7 +343,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
       return
     }
     const stored = fromPayload(payload, state.tuning)
-    state = {...state, config: stored.config, lastConfig: stored.config ?? state.lastConfig}
+    state = {...state, config: stored.config, lastConfig: stored.config ?? state.lastConfig, notice: null}
     sync()
     hidden.value = serialize(state)
   }

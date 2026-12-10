@@ -347,3 +347,130 @@ describe("keyboard", () => {
     expect($("#fretboard-string-1").getAttribute("aria-pressed")).toBe("true")
   })
 })
+
+describe("fret range region", () => {
+  const region = () => JSON.parse(stored()).region
+  const type = (selector: string, text: string) => {
+    const input = $<HTMLInputElement>(selector)
+    input.value = text
+    input.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const key = (selector: string, name: string) =>
+    $(selector).dispatchEvent(new KeyboardEvent("keydown", {key: name, bubbles: true, cancelable: true}))
+
+  it("shows the region controls for a diagram and none for Blank", () => {
+    page()
+    expect(visible("#fretboard-region-field")).toBe(false)
+    click("#fretboard-mode-scale")
+    expect(visible("#fretboard-region-field")).toBe(true)
+    expect($("#fretboard-region-hint").textContent).toBe("Shows the notes on every fret, 0 to 17.")
+    expect(document.querySelector("#fretboard-fret-from")).toBeNull()
+  })
+
+  it("Fret range reveals the steppers, states the frets and dims the rest", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    expect(region()).toMatchObject({kind: "frets", from: 0, to: 17})
+    type("#fretboard-fret-from-input", "5")
+    type("#fretboard-fret-to-input", "8")
+    expect(region()).toMatchObject({from: 5, to: 8})
+    expect($("#fretboard-region-hint").textContent).toBe("Frets 5–8")
+    expect($("#fretboard-status").textContent).toContain("Frets 5–8")
+    expect($("#fb-pos-1-2").dataset.outside).toBe("true")
+    expect(changes).toBeGreaterThan(0)
+  })
+
+  it("clamps typed values and pushes the other bound", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    type("#fretboard-fret-to-input", "25")
+    expect(region().to).toBe(17)
+    type("#fretboard-fret-from-input", "-1")
+    expect(region().from).toBe(0)
+    type("#fretboard-fret-from-input", "10")
+    type("#fretboard-fret-to-input", "7")
+    expect(region()).toMatchObject({from: 7, to: 7})
+  })
+
+  it("reverts empty, decimal and non-numeric text", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    type("#fretboard-fret-from-input", "4")
+    for (const text of ["", "3.5", "abc"]) {
+      type("#fretboard-fret-from-input", text)
+      expect(region().from).toBe(4)
+      expect($<HTMLInputElement>("#fretboard-fret-from-input").value).toBe("4")
+    }
+  })
+
+  it("applies on Enter without submitting, and steps with the arrow keys", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    const input = $<HTMLInputElement>("#fretboard-fret-from-input")
+    input.value = "6"
+    key("#fretboard-fret-from-input", "Enter")
+    expect(region().from).toBe(6)
+    key("#fretboard-fret-from-input", "ArrowUp")
+    expect(region().from).toBe(7)
+    key("#fretboard-fret-from-input", "ArrowDown")
+    key("#fretboard-fret-from-input", "ArrowDown")
+    expect(region().from).toBe(5)
+  })
+
+  it("steps with the buttons and disables them at the bounds", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    expect($<HTMLButtonElement>("#fretboard-fret-from-dec").disabled).toBe(true)
+    click("#fretboard-fret-from-inc")
+    expect(region().from).toBe(1)
+    click("#fretboard-fret-to-dec")
+    expect(region().to).toBe(16)
+    expect($<HTMLButtonElement>("#fretboard-fret-to-inc").disabled).toBe(false)
+  })
+
+  it("going back to Whole neck keeps the stored range and hides the steppers", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-frets")
+    type("#fretboard-fret-from-input", "5")
+    click("#fretboard-region-whole")
+    expect(region()).toMatchObject({kind: "whole", from: 5})
+    expect(document.querySelector("#fretboard-fret-from")).toBeNull()
+  })
+})
+
+describe("Notes per string controls", () => {
+  const region = () => JSON.parse(stored()).region
+
+  it("chooses a position and steps through the positions", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-region-nps")
+    expect(region().kind).toBe("nps")
+    expect($("#fretboard-position-value").textContent).toBe("Position 1 of 7")
+    click("#fretboard-position-inc")
+    expect(region().position).toBe(2)
+    click("#fretboard-position-dec")
+    click("#fretboard-position-dec")
+    expect(region().position).toBe(1)
+  })
+
+  it("ignores a click on the unavailable option", () => {
+    page({...defaultConfig("scale"), scale: "blues"})
+    const before = stored()
+    click("#fretboard-region-nps")
+    expect(stored()).toBe(before)
+  })
+
+  it("announces the fallback and clears it when the region changes", () => {
+    page(defaultConfig("scale"))
+    expect($("#fretboard-region-notice").hidden).toBe(true)
+    click("#fretboard-region-nps")
+    pick("#fretboard-scale", "blues")
+    const notice = $("#fretboard-region-notice")
+    expect(notice.getAttribute("role")).toBe("status")
+    expect(notice.hidden).toBe(false)
+    expect(notice.textContent).toContain("blues")
+    expect(region().kind).toBe("whole")
+    click("#fretboard-region-frets")
+    expect($("#fretboard-region-notice").hidden).toBe(true)
+  })
+})

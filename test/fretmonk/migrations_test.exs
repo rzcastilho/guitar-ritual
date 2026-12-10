@@ -5,7 +5,7 @@ defmodule Fretmonk.MigrationsTest do
   @versions ~w(
     20261207170715 20261207220303 20261207220306 20261207230108 20261208001410
     20261208011352 20261208035954 20261208124538 20261208135747 20261208220614
-    20261209181257 20261209193001 20261209205634 20261210174501 20261210193602
+    20261209181257 20261209193001 20261209205634 20261210174501 20261210193602 20261210211558
   )
 
   test "the migration files keep their versions" do
@@ -105,6 +105,91 @@ defmodule Fretmonk.MigrationsTest do
         assert {:error, %Postgrex.Error{postgres: %{constraint: "exercises_fretboard_shape"}}} =
                  insert_exercise(user_id, {"fretboard", value})
       end
+    end
+  end
+
+  describe "fretboard region backfill (feature 023)" do
+    @version 20_261_210_211_558
+    @default ~s({"kind":"whole","from":0,"to":17,"shape":"E","position":1})
+
+    setup do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      %{user_id: Ecto.UUID.dump!(user.id)}
+    end
+
+    defp fretboard_row(user_id, json, name) do
+      Ecto.Adapters.SQL.query!(
+        Fretmonk.Repo,
+        """
+        INSERT INTO exercises
+          (id, user_id, name, name_key, category, default_duration_minutes,
+           default_start_bpm, default_target_bpm, instructions, inserted_at, updated_at, fretboard)
+        VALUES
+          (gen_random_uuid(), $1, $2, $2, 'technique', 15, 60, 120, '', now(), now(), #{json})
+        """,
+        [user_id, name]
+      )
+    end
+
+    defp read_rows(user_id) do
+      %{rows: rows} =
+        Ecto.Adapters.SQL.query!(
+          Fretmonk.Repo,
+          "SELECT name, fretboard, lock_version FROM exercises WHERE user_id = $1 ORDER BY name",
+          [user_id]
+        )
+
+      Map.new(rows, fn [name, fretboard, lock] -> {name, {fretboard, lock}} end)
+    end
+
+    defp migrate(direction) do
+      module = Fretmonk.Repo.Migrations.AddRegionToExerciseFretboards
+
+      unless Code.ensure_loaded?(module) do
+        Code.require_file(
+          "priv/repo/migrations/20261210211558_add_region_to_exercise_fretboards.exs"
+        )
+      end
+
+      Ecto.Migration.Runner.run(
+        Fretmonk.Repo,
+        Fretmonk.Repo.config(),
+        @version,
+        module,
+        :forward,
+        direction,
+        :up,
+        log: false
+      )
+    end
+
+    test "up backfills, keeps existing regions and NULLs; down removes; lock_version untouched",
+         %{user_id: user_id} do
+      fretboard_row(user_id, ~s('{"mode":"scale"}'::jsonb), "a_plain")
+      fretboard_row(user_id, ~s('{"mode":"chord","region":{"kind":"caged"}}'::jsonb), "b_has")
+      fretboard_row(user_id, "NULL", "c_null")
+      before = read_rows(user_id)
+
+      migrate(:up)
+      after_up = read_rows(user_id)
+
+      assert {%{"mode" => "scale", "region" => region}, lock} = after_up["a_plain"]
+      assert region == Jason.decode!(@default)
+      assert lock == elem(before["a_plain"], 1)
+      assert {%{"region" => %{"kind" => "caged"}}, _} = after_up["b_has"]
+      assert {nil, _} = after_up["c_null"]
+
+      assert Map.new(after_up, fn {k, {_, l}} -> {k, l} end) ==
+               Map.new(before, fn {k, {_, l}} -> {k, l} end)
+
+      migrate(:down)
+      after_down = read_rows(user_id)
+
+      assert {%{"mode" => "scale"} = plain, _} = after_down["a_plain"]
+      refute Map.has_key?(plain, "region")
+      assert {%{"mode" => "chord"} = has, _} = after_down["b_has"]
+      refute Map.has_key?(has, "region")
+      assert {nil, _} = after_down["c_null"]
     end
   end
 end

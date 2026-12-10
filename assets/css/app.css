@@ -6187,3 +6187,110 @@ body:has(.phx-server-error) #server-error {
     transition: none;
   }
 }
+
+/* Fretboard regions (023): kind group, fret steppers and out-of-region frets. Tokens only. */
+.fb-region {
+  display: grid;
+  gap: var(--fm-space-5);
+}
+
+.fb-steppers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-6);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.fb-stepper {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: var(--fm-space-3);
+}
+
+.fb-stepper .fb-field-label {
+  grid-column: 1 / -1;
+}
+
+.fb-step {
+  box-sizing: border-box;
+  inline-size: var(--fm-size-target-min);
+  block-size: var(--fm-size-target-min);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-raised);
+  color: var(--fm-color-text-primary);
+  font-family: inherit;
+  font-size: var(--fm-font-size-body-small);
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.fb-step:hover:not(:disabled) {
+  background: var(--fm-color-bg-selected);
+}
+
+.fb-step:disabled {
+  cursor: not-allowed;
+  opacity: var(--fm-opacity-string-off);
+}
+
+.fb-step-input {
+  box-sizing: border-box;
+  inline-size: var(--fm-size-target-min);
+  min-inline-size: calc(var(--fm-size-target-min) + var(--fm-space-6));
+  block-size: var(--fm-size-target-min);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-page);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body-small);
+  text-align: center;
+}
+
+.fb-step:focus-visible,
+.fb-step-input:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.fb-cell[data-outside="true"] {
+  opacity: var(--fm-opacity-fret-outside);
+}
+
+/* CAGED shape chips: 48 × 44 targets; selected state comes from .fb-chip[aria-pressed="true"]. */
+.fb-shape {
+  min-inline-size: calc(var(--fm-size-target-min) + var(--fm-space-2));
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body-small);
+}
+
+/* Notes per string (023): position stepper and the fallback notice. */
+.fb-stepper--position {
+  grid-template-columns: auto 1fr auto;
+}
+
+.fb-position-value {
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body-small);
+  color: var(--fm-color-text-primary);
+  text-align: center;
+}
+
+.fb-chip[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: var(--fm-opacity-string-off);
+}
+
+.fb-region-notice {
+  margin: 0;
+  font-size: var(--fm-font-size-body-small);
+  color: var(--fm-color-text-secondary);
+}
+
+.fb-region-notice[hidden] {
+  display: none;
+}

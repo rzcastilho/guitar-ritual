@@ -194,7 +194,12 @@ A highlighted note is filled; a plain note is hollow. The difference does not de
 - **Disabled string:** the whole row takes `opacity.string-off` (0.35) and has no notes.
 - **Left-handed:** the fret order is reversed; fret 0 is on the right. The numbering follows.
 - **Legend:** an inline list below the fretboard, with only the types present. Each item: a note swatch (12 to 14) and a name. Text 13 `text.secondary`.
-- **Status line** (editor): "Shown in the session as: **drawing name** · N notes marked".
+- **Status line** (editor): "Shown in the session as: **drawing name** · N notes marked · Frets A–B" (the frets are stated whenever the region is not the whole neck).
+- **Region** (editor and session): the exercise keeps one region: whole neck (frets 0 to 17), a fret range, a CAGED shape or a notes-per-string position. The region only crops which notes are marked; out-of-region frets stay on the board, dimmed, in the editor, and the session shows only the region, at least five frets, and states the frets shown.
+  - **Fret range:** two typeable steppers (from, to) clamped to 0–17; each bound pushes the other so from never exceeds to.
+  - **CAGED:** the shape (C, A, G, E, D) follows the root and the tuning, and the window it covers is stated ("Frets 3–7"). Available in scale and chord modes.
+  - **Notes per string:** a position stepper (1 to 7, or 1 to 5 for pentatonics) marking two or three notes per string. Not available for blues or chords; the option is shown unavailable, and a scale change that makes it unavailable falls back to the whole neck with a visible notice.
+  - **Rules over the picture:** the CAGED and notes-per-string rules are specified by the feature spec (computed from root, scale and tuning), not by the reference picture; the picture only fixes the look of the block.
 
 ### 11.4 Accessibility
 

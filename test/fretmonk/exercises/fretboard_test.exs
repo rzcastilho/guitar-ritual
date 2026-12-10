@@ -17,7 +17,8 @@ defmodule Fretmonk.Exercises.FretboardTest do
         "highlights" => [0],
         "strings" => List.duplicate(true, 6),
         "label" => "interval",
-        "mirrored" => false
+        "mirrored" => false,
+        "region" => Fretboard.default_region()
       },
       overrides
     )
@@ -79,7 +80,7 @@ defmodule Fretmonk.Exercises.FretboardTest do
     end
 
     test "rule 1: unknown or missing keys" do
-      for key <- ~w(region frets caged manual notes_per_string) do
+      for key <- ~w(frets caged manual notes_per_string) do
         assert Fretboard.decode(Map.put(config(), key, 1)) == :error
       end
 
@@ -122,6 +123,86 @@ defmodule Fretmonk.Exercises.FretboardTest do
       for value <- ["true", 1, nil] do
         assert Fretboard.decode(config(%{"mirrored" => value})) == :error
       end
+    end
+  end
+
+  describe "decode/1 region" do
+    defp region(overrides), do: Map.merge(Fretboard.default_region(), overrides)
+
+    defp with_region(overrides, extra \\ %{}),
+      do: config(Map.put(extra, "region", region(overrides)))
+
+    test "catalogs" do
+      assert Fretboard.regions() == ["whole", "frets", "caged", "nps"]
+      assert Fretboard.shapes() == ["C", "A", "G", "E", "D"]
+
+      assert Fretboard.default_region() ==
+               %{"kind" => "whole", "from" => 0, "to" => 17, "shape" => "E", "position" => 1}
+    end
+
+    test "an absent region decodes to the default" do
+      assert {:ok, decoded} = Fretboard.decode(Map.delete(config(), "region"))
+      assert decoded["region"] == Fretboard.default_region()
+    end
+
+    test "valid regions are accepted as given" do
+      for overrides <- [
+            %{"kind" => "frets", "from" => 5, "to" => 8},
+            %{"kind" => "frets", "from" => 5, "to" => 5},
+            %{"kind" => "caged", "shape" => "A"},
+            %{"kind" => "nps", "position" => 5},
+            %{"kind" => "whole", "from" => 9, "to" => 9, "shape" => "D", "position" => 7}
+          ] do
+        assert {:ok, %{"region" => stored}} = Fretboard.decode(with_region(overrides))
+        assert stored == region(overrides)
+      end
+    end
+
+    test "non-applicable values are stored as given" do
+      cfg = with_region(%{"kind" => "frets", "position" => 7})
+      assert {:ok, %{"region" => %{"position" => 7}}} = Fretboard.decode(cfg)
+    end
+
+    test "caged is accepted in every mode" do
+      for mode <- ["scale", "chord", "both"] do
+        assert {:ok, _} = Fretboard.decode(with_region(%{"kind" => "caged"}, %{"mode" => mode}))
+      end
+    end
+
+    test "each refusal" do
+      scale = %{"scale" => "major"}
+
+      for cfg <- [
+            with_region(%{"kind" => "manual"}),
+            with_region(%{"kind" => nil}),
+            with_region(%{"from" => -1}),
+            with_region(%{"from" => 18, "to" => 18}),
+            with_region(%{"to" => 18}),
+            with_region(%{"to" => -1}),
+            with_region(%{"from" => 3.5}),
+            with_region(%{"to" => "3"}),
+            with_region(%{"from" => 9, "to" => 4}),
+            with_region(%{"shape" => "B"}),
+            with_region(%{"shape" => "e"}),
+            with_region(%{"position" => 0}),
+            with_region(%{"position" => 8}),
+            with_region(%{"position" => "2"}),
+            with_region(%{"position" => 2.0}),
+            config(%{"region" => Map.delete(Fretboard.default_region(), "shape")}),
+            config(%{"region" => Map.put(Fretboard.default_region(), "extra", 1)}),
+            config(%{"region" => "whole"}),
+            config(%{"region" => nil}),
+            config(%{"region" => []}),
+            with_region(%{"kind" => "nps"}, %{"mode" => "chord"}),
+            with_region(%{"kind" => "nps"}, %{"mode" => "both"}),
+            with_region(%{"kind" => "nps"}, %{"scale" => "blues"}),
+            with_region(%{"kind" => "nps", "position" => 6}, %{"scale" => "minor_pentatonic"}),
+            with_region(%{"kind" => "nps", "position" => 6}, %{"scale" => "major_pentatonic"})
+          ] do
+        assert Fretboard.decode(cfg) == :error
+      end
+
+      assert {:ok, _} = Fretboard.decode(with_region(%{"kind" => "nps", "position" => 7}, scale))
     end
   end
 

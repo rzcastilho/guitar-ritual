@@ -1563,6 +1563,75 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert_push_event(view, "fretboard:stored", %{value: "blank"})
     end
 
+    test "a saved region is restored on reopen", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Regions"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      region = %{"kind" => "caged", "from" => 2, "to" => 9, "shape" => "A", "position" => 3}
+
+      value =
+        Jason.encode!(fretboard_config(%{"root" => 9, "scale" => "minor", "region" => region}))
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["region"] == region
+      assert_push_event(view, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["region"] == region
+
+      {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      [initial] =
+        reopened
+        |> element("#fretboard-editor")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.attribute("data-initial")
+
+      assert Jason.decode!(initial)["region"] == region
+    end
+
+    test "a forged region shows the error and stores nothing", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      forged = [
+        {%{"mode" => "scale"},
+         %{"kind" => "caged", "from" => 0, "to" => 17, "shape" => "B", "position" => 1}},
+        {%{"mode" => "scale", "scale" => "blues"},
+         %{"kind" => "nps", "from" => 0, "to" => 17, "shape" => "E", "position" => 1}}
+      ]
+
+      for {overrides, region} <- forged do
+        value = Jason.encode!(fretboard_config(Map.put(overrides, "region", region)))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => value}})
+
+        assert has_element?(view, "#fretboard-error[role='alert']")
+        stored = Exercises.get_exercise(scope, exercise.id)
+        assert stored.name == "Before"
+        assert stored.fretboard == nil
+      end
+    end
+
+    test "a legacy payload without a region saves with the default", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Legacy"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => Jason.encode!(fretboard_config())}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["region"] ==
+               Fretmonk.Exercises.Fretboard.default_region()
+    end
+
     test "the summary has a fretboard row", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
       assert has_element?(view, "#exercise-summary #summary-fretboard")

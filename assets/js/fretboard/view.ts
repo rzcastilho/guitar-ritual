@@ -10,7 +10,12 @@ import {
   intervalLabel,
   MAX_FRET,
   noteKey,
+  npsAvailable,
+  npsPerString,
+  npsPositionCount,
   positions,
+  regionFrets,
+  SHAPES,
   stringNames,
   type Position,
   type Tuning,
@@ -22,6 +27,7 @@ import {
   type Focus,
   type FretboardConfig,
   type FretboardState,
+  type RegionNotice,
 } from "./model"
 
 /** Frets that carry a number when the whole 0–17 range is drawn. */
@@ -56,8 +62,28 @@ export function positionName(tuning: Tuning, string: number, fret: number, p?: P
 /** "In the session it shows as: {name} · {count} notes", or the empty variant. */
 export function statusText(config: FretboardConfig, tuning: Tuning): string {
   const count = positions(config, tuning).length
-  if (count === 0) return t("fretboard.preview_empty")
-  return tn("fretboard.preview", count, {name: diagramName(config, t)})
+  if (config.region.kind === "whole") {
+    if (count === 0) return t("fretboard.preview_empty")
+    return tn("fretboard.preview", count, {name: diagramName(config, t)})
+  }
+  const {from, to} = regionFrets(config, tuning)
+  if (count === 0) return t("fretboard.preview_empty_frets", {from, to})
+  return tn("fretboard.preview_frets", count, {name: diagramName(config, t), from, to})
+}
+
+/** The live hint under the region controls: what the region covers. */
+export function regionHint(config: FretboardConfig, tuning: Tuning): string {
+  if (config.region.kind === "whole") return t("fretboard.region.hint_whole")
+  const {from, to} = regionFrets(config, tuning)
+  const frets = t("fretboard.region.hint_frets", {from, to})
+  if (config.region.kind !== "nps") return frets
+  const position = t("fretboard.region.position", {position: config.region.position, count: npsPositionCount(config)})
+  return `${frets} · ${position}`
+}
+
+/** The fallback notice text, or empty when there is none. */
+export function noticeText(notice: RegionNotice | null): string {
+  return notice === null ? "" : t(`fretboard.region.notice.${notice}`)
 }
 
 type BoardOptions = {session?: boolean; from?: number; to?: number; focus?: Focus}
@@ -70,6 +96,7 @@ function buildBoard(config: FretboardConfig, tuning: Tuning, options: BoardOptio
   const session = options.session === true
   const marked = new Map<string, Position>()
   for (const p of positions(config, tuning)) marked.set(positionId(p.string, p.fret), p)
+  const span = regionFrets(config, tuning)
 
   const first = options.from ?? 0
   const last = options.to ?? MAX_FRET
@@ -92,7 +119,14 @@ function buildBoard(config: FretboardConfig, tuning: Tuning, options: BoardOptio
       if (!session) {
         cell.id = key
         cell.setAttribute("role", "img")
-        cell.setAttribute("aria-label", positionName(tuning, string, fret, p))
+        const outside = fret < span.from || fret > span.to
+        cell.setAttribute(
+          "aria-label",
+          outside
+            ? t("fretboard.position_outside", {string: stringNames(tuning)[string - 1], fret})
+            : positionName(tuning, string, fret, p),
+        )
+        if (outside) cell.dataset.outside = "true"
         if (options.focus?.string === string && options.focus.fret === fret) cell.dataset.focused = "true"
       }
       if (p) {
@@ -256,4 +290,94 @@ export function renderQuick(state: FretboardState): HTMLElement {
   chip("all", "all", "all", true)
   chip("reset", "reset", "reset", true)
   return group
+}
+
+const REGION_KINDS = ["whole", "frets", "caged", "nps"] as const
+
+function fretStepper(which: "from" | "to", config: FretboardConfig): HTMLElement {
+  const id = `fretboard-fret-${which}`
+  const value = config.region[which]
+  const label = t(`fretboard.region.${which}`)
+  const well = el("div", {id, class: "fb-stepper"})
+  const inputId = `${id}-input`
+  const step = (suffix: "dec" | "inc", symbol: string, atBound: boolean, boundKey: string) => {
+    const b = el("button", {type: "button", id: `${id}-${suffix}`, class: "fb-step", "data-action": suffix}, symbol)
+    b.setAttribute("aria-label", atBound ? t(boundKey, {which: label}) : t(`fretboard.region.${suffix}`, {which: label}))
+    b.disabled = atBound
+    return b
+  }
+  const input = el("input", {
+    type: "number",
+    id: inputId,
+    class: "fb-step-input",
+    inputmode: "numeric",
+    min: "0",
+    max: String(MAX_FRET),
+    step: "1",
+  })
+  input.value = String(value)
+  well.append(
+    el("label", {for: inputId, class: "fb-field-label"}, label),
+    step("dec", "−", value <= 0, "fretboard.region.at_min"),
+    input,
+    step("inc", "+", value >= MAX_FRET, "fretboard.region.at_max"),
+  )
+  return well
+}
+
+/** Previous / next position with the current one between them; disabled at the ends. */
+function positionStepper(config: FretboardConfig): HTMLElement {
+  const count = npsPositionCount(config)
+  const position = config.region.position
+  const well = el("div", {id: "fretboard-position", class: "fb-stepper fb-stepper--position"})
+  const step = (suffix: "dec" | "inc", symbol: string, atBound: boolean, boundKey: string, key: string) => {
+    const b = el("button", {type: "button", id: `fretboard-position-${suffix}`, class: "fb-step", "data-action": suffix}, symbol)
+    b.setAttribute("aria-label", t(atBound ? boundKey : key))
+    b.disabled = atBound
+    return b
+  }
+  const value = el("span", {id: "fretboard-position-value", class: "fb-position-value"}, t("fretboard.region.position", {position, count}))
+  well.append(
+    step("dec", "−", position <= 1, "fretboard.region.position_first", "fretboard.region.position_prev"),
+    value,
+    step("inc", "+", position >= count, "fretboard.region.position_last", "fretboard.region.position_next"),
+  )
+  return well
+}
+
+/** The region controls: the kind group and, for Fret range, the two fret steppers. */
+export function renderRegion(config: FretboardConfig): HTMLElement {
+  const box = el("div", {id: "fretboard-region-controls", class: "fb-region"})
+  const group = el("div", {id: "fretboard-region", class: "fb-segmented", role: "group", "aria-label": t("fretboard.region.title")})
+  for (const kind of REGION_KINDS) {
+    const b = el("button", {type: "button", id: `fretboard-region-${kind}`, class: "fb-chip", "data-value": kind}, t(`fretboard.region.kind.${kind}`))
+    b.setAttribute("aria-pressed", String(config.region.kind === kind))
+    if (kind === "nps") {
+      if (npsAvailable(config)) b.textContent = tn("fretboard.region.nps_count", npsPerString(config))
+      else {
+        const reason = config.mode === "scale" ? "blues" : config.mode
+        b.setAttribute("aria-disabled", "true")
+        b.setAttribute("aria-label", t(`fretboard.region.unavailable.${reason}`))
+      }
+    }
+    group.append(b)
+  }
+  box.append(group)
+  if (config.region.kind === "caged") {
+    const chips = el("div", {id: "fretboard-shape", class: "fb-chips", role: "group", "aria-label": t("fretboard.region.shape_title")})
+    for (const shape of SHAPES) {
+      const b = el("button", {type: "button", id: `fretboard-shape-${shape}`, class: "fb-chip fb-shape", "data-value": shape}, shape)
+      b.setAttribute("aria-label", t("fretboard.region.shape", {shape}))
+      b.setAttribute("aria-pressed", String(config.region.shape === shape))
+      chips.append(b)
+    }
+    box.append(chips)
+  }
+  if (config.region.kind === "nps") box.append(positionStepper(config))
+  if (config.region.kind === "frets") {
+    const steppers = el("div", {class: "fb-steppers"})
+    steppers.append(fretStepper("from", config), fretStepper("to", config))
+    box.append(steppers)
+  }
+  return box
 }
