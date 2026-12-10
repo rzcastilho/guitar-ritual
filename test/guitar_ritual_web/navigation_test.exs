@@ -40,12 +40,19 @@ defmodule GuitarRitualWeb.NavigationTest do
     sessions =
       for %{path: path, metadata: %{phoenix_live_view: {_, _, _, %{name: name}}}} <-
             GuitarRitualWeb.Router.__routes__(),
-          path in ["/plan", "/practice", "/exercises"],
+          path in ["/plan", "/plans", "/practice", "/exercises"],
           into: %{},
           do: {path, name}
 
-    assert sessions == %{"/plan" => :plan, "/practice" => :frame, "/exercises" => :frame}
+    assert sessions == %{
+             "/plan" => :plan,
+             "/plans" => :plan,
+             "/practice" => :frame,
+             "/exercises" => :frame
+           }
+
     assert Navigation.for_live_view(GuitarRitualWeb.PlanLive).id == :plan
+    assert Navigation.for_live_view(GuitarRitualWeb.PlansLive).id == :plan
   end
 
   test "the Practice destination is the session LiveView the plan's practice link targets" do

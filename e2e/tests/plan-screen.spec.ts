@@ -37,7 +37,7 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#plan-week .plan-day")).toHaveCount(7);
     await expect(page.locator("#day-6")).toHaveAttribute("data-rest", "true");
     await expect(page.locator("#day-6 .plan-rest-label")).toHaveText("Descanso");
-    await expect(page.locator("#day-6-total")).toHaveText("0 min");
+    await expect(page.locator("#day-6-total")).toHaveText("Livre");
 
     // Today is a word and aria-current; it is also the selected day, with no block selected.
     await expect(page.locator("#day-3-total")).toHaveText("40 min · hoje");
@@ -47,7 +47,7 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#block-panel-empty")).toBeVisible();
   });
 
-  test("the week comes first and no link leads to other plans", async ({ page }) => {
+  test("the week comes first and the only way to other plans is the My plans link", async ({ page }) => {
     await seedPlan(page, WEEK);
     await openPlanBoard(page);
     await page.setViewportSize({ width: 600, height: 900 });
@@ -55,7 +55,8 @@ test.describe("US1 — the week at a glance", () => {
     const library = await box(page, "#plan-library");
     const main = await box(page, "#plan-main");
     expect(main.y + main.height).toBeLessThanOrEqual(library.y + 1);
-    await expect(page.getByText("Meus planos")).toHaveCount(0);
+    await expect(page.locator("#plan-my-plans")).toHaveAttribute("href", "/plans");
+    await expect(page.locator("#plan-list, #plan-items")).toHaveCount(0);
   });
 
   test("selecting a block or a day shifts nothing", async ({ page }) => {

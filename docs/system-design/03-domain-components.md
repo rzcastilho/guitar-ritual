@@ -309,10 +309,12 @@ Simple columns, one series.
 ## 19. Sign-in screen
 
 - Top bar with the brand only.
-- Vertically centered content, maximum width `size.container-narrow`, two columns that stack.
+- Content top-aligned, starting at `space.13` below the top bar and at the same left edge as the brand, maximum width `size.container-narrow`, two columns that stack. (The design centers the content vertically; the build aligns it with the brand and the rest of the app.)
 - **Introduction column:** `hero` headline, paragraph in 17 `text.secondary`, a list of three items with a 22-point icon in the accent color, title in weight 600 and description in `text.secondary`.
 - **Sign-in card:** maximum width 440, padding 32. Notice (optional), heading "Sign in" (Entrar) in 26, explanation, light provider button, privacy note in 13, and a final line separated by a divider with the links to the terms.
-- The provider button follows the provider's brand guidelines. The symbol used in the design is a placeholder.
+- The provider button follows the provider's brand guidelines. The symbol used in the design is a placeholder; the build uses the official four-colour "G".
+- **Provider button.** Google's neutral theme: background `#f2f2f2`, text `#1f1f1f`, no border, hover a mix of 8 % text over the background. Height `size.button-provider` (52). The colour literals are a documented brand exception to the token rule.
+- **Feature list icons.** Plan: `hero-calendar-days`; Practice: `hero-clock`; Progress: `hero-chart-bar` (the nearest Heroicon to the design's glyph).
 
 ## 20. Gallery plan card
 
@@ -359,6 +361,8 @@ Used on "My plans".
 - Actions on the right, in this order: "Open" (outline link), "Make active" (secondary; absent on the active plan), "Publish" or "Update publication" (secondary), "Remove from gallery" (outline; only when published), "Duplicate" (outline), "Delete" (outline).
 - Delete asks for confirmation in place: the first press turns the button into "Confirm deletion" with danger border and text; the second press deletes.
 - The active plan has no Delete action. To delete it, the user first makes another plan active. This guarantees there is always an answer to "what do I practice today" while any plan exists.
+
+**Built deviations.** `/plans` is built (see `06-screens.md`). Delete is offered on the active plan too, the publication actions and tags are omitted because publishing is not built, and Rename is added. The armed delete button reads "Confirmar exclusão".
 
 **Empty state.** With no plans, the list is replaced by a card with a heading, a paragraph explaining what a plan is, and two choices side by side as wells: start from a ready-made plan (link to the gallery) or build from scratch.
 

@@ -12,7 +12,7 @@ The documents `01` to `05` define the parts. This one shows how the parts are pu
 
 ## 2. Screens
 
-Routes marked "Exists" were read from the application router on December 8, 2026. The others are suggestions.
+Routes marked "Exists" or "Built" were read from the application router on December 10, 2026. The others are suggestions.
 
 | Screen | Picture | Source | Route | Status in the app | Documented in |
 |---|---|---|---|---|---|
@@ -23,13 +23,38 @@ Routes marked "Exists" were read from the application router on December 8, 2026
 | Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Exists. | 03 §5–15 |
 | Exercise editor | [`exercise-editor.png`](screens/exercise-editor.png) | [`Exercicio.dc.html`](screens/source/Exercicio.dc.html) | `/exercises/new`, `/exercises/:id` | Exists. | 03 §11–15 |
 | Exercise list | [`exercise-list.png`](screens/exercise-list.png) | [`Exercicios.dc.html`](screens/source/Exercicios.dc.html) | `/exercises` | Exists. | 03 §16 |
-| Progress | [`progress.png`](screens/progress.png) | [`Progresso.dc.html`](screens/source/Progresso.dc.html) | `/progress` | Proposed route. | 03 §17–18 |
-| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Proposed route. | 03 §20 |
-| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/:id` | Proposed route. | 03 §21–22 |
-| My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Proposed route. | 03 §23–24 |
+| Progress | [`progress.png`](screens/progress.png) | [`Progresso.dc.html`](screens/source/Progresso.dc.html) | `/progress` | Not built. No `/progress` route exists. | 03 §17–18 |
+| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Built. Copy adaptation: the intro mentions team plans only, since publishing is not built. | 03 §20 |
+| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` (and `/gallery/plans/:key/exercises/:template_key`) | Built for team plans. The copied and report panels are not built. | 03 §21–22 |
+| My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Built, with three deviations: Delete is offered on the active plan; the publication actions and tags are omitted (publishing is not built); Rename is added. States: populated list; empty state; notice when no plan is active after deleting the active one; armed delete ("Confirmar exclusão"); in-row rename, including right after Duplicate; not-found message with the list refreshed; message at the 100-plan limit. | 03 §23–24 |
+| Terms | none | none | `/terms` | Exists. Text page, no design source. | none |
+| Privacy | none | none | `/privacy` | Exists. Text page, no design source. | none |
+| Offline | none | none | `/offline` | Exists. Shown by the service worker when a page is not cached. | 03 §26 |
+| Error pages | none | none | 404 and 500 responses | Exist. | 03 §26 |
 | States (specification board) | [`states.png`](screens/states.png) | [`Estados.dc.html`](screens/source/Estados.dc.html) | none | Not a page: states of the tuner, recorder, loading and offline. | 03 §9–10; 04 §3.1–3.2 |
 | Brand (specification board) | [`brand.png`](screens/brand.png) | [`Marca.dc.html`](screens/source/Marca.dc.html) | none | Not a page. | 05 |
 | Themes (specification board) | [`themes.png`](screens/themes.png) | [`Temas.dc.html`](screens/source/Temas.dc.html) | none | Not a page: the same components in dark and light. | 01 §8 |
+
+### Landing scope cuts
+
+The landing page does not build parts of the design that describe unbuilt features. Nothing on it advertises a feature that does not exist.
+
+- The tab, fretboard, progress and recorder cards.
+- The tuner half of the tools card.
+- The languages stat; the install stat is added instead.
+- The recordings question in the FAQ.
+- The footer language link.
+- The hero fretboard panel.
+- The three plan cards in "Planos prontos". The section has the heading, a sentence and an outline call to action to `/sign-in`, because the landing is a static signed-out page and the gallery needs a signed-in scope.
+- The nav "Começar grátis" button is not always visible: it appears only once the hero call to action leaves the screen, so a single primary button is in view (017).
+
+### Recorded deviations
+
+- **Google button.** Neutral theme, 52 px (`size.button-provider`), official "G". See 03 §19.
+- **Sign-in layout.** Content is top-aligned with the brand, not vertically centered.
+- **Copy adaptations.** The gallery intro, the exercises intro, the landing "Planos prontos" text and the sign-in practice item name only what is built (no audio, tablature, tuner or publishing).
+- **Practice video poster.** A surface-coloured poster covers the embedded player before the first play, to hide its own play button.
+- **Overlay play button.** The video overlay's play button has an accent fill, not the primary-only accent fill of the rest of the app. It is the only action over the video and an outline would lose contrast.
 
 "Documented in" gives the file number and section: `03 §25` is `03-domain-components.md`, section 25.
 

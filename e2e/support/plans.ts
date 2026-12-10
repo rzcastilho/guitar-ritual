@@ -77,13 +77,36 @@ export async function seedPlan(
   return (await response.json()).plan_id;
 }
 
-/** Creates one more plan for the signed-in user through the Plan screen's "new plan" form. */
-export async function seedNamedPlan(page: Page, { name, active }: { name: string; active?: boolean }) {
-  await page.locator("#plan-new").click();
-  await page.locator("#plan-new-form input[name='plan[name]']").fill(name);
-  await page.locator("#plan-new-form button[type='submit']").click();
-  await expect(page.locator("#plan-heading")).toHaveText(name);
+/** Opens "Meus planos" and waits until its LiveView is connected. */
+export async function openPlans(page: Page) {
+  await page.goto("/plans");
+  await expect(page.locator("#plans-heading")).toBeVisible();
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+}
+
+/** The row of the plan named `name` on "Meus planos". */
+export function plansRow(page: Page, name: string) {
+  return page.locator("#plans-list > li").filter({ hasText: name });
+}
+
+/**
+ * Creates one more plan for the signed-in user through "Meus planos" ("Novo plano" makes a plan
+ * with the default name, which is then renamed in place). Ends on "Meus planos" and returns the id.
+ */
+export async function seedNamedPlan(page: Page, { name, active }: { name: string; active?: boolean }): Promise<string> {
+  await openPlans(page);
+  await page.locator("#plans-new").click();
+  await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
+  const id = new URL(page.url()).pathname.split("/").pop() ?? "";
+  await expect(page.locator("#plan-heading")).toBeVisible();
+
+  await openPlans(page);
+  await page.locator(`#plans-rename-${id}`).click();
+  await page.locator(`#plans-rename-form-${id} input[name='plan[name]']`).fill(name);
+  await page.locator(`#plans-rename-form-${id} button[type='submit']`).click();
+  await expect(page.locator(`#plans-name-${id}`)).toHaveText(name);
   if (active) await activatePlan(page, name);
+  return id;
 }
 
 /** Creates `count` plans named `<prefix> 1` … `<prefix> <count>`. */
@@ -91,21 +114,25 @@ export async function seedPlans(page: Page, count: number, prefix = "Plan") {
   for (let n = 1; n <= count; n++) await seedNamedPlan(page, { name: `${prefix} ${n}` });
 }
 
-/** The list entry of the plan named `name`. */
-function planItem(page: Page, name: string) {
-  return page.locator("#plan-items li", { hasText: name });
-}
-
-/** Selects the plan named `name` from the list and waits for it to be the one shown. */
+/** Opens the plan named `name` from "Meus planos" and waits for it to be the one shown. */
 export async function selectPlan(page: Page, name: string) {
-  await planItem(page, name).locator("a[id^='plan-select-']").click();
+  if (!new URL(page.url()).pathname.startsWith("/plans")) await openPlans(page);
+  await plansRow(page, name).locator("a[id^='plans-open-']").click();
   await expect(page.locator("#plan-heading")).toHaveText(name);
 }
 
-/** Makes the plan named `name` the active one and waits for its badge. */
+/** Makes the plan named `name` the active one on "Meus planos" and waits for its tag. */
 export async function activatePlan(page: Page, name: string) {
-  await planItem(page, name).locator("button[id^='plan-activate-']").click();
-  await expect(planItem(page, name).locator("[id^='plan-active-badge-']")).toBeVisible();
+  if (new URL(page.url()).pathname !== "/plans") await openPlans(page);
+  await plansRow(page, name).locator("button[id^='plans-activate-']").click();
+  await expect(plansRow(page, name).locator("[id^='plans-active-tag-']")).toBeVisible();
+}
+
+/** Arms and confirms the two-press delete button of `button`, waiting for the armed state in between. */
+export async function deletePlanTwice(page: Page, button: ReturnType<Page["locator"]>) {
+  await button.click();
+  await expect(button).toHaveAttribute("data-state", "armed");
+  await button.click();
 }
 
 /** Makes the next plan change fail once on the server. */

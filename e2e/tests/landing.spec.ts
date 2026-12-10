@@ -8,14 +8,14 @@ test("the sections come in order and the questions start closed", async ({ page 
   await page.goto("/");
 
   const order = await page.locator("main#main > section").evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(order).toEqual(["landing-hero", "landing-demo-section", "landing-facts", "features", "how", "faq", "landing-closing"]);
+  expect(order).toEqual(["landing-hero", "landing-demo-section", "landing-facts", "features", "how", "plans", "faq", "landing-closing"]);
 
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator(".landing-gradient-word")).toHaveCount(1);
   await expect(page.locator("#landing-feature-cards > li")).toHaveCount(3);
-  await expect(page.locator(".landing-fact")).toHaveCount(3);
+  await expect(page.locator(".landing-fact")).toHaveCount(4);
   await expect(page.locator("#landing-steps > li")).toHaveCount(3);
-  await expect(page.locator("details.landing-question")).toHaveCount(4);
+  await expect(page.locator("details.landing-question")).toHaveCount(5);
   await expect(page.locator("details.landing-question[open]")).toHaveCount(0);
 });
 
@@ -70,7 +70,7 @@ test("the bar links scroll to their sections without leaving the page", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  for (const id of ["features", "how", "faq"]) {
+  for (const id of ["features", "how", "plans", "faq"]) {
     await page.locator(`#landing-nav a[href="#${id}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
@@ -82,7 +82,7 @@ test("the bar links scroll to their sections without leaving the page", async ({
 test("each call to action reaches the sign-in screen in one step", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  for (const id of ["#landing-sign-in", "#landing-hero-cta", "#landing-closing-cta"]) {
+  for (const id of ["#landing-sign-in", "#landing-hero-cta", "#landing-plans-cta", "#landing-closing-cta"]) {
     await page.goto("/");
     await page.locator(id).scrollIntoViewIfNeeded();
     await page.locator(id).click();

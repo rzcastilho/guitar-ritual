@@ -91,7 +91,10 @@ defmodule GuitarRitualWeb.LandingComponents do
   def question(assigns) do
     ~H"""
     <details id={@id} class="landing-question">
-      <summary>{@question}</summary>
+      <summary>
+        {@question}
+        <.icon name="hero-chevron-down" class="landing-question-icon" />
+      </summary>
       <p>{@answer}</p>
     </details>
     """

@@ -18,7 +18,6 @@ defmodule GuitarRitualWeb.ExerciseCatalog do
       gettext_noop("common.increase"),
       gettext_noop("exercises.delete_failed"),
       gettext_noop("editor.summary.in_plan"),
-      gettext_noop("editor.summary.videos"),
       gettext_noop("editor.video.title"),
       gettext_noop("editor.video.length"),
       gettext_noop("editor.video.loop"),

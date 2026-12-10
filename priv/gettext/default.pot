@@ -60,7 +60,7 @@ msgstr ""
 msgid "page_title.privacy"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:539
+#: lib/guitar_ritual_web/live/plan_live.ex:285
 #, elixir-autogen
 msgid "page_title.plan"
 msgstr ""
@@ -174,8 +174,8 @@ msgstr ""
 msgid "sign_in.notice.blocked.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:756
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:785
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:642
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:798
 #, elixir-autogen, elixir-format
 msgid "exercise.back_to_list"
 msgstr ""
@@ -210,98 +210,98 @@ msgstr ""
 msgid "exercise.category.warm_up"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:797
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:810
 #, elixir-autogen, elixir-format
 msgid "exercise.duplicate_name_warning"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:270
-#: lib/guitar_ritual_web/components/exercise_components.ex:364
-#: lib/guitar_ritual_web/components/exercise_components.ex:375
-#: lib/guitar_ritual_web/components/gallery_components.ex:360
+#: lib/guitar_ritual_web/components/exercise_components.ex:283
+#: lib/guitar_ritual_web/components/exercise_components.ex:376
+#: lib/guitar_ritual_web/components/exercise_components.ex:389
+#: lib/guitar_ritual_web/components/gallery_components.ex:364
 #, elixir-autogen, elixir-format
 msgid "exercise.duration_minutes"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:646
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:650
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.edit_heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:645
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.new_heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:674
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:699
 #, elixir-autogen, elixir-format
 msgid "exercise.field.category"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:691
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:716
 #, elixir-autogen, elixir-format
 msgid "exercise.field.duration"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:716
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:742
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:669
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:694
 #, elixir-autogen, elixir-format
 msgid "exercise.field.name"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:700
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:725
 #, elixir-autogen, elixir-format
 msgid "exercise.field.start_bpm"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:708
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:733
 #, elixir-autogen, elixir-format
 msgid "exercise.field.target_bpm"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:385
-#: lib/guitar_ritual_web/components/exercise_components.ex:472
-#: lib/guitar_ritual_web/components/gallery_components.ex:368
+#: lib/guitar_ritual_web/components/exercise_components.ex:406
+#: lib/guitar_ritual_web/components/exercise_components.ex:493
+#: lib/guitar_ritual_web/components/gallery_components.ex:372
 #, elixir-autogen, elixir-format
 msgid "exercise.material.instructions_only"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:741
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:671
 #, elixir-autogen, elixir-format
 msgid "exercise.save"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:739
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:669
 #, elixir-autogen, elixir-format
 msgid "exercise.saving"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:362
-#: lib/guitar_ritual_web/components/exercise_components.ex:372
+#: lib/guitar_ritual_web/components/exercise_components.ex:375
+#: lib/guitar_ritual_web/components/exercise_components.ex:385
 #, elixir-autogen, elixir-format
 msgid "exercise.summary.untitled"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:273
-#: lib/guitar_ritual_web/components/exercise_components.ex:365
-#: lib/guitar_ritual_web/components/exercise_components.ex:378
-#: lib/guitar_ritual_web/components/gallery_components.ex:212
-#: lib/guitar_ritual_web/components/gallery_components.ex:363
+#: lib/guitar_ritual_web/components/exercise_components.ex:286
+#: lib/guitar_ritual_web/components/exercise_components.ex:377
+#: lib/guitar_ritual_web/components/exercise_components.ex:392
+#: lib/guitar_ritual_web/components/gallery_components.ex:216
+#: lib/guitar_ritual_web/components/gallery_components.ex:367
 #, elixir-autogen, elixir-format
 msgid "exercise.tempo_range"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:701
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:709
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:726
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:734
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.bpm"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:692
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:717
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.minutes"
 msgstr ""
@@ -317,29 +317,29 @@ msgstr ""
 msgid "page_title.exercise_new"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:206
+#: lib/guitar_ritual_web/live/exercises_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "exercises.category.label"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:231
+#: lib/guitar_ritual_web/live/exercises_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "exercises.count.one"
 msgid_plural "exercises.count.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:276
+#: lib/guitar_ritual_web/live/exercises_live.ex:281
 #, elixir-autogen, elixir-format
 msgid "exercises.empty.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:275
+#: lib/guitar_ritual_web/live/exercises_live.ex:280
 #, elixir-autogen, elixir-format
 msgid "exercises.empty.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:93
+#: lib/guitar_ritual_web/components/exercise_components.ex:99
 #, elixir-autogen, elixir-format
 msgid "exercises.filter.all"
 msgstr ""
@@ -349,33 +349,33 @@ msgstr ""
 msgid "exercises.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:174
-#: lib/guitar_ritual_web/live/exercises_live.ex:278
+#: lib/guitar_ritual_web/live/exercises_live.ex:178
+#: lib/guitar_ritual_web/live/exercises_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "exercises.new"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:191
+#: lib/guitar_ritual_web/live/exercises_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "exercises.search.label"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:807
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:820
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:814
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:827
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.discard"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:811
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:824
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.stay"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:806
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:819
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.title"
 msgstr ""
@@ -391,73 +391,74 @@ msgstr ""
 msgid "exercise.deleted"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:770
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:783
 #, elixir-autogen, elixir-format
 msgid "exercise.deleted_elsewhere.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:778
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:791
 #, elixir-autogen, elixir-format
 msgid "exercise.save_as_new"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:768
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:823
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:781
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:836
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:845
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:858
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.overwrite"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:835
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:848
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.reload"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:822
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:835
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:619
+#: lib/guitar_ritual_web/components/exercise_components.ex:639
 #, elixir-format, elixir-autogen
 msgid "clip.empty"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:624
+#: lib/guitar_ritual_web/components/exercise_components.ex:644
 #, elixir-format, elixir-autogen
 msgid "clip.form.legend"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:628
+#: lib/guitar_ritual_web/components/exercise_components.ex:648
 #, elixir-format, elixir-autogen
 msgid "clip.field.url"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:629
+#: lib/guitar_ritual_web/components/exercise_components.ex:649
+#: lib/guitar_ritual_web/components/exercise_components.ex:690
 #, elixir-format, elixir-autogen
 msgid "clip.field.url_hint"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:638
+#: lib/guitar_ritual_web/components/exercise_components.ex:658
 #, elixir-format, elixir-autogen
 msgid "clip.field.start"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:647
+#: lib/guitar_ritual_web/components/exercise_components.ex:667
 #, elixir-format, elixir-autogen
 msgid "clip.field.end"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:656
+#: lib/guitar_ritual_web/components/exercise_components.ex:676
 #, elixir-format, elixir-autogen
 msgid "clip.field.name"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:671
+#: lib/guitar_ritual_web/components/exercise_components.ex:688
 #, elixir-format, elixir-autogen
 msgid "clip.add"
 msgstr ""
@@ -466,17 +467,17 @@ msgstr ""
 msgid "clip.adding"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:677
+#: lib/guitar_ritual_web/components/exercise_components.ex:698
 #, elixir-format, elixir-autogen
 msgid "clip.added"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:679
+#: lib/guitar_ritual_web/components/exercise_components.ex:700
 #, elixir-format, elixir-autogen
 msgid "clip.removed"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:563
+#: lib/guitar_ritual_web/components/exercise_components.ex:583
 #, elixir-format, elixir-autogen
 msgid "clip.unavailable"
 msgstr ""
@@ -485,23 +486,23 @@ msgstr ""
 msgid "clip.open_on_youtube_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:559
-#: lib/guitar_ritual_web/components/exercise_components.ex:575
+#: lib/guitar_ritual_web/components/exercise_components.ex:579
+#: lib/guitar_ritual_web/components/exercise_components.ex:595
 #, elixir-format, elixir-autogen
 msgid "clip.new_tab_hint"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:542
+#: lib/guitar_ritual_web/components/exercise_components.ex:562
 #, elixir-format, elixir-autogen
 msgid "clip.interval_label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:662
+#: lib/guitar_ritual_web/components/exercise_components.ex:692
 #, elixir-format, elixir-autogen
 msgid "clip.limit_reached"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:682
+#: lib/guitar_ritual_web/components/exercise_components.ex:703
 #, elixir-format, elixir-autogen
 msgid "clip.offline"
 msgstr ""
@@ -511,84 +512,84 @@ msgstr ""
 msgid "clip.default_name"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:468
+#: lib/guitar_ritual_web/components/exercise_components.ex:489
 #, elixir-format, elixir-autogen
 msgid "exercise.material.videos.one"
 msgid_plural "exercise.material.videos.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual/plans.ex:259
+#: lib/guitar_ritual/plans.ex:290
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:267
+#: lib/guitar_ritual_web/components/plan_components.ex:75
 #, elixir-autogen
 msgid "plan.empty.heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:268
+#: lib/guitar_ritual_web/components/plan_components.ex:76
 #, elixir-autogen
 msgid "plan.empty.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:284
+#: lib/guitar_ritual_web/components/plan_components.ex:92
 #, elixir-autogen
 msgid "plan.create"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:191
+#: lib/guitar_ritual_web/components/plan_components.ex:56
 #, elixir-autogen
 msgid "plan.practice_today"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:305
+#: lib/guitar_ritual_web/components/plan_components.ex:113
 #, elixir-autogen
 msgid "plan.library.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:323
+#: lib/guitar_ritual_web/components/plan_components.ex:131
 #, elixir-autogen
 msgid "plan.library.search_label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:396
+#: lib/guitar_ritual_web/components/plan_components.ex:206
 #, elixir-autogen
 msgid "plan.library.empty"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:400
+#: lib/guitar_ritual_web/components/plan_components.ex:210
 #, elixir-autogen
 msgid "plan.library.no_results"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:407
+#: lib/guitar_ritual_web/components/plan_components.ex:217
 #, elixir-autogen
 msgid "plan.library.clear_filters"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:309
+#: lib/guitar_ritual_web/components/plan_components.ex:117
 #, elixir-autogen
 msgid "plan.library.new_exercise"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:522
+#: lib/guitar_ritual_web/live/plan_live.ex:268
 #, elixir-autogen
 msgid "plan.leave.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:523
+#: lib/guitar_ritual_web/live/plan_live.ex:269
 #, elixir-autogen
 msgid "plan.leave.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:527
+#: lib/guitar_ritual_web/live/plan_live.ex:273
 #, elixir-autogen
 msgid "plan.leave.stay"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:530
+#: lib/guitar_ritual_web/live/plan_live.ex:276
 #, elixir-autogen
 msgid "plan.leave.discard"
 msgstr ""
@@ -636,18 +637,20 @@ msgstr ""
 msgid "plan.day.sunday"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:282
+#: lib/guitar_ritual_web/components/plan_components.ex:90
+#: lib/guitar_ritual_web/live/plans_live.ex:243
+#: lib/guitar_ritual_web/live/plans_live.ex:305
 #, elixir-autogen
 msgid "plan.creating"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:298
+#: lib/guitar_ritual_web/live/plan_live.ex:152
 #, elixir-autogen
 msgid "plan.status.gone"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:295
-#: lib/guitar_ritual_web/live/plan_live.ex:305
+#: lib/guitar_ritual_web/live/plan_live.ex:149
+#: lib/guitar_ritual_web/live/plan_live.ex:159
 #, elixir-autogen
 msgid "plan.error.generic"
 msgstr ""
@@ -672,62 +675,62 @@ msgstr ""
 msgid "practice.no_plan.link"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:238
-#: lib/guitar_ritual_web/components/exercise_components.ex:253
+#: lib/guitar_ritual_web/components/exercise_components.ex:251
+#: lib/guitar_ritual_web/components/exercise_components.ex:266
 #, elixir-autogen, elixir-format
 msgid "exercise.origin.own"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:252
+#: lib/guitar_ritual_web/components/exercise_components.ex:265
 #, elixir-autogen, elixir-format
 msgid "exercise.origin.template"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:324
+#: lib/guitar_ritual_web/components/exercise_components.ex:337
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:325
+#: lib/guitar_ritual_web/components/exercise_components.ex:338
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.customize_hint"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:327
+#: lib/guitar_ritual_web/components/exercise_components.ex:340
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.new_exercise"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:323
+#: lib/guitar_ritual_web/components/exercise_components.ex:336
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:181
-#: lib/guitar_ritual_web/components/exercise_components.ex:298
+#: lib/guitar_ritual_web/components/exercise_components.ex:188
+#: lib/guitar_ritual_web/components/exercise_components.ex:311
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:179
-#: lib/guitar_ritual_web/components/exercise_components.ex:296
+#: lib/guitar_ritual_web/components/exercise_components.ex:186
+#: lib/guitar_ritual_web/components/exercise_components.ex:309
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:305
+#: lib/guitar_ritual_web/components/exercise_components.ex:318
 #, elixir-autogen, elixir-format
 msgid "exercise.template.back"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:278
-#: lib/guitar_ritual_web/components/gallery_components.ex:370
+#: lib/guitar_ritual_web/components/exercise_components.ex:291
+#: lib/guitar_ritual_web/components/gallery_components.ex:374
 #, elixir-autogen, elixir-format
 msgid "exercise.template.instructions_heading"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:286
-#: lib/guitar_ritual_web/components/gallery_components.ex:379
+#: lib/guitar_ritual_web/components/exercise_components.ex:299
+#: lib/guitar_ritual_web/components/gallery_components.ex:383
 #, elixir-autogen, elixir-format
 msgid "exercise.template.no_instructions"
 msgstr ""
@@ -764,7 +767,7 @@ msgstr ""
 msgid "account.theme.option.light"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:248
+#: lib/guitar_ritual_web/live/exercises_live.ex:253
 #, elixir-format, elixir-autogen
 msgid "state.load_failed.exercises.title"
 msgstr ""
@@ -851,13 +854,13 @@ msgstr ""
 msgid "login.agreement"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:134
+#: lib/guitar_ritual_web/components/layouts.ex:136
 #: lib/guitar_ritual_web/controllers/page_html.ex:51
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:135
+#: lib/guitar_ritual_web/components/layouts.ex:137
 #: lib/guitar_ritual_web/controllers/page_html.ex:57
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
@@ -893,563 +896,558 @@ msgstr ""
 msgid "login.failed.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:294
+#: lib/guitar_ritual_web/live/exercises_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "common.clear"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:215
+#: lib/guitar_ritual_web/components/exercise_components.ex:228
 #: lib/guitar_ritual_web/exercise_catalog.ex:16
+#: lib/guitar_ritual_web/live/plans_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "common.confirm_delete"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:427
+#: lib/guitar_ritual_web/components/exercise_components.ex:448
 #: lib/guitar_ritual_web/exercise_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "common.decrease"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:214
+#: lib/guitar_ritual_web/components/exercise_components.ex:227
 #: lib/guitar_ritual_web/exercise_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "common.delete"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:171
+#: lib/guitar_ritual_web/components/exercise_components.ex:178
 #, elixir-autogen, elixir-format
 msgid "common.edit"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:454
+#: lib/guitar_ritual_web/components/exercise_components.ex:475
 #: lib/guitar_ritual_web/exercise_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "common.increase"
 msgstr ""
 
-#: lib/guitar_ritual_web/exercise_catalog.ex:27
+#: lib/guitar_ritual_web/exercise_catalog.ex:26
 #, elixir-autogen, elixir-format
 msgid "editor.error.name"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:367
+#: lib/guitar_ritual_web/components/exercise_components.ex:379
 #: lib/guitar_ritual_web/exercise_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "editor.summary.in_plan"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:381
-#: lib/guitar_ritual_web/exercise_catalog.ex:21
-#, elixir-autogen, elixir-format
-msgid "editor.summary.videos"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/exercise_components.ex:547
-#: lib/guitar_ritual_web/exercise_catalog.ex:23
+#: lib/guitar_ritual_web/components/exercise_components.ex:567
+#: lib/guitar_ritual_web/exercise_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "editor.video.length"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:587
-#: lib/guitar_ritual_web/exercise_catalog.ex:24
+#: lib/guitar_ritual_web/components/exercise_components.ex:607
+#: lib/guitar_ritual_web/exercise_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "editor.video.loop"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:658
-#: lib/guitar_ritual_web/exercise_catalog.ex:26
+#: lib/guitar_ritual_web/components/exercise_components.ex:678
+#: lib/guitar_ritual_web/exercise_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "editor.video.name_placeholder"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:595
-#: lib/guitar_ritual_web/exercise_catalog.ex:25
+#: lib/guitar_ritual_web/components/exercise_components.ex:615
+#: lib/guitar_ritual_web/exercise_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "editor.video.remove"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:615
-#: lib/guitar_ritual_web/exercise_catalog.ex:22
+#: lib/guitar_ritual_web/components/exercise_components.ex:635
+#: lib/guitar_ritual_web/exercise_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "editor.video.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:209
+#: lib/guitar_ritual_web/components/exercise_components.ex:216
 #: lib/guitar_ritual_web/exercise_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "exercises.confirm_delete_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:157
+#: lib/guitar_ritual_web/components/exercise_components.ex:164
 #, elixir-autogen, elixir-format
 msgid "exercises.defaults"
 msgstr ""
 
 #: lib/guitar_ritual_web/exercise_catalog.ex:19
 #: lib/guitar_ritual_web/live/exercise_editor_live.ex:288
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:664
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:686
 #: lib/guitar_ritual_web/live/exercises_live.ex:95
-#: lib/guitar_ritual_web/live/exercises_live.ex:243
+#: lib/guitar_ritual_web/live/exercises_live.ex:248
 #, elixir-autogen, elixir-format
 msgid "exercises.delete_failed"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:207
-#: lib/guitar_ritual_web/components/exercise_components.ex:208
+#: lib/guitar_ritual_web/components/exercise_components.ex:214
+#: lib/guitar_ritual_web/components/exercise_components.ex:215
 #: lib/guitar_ritual_web/exercise_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "exercises.delete_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:169
+#: lib/guitar_ritual_web/components/exercise_components.ex:176
 #, elixir-autogen, elixir-format
 msgid "exercises.edit_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/exercises_live.ex:287
+#: lib/guitar_ritual_web/live/exercises_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "exercises.empty"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:161
+#: lib/guitar_ritual_web/components/exercise_components.ex:168
 #, elixir-autogen, elixir-format
 msgid "exercises.material"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:237
+#: lib/guitar_ritual_web/components/exercise_components.ex:250
 #, elixir-autogen, elixir-format
 msgid "exercises.origin.template"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:151
+#: lib/guitar_ritual_web/components/exercise_components.ex:158
 #, elixir-autogen, elixir-format
 msgid "exercises.row.defaults"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:143
+#: lib/guitar_ritual_web/components/exercise_components.ex:150
 #, elixir-autogen, elixir-format
 msgid "exercises.row.meta"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:574
+#: lib/guitar_ritual_web/components/exercise_components.ex:594
 #, elixir-autogen, elixir-format
 msgid "clip.open_on_youtube"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:641
-#: lib/guitar_ritual_web/components/exercise_components.ex:650
+#: lib/guitar_ritual_web/components/exercise_components.ex:661
+#: lib/guitar_ritual_web/components/exercise_components.ex:670
 #, elixir-autogen, elixir-format
 msgid "clip.field.time_placeholder"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:632
+#: lib/guitar_ritual_web/components/exercise_components.ex:652
 #, elixir-autogen, elixir-format
 msgid "clip.field.url_placeholder"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:116
+#: lib/guitar_ritual_web/components/plan_components.ex:31
 #, elixir-autogen
 msgid "plan.intro"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:182
+#: lib/guitar_ritual_web/components/plan_components.ex:46
 #, elixir-autogen
 msgid "plan.week_total"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:186
+#: lib/guitar_ritual_web/components/plan_components.ex:50
 #, elixir-autogen
 msgid "plan.study_days"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:329
+#: lib/guitar_ritual_web/components/plan_components.ex:137
 #, elixir-autogen
 msgid "plan.library.search_placeholder"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:340
+#: lib/guitar_ritual_web/components/plan_components.ex:148
 #, elixir-autogen
 msgid "plan.library.filter_label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:383
+#: lib/guitar_ritual_web/components/plan_components.ex:193
 #, elixir-autogen
 msgid "plan.library.item_meta"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:157
-#: lib/guitar_ritual_web/landing_catalog.ex:77
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:179
+#: lib/guitar_ritual_web/landing_catalog.ex:86
 #, elixir-autogen, elixir-format
 msgid "landing.cta.action"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:155
-#: lib/guitar_ritual_web/landing_catalog.ex:76
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:177
+#: lib/guitar_ritual_web/landing_catalog.ex:85
 #, elixir-autogen, elixir-format
 msgid "landing.cta.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:153
-#: lib/guitar_ritual_web/landing_catalog.ex:75
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:175
+#: lib/guitar_ritual_web/landing_catalog.ex:84
 #, elixir-autogen, elixir-format
 msgid "landing.cta.title"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:29
-#: lib/guitar_ritual_web/landing_catalog.ex:27
+#: lib/guitar_ritual_web/landing_catalog.ex:28
 #, elixir-autogen, elixir-format
 msgid "landing.demo.alt"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:130
-#: lib/guitar_ritual_web/landing_catalog.ex:40
+#: lib/guitar_ritual_web/components/landing_components.ex:133
+#: lib/guitar_ritual_web/landing_catalog.ex:41
 #, elixir-autogen, elixir-format
 msgid "landing.demo.beat"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:108
-#: lib/guitar_ritual_web/landing_catalog.ex:32
+#: lib/guitar_ritual_web/components/landing_components.ex:111
+#: lib/guitar_ritual_web/landing_catalog.ex:33
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.chords"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:110
-#: lib/guitar_ritual_web/landing_catalog.ex:34
+#: lib/guitar_ritual_web/components/landing_components.ex:113
+#: lib/guitar_ritual_web/landing_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.improv"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:109
-#: lib/guitar_ritual_web/landing_catalog.ex:33
+#: lib/guitar_ritual_web/components/landing_components.ex:112
+#: lib/guitar_ritual_web/landing_catalog.ex:34
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.riff"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:107
-#: lib/guitar_ritual_web/landing_catalog.ex:31
+#: lib/guitar_ritual_web/components/landing_components.ex:110
+#: lib/guitar_ritual_web/landing_catalog.ex:32
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.warmup"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:134
-#: lib/guitar_ritual_web/landing_catalog.ex:35
+#: lib/guitar_ritual_web/components/landing_components.ex:137
+#: lib/guitar_ritual_web/landing_catalog.ex:36
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block_meta"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:123
-#: lib/guitar_ritual_web/landing_catalog.ex:30
+#: lib/guitar_ritual_web/components/landing_components.ex:126
+#: lib/guitar_ritual_web/landing_catalog.ex:31
 #, elixir-autogen, elixir-format
 msgid "landing.demo.day"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:38
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:42
-#: lib/guitar_ritual_web/landing_catalog.ex:28
+#: lib/guitar_ritual_web/landing_catalog.ex:29
 #, elixir-autogen, elixir-format
 msgid "landing.demo.pause"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:39
-#: lib/guitar_ritual_web/landing_catalog.ex:29
+#: lib/guitar_ritual_web/landing_catalog.ex:30
 #, elixir-autogen, elixir-format
 msgid "landing.demo.resume"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:157
-#: lib/guitar_ritual_web/components/landing_components.ex:199
-#: lib/guitar_ritual_web/components/landing_components.ex:203
-#: lib/guitar_ritual_web/landing_catalog.ex:38
+#: lib/guitar_ritual_web/components/landing_components.ex:160
+#: lib/guitar_ritual_web/components/landing_components.ex:202
+#: lib/guitar_ritual_web/components/landing_components.ex:206
+#: lib/guitar_ritual_web/landing_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "landing.demo.tempo"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:158
-#: lib/guitar_ritual_web/components/landing_components.ex:200
-#: lib/guitar_ritual_web/components/landing_components.ex:204
-#: lib/guitar_ritual_web/landing_catalog.ex:39
+#: lib/guitar_ritual_web/components/landing_components.ex:161
+#: lib/guitar_ritual_web/components/landing_components.ex:203
+#: lib/guitar_ritual_web/components/landing_components.ex:207
+#: lib/guitar_ritual_web/landing_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "landing.demo.tempo_unit"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:141
-#: lib/guitar_ritual_web/landing_catalog.ex:36
+#: lib/guitar_ritual_web/components/landing_components.ex:144
+#: lib/guitar_ritual_web/landing_catalog.ex:37
 #, elixir-autogen, elixir-format
 msgid "landing.demo.timer_label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/landing_components.ex:143
-#: lib/guitar_ritual_web/landing_catalog.ex:37
+#: lib/guitar_ritual_web/components/landing_components.ex:146
+#: lib/guitar_ritual_web/landing_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "landing.demo.timer_start"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:52
-#: lib/guitar_ritual_web/landing_catalog.ex:43
+#: lib/guitar_ritual_web/landing_catalog.ex:44
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.label"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:51
-#: lib/guitar_ritual_web/landing_catalog.ex:42
+#: lib/guitar_ritual_web/landing_catalog.ex:43
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.value"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:49
-#: lib/guitar_ritual_web/landing_catalog.ex:41
+#: lib/guitar_ritual_web/landing_catalog.ex:42
 #, elixir-autogen, elixir-format
 msgid "landing.facts.label"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:56
-#: lib/guitar_ritual_web/landing_catalog.ex:45
+#: lib/guitar_ritual_web/landing_catalog.ex:46
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.label"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:55
-#: lib/guitar_ritual_web/landing_catalog.ex:44
+#: lib/guitar_ritual_web/landing_catalog.ex:45
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.value"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:128
-#: lib/guitar_ritual_web/landing_catalog.ex:68
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:145
+#: lib/guitar_ritual_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:127
-#: lib/guitar_ritual_web/landing_catalog.ex:67
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:144
+#: lib/guitar_ritual_web/landing_catalog.ex:70
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.q"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:138
-#: lib/guitar_ritual_web/landing_catalog.ex:72
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:155
+#: lib/guitar_ritual_web/landing_catalog.ex:75
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.a"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:137
-#: lib/guitar_ritual_web/landing_catalog.ex:71
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:154
+#: lib/guitar_ritual_web/landing_catalog.ex:74
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.q"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:133
-#: lib/guitar_ritual_web/landing_catalog.ex:70
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:150
+#: lib/guitar_ritual_web/landing_catalog.ex:73
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.a"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:132
-#: lib/guitar_ritual_web/landing_catalog.ex:69
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:149
+#: lib/guitar_ritual_web/landing_catalog.ex:72
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.q"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:124
-#: lib/guitar_ritual_web/landing_catalog.ex:66
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:141
+#: lib/guitar_ritual_web/landing_catalog.ex:69
 #, elixir-autogen, elixir-format
 msgid "landing.faq.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:143
-#: lib/guitar_ritual_web/landing_catalog.ex:74
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:160
+#: lib/guitar_ritual_web/landing_catalog.ex:77
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.a"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:142
-#: lib/guitar_ritual_web/landing_catalog.ex:73
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:159
+#: lib/guitar_ritual_web/landing_catalog.ex:76
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.q"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:68
-#: lib/guitar_ritual_web/landing_catalog.ex:48
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:72
+#: lib/guitar_ritual_web/landing_catalog.ex:51
 #, elixir-autogen, elixir-format
 msgid "landing.features.eyebrow"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:78
-#: lib/guitar_ritual_web/landing_catalog.ex:52
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:82
+#: lib/guitar_ritual_web/landing_catalog.ex:55
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:77
-#: lib/guitar_ritual_web/landing_catalog.ex:51
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:81
+#: lib/guitar_ritual_web/landing_catalog.ex:54
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:72
-#: lib/guitar_ritual_web/landing_catalog.ex:50
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:76
+#: lib/guitar_ritual_web/landing_catalog.ex:53
 #, elixir-autogen, elixir-format
 msgid "landing.features.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:70
-#: lib/guitar_ritual_web/landing_catalog.ex:49
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:74
+#: lib/guitar_ritual_web/landing_catalog.ex:52
 #, elixir-autogen, elixir-format
 msgid "landing.features.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:85
-#: lib/guitar_ritual_web/landing_catalog.ex:54
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:89
+#: lib/guitar_ritual_web/landing_catalog.ex:57
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:84
-#: lib/guitar_ritual_web/landing_catalog.ex:53
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:88
+#: lib/guitar_ritual_web/landing_catalog.ex:56
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:92
-#: lib/guitar_ritual_web/landing_catalog.ex:56
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:96
+#: lib/guitar_ritual_web/landing_catalog.ex:59
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:91
-#: lib/guitar_ritual_web/landing_catalog.ex:55
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:95
+#: lib/guitar_ritual_web/landing_catalog.ex:58
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:130
-#: lib/guitar_ritual_web/landing_catalog.ex:19
+#: lib/guitar_ritual_web/components/layouts.ex:132
+#: lib/guitar_ritual_web/landing_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "landing.footer.label"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:6
-#: lib/guitar_ritual_web/landing_catalog.ex:20
+#: lib/guitar_ritual_web/landing_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "landing.hero.badge"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:12
-#: lib/guitar_ritual_web/landing_catalog.ex:24
+#: lib/guitar_ritual_web/landing_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "landing.hero.cta"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:19
-#: lib/guitar_ritual_web/landing_catalog.ex:26
+#: lib/guitar_ritual_web/landing_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "landing.hero.note"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:16
-#: lib/guitar_ritual_web/landing_catalog.ex:25
+#: lib/guitar_ritual_web/landing_catalog.ex:26
 #, elixir-autogen, elixir-format
 msgid "landing.hero.secondary"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:9
-#: lib/guitar_ritual_web/landing_catalog.ex:23
+#: lib/guitar_ritual_web/landing_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "landing.hero.text"
 msgstr ""
 
 #: lib/guitar_ritual_web/components/landing_components.ex:19
-#: lib/guitar_ritual_web/landing_catalog.ex:21
+#: lib/guitar_ritual_web/landing_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "landing.hero.title"
 msgstr ""
 
 #: lib/guitar_ritual_web/components/landing_components.ex:35
-#: lib/guitar_ritual_web/landing_catalog.ex:22
+#: lib/guitar_ritual_web/landing_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "landing.hero.title_highlight"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:102
-#: lib/guitar_ritual_web/landing_catalog.ex:57
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:106
+#: lib/guitar_ritual_web/landing_catalog.ex:60
 #, elixir-autogen, elixir-format
 msgid "landing.how.eyebrow"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:107
-#: lib/guitar_ritual_web/landing_catalog.ex:60
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:111
+#: lib/guitar_ritual_web/landing_catalog.ex:63
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:106
-#: lib/guitar_ritual_web/landing_catalog.ex:59
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:110
+#: lib/guitar_ritual_web/landing_catalog.ex:62
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:111
-#: lib/guitar_ritual_web/landing_catalog.ex:62
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:115
+#: lib/guitar_ritual_web/landing_catalog.ex:65
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:110
-#: lib/guitar_ritual_web/landing_catalog.ex:61
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:114
+#: lib/guitar_ritual_web/landing_catalog.ex:64
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:115
-#: lib/guitar_ritual_web/landing_catalog.ex:64
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:119
+#: lib/guitar_ritual_web/landing_catalog.ex:67
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.text"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:114
-#: lib/guitar_ritual_web/landing_catalog.ex:63
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:118
+#: lib/guitar_ritual_web/landing_catalog.ex:66
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:103
-#: lib/guitar_ritual_web/landing_catalog.ex:58
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:107
+#: lib/guitar_ritual_web/landing_catalog.ex:61
 #, elixir-autogen, elixir-format
 msgid "landing.how.title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:115
-#: lib/guitar_ritual_web/landing_catalog.ex:16
+#: lib/guitar_ritual_web/components/layouts.ex:117
+#: lib/guitar_ritual_web/landing_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "landing.nav.faq"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:113
+#: lib/guitar_ritual_web/components/layouts.ex:114
 #: lib/guitar_ritual_web/landing_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "landing.nav.features"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:114
+#: lib/guitar_ritual_web/components/layouts.ex:115
 #: lib/guitar_ritual_web/landing_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "landing.nav.how"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:112
+#: lib/guitar_ritual_web/components/layouts.ex:113
 #: lib/guitar_ritual_web/landing_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "landing.nav.label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:119
-#: lib/guitar_ritual_web/landing_catalog.ex:17
+#: lib/guitar_ritual_web/components/layouts.ex:121
+#: lib/guitar_ritual_web/landing_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "landing.sign_in"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:122
-#: lib/guitar_ritual_web/landing_catalog.ex:18
+#: lib/guitar_ritual_web/components/layouts.ex:124
+#: lib/guitar_ritual_web/landing_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "landing.start_free"
 msgstr ""
@@ -1460,104 +1458,85 @@ msgstr ""
 msgid "page_title.landing"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/layouts.ex:84
-#: lib/guitar_ritual_web/exercise_catalog.ex:28
+#: lib/guitar_ritual_web/components/layouts.ex:85
+#: lib/guitar_ritual_web/exercise_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "brand.home_link"
 msgstr ""
 
-#: lib/guitar_ritual_web/exercise_catalog.ex:29
-#: lib/guitar_ritual_web/live/exercises_live.ex:199
+#: lib/guitar_ritual_web/exercise_catalog.ex:28
+#: lib/guitar_ritual_web/live/exercises_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "exercises.search.placeholder"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:60
-#: lib/guitar_ritual_web/landing_catalog.ex:47
+#: lib/guitar_ritual_web/landing_catalog.ex:48
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.label"
 msgstr ""
 
 #: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:59
-#: lib/guitar_ritual_web/landing_catalog.ex:46
+#: lib/guitar_ritual_web/landing_catalog.ex:47
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.value"
 msgstr ""
 
-#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:123
-#: lib/guitar_ritual_web/landing_catalog.ex:65
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:140
+#: lib/guitar_ritual_web/landing_catalog.ex:68
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:53
-#: lib/guitar_ritual_web/live/plan_live.ex:374
+#: lib/guitar_ritual_web/live/plan_live.ex:46
+#: lib/guitar_ritual_web/live/plan_live.ex:182
+#: lib/guitar_ritual_web/live/plans_live.ex:153
 #, elixir-autogen
 msgid "plan.not_found"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:398
+#: lib/guitar_ritual_web/live/plan_live.ex:199
 #, elixir-autogen
 msgid "plan.status.plan_deleted"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:82
-#: lib/guitar_ritual_web/live/plan_live.ex:117
-#: lib/guitar_ritual_web/live/plan_live.ex:143
-#: lib/guitar_ritual_web/live/plan_live.ex:169
-#: lib/guitar_ritual_web/live/plan_live.ex:199
-#: lib/guitar_ritual_web/live/plan_live.ex:221
+#: lib/guitar_ritual_web/live/plan_live.ex:75
+#: lib/guitar_ritual_web/live/plans_live.ex:37
+#: lib/guitar_ritual_web/live/plans_live.ex:48
+#: lib/guitar_ritual_web/live/plans_live.ex:71
+#: lib/guitar_ritual_web/live/plans_live.ex:112
+#: lib/guitar_ritual_web/live/plans_live.ex:132
+#: lib/guitar_ritual_web/live/plans_live.ex:265
 #, elixir-autogen
 msgid "plan.error.action_failed"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:36
-#, elixir-autogen
-msgid "plan.list.title"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:60
+#: lib/guitar_ritual_web/live/plans_live.ex:259
 #, elixir-autogen
 msgid "plan.list.no_active_notice"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:77
-#, elixir-autogen
-msgid "plan.active_badge"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:125
-#, elixir-autogen
-msgid "plan.state.active"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:125
-#, elixir-autogen
-msgid "plan.state.inactive"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:90
-#: lib/guitar_ritual_web/components/plan_components.ex:136
+#: lib/guitar_ritual_web/live/plans_live.ex:360
 #, elixir-autogen
 msgid "plan.make_active"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:85
+#: lib/guitar_ritual_web/live/plans_live.ex:355
 #, elixir-autogen
 msgid "plan.make_active_named"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:193
+#: lib/guitar_ritual_web/components/plan_components.ex:58
 #, elixir-autogen
 msgid "plan.practice_today_active"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:196
+#: lib/guitar_ritual_web/components/plan_components.ex:61
 #, elixir-autogen
 msgid "plan.practice_today_choose"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:212
+#: lib/guitar_ritual_web/live/plans_live.ex:46
 #, elixir-autogen
 msgid "plan.status.activated"
 msgstr ""
@@ -1572,102 +1551,68 @@ msgstr ""
 msgid "practice.choose_plan"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:45
-#, elixir-autogen, elixir-format
-msgid "plan.list.new"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:229
+#: lib/guitar_ritual_web/live/plans_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "plan.name.label"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:56
-#, elixir-autogen, elixir-format
-msgid "plan.new.cancel"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:55
-#, elixir-autogen, elixir-format
-msgid "plan.new.save"
-msgstr ""
-
-#: lib/guitar_ritual_web/components/plan_components.ex:145
+#: lib/guitar_ritual_web/live/plans_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "plan.rename"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:175
+#: lib/guitar_ritual_web/live/plans_live.ex:450
 #, elixir-autogen, elixir-format
 msgid "plan.rename.cancel"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:174
+#: lib/guitar_ritual_web/live/plans_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "plan.rename.save"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:318
+#: lib/guitar_ritual_web/live/plan_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "plan.status.created"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:186
+#: lib/guitar_ritual_web/live/plans_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "plan.status.renamed"
 msgstr ""
 
-#: lib/guitar_ritual/plans.ex:357
+#: lib/guitar_ritual/plans.ex:388
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:154
+#: lib/guitar_ritual_web/live/plans_live.ex:371
 #, elixir-autogen, elixir-format
 msgid "plan.duplicate"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:105
+#: lib/guitar_ritual_web/live/plans_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "plan.status.duplicated"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:164
+#: lib/guitar_ritual_web/live/plans_live.ex:398
 #, elixir-autogen, elixir-format
 msgid "plan.delete"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:489
+#: lib/guitar_ritual_web/live/plans_live.ex:458
+#: lib/guitar_ritual_web/live/plans_live.ex:465
 #, elixir-autogen, elixir-format
 msgid "plan.delete.active_note"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/plan_live.ex:486
-#, elixir-autogen, elixir-format
-msgid "plan.delete.body"
-msgstr ""
-
-#: lib/guitar_ritual_web/live/plan_live.ex:502
-#, elixir-autogen, elixir-format
-msgid "plan.delete.cancel"
-msgstr ""
-
-#: lib/guitar_ritual_web/live/plan_live.ex:515
-#, elixir-autogen, elixir-format
-msgid "plan.delete.confirm"
-msgstr ""
-
-#: lib/guitar_ritual_web/live/plan_live.ex:485
-#, elixir-autogen, elixir-format
-msgid "plan.delete.title"
-msgstr ""
-
-#: lib/guitar_ritual_web/live/plan_live.ex:136
+#: lib/guitar_ritual_web/live/plans_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "plan.status.deleted"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:274
+#: lib/guitar_ritual_web/components/plan_components.ex:82
 #, elixir-autogen
 msgid "plan.empty.pick_ready_made"
 msgstr ""
@@ -1692,8 +1637,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/guitar_ritual_web/components/gallery_components.ex:79
-#: lib/guitar_ritual_web/components/gallery_components.ex:153
-#: lib/guitar_ritual_web/components/plan_components.ex:120
+#: lib/guitar_ritual_web/components/gallery_components.ex:157
+#: lib/guitar_ritual_web/components/plan_components.ex:35
+#: lib/guitar_ritual_web/live/plans_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "gallery.author.team"
 msgstr ""
@@ -1717,24 +1663,24 @@ msgstr[1] ""
 msgid "gallery.card.totals"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/gallery_live.ex:123
+#: lib/guitar_ritual_web/live/gallery_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "gallery.clear_filters"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/gallery_live.ex:112
+#: lib/guitar_ritual_web/live/gallery_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "gallery.count.one"
 msgid_plural "gallery.count.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:112
+#: lib/guitar_ritual_web/components/gallery_components.ex:113
 #, elixir-autogen, elixir-format
 msgid "gallery.empty.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:111
+#: lib/guitar_ritual_web/components/gallery_components.ex:112
 #, elixir-autogen, elixir-format
 msgid "gallery.empty.heading"
 msgstr ""
@@ -1775,27 +1721,27 @@ msgstr ""
 msgid "gallery.level.intermediate"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:123
+#: lib/guitar_ritual_web/components/gallery_components.ex:127
 #, elixir-autogen, elixir-format
 msgid "gallery.load_error"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/gallery_live.ex:116
+#: lib/guitar_ritual_web/live/gallery_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "gallery.no_results.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:125
+#: lib/guitar_ritual_web/components/gallery_components.ex:129
 #, elixir-autogen, elixir-format
 msgid "gallery.retry"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/gallery_live.ex:144
+#: lib/guitar_ritual_web/live/gallery_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "gallery.show_more"
 msgstr ""
 
-#: lib/guitar_ritual_web/live/gallery_live.ex:101
+#: lib/guitar_ritual_web/live/gallery_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "gallery.team.heading"
 msgstr ""
@@ -1855,50 +1801,50 @@ msgstr ""
 msgid "gallery.search.placeholder"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:145
-#: lib/guitar_ritual_web/components/gallery_components.ex:147
+#: lib/guitar_ritual_web/components/gallery_components.ex:149
+#: lib/guitar_ritual_web/components/gallery_components.ex:151
 #, elixir-autogen, elixir-format
 msgid "gallery.back"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:386
+#: lib/guitar_ritual_web/components/gallery_components.ex:390
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.back"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:215
+#: lib/guitar_ritual_web/components/gallery_components.ex:219
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.metronome"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:189
+#: lib/guitar_ritual_web/components/gallery_components.ex:193
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.rest"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:168
+#: lib/guitar_ritual_web/components/gallery_components.ex:172
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.study_days.one"
 msgid_plural "gallery.plan.study_days.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:175
+#: lib/guitar_ritual_web/components/gallery_components.ex:179
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.week_total"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:402
+#: lib/guitar_ritual_web/components/gallery_components.ex:406
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.back"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:400
+#: lib/guitar_ritual_web/components/gallery_components.ex:404
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:399
+#: lib/guitar_ritual_web/components/gallery_components.ex:403
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.heading"
 msgstr ""
@@ -1908,58 +1854,58 @@ msgstr ""
 msgid "page_title.gallery_plan"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:242
-#: lib/guitar_ritual_web/components/gallery_components.ex:245
+#: lib/guitar_ritual_web/components/gallery_components.ex:246
+#: lib/guitar_ritual_web/components/gallery_components.ex:249
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.button"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:243
+#: lib/guitar_ritual_web/components/gallery_components.ex:247
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.in_progress"
 msgstr ""
 
-#: lib/guitar_ritual/plans.ex:470
+#: lib/guitar_ritual/plans.ex:501
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:286
+#: lib/guitar_ritual_web/components/gallery_components.ex:290
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:287
+#: lib/guitar_ritual_web/components/gallery_components.ex:291
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:297
+#: lib/guitar_ritual_web/components/gallery_components.ex:301
 #, elixir-format, elixir-autogen
 msgid "plan.copy.yes"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:300
+#: lib/guitar_ritual_web/components/gallery_components.ex:304
 #, elixir-format, elixir-autogen
 msgid "plan.copy.not_now"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:256
+#: lib/guitar_ritual_web/components/gallery_components.ex:260
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_title"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:257
+#: lib/guitar_ritual_web/components/gallery_components.ex:261
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_body"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:266
+#: lib/guitar_ritual_web/components/gallery_components.ex:270
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_confirm"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/gallery_components.ex:277
+#: lib/guitar_ritual_web/components/gallery_components.ex:281
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_cancel"
 msgstr ""
@@ -1976,13 +1922,222 @@ msgstr[1] ""
 msgid "plan.copy.failed"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/plan_components.ex:118
+#: lib/guitar_ritual_web/components/plan_components.ex:33
 #, elixir-format, elixir-autogen
 msgid "plan.origin.copied_from"
 msgstr ""
 
-#: lib/guitar_ritual_web/components/exercise_components.ex:247
-#: lib/guitar_ritual_web/live/exercise_editor_live.ex:650
+#: lib/guitar_ritual_web/components/exercise_components.ex:260
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:654
 #, elixir-format, elixir-autogen
 msgid "exercise.origin.from_team"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/plan_components.ex:39
+#, elixir-autogen
+msgid "plan.my_plans"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:20
+#, elixir-autogen
+msgid "page_title.plans"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:231
+#, elixir-autogen
+msgid "plans.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:226
+#, elixir-autogen
+msgid "plans.back"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:234
+#, elixir-autogen
+msgid "plans.intro"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:246
+#, elixir-autogen
+msgid "plans.new"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:331
+#, elixir-autogen
+msgid "plans.status.label"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:334
+#, elixir-autogen
+msgid "plans.status.active"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:337
+#, elixir-autogen
+msgid "plans.status.copied_from"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:208
+#, elixir-autogen
+msgid "plans.summary.one"
+msgid_plural "plans.summary.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:205
+#, elixir-autogen
+msgid "plans.no_blocks"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:348
+#, elixir-autogen
+msgid "plans.open"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:346
+#, elixir-autogen
+msgid "plans.open_named"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:366
+#, elixir-autogen
+msgid "plans.duplicate_named"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:377
+#, elixir-autogen
+msgid "plans.rename_named"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:394
+#: lib/guitar_ritual_web/live/plans_live.ex:395
+#, elixir-autogen
+msgid "plans.delete_named"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:464
+#: lib/guitar_ritual_web/live/plans_live.ex:468
+#, elixir-autogen
+msgid "plans.delete.confirm_named"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:458
+#: lib/guitar_ritual_web/live/plans_live.ex:461
+#, elixir-autogen
+msgid "plans.delete.hint"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:292
+#, elixir-autogen
+msgid "plans.empty.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:293
+#, elixir-autogen
+msgid "plans.empty.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:296
+#, elixir-autogen
+msgid "plans.empty.ready.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:297
+#, elixir-autogen
+msgid "plans.empty.ready.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:307
+#, elixir-autogen
+msgid "plans.empty.scratch.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/plans_live.ex:308
+#, elixir-autogen
+msgid "plans.empty.scratch.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/exercises_live.ex:173
+#, elixir-autogen
+msgid "exercises.intro"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:690
+#, elixir-autogen
+msgid "editor.info.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/exercise_components.ex:397
+#, elixir-autogen
+msgid "editor.summary.material"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/gallery_live.ex:99
+#, elixir-autogen
+msgid "gallery.intro"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/gallery_components.ex:115
+#, elixir-autogen
+msgid "gallery.empty.action"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:63
+#: lib/guitar_ritual_web/landing_catalog.ex:49
+#, elixir-autogen
+msgid "landing.facts.install.value"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:64
+#: lib/guitar_ritual_web/landing_catalog.ex:50
+#, elixir-autogen
+msgid "landing.facts.install.label"
+msgstr ""
+
+#: lib/guitar_ritual_web/components/layouts.ex:116
+#: lib/guitar_ritual_web/landing_catalog.ex:16
+#, elixir-autogen
+msgid "landing.nav.plans"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:127
+#: lib/guitar_ritual_web/landing_catalog.ex:80
+#, elixir-autogen
+msgid "landing.plans.eyebrow"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:129
+#: lib/guitar_ritual_web/landing_catalog.ex:81
+#, elixir-autogen
+msgid "landing.plans.title"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:131
+#: lib/guitar_ritual_web/landing_catalog.ex:82
+#, elixir-autogen
+msgid "landing.plans.text"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:133
+#: lib/guitar_ritual_web/landing_catalog.ex:83
+#, elixir-autogen
+msgid "landing.plans.cta"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:164
+#: lib/guitar_ritual_web/landing_catalog.ex:78
+#, elixir-autogen
+msgid "landing.faq.beginners.q"
+msgstr ""
+
+#: lib/guitar_ritual_web/controllers/page_html/landing.html.heex:165
+#: lib/guitar_ritual_web/landing_catalog.ex:79
+#, elixir-autogen
+msgid "landing.faq.beginners.a"
+msgstr ""
+
+#: lib/guitar_ritual_web/live/exercise_editor_live.ex:662
+#, elixir-autogen
+msgid "common.cancel"
 msgstr ""

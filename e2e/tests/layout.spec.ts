@@ -95,7 +95,8 @@ for (const { path, header } of FIVE) {
       expect(geometry.headerExists, "page header present").toBe(true);
       expect(geometry.h1Count, "one level-1 heading").toBe(1);
       expect(geometry.topBarWidth, "top-bar line spans the viewport").toBeCloseTo(geometry.vw, 0);
-      expect(geometry.mainWidth).toBeLessThanOrEqual(1360 + 0.5);
+      // The container is 1360 of content plus its padding on each side (019 R-01).
+      expect(geometry.mainWidth - 2 * geometry.paddingLeft).toBeLessThanOrEqual(1360 + 0.5);
       // Centered.
       expect(Math.abs(geometry.mainLeft - (geometry.vw - geometry.mainRight))).toBeLessThanOrEqual(1);
       expect(geometry.paddingLeft).toBe(width <= 480 ? 16 : 32);

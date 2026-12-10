@@ -76,7 +76,7 @@ test("the next day all blocks are pending again", async ({ page, browser }) => {
   await next.clock.install({ time: new Date("2026-12-09T15:00:00Z") });
   await openPractice(next);
 
-  await expect(next.locator("#practice-day")).toContainText("9 de dezembro");
+  await expect(next.locator("#practice-day")).toHaveText("Quarta-feira");
   await expect(next.locator("#practice-progress-text")).toHaveText("0 de 10 min");
   for (const index of [0, 1]) await expect(practiceItems(next).nth(index)).not.toContainText("Concluído");
   await context.close();

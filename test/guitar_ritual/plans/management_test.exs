@@ -7,7 +7,7 @@ defmodule GuitarRitual.Plans.ManagementTest do
 
   import Ecto.Query, only: [from: 2]
 
-  import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 0]
+  import GuitarRitual.ExercisesFixtures, only: [scope_fixture: 0, exercise_fixture: 1]
   import GuitarRitual.PlansFixtures, except: [change: 1, change: 2]
 
   setup do
@@ -18,6 +18,61 @@ defmodule GuitarRitual.Plans.ManagementTest do
   end
 
   defp active_ids(scope), do: for(p <- Plans.list_plans(scope), p.active, do: p.id)
+
+  describe "list_plan_rows/1" do
+    test "orders like list_plans/1 and reports 0 for a plan without blocks", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      rows = Plans.list_plan_rows(scope)
+
+      assert Enum.map(rows, & &1.id) == Enum.map(Plans.list_plans(scope), & &1.id)
+      assert Enum.map(rows, & &1.id) == [first.id, second.id]
+      assert Enum.all?(rows, &(&1.week_minutes == 0 and &1.study_days == 0))
+      assert hd(rows).active
+    end
+
+    test "sums the week minutes and counts the study days", %{scope: scope, first: first} do
+      exercise = exercise_fixture(scope)
+      block_fixture(scope, first, exercise, day: 1, duration_minutes: 15)
+      block_fixture(scope, first, exercise, day: 1, duration_minutes: 10)
+      block_fixture(scope, first, exercise, day: 3, duration_minutes: 30)
+
+      row = scope |> Plans.list_plan_rows() |> Enum.find(&(&1.id == first.id))
+
+      assert row.week_minutes == 55
+      assert row.study_days == 2
+    end
+
+    test "carries the provenance of a gallery copy", %{scope: scope} do
+      copy =
+        Repo.insert!(
+          GuitarRitual.Plans.Plan.copy_changeset(scope.user.id, "Copied", %{
+            source_key: "starter",
+            source_title: "Starter",
+            source_author: "team"
+          })
+        )
+
+      rows = Plans.list_plan_rows(scope)
+      row = Enum.find(rows, &(&1.id == copy.id))
+      own = Enum.find(rows, &(&1.name == "First"))
+
+      assert row.origin == :gallery
+      assert row.source_author == "team"
+      assert own.origin == :own
+      assert own.source_author == nil
+    end
+
+    test "never lists another user's plans", %{scope: scope} do
+      other = scope_fixture()
+      plan_fixture(other, name: "Not yours")
+
+      names = scope |> Plans.list_plan_rows() |> Enum.map(& &1.name)
+      refute "Not yours" in names
+    end
+  end
 
   describe "activate_plan/3" do
     test "leaves exactly the target active", %{scope: scope, first: first, second: second} do

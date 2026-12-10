@@ -48,6 +48,7 @@
     "other": "{count} blocks"
   },
   "practice.header.total": "{minutes} min",
+  "practice.header.edit_plan": "Edit plan",
   "practice.header.progress": "{done} of {total} min",
   "practice.header.progress_label": "Progress",
   "practice.header.practicing": "Blocks of {day}",
@@ -207,6 +208,7 @@
   "plan.duration.hours": "{hours}h {minutes}min",
   "plan.week.today_note": "{total} · today",
   "plan.week.label": "Week",
+  "plan.week.free": "Free",
   "plan.study_days_value": "{count} of 7",
   "plan.block.meta": "{duration} min · {start}→{target} bpm",
   "plan.block.context": "{category} · {day}",

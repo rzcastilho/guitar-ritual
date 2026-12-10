@@ -48,7 +48,8 @@ defmodule GuitarRitualWeb.Layouts do
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
   lockup and `<main>`. With `centered`, the bar, banner and `<main>` sit in
   `div.public-page` and `<main>` is vertically centered. With `home_link`, the lockup
-  links to `/` and the bar has the landing page width (sign-in, R-17).
+  links to `/`. The bar and `<main>` always use the standard `.gr-container`, so the brand
+  and the content share the same left edge as every other screen (019 R-01, R-10).
   """
   attr :current_destination, :atom, default: nil
   attr :centered, :boolean, default: false
@@ -76,7 +77,7 @@ defmodule GuitarRitualWeb.Layouts do
   defp public_chrome(assigns) do
     ~H"""
     <header id="top-bar" class="top-bar">
-      <div class={["gr-container top-bar-inner", @home_link && "top-bar-inner-public-wide"]}>
+      <div class="gr-container top-bar-inner">
         <.brand_lockup
           :if={@home_link}
           mode={:link}
@@ -112,6 +113,7 @@ defmodule GuitarRitualWeb.Layouts do
         <nav id="landing-nav" aria-label={gettext("landing.nav.label")}>
           <a href="#features">{gettext("landing.nav.features")}</a>
           <a href="#how">{gettext("landing.nav.how")}</a>
+          <a href="#plans">{gettext("landing.nav.plans")}</a>
           <a href="#faq">{gettext("landing.nav.faq")}</a>
         </nav>
         <div class="landing-top-bar-actions">

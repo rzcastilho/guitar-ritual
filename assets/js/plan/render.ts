@@ -154,7 +154,8 @@ export function renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>
     "aria-pressed": String(state.selectedDay === day),
     "data-day": String(day),
   })
-  const label = formatDuration(minutes)
+  // An empty day is "Livre" (free); its body keeps the "Descanso" rest label.
+  const label = blocks.length === 0 ? t("plan.week.free") : formatDuration(minutes)
   const total = el(
     "span",
     {id: `day-${day}-total`, class: "plan-day-total"},

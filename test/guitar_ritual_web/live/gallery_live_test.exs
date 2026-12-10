@@ -50,7 +50,8 @@ defmodule GuitarRitualWeb.GalleryLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/gallery")
 
-      assert has_element?(view, "#gallery-heading")
+      assert has_element?(view, "#gallery-heading", "Galeria")
+      assert has_element?(view, "#gallery-header p#gallery-intro")
       assert has_element?(view, "#gallery-team")
       assert has_element?(view, "#gallery-count")
       assert card_titles(view) == ["Mais novo", "Mais antigo"]
@@ -87,7 +88,14 @@ defmodule GuitarRitualWeb.GalleryLiveTest do
     test "shows the no-plans-yet state when nothing is published", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/gallery")
 
-      assert has_element?(view, "#gallery-empty")
+      assert has_element?(view, "section#gallery-empty.empty-state h2")
+      assert has_element?(view, "#gallery-empty .hero-squares-2x2")
+
+      assert has_element?(
+               view,
+               "#gallery-empty a#gallery-empty-back.outline-button[href='/plan']"
+             )
+
       refute has_element?(view, "#gallery_plans > li")
       refute has_element?(view, "#gallery-no-results")
     end

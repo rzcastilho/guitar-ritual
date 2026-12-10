@@ -7,6 +7,12 @@ defmodule GuitarRitualWeb.DesignTokensTest do
     assert File.read!("assets/css/tokens.css") == File.read!("docs/system-design/tokens.css")
   end
 
+  test "tokens.css defines the Google provider button height" do
+    for path <- ["assets/css/tokens.css", "docs/system-design/tokens.css"] do
+      assert File.read!(path) =~ ~r/--gr-size-button-provider:\s*52px;/
+    end
+  end
+
   test ".gr-media token values equal the dark :root values of tokens.css" do
     css = File.read!("assets/css/media-scope.css")
     [_, block] = Regex.run(~r/\.gr-media\s*\{(.*?)\}/s, css)
@@ -148,6 +154,25 @@ defmodule GuitarRitualWeb.DesignTokensTest do
 
     test "docs and asset copies of tokens.css are identical" do
       assert File.read!("assets/css/tokens.css") == File.read!("docs/system-design/tokens.css")
+    end
+  end
+
+  describe "selection and field-label tokens" do
+    @pairs [
+      {"--gr-color-text-on-selected", "--gr-color-bg-selected"},
+      {"--gr-color-text-on-selected", "--gr-color-bg-selected-on-raised"},
+      {"--gr-color-text-tertiary", "--gr-color-bg-page"},
+      {"--gr-color-text-tertiary", "--gr-color-bg-surface"},
+      {"--gr-color-text-tertiary", "--gr-color-bg-raised"}
+    ]
+
+    for theme <- [:dark, :light], {text, bg} <- @pairs do
+      test "#{text} reaches 4.5:1 on #{bg} (#{theme})" do
+        values = if unquote(theme) == :dark, do: first_values(), else: light_values()
+
+        ratio = contrast(Map.fetch!(values, unquote(text)), Map.fetch!(values, unquote(bg)))
+        assert ratio >= 4.5, "#{unquote(text)} on #{unquote(bg)} is #{Float.round(ratio, 2)}:1"
+      end
     end
   end
 

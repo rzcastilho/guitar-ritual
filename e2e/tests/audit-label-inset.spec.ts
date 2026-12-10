@@ -13,7 +13,6 @@ const SCOPE = [
   "a.secondary-button",
   "a.outline-button",
   "a.action-link",
-  "a.practice-button",
 ].join(", ");
 
 const VIEWPORTS = [

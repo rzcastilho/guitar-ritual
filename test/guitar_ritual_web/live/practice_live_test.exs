@@ -48,7 +48,7 @@ defmodule GuitarRitualWeb.PracticeLiveTest do
       {:ok, view, _} = live(conn, ~p"/practice")
 
       assert has_element?(view, "#practice-no-active-plan")
-      assert has_element?(view, "#practice-choose-plan[href='/plan#plan-list']")
+      assert has_element?(view, "#practice-choose-plan[href='/plans']")
       refute has_element?(view, "#practice-no-plan")
       refute has_element?(view, "#practice-engine")
     end

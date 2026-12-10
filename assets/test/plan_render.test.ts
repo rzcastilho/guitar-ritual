@@ -45,13 +45,13 @@ describe("renderWeek", () => {
     const select = document.getElementById("day-2-select") as HTMLElement
     expect(select.tagName).toBe("BUTTON")
     expect(select.querySelector(".plan-day-name")?.textContent).toBe("Terça")
-    expect(select.querySelector("#day-2-total")?.textContent).toBe("0 min")
+    expect(select.querySelector("#day-2-total")?.textContent).toBe("Livre")
     expect(select.children.length).toBe(2)
   })
 
   it("marks today with the word and aria-current only on that day", () => {
     draw([], 3)
-    expect(document.getElementById("day-3-total")?.textContent).toBe("0 min · hoje")
+    expect(document.getElementById("day-3-total")?.textContent).toBe("Livre · hoje")
     expect(document.getElementById("day-3-select")?.getAttribute("aria-current")).toBe("date")
     expect(document.querySelectorAll("[aria-current='date']").length).toBe(1)
     expect(document.body.textContent?.match(/hoje/g)?.length).toBe(1)
@@ -65,13 +65,14 @@ describe("renderWeek", () => {
     draw([block("a", 5)], 3, {selectedDay: 5, selectedBlockId: "a"})
     expect(document.getElementById("day-5-select")?.getAttribute("aria-pressed")).toBe("true")
     expect(document.getElementById("block-a-select")?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.querySelector(".plan-block-select[aria-pressed='true']")?.id).toBe("block-a-select")
     expect(document.querySelectorAll("[aria-pressed='true']").length).toBe(2)
   })
 
   it("shows Descanso and 0 min on a day without blocks", () => {
     draw([block("a", 5)], 3)
     expect(document.querySelector("#day-1 .plan-rest-label")?.textContent).toBe("Descanso")
-    expect(document.getElementById("day-1-total")?.textContent).toBe("0 min")
+    expect(document.getElementById("day-1-total")?.textContent).toBe("Livre")
     expect(document.querySelector("#day-5 .plan-rest-label")).toBeNull()
     expect(document.getElementById("day-5")?.dataset.rest).toBeUndefined()
   })

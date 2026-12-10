@@ -26,17 +26,19 @@ export function renderHeader(session: Session): HTMLElement {
   const done = completedMinutes(session)
   const header = el("header", {id: "practice-header", class: "practice-header"})
   const date = new Date(`${session.date}T12:00:00Z`)
-  const dayText = new Intl.DateTimeFormat(currentLocale(), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(date)
+  const dayText = new Intl.DateTimeFormat(currentLocale(), {weekday: "long", timeZone: "UTC"}).format(date)
 
-  const meta = el("p", {class: "practice-meta gr-numeral"})
+  // One meta line: weekday · blocks · total · "Editar plano" (R-16).
+  const meta = el("p", {id: "practice-meta", class: "practice-meta gr-numeral"})
+  const editPlan = el("a", {id: "practice-edit-plan", class: "inline-link", href: "/plan"}, t("practice.header.edit_plan"))
   meta.append(
+    el("span", {id: "practice-day"}, dayText.charAt(0).toUpperCase() + dayText.slice(1)),
+    " · ",
     el("span", {id: "practice-block-count"}, tn("practice.header.blocks", session.blocks.length)),
+    " · ",
     el("span", {id: "practice-total"}, t("practice.header.total", {minutes: total})),
+    " · ",
+    editPlan,
   )
 
   const progressText = t("practice.header.progress", {done, total})
@@ -53,7 +55,7 @@ export function renderHeader(session: Session): HTMLElement {
     el("span", {id: "practice-progress-text"}, progressText),
   )
 
-  header.append(el("p", {id: "practice-day", class: "practice-day"}, dayText.charAt(0).toUpperCase() + dayText.slice(1)), meta, progress)
+  header.append(meta, progress)
   return header
 }
 
@@ -129,10 +131,15 @@ export function fillZeroNotice(notice: HTMLElement): void {
   )
 }
 
+/** A Heroicon (the `hero-*` classes come from the Tailwind plugin), hidden from assistive technology. */
+function heroIcon(name: string): HTMLElement {
+  return el("span", {class: name, "aria-hidden": "true"})
+}
+
 function transportButton(id: string, label: string, glyph: string, available: boolean): HTMLElement {
   const button = el("button", {type: "button", id, class: "icon-button-circular", "aria-label": label})
   if (!available) button.setAttribute("aria-disabled", "true")
-  button.append(icon(glyph))
+  button.append(heroIcon(glyph))
   return button
 }
 
@@ -170,22 +177,22 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 
   const transport = el("div", {class: "practice-transport"})
   transport.append(
-    transportButton("practice-prev", t("practice.transport.previous"), "prev", adjacentBlock(session, block.id, "prev") !== null),
+    transportButton("practice-prev", t("practice.transport.previous"), "hero-backward", adjacentBlock(session, block.id, "prev") !== null),
   )
   if (entry.completed) {
     transport.append(el("p", {class: "practice-completed"}, t("practice.timer.completed")))
   } else if (state.running) {
     const pause = el("button", {type: "button", id: "practice-pause", class: "primary-button practice-primary-large"})
-    pause.append(icon("pause"), el("span", {}, t("practice.timer.pause")))
+    pause.append(heroIcon("hero-pause"), el("span", {}, t("practice.timer.pause")))
     transport.append(pause)
   } else {
     const start = el("button", {type: "button", id: "practice-start", class: "primary-button practice-primary-large"})
     if (atZero) start.setAttribute("aria-disabled", "true")
-    start.append(icon("play"), el("span", {}, t("practice.timer.start")))
+    start.append(heroIcon("hero-play"), el("span", {}, t("practice.timer.start")))
     transport.append(start)
   }
   transport.append(
-    transportButton("practice-next", t("practice.transport.next"), "next", adjacentBlock(session, block.id, "next") !== null),
+    transportButton("practice-next", t("practice.transport.next"), "hero-forward", adjacentBlock(session, block.id, "next") !== null),
   )
   card.append(transport)
 
@@ -315,7 +322,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
       {
         type: "button",
         id: `metronome-step-${id}`,
-        class: "practice-button metronome-step",
+        class: "outline-button metronome-step",
         "aria-label": t(delta < 0 ? "practice.metronome.step_down" : "practice.metronome.step_up", {n: Math.abs(delta)}),
       },
       label,
@@ -350,7 +357,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     {
       type: "button",
       id: "metronome-mute-video",
-      class: "practice-button metronome-mute",
+      class: "outline-button metronome-mute",
       role: "switch",
       "aria-checked": String(state.muteVideo),
     },
@@ -431,7 +438,7 @@ export function renderTempoLog(state: TempoLogViewState): HTMLElement {
         {
           type: "button",
           id: `tempo-entry-delete-${entry.id}`,
-          class: "practice-button tempo-entry-delete",
+          class: "outline-button button-compact tempo-entry-delete",
           "aria-label": t("practice.tempo_log.delete", {bpm: entry.bpm, date: entry.date}),
         },
         "×",

@@ -59,6 +59,10 @@
           value={gettext("landing.facts.days.value")}
           label={gettext("landing.facts.days.label")}
         />
+        <.fact
+          value={gettext("landing.facts.install.value")}
+          label={gettext("landing.facts.install.label")}
+        />
       </ul>
     </div>
   </section>
@@ -118,6 +122,19 @@
     </div>
   </section>
 
+  <section id="plans" class="landing-section" aria-labelledby="landing-plans-title">
+    <div class="landing-container landing-plans-inner">
+      <p class="landing-eyebrow">{gettext("landing.plans.eyebrow")}</p>
+      <h2 id="landing-plans-title" class="landing-section-title">
+        {gettext("landing.plans.title")}
+      </h2>
+      <p class="landing-section-text">{gettext("landing.plans.text")}</p>
+      <a id="landing-plans-cta" class="outline-button" href={~p"/sign-in"}>
+        {gettext("landing.plans.cta")}
+      </a>
+    </div>
+  </section>
+
   <section id="faq" class="landing-section" aria-labelledby="landing-faq-title">
     <div class="landing-container landing-faq-inner">
       <p class="landing-eyebrow">{gettext("landing.faq.eyebrow")}</p>
@@ -142,6 +159,11 @@
         question={gettext("landing.faq.upload.q")}
         answer={gettext("landing.faq.upload.a")}
       />
+      <.question
+        id="landing-q-beginners"
+        question={gettext("landing.faq.beginners.q")}
+        answer={gettext("landing.faq.beginners.a")}
+      />
     </div>
   </section>
 
@@ -153,8 +175,9 @@
           {gettext("landing.cta.title")}
         </h2>
         <p class="landing-section-text">{gettext("landing.cta.text")}</p>
-        <a id="landing-closing-cta" class="primary-button" href={~p"/sign-in"}>
+        <a id="landing-closing-cta" class="primary-button landing-cta-large" href={~p"/sign-in"}>
           {gettext("landing.cta.action")}
+          <.icon name="hero-arrow-right" class="landing-cta-icon" />
         </a>
       </div>
     </div>

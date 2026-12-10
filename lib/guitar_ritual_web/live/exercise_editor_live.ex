@@ -638,6 +638,10 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
       current_destination={@current_destination}
       flash={@flash}
     >
+      <.link navigate={back_path(@from, @list_query)} id="back-to-list" class="secondary-link">
+        {gettext("exercise.back_to_list")}
+      </.link>
+
       <.page_header id="exercise-editor-header">
         <:title>
           <h1 id="exercise-editor-heading">
@@ -649,6 +653,24 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         <:subtitle :if={@exercise && Exercise.from_team?(@exercise)}>
           <p id="exercise-team-origin">{gettext("exercise.origin.from_team")}</p>
         </:subtitle>
+        <:aside>
+          <.link
+            navigate={back_path(@from, @list_query)}
+            id="cancel-exercise"
+            class="outline-button"
+          >
+            {gettext("common.cancel")}
+          </.link>
+          <button
+            type="submit"
+            form="exercise-form"
+            id="save-exercise"
+            class="primary-button"
+            phx-disable-with={gettext("exercise.saving")}
+          >
+            {gettext("exercise.save")}
+          </button>
+        </:aside>
       </.page_header>
 
       <div class="exercise-editor">
@@ -664,65 +686,71 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           data-failed-message={gettext("exercises.delete_failed")}
           data-baseline={baseline_json(@exercise || @prefill)}
         >
-          <.text_field
-            field={@form[:name]}
-            label={gettext("exercise.field.name")}
-            autocomplete="off"
-          />
+          <section id="exercise-info" class="card" aria-labelledby="exercise-info-heading">
+            <h2 id="exercise-info-heading">{gettext("editor.info.title")}</h2>
 
-          <fieldset id="exercise-category" class="field">
-            <legend>{gettext("exercise.field.category")}</legend>
-            <.category_chip
-              :for={category <- Category.all()}
-              variant={:radio}
-              category={category}
-              id={"exercise_category_#{category}"}
-              name={@form[:category].name}
-              checked={@form[:category].value in [category, Atom.to_string(category)]}
-              invalid={@form[:category].errors != []}
+            <.text_field
+              field={@form[:name]}
+              label={gettext("exercise.field.name")}
+              autocomplete="off"
             />
-            <.field_errors field={@form[:category]} />
-          </fieldset>
 
-          <div class="stepper-group">
-            <.stepper
-              id="stepper-duration"
-              field={@form[:default_duration_minutes]}
-              label={gettext("exercise.field.duration")}
-              unit={gettext("exercise.unit.minutes")}
-              min={5}
-              max={120}
-              step={5}
-            />
-            <.stepper
-              id="stepper-start-bpm"
-              field={@form[:default_start_bpm]}
-              label={gettext("exercise.field.start_bpm")}
-              unit={gettext("exercise.unit.bpm")}
-              min={40}
-              max={240}
-            />
-            <.stepper
-              id="stepper-target-bpm"
-              field={@form[:default_target_bpm]}
-              label={gettext("exercise.field.target_bpm")}
-              unit={gettext("exercise.unit.bpm")}
-              min={40}
-              max={240}
-            />
-          </div>
+            <fieldset id="exercise-category" class="field">
+              <legend class="field-label">{gettext("exercise.field.category")}</legend>
+              <.category_chip
+                :for={category <- Category.all()}
+                variant={:radio}
+                category={category}
+                id={"exercise_category_#{category}"}
+                name={@form[:category].name}
+                checked={@form[:category].value in [category, Atom.to_string(category)]}
+                invalid={@form[:category].errors != []}
+              />
+              <.field_errors field={@form[:category]} />
+            </fieldset>
 
-          <div class="field">
-            <label for={@form[:instructions].id}>{gettext("exercise.field.instructions")}</label>
-            <textarea
-              id={@form[:instructions].id}
-              name={@form[:instructions].name}
-              rows="3"
-              aria-describedby={describedby(@form[:instructions])}
-              aria-invalid={@form[:instructions].errors != [] && "true"}
-            >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
-            <.field_errors field={@form[:instructions]} />
-          </div>
+            <div class="stepper-group">
+              <.stepper
+                id="stepper-duration"
+                field={@form[:default_duration_minutes]}
+                label={gettext("exercise.field.duration")}
+                unit={gettext("exercise.unit.minutes")}
+                min={5}
+                max={120}
+                step={5}
+              />
+              <.stepper
+                id="stepper-start-bpm"
+                field={@form[:default_start_bpm]}
+                label={gettext("exercise.field.start_bpm")}
+                unit={gettext("exercise.unit.bpm")}
+                min={40}
+                max={240}
+              />
+              <.stepper
+                id="stepper-target-bpm"
+                field={@form[:default_target_bpm]}
+                label={gettext("exercise.field.target_bpm")}
+                unit={gettext("exercise.unit.bpm")}
+                min={40}
+                max={240}
+              />
+            </div>
+
+            <div class="field">
+              <label for={@form[:instructions].id} class="field-label">
+                {gettext("exercise.field.instructions")}
+              </label>
+              <textarea
+                id={@form[:instructions].id}
+                name={@form[:instructions].name}
+                rows="3"
+                aria-describedby={describedby(@form[:instructions])}
+                aria-invalid={@form[:instructions].errors != [] && "true"}
+              >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
+              <.field_errors field={@form[:instructions]} />
+            </div>
+          </section>
 
           <.clip_section
             clips={@clips}
@@ -732,14 +760,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
           />
 
           <div class="form-actions">
-            <button
-              type="submit"
-              id="save-exercise"
-              class="primary-button"
-              phx-disable-with={gettext("exercise.saving")}
-            >
-              {gettext("exercise.save")}
-            </button>
             <div
               id="exercise-save-indicator"
               class="save-indicator"
@@ -748,13 +768,6 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
               data-view-href={~p"/exercises?#{@list_query}"}
             >
             </div>
-            <.link
-              navigate={back_path(@from, @list_query)}
-              id="back-to-list"
-              class="secondary-link"
-            >
-              {gettext("exercise.back_to_list")}
-            </.link>
             <.two_press_delete_button
               :if={@exercise}
               id="delete-exercise"
@@ -848,7 +861,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         </.confirm_dialog>
 
         <.summary_panel
-          clip_count={length(@clips)}
+          clips={@clips}
           category={summary_category(@form)}
           name={to_string(@form[:name].value)}
           duration={summary_number(@form[:default_duration_minutes])}
@@ -869,7 +882,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
   defp text_field(assigns) do
     ~H"""
     <div class="field">
-      <label for={@field.id}>{@label}</label>
+      <label for={@field.id} class="field-label">{@label}</label>
       <div class="field-control">
         <input
           type={@type}

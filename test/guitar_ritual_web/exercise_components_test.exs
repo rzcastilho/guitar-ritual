@@ -13,6 +13,50 @@ defmodule GuitarRitualWeb.ExerciseComponentsTest do
 
   defp render(component, assigns), do: component |> render_component(assigns) |> doc()
 
+  describe "design-system classes only (R-05)" do
+    @utility ~r/^((flex|grid|block|inline|hidden)$|p[xytrbl]?-|m[xytrbl]?-|gap-|space-|w-|h-|min-|max-|text-|bg-|border|rounded|shadow|font-|items-|justify-|opacity-|transition|duration-|hover:|focus:|sm:|md:|lg:)/
+
+    test "no Tailwind utility class remains in exercise component markup" do
+      docs = [
+        render(&ExerciseComponents.category_chip/1,
+          category: :technique,
+          id: "c1",
+          pressed: true
+        ),
+        render(&ExerciseComponents.category_chip/1, id: "c2"),
+        render(&ExerciseComponents.category_badge/1, category: :theory),
+        render(&ExerciseComponents.category_chip/1,
+          category: :theory,
+          variant: :radio,
+          name: "exercise[category]",
+          id: "o1"
+        ),
+        render(&ExerciseComponents.exercise_row/1,
+          id: "row",
+          exercise: %GuitarRitual.Exercises.Exercise{
+            id: 1,
+            name: "Escalas",
+            category: :theory,
+            default_duration_minutes: 10,
+            default_start_bpm: 60,
+            default_target_bpm: 80,
+            clip_count: 0,
+            instructions: nil
+          }
+        )
+      ]
+
+      classes =
+        for doc <- docs,
+            value <- LazyHTML.query(doc, "[class]") |> LazyHTML.attribute("class"),
+            class <- String.split(value),
+            do: class
+
+      assert classes != []
+      assert Enum.filter(classes, &Regex.match?(@utility, &1)) == []
+    end
+  end
+
   describe "category_chip/1 (toggle)" do
     test "is a button reporting its pressed state, with the dot beside the name" do
       doc =
@@ -36,6 +80,18 @@ defmodule GuitarRitualWeb.ExerciseComponentsTest do
       doc = render(&ExerciseComponents.category_chip/1, category: :theory, id: "c")
 
       assert attrs(doc, "button#c", "aria-pressed") == ["false"]
+    end
+
+    test "marker={false} drops the dot but keeps the name (filter chips)" do
+      doc =
+        render(&ExerciseComponents.category_chip/1,
+          category: :technique,
+          id: "category-chip-technique",
+          marker: false
+        )
+
+      assert count(doc, ".category-marker") == 0
+      assert doc |> LazyHTML.query(".category-name") |> LazyHTML.text() != ""
     end
 
     test "the All chip has no dot" do
@@ -109,6 +165,34 @@ defmodule GuitarRitualWeb.ExerciseComponentsTest do
 
       assert count(doc, "a#template-customize.outline-button") == 1
       assert attrs(doc, "a#template-customize", "href") == ["/exercises/new?template=1"]
+    end
+
+    test "the template view uses component classes, never Tailwind utilities" do
+      template = %{
+        name: "Spider walk",
+        category: :technique,
+        default_duration_minutes: 15,
+        default_start_bpm: 60,
+        default_target_bpm: 120,
+        instructions: "Line one\nLine two"
+      }
+
+      html =
+        render_component(&ExerciseComponents.template_view/1,
+          template: template,
+          customize_path: "/exercises/new?template=1",
+          back_path: "/exercises"
+        )
+
+      doc = doc(html)
+      assert count(doc, "div.template-actions") == 1
+      assert count(doc, "a#template-back.secondary-link") == 1
+      assert count(doc, "p#template-instructions.template-instructions") == 1
+
+      for utility <- ~w(flex gap-3 min-h-11 items-center px-4 whitespace-pre-line inline-flex) do
+        refute html =~ ~r/class="[^"]*(?<![\w-])#{utility}(?![\w-])[^"]*"/,
+               "template view still carries the utility #{utility}"
+      end
     end
   end
 
@@ -320,6 +404,49 @@ defmodule GuitarRitualWeb.ExerciseComponentsTest do
 
       assert attrs(doc, "button#delete-1.delete-button.block-action-danger", "type") == ["button"]
       assert count(doc, "button#delete-1.outline-button") == 0
+    end
+  end
+
+  describe "summary_panel/1" do
+    test "shows a mini block card and a material table with one row per clip" do
+      clips = [
+        %{name: "Intro", start_seconds: 10, end_seconds: 40},
+        %{name: "Solo", start_seconds: 60, end_seconds: 90}
+      ]
+
+      doc =
+        render(&ExerciseComponents.summary_panel/1,
+          clips: clips,
+          category: :technique,
+          name: "Legato",
+          duration: 15,
+          start_bpm: 60,
+          target_bpm: 120
+        )
+
+      assert count(doc, "#exercise-summary #summary-block.plan-block-preview") == 1
+      assert count(doc, "#summary-block #summary-category .category-marker") == 1
+      assert doc |> LazyHTML.query("#summary-name") |> LazyHTML.text() =~ "Legato"
+      assert count(doc, "table#summary-material caption") == 1
+      assert count(doc, "table#summary-material #summary-clips tr") == 2
+      assert count(doc, "table#summary-material[hidden]") == 0
+      assert count(doc, "#summary-instructions-only[hidden]") == 1
+      assert count(doc, "dl#summary-material") == 0
+    end
+
+    test "hides the table and shows the empty text without clips" do
+      doc =
+        render(&ExerciseComponents.summary_panel/1,
+          clips: [],
+          category: :theory,
+          name: "",
+          duration: 15,
+          start_bpm: 60,
+          target_bpm: 120
+        )
+
+      assert count(doc, "table#summary-material[hidden]") == 1
+      assert count(doc, "#summary-instructions-only:not([hidden])") == 1
     end
   end
 end

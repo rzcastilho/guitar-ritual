@@ -11,13 +11,13 @@ test("a block completed after midnight, sent after reconnecting, is recorded on 
   await signInFresh(page);
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5 }]);
   await openPractice(page);
-  await expect(page.locator("#practice-day")).toContainText("8 de dezembro");
+  await expect(page.locator("#practice-day")).toHaveText("Terça-feira");
 
   await context.setOffline(true);
   await page.clock.fastForward(20 * 60_000); // 00:10, already Wednesday
   await page.locator("#practice-complete").click();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-view", "summary");
-  await expect(page.locator("#practice-day")).toContainText("8 de dezembro");
+  await expect(page.locator("#practice-day")).toHaveText("Terça-feira");
 
   await context.setOffline(false);
   await expect.poll(async () => (await sessionsOn(page, TUESDAY)).length).toBe(1);

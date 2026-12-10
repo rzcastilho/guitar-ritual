@@ -3,7 +3,7 @@ defmodule GuitarRitualWeb.LandingTest do
 
   # contracts/ui-landing.md §§ 1-5; catalog-keys.md § 9
 
-  @sections ~w(landing-hero landing-demo-section landing-facts features how faq landing-closing)
+  @sections ~w(landing-hero landing-demo-section landing-facts features how plans faq landing-closing)
 
   @forbidden [
     "inglês",
@@ -18,13 +18,8 @@ defmodule GuitarRitualWeb.LandingTest do
     "gravaç",
     "recorder",
     "recording",
-    "galeria",
-    "gallery",
     "gráfico",
-    "chart",
-    "plano pronto",
-    "planos prontos",
-    "ready-made"
+    "chart"
   ]
 
   defp landing(conn, locale \\ "pt_BR") do
@@ -37,7 +32,9 @@ defmodule GuitarRitualWeb.LandingTest do
 
   defp attr(doc, selector, name), do: doc |> LazyHTML.query(selector) |> LazyHTML.attribute(name)
 
-  test "the sections come in contract order and there is no plans section", %{conn: conn} do
+  test "the sections come in contract order, with the plans call between steps and questions", %{
+    conn: conn
+  } do
     doc = landing(conn)
 
     ids =
@@ -46,7 +43,9 @@ defmodule GuitarRitualWeb.LandingTest do
       |> Enum.map(&(&1 |> LazyHTML.attribute("id") |> List.first()))
 
     assert ids == @sections
-    refute has?(doc, "#plans")
+    assert has?(doc, "section#plans a#landing-plans-cta.outline-button")
+    assert attr(doc, "#landing-plans-cta", "href") == ["/sign-in"]
+    refute has?(doc, "#plans .landing-card, #plans [class*=plan-card]")
     assert has?(doc, "body.landing")
     assert has?(doc, "header#landing-top-bar #brand-lockup")
     assert has?(doc, "footer#landing-footer")
@@ -67,7 +66,7 @@ defmodule GuitarRitualWeb.LandingTest do
     refute title =~ ~r/ritual\s+,/
   end
 
-  test "three cards, three facts, three steps and four closed questions", %{conn: conn} do
+  test "three cards, four facts, three steps and five closed questions", %{conn: conn} do
     doc = landing(conn)
 
     assert count(doc, "#landing-feature-cards > li") == 3
@@ -80,15 +79,16 @@ defmodule GuitarRitualWeb.LandingTest do
       |> LazyHTML.query(".landing-fact .landing-fact-value")
       |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
 
-    assert values == ["R$ 0", "3", "7"]
-    assert count(doc, ".landing-fact") == 3
+    assert values == ["R$ 0", "3", "7", "0"]
+    assert count(doc, ".landing-fact") == 4
     assert count(doc, "#faq p.landing-eyebrow") == 1
 
     assert count(doc, "ol#landing-steps > li") == 3
-    assert count(doc, "details.landing-question") == 4
+    assert count(doc, "details.landing-question") == 5
     assert count(doc, "details.landing-question[open]") == 0
 
-    for id <- ~w(landing-q-free landing-q-install landing-q-google landing-q-upload) do
+    for id <-
+          ~w(landing-q-free landing-q-install landing-q-google landing-q-upload landing-q-beginners) do
       assert has?(doc, "details##{id} summary")
     end
   end
@@ -98,7 +98,8 @@ defmodule GuitarRitualWeb.LandingTest do
   } do
     doc = landing(conn)
 
-    for id <- ~w(landing-sign-in landing-start-free landing-hero-cta landing-closing-cta) do
+    for id <-
+          ~w(landing-sign-in landing-start-free landing-hero-cta landing-plans-cta landing-closing-cta) do
       assert attr(doc, "##{id}", "href") == ["/sign-in"], "##{id} does not lead to /sign-in"
     end
 
@@ -116,12 +117,21 @@ defmodule GuitarRitualWeb.LandingTest do
     end
   end
 
-  test "the bar navigation is labeled and reaches three sections", %{conn: conn} do
+  test "the bar navigation is labeled and reaches four sections", %{conn: conn} do
     doc = landing(conn)
 
     assert [label] = attr(doc, "#landing-nav", "aria-label")
     assert label == "Nesta página"
-    assert attr(doc, "#landing-nav a", "href") == ["#features", "#how", "#faq"]
+    assert attr(doc, "#landing-nav a", "href") == ["#features", "#how", "#plans", "#faq"]
+  end
+
+  test "the closing call is large with a trailing arrow and the questions carry a chevron", %{
+    conn: conn
+  } do
+    doc = landing(conn)
+
+    assert has?(doc, "a#landing-closing-cta.landing-cta-large .hero-arrow-right")
+    assert count(doc, "details.landing-question summary .hero-chevron-down") == 5
   end
 
   test "the demo is one labeled image with an inert, hidden frame", %{conn: conn} do

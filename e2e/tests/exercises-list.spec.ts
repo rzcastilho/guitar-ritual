@@ -28,6 +28,37 @@ test("filtering 11 exercises to 3 and clearing", async ({ page }) => {
   await expect(page).not.toHaveURL(/category=/);
 });
 
+test("the filter is one row without chip dots, under an intro and a Novo exercício with a plus", async ({ page }) => {
+  await signInFresh(page);
+  await createExercise(page, { name: "Spider walk" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openList(page);
+
+  await expect(page.locator("p#exercises-intro")).toBeVisible();
+  await expect(page.locator("#new-exercise .hero-plus")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#exercise-category-label")).toHaveCount(0);
+
+  const chips = page.locator("#exercise-category-chips");
+  await expect(chips).toHaveAttribute("role", "group");
+  await expect(chips).toHaveAttribute("aria-label", /.+/);
+  await expect(chips).not.toHaveAttribute("aria-labelledby", /.*/);
+  await expect(chips.locator(".category-marker")).toHaveCount(0);
+  await expect(page.locator("#exercises li.exercise-row .category-marker").first()).toBeVisible();
+
+  const tops = await page
+    .locator("#exercise-filter-form")
+    .evaluate((form) =>
+      [form.querySelector("#exercise-search"), ...Array.from(form.querySelectorAll("#exercise-category-chips > *"))].map(
+        (el) => el!.getBoundingClientRect().top,
+      ),
+    );
+  expect(tops.length).toBeGreaterThan(2);
+  for (const top of tops) expect(Math.abs(top - tops[0])).toBeLessThanOrEqual(2);
+
+  const border = await page.locator("li.exercise-row").first().evaluate((li) => getComputedStyle(li).borderTopWidth);
+  expect(border).toBe("1px");
+});
+
 test("nothing found offers to clear and to create", async ({ page }) => {
   await signInFresh(page);
   await createExercise(page, { name: "Spider walk" });

@@ -27,9 +27,12 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     assert_no_color_literal("assets/css/app.css")
   end
 
-  # The Google light button's fixed brand colors (research R-05) are the only literals allowed.
+  # The Google neutral button's fixed brand colors (019 R-12) are the only literals allowed, and only
+  # inside the `.google-button` rules.
   defp strip_google_colors(css) do
-    String.replace(css, ~r/#(?:ffffff|1f1f1f|747775)\b/i, "")
+    Regex.replace(~r/[^{}]*\.google-button[^{}]*\{[^{}]*\}/, css, fn rule ->
+      String.replace(rule, ~r/#(?:f2f2f2|1f1f1f)\b/i, "")
+    end)
   end
 
   defp assert_no_color_literal(file) do
@@ -66,7 +69,9 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     assert sections != []
 
     for {name, body} <- sections do
-      body = String.replace(body, "(max-width: 480px)", "")
+      # A media condition cannot read a custom property, so breakpoints are the one structural
+      # literal (019 R-03): every `@media … {` prelude is stripped.
+      body = Regex.replace(~r/@media[^{]*\{/, body, "")
       # the reduced-motion rule is "no transition" (styles contract § 5), not a design value
       body = String.replace(body, "transition-duration: 0s", "")
       body = Regex.replace(~r/url\([^)]*\)/, body, "")
@@ -272,14 +277,74 @@ defmodule GuitarRitualWeb.StylesheetTokensTest do
     refute outside =~ "animation: save-spin"
   end
 
-  test "the only px literal outside @tokens-only in the sign-in rules is the 28px phone headline" do
-    css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+  describe "019 token coverage" do
+    @new_blocks ~w(plan-block-editor practice-legacy clip-player landing-layout gallery sign-in-provider)
 
-    [_, tail] = String.split(css, "/* @tokens-only end sign-in-screen */", parts: 2)
-    [block | _] = Regex.run(~r/@media \(max-width: 639\.98px\) \{.*?\n\}\n/s, tail)
+    defp css_without_sections do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
 
-    assert block =~ "#sign-in-headline"
-    assert block =~ "font-size: 28px"
+      Regex.replace(
+        ~r{/\* @tokens-only begin (\S+) \*/(.*?)/\* @tokens-only end \1 \*/}s,
+        css,
+        ""
+      )
+    end
+
+    test "the six new tokens-only blocks exist" do
+      css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+      names = css |> tokens_only_sections() |> Enum.map(&elem(&1, 0))
+
+      for name <- @new_blocks, do: assert(name in names, "missing @tokens-only block #{name}")
+    end
+
+    test "the sign-in layout rules and the .landing measure rules sit inside a tokens-only block" do
+      outside = css_without_sections()
+
+      for id <- ~w(sign-in-layout sign-in-intro sign-in-card sign-in-headline) do
+        refute outside =~ ~r/#{id}[^{};]*\{/, "##{id} rule is outside a @tokens-only block"
+      end
+
+      refute outside =~ ~r/(?<![\w-])\.landing[\w-]*[^{};]*\{/,
+             ".landing rule is outside a @tokens-only block"
+    end
+
+    test "layout-measure custom properties are only used for widths and heights" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      measures =
+        ~r/(--(?:[\w-]*-measure|landing-[\w-]+))\s*:/
+        |> Regex.scan(css)
+        |> Enum.map(&Enum.at(&1, 1))
+        |> Enum.uniq()
+
+      assert measures != []
+
+      forbidden =
+        ~r/^(?:font|border|padding|margin|gap|row-gap|column-gap|color|background-color|transition|animation|box-shadow|text-shadow|[\w-]*duration)/
+
+      for name <- measures,
+          [_, prop] <- Regex.scan(~r/([\w-]+)\s*:[^;{}]*var\(#{Regex.escape(name)}\b/, css) do
+        refute prop =~ forbidden, "#{name} is used for #{prop}"
+      end
+    end
+
+    test "practice-button is gone from the stylesheet and the client code" do
+      refute read("assets/css/app.css") =~ "practice-button"
+
+      for file <- Path.wildcard("assets/js/**/*.{ts,js}") do
+        refute read(file) =~ "practice-button", "#{file} still uses practice-button"
+      end
+    end
+
+    test "no selected or pressed rule uses the accent as its background" do
+      css = "assets/css/app.css" |> read() |> strip_comments()
+
+      for [_, selector, body] <- Regex.scan(~r/([^{}]+)\{([^{}]*)\}/, css),
+          selector =~ ~r/\[aria-(?:pressed|selected|current)|:checked/ do
+        refute body =~ ~r/background(?:-color)?:\s*var\(--gr-color-accent-default\)/,
+               "accent fill on a selected rule: #{String.trim(selector)}"
+      end
+    end
   end
 
   test "no legacy selector remains in app.css" do

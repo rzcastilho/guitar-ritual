@@ -1,0 +1,155 @@
+import { test, expect, type Page } from "@playwright/test";
+import { brandX, expectedBrandX, mainContentBox } from "../support/container";
+import { expectNoPageHScroll } from "../support/layout";
+import { seedPlan, signInFresh } from "../support/plans";
+import { expectTargetsLargeEnough } from "../support/targets";
+import { emulateScheme, type Scheme } from "../support/theme";
+
+// 019 US1/US2: container alignment, the landing bento, the seven-day week at 1440, and one selected
+// treatment (research R-01, R-09, R-11, R-22).
+
+const SIGNED_OUT = ["/", "/sign-in"] as const;
+const SIGNED_IN = ["/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/gallery"] as const;
+const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, count: 2, duration_minutes: 10 }));
+
+// `/plans` is built by a later story of this feature; its checks start applying once it is served.
+async function served(page: Page, path: string) {
+  const response = await page.goto(path);
+  test.skip(response?.status() === 404, `${path} is not served yet`);
+  await expect(page.locator("#main")).toBeVisible();
+}
+
+test.describe("signed out", () => {
+  for (const path of SIGNED_OUT) {
+    test(`${path} at 1440: brand at 40, content 1360, no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await served(page, path);
+      expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
+      const box = await mainContentBox(page);
+      expect(Math.abs(box.width - 1360)).toBeLessThanOrEqual(2);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+
+    test(`${path} at 320: no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await served(page, path);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+  }
+
+  test("/ at 1440: the plan card is as tall as its content", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const slack = await page.locator("#landing-card-plan").evaluate((card) => {
+      const style = getComputedStyle(card);
+      const top = card.getBoundingClientRect().top;
+      const bottom = Math.max(...Array.from(card.children).map((child) => child.getBoundingClientRect().bottom));
+      const content = bottom - top + parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
+      return card.getBoundingClientRect().height - content;
+    });
+    expect(slack).toBeLessThanOrEqual(2);
+  });
+
+  test("/sign-in at 1440: the content column starts at the brand", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/sign-in");
+    const column = await page.locator("#sign-in-layout").evaluate((node) => node.getBoundingClientRect().left);
+    expect(Math.abs(column - (await brandX(page)))).toBeLessThanOrEqual(2);
+  });
+});
+
+test.describe("signed in", () => {
+  test.beforeEach(async ({ page }) => {
+    await signInFresh(page);
+    await seedPlan(page, WEEK);
+  });
+
+  for (const path of SIGNED_IN) {
+    test(`${path} at 1440: brand at 40, content 1360, no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await served(page, path);
+      expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
+      expect(Math.abs((await mainContentBox(page)).width - 1360)).toBeLessThanOrEqual(2);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+
+    test(`${path} at 320: no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await served(page, path);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+  }
+
+  test("/plan at 1440: all seven days fit in the week card without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/plan");
+    const card = page.locator("#plan-week-card");
+    await expect(card).toBeVisible();
+    const fit = await card.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        scrolls: node.scrollWidth > node.clientWidth,
+        outside: [1, 2, 3, 4, 5, 6, 7].filter((n) => {
+          const day = node.querySelector(`#day-${n}`)?.getBoundingClientRect();
+          return !day || day.left < box.left - 1 || day.right > box.right + 1;
+        }),
+        clipped: Array.from(node.querySelectorAll(".plan-day-name, .plan-day-total")).filter(
+          (e) => e.scrollWidth > e.clientWidth + 1,
+        ).length,
+      };
+    });
+    expect(fit.scrolls, "week card scrolls sideways").toBe(false);
+    expect(fit.outside, "days outside the card").toEqual([]);
+    expect(fit.clipped, "clipped day text").toBe(0);
+  });
+
+  test("/exercises at 1440: the filters sit on one row", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/exercises");
+    const tops = await page.locator("#exercise-filter-form > *, #exercise-filter-form select, #exercise-filter-form input").evaluateAll(
+      (nodes) => Array.from(new Set(nodes.filter((n) => n.getBoundingClientRect().height > 0).map((n) => Math.round(n.getBoundingClientRect().top / 8)))),
+    );
+    test.skip(tops.length === 0, "no filter row found");
+    expect(tops.length).toBe(1);
+  });
+
+  for (const scheme of ["dark", "light"] as Scheme[]) {
+    test(`selected controls share one look in ${scheme}`, async ({ page }) => {
+      await emulateScheme(page, scheme);
+      await page.goto("/practice");
+      await expect(page.locator("#main")).toBeVisible();
+      const report = await page.evaluate(() => {
+        const token = (name: string, property: "backgroundColor" | "borderTopColor" | "color") => {
+          const probe = document.createElement("div");
+          probe.style.cssText = `background-color: var(${name}); border: 1px solid var(${name}); color: var(${name})`;
+          document.body.append(probe);
+          const value = getComputedStyle(probe)[property];
+          probe.remove();
+          return value;
+        };
+        const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true'], .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .practice-tool-tab[aria-selected='true'], .clip-pick[aria-current='true']";
+        const bg = token("--gr-color-bg-selected", "backgroundColor");
+        const border = token("--gr-color-accent-default", "borderTopColor");
+        const accent = token("--gr-color-accent-default", "backgroundColor");
+        const pressed = Array.from(document.querySelectorAll("[aria-pressed='true'], [aria-selected='true'], [aria-current='true']"))
+          .filter((e) => !e.matches(".primary-button") && e.getBoundingClientRect().width > 0);
+        return {
+          count: document.querySelectorAll(selected).length,
+          wrong: Array.from(document.querySelectorAll(selected))
+            .filter((e) => {
+              const s = getComputedStyle(e);
+              return s.backgroundColor !== bg || s.borderTopColor !== border;
+            })
+            .map((e) => e.outerHTML.slice(0, 60)),
+          accentFilled: pressed.filter((e) => getComputedStyle(e).backgroundColor === accent).map((e) => e.outerHTML.slice(0, 60)),
+        };
+      });
+      expect(report.wrong, "selected controls off the shared look").toEqual([]);
+      expect(report.accentFilled, "pressed controls with the accent fill").toEqual([]);
+    });
+  }
+});

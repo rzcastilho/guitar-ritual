@@ -166,6 +166,8 @@ Scale in points. The design uses multiples of 4 plus the half steps 2, 6, 10 and
 
 Grouping is done with `gap` on flex or grid containers, never with margins on the children.
 
+Media-query breakpoints are the one structural literal in the stylesheet. CSS cannot read a custom property inside a media condition, so the widths in `@media (min-width: ...)` stay as numbers and are not tokens.
+
 ## 4. Radii
 
 | Token | Value | Use |

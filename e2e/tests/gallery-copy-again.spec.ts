@@ -32,8 +32,8 @@ test("a second copy shows the warning; Cancel adds nothing", async ({ page }) =>
   await page.locator("#gallery-copy-again-cancel").click();
   await expect(page.locator("#gallery-copy-again")).toHaveCount(0);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(1);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(1);
 });
 
 test("Esc on the warning cancels", async ({ page }) => {
@@ -54,6 +54,6 @@ test("Copy again adds a second, separate copy", async ({ page }) => {
   await page.locator("#gallery-copy-not-now").click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
 
-  await page.goto("/plan");
-  await expect(page.locator("#plan-items li")).toHaveCount(2);
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(2);
 });

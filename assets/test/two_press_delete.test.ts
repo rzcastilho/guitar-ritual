@@ -206,3 +206,63 @@ describe("bindTwoPressDelete", () => {
     expect(pushed).toEqual([])
   })
 })
+
+describe("bindTwoPressDelete with data-delete-event (plans list)", () => {
+  function mountPlans() {
+    document.body.innerHTML = `<ul id="root"><li id="plans-7">
+      <button type="button" id="plans-delete-7" data-two-press-delete data-delete-event="delete_plan"
+        data-plan-id="7" data-request-id="req-1" data-state="idle" data-hint-id="plans-delete-hint-7"
+        data-hint="Pressione de novo para excluir &quot;Base&quot;. Esc cancela."
+        aria-label="Excluir: Base" data-idle-label="Excluir: Base" data-confirm-label="Confirmar exclusão: Base">
+        <span class="delete-idle">Excluir</span><span class="delete-armed">Confirmar exclusão</span></button>
+      <p id="plans-delete-hint-7" aria-live="polite"></p>
+      <p id="delete-error-7" role="alert"></p></li></ul>`
+    const pushed: Pushed[] = []
+    const announced: string[] = []
+    const deleted: string[] = []
+    const unbind = bindTwoPressDelete(document.getElementById("root")!, {
+      pushEvent: (event, payload, reply) => void pushed.push({event, payload, reply}),
+      announce: (text) => void announced.push(text),
+      failedMessage: "Falhou",
+      onDeleted: (button) => void deleted.push(button.dataset.planId!),
+      isOffline: () => false,
+    })
+    return {button: document.getElementById("plans-delete-7") as HTMLButtonElement, pushed, announced, deleted, unbind}
+  }
+
+  it("arms without asking for an impact and shows the hint", () => {
+    const {button, pushed, announced} = mountPlans()
+    button.click()
+    expect(button.dataset.state).toBe("armed")
+    expect(button.dataset.ready).toBe("true")
+    expect(button.getAttribute("aria-label")).toBe("Confirmar exclusão: Base")
+    expect(announced).toEqual(["Confirmar exclusão: Base"])
+    expect(pushed).toEqual([])
+    expect(document.getElementById("plans-delete-hint-7")!.textContent).toContain("Esc cancela")
+    expect(button.getAttribute("aria-describedby")).toBe("plans-delete-hint-7")
+  })
+
+  it("pushes delete_plan with plan_id and request_id on the second press", () => {
+    const {button, pushed, deleted} = mountPlans()
+    button.click()
+    button.click()
+    expect(pushed.map((p) => p.event)).toEqual(["delete_plan"])
+    expect(pushed[0]!.payload).toEqual({plan_id: "7", request_id: "req-1"})
+    expect(button.dataset.state).toBe("deleting")
+    pushed[0]!.reply({status: "deleted", message: "Plano excluído"})
+    expect(deleted).toEqual(["7"])
+  })
+
+  it("resets on Escape and on focusout, clearing the hint", () => {
+    const {button, pushed} = mountPlans()
+    button.click()
+    button.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}))
+    expect(button.dataset.state).toBe("idle")
+    expect(document.getElementById("plans-delete-hint-7")!.textContent).toBe("")
+    expect(button.getAttribute("aria-label")).toBe("Excluir: Base")
+    button.click()
+    button.dispatchEvent(new FocusEvent("focusout", {bubbles: true}))
+    expect(button.dataset.state).toBe("idle")
+    expect(pushed).toEqual([])
+  })
+})

@@ -28,6 +28,53 @@ test("a name and instructions are enough; defaults are stored", async ({ page })
   await expect(page.locator("#exercise_instructions")).toHaveValue("Slowly, one fret per finger.");
 });
 
+test("the editor has its actions in the header and its fields in section cards", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openNewExercise(page);
+
+  const header = page.locator("#exercise-editor-header");
+  await expect(header.locator("#cancel-exercise.outline-button")).toBeVisible();
+  await expect(header.locator("#save-exercise.primary-button")).toHaveAttribute("form", "exercise-form");
+  await expect(page.locator("#exercise-form #back-to-list")).toHaveCount(0);
+  await expect(page.locator("#exercise-form #save-exercise")).toHaveCount(0);
+  await expect(page.locator("#exercise-form .form-actions #exercise-save-indicator")).toHaveCount(1);
+
+  const back = await page.locator("#back-to-list").boundingBox();
+  const head = await header.boundingBox();
+  expect(back!.y + back!.height).toBeLessThanOrEqual(head!.y + 1);
+
+  await expect(page.locator("section#exercise-info.card #exercise-info-heading")).toBeVisible();
+  await expect(page.locator("#exercise-info #exercise_name")).toBeVisible();
+  await expect(page.locator("#exercise-info #exercise_instructions")).toBeVisible();
+  await expect(page.locator("#exercise-info .stepper")).toHaveCount(3);
+  await expect(page.locator("section#clips-section.card")).toBeVisible();
+  await expect(page.locator("#exercise-info .field-label").first()).toBeVisible();
+
+  await expect(page.locator("#summary-videos")).toHaveCount(0);
+  await expect(page.locator("#exercise-summary #summary-block.plan-block-preview")).toBeVisible();
+
+  await page.locator("#cancel-exercise").click();
+  await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
+  await expect(page.locator("#exercises-heading")).toBeVisible();
+});
+
+test("the steppers share a row at 1440 and stack at 600", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openNewExercise(page);
+  const tops = () =>
+    page.locator(".stepper-group .stepper").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  const wide = await tops();
+  expect(wide).toHaveLength(3);
+  for (const top of wide) expect(Math.abs(top - wide[0])).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  const lefts = await page.locator(".stepper-group .stepper").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+  const narrow = await tops();
+  expect(narrow[1]).toBeGreaterThan(narrow[0]);
+  expect(narrow[2]).toBeGreaterThan(narrow[1]);
+  expect(Math.abs(lefts[1] - lefts[0])).toBeLessThanOrEqual(1);
+});
+
 test("an empty name is refused next to the field and nothing is saved", async ({ page }) => {
   await openNewExercise(page);
   await fillExercise(page, { name: "   " });

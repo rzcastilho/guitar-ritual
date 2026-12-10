@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { TUESDAY_NOON, openPractice, seedPlan, signInFresh } from "../support/practice";
-import { activatePlan, openPlan } from "../support/plans";
+import { activatePlan, openPlans } from "../support/plans";
 
 // US1 #2 and #6: Practice follows the active plan. SC-007: choosing is one click.
 
@@ -17,7 +17,7 @@ test("#2 activating a plan makes Practice build its blocks, in one click", async
   await openPractice(page);
   await expect(page.locator("#practice-blocks > li")).toHaveCount(3);
 
-  await openPlan(page);
+  await openPlans(page);
   await activatePlan(page, "Repertoire");
 
   await openPractice(page);
@@ -31,7 +31,7 @@ test("#6 switching mid-day shows only the new plan's blocks", async ({ page }) =
   await page.locator("#practice-pause").click();
   await page.locator("#practice-complete").click();
 
-  await openPlan(page);
+  await openPlans(page);
   await activatePlan(page, "Repertoire");
 
   await openPractice(page);

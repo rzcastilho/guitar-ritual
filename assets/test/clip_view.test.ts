@@ -253,4 +253,44 @@ describe("design layout", () => {
     expect($("#clip-preview-player-loop").classList.contains("outline-button")).toBe(true)
     expect(text("#clip-preview-player-speed-0.5")).toBe("0,5×")
   })
+
+  it("draws the play button as an accent icon with a screen-reader label", () => {
+    const fake = fakeFactory()
+    const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
+    createClipPlayerView("clip-preview-player", controller, document.body, {layout: "design"})
+    controller.cue(CLIP)
+    const play = $("#clip-preview-player-play")
+    expect(play.classList.contains("clip-media-button")).toBe(true)
+    expect(play.querySelector(".hero-play[aria-hidden='true']")).not.toBeNull()
+    expect(play.querySelector(".sr-only")!.textContent).toBe(ptBR["clip_player.play"])
+    expect(text("#clip-preview-player-play")).toBe(ptBR["clip_player.play"])
+  })
+
+  it("covers the video with a poster until the clip plays, then removes it", async () => {
+    const fake = fakeFactory()
+    const controller = new ClipController(document.createElement("div"), {adapter: fake.factory, context: "preview"})
+    createClipPlayerView("clip-preview-player", controller, document.body, {layout: "design"})
+    const poster = () => document.querySelector<HTMLElement>("#clip-preview-player-video .clip-player-poster")!
+
+    expect(poster().getAttribute("aria-hidden")).toBe("true")
+    expect(poster().hidden).toBe(false)
+
+    controller.cue(CLIP)
+    expect(poster().hidden).toBe(false)
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#clip-preview-player").dataset.status).toBe("ready")
+    expect(poster().hidden).toBe(false)
+
+    $("#clip-preview-player-play").click()
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#clip-preview-player").dataset.status).toBe("playing")
+    expect(poster().hidden).toBe(true)
+    expect($("#clip-preview-player-play").querySelector(".hero-pause")).not.toBeNull()
+  })
+
+  it("has no poster in the default layout", () => {
+    setup()
+    expect(document.querySelector(".clip-player-poster")).toBeNull()
+  })
 })

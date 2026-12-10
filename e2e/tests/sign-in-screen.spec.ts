@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { brandX } from "../support/container";
 import { LEGACY_CLASSES, SIGNED_OUT_SCREENS } from "../support/screens";
 
 // 013 US1: the sign-in screen structure (contracts/ui-sign-in.md § 1).
@@ -57,7 +58,8 @@ test("the Google button is at least 44 tall and as wide as the card content", as
     };
   });
 
-  expect(button!.height).toBeGreaterThanOrEqual(44);
+  // Google's neutral button is 52 tall (--gr-size-button-provider, 019 R-12).
+  expect(button!.height).toBeGreaterThanOrEqual(52);
   expect(Math.abs(button!.width - card.content)).toBeLessThanOrEqual(1);
 });
 
@@ -74,7 +76,8 @@ test("the light Google button looks the same in dark and light schemes", async (
   const dark = await colors("dark");
   const light = await colors("light");
   expect(dark).toEqual(light);
-  expect(dark).toEqual(["rgb(255, 255, 255)", "rgb(31, 31, 31)", "rgb(116, 119, 117)"]);
+  // Google's neutral theme: #f2f2f2 fill, #1f1f1f text, no border (019 R-12).
+  expect(dark).toEqual(["rgb(242, 242, 242)", "rgb(31, 31, 31)", "rgba(0, 0, 0, 0)"]);
 });
 
 test("no visible text carries an exclamation mark", async ({ page }) => {
@@ -105,7 +108,7 @@ test("US3: a failed outcome sits in the alert region with the triangle and no ex
 
 // 013 US4: the phone and desktop layouts (contracts/ui-sign-in.md § 1.1).
 
-test("US4: at 360 the card stacks below the intro, headline 28px, button fills the card", async ({ page }) => {
+test("US4: at 360 the card stacks below the intro, headline 26px, button fills the card", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/sign-in");
 
@@ -114,7 +117,7 @@ test("US4: at 360 the card stacks below the intro, headline 28px, button fills t
   expect(card!.y).toBeGreaterThanOrEqual(intro!.y + intro!.height - 1);
 
   const size = await page.locator("#sign-in-headline").evaluate((n) => getComputedStyle(n).fontSize);
-  expect(size).toBe("28px");
+  expect(size).toBe("26px");
 
   const button = await page.locator("#google-sign-in").boundingBox();
   const content = await page.locator("#sign-in-card").evaluate((node) => {
@@ -129,7 +132,7 @@ test("US4: at 360 the card stacks below the intro, headline 28px, button fills t
   expect(Math.abs(button!.width - content)).toBeLessThanOrEqual(1);
 });
 
-test("US4: at 1440 the headline is 44px and intro and card share a row, centered in 1120", async ({ page }) => {
+test("US4: at 1440 the headline is 44px and intro and card share a row, left-aligned in 1120", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sign-in");
 
@@ -138,15 +141,17 @@ test("US4: at 1440 the headline is 44px and intro and card share a row, centered
 
   const intro = await page.locator("#sign-in-intro").boundingBox();
   const card = await page.locator("#sign-in-card").boundingBox();
-  // The two columns are center-aligned, so compare their vertical centers.
-  expect(Math.abs(intro!.y + intro!.height / 2 - (card!.y + card!.height / 2))).toBeLessThanOrEqual(1);
+  // The two columns are top-aligned (019 R-10), so their tops match.
+  expect(Math.abs(intro!.y - card!.y)).toBeLessThanOrEqual(1);
   expect(card!.x).toBeGreaterThan(intro!.x + intro!.width - 1);
 
   const layout = await page.locator("#sign-in-layout").boundingBox();
   expect(layout!.width).toBeLessThanOrEqual(1120);
-  // The page reserves a stable scrollbar gutter (018 R-14), so centre against the content width.
-  const main = await page.locator("#main").boundingBox();
-  expect(Math.abs(layout!.x + layout!.width / 2 - (main!.x + main!.width / 2))).toBeLessThanOrEqual(1);
+  // The content column starts at the brand's left edge, the same x as on every other screen.
+  expect(Math.abs(layout!.x - (await brandX(page)))).toBeLessThanOrEqual(2);
+  // ... and 48 px (space.13) below the header.
+  const header = await page.locator("#top-bar").boundingBox();
+  expect(Math.abs(layout!.y - (header!.y + header!.height) - 48)).toBeLessThanOrEqual(2);
 });
 
 for (const path of ["/sign-in", "/terms", "/privacy", "/offline", "/this-path-does-not-exist", "/__test__/boom"]) {

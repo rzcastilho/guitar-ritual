@@ -19,7 +19,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     :ok
   end
 
-  @internal [:plan, :practice, :exercises, :exercise_new, :gallery]
+  @internal [:plan, :plans, :practice, :exercises, :exercise_new, :gallery]
 
   @screens [
     landing: "/",
@@ -28,6 +28,7 @@ defmodule GuitarRitualWeb.CatalogCoverageTest do
     privacy: "/privacy",
     offline: "/offline",
     plan: "/plan",
+    plans: "/plans",
     practice: "/practice",
     exercises: "/exercises",
     exercise_new: "/exercises/new",

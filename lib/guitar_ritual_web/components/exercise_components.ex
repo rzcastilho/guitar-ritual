@@ -51,6 +51,11 @@ defmodule GuitarRitualWeb.ExerciseComponents do
     doc: "toggle variant: the 36-point chip of the plan library"
 
   attr :pressed, :boolean, default: false, doc: "toggle variant: the chip is the active filter"
+
+  attr :marker, :boolean,
+    default: true,
+    doc: "toggle variant: the category dot; filter chips of the list and the library omit it"
+
   attr :checked, :boolean, default: false, doc: "radio variant: the radio is selected"
   attr :name, :string, default: nil, doc: "radio variant: the input name"
   attr :invalid, :boolean, default: false, doc: "radio variant: marks the input `aria-invalid`"
@@ -81,12 +86,13 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       aria-pressed={to_string(@pressed)}
       {@rest}
     >
-      <.chip_content category={@category} />
+      <.chip_content category={@category} marker={@marker} />
     </button>
     """
   end
 
   attr :category, :atom, default: nil
+  attr :marker, :boolean, default: true
 
   defp chip_content(%{category: nil} = assigns) do
     ~H"""
@@ -97,6 +103,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   defp chip_content(assigns) do
     ~H"""
     <span
+      :if={@marker}
       class="category-marker"
       aria-hidden="true"
       style={"background: var(#{Category.css_token(@category)})"}
@@ -284,7 +291,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       <h2 id="template-instructions-heading">{gettext("exercise.template.instructions_heading")}</h2>
       <p
         id="template-instructions"
-        class="whitespace-pre-line"
+        class="template-instructions"
         data-user-data
         aria-labelledby="template-instructions-heading"
       >
@@ -294,7 +301,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           {@template.instructions}
         <% end %>
       </p>
-      <div class="template-actions flex flex-wrap gap-3">
+      <div class="template-actions">
         <.link
           id="template-customize"
           navigate={@customize_path}
@@ -306,7 +313,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         <.link
           id="template-back"
           navigate={@back_path}
-          class="inline-flex min-h-11 items-center px-4"
+          class="secondary-link"
         >
           {gettext("exercise.template.back")}
         </.link>
@@ -342,7 +349,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   templates and category labels come from `data-*` attributes.
   """
   attr :id, :string, default: "exercise-summary"
-  attr :clip_count, :integer, default: 0
+  attr :clips, :list, default: []
   attr :category, :atom, required: true
   attr :name, :string, default: ""
   attr :duration, :integer, required: true
@@ -366,28 +373,36 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       class="exercise-summary card"
       data-categories={Jason.encode!(@categories)}
       data-untitled={gettext("exercise.summary.untitled")}
-      data-material-counts={Jason.encode!(material_counts())}
       data-duration-template={gettext("exercise.duration_minutes", count: "{count}")}
       data-tempo-template={gettext("exercise.tempo_range", start: "{start}", target: "{target}")}
     >
       <h2 id="exercise-summary-heading">{gettext("editor.summary.in_plan")}</h2>
-      <p id="summary-category">
-        <.category_badge category={@category} />
-      </p>
-      <p id="summary-name" data-user-data>
-        {if String.trim(@name) == "", do: gettext("exercise.summary.untitled"), else: @name}
-      </p>
-      <p id="summary-duration" class="gr-numeral">
-        {gettext("exercise.duration_minutes", count: @duration)}
-      </p>
-      <p id="summary-tempo" class="gr-numeral">
-        {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
-      </p>
-      <dl id="summary-material" hidden={@clip_count == 0}>
-        <dt>{gettext("editor.summary.videos")}</dt>
-        <dd id="summary-videos">{material_text(@clip_count)}</dd>
-      </dl>
-      <p id="summary-instructions-only" hidden={@clip_count > 0}>
+      <div id="summary-block" class="plan-block-preview">
+        <p id="summary-category">
+          <.category_badge category={@category} />
+        </p>
+        <p id="summary-name" data-user-data>
+          {if String.trim(@name) == "", do: gettext("exercise.summary.untitled"), else: @name}
+        </p>
+        <p class="plan-block-preview-meta gr-numeral">
+          <span id="summary-duration">
+            {gettext("exercise.duration_minutes", count: @duration)}
+          </span>
+          <span id="summary-tempo">
+            {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
+          </span>
+        </p>
+      </div>
+      <table id="summary-material" class="summary-material" hidden={@clips == []}>
+        <caption>{gettext("editor.summary.material")}</caption>
+        <tbody id="summary-clips">
+          <tr :for={clip <- @clips}>
+            <th scope="row" data-user-data>{clip.name}</th>
+            <td class="gr-numeral">{ClipTime.interval(clip.start_seconds, clip.end_seconds)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p id="summary-instructions-only" hidden={@clips != []}>
         {gettext("exercise.material.instructions_only")}
       </p>
     </aside>
@@ -422,7 +437,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
     ~H"""
     <div id={@id} class="stepper well">
-      <label for={@field.id}>{@label}</label>
+      <label for={@field.id} class="field-label">{@label}</label>
       <div class="stepper-row">
         <button
           type="button"
@@ -478,7 +493,6 @@ defmodule GuitarRitualWeb.ExerciseComponents do
   def material_text(_count), do: gettext("exercise.material.instructions_only")
 
   # Pre-pluralised strings for 0..20 clips, so the hook needs no plural rules (R-12).
-  defp material_counts, do: Map.new(0..20, &{Integer.to_string(&1), material_text(&1)})
 
   @doc """
   A confirmation dialog on a native `<dialog>`. It is opened by script (`showModal()`);
@@ -617,7 +631,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
   def clip_section(assigns) do
     ~H"""
-    <section id="clips-section" class="clips-section" aria-labelledby="clips-heading">
+    <section id="clips-section" class="clips-section card" aria-labelledby="clips-heading">
       <h2 id="clips-heading">{gettext("editor.video.title")}</h2>
       <ol :if={@clips != []} id="clip-list" class="clip-list">
         <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
@@ -627,7 +641,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
       </div>
 
       <fieldset id="clip-fields" class="clip-fields">
-        <legend>{gettext("clip.form.legend")}</legend>
+        <legend class="field-label">{gettext("clip.form.legend")}</legend>
         <.clip_field
           form={@clip_form}
           field={:url}
@@ -664,9 +678,6 @@ defmodule GuitarRitualWeb.ExerciseComponents do
           placeholder={gettext("editor.video.name_placeholder")}
           class="clip-field-name"
         />
-        <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
-          {gettext("clip.limit_reached")}
-        </p>
         <button
           type="submit"
           form="clip-form"
@@ -676,6 +687,10 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         >
           {gettext("clip.add")}
         </button>
+        <p id="clip_url_hint" class="muted">{gettext("clip.field.url_hint")}</p>
+        <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
+          {gettext("clip.limit_reached")}
+        </p>
       </fieldset>
 
       <div id="clip-alert" role="alert" class="sr-only">{@alert}</div>
@@ -714,7 +729,7 @@ defmodule GuitarRitualWeb.ExerciseComponents do
 
     ~H"""
     <div class={["field", @class]}>
-      <label for={@id}>{@label}</label>
+      <label for={@id} class="field-label">{@label}</label>
       <input
         type="text"
         id={@id}
@@ -725,7 +740,6 @@ defmodule GuitarRitualWeb.ExerciseComponents do
         aria-describedby={if @describedby == "", do: nil, else: @describedby}
         {@rest}
       />
-      <p :if={@hint} id={"#{@id}_hint"} class="muted">{@hint}</p>
       <p :if={@error} id={"#{@id}_error"} class="field-error">{translate_error(@error)}</p>
     </div>
     """
