@@ -19,7 +19,7 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 
 <header style="border-bottom: 1px solid #2c2e3d">
 <div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
-<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="28" r="6" fill="{{accent}}" stroke="none"/></svg>Guitar Ritual</span>
+<span style="display: inline-flex; align-items: center; gap: 9px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path transform="matrix(1 0 0 -1 0 64)" d="M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z"/><circle cx="32" cy="39" r="7" fill="{{accent}}" stroke="none"/></svg>Fretmonk</span>
 <nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1">
 <a href="Main.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Plano</a>
 <a href="Sessao.dc.html" style="padding: 12px 14px; border-radius: 8px; color: #b9bbcc; text-decoration: none; font-weight: 500">Praticar</a>
@@ -126,10 +126,10 @@ state = { tab: 'team', q: '', level: 'Todos', topic: 'Todos' };
 vals(accent) {
 const s = this.state;
 const all = [
-{ team: true, title: 'Primeiros 30 dias', author: 'Equipe Guitar Ritual', level: 'Iniciante', topics: ['Técnica', 'Repertório'], days: 5, min: 100, desc: 'Vinte minutos por dia para criar o hábito: aquecimento, um exercício de técnica e uma música simples.' },
-{ team: true, title: 'Técnica diária em 45 minutos', author: 'Equipe Guitar Ritual', level: 'Intermediário', topics: ['Técnica'], days: 6, min: 270, desc: 'Palhetada alternada, legato e sweep em rotação, com metas de andamento por semana.' },
-{ team: true, title: 'O braço inteiro com tríades', author: 'Equipe Guitar Ritual', level: 'Intermediário', topics: ['Teoria', 'Improviso'], days: 4, min: 160, desc: 'Tríades maiores e menores em grupos de três cordas, aplicadas em improviso sobre backing track.' },
-{ team: true, title: 'Ouvido e transcrição', author: 'Equipe Guitar Ritual', level: 'Avançado', topics: ['Ouvido'], days: 3, min: 135, desc: 'Tirar frases de ouvido, cantar intervalos e conferir no instrumento.' },
+{ team: true, title: 'Primeiros 30 dias', author: 'Equipe Fretmonk', level: 'Iniciante', topics: ['Técnica', 'Repertório'], days: 5, min: 100, desc: 'Vinte minutos por dia para criar o hábito: aquecimento, um exercício de técnica e uma música simples.' },
+{ team: true, title: 'Técnica diária em 45 minutos', author: 'Equipe Fretmonk', level: 'Intermediário', topics: ['Técnica'], days: 6, min: 270, desc: 'Palhetada alternada, legato e sweep em rotação, com metas de andamento por semana.' },
+{ team: true, title: 'O braço inteiro com tríades', author: 'Equipe Fretmonk', level: 'Intermediário', topics: ['Teoria', 'Improviso'], days: 4, min: 160, desc: 'Tríades maiores e menores em grupos de três cordas, aplicadas em improviso sobre backing track.' },
+{ team: true, title: 'Ouvido e transcrição', author: 'Equipe Fretmonk', level: 'Avançado', topics: ['Ouvido'], days: 3, min: 135, desc: 'Tirar frases de ouvido, cantar intervalos e conferir no instrumento.' },
 { team: false, title: '[Título do plano]', author: 'por [Nome do autor]', level: 'Intermediário', topics: ['Técnica', 'Teoria'], days: 5, min: 300, desc: '[Descrição escrita pelo autor do plano.]' },
 { team: false, title: '[Título do plano]', author: 'por [Nome do autor]', level: 'Iniciante', topics: ['Repertório'], days: 3, min: 90, desc: '[Descrição escrita pelo autor do plano.]' },
 { team: false, title: '[Título do plano]', author: 'por [Nome do autor]', level: 'Avançado', topics: ['Improviso', 'Ouvido'], days: 6, min: 420, desc: '[Descrição escrita pelo autor do plano.]' }

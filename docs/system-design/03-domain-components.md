@@ -321,7 +321,7 @@ Simple columns, one series.
 Used in the gallery grid (`repeat(auto-fill, minmax(320px, 1fr))`, gap 16).
 
 - Card: `bg.surface`, `border.subtle`, `radius.xl`, padding 20, column with gap 14.
-- Title in display 600, 18; author below in 13 `text.tertiary` ("by [author]" or "Guitar Ritual team").
+- Title in display 600, 18; author below in 13 `text.tertiary` ("by [author]" or "Fretmonk team").
 - Description in 14 `text.secondary`.
 - Tags: level first, then topics. Each is the outline tag from `02-components.md`, section 8.
 - Footer pinned to the bottom, separated by a `border.subtle` divider: load on the left ("5 days · 225 min", 14, tabular figures) and an outline pill link "View plan" on the right.

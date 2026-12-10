@@ -1,6 +1,8 @@
-# Guitar Ritual design system
+# Fretmonk design system
 
-Documentation for implementing the Guitar Ritual interface. It describes what the published design uses (color, typography, spacing, components) and records the rules that keep the screens consistent with each other.
+The product was first designed under the name Guitar Ritual and was renamed Fretmonk on December 9, 2026; the repository and the macro specification still carry the old name.
+
+Documentation for implementing the Fretmonk interface. It describes what the published design uses (color, typography, spacing, components) and records the rules that keep the screens consistent with each other.
 
 ## Where the values come from
 
@@ -23,7 +25,8 @@ The design's interface copy is in Portuguese. These documents quote labels in En
 | `02-components.md` | General components: buttons, chips, segmented controls, fields, cards, navigation, notices, lists, bars. |
 | `03-domain-components.md` | Guitar and practice components: week, block, timer, metronome, tuner, recorder, fretboard, tablature, player, chart, gallery, plan list, publishing, reporting, landing page. |
 | `04-patterns.md` | Layout and responsiveness, interaction states, loading, saving, offline, accessibility, copy and language. |
-| `05-brand.md` | Wordmark, symbol and lockup. |
+| `05-brand.md` | Name, wordmark, symbol, lockup and logo animation. |
+| `brand/` | The symbol as SVG files (full and reduced, dark and light) and the logo animation as a self-contained page. |
 | `06-screens.md` | One picture and one source file per screen, with routes and the states each source holds. |
 | `screens/` | The pictures (`*.png`) and the design sources (`source/*.dc.html`). |
 | `tokens.json` | Dark theme tokens in the W3C community design tokens format (`$type`, `$value`). This is the source of the values. |
@@ -67,16 +70,26 @@ An earlier version of this document listed six points the design did not cover. 
 | Loading and offline states | Designed and documented. | Canvas: States. `04-patterns.md`, sections 3.1 and 3.2. |
 | English interface | Copy written for every label. Not reviewed by a native editor; no screen is drawn in English. | `strings.en-US.json`. `04-patterns.md`, section 6. |
 | Light theme | Values defined, contrast calculated, specimen drawn. A proposal: no screen is drawn in it. | Canvas: Themes. `01-foundations.md`, section 8. `tokens.light.json`. |
-| Logo | Wordmark specified. Symbol chosen (the pick) and placed in the top bar of every screen. | Canvas: Brand. `05-brand.md`. |
+| Logo | Wordmark specified. Symbol chosen (the hood) and placed in the top bar of every screen. | Canvas: Brand. `05-brand.md`, `brand/`. |
 
 ## Decisions taken on December 8, 2026
 
 | Question | Decision | Applied in |
 |---|---|---|
-| Symbol | Proposal C, the pick. | Top bar of every screen; Brand board; `05-brand.md`. |
+| Symbol | Proposal C, the pick. Replaced on December 9 (see below). | Superseded. |
 | Control borders in the dark theme | Adopt `color.border.control` (`#767993`). | Every field, button, chip and key on the canvas; `01-foundations.md`, section 1.3; `02-components.md`. |
 | Fretboard "No text" label mode | Removed. | Exercise editor; `01-foundations.md`, section 1.7. |
 | Deleting the active plan | Not possible; make another plan active first. | My plans; `03-domain-components.md`, section 23. |
+
+## Decisions taken on December 9, 2026
+
+| Question | Decision | Applied in |
+|---|---|---|
+| Name | Fretmonk. Another product already uses "Guitar Ritual" for a guitar practice workspace. | Every screen of the canvas; both string catalogs; these documents. |
+| Symbol | The hood: the pick turned point-up, read as a monk's hood. It replaces the pick. | Top bar of every screen; landing page; Brand board; `05-brand.md`; `brand/`. |
+| Logo animation | A seated monk plays, the view closes in on the hood and it becomes the symbol beside the name. | `brand/logo-animation.html`; `05-brand.md`, section 3. |
+
+Not renamed by this documentation: the application code, the repository, the macro specification, and the storage keys and CSS prefix (`--gr-`), which are internal names.
 
 ## What is still open
 
@@ -87,7 +100,8 @@ Not designed:
 - Phone-width versions of the new screens. They are built to reflow, and that has not been looked at.
 - Team plans and starter exercises in English (they are content, not interface).
 - Browser tab icon, app icons, link preview image.
-- A trademark check on the pick symbol.
+- A trademark check on the name and the hood symbol. A record label and a small fretboard app use the similar name "FretMonkey".
+- Domain registration. `fretmonk.com`, `fretmonk.app` and `fretmonk.com.br` showed no site on December 9, 2026; that is not proof they are free.
 
 Not verified:
 

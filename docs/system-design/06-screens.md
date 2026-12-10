@@ -77,7 +77,8 @@ A picture shows one state. The sources hold the others.
 
 - Rendered from the sources in the design tool's viewer at a 1440-point width, then cropped to the content height.
 - Fonts were installed locally from the same families (Inter, Space Grotesk, JetBrains Mono) in the Latin subset. The flat and sharp signs (♭, ♯) fall back to another font in the pictures; in a browser with the web fonts they come from the design's own families.
-- Dates and "today" markers reflect the day of capture (a Tuesday). Sample names in brackets, such as `[Nome]`, are placeholders, not content.
+- The pictures were captured again on December 10, 2026, after the rename to Fretmonk and the change of symbol.
+- Dates and "today" markers reflect the day of capture (a Thursday). Sample names in brackets, such as `[Nome]`, are placeholders, not content.
 - The pictures are of the dark theme only. No screen exists in the light theme or in English.
 
 ## 5. Defects found while capturing, and fixed
