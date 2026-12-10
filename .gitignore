@@ -47,3 +47,6 @@ npm-debug.log
 /e2e/node_modules/
 .env*
 node_modules/
+
+# Playwright MCP browser session artifacts.
+/.playwright-mcp/
