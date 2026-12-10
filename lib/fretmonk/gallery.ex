@@ -241,7 +241,11 @@ defmodule Fretmonk.Gallery do
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
           default_target_bpm: e.default_target_bpm,
-          instructions: e.instructions
+          instructions: e.instructions,
+          tuning: e.tuning,
+          tab_signature: e.tab_signature,
+          tab_measures: e.tab_measures,
+          tab_notes: e.tab_notes
         }
       )
       |> Repo.all(@repo_opts)

@@ -13,8 +13,14 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, exerciseId: null, startBpm: null, targetBpm: null}
 }
+
+const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}
+const withTab = (id: string, clips: Clip[] = [], tablature: PracticeBlock["tablature"] = TAB): PracticeBlock => ({
+  ...block(id, clips),
+  tablature,
+})
 
 const $ = (selector: string) =>
   (selector.startsWith("#") && !selector.includes(" ")
@@ -341,5 +347,60 @@ describe("failures (US5)", () => {
     material.focus(block("a", CLIPS))
     expect($("#practice-player")!.dataset.status).toBe("failed")
     expect($("#practice-player-retry")!.hidden).toBe(true)
+  })
+})
+
+describe("tablature", () => {
+  it("shows the section with the staff when the block has tablature and no clips", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-tablature")).not.toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(true)
+    expect($("#practice-player")!.hidden).toBe(true)
+  })
+
+  it("shows the staff and the clips together", () => {
+    const {material} = setup()
+    material.focus(withTab("a", CLIPS))
+    expect($("#practice-tablature")).not.toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(false)
+    expect($("#practice-player")!.hidden).toBe(false)
+  })
+
+  it("hides the staff when tablature is null or the key is missing", () => {
+    const {material} = setup()
+    material.focus(withTab("a", CLIPS, null))
+    expect($("#practice-tablature")).toBeNull()
+    const legacy = block("b", CLIPS) as Partial<PracticeBlock>
+    delete legacy.tablature
+    material.focus(legacy as PracticeBlock)
+    expect($("#practice-tablature")).toBeNull()
+    expect($("#practice-material")!.hidden).toBe(false)
+  })
+
+  it("hides the section with neither clips nor tablature", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    material.focus(block("b", []))
+    expect($("#practice-material")!.hidden).toBe(true)
+  })
+
+  it("does not rebuild when the focused block is unchanged", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    const first = $("#practice-tablature")
+    material.focus(withTab("a"))
+    expect($("#practice-tablature")).toBe(first)
+    material.focus(withTab("b"))
+    expect($("#practice-tablature")).not.toBe(first)
+  })
+
+  it("a malformed tablature never throws out of focus", () => {
+    const {material} = setup()
+    const broken = {signature: "4/4", measures: 1, notes: null} as unknown as PracticeBlock["tablature"]
+    expect(() => material.focus(withTab("a", CLIPS, broken))).not.toThrow()
+    expect($("#practice-tablature")).toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(false)
   })
 })

@@ -293,6 +293,89 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
     end
   end
 
+  describe "tablature in a copy" do
+    alias Fretmonk.Exercises
+    alias Fretmonk.Exercises.TabNote
+
+    setup do
+      source = shared_template_plan!()
+      template = Repo.one!(from(e in Exercise, where: e.team_key == ^source.shared_key))
+      %{scope: scope_fixture(), source: source, template: template}
+    end
+
+    defp copy_of(scope, plan, _template) do
+      [block | _] = blocks_of(plan)
+      copy = Repo.get!(Exercise, block.exercise_id)
+      assert copy.name_key == Fretmonk.Exercises.NameKey.normalize(copy.name)
+      assert copy.user_id == scope.user.id
+      copy
+    end
+
+    test "carries tuning, signature, measures and notes", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      notes = [
+        %TabNote{string: 1, position: 1, fret: 3, muted: false, technique: nil},
+        %TabNote{string: 2, position: 1, fret: nil, muted: true, technique: nil}
+      ]
+
+      template
+      |> Ecto.Changeset.change(
+        tuning: :drop_d,
+        tab_signature: "3/4",
+        tab_measures: 3,
+        tab_notes: notes
+      )
+      |> Repo.update!()
+
+      %{plan: plan} = copy!(scope, source.key)
+      copy = copy_of(scope, plan, template)
+
+      assert {copy.tuning, copy.tab_signature, copy.tab_measures} == {:drop_d, "3/4", 3}
+
+      assert Enum.map(copy.tab_notes, &{&1.string, &1.position, &1.fret, &1.muted}) ==
+               [{1, 1, 3, false}, {2, 1, nil, true}]
+    end
+
+    test "a default template copies to a blank standard 4/4 staff", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      %{plan: plan} = copy!(scope, source.key)
+      copy = copy_of(scope, plan, template)
+
+      assert %{tuning: :standard, tab_signature: "4/4", tab_measures: 2, tab_notes: []} = copy
+    end
+
+    test "editing the copy leaves the template unchanged and vice versa", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      %{plan: plan} = copy!(scope, source.key)
+      copy = copy_of(scope, plan, template)
+
+      attrs =
+        exercise_attrs_with_tablature([notes: [[1, 1, 5, nil]], tuning: "half_step_down"], %{
+          name: copy.name
+        })
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, copy.id, copy.lock_version, attrs)
+
+      assert updated.tuning == :half_step_down
+
+      untouched = Repo.get!(Exercise, template.id)
+      assert {untouched.tuning, untouched.tab_notes} == {:standard, []}
+
+      template |> Ecto.Changeset.change(tuning: :drop_d) |> Repo.update!()
+      assert Repo.get!(Exercise, copy.id).tuning == :half_step_down
+    end
+  end
+
   describe "all-or-nothing and safe to retry" do
     alias Fretmonk.Exercises.FaultInjection
     alias Fretmonk.Plans.Change

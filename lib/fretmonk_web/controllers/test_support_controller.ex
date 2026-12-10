@@ -10,7 +10,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     import Ecto.Query
 
     alias Fretmonk.Accounts.{SignInMonitor, User, UserSession}
-    alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
+    alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, TabNote, Tablature, VideoClip}
     alias Fretmonk.{Plans, Practice}
     alias Fretmonk.Plans.Block
     alias Fretmonk.Repo
@@ -466,7 +466,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
     active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
-    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`). No `blocks` → empty plan.
+    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`) and `"tablature"` (exercise; the editor's compact JSON string, with an optional `"tuning"`). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -492,16 +492,19 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
           # Several seeded plans of one user share their exercises by name.
           exercise =
             Repo.get_by(Exercise, user_id: user_id, name_key: NameKey.normalize(name)) ||
-              Repo.insert!(%Exercise{
-                user_id: user_id,
-                name: name,
-                name_key: NameKey.normalize(name),
-                category: :technique,
-                default_duration_minutes: minutes,
-                default_start_bpm: 60,
-                default_target_bpm: 120,
-                instructions: extras.instructions
-              })
+              Repo.insert!(
+                %Exercise{
+                  user_id: user_id,
+                  name: name,
+                  name_key: NameKey.normalize(name),
+                  category: :technique,
+                  default_duration_minutes: minutes,
+                  default_start_bpm: 60,
+                  default_target_bpm: 120,
+                  instructions: extras.instructions
+                }
+                |> seed_tablature(extras.tablature)
+              )
 
           rows =
             for position <- offset..(offset + count - 1) do
@@ -651,6 +654,43 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       end)
     end
 
+    # An exercise carrying the group's tablature (`"tablature"`: the editor's compact JSON, plus
+    # an optional `"tuning"`); an invalid value leaves the exercise without notes.
+    defp seed_tablature(%Exercise{} = exercise, nil), do: exercise
+
+    defp seed_tablature(%Exercise{} = exercise, {tuning, raw}) do
+      case Tablature.decode(raw) do
+        {:ok, %{signature: signature, measures: measures, notes: notes}} ->
+          %{
+            exercise
+            | tuning: tuning,
+              tab_signature: signature,
+              tab_measures: measures,
+              tab_notes: Enum.map(notes, &struct!(TabNote, &1))
+          }
+
+        :error ->
+          exercise
+      end
+    end
+
+    defp seed_tablature_param(group) do
+      case Map.get(group, "tablature") do
+        raw when is_binary(raw) ->
+          tuning =
+            case Map.get(group, "tuning") do
+              "drop_d" -> :drop_d
+              "half_step_down" -> :half_step_down
+              _ -> :standard
+            end
+
+          {tuning, raw}
+
+        _ ->
+          nil
+      end
+    end
+
     defp seed_bpm(group, key, default) do
       case Integer.parse(to_string(Map.get(group, key, default))) do
         {bpm, ""} when bpm in 40..240 -> bpm
@@ -667,6 +707,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
         instructions: group |> Map.get("instructions", "") |> to_string(),
         notes: group |> Map.get("notes", "") |> to_string(),
         clips: seed_clips(group),
+        tablature: seed_tablature_param(group),
         tools:
           for(
             tool <- tools,

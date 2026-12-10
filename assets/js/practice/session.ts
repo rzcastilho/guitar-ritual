@@ -3,6 +3,7 @@
 // never stored (R-12).
 
 import type {Clip} from "../clip_player/clip_model"
+import type {Tablature} from "../tablature/model"
 import {restoreRemaining} from "./timer"
 
 export type PracticeBlock = {
@@ -15,6 +16,8 @@ export type PracticeBlock = {
   category: string
   instructions: string | null
   clips: Clip[]
+  /** The exercise's saved tablature; `null` when it has none. */
+  tablature: Tablature | null
   exerciseId: string | null
   /** Both `null` for a block the server sent without tempos: no metronome area (006 tools panel). */
   startBpm: number | null
@@ -43,6 +46,7 @@ export type ServerBlock = {
   instructions?: string | null
   exercise_id?: string
   clips?: ServerClip[] | null
+  tablature?: Tablature | null
   start_bpm?: number | null
   target_bpm?: number | null
 }
@@ -93,6 +97,7 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     category: block.category,
     instructions: block.instructions ?? null,
     clips: (block.clips ?? []).map(toClip),
+    tablature: block.tablature ?? null,
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,
     targetBpm: block.target_bpm ?? null,

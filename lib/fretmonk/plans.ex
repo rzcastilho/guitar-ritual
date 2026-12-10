@@ -11,7 +11,7 @@ defmodule Fretmonk.Plans do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
+  alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, Tablature, VideoClip}
   alias Fretmonk.Clock
   alias Fretmonk.Gallery
   alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
@@ -198,13 +198,24 @@ defmodule Fretmonk.Plans do
               exercise_name: e.name,
               category: e.category,
               origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
-              instructions: e.instructions
+              instructions: e.instructions,
+              tuning: e.tuning,
+              tab_signature: e.tab_signature,
+              tab_measures: e.tab_measures,
+              tab_notes: e.tab_notes
             }
           )
           |> Repo.all(@repo_opts)
+          |> Enum.map(&with_tablature/1)
 
         %{plan_id: plan.id, blocks: with_clips(blocks)}
     end
+  end
+
+  # The stored tablature rides on the block's own query row; `nil` when there are no notes.
+  defp with_tablature(row) do
+    {tab, row} = Map.split(row, [:tuning, :tab_signature, :tab_measures, :tab_notes])
+    Map.put(row, :tablature, if(Tablature.has_notes?(tab), do: Tablature.to_payload(tab)))
   end
 
   # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
@@ -515,6 +526,10 @@ defmodule Fretmonk.Plans do
           default_start_bpm: template.default_start_bpm,
           default_target_bpm: template.default_target_bpm,
           instructions: template.instructions,
+          tuning: template.tuning,
+          tab_signature: template.tab_signature,
+          tab_measures: template.tab_measures,
+          tab_notes: template.tab_notes,
           lock_version: 1,
           listed: false,
           inserted_at: now,

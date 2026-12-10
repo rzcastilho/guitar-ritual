@@ -100,6 +100,8 @@
   --fm-space-12: 32px;
   --fm-space-13: 48px;
   --fm-space-14: 64px;
+  --fm-space-tab-line-editor: 28px;
+  --fm-space-tab-line-session: 22px;
   /* radius */
   --fm-radius-xs: 4px;
   --fm-radius-sm: 8px;
@@ -121,6 +123,10 @@
   --fm-size-container-narrow: 1120px;
   --fm-size-text-measure: 640px;
   --fm-size-menu-width: 280px;
+  --fm-size-tab-cell: 32px;
+  --fm-size-tab-cell-session: 26px;
+  --fm-size-tab-min-editor: 860px;
+  --fm-size-tab-min-session: 600px;
   /* shadow */
   --fm-shadow-overlay: 0px 12px 32px 0px #00000073;
   /* focus */

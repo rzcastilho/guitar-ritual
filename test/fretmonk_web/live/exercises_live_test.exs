@@ -261,6 +261,32 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert material(view, ex) == videos(2)
     end
 
+    test "tablature alone, and with videos", %{conn: conn, scope: scope} do
+      {:ok, only, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]], name: "Tab only")
+        )
+
+      {:ok, both, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_clips(2, %{name: "Tab and clips"})
+          |> Map.merge(exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]]))
+          |> Map.put("name", "Tab and clips")
+          |> Map.update!("clips", fn clips ->
+            Map.new(clips, fn {k, c} -> {k, Map.put(c, "video_id", "vid00000001")} end)
+          end)
+        )
+
+      blank = exercise_fixture(scope, %{name: "Blank staff"})
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert material(view, only) == "Tablatura"
+      assert material(view, both) == "2 vídeos · tablatura"
+      assert material(view, blank) == "Só instruções"
+    end
+
     test "pt-BR plural", %{scope: scope} do
       Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
       _ = scope

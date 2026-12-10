@@ -13,6 +13,15 @@ export type SeedGroup = {
   start_bpm?: number;
   target_bpm?: number;
   clips?: SeedClip[];
+  /** The exercise's tablature (compact notes `[string, position, fret | "x", technique | null]`). */
+  tablature?: SeedTablature;
+};
+
+export type SeedTablature = {
+  signature: "4/4" | "3/4" | "6/8";
+  measures: number;
+  notes: [number, number, number | "x", string | null][];
+  tuning?: "standard" | "drop_d" | "half_step_down";
 };
 
 export type SeedClip = { video_id: string; start?: number; end: number; name?: string; loop?: boolean };
@@ -62,6 +71,11 @@ export async function seedPlan(
   const fields = Object.entries(form).map(([key, value]) => [key, value]);
   blocks.forEach((group, index) => {
     for (const tool of group.tools ?? []) fields.push([`blocks[${index}][tools][]`, tool]);
+    if (group.tablature) {
+      const { tuning, ...tablature } = group.tablature;
+      fields.push([`blocks[${index}][tablature]`, JSON.stringify(tablature)]);
+      if (tuning) fields.push([`blocks[${index}][tuning]`, tuning]);
+    }
     (group.clips ?? []).forEach((clip, n) => {
       const prefix = `blocks[${index}][clips][${n}]`;
       fields.push([`${prefix}[video_id]`, clip.video_id], [`${prefix}[start]`, String(clip.start ?? 0)]);

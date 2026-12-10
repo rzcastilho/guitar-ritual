@@ -155,3 +155,13 @@ msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "tablature.error.tuning_invalid"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:17
+#, elixir-autogen, elixir-format
+msgid "tablature.error.invalid"
+msgstr ""

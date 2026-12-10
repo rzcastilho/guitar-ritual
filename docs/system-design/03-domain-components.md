@@ -253,7 +253,16 @@ A graphic six-string staff. It exists in two densities.
 - **Position:** arrows for the previous and next position.
 - **Technique on the note:** toggle chips with the full name.
 
-### 13.5 Accessibility
+### 13.5 States built
+
+- **Ids.** Editor: `#exercise-tablature` section, `#tablature-editor` (hook container), `#tablature-well` (the only horizontal scroll), `#tablature-staff`, cells `#tab-cell-{string}-{position}`, `#tablature-status`, `#tablature-pad` with `#tablature-digit-0`…`-9` and `#tablature-erase`, `#tablature-prev` / `#tablature-next`, `#tablature-techniques` and `#tablature-muted`. Session: `#practice-tablature`.
+- **Roving focus.** Exactly one cell has `tabindex="0"` (the selected one, else the first); the others are `-1`. Tab leaves the staff; arrows, digits and Backspace work on the focused cell. The selected cell has `aria-pressed`.
+- **Three warnings,** each a confirmation dialog with "Continue" and "Cancel": changing the time signature when notes would fall past the last measure (count of hidden notes, discarded on save); changing the tuning (fret numbers stay, sounding notes change); "Clear" when there are notes (no dialog on an empty staff).
+- **Limit message.** At 16 measures "New measure" is disabled and `#tablature-limit` shows "You've reached the limit of 16 measures." in text. "Remove measure" is disabled at 1.
+- **Empty-selection hint.** With no cell selected, `#tablature-status` reads "Select a position on the staff first." and the keypad and technique chips do nothing. Techniques are disabled on an empty or muted position.
+- **Summary row and library line.** The editor summary shows "Tablature: Written" or "Blank"; the exercise list shows "Tablature" or "N videos · tablature".
+
+### 13.6 Accessibility
 
 - Each editor position is a button with a name: string, bar, position and content.
 - Cells are 32 high, below the minimum target. The compensation is full keyboard entry (arrows, digits, Backspace) and the on-screen numeric keypad.

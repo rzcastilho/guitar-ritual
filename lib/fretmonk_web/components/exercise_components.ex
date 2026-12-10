@@ -164,7 +164,9 @@ defmodule FretmonkWeb.ExerciseComponents do
         <p class="exercise-row-caption">{gettext("exercises.defaults")}</p>
       </div>
       <div class="exercise-row-col exercise-row-col-material">
-        <p class="exercise-row-material">{material_text(@exercise.clip_count)}</p>
+        <p class="exercise-row-material">
+          {material_text(@exercise.clip_count, @exercise.has_tablature)}
+        </p>
         <p class="exercise-row-caption">{gettext("exercises.material")}</p>
       </div>
       <div class="exercise-row-col exercise-row-col-actions">
@@ -355,6 +357,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :duration, :integer, required: true
   attr :start_bpm, :integer, required: true
   attr :target_bpm, :integer, required: true
+  attr :tablature_written?, :boolean, default: false
 
   def summary_panel(assigns) do
     assigns =
@@ -404,6 +407,14 @@ defmodule FretmonkWeb.ExerciseComponents do
       </table>
       <p id="summary-instructions-only" hidden={@clips != []}>
         {gettext("exercise.material.instructions_only")}
+      </p>
+      <p id="summary-tablature">
+        <span class="summary-tablature-label">{gettext("tablature.summary")}</span>
+        <span id="summary-tablature-state">
+          {if @tablature_written?,
+            do: gettext("tablature.summary.written"),
+            else: gettext("tablature.summary.blank")}
+        </span>
       </p>
     </aside>
     """
@@ -483,14 +494,30 @@ defmodule FretmonkWeb.ExerciseComponents do
     """
   end
 
-  @doc "The material line of an exercise: its video count, or \"Instructions only\"."
-  def material_text(count) when is_integer(count) and count > 0,
+  @doc """
+  The material line of an exercise: "Instructions only", "Tablature", "N videos" or
+  "N videos · tablature".
+  """
+  def material_text(count, tablature? \\ false)
+
+  def material_text(count, true) when is_integer(count) and count > 0,
+    do:
+      ngettext(
+        "exercise.material.videos_and_tablature.one",
+        "exercise.material.videos_and_tablature.other",
+        count,
+        count: count
+      )
+
+  def material_text(_count, true), do: gettext("exercise.material.tablature")
+
+  def material_text(count, _tablature?) when is_integer(count) and count > 0,
     do:
       ngettext("exercise.material.videos.one", "exercise.material.videos.other", count,
         count: count
       )
 
-  def material_text(_count), do: gettext("exercise.material.instructions_only")
+  def material_text(_count, _tablature?), do: gettext("exercise.material.instructions_only")
 
   # Pre-pluralised strings for 0..20 clips, so the hook needs no plural rules (R-12).
 
@@ -525,6 +552,111 @@ defmodule FretmonkWeb.ExerciseComponents do
         {render_slot(@actions)}
       </div>
     </dialog>
+    """
+  end
+
+  @doc """
+  The "Tablature" section of the editor (contracts/ui-tablature.md § 1). The staff, its controls
+  and the hidden inputs live in `#tablature-editor`, which the `TablatureEditor` hook owns
+  (`phx-update="ignore"`); everything around it is rendered by the server.
+
+  `initial` is the payload the hook starts from (`tuning`, `signature`, `measures`, `notes`).
+  """
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :initial, :map, required: true
+
+  def tablature_section(assigns) do
+    error = Enum.at(assigns.form[:tablature].errors ++ assigns.form[:tuning].errors, 0)
+
+    assigns =
+      assign(assigns,
+        error: error,
+        initial_json: Jason.encode!(assigns.initial),
+        value_json: Jason.encode!(Map.delete(assigns.initial, :tuning))
+      )
+
+    ~H"""
+    <section id="exercise-tablature" class="card" aria-labelledby="tablature-heading">
+      <h2 id="tablature-heading">{gettext("tablature.heading")}</h2>
+      <p id="tablature-hint">{gettext("tablature.hint")}</p>
+      <p :if={@error} id="tablature-error" class="field-error" role="alert">
+        {translate_error(@error)}
+      </p>
+      <div
+        id="tablature-staff-anchor"
+        tabindex="-1"
+        aria-invalid={@error && "true"}
+        aria-describedby={@error && "tablature-error"}
+      >
+        <div
+          id="tablature-editor"
+          phx-hook="TablatureEditor"
+          phx-update="ignore"
+          data-initial={@initial_json}
+        >
+          <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value={@initial.tuning} />
+          <input
+            type="hidden"
+            id="exercise_tablature"
+            name="exercise[tablature]"
+            value={@value_json}
+          />
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  @doc "The confirmation dialogs of the tablature editor; the hook fills in the body text."
+  def tablature_dialogs(assigns) do
+    ~H"""
+    <.confirm_dialog
+      id="tablature-signature-dialog"
+      title={gettext("tablature.dialog.signature.title")}
+      body=""
+      close_click="#tablature-signature-cancel"
+    >
+      <:actions>
+        <button type="button" id="tablature-signature-continue" class="primary-button" autofocus>
+          {gettext("tablature.dialog.continue")}
+        </button>
+        <button type="button" id="tablature-signature-cancel" class="secondary-button">
+          {gettext("tablature.dialog.cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
+    <.confirm_dialog
+      id="tablature-tuning-dialog"
+      title={gettext("tablature.dialog.tuning.title")}
+      body=""
+      close_click="#tablature-tuning-cancel"
+    >
+      <:actions>
+        <button type="button" id="tablature-tuning-continue" class="primary-button" autofocus>
+          {gettext("tablature.dialog.continue")}
+        </button>
+        <button type="button" id="tablature-tuning-cancel" class="secondary-button">
+          {gettext("tablature.dialog.cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
+    <.confirm_dialog
+      id="tablature-clear-dialog"
+      title={gettext("tablature.dialog.clear.title")}
+      body=""
+      close_click="#tablature-clear-cancel"
+    >
+      <:actions>
+        <button type="button" id="tablature-clear-continue" class="primary-button" autofocus>
+          {gettext("tablature.dialog.continue")}
+        </button>
+        <button type="button" id="tablature-clear-cancel" class="secondary-button">
+          {gettext("tablature.dialog.cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
     """
   end
 

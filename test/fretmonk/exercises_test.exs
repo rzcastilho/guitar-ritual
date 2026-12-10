@@ -869,4 +869,107 @@ defmodule Fretmonk.ExercisesTest do
       assert Repo.get!(Exercise, hidden.id) == hidden
     end
   end
+
+  describe "tablature" do
+    alias Fretmonk.Exercises.Tablature
+
+    test "a create without tablature gives a blank 2 x 4/4 Standard staff", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert %{tuning: :standard, tab_signature: "4/4", tab_measures: 2, tab_notes: []} = exercise
+      assert Tablature.to_payload(exercise).notes == []
+    end
+
+    test "an update with a tablature normalizes the order and bumps the version", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [notes: [[6, 2, "x", nil], [3, 17, 12, "h"], [1, 2, 0, nil]], tuning: "drop_d"],
+          %{name: exercise.name}
+        )
+
+      assert {:ok, updated, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert updated.lock_version == 2
+      assert updated.tuning == :drop_d
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Tablature.to_payload(stored).notes == [
+               [1, 2, 0, nil],
+               [6, 2, "x", nil],
+               [3, 17, 12, "h"]
+             ]
+    end
+
+    test "a tablature-only change makes a save from a second tab stale", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 1,
+                 exercise_attrs_with_tablature([notes: [[1, 1, 3, nil]]], %{name: exercise.name})
+               )
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "From the other tab"})
+
+      assert latest.lock_version == 2
+      assert [%{fret: 3}] = latest.tab_notes
+    end
+
+    test "an invalid tablature stores nothing, other fields included", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+
+      attrs =
+        exercise_attrs_with_tablature([notes: [[1, 1, 25, nil]]], %{name: "After"})
+
+      assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert {"tablature.error.invalid", _} = changeset.errors[:tablature]
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.lock_version == 1
+      assert stored.tab_notes == []
+    end
+
+    test "an unknown tuning stores nothing", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      attrs = exercise_attrs_with_tablature([tuning: "open_g"], %{name: "After"})
+
+      assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert {"tablature.error.tuning_invalid", _} = changeset.errors[:tuning]
+      assert Exercises.get_exercise(scope, exercise.id).name == "Before"
+    end
+
+    test "another user's exercise is not found", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      other = scope_fixture()
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(
+                 other,
+                 exercise.id,
+                 1,
+                 exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]])
+               )
+
+      assert Exercises.get_exercise(scope, exercise.id).tab_notes == []
+    end
+
+    test "has_tablature in the lists", %{scope: scope} do
+      blank = exercise_fixture(scope, %{name: "A blank"})
+
+      {:ok, written, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_tablature(notes: [[2, 3, 5, nil]]))
+
+      for rows <- [Exercises.list_exercises(scope), Exercises.list_library(scope)] do
+        flags = Map.new(rows, &{&1.id, &1.has_tablature})
+        assert flags[blank.id] == false
+        assert flags[written.id] == true
+      end
+    end
+  end
 end

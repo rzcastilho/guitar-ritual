@@ -124,6 +124,7 @@ config :phoenix, :filter_parameters, [
   "clips",
   "url",
   "notes",
+  "tablature",
   # plan changes carry the typed value (notes, durations) under this key
   "value",
   # practice facts carry the day's timers and block list (research R-16)

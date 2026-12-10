@@ -624,6 +624,47 @@ defmodule Fretmonk.PlansTest do
       assert id == block.id
     end
 
+    test "carries the exercise tablature, nil without notes", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain"})
+
+      {:ok, tabbed, _warnings} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            [
+              signature: "3/4",
+              measures: 2,
+              tuning: "drop_d",
+              notes: [[1, 5, 7, "h"], [6, 1, "x", nil]]
+            ],
+            %{name: "Tabbed"}
+          )
+        )
+
+      block_fixture(scope, plan, plain, %{day: 6})
+      block_fixture(scope, plan, tabbed, %{day: 6})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert a.tablature == nil
+
+      assert b.tablature == %{
+               tuning: "drop_d",
+               signature: "3/4",
+               measures: 2,
+               notes: [[6, 1, "x", nil], [1, 5, 7, "h"]]
+             }
+
+      refute Map.has_key?(b, :tab_notes)
+    end
+
+    test "tablature is not exposed across owners", ctx do
+      %{plan: plan} = ctx
+      other = scope_fixture()
+      assert Plans.day_blocks(other, 6) == nil
+      assert plan.id
+    end
+
     test "returns the weekday's blocks in position order with exercise data", ctx do
       %{scope: scope, plan: plan} = ctx
       one = exercise_fixture(scope, %{name: "One", instructions: "Do one"})

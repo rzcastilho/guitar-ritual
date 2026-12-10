@@ -4,6 +4,7 @@ import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
 import {bindTwoPressDelete} from "./two_press_delete"
 import {stepValue, stepperInput, syncSteppers} from "./stepper"
+import {sameTablature, type Tablature} from "./tablature/model"
 
 export {stepValue, syncSteppers}
 
@@ -66,6 +67,9 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   if (list) list.hidden = clipRows.length === 0
   if (instructionsOnly) instructionsOnly.hidden = clipRows.length > 0
 
+  const tablature = parseTablature(form)
+  set("summary-tablature-state", t(tablature && tablature.notes.length > 0 ? "tablature.summary.written" : "tablature.summary.blank"))
+
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
     "summary-duration",
@@ -78,6 +82,17 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
       target: field(form, "default_target_bpm"),
     }),
   )
+}
+
+/** The tablature in the hidden input of the form; `null` when absent or unreadable. */
+function parseTablature(form: HTMLFormElement): Tablature | null {
+  const input = form.querySelector<HTMLInputElement>("#exercise_tablature")
+  if (!input) return null
+  try {
+    return JSON.parse(input.value) as Tablature
+  } catch {
+    return null
+  }
 }
 
 const FIELDS = [
@@ -110,6 +125,16 @@ export function clipTuples(form: HTMLFormElement): ClipTuple[] {
   })
 }
 
+/** Tuning and tablature differ from the baseline, compared by value (editor-form.md § 3). */
+function tablatureDirty(form: HTMLFormElement, baseline: {tablature?: Tablature; tuning?: string}): boolean {
+  const input = form.querySelector<HTMLInputElement>("#exercise_tablature")
+  if (!input || !baseline.tablature) return false
+  const tuning = form.querySelector<HTMLInputElement>("#exercise_tuning")
+  if (tuning && baseline.tuning !== undefined && tuning.value !== baseline.tuning) return true
+  const current = parseTablature(form)
+  return current === null || !sameTablature(current, baseline.tablature)
+}
+
 /** True when the form differs from the stored values in `data-baseline`. */
 export function isDirty(form: HTMLFormElement): boolean {
   if (!form.dataset.baseline) return false
@@ -122,6 +147,7 @@ export function isDirty(form: HTMLFormElement): boolean {
   const current = formValues(form)
   const stored = (baseline as unknown as {clips?: unknown}).clips ?? []
   if (JSON.stringify(clipTuples(form)) !== JSON.stringify(stored)) return true
+  if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
 }
 
@@ -172,6 +198,12 @@ export const ExerciseEditor = {
     this.el.addEventListener("input", update)
     this.el.addEventListener("change", update)
     this.el.addEventListener("click", onStep)
+    // A tablature edit counts as typing in the form, and moves the dirty check.
+    const onTablature = () => {
+      if (this.indicator?.state === "saved") this.indicator.clear()
+      update()
+    }
+    this.el.addEventListener("fm:tablature-change", onTablature)
     this.dirty = false
     this.updated()
 
@@ -264,6 +296,7 @@ export const ExerciseEditor = {
       unbindDelete()
       this.el.removeEventListener("input", edited)
       this.el.removeEventListener("click", onStep)
+      this.el.removeEventListener("fm:tablature-change", onTablature)
       uninstallGuard()
       stopTimer()
       indicator.destroy()

@@ -10,7 +10,7 @@ defmodule Fretmonk.Exercises.Exercise do
   import Ecto.Changeset
 
   alias Fretmonk.Accounts.User
-  alias Fretmonk.Exercises.{Category, NameKey, VideoClip}
+  alias Fretmonk.Exercises.{Category, NameKey, TabNote, Tablature, VideoClip}
   alias Fretmonk.Templates.TemplateText
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -34,6 +34,12 @@ defmodule Fretmonk.Exercises.Exercise do
     field :source_title, :string
     field :source_author, :string
     field :clip_count, :integer, virtual: true
+    field :tuning, Ecto.Enum, values: [:standard, :drop_d, :half_step_down], default: :standard
+    field :tab_signature, :string, default: "4/4"
+    field :tab_measures, :integer, default: 2
+    field :has_tablature, :boolean, virtual: true
+
+    embeds_many :tab_notes, TabNote, on_replace: :delete
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
     has_many :texts, TemplateText
@@ -53,6 +59,8 @@ defmodule Fretmonk.Exercises.Exercise do
     |> cast(attrs, [:default_start_bpm, :default_target_bpm],
       message: fn _, _ -> "exercise.error.tempo_whole_number" end
     )
+    |> cast(attrs, [:tuning], message: fn _, _ -> "tablature.error.tuning_invalid" end)
+    |> validate_required([:tuning], message: "tablature.error.tuning_invalid")
     |> update_change(:name, &String.trim/1)
     |> update_change(:instructions, &(&1 || ""))
     |> validate_required([:name], message: "exercise.error.name_required")
@@ -92,6 +100,7 @@ defmodule Fretmonk.Exercises.Exercise do
     )
     |> put_name_key()
     |> put_clips(attrs)
+    |> put_tablature(attrs)
     |> check_constraint(:name,
       name: :exercises_name_length,
       message: "exercise.error.name_too_long"
@@ -169,6 +178,20 @@ defmodule Fretmonk.Exercises.Exercise do
       |> validate_length(:clips, max: 20, message: "clip.error.limit")
     else
       changeset
+    end
+  end
+
+  # Absent `tablature` leaves the stored value untouched; present is validated whole (R-02).
+  defp put_tablature(changeset, attrs) do
+    case Map.fetch(attrs, "tablature") do
+      {:ok, raw} ->
+        Tablature.put_changes(changeset, raw)
+
+      :error ->
+        case Map.fetch(attrs, :tablature) do
+          {:ok, raw} -> Tablature.put_changes(changeset, raw)
+          :error -> changeset
+        end
     end
   end
 

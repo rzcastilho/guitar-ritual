@@ -63,4 +63,33 @@ defmodule Fretmonk.ExercisesFixtures do
     |> Map.new(fn {key, value} -> {to_string(key), value} end)
     |> Map.put("clips", clip_attrs(count))
   end
+
+  @doc """
+  Exercise attrs (string keys) carrying a tablature and optional tuning.
+
+  Options: `:signature` (default `"4/4"`), `:measures` (default `2`), `:notes`
+  (compact `[string, position, fret | "x", technique | nil]` rows, default none),
+  `:tuning` (omitted when not given) and `:form` (`true` gives the compact JSON string the
+  editor sends, `false` the equivalent map).
+  """
+  def exercise_attrs_with_tablature(opts \\ [], attrs \\ %{}) do
+    tablature = %{
+      "signature" => Keyword.get(opts, :signature, "4/4"),
+      "measures" => Keyword.get(opts, :measures, 2),
+      "notes" => Keyword.get(opts, :notes, [])
+    }
+
+    tablature = if Keyword.get(opts, :form, true), do: Jason.encode!(tablature), else: tablature
+
+    base =
+      attrs
+      |> valid_exercise_attrs()
+      |> Map.new(fn {key, value} -> {to_string(key), value} end)
+      |> Map.put("tablature", tablature)
+
+    case Keyword.fetch(opts, :tuning) do
+      {:ok, tuning} -> Map.put(base, "tuning", tuning)
+      :error -> base
+    end
+  end
 end

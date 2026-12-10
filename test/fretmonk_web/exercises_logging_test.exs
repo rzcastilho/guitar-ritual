@@ -36,6 +36,18 @@ defmodule FretmonkWeb.ExercisesLoggingTest do
         |> form("#exercise-form", exercise: %{name: sentinel <> "-2", instructions: sentinel})
         |> render_submit()
 
+        # tablature, stored and refused (the sentinel rides in a forged signature)
+        valid = ~s({"signature":"4/4","measures":2,"notes":[[3,1,12,null]]})
+        forged = ~s({"signature":"#{sentinel}","measures":2,"notes":[[3,1,12,"#{sentinel}"]]})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"tablature" => valid}})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"tablature" => forged}})
+
         # refused save
         view |> form("#exercise-form", exercise: %{name: "  "}) |> render_submit()
 

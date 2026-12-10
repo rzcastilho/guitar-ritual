@@ -448,6 +448,39 @@ defmodule FretmonkWeb.CatalogCoverageTest do
           do: assert(one != "" and other != "")
     end
 
+    @tablature_key ~r/["']((?:tablature)\.[a-z_]+(?:\.[a-z_]+)*)["']/
+
+    test "every tablature key used in lib/ and assets/js has a pt-BR and en text" do
+      files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
+      server = server_messages()
+      pt = client_catalog()
+      en = client_catalog("en")
+
+      keys =
+        for path <- files,
+            not String.contains?(path, "/locales/"),
+            [_, key] <- Regex.scan(@tablature_key, File.read!(path)),
+            uniq: true,
+            do: key
+
+      assert keys != []
+
+      for key <- keys do
+        in_server? = Map.has_key?(server, key)
+
+        assert in_server? or (Map.has_key?(pt, key) and Map.has_key?(en, key)),
+               "tablature key missing from a catalog: #{key}"
+      end
+
+      # keys built at run time (`tablature.technique.${id}`, `tablature.tuning.${id}`)
+      for key <-
+            ~w(tablature.technique.h tablature.technique.p tablature.technique.slide
+               tablature.technique.b tablature.technique.vibrato tablature.tuning.standard
+               tablature.tuning.drop_d tablature.tuning.half_step_down) do
+        assert Map.has_key?(pt, key) and Map.has_key?(en, key), "missing client text: #{key}"
+      end
+    end
+
     @removed_practice_keys ~w(practice.tools.soon practice.tools.plan_link
                               practice.metronome.state_on practice.metronome.state_off)
 

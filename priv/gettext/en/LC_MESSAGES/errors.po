@@ -156,3 +156,13 @@ msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"
 msgstr[0] "You can have at most %{limit} plan."
 msgstr[1] "You can have at most %{limit} plans."
+
+#: lib/fretmonk_web/tablature_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "tablature.error.tuning_invalid"
+msgstr "Choose one of the available tunings."
+
+#: lib/fretmonk_web/tablature_catalog.ex:17
+#, elixir-autogen, elixir-format, fuzzy
+msgid "tablature.error.invalid"
+msgstr "Choose one of the available tunings."

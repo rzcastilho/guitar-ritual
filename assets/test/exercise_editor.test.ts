@@ -172,6 +172,60 @@ describe("dirty tracking and leave guard", () => {
     hook.cleanup?.()
   })
 
+  describe("tablature", () => {
+    const STORED = {signature: "4/4", measures: 2, notes: [[3, 1, 12, null], [1, 5, 7, "h"]]}
+    const setup = (value: string) => {
+      const ctx = editor()
+      ctx.form.insertAdjacentHTML(
+        "beforeend",
+        `<div id="tablature-editor">
+           <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value="standard">
+           <input type="hidden" id="exercise_tablature" name="exercise[tablature]" value='${value}'>
+         </div>`,
+      )
+      document
+        .getElementById("exercise-summary")
+        ?.insertAdjacentHTML("beforeend", `<p id="summary-tablature"><span id="summary-tablature-state"></span></p>`)
+      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, tuning: "standard", tablature: STORED})
+      ctx.hook.updated()
+      return ctx
+    }
+    const input = () => document.getElementById("exercise_tablature") as HTMLInputElement
+
+    it("compares by value, not by string", () => {
+      // other key order and note order than the baseline
+      const {hook} = setup(
+        JSON.stringify({notes: [[1, 5, 7, "h"], [3, 1, 12, null]], measures: 2, signature: "4/4"}),
+      )
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty after a tablature change and runs the check on fm:tablature-change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      expect(hook.dirty).toBe(false)
+      input().value = JSON.stringify({...STORED, notes: [[3, 1, 12, null]]})
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("is dirty after a tuning change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      ;(document.getElementById("exercise_tuning") as HTMLInputElement).value = "drop_d"
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("updates the summary row", () => {
+      document.documentElement.lang = "en"
+      const {form} = setup(JSON.stringify(STORED))
+      const state = () => document.getElementById("summary-tablature-state")?.textContent
+      expect(state()).toBe("Written")
+      input().value = JSON.stringify({...STORED, notes: []})
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(state()).toBe("Blank")
+    })
+  })
+
   describe("clips", () => {
     const row = (key: string, name: string) => `
       <li class="clip-row" id="clip-row-${key}">

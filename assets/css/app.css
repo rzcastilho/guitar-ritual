@@ -5457,3 +5457,284 @@ body:has(.phx-server-error) #server-error {
   }
 }
 /* @tokens-only end gallery */
+
+/* @tokens-only begin tablature */
+/* Tablature editor (021): well, staff, lines, cells, pad, limit message. Only tokens. */
+#exercise-tablature {
+  margin: 0 0 var(--fm-space-10);
+}
+
+#exercise-tablature > h2 {
+  margin: 0 0 var(--fm-space-8);
+  font-size: var(--fm-font-size-h3);
+}
+
+#tablature-hint {
+  margin: 0 0 var(--fm-space-8);
+  color: var(--fm-color-text-secondary);
+}
+
+#tablature-staff-anchor {
+  min-inline-size: 0;
+}
+
+#tablature-staff-anchor[aria-invalid="true"] {
+  outline: var(--fm-border-width-emphasis) solid var(--fm-color-text-danger);
+  outline-offset: var(--fm-space-2);
+  border-radius: var(--fm-radius-sm);
+}
+
+.summary-tablature-label {
+  color: var(--fm-color-text-secondary);
+  margin-inline-end: var(--fm-space-3);
+}
+
+.tab-meta {
+  margin: 0 0 var(--fm-space-6);
+  color: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-caption);
+}
+
+.tab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+  margin: 0 0 var(--fm-space-6);
+}
+
+.tab-limit {
+  margin: 0 0 var(--fm-space-6);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.tab-limit[hidden] {
+  display: none;
+}
+
+/* The only element that scrolls sideways; the page never does. */
+.tab-well {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--fm-space-6);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-page);
+}
+
+.tab {
+  display: grid;
+  gap: var(--fm-space-tab-line-editor);
+  min-inline-size: var(--fm-size-tab-min-editor);
+}
+
+.tab-beats,
+.tab-row {
+  display: grid;
+  grid-template-columns: var(--fm-space-8) repeat(var(--tab-positions), minmax(0, 1fr));
+  align-items: center;
+}
+
+.tab-beat {
+  color: var(--fm-color-text-tertiary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-diagram-small);
+  padding-inline-start: var(--fm-space-2);
+}
+
+.tab-row {
+  block-size: var(--fm-size-tab-cell);
+  background: linear-gradient(var(--fm-color-border-default), var(--fm-color-border-default)) center /
+    100% var(--fm-border-width-default) no-repeat;
+}
+
+.tab-string-name {
+  color: var(--fm-color-text-tertiary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-diagram);
+  text-align: center;
+}
+
+.tab-cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fm-space-1);
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  margin: 0;
+  padding: 0 var(--fm-space-1);
+  border: 0;
+  border-radius: var(--fm-radius-xs);
+  background: transparent;
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.tab-cell--note {
+  background: var(--fm-color-bg-page);
+}
+
+.tab-cell:hover {
+  background: var(--fm-color-bg-selected);
+}
+
+.tab-cell[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  box-shadow: inset 0 0 0 var(--fm-border-width-emphasis) var(--fm-color-accent-default);
+}
+
+.tab-cell:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: calc(var(--fm-focus-ring-width) * -1);
+}
+
+.tab-cell[data-bar-start] {
+  border-inline-start: var(--fm-border-width-emphasis) solid var(--fm-color-border-default);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.tab-cell[data-bar-end] {
+  border-inline-end: var(--fm-border-width-emphasis) solid var(--fm-color-border-default);
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.tab-mark {
+  color: var(--fm-color-accent-default);
+  font-size: var(--fm-font-size-diagram-small);
+}
+
+.tab-status {
+  min-block-size: var(--fm-space-9);
+  margin: var(--fm-space-6) 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.tab-pad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3);
+}
+
+.tab-key {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--fm-size-target-min);
+  min-block-size: var(--fm-size-target-min);
+  padding: 0;
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-raised);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body);
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.tab-chip {
+  padding-inline: var(--fm-space-6);
+  gap: var(--fm-space-3);
+  font-family: inherit;
+  font-size: var(--fm-font-size-caption);
+}
+
+.tab-chip[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+}
+
+.tab-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tab-techniques {
+  margin-block-start: var(--fm-space-5);
+}
+
+.tab-cell--muted .tab-fret {
+  color: var(--fm-color-text-secondary);
+}
+
+.tab-key:hover:not(:disabled) {
+  background: var(--fm-color-bg-selected);
+}
+
+.tab-key:focus-visible,
+.tab-toolbar button:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.tab-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Session density: read-only, smaller positions, scrollbar tuned for the dark surface. */
+.tab--session {
+  margin: 0;
+  gap: var(--fm-space-tab-line-session);
+  min-inline-size: 0;
+}
+
+.tab--session .tab-meta {
+  margin-block-end: var(--fm-space-4);
+}
+
+.tab--session .tab-well {
+  scrollbar-color: var(--fm-color-border-default) transparent;
+  scrollbar-width: thin;
+}
+
+.tab--session .tab-staff {
+  display: grid;
+  gap: var(--fm-space-tab-line-session);
+  min-inline-size: var(--fm-size-tab-min-session);
+}
+
+.tab--session .tab-row {
+  block-size: var(--fm-size-tab-cell-session);
+}
+
+.tab--session .tab-cell {
+  cursor: default;
+  user-select: none;
+  font-size: var(--fm-font-size-caption);
+}
+
+.tab--session .tab-cell:hover {
+  background: transparent;
+}
+
+.tab--session .tab-cell--note:hover {
+  background: var(--fm-color-bg-page);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-cell,
+  .tab-key {
+    transition-duration: 0s;
+  }
+}
+
+@media (forced-colors: active) {
+  .tab-cell[aria-pressed="true"] {
+    outline: var(--fm-border-width-emphasis) solid Highlight;
+  }
+}
+/* @tokens-only end tablature */

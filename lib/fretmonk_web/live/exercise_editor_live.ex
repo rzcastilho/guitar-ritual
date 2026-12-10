@@ -12,7 +12,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   import FretmonkWeb.ExerciseComponents
 
   alias Fretmonk.Exercises
-  alias Fretmonk.Exercises.{Category, ClipInput, Exercise, FaultInjection}
+  alias Fretmonk.Exercises.{Category, ClipInput, Exercise, FaultInjection, Tablature}
   alias Fretmonk.Plans
   alias Fretmonk.YouTube
 
@@ -33,6 +33,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        confirm: nil,
        save_state: nil,
        last_params: nil,
+       tablature_draft: nil,
        warnings: [],
        clips: [],
        clip_seq: 0,
@@ -70,7 +71,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> assign(page_title: gettext("page_title.exercise_new"))
     |> assign(template: nil, exercise: nil, prefill: prefill, lock_version: nil)
     |> assign(attempted?: false, saved?: false, warnings: [])
-    |> assign(confirm: nil, save_state: nil, last_params: nil)
+    |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
     |> assign_clips([])
     |> assign_form(Exercises.change_exercise(exercise))
   end
@@ -123,7 +124,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         |> assign(page_title: gettext("page_title.exercise_edit"))
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
         |> assign(attempted?: false, saved?: false, warnings: [])
-        |> assign(confirm: nil, save_state: nil, last_params: nil)
+        |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
         |> assign_clips(draft_clips(exercise))
         |> assign_form(Exercises.change_exercise(exercise))
     end
@@ -135,7 +136,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     do: {:noreply, put_flash(socket, :info, gettext("exercise.template.read_only"))}
 
   def handle_event("validate", %{"exercise" => params}, socket) do
-    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
+    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
 
     {:noreply,
      socket
@@ -148,12 +149,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # (not part of the form) start again.
   def handle_event("recover", params, socket) do
     params = Map.get(params, "exercise", %{})
-    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
+    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
     clips = recovered_clips(params)
 
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
+     |> assign(:tablature_draft, recovered_tablature(base(socket), params))
      |> assign_clips(clips)
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
@@ -225,9 +227,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          socket
          |> assign(exercise: latest, lock_version: latest.lock_version)
          |> assign(attempted?: false, saved?: false, warnings: [])
-         |> assign(confirm: nil, save_state: nil, last_params: nil)
+         |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
          |> assign_clips(draft_clips(latest))
-         |> assign_form(Exercises.change_exercise(latest))}
+         |> assign_form(Exercises.change_exercise(latest))
+         |> push_event("tablature:stored", Tablature.to_payload(latest))}
     end
   end
 
@@ -311,8 +314,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
         socket
-        |> assign(confirm: nil)
+        |> assign(confirm: nil, tablature_draft: nil)
         |> saved(exercise, warnings)
+        |> push_event("tablature:stored", Tablature.to_payload(exercise))
         |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -398,6 +402,33 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       true ->
         socket
     end
+  end
+
+  # Clips, tablature and tuning are written by their own hooks: typing in another field never
+  # validates them, and the clips have their own list (editor-form.md § 4).
+  defp without_hook_fields(params), do: Map.drop(params, ["clips", "tablature", "tuning"])
+
+  # The draft of the tablature section from a recovered form: decoded with the same rules as
+  # `Tablature.decode/1`, keeping the stored value when it is not valid (editor-form.md § 4).
+  defp recovered_tablature(base, params) do
+    tuning = recovered_tuning(params["tuning"], base.tuning)
+
+    case Tablature.decode(params["tablature"]) do
+      {:ok, %{signature: signature, measures: measures, notes: notes}} ->
+        Tablature.to_payload(%{
+          tuning: tuning,
+          tab_signature: signature,
+          tab_measures: measures,
+          tab_notes: notes
+        })
+
+      :error ->
+        if tuning == base.tuning, do: nil, else: Tablature.to_payload(%{base | tuning: tuning})
+    end
+  end
+
+  defp recovered_tuning(value, fallback) do
+    Enum.find([:standard, :drop_d, :half_step_down], fallback, &(Atom.to_string(&1) == value))
   end
 
   # The messages of a failed add, once each, for the live region (R-12).
@@ -579,6 +610,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp base(%{assigns: %{exercise: exercise}}), do: exercise
 
+  defp base_defaults, do: struct(Exercise, Exercises.new_exercise_defaults())
+
   # The last stored values (or the new-exercise defaults), compared by the hook to find
   # unsaved changes. Rebuilt on every render, so each stored change moves the baseline.
   defp baseline_json(exercise) do
@@ -591,7 +624,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "default_start_bpm" => to_string(exercise.default_start_bpm),
       "default_target_bpm" => to_string(exercise.default_target_bpm),
       "instructions" => exercise.instructions || "",
-      "clips" => baseline_clips(exercise)
+      "clips" => baseline_clips(exercise),
+      "tuning" => to_string(exercise.tuning),
+      "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning)
     })
   end
 
@@ -752,6 +787,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             </div>
           </section>
 
+          <.tablature_section
+            form={@form}
+            initial={
+              @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
+            }
+          />
+
           <.clip_section
             clips={@clips}
             clip_form={@clip_form}
@@ -814,6 +856,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         </.form>
         <form id="clip-form" phx-change="validate_clip" phx-submit="add_clip" novalidate></form>
 
+        <.tablature_dialogs />
+
         <.confirm_dialog
           id="unsaved-changes-dialog"
           title={gettext("exercise.unsaved.title")}
@@ -867,6 +911,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           duration={summary_number(@form[:default_duration_minutes])}
           start_bpm={summary_number(@form[:default_start_bpm])}
           target_bpm={summary_number(@form[:default_target_bpm])}
+          tablature_written?={
+            Tablature.has_notes?(@exercise || @prefill || base_defaults()) or
+              match?(%{notes: [_ | _]}, @tablature_draft)
+          }
         />
       </div>
     </Layouts.frame>
