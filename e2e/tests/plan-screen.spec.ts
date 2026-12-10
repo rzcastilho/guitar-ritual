@@ -59,6 +59,10 @@ test.describe("US1 — the week at a glance", () => {
   });
 
   test("selecting a block or a day shifts nothing", async ({ page }) => {
+    // Monday: today is the first column, so the week card barely scrolls to it on load; with
+    // reduced motion that scroll is instant and done before the boxes are measured.
+    await page.clock.install({ time: new Date("2026-12-07T15:00:00Z") });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await seedPlan(page, WEEK);
     await openPlanBoard(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -107,12 +111,18 @@ test.describe("US1 — the week at a glance", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await addFromLibrary(page, name);
 
+    // The week is redrawn when the server confirms the add, which can detach the measured node
+    // (its computed style is then empty): wait for the confirmed block and retry the measure.
+    await expect(page.locator("#plan-week .plan-block .pending-meta")).toHaveCount(0);
     const nameLine = page.locator("#plan-week .plan-block-name").first();
-    const lines = await nameLine.evaluate((e) => {
-      const lineHeight = parseFloat(getComputedStyle(e).lineHeight);
-      return Math.round(e.getBoundingClientRect().height / lineHeight);
-    });
-    expect(lines).toBeLessThanOrEqual(2);
+    await expect
+      .poll(() =>
+        nameLine.evaluate((e) => {
+          const lineHeight = parseFloat(getComputedStyle(e).lineHeight);
+          return Math.round(e.getBoundingClientRect().height / lineHeight);
+        }),
+      )
+      .toBeLessThanOrEqual(2);
     await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
   });
 

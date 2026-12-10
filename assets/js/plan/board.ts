@@ -498,8 +498,22 @@ export class Board {
     if (day === undefined) return
     const view = toBlockView(server)
     const days = {...this.state.days, [day]: this.state.days[day].map(b => (b.id === view.id ? view : b))}
-    this.state = {...this.state, days}
+    this.state = this.reapplyEdits({...this.state, days}, view.id)
     this.render()
+  }
+
+  // Edits of a block still waiting to be sent stay on screen over its canonical version: their
+  // replies carry no block, so nothing would bring them back before a reload.
+  private reapplyEdits(state: PlanState, blockId: string): PlanState {
+    let next = state
+    for (const change of this.sync.pending()) {
+      if (change.op === "update" && change.block_id === blockId) {
+        next = updateField(next, change.block_id, change.field, change.value)
+      } else if (change.op === "set_tool" && change.block_id === blockId) {
+        next = setBlockTool(next, change.block_id, change.tool, change.on)
+      }
+    }
+    return next
   }
 
   private rejected(change: Change, reply: Reply): void {
@@ -635,13 +649,17 @@ export class Board {
 
     this.root.dataset.selectedDay = String(state.selectedDay)
     if (this.week && this.week.parentElement === this.root) {
+      // The new card starts at scrollLeft 0: keep the column the user was looking at.
+      const scrollLeft = this.week.scrollLeft
       this.week.replaceWith(week)
+      week.scrollLeft = scrollLeft
     } else {
       this.root.replaceChildren(week, this.panel)
     }
     this.week = week
     this.scrollToToday(week)
-    if (focusId) this.focus(focusId)
+    // Focus returns to the same button in the same place, so the card must not scroll for it.
+    if (focusId) document.getElementById(focusId)?.focus({preventScroll: true})
     this.renderSummary(state)
     document.dispatchEvent(new CustomEvent(DAY_SELECTED_EVENT, {detail: {day: state.selectedDay}}))
   }

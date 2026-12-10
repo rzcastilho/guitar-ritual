@@ -26,7 +26,8 @@ test("a template is added to a block, practiced, and its clean tempo is listed u
 
   const block = page.locator("#day-2 .plan-block", { hasText: name });
   await expect(block).toHaveCount(1);
-  await expect(block.locator("[data-role=origin-badge][data-origin=template]")).toBeVisible();
+  // The block button carries the origin; the rebuilt block shows no badge (015 ui-plan-screen § 2.1).
+  await expect(block.locator("button.plan-block-select[data-origin=template]")).toBeVisible();
 
   await block.locator("button").first().click();
   await page.locator("#block-metronome").click();

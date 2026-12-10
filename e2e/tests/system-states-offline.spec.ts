@@ -52,8 +52,10 @@ test.describe("practice", () => {
     await expect(page.locator("#offline-pending")).toContainText("1 ");
     expect(await token.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
 
+    // Completing the only block queues two records (the block and the session), one after the
+    // other: the count passes 2 on its way to 3.
     await page.locator("#practice-complete").click();
-    await expect(page.locator("#offline-pending")).toContainText("2 ");
+    await expect(page.locator("#offline-pending")).toContainText("3 ");
 
     await context.setOffline(false);
     await expect(page.locator("#offline-banner")).toBeHidden({ timeout: 1000 });

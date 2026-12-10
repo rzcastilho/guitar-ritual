@@ -144,7 +144,7 @@ defmodule GuitarRitual.Exercises do
 
   @doc "Creates an exercise owned by the scope's user."
   def create_exercise(%Scope{user: user} = scope, attrs) do
-    FaultInjection.maybe_fail!()
+    FaultInjection.maybe_fail!(:exercise_save, user.id)
 
     %Exercise{user_id: user.id}
     |> Exercise.changeset(attrs)
@@ -164,8 +164,8 @@ defmodule GuitarRitual.Exercises do
 
   Invalid attributes are reported before the version is checked.
   """
-  def update_exercise(%Scope{} = scope, id, expected_version, attrs) do
-    FaultInjection.maybe_fail!()
+  def update_exercise(%Scope{user: user} = scope, id, expected_version, attrs) do
+    FaultInjection.maybe_fail!(:exercise_save, user.id)
 
     case get_exercise(scope, id) do
       nil ->

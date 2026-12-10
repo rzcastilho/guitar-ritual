@@ -73,6 +73,9 @@ export class Outbox {
   private failures = 0
   private inflightSeq: number | null = null
   private backoffTimer: ReturnType<typeof setTimeout> | null = null
+  // A retry asked for while a send was in flight: that send may still fail and schedule a
+  // backoff, which must not swallow the retry.
+  private retryRequested = false
   private tail: Promise<unknown> = Promise.resolve()
   private started = false
 
@@ -203,6 +206,7 @@ export class Outbox {
   retryNow(): void {
     if (this.backoffTimer) clearTimeout(this.backoffTimer)
     this.backoffTimer = null
+    if (this.running) this.retryRequested = true
     void this.flush()
   }
 
@@ -220,6 +224,12 @@ export class Outbox {
       do {
         this.rerun = false
         await (this.locks ? this.locks.request(LOCK_NAME, () => this.drain()) : this.drain())
+        if (this.retryRequested) {
+          this.retryRequested = false
+          if (this.backoffTimer) clearTimeout(this.backoffTimer)
+          this.backoffTimer = null
+          this.rerun = true
+        }
       } while (this.rerun && !this.held && !this.backoffTimer)
     } finally {
       this.running = false

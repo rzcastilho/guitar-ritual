@@ -68,6 +68,8 @@ export async function armDelete(page: Page, selector: string) {
   const button = page.locator(selector);
   await button.click();
   await expect(button).toHaveAttribute("data-state", "armed");
+  // The second press counts only once the impact reply is in.
+  await expect(button).toHaveAttribute("data-ready", "true");
 }
 
 /** Makes the next `delete_exercise` (list or editor) reply `failed` (test-only endpoint of the e2e build). */

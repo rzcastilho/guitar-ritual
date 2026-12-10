@@ -7,7 +7,10 @@ import_config "prod.exs"
 config :guitar_ritual,
   simulated_google: true,
   identity_provider: GuitarRitual.Accounts.SimulatedGoogle,
-  test_routes: true
+  test_routes: true,
+  # The Practice specs pin the browser clock to fixed days in December 2026, so the device
+  # date check must accept them whatever the real date is.
+  practice_date_window_days: 36_500
 
 # YouTube lookups are served by the test-only routes of the e2e endpoint. The plain HTTP
 # listener only redirects, so the lookup goes to the HTTPS one (self-signed certificate).

@@ -41,6 +41,7 @@ test.describe("deleting an exercise used in the plan", () => {
   test("confirm removes exactly those blocks", async ({ page }) => {
     await openDialog(page);
     await expect(page.locator(".delete-impact")).toContainText("usado em 3 blocos");
+    await expect(page.locator("#delete-exercise")).toHaveAttribute("data-ready", "true");
     await page.locator("#delete-exercise").click();
     await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
     await openPlanBoard(page);

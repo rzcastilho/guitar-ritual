@@ -221,6 +221,36 @@ describe("Outbox", () => {
     box.stop()
   })
 
+  it("retries at once on online that arrives while a failing send is still in flight", async () => {
+    let release: () => void = () => {}
+    let calls = 0
+    const fn = (async () => {
+      calls += 1
+      if (calls === 1) {
+        // Sent while offline: the request only fails after the browser is back online.
+        await new Promise<void>(resolve => {
+          release = resolve
+        })
+        throw new TypeError("Failed to fetch")
+      }
+      return new Response("{}", {status: 200})
+    }) as unknown as typeof fetch
+    const box = outbox(fn)
+    await box.start()
+
+    await box.enqueue(blockCompleted(1))
+    await settle()
+    expect(calls).toBe(1)
+
+    window.dispatchEvent(new Event("online"))
+    release()
+    await settle()
+
+    expect(calls).toBe(2)
+    expect(await store.listFacts()).toEqual([])
+    box.stop()
+  })
+
   it("holds the whole queue on 401 and on 403, and retries after the next page load", async () => {
     for (const status of [401, 403]) {
       store = new MemoryStore()

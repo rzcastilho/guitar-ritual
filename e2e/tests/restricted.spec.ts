@@ -41,6 +41,9 @@ test("US2: malicious return_to values fall back to the Plan", async ({ page }) =
     await fillConsent(popup, { sub: "e2e-malicious" });
     await popup.locator("#sim-continue").click();
     await expect(page).toHaveURL(/\/plan$/);
+    // Leave the Plan first: signed out, its live socket would redirect to sign-in and race the
+    // next navigation.
+    await page.goto("about:blank");
     await page.context().clearCookies();
   }
 });

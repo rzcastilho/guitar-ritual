@@ -44,6 +44,7 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
 
   const reset = (button: HTMLButtonElement) => {
     button.dataset.state = "idle"
+    delete button.dataset.ready
     button.setAttribute("aria-label", button.dataset.idleLabel ?? button.getAttribute("aria-label") ?? "")
     button.removeAttribute("aria-describedby")
     button.removeAttribute("aria-disabled")
@@ -100,6 +101,8 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
       if (armed) {
         clearTimeout(armed.timer)
         armed.phase = "ready"
+        // A second press counts only from here on; tests wait for this before confirming.
+        armed.button.dataset.ready = "true"
       }
     }))
   }
@@ -111,6 +114,7 @@ export function bindTwoPressDelete(root: HTMLElement, deps: TwoPressDeleteDeps):
     const token = armed.token
     armed.phase = "deleting"
     button.dataset.state = "deleting"
+    delete button.dataset.ready
     button.setAttribute("aria-disabled", "true")
     startTimer(token)
     deps.pushEvent("delete_exercise", {id: button.dataset.exerciseId ?? ""}, guarded(token, (payload) => {

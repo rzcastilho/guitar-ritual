@@ -48,6 +48,29 @@ export async function loadTemplates(request: APIRequestContext, templates: Templ
   return pushTemplates(request, token, templates);
 }
 
+/**
+ * Opens the read-only view of the listed template whose row contains `text`. A template row
+ * offers only Customize (contracts/ui-exercise-list.md § 2), so the view is reached at its
+ * address, `/exercises/{id}`.
+ */
+export async function openTemplateView(page: Page, text: string) {
+  await page.locator("#exercise-search").fill(text);
+  const row = page.locator("#exercises li[data-origin=template]", { hasText: text });
+  await expect(row).toHaveCount(1);
+  const id = ((await row.getAttribute("id")) ?? "").replace(/^exercises-/, "");
+  await page.goto(`/exercises/${id}`);
+  await expect(page.locator("#template-view")).toBeVisible();
+}
+
+/** Opens the editor with a copy of the listed template whose row contains `text` (its Customize link). */
+export async function customizeTemplate(page: Page, text: string) {
+  await page.locator("#exercise-search").fill(text);
+  const row = page.locator("#exercises li[data-origin=template]", { hasText: text });
+  await expect(row).toHaveCount(1);
+  await row.locator("a[id^=customize-]").click();
+  await expect(page.locator("#exercise-form")).toBeVisible();
+}
+
 export async function openLibrary(page: Page) {
   await page.goto("/exercises");
   await expect(page.locator("#exercises-heading")).toBeVisible();

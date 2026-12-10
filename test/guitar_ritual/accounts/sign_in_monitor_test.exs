@@ -57,8 +57,10 @@ defmodule GuitarRitual.Accounts.SignInMonitorTest do
 
   def log(_event, _config), do: :ok
 
+  # The captured log also holds errors that async tests elsewhere log at the same time, so
+  # count the alerts instead of expecting an empty log.
   test "ten failures raise none", %{monitor: monitor} do
-    assert record(monitor, 10) == ""
+    assert alerts(record(monitor, 10)) == 0
   end
 
   test "every counted category counts", %{monitor: monitor} do

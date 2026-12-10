@@ -24,10 +24,26 @@ export async function expectLayoutSound(page: Page) {
       // Decorative art (hidden from assistive tech) may layer shapes on purpose.
       .filter((e) => !e.closest('[aria-hidden="true"]'));
 
+    // The part of a box that can be seen: a scroll region (the Plan week card) clips what is
+    // scrolled out of it, so only the box inside every clipping ancestor counts.
+    const shown = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p);
+        if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+        const c = p.getBoundingClientRect();
+        if (s.overflowX !== "visible") { left = Math.max(left, c.left); right = Math.min(right, c.right); }
+        if (s.overflowY !== "visible") { top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+      }
+      return { left, top, right, bottom };
+    };
+
     const overlaps: string[] = [];
     const boxes = leaves
       .filter((e) => !leaves.some((o) => o !== e && e.contains(o)))
-      .map((e) => ({ e, r: e.getBoundingClientRect() }));
+      .map((e) => ({ e, r: shown(e) }))
+      .filter(({ r }) => r.right - r.left > 0 && r.bottom - r.top > 0);
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i].r;

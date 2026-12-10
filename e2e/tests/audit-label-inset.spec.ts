@@ -42,6 +42,8 @@ for (const viewport of VIEWPORTS) {
       });
 
       test("plan with a block selected, practice and exercises", async ({ page }) => {
+        // Wednesday, the day the block is added to, so Practice opens that day's session.
+        await page.clock.install({ time: new Date("2026-12-09T15:00:00Z") });
         await signInFresh(page);
         await createExercise(page, { name: "Escalas maiores", duration: "15" });
         await createPlanBoard(page);

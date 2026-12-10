@@ -493,12 +493,12 @@ defmodule GuitarRitual.Plans do
 
     Repo.insert_all(Exercise, exercise_rows, @repo_opts)
     copy_clips(copies, now)
-    FaultInjection.maybe_fail!(:plan_copy_exercises)
+    FaultInjection.maybe_fail!(:plan_copy_exercises, user_id)
 
     plan =
       Repo.insert!(Plan.copy_changeset(user_id, source.title, origin), @repo_opts)
 
-    FaultInjection.maybe_fail!(:plan_copy_plan)
+    FaultInjection.maybe_fail!(:plan_copy_plan, user_id)
 
     block_rows =
       source.blocks
@@ -521,7 +521,7 @@ defmodule GuitarRitual.Plans do
       end)
 
     Repo.insert_all(Block, block_rows, @repo_opts)
-    FaultInjection.maybe_fail!(:plan_copy_blocks)
+    FaultInjection.maybe_fail!(:plan_copy_blocks, user_id)
 
     %{plan: plan, exercises_count: length(exercise_rows)}
   end
@@ -739,7 +739,7 @@ defmodule GuitarRitual.Plans do
   `:gone` or `:plan_gone` (the change's plan is malformed, missing or foreign). Database failures raise so the caller can ask the client to retry.
   """
   def apply_change(%Scope{user: user}, change) when is_map(change) do
-    FaultInjection.maybe_fail!(:plan_change)
+    FaultInjection.maybe_fail!(:plan_change, user.id)
 
     result =
       Repo.transaction(

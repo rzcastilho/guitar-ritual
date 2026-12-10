@@ -75,7 +75,7 @@ defmodule GuitarRitualWeb.ExercisesLive do
 
   # An exercise that is already gone counts as deleted: the row must leave the list either way.
   def handle_event("delete_exercise", %{"id" => id}, socket) do
-    FaultInjection.maybe_fail!(:exercise_delete)
+    FaultInjection.maybe_fail!(:exercise_delete, socket.assigns.current_scope.user.id)
 
     case Exercises.delete_exercise(socket.assigns.current_scope, id) do
       result when result in [:ok, {:error, :not_found}] ->
@@ -115,8 +115,8 @@ defmodule GuitarRitualWeb.ExercisesLive do
     scope = socket.assigns.current_scope
 
     if connected?(socket) do
-      FaultInjection.maybe_delay!({:load, "exercises"})
-      FaultInjection.maybe_fail!({:load, "exercises"})
+      FaultInjection.maybe_delay!({:load, "exercises"}, scope.user.id)
+      FaultInjection.maybe_fail!({:load, "exercises"}, scope.user.id)
     end
 
     exercises =

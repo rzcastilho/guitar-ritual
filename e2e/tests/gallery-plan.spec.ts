@@ -30,11 +30,11 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   await expect(days).toHaveCount(7);
   const headings = await page.locator("#gallery-week > li > h2").allTextContents();
   expect(headings.map((h) => h.trim())).toEqual([
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
     "Sábado",
     "Domingo",
   ]);
@@ -49,14 +49,17 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   await expect(page.locator("#gallery-plan-totals")).toContainText("4 dias com estudo");
   await expect(page.locator("#gallery-plan-totals")).toContainText("1 h 20 min");
 
-  // No editing controls anywhere on the plan (the filter form is not part of this screen).
-  await expect(page.locator("#gallery-plan").locator(EDIT_CONTROLS)).toHaveCount(0);
+  // No editing controls anywhere on the plan (the filter form is not part of this screen): the
+  // only control is Copy, which makes the user's own copy and leaves this plan untouched.
+  const controls = page.locator("#gallery-plan").locator(EDIT_CONTROLS);
+  await expect(controls).toHaveCount(1);
+  await expect(controls).toHaveId("gallery-copy");
 
   // Open an exercise.
   await page.locator("#gallery-block-1-1-open").click();
   await expect(page).toHaveURL(/\/gallery\/plans\/pentatonic-starter\/exercises\/chromatic-1-2-3-4\?q=penta/);
   await expect(page.locator("#gallery-exercise-name")).toBeVisible();
-  await expect(page.locator("#gallery-exercise-material")).toHaveText("Somente instruções");
+  await expect(page.locator("#gallery-exercise-material")).toHaveText("Só instruções");
   await expect(page.locator("#gallery-exercise-instructions")).toBeVisible();
   await expect(page.locator("#template-customize")).toHaveCount(0);
   await expect(page.locator("#gallery-exercise").locator(EDIT_CONTROLS)).toHaveCount(0);

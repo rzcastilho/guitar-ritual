@@ -37,6 +37,28 @@ defmodule GuitarRitual.Exercises.FaultInjectionTest do
     end
   end
 
+  test "a seam armed for one user fires only for that user, once" do
+    FaultInjection.fail_next!(:plan_change, "user-a")
+    assert FaultInjection.maybe_fail!(:plan_change, "user-b") == :ok
+    assert FaultInjection.maybe_fail!(:plan_change) == :ok
+
+    assert_raise DBConnection.ConnectionError, fn ->
+      FaultInjection.maybe_fail!(:plan_change, "user-a")
+    end
+
+    assert FaultInjection.maybe_fail!(:plan_change, "user-a") == :ok
+  end
+
+  test "a seam armed for everyone also fires for a user" do
+    FaultInjection.fail_next!(:plan_change)
+
+    assert_raise DBConnection.ConnectionError, fn ->
+      FaultInjection.maybe_fail!(:plan_change, "user-a")
+    end
+
+    assert FaultInjection.maybe_fail!(:plan_change, "user-b") == :ok
+  end
+
   test "maybe_delay!({:load, screen}) sleeps once for the armed time" do
     key = {:load, "practice"}
     {fast, :ok} = :timer.tc(fn -> FaultInjection.maybe_delay!(key) end, :millisecond)

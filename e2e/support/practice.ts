@@ -15,6 +15,23 @@ export async function openPractice(page: Page, view = "session") {
   await page.goto("/practice");
   await expect(page.locator("#practice-heading")).toBeAttached();
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-view", view);
+  await stretchHeartbeat(page);
+}
+
+/**
+ * A long `page.clock.runFor` outruns the socket heartbeat: its timeout fires on the fake clock
+ * while the reply arrives in real time, so the socket would reconnect and reload the day mid-run.
+ * The practice specs do not test the heartbeat, so it is stretched to a day.
+ */
+async function stretchHeartbeat(page: Page) {
+  await page.evaluate(() => {
+    type HeartbeatSocket = { heartbeatIntervalMs: number; resetHeartbeat(): void };
+    const live = (window as unknown as { liveSocket?: { getSocket(): HeartbeatSocket } }).liveSocket;
+    const socket = live?.getSocket();
+    if (!socket) return;
+    socket.heartbeatIntervalMs = 24 * 60 * 60 * 1000;
+    socket.resetHeartbeat();
+  });
 }
 
 /** Makes the next practice fact fail once on the server (answered 503). */

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { TUESDAY_NOON } from "../support/practice";
 import { addFromLibrary, createPlanBoard } from "../support/plans";
 import { saveExercise, signInFresh } from "../support/exercises";
-import { mintTeamToken, openLibrary, pushTemplates, template } from "../support/templates";
+import { customizeTemplate, mintTeamToken, openLibrary, pushTemplates, template } from "../support/templates";
 
 // US5 (SC-006): a team update reaches the template and plan blocks, never a customized copy or
 // the block's own duration.
@@ -25,9 +25,7 @@ test("updating a template changes it and its blocks but not the copy or the bloc
   // Customize and save the user's own copy.
   await openLibrary(page);
   await page.locator("#exercises-count").waitFor();
-  await page.locator("#exercise-search").fill(id);
-  await page.locator("#exercises li", { hasText: id }).locator("a").first().click();
-  await page.locator("#template-customize").click();
+  await customizeTemplate(page, id);
   await expect(page.locator(".phx-connected")).toBeVisible();
   await saveExercise(page);
   await expect(page).toHaveURL(/\/exercises\/[0-9a-f-]{36}/);
@@ -51,8 +49,9 @@ test("updating a template changes it and its blocks but not the copy or the bloc
   await page.locator("#day-2-select").click();
   const newBlock = page.locator("#day-2 .plan-block", { hasText: renamed });
   await expect(newBlock).toHaveCount(1);
-  await expect(newBlock).toContainText("20");
-  await expect(newBlock).not.toContainText("45");
+  // The meta line only: the random id in the name may contain "45" too.
+  await expect(newBlock.locator(".plan-block-meta")).toContainText("20 min");
+  await expect(newBlock.locator(".plan-block-meta")).not.toContainText("45");
   expect(before).toContain("20");
 
   // The copy keeps the old text; the template shows the new one.

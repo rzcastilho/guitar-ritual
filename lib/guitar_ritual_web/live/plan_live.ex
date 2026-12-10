@@ -257,8 +257,8 @@ defmodule GuitarRitualWeb.PlanLive do
 
   # A database failure answers `retry`; the board shows its failure block with "Try again" (R-04).
   defp load_reply(scope, plan_id) do
-    FaultInjection.maybe_delay!({:load, "plan"})
-    FaultInjection.maybe_fail!({:load, "plan"})
+    FaultInjection.maybe_delay!({:load, "plan"}, scope.user.id)
+    FaultInjection.maybe_fail!({:load, "plan"}, scope.user.id)
 
     case Plans.snapshot(scope, plan_id) do
       nil ->
