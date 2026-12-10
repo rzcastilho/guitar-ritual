@@ -1,7 +1,7 @@
 // Offline service worker (plan.md R-13): caches only the offline notice and
 // answers failed navigations with it. Nothing else is cached or intercepted.
 const OFFLINE_URL = "/offline"
-const CACHE_PREFIX = "gr-offline-"
+const CACHE_PREFIX = "fm-offline-"
 const CACHE_NAME = `${CACHE_PREFIX}v1`
 
 const sw = self as unknown as ServiceWorkerGlobalScope

@@ -1,4 +1,4 @@
-# UI contract — Exercise list (`/exercises`, `GuitarRitualWeb.ExercisesLive`)
+# UI contract — Exercise list (`/exercises`, `FretmonkWeb.ExercisesLive`)
 
 DOM ids are the test contract (ExUnit `has_element?/2`, Playwright locators). Copy is shown in
 pt_BR (default locale) / en. Ids marked *kept* already exist and keep their meaning.

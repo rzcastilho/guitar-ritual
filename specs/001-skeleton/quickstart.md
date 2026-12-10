@@ -52,7 +52,7 @@ curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:4080/
 ## 5. Backup and tested restore (FR-008, SC-006)
 
 ```sh
-scripts/db/backup.sh                                # BACKUP OK backups/guitar_ritual_dev-<ts>.dump <bytes>
+scripts/db/backup.sh                                # BACKUP OK backups/fretmonk_dev-<ts>.dump <bytes>
 scripts/db/verify_restore.sh --seed-sample --record # RESTORE VERIFIED tables=<n> rows=<n>
 ```
 
@@ -61,11 +61,11 @@ Expected: a new row with today's date and outcome `OK` in `docs/operations/resto
 ## 6. Production image (FR-001)
 
 ```sh
-scripts/release/build_image.sh                      # IMAGE OK guitar-ritual:<sha>
+scripts/release/build_image.sh                      # IMAGE OK fretmonk:<sha>
 docker run --rm --network host \
-  -e DATABASE_URL=ecto://postgres:postgres@localhost/guitar_ritual_e2e -e DATABASE_SSL=false \
+  -e DATABASE_URL=ecto://postgres:postgres@localhost/fretmonk_e2e -e DATABASE_SSL=false \
   -e SECRET_KEY_BASE="$(mise exec -- mix phx.gen.secret)" -e PHX_HOST=localhost -e PORT=4100 \
-  -e TRUST_FORWARDED_PROTO=true guitar-ritual:<sha>
+  -e TRUST_FORWARDED_PROTO=true fretmonk:<sha>
 curl -sS -H 'X-Forwarded-Proto: https' http://localhost:4100/health   # → up
 curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:4100/       # → 301
 ```
@@ -84,6 +84,6 @@ The first public deploy does not gate the PR. When it is done, follow `docs/oper
 
 All interface text comes from the catalog; adding a language adds files, not screens or templates.
 
-1. Server: add `priv/gettext/<lang>/LC_MESSAGES/default.po` and `errors.po` (copy `pt_BR`, translate every `msgstr`, keep the `Plural-Forms` header of the language) and list the locale in `locales:` of `GuitarRitualWeb.Gettext`.
+1. Server: add `priv/gettext/<lang>/LC_MESSAGES/default.po` and `errors.po` (copy `pt_BR`, translate every `msgstr`, keep the `Plural-Forms` header of the language) and list the locale in `locales:` of `FretmonkWeb.Gettext`.
 2. Client: add `assets/js/i18n/locales/<lang>.json` with the same keys and plural shapes (`one`/`other`) as `pt-BR.json`, and register it in `LOCALES` of `assets/js/i18n/catalog.ts`.
 3. Run `mix test` and `npm --prefix assets test`: they fail on any missing translation or any key/plural-shape difference between locale files.

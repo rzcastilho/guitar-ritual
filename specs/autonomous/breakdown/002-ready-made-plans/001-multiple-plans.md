@@ -1,6 +1,6 @@
 # 002-ready-made-plans / 001 — Multiple plans and the active plan
 
-**Source:** [§ FR-8 Study plan — Plans](../../guitar-ritual/03-functional-requirements.md#plans), [§ DM-1 User](../../guitar-ritual/04-data-model.md#dm-1-user), [§ DM-7 Plan](../../guitar-ritual/04-data-model.md#dm-7-plan), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ 3 Plan](../../guitar-ritual/08-edge-cases-and-error-handling.md#3-plan)
+**Source:** [§ FR-8 Study plan — Plans](../../fretmonk/03-functional-requirements.md#plans), [§ DM-1 User](../../fretmonk/04-data-model.md#dm-1-user), [§ DM-7 Plan](../../fretmonk/04-data-model.md#dm-7-plan), [§ 4 Integrity rules](../../fretmonk/04-data-model.md#4-integrity-rules), [§ 3 Plan](../../fretmonk/08-edge-cases-and-error-handling.md#3-plan)
 
 **Prerequisites:** 001-mvp/005-weekly-plan, 001-mvp/006-daily-session.
 

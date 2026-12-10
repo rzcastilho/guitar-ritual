@@ -5,7 +5,7 @@ Extends `specs/005-weekly-plan/contracts/plans-context.md` and
 touches only that user's rows, and treats missing, malformed and foreign ids alike. Every Repo
 call keeps `log: false` (names and notes are never logged).
 
-## `GuitarRitual.Plans` — reads
+## `Fretmonk.Plans` — reads
 
 | Function | Returns | Notes |
 |---|---|---|
@@ -22,7 +22,7 @@ call keeps `log: false` (names and notes are never logged).
 | `max_plans()` | `100` | FR-006a |
 | `max_name_length()` | `100` | FR-006 |
 
-## `GuitarRitual.Plans` — plan-management writes
+## `Fretmonk.Plans` — plan-management writes
 
 All run in one transaction: lock `users` row `FOR UPDATE` → record `request_id` in
 `plan_changes` (`action`, `result`) → act (R-02, R-03). A request id already recorded for this user
@@ -42,13 +42,13 @@ ids return `{:invalid, %{request_id: "plan.error.change_invalid"}}`. Database fa
 On a duplicate request whose first outcome created a plan that has since been deleted,
 `create_plan`/`duplicate_plan` return `:gone` (the stored `result` points nowhere).
 
-## `GuitarRitual.Plans` — block changes
+## `Fretmonk.Plans` — block changes
 
 | Function | Change |
 |---|---|
 | `apply_change(scope, change)` | the change map now **requires** `"plan_id"`; the plan is locked with `id = plan_id AND user_id = scope.user.id FOR UPDATE`. New return value `:plan_gone` when the plan is malformed, missing or foreign — returned before the ledger row is written. All 005 ops and replies otherwise unchanged. |
 
-## `GuitarRitual.Practice` — delta
+## `Fretmonk.Practice` — delta
 
 | Function | Change |
 |---|---|

@@ -6,7 +6,7 @@ One migration, `create_gallery_plans` (generated with `mix ecto.gen.migration cr
 creates the four tables below. No existing table is altered. All ids are `binary_id` (UUID), all
 timestamps `utc_datetime_usec`, as in 001–010.
 
-## 1. `gallery_plans` — ready-made plan (schema `GuitarRitual.Gallery.ReadyPlan`)
+## 1. `gallery_plans` — ready-made plan (schema `Fretmonk.Gallery.ReadyPlan`)
 
 | Column | Type | Rules |
 |---|---|---|
@@ -31,7 +31,7 @@ Indexes: `gallery_plans_listed_order_index` btree `(published_at DESC, title_key
 
 Author is not stored: it is always "the team" (catalog label `gallery.author.team`).
 
-## 2. `gallery_plan_texts` — per-language text (schema `GuitarRitual.Gallery.ReadyPlanText`)
+## 2. `gallery_plan_texts` — per-language text (schema `Fretmonk.Gallery.ReadyPlanText`)
 
 | Column | Type | Rules |
 |---|---|---|
@@ -44,7 +44,7 @@ Author is not stored: it is always "the team" (catalog label `gallery.author.tea
 
 Full replacement on update: languages not sent are deleted (FR-018).
 
-## 3. `gallery_plan_blocks` — the week (schema `GuitarRitual.Gallery.ReadyBlock`)
+## 3. `gallery_plan_blocks` — the week (schema `Fretmonk.Gallery.ReadyBlock`)
 
 | Column | Type | Rules |
 |---|---|---|
@@ -66,7 +66,7 @@ range 1–30.
 Read join for display: `gallery_plan_blocks ⋈ exercises` (name, category, instructions,
 default duration/tempos of the template, as currently stored — R-05).
 
-## 4. `gallery_plan_changes` — permanent record (schema `GuitarRitual.Gallery.PlanChange`)
+## 4. `gallery_plan_changes` — permanent record (schema `Fretmonk.Gallery.PlanChange`)
 
 | Column | Type | Rules |
 |---|---|---|
@@ -99,7 +99,7 @@ Effects outside the gallery tables: **none**. No transition writes `plans`, `pla
 `plan_changes`, `exercises` (other than the templates of the same request, through `Templates`),
 practice tables or users (FR-019).
 
-## 6. Team input validation (`GuitarRitual.Gallery.PlanInput`)
+## 6. Team input validation (`Fretmonk.Gallery.PlanInput`)
 
 Request item (string keys from JSON; atom keys accepted for in-process callers):
 
@@ -159,9 +159,9 @@ empty week → `blocks_required`; duplicate position → `position_duplicate`.
 
 ## 8. Fixed vocabularies
 
-- `GuitarRitual.Gallery.Level`: `beginner`, `intermediate`, `advanced` → catalog
+- `Fretmonk.Gallery.Level`: `beginner`, `intermediate`, `advanced` → catalog
   `gallery.level.<value>`.
-- `GuitarRitual.Gallery.Topic`: `technique`, `scales`, `chords`, `rhythm`, `improvisation`,
+- `Fretmonk.Gallery.Topic`: `technique`, `scales`, `chords`, `rhythm`, `improvisation`,
   `music-theory`, `ear-training`, `repertoire` → catalog `gallery.topic.<value with _>`
   (e.g. `gallery.topic.music_theory`). Adding a topic later is one list entry, one check-constraint
   change and one catalog key; filtering code is unchanged.

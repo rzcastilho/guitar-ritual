@@ -45,7 +45,7 @@ The design's interface copy is in Portuguese. These documents quote labels in En
 
 ## Using the tokens
 
-Names follow `group.subgroup.name`. In `tokens.css` they take the `--gr-` prefix and hyphens.
+Names follow `group.subgroup.name`. In `tokens.css` they take the `--fm-` prefix and hyphens.
 
 | I need... | Use |
 |---|---|
@@ -89,7 +89,7 @@ An earlier version of this document listed six points the design did not cover. 
 | Symbol | The hood: the pick turned point-up, read as a monk's hood. It replaces the pick. | Top bar of every screen; landing page; Brand board; `05-brand.md`; `brand/`. |
 | Logo animation | A seated monk plays, the view closes in on the hood and it becomes the symbol beside the name. | `brand/logo-animation.html`; `05-brand.md`, section 3. |
 
-Not renamed by this documentation: the application code, the repository, the macro specification, and the storage keys and CSS prefix (`--gr-`), which are internal names.
+Not renamed by this documentation: the application code, the repository, the macro specification, and the storage keys and CSS prefix (`--fm-`), which are internal names.
 
 ## What is still open
 

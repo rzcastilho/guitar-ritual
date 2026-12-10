@@ -7,66 +7,66 @@
 # General application configuration
 import Config
 
-config :guitar_ritual,
-  ecto_repos: [GuitarRitual.Repo],
+config :fretmonk,
+  ecto_repos: [Fretmonk.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 
 # Configure the endpoint
-config :guitar_ritual, GuitarRitualWeb.Endpoint,
+config :fretmonk, FretmonkWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
     formats: [
-      html: GuitarRitualWeb.ErrorHTML,
-      json: GuitarRitualWeb.ErrorJSON,
-      text: GuitarRitualWeb.ErrorText
+      html: FretmonkWeb.ErrorHTML,
+      json: FretmonkWeb.ErrorJSON,
+      text: FretmonkWeb.ErrorText
     ],
     layout: false
   ],
-  pubsub_server: GuitarRitual.PubSub,
+  pubsub_server: Fretmonk.PubSub,
   live_view: [signing_salt: "DNDCATnE"]
 
 # Background jobs
-config :guitar_ritual, Oban,
-  repo: GuitarRitual.Repo,
+config :fretmonk, Oban,
+  repo: Fretmonk.Repo,
   queues: [default: 10],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day
     {Oban.Plugins.Cron,
      crontab: [
-       {"0 3 * * *", GuitarRitual.Accounts.Workers.PruneSessions},
-       {"30 3 * * *", GuitarRitual.Plans.Workers.PruneChanges},
-       {"45 3 * * *", GuitarRitual.Practice.Workers.PruneDayStates}
+       {"0 3 * * *", Fretmonk.Accounts.Workers.PruneSessions},
+       {"30 3 * * *", Fretmonk.Plans.Workers.PruneChanges},
+       {"45 3 * * *", Fretmonk.Practice.Workers.PruneDayStates}
      ]}
   ]
 
 # Sign-in and session lifetimes (data-model.md section 6)
-config :guitar_ritual, GuitarRitual.Accounts,
+config :fretmonk, Fretmonk.Accounts,
   session_inactivity: {14, :day},
   session_renew_after: {1, :hour},
   attempt_ttl: {10, :minute}
 
 # Alert when sign-in failures exceed the threshold within the window
-config :guitar_ritual, GuitarRitual.Accounts.SignInMonitor,
+config :fretmonk, Fretmonk.Accounts.SignInMonitor,
   threshold: 10,
   window: {15, :minute}
 
 # Identity provider (injectable); the simulated Google is off unless enabled per env
-config :guitar_ritual, :identity_provider, GuitarRitual.Accounts.Google
-config :guitar_ritual, :simulated_google, false
+config :fretmonk, :identity_provider, Fretmonk.Accounts.Google
+config :fretmonk, :simulated_google, false
 
 # Health check implementation (injectable so tests can simulate failures)
-config :guitar_ritual, :health_checker, GuitarRitual.Health
+config :fretmonk, :health_checker, Fretmonk.Health
 
 # Test-only routes (blocking-error and simulated-Google support); enabled in test/e2e
-config :guitar_ritual, :test_routes, false
+config :fretmonk, :test_routes, false
 
 # Encrypted-transport options are only set in production (config/runtime.exs)
-config :guitar_ritual, :force_ssl, nil
+config :fretmonk, :force_ssl, nil
 
 # Session cookie `secure` flag, enabled in production
-config :guitar_ritual, :secure_cookie, false
+config :fretmonk, :secure_cookie, false
 
 # Text catalog: pt-BR is the only locale of the product
 config :gettext, :default_locale, "pt_BR"
@@ -79,7 +79,7 @@ config :phoenix_live_view,
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  guitar_ritual: [
+  fretmonk: [
     args:
       ~w(js/app.ts --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
@@ -94,7 +94,7 @@ config :esbuild,
 # Configure tailwind (the version is required)
 config :tailwind,
   version: "4.3.3",
-  guitar_ritual: [
+  fretmonk: [
     args: ~w(
       --input=assets/css/app.css
       --output=priv/static/assets/css/app.css
@@ -134,7 +134,7 @@ config :phoenix, :filter_parameters, [
 ]
 
 # YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)
-config :guitar_ritual, :youtube,
+config :fretmonk, :youtube,
   oembed_url: "https://www.youtube.com/oembed",
   thumbnail_base: "https://i.ytimg.com/vi",
   lookup_timeout: 3000,

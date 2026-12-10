@@ -87,9 +87,9 @@ test("families in use and tabular numerals", async ({ page }) => {
     return {
       h1: style("h1")?.fontFamily,
       body: style("main p")?.fontFamily,
-      numeral: style(".gr-numeral")?.fontFamily,
-      numeralVariant: style(".gr-numeral")?.fontVariantNumeric,
-      mono: style("code, kbd, pre, samp, .gr-mono")?.fontFamily,
+      numeral: style(".fm-numeral")?.fontFamily,
+      numeralVariant: style(".fm-numeral")?.fontVariantNumeric,
+      mono: style("code, kbd, pre, samp, .fm-mono")?.fontFamily,
     };
   });
   expect(used.h1).toMatch(/^"?Space Grotesk/);

@@ -10,7 +10,7 @@ Phase 1 output for [plan.md](./plan.md). This slice stores **no user data** (FR-
 | `oban_jobs` | `Oban.Migration.up()` migration | Background jobs (none enqueued in this slice) | Sample rows inserted only by `verify_restore.sh --seed-sample` in the local dev database. |
 | `oban_peers` | `Oban.Migration.up()` migration | Oban leadership | Unlogged table; excluded from content comparison (always empty after restore). |
 
-Conventions fixed now for later features (R-02): primary keys `binary_id` (UUID), `timestamps(type: :utc_datetime_usec)`, one Ecto context per architecture component (`GuitarRitual.Identity`, `GuitarRitual.Exercises`, …) — none created in this slice.
+Conventions fixed now for later features (R-02): primary keys `binary_id` (UUID), `timestamps(type: :utc_datetime_usec)`, one Ecto context per architecture component (`Fretmonk.Identity`, `Fretmonk.Exercises`, …) — none created in this slice.
 
 ## 2. Text catalog entry (FR-010)
 
@@ -50,13 +50,13 @@ Not stored in the database; versioned in the repository.
 
 ## 3. Menu destination (FR-004, FR-005)
 
-Compile-time list in `GuitarRitualWeb.Navigation`, ordered.
+Compile-time list in `FretmonkWeb.Navigation`, ordered.
 
 | id | path | label key | title key | LiveView |
 |---|---|---|---|---|
-| `:plan` | `/plan` | `menu.plan` | `page_title.plan` | `GuitarRitualWeb.PlanLive` |
-| `:practice` | `/practice` | `menu.practice` | `page_title.practice` | `GuitarRitualWeb.PracticeLive` |
-| `:exercises` | `/exercises` | `menu.exercises` | `page_title.exercises` | `GuitarRitualWeb.ExercisesLive` |
+| `:plan` | `/plan` | `menu.plan` | `page_title.plan` | `FretmonkWeb.PlanLive` |
+| `:practice` | `/practice` | `menu.practice` | `page_title.practice` | `FretmonkWeb.PracticeLive` |
+| `:exercises` | `/exercises` | `menu.exercises` | `page_title.exercises` | `FretmonkWeb.ExercisesLive` |
 
 **Rules**: exactly these three, in this order (US2-1); exactly one is current, the one whose LiveView is mounted (US2-2/3); Gallery and Progress are appended by later waves.
 
@@ -64,7 +64,7 @@ Compile-time list in `GuitarRitualWeb.Navigation`, ordered.
 
 ## 4. Blocking-error log entry (FR-009)
 
-A log record (not stored in the database), produced by `GuitarRitual.Observability.ErrorReporter`. Full format in [contracts/observability.md](./contracts/observability.md).
+A log record (not stored in the database), produced by `Fretmonk.Observability.ErrorReporter`. Full format in [contracts/observability.md](./contracts/observability.md).
 
 | Field | Type | Required | Source |
 |---|---|---|---|

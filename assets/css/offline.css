@@ -1,7 +1,7 @@
 /*
  * Compiled offline stylesheet.
  *
- * Token-only: this file may use only `var(--gr-*)` values — no literal
+ * Token-only: this file may use only `var(--fm-*)` values — no literal
  * colors, sizes or font stacks (data-model.md § 5 "Compiled offline stylesheet").
  */
 body {
@@ -9,41 +9,42 @@ body {
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
-  color: var(--gr-color-text-primary);
-  background: var(--gr-color-bg-page);
-  font-family: var(--gr-font-family-body);
-  font-size: var(--gr-font-size-body);
-  line-height: var(--gr-font-line-height-body);
+  color: var(--fm-color-text-primary);
+  background: var(--fm-color-bg-page);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body);
+  line-height: var(--fm-font-line-height-body);
 }
 
 #top-bar {
-  border-block-end: var(--gr-border-width-default) solid var(--gr-color-border-subtle);
+  border-block-end: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
 }
 
 .top-bar-inner {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  max-inline-size: var(--gr-size-container);
+  inline-size: 100%;
+  max-inline-size: calc(var(--fm-size-container) + 2 * var(--fm-space-12));
   margin-inline: auto;
-  padding: var(--gr-space-7) var(--gr-space-12);
+  padding: var(--fm-space-7) var(--fm-space-12);
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: var(--gr-space-5);
-  color: var(--gr-color-text-primary);
+  gap: calc(var(--fm-font-size-h3) / 2);
+  color: var(--fm-color-text-primary);
 }
 
 .brand-wordmark {
-  font-family: var(--gr-font-family-display);
-  font-size: var(--gr-font-size-h3);
-  font-weight: var(--gr-font-weight-bold);
-  line-height: var(--gr-font-line-height-heading);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-h3);
+  font-weight: var(--fm-font-weight-bold);
+  line-height: var(--fm-font-line-height-heading);
 }
 
-.pick-symbol {
+.brand-symbol {
   flex: none;
 }
 
@@ -53,18 +54,18 @@ main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--gr-space-8);
+  gap: var(--fm-space-8);
   inline-size: 100%;
-  max-inline-size: var(--gr-size-text-measure);
+  max-inline-size: var(--fm-size-text-measure);
   margin-inline: auto;
-  padding: var(--gr-space-12);
+  padding: var(--fm-space-12);
 }
 
 h1 {
   margin: 0;
-  font-family: var(--gr-font-family-display);
-  font-size: var(--gr-font-size-h1);
-  line-height: var(--gr-font-line-height-heading);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-h1);
+  line-height: var(--fm-font-line-height-heading);
 }
 
 p {
@@ -76,17 +77,17 @@ p {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-block-size: var(--gr-size-target-min);
-  min-inline-size: var(--gr-size-target-min);
-  padding-inline: var(--gr-space-12);
-  border-radius: var(--gr-radius-pill);
-  background: var(--gr-color-accent-default);
-  color: var(--gr-color-text-on-accent);
-  font-weight: var(--gr-font-weight-semibold);
+  min-block-size: var(--fm-size-target-min);
+  min-inline-size: var(--fm-size-target-min);
+  padding-inline: var(--fm-space-12);
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-accent-default);
+  color: var(--fm-color-text-on-accent);
+  font-weight: var(--fm-font-weight-semibold);
   text-decoration: none;
 }
 
 #try-again:focus-visible {
-  outline: var(--gr-focus-ring-width) solid var(--gr-focus-ring-color);
-  outline-offset: var(--gr-focus-ring-offset);
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
 }

@@ -7,7 +7,7 @@
 ## Summary
 
 Apply the design system's **dark foundations** to every page and **rebuild the app shell** —
-top bar with the pick + "Guitar Ritual" lockup, main navigation (Plan, Practice, Exercises) with
+top bar with the pick + "Fretmonk" lockup, main navigation (Plan, Practice, Exercises) with
 the current page marked, the account menu as an outline pill with a floating panel, a shared page
 header and a 1360-wide responsive container — plus one shared layer of interaction states
 (hover step, keyboard-only focus ring, single selection rule, disabled, 120 ms color transitions
@@ -30,7 +30,7 @@ their colors are re-pointed to dark tokens (slices 004–007 restyle them).
   is re-pointed to a `--gr-*` token by role; shared components (buttons, fields, chips, keys,
   nav, account menu, page header) get their full 02 §§ 1–3, 6–7 measurements; a guard test fails
   on any color literal and on raw lengths/times inside the sections this slice adds or edits.
-- **Shell (R-06 – R-08)**: new `GuitarRitualWeb.ShellComponents` (`pick_symbol`,
+- **Shell (R-06 – R-08)**: new `FretmonkWeb.ShellComponents` (`pick_symbol`,
   `brand_lockup`, `main_nav`, `avatar`, `page_header`) used by `Layouts.frame/1`,
   `Layouts.public/1` and the error pages; `AccountMenu` keeps its patch-safe `JS` disclosure,
   adds focus-first on open, a chevron, the no-photo `bg.selected` person avatar and a real
@@ -129,19 +129,19 @@ assets/css/
 ├── tokens.css                            # NEW: verbatim copy of docs/system-design/tokens.css
 └── fonts.css                             # NEW: @font-face rules (3 families × latin/latin-ext + ♭/♯ supplement)
 
-lib/guitar_ritual_web.ex                  # html_helpers: import GuitarRitualWeb.ShellComponents
-lib/guitar_ritual_web/components/
+lib/fretmonk_web.ex                  # html_helpers: import FretmonkWeb.ShellComponents
+lib/fretmonk_web/components/
 ├── shell_components.ex                   # NEW: pick_symbol, brand_lockup, main_nav, avatar, page_header
 ├── layouts.ex                            # frame/public rebuilt on ShellComponents; gr-container main
 ├── layouts/root.html.heex                # data-theme="dark", icon links, font preloads
 └── account_menu.ex                       # pill + chevron, avatar component, focus_first, sign-out button form
-lib/guitar_ritual_web/controllers/
+lib/fretmonk_web/controllers/
 ├── error_html/404.html.heex, 500.html.heex   # data-theme, static top bar with text lockup, icon links
 ├── page_html/offline.html.heex           # data-theme, inline dark token values
 └── page_html/sign_in.html.heex           # page_header
-lib/guitar_ritual_web/live/
+lib/fretmonk_web/live/
 ├── plan_live.ex, exercises_live.ex, exercise_editor_live.ex, practice_live.ex   # page_header; .gr-numeral on number displays
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 ├── plan_components.ex, exercise_components.ex  # .gr-numeral on durations/totals/times (no size change)
 assets/js/practice/*.ts, assets/js/clip_player/view.ts  # .gr-numeral class on client-rendered timer/tempo/time text (class only)
 
@@ -153,7 +153,7 @@ priv/gettext/{pt_BR,en}/LC_MESSAGES/default.po   # menu.label, menu.practice, ac
 
 scripts/favicon.mjs                       # NEW: renders icon.svg → favicon.ico with Playwright Chromium
 
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── design_tokens_test.exs                # NEW (R-01, R-02)
 ├── stylesheet_tokens_test.exs            # NEW (R-11 lint)
 ├── static_fonts_test.exs                 # NEW (R-03, R-04, R-13)
@@ -166,11 +166,11 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix/LiveView project at the repository root, unchanged. Server
-rendering lives in the existing `lib/guitar_ritual_web/components/`,
-`lib/guitar_ritual_web/controllers/` and `lib/guitar_ritual_web/live/`; styles in the existing
+rendering lives in the existing `lib/fretmonk_web/components/`,
+`lib/fretmonk_web/controllers/` and `lib/fretmonk_web/live/`; styles in the existing
 `assets/css/`; static files in the existing `priv/static/` (`priv/static/fonts/` is the one new
-directory, already whitelisted by `GuitarRitualWeb.static_paths/0`); Gettext catalogs in
-`priv/gettext/`; tests in the existing `test/guitar_ritual_web/` and `e2e/tests/`; tooling script
+directory, already whitelisted by `FretmonkWeb.static_paths/0`); Gettext catalogs in
+`priv/gettext/`; tests in the existing `test/fretmonk_web/` and `e2e/tests/`; tooling script
 in the existing `scripts/`. No new context, migration, LiveView route or top-level directory.
 
 ## Complexity Tracking

@@ -1,6 +1,6 @@
 # 006-community-gallery / 002 — Update and withdraw a publication
 
-**Source:** [§ FR-15 Public gallery — Publish](../../guitar-ritual/03-functional-requirements.md#publish), [§ FR-8 Study plan — Plans](../../guitar-ritual/03-functional-requirements.md#plans), [§ 3 Lifecycles](../../guitar-ritual/04-data-model.md#3-lifecycles), [§ 3 Plan](../../guitar-ritual/08-edge-cases-and-error-handling.md#3-plan), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
+**Source:** [§ FR-15 Public gallery — Publish](../../fretmonk/03-functional-requirements.md#publish), [§ FR-8 Study plan — Plans](../../fretmonk/03-functional-requirements.md#plans), [§ 3 Lifecycles](../../fretmonk/04-data-model.md#3-lifecycles), [§ 3 Plan](../../fretmonk/08-edge-cases-and-error-handling.md#3-plan), [§ 8 Gallery](../../fretmonk/08-edge-cases-and-error-handling.md#8-gallery)
 
 **Prerequisites:** 006-community-gallery/001-publish-plan.
 

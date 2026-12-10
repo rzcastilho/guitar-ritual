@@ -6,7 +6,7 @@
 
 An account-level setting; belongs to exactly one user (the row it lives on). No history.
 
-| Attribute | Database | Ecto (`GuitarRitual.Accounts.User`) | Rule |
+| Attribute | Database | Ecto (`Fretmonk.Accounts.User`) | Rule |
 |---|---|---|---|
 | `theme` | `text NOT NULL DEFAULT 'system'` | `field :theme, Ecto.Enum, values: [:system, :dark, :light], default: :system` | One of `system`, `dark`, `light` |
 
@@ -25,7 +25,7 @@ An account-level setting; belongs to exactly one user (the row it lives on). No 
   `on_conflict` replace list (`name, email, photo_url, last_access_at, updated_at`) does not include
   `theme`, so re-signing in keeps the stored choice.
 
-**Context API** (`GuitarRitual.Accounts`)
+**Context API** (`Fretmonk.Accounts`)
 
 | Function | Contract |
 |---|---|

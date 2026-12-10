@@ -85,7 +85,7 @@ US3-4).
 
 ## R-04 The control: markup, accessibility and ownership of its DOM
 
-**Decision**: a `theme_control/1` function component inside `GuitarRitualWeb.AccountMenu`, placed
+**Decision**: a `theme_control/1` function component inside `FretmonkWeb.AccountMenu`, placed
 in the panel after the provider line and **before** the sign-out form (FR-004 "above the actions").
 Structure (full contract in [contracts/ui-theme-control.md](./contracts/ui-theme-control.md)):
 
@@ -113,7 +113,7 @@ current selection.
 
 **Decision**: the `ThemeControl` hook applies the theme first, then pushes a LiveView event
 `theme:set` with `{theme, seq}` and a reply callback. A `handle_event` hook attached in
-`GuitarRitualWeb.FrameHooks.on_mount/4` (so every frame LiveView, in both the `:frame` and the
+`FretmonkWeb.FrameHooks.on_mount/4` (so every frame LiveView, in both the `:frame` and the
 `:plan` live sessions, handles it) calls `Accounts.update_theme(scope, value)` and replies
 `%{ok: true, theme: value, seq: seq}` or `%{ok: false, seq: seq}`. Event contract in
 [contracts/live-events.md](./contracts/live-events.md).
@@ -291,7 +291,7 @@ guards against accidental theme-conditional layout.
 ## R-12 Test seams and test layering
 
 **Decision**:
-- `GuitarRitual.Exercises.FaultInjection` gains the seam key `:theme_save`; `Accounts.update_theme/2`
+- `Fretmonk.Exercises.FaultInjection` gains the seam key `:theme_save`; `Accounts.update_theme/2`
   calls `FaultInjection.maybe_fail!(:theme_save)` and rescues DB errors into `{:error, :db_error}`.
   A test route `POST /__test__/account/fail-next-theme-save` arms it (compiled only with
   `:test_routes`, like the other seams).

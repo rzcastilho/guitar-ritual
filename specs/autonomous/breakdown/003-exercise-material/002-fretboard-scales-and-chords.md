@@ -1,6 +1,6 @@
 # 003-exercise-material / 002 — Fretboard: scales, chords and degrees
 
-**Source:** [§ FR-7 Content](../../guitar-ritual/03-functional-requirements.md#content), [§ FR-7 Degrees](../../guitar-ritual/03-functional-requirements.md#degrees), [§ FR-7 Region and display](../../guitar-ritual/03-functional-requirements.md#region-and-display), [§ FR-12 Fretboard & scales during practice](../../guitar-ritual/03-functional-requirements.md#fr-12-fretboard--scales-during-practice), [§ DM-6 Fretboard diagram](../../guitar-ritual/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises), [§ NFR-5 Accessibility](../../guitar-ritual/06-non-functional-requirements.md#nfr-5-accessibility)
+**Source:** [§ FR-7 Content](../../fretmonk/03-functional-requirements.md#content), [§ FR-7 Degrees](../../fretmonk/03-functional-requirements.md#degrees), [§ FR-7 Region and display](../../fretmonk/03-functional-requirements.md#region-and-display), [§ FR-12 Fretboard & scales during practice](../../fretmonk/03-functional-requirements.md#fr-12-fretboard--scales-during-practice), [§ DM-6 Fretboard diagram](../../fretmonk/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises), [§ NFR-5 Accessibility](../../fretmonk/06-non-functional-requirements.md#nfr-5-accessibility)
 
 **Prerequisites:** 003-exercise-material/001-tablature (exercise tuning).
 

@@ -1,0 +1,47 @@
+<main id="main" tabindex="-1" class="fm-container">
+  <h1>Simulated Google</h1>
+  <.form for={%{}} id="simulated-google-form" action={~p"/__simulated_google/authorize"}>
+    <input :for={{name, value} <- @request} type="hidden" name={name} value={value} />
+
+    <p>
+      <label for="sim-sub">Subject</label>
+      <input id="sim-sub" name="sub" type="text" value={@persona["sub"]} />
+    </p>
+    <p>
+      <label for="sim-name">Name</label>
+      <input id="sim-name" name="name" type="text" value={@persona["name"]} />
+      <label for="sim-omit-name">
+        <input id="sim-omit-name" name="omit_name" type="checkbox" value="true" /> Omit
+      </label>
+    </p>
+    <p>
+      <label for="sim-email">Email</label>
+      <input id="sim-email" name="email" type="text" value={@persona["email"]} />
+      <label for="sim-omit-email">
+        <input id="sim-omit-email" name="omit_email" type="checkbox" value="true" /> Omit
+      </label>
+    </p>
+    <p>
+      <label for="sim-picture">Picture</label>
+      <input id="sim-picture" name="picture" type="text" value={@persona["picture"]} />
+      <label for="sim-omit-picture">
+        <input id="sim-omit-picture" name="omit_picture" type="checkbox" value="true" /> Omit
+      </label>
+    </p>
+    <p>
+      <label for="sim-tamper-state">
+        <input id="sim-tamper-state" name="tamper_state" type="checkbox" value="1" />
+        Tamper with state
+      </label>
+    </p>
+    <p>
+      <label for="sim-reuse-code">Reuse code</label>
+      <input id="sim-reuse-code" name="reuse_code" type="text" />
+    </p>
+    <p>
+      <button id="sim-continue" type="submit" name="action" value="continue">Continue</button>
+      <button id="sim-decline" type="submit" name="action" value="decline">Decline</button>
+      <button id="sim-fail" type="submit" name="action" value="fail">Fail</button>
+    </p>
+  </.form>
+</main>

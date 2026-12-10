@@ -10,7 +10,7 @@ Let a guitarist store exact intervals of YouTube videos ("clips") inside an exer
 editor of the Phoenix 1.8 / LiveView app (Elixir 1.20.5, OTP 28.5, Node 24.23 from `mise.toml`;
 PostgreSQL 18 as compose service `db`). A new table `video_clips` (video id, start/end seconds,
 name, loop, position; `ON DELETE CASCADE` from `exercises`) belongs to the existing
-`GuitarRitual.Exercises` context; every rule is enforced in a changeset and by a database `CHECK`,
+`Fretmonk.Exercises` context; every rule is enforced in a changeset and by a database `CHECK`,
 and `UNIQUE (exercise_id, position)` + `position BETWEEN 0 AND 19` makes the 20-clip limit a
 database guarantee (R-02). Clips are part of the exercise's all-or-nothing Save: the draft list is
 rendered as inputs *inside* `#exercise-form`, so Save/Overwrite/Save-as-new send it with the other
@@ -62,7 +62,7 @@ Constitution v1.2.0. Pre-research evaluation and post-design re-check give the s
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; clips added to the existing `GuitarRitual.Exercises` context (exercise-library component); platform lookup in a new `GuitarRitual.YouTube` integration module (R-01).
+- [x] **Backend** — Elixir + Phoenix; clips added to the existing `Fretmonk.Exercises` context (exercise-library component); platform lookup in a new `Fretmonk.YouTube` integration module (R-01).
 - [x] **Database** — PostgreSQL 18; full-text search N/A (gallery, wave 006).
 - [x] **CRUD screens** — Clip editing is part of the Exercises LiveView editor; the count shows in the Exercises list LiveView.
 - [x] **Practice engine** — N/A: no practice session; the editor hook is a plain LiveView hook.
@@ -142,7 +142,7 @@ config/
 ├── config.exs                         # (changed) filter_parameters += clip, clips, url; :youtube defaults
 ├── test.exs                           # (changed) :youtube req_options Req.Test plug, lookup_timeout 200
 └── e2e.exs                            # (changed) :youtube oembed_url/thumbnail_base → /__test__/youtube/*
-lib/guitar_ritual/
+lib/fretmonk/
 ├── exercises.ex                       # (changed) preload clips, clip_count, next_default_clip_name/2
 ├── exercises/
 │   ├── exercise.ex                    # (changed) has_many :clips, cast_assoc, clip_count virtual
@@ -151,7 +151,7 @@ lib/guitar_ritual/
 │   ├── clip_time.ex                   # (new) m:ss parse/format (R-08)
 │   └── youtube_link.ex                # (new) link → id, watch_url (R-04)
 └── youtube.ex                         # (new) oEmbed lookup + thumbnail_url (contracts/youtube-lookup.md)
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                          # (changed) test-only /__test__/youtube/oembed and /thumb routes
 ├── components/exercise_components.ex  # (changed) clip_row, clip_fields, data-material-counts on summary_panel
 ├── controllers/test_support_controller.ex  # (changed) fake oEmbed + thumbnail actions
@@ -169,21 +169,21 @@ assets/
 └── test/exercise_editor.test.ts, test/video_clips.test.ts   # (changed / new)
 docs/operations/production-config.md   # (changed) outbound HTTPS to www.youtube.com; thumbnails from i.ytimg.com
 test/
-├── guitar_ritual/exercises/youtube_link_test.exs, clip_time_test.exs, clip_input_test.exs  # (new)
-├── guitar_ritual/youtube_test.exs                                       # (new)
-├── guitar_ritual/exercises_test.exs                                     # (changed) clips, limit, cascade, stale, count
-├── guitar_ritual_web/live/exercise_editor_live_test.exs                 # (changed) clip flows
-├── guitar_ritual_web/live/exercises_live_test.exs                       # (changed) video counts
-├── guitar_ritual_web/exercises_logging_test.exs                         # (changed) clip sentinel
-├── guitar_ritual_web/catalog_coverage_test.exs                          # (changed) clip section
-├── guitar_ritual/production_build_test.exs                              # (changed) youtube test routes absent
+├── fretmonk/exercises/youtube_link_test.exs, clip_time_test.exs, clip_input_test.exs  # (new)
+├── fretmonk/youtube_test.exs                                       # (new)
+├── fretmonk/exercises_test.exs                                     # (changed) clips, limit, cascade, stale, count
+├── fretmonk_web/live/exercise_editor_live_test.exs                 # (changed) clip flows
+├── fretmonk_web/live/exercises_live_test.exs                       # (changed) video counts
+├── fretmonk_web/exercises_logging_test.exs                         # (changed) clip sentinel
+├── fretmonk_web/catalog_coverage_test.exs                          # (changed) clip section
+├── fretmonk/production_build_test.exs                              # (changed) youtube test routes absent
 └── support/exercises_fixtures.ex                                        # (changed) clip attrs helper
 e2e/
 ├── support/clips.ts                   # (new) add-clip helpers, fake ids
 └── tests/clips-*.spec.ts              # (new) add, errors, loop-remove, availability, summary, leave, a11y
 ```
 
-**Structure Decision**: Keep the single Phoenix project at the repository root established by 001 and extended by 002/003. Clip domain code goes into the existing `GuitarRitual.Exercises` context under `lib/guitar_ritual/exercises/`, the platform client into `lib/guitar_ritual/youtube.ex`; web code into the existing `lib/guitar_ritual_web/live/` and `lib/guitar_ritual_web/components/`; client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
+**Structure Decision**: Keep the single Phoenix project at the repository root established by 001 and extended by 002/003. Clip domain code goes into the existing `Fretmonk.Exercises` context under `lib/fretmonk/exercises/`, the platform client into `lib/fretmonk/youtube.ex`; web code into the existing `lib/fretmonk_web/live/` and `lib/fretmonk_web/components/`; client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
 
 ## Complexity Tracking
 

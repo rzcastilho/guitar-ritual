@@ -267,7 +267,7 @@ specs/018-ui-ux-audit-fixes-across/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── components/
 │   ├── shell_components.ex        # initials/1 (new); avatar/1 → frame + initials span + AvatarFallback hook; brand_lockup aria_label attr
 │   ├── account_menu.ex            # theme options get segmented classes
@@ -299,7 +299,7 @@ assets/css/app.css                 # shared buttons, chips, danger, empty region
 
 priv/gettext/default.pot, {pt_BR,en}/LC_MESSAGES/default.po   # keys per contracts/catalog-keys.md
 
-test/guitar_ritual_web/            # shell_components, live/account_menu, landing, controllers/page_controller, public_pages,
+test/fretmonk_web/            # shell_components, live/account_menu, landing, controllers/page_controller, public_pages,
                                    # theme_pages, live/plan_live, live/exercises_live, live/exercise_editor_live,
                                    # exercise_components, catalog, catalog_coverage, stylesheet_tokens (updated)
 assets/test/                       # avatar.test.ts (NEW); plan_*, practice_*, clip_*, catalog (updated)
@@ -312,13 +312,13 @@ e2e/
 
 **Structure Decision**: The single Phoenix project at the repository root is unchanged.
 
-- **Server rendering:** existing `lib/guitar_ritual_web/components/`, `controllers/` and
+- **Server rendering:** existing `lib/fretmonk_web/components/`, `controllers/` and
   `live/` modules.
 - **Client code:** `assets/js/` (one new hook module, `avatar.ts`), with tests in
   `assets/test/`.
 - **Styles:** `assets/css/app.css`. `tokens.css` is unchanged because no new token is needed.
 - **Catalogs:** `priv/gettext/` and `assets/js/i18n/locales/`.
-- **Server tests:** `test/guitar_ritual_web/`.
+- **Server tests:** `test/fretmonk_web/`.
 - **Browser tests:** `e2e/tests/` and `e2e/support/`.
 - No new context, route, LiveView, migration or dependency.
 

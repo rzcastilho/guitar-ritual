@@ -2,7 +2,11 @@
 // device per owner, off by default. A storage failure never reaches the screen: the engine keeps
 // the value in memory for as long as it is open.
 
-const KEY = "guitar-ritual:metronome:mute-video"
+import {migrateKey} from "../storage_migration"
+
+const KEY = "fretmonk:metronome:mute-video"
+// pre-Fretmonk key prefix, migrated on read (feature 020)
+const LEGACY_KEY = "guitar-ritual:metronome:mute-video"
 
 /** `MutePreference.key` for one owner (signed-out use shares the `anonymous` slot). */
 export const MutePreference = {
@@ -19,7 +23,7 @@ function defaultStorage(): Storage | undefined {
 
 export function readMuteVideo(ownerId: string | null, storage: Storage | undefined = defaultStorage()): boolean {
   try {
-    return storage?.getItem(MutePreference.key(ownerId)) === "1"
+    return migrateKey(storage, `${LEGACY_KEY}:${ownerId ?? "anonymous"}`, MutePreference.key(ownerId)) === "1"
   } catch {
     return false
   }

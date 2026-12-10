@@ -1,6 +1,6 @@
 # 003-exercise-material / 001 — Tablature
 
-**Source:** [§ FR-6 Exercise editor: tablature](../../guitar-ritual/03-functional-requirements.md#fr-6-exercise-editor-tablature), [§ FR-9 Practice session — Exercise material](../../guitar-ritual/03-functional-requirements.md#exercise-material), [§ DM-5 Tablature](../../guitar-ritual/04-data-model.md#dm-5-tablature), [§ DM-2 Exercise](../../guitar-ritual/04-data-model.md#dm-2-exercise), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises), [§ NFR-5 Accessibility](../../guitar-ritual/06-non-functional-requirements.md#nfr-5-accessibility)
+**Source:** [§ FR-6 Exercise editor: tablature](../../fretmonk/03-functional-requirements.md#fr-6-exercise-editor-tablature), [§ FR-9 Practice session — Exercise material](../../fretmonk/03-functional-requirements.md#exercise-material), [§ DM-5 Tablature](../../fretmonk/04-data-model.md#dm-5-tablature), [§ DM-2 Exercise](../../fretmonk/04-data-model.md#dm-2-exercise), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises), [§ NFR-5 Accessibility](../../fretmonk/06-non-functional-requirements.md#nfr-5-accessibility)
 
 **Prerequisites:** 001-mvp/003-exercise-library, 001-mvp/006-daily-session.
 

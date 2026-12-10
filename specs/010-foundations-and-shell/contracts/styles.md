@@ -11,7 +11,7 @@ Decisions: [research.md](../research.md) R-01, R-02, R-05, R-09, R-10, R-11, R-1
 | `assets/css/fonts.css` | `@font-face` rules (see [static-assets.md](./static-assets.md)). |
 | `assets/css/app.css` | Imports in this order: `tailwindcss`, colocated CSS, `./tokens.css`, `./fonts.css`; then base, layout, shell, shared components, states, screen sections. Legacy `:root` palette removed. |
 
-## 2. Token rules (enforced by `test/guitar_ritual_web/stylesheet_tokens_test.exs`)
+## 2. Token rules (enforced by `test/fretmonk_web/stylesheet_tokens_test.exs`)
 
 1. No color literal anywhere in `app.css` / `fonts.css` (`#…`, `rgb[a](`, `hsl[a](`, named colors).
    Allowed keywords: `transparent`, `currentColor`, `inherit`, `initial`, `unset`; system colors

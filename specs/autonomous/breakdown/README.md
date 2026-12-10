@@ -1,14 +1,14 @@
-# Guitar Ritual — Wave Breakdown
+# Fretmonk — Wave Breakdown
 
 ## Summary
 
-Guitar Ritual is a free, responsive web product in Portuguese and English, with mandatory sign-in through a Google account. Guitarists build a library of exercises (instructions, YouTube video clips, audio links, tablature and a fretboard diagram), spread those exercises over a weekly plan in blocks, practice the day's session with timer, metronome and material on one screen, log their clean tempo and track their progress. A public gallery lets people copy the team's ready-made plans and publish and copy other users' plans, with reports handled by the team outside the product.
+Fretmonk is a free, responsive web product in Portuguese and English, with mandatory sign-in through a Google account. Guitarists build a library of exercises (instructions, YouTube video clips, audio links, tablature and a fretboard diagram), spread those exercises over a weekly plan in blocks, practice the day's session with timer, metronome and material on one screen, log their clean tempo and track their progress. A public gallery lets people copy the team's ready-made plans and publish and copy other users' plans, with reports handled by the team outside the product.
 
 ## Source documents
 
 | Document | Waves | Covers |
 |---|---|---|
-| [guitar-ritual/](../guitar-ritual/00-overview.md) (macro-spec in 11 files, `00-overview.md` to `10-glossary.md`) | 001–007 | The whole product, first version. Source: seven-screen design + interview of December 4, 2026. |
+| [fretmonk/](../fretmonk/00-overview.md) (macro-spec in 11 files, `00-overview.md` to `10-glossary.md`) | 001–007 | The whole product, first version. Source: seven-screen design + interview of December 4, 2026. |
 | [docs/system-design/](../../../docs/system-design/README.md) (design system in 7 documents plus tokens, string catalogs and 14 screen sources) | 008 | Visual design applied to everything built in wave 001, plus theme preference, system states and the landing page. Canvas as published on December 8, 2026. Not copied here: the folder is canonical in the repo (4 MB of screens), and links point at it directly. |
 
 ## Wave sequence
@@ -111,7 +111,7 @@ These need a person (accounts, credentials, spending). They have no numbered fil
 
 ## Coverage map
 
-### guitar-ritual/
+### fretmonk/
 
 Requirements in the same group may be split across files; the identifier in parentheses shows which part went where.
 

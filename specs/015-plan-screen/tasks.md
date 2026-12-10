@@ -11,7 +11,7 @@ description: "Task list for the Plan Screen rebuild (015)"
 
 **Tests**: Requested by the plan (Testing section, research R-18, quickstart § 4): ExUnit, Vitest and Playwright tasks are included in each story. Human-only checks (comparison with `plan.png`, screen-reader pass, real-window resize) are in quickstart § 5 and belong under `### Pre-merge manual verification`, not here.
 
-**Organization**: Tasks are grouped by user story. No migration, no new dependency, no change to `GuitarRitual.Plans` or the `load`/`change` sync protocol.
+**Organization**: Tasks are grouped by user story. No migration, no new dependency, no change to `Fretmonk.Plans` or the `load`/`change` sync protocol.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -20,7 +20,7 @@ description: "Task list for the Plan Screen rebuild (015)"
 
 ## Path Conventions
 
-Single Phoenix project at the repo root: `lib/guitar_ritual_web/`, `assets/js/`, `assets/css/app.css`, `assets/test/`, `priv/gettext/`, `test/guitar_ritual_web/`, `e2e/tests/`, `e2e/support/`.
+Single Phoenix project at the repo root: `lib/fretmonk_web/`, `assets/js/`, `assets/css/app.css`, `assets/test/`, `priv/gettext/`, `test/fretmonk_web/`, `e2e/tests/`, `e2e/support/`.
 
 Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`; the limits are not restated unless a task narrows them.
 
@@ -43,7 +43,7 @@ Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`
 - [X] T002 [P] Add the 7 new and revalue the existing server ids per `contracts/catalog-keys.md` §§ 1–2 (including short pt_BR day names) in `priv/gettext/default.pot`, `priv/gettext/pt_BR/LC_MESSAGES/default.po` and `priv/gettext/en/LC_MESSAGES/default.po`; fill empty `en` msgstrs for every plan id; remove unused `plan.today`/`plan.rest_day` if `mix gettext.extract --merge` finds no use
 - [X] T003 [P] Apply `contracts/catalog-keys.md` § 3 to `assets/js/i18n/locales/pt-BR.json` and `assets/js/i18n/locales/en.json`: add new keys (incl. `category.*` if missing, `common.decrease`/`common.increase`), revalue existing ones, remove the obsolete ones (§ 3.3), keeping both files key-identical
 - [X] T004 [P] Add `plan.library.itemMeta`, `plan.block.meta`, `plan.block.unitMinutes`, `plan.block.unitBpm` to `docs/system-design/strings.pt-BR.json` and `docs/system-design/strings.en-US.json` (`contracts/catalog-keys.md` § 4)
-- [X] T005 [P] Extend `test/guitar_ritual_web/catalog_test.exs` to assert an `en` msgstr for every server id listed in `contracts/catalog-keys.md` §§ 1–2, and update `test/guitar_ritual_web/catalog_coverage_test.exs` for the new/removed ids
+- [X] T005 [P] Extend `test/fretmonk_web/catalog_test.exs` to assert an `en` msgstr for every server id listed in `contracts/catalog-keys.md` §§ 1–2, and update `test/fretmonk_web/catalog_coverage_test.exs` for the new/removed ids
 - [X] T006 [P] Replace `formatMinutes` with `formatDuration` ("{m} min" below 60, "{h}h {mm}" from 60; data-model § 3) and add the `studyDays` count helper in `assets/js/plan/model.ts`; update every caller; extend `assets/test/plan_model.test.ts` for 0/45/59/60/65/245 and practice-day counts
 - [X] T007 [P] Create `assets/js/stepper.ts` by moving `stepValue` and `syncSteppers` out of `assets/js/exercise_editor.ts` and adding `renderStepper({id, inputId, field, label, unit, min, max, step})` that emits the 014 `stepper/1` markup (R-09); re-export from `assets/js/exercise_editor.ts`; add `assets/test/stepper.test.ts` (moved `stepValue` cases + markup/disabled-at-limit cases) and keep `assets/test/exercise_editor.test.ts` green
 - [X] T008 Create `assets/js/plan/render.ts` as an empty module skeleton with the exported pure-render signatures `renderWeek(state)`, `renderEditor(state)` (bodies filled in US1/US3) and move the DOM-building helpers out of `assets/js/plan/board.ts` so the board keeps only events, sync, focus and summary values (R-01)
@@ -61,7 +61,7 @@ Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`
 
 ### Tests for User Story 1
 
-- [X] T010 [P] [US1] Update `test/guitar_ritual_web/live/plan_live_test.exs`: `#plan-heading`, `#plan-intro`, `#plan-summary` `dl` with `#week-total`/`#study-days` labels, `#practice-today` inside `.page-header-aside`, library before `#plan-main` in source order, no "Meus planos" text or link
+- [X] T010 [P] [US1] Update `test/fretmonk_web/live/plan_live_test.exs`: `#plan-heading`, `#plan-intro`, `#plan-summary` `dl` with `#week-total`/`#study-days` labels, `#practice-today` inside `.page-header-aside`, library before `#plan-main` in source order, no "Meus planos" text or link
 - [X] T011 [P] [US1] Create `assets/test/plan_render.test.ts` for the week: day header is one button with two lines, "· hoje" only on `state.today`, `aria-current="date"` on today, `aria-pressed` on the selected day with and without a selected block, rest day shows "Descanso"/"0 min", block three lines, 60-character name fully present in the block's text content, over-240 icon + text (240 not flagged), pending " · ainda não salvo" and `data-pending`
 - [X] T012 [P] [US1] Update `assets/test/plan_board.test.ts`: initial selection is today with no block, day press clears block selection, block press selects its day, summary values ("4h 05", "5 de 7") update after edits, focus moves to `#day-N-select` / `#block-{id}-select` per data-model § 2 table
 - [X] T013 [P] [US1] Create `e2e/tests/plan-screen.spec.ts` (US1 part) and helpers in `e2e/support/plans.ts` (`weekCard`) and `e2e/support/layout.ts`: header values after seeding 245 min / 5 days, today word, rest day, initial selection, zero layout shift (bounding boxes of next block and next day before/after selecting a block and a day), no page-level horizontal scroll at 320/375/768/1024/1440/1920 with `#plan-week-card.scrollWidth > clientWidth` below 920 and library-first stacking, 60-character name clamped to ≤ 2 line boxes at 1440 with a role=button lookup by the full name, 240 vs 245 min highlight
@@ -69,12 +69,12 @@ Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`
 
 ### Implementation for User Story 1
 
-- [X] T015 [US1] Rework the header and layout in `lib/guitar_ritual_web/live/plan_live.ex`: `#plan-header.page-header` with `h1#plan-heading`, `p#plan-intro` (`plan.intro`), `.page-header-aside` holding `#plan-save-indicator`, `dl#plan-summary` ("Total na semana"/"Dias de estudo" with `dd#week-total`/`dd#study-days` `phx-update="ignore"`) and `a#practice-today` as primary button; `.plan-layout` with library first then `#plan-main` wrapping `#plan-board`; keep `#plan-alert` and `#plan-leave-dialog`; stay within the ids in `contracts/ui-plan-screen.md` § 1
-- [X] T016 [US1] Restyle `empty_state/1` in `lib/guitar_ritual_web/components/plan_components.ex` (`section#plan-empty.card`, `h2#plan-empty-heading`, `button#create-plan.primary-button`) with no "My plans" link
+- [X] T015 [US1] Rework the header and layout in `lib/fretmonk_web/live/plan_live.ex`: `#plan-header.page-header` with `h1#plan-heading`, `p#plan-intro` (`plan.intro`), `.page-header-aside` holding `#plan-save-indicator`, `dl#plan-summary` ("Total na semana"/"Dias de estudo" with `dd#week-total`/`dd#study-days` `phx-update="ignore"`) and `a#practice-today` as primary button; `.plan-layout` with library first then `#plan-main` wrapping `#plan-board`; keep `#plan-alert` and `#plan-leave-dialog`; stay within the ids in `contracts/ui-plan-screen.md` § 1
+- [X] T016 [US1] Restyle `empty_state/1` in `lib/fretmonk_web/components/plan_components.ex` (`section#plan-empty.card`, `h2#plan-empty-heading`, `button#create-plan.primary-button`) with no "My plans" link
 - [X] T017 [US1] Implement `renderWeek` in `assets/js/plan/render.ts`: `section#plan-week-card` (role=region, tabindex=0, `aria-labelledby=plan-week-heading`) with sr-only `h2`, `#plan-week` grid and the day/block markup of `contracts/ui-plan-screen.md` § 2 and § 2.1 (user text via `textContent` only, no `aria-label` on blocks, `plan.week.today_note`, `plan.block.meta`, rest label, over-limit icon + text, pending marker)
 - [X] T018 [US1] Wire `assets/js/plan/board.ts` to `renderWeek`: select-day/select-block clicks, focus handling, summary updates of `#week-total` and `#study-days` via `formatDuration`/`plan.study_days_value`, `plan:day-selected` dispatch after every render, skeleton/load-failed/pending states unchanged (012)
 - [X] T019 [US1] Add the US1 rules to the `plan-screen` block in `assets/css/app.css`: `.plan-layout` flex-wrap (library `1 1 260`, `#plan-main` `999 1 560`, gap 24, `min-width: 0`), page-header aside, `.inline-stats`, week card (`overflow-x: auto`, padding 20, visible focus ring), `.plan-week` (7 × `minmax(0,1fr)`, gap 10, `min-width: 920px`), day column and selected state (`bg.day-selected`, `accent.default`), day header button (min-height 52), block button (min-height 64, reserved 2-pt border, dashed when pending), `.plan-block-name` two-line clamp, over-limit total, reduced-motion safe transitions
-- [X] T020 [US1] Run `mix test test/guitar_ritual_web/live/plan_live_test.exs`, `npm --prefix assets test -- plan_ stepper`, and `npm --prefix e2e test -- plan-screen plan-today`; fix failures
+- [X] T020 [US1] Run `mix test test/fretmonk_web/live/plan_live_test.exs`, `npm --prefix assets test -- plan_ stepper`, and `npm --prefix e2e test -- plan-screen plan-today`; fix failures
 
 **Checkpoint**: US1 is independently demonstrable; the library and editor may still show old markup until US2/US3.
 
@@ -88,19 +88,19 @@ Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`
 
 ### Tests for User Story 2
 
-- [X] T021 [P] [US2] Extend `test/guitar_ritual_web/live/plan_live_test.exs`: `#library-new-exercise` text, search `placeholder`, `#library-categories` chips with `aria-pressed` ("Todas" first and pressed), `library_category` event filtering and unknown value → all, `library_filter` keeping the current category, item meta "{categoria} · {n} min", no-results copy with `#library-clear-filters`, empty-library and invitation states unchanged
+- [X] T021 [P] [US2] Extend `test/fretmonk_web/live/plan_live_test.exs`: `#library-new-exercise` text, search `placeholder`, `#library-categories` chips with `aria-pressed` ("Todas" first and pressed), `library_category` event filtering and unknown value → all, `library_filter` keeping the current category, item meta "{categoria} · {n} min", no-results copy with `#library-clear-filters`, empty-library and invitation states unchanged
 - [X] T022 [P] [US2] Create `assets/test/plan_library.test.ts`: `#library-add-to` renders the day name inside a `<strong>` without string concatenation, re-renders on `plan:day-selected`, item `aria-label` "Adicionar {exercício} a {dia}", click dispatches `plan:add`
 - [X] T023 [P] [US2] Update `assets/test/plan_board.test.ts` for library add: new block appended to the selected day and selected, totals updated, day-full refusal leaves state unchanged and sets `#plan-alert`
 - [X] T024 [P] [US2] Extend `e2e/tests/plan-screen.spec.ts` (US2 part, SC-002 two interactions) and update `e2e/tests/plan-library.spec.ts`, `e2e/tests/plan-limits.spec.ts` (day full), `e2e/tests/templates-plan.spec.ts` and `e2e/tests/plan-practice-delete.spec.ts` to the new library markup and copy
 
 ### Implementation for User Story 2
 
-- [X] T025 [US2] Rebuild `library_panel/1` in `lib/guitar_ritual_web/components/plan_components.ex` per `contracts/ui-plan-screen.md` § 4: card with `h2#plan-library-heading`, `p#library-add-to` (`phx-update="ignore"`), `a#library-new-exercise.outline-button`, `form#library-filter` with search label and placeholder, `div#library-categories` with `category_chip/1` compact chips (`phx-click="library_category"`, `aria-pressed`), `ul#library-items` stream items with dot, name, `plan.library.item_meta`, `hero-plus` icon and no origin badge (keep `data-*` attributes), plus empty/no-results/invitation branches
-- [X] T026 [US2] In `lib/guitar_ritual_web/live/plan_live.ex` add the `library_category` handler (`Category.parse/1`, unknown or `""` → nil, keep `q`, reset the stream, never `String.to_atom/1`), make `library_filter` read only `q` (first 200 chars), keep `clear_filters`, and pass chip state to `library_panel/1` (`contracts/live-events.md` § 1)
+- [X] T025 [US2] Rebuild `library_panel/1` in `lib/fretmonk_web/components/plan_components.ex` per `contracts/ui-plan-screen.md` § 4: card with `h2#plan-library-heading`, `p#library-add-to` (`phx-update="ignore"`), `a#library-new-exercise.outline-button`, `form#library-filter` with search label and placeholder, `div#library-categories` with `category_chip/1` compact chips (`phx-click="library_category"`, `aria-pressed`), `ul#library-items` stream items with dot, name, `plan.library.item_meta`, `hero-plus` icon and no origin badge (keep `data-*` attributes), plus empty/no-results/invitation branches
+- [X] T026 [US2] In `lib/fretmonk_web/live/plan_live.ex` add the `library_category` handler (`Category.parse/1`, unknown or `""` → nil, keep `q`, reset the stream, never `String.to_atom/1`), make `library_filter` read only `q` (first 200 chars), keep `clear_filters`, and pass chip state to `library_panel/1` (`contracts/live-events.md` § 1)
 - [X] T027 [US2] Update `assets/js/plan/library.ts`: fill `#library-add-to` from the `plan.library.add_to` catalog message with the day name as a `<strong>` text node, relabel items "Adicionar {exercício} a {dia}" via `aria-label` only (no visible-text suffix), re-render on `plan:day-selected`
 - [X] T028 [US2] Make the board's add path (`Board.add` in `assets/js/plan/board.ts`) append to the end of the selected day, select the new block, focus `#block-{new}-select` and refuse with the day-full alert at 30 blocks (≤ 30 blocks per day, Block rule in data-model.md § 1; the new block's `Block.day` is the selected day, 1–7; behavior unchanged from 005)
 - [X] T029 [US2] Add the library rules to the `plan-screen` block in `assets/css/app.css`: `.plan-library` card stack, `.library-add` item (`bg.page`, `border.subtle`, `radius.md`, padding 8 × 12, min-height 56), `.library-item-name`/`.library-item-meta`, `.chip-compact` (36-pt look, 44-pt hit area via `::before` inset −4), no-results block
-- [X] T030 [US2] Run `mix test test/guitar_ritual_web/live/plan_live_test.exs`, `npm --prefix assets test -- plan_library plan_board`, `npm --prefix e2e test -- plan-screen plan-library templates-plan`; fix failures
+- [X] T030 [US2] Run `mix test test/fretmonk_web/live/plan_live_test.exs`, `npm --prefix assets test -- plan_library plan_board`, `npm --prefix e2e test -- plan-screen plan-library templates-plan`; fix failures
 
 **Checkpoint**: US1 and US2 work together; building a plan from the library is complete.
 
@@ -133,7 +133,7 @@ Constrained fields below cite [data-model.md](./data-model.md) by `Entity.field`
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T039 [P] Update `e2e/tests/practice-*.spec.ts` (and `e2e/support/practice.ts`) that read "Segunda-feira"-style day names to the short design names (`research.md` R-15)
-- [X] T040 [P] Extend `test/guitar_ritual_web/stylesheet_tokens_test.exs`/`design_tokens_test.exs` only if needed so the new `plan-screen` block is scanned; confirm no literal outside tokens and no `@apply`
+- [X] T040 [P] Extend `test/fretmonk_web/stylesheet_tokens_test.exs`/`design_tokens_test.exs` only if needed so the new `plan-screen` block is scanned; confirm no literal outside tokens and no `@apply`
 - [X] T041 Verify no remaining reference to removed ids or helpers: `grep -rn "formatMinutes\|plan.hours_minutes\|plan.block.select\|plan.today" assets lib test e2e`; run `mix gettext.extract --merge` and confirm a clean diff
 - [X] T042 [P] Extend `e2e/tests/plan-a11y.spec.ts` with automated checks for `contracts/ui-plan-screen.md` § 6: every button/textarea/scroll region has a non-empty accessible name (−/+ "Decrease/Increase {label}", library "Add {exercise} to {day}"); every interactive bounding box (or its hit area) ≥ 44 × 44 at 320 and 1440; each control, including `#plan-week-card`, gets a non-`none` computed `outline`/`box-shadow` after keyboard focus; no page-level horizontal scroll at 320/375/768/1024/1440/1920; with `page.emulateMedia({ reducedMotion: 'reduce' })` computed `transition-duration` is `0s` on day headers, blocks and steppers; fix any failure
 - [X] T043 Run `scripts/check.sh` and `mix precommit`; fix every pending issue

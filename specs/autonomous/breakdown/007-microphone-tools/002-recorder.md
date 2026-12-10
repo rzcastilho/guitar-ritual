@@ -1,6 +1,6 @@
 # 007-microphone-tools / 002 — Clip recorder
 
-**Source:** [§ FR-13 Recorder](../../guitar-ritual/03-functional-requirements.md#fr-13-recorder), [§ J-10 Use the tuner and recorder for the first time](../../guitar-ritual/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../guitar-ritual/05-integrations.md#int-4-device-microphone), [§ INT-5 On-device storage](../../guitar-ritual/05-integrations.md#int-5-on-device-storage), [§ DM-14 Recording](../../guitar-ritual/04-data-model.md#dm-14-recording), [§ 6 Microphone, tuner, and recorder](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
+**Source:** [§ FR-13 Recorder](../../fretmonk/03-functional-requirements.md#fr-13-recorder), [§ J-10 Use the tuner and recorder for the first time](../../fretmonk/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../fretmonk/05-integrations.md#int-4-device-microphone), [§ INT-5 On-device storage](../../fretmonk/05-integrations.md#int-5-on-device-storage), [§ DM-14 Recording](../../fretmonk/04-data-model.md#dm-14-recording), [§ 6 Microphone, tuner, and recorder](../../fretmonk/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
 
 **Prerequisites:** 007-microphone-tools/001-tuner (microphone permission flow).
 

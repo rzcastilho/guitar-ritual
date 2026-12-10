@@ -1,18 +1,18 @@
-# Contract: `GuitarRitual.Practice` context (and `Plans` additions)
+# Contract: `Fretmonk.Practice` context (and `Plans` additions)
 
 Server API used by `PracticeLive` and `PracticeFactController`. Every function takes a
-`%GuitarRitual.Accounts.Scope{}` first and only touches that user's rows; foreign, missing and
+`%Fretmonk.Accounts.Scope{}` first and only touches that user's rows; foreign, missing and
 malformed ids are indistinguishable (FR-019). No function logs payloads (`log: false`, R-16).
 Data shapes: [data-model.md](../data-model.md).
 
-## `GuitarRitual.Plans` (additions, read-only)
+## `Fretmonk.Plans` (additions, read-only)
 
 | Function | Returns |
 |---|---|
 | `day_blocks(scope, weekday)` | `nil` without a plan; else `%{plan_id, blocks: [block]}` with blocks of `weekday` ordered by `position`, each `%{id, position, duration_minutes, notes, tools, exercise_name, category, instructions}` (current exercise data, FR-013) |
 | `day_counts(scope)` | `%{1..7 => non_neg_integer}` (all zeros without a plan) |
 
-## `GuitarRitual.Practice`
+## `Fretmonk.Practice`
 
 ### `open(scope, date, weekday) :: {:ok, opening} | :no_plan | {:invalid, :date}`
 
@@ -62,7 +62,7 @@ Completed sessions of `date`, oldest first (used by tests and by the summary of 
 
 Sum over `list_sessions/2` (FR-014 "minutes add up").
 
-## `GuitarRitual.Practice.Workers.PruneDayStates` (Oban)
+## `Fretmonk.Practice.Workers.PruneDayStates` (Oban)
 
 Cron `45 3 * * *`, queue `default`, `max_attempts: 3`. Deletes `practice_day_states` with
 `date < Date.utc_today() − 3`. Never touches `practice_sessions`.

@@ -4,9 +4,9 @@ import Config
 # plus the simulated Google and the test-only routes.
 import_config "prod.exs"
 
-config :guitar_ritual,
+config :fretmonk,
   simulated_google: true,
-  identity_provider: GuitarRitual.Accounts.SimulatedGoogle,
+  identity_provider: Fretmonk.Accounts.SimulatedGoogle,
   test_routes: true,
   # The Practice specs pin the browser clock to fixed days in December 2026, so the device
   # date check must accept them whatever the real date is.
@@ -14,7 +14,7 @@ config :guitar_ritual,
 
 # YouTube lookups are served by the test-only routes of the e2e endpoint. The plain HTTP
 # listener only redirects, so the lookup goes to the HTTPS one (self-signed certificate).
-config :guitar_ritual, :youtube,
+config :fretmonk, :youtube,
   oembed_url: "https://localhost:#{System.get_env("HTTPS_PORT", "443")}/__test__/youtube/oembed",
   thumbnail_base: "/__test__/youtube/thumb",
   req_options: [connect_options: [transport_opts: [verify: :verify_none]]]

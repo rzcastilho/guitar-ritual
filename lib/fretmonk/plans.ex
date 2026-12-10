@@ -1,0 +1,1173 @@
+defmodule Fretmonk.Plans do
+  @moduledoc """
+  A user's weekly plan in blocks (contracts/plans-context.md).
+
+  Every function takes a `%Scope{}` first and touches only that user's rows. Missing,
+  malformed and foreign ids are indistinguishable. Nothing here logs names, notes or
+  change payloads: every Repo call uses `log: false`.
+  """
+  use Gettext, backend: FretmonkWeb.Gettext
+
+  import Ecto.Query
+
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
+  alias Fretmonk.Clock
+  alias Fretmonk.Gallery
+  alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
+  alias Fretmonk.Repo
+
+  # Bound parameters hold names and notes, so queries are never logged (R-19).
+  @repo_opts [log: false]
+
+  @max_blocks_per_day 30
+  @over_limit_minutes 240
+  @max_plans 100
+  @copy_rate_max 10
+  @copy_rate_window_s 3600
+  @max_name_length 100
+
+  @doc "The plan `id` of the scope's user, or `nil` (malformed, missing and foreign ids alike)."
+  def get_plan(%Scope{user: user}, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} ->
+        Repo.one(from(p in Plan, where: p.id == ^id and p.user_id == ^user.id), @repo_opts)
+
+      :error ->
+        nil
+    end
+  end
+
+  @doc "The user's active plan, or `nil`."
+  def get_active_plan(%Scope{user: user}),
+    do: Repo.one(from(p in Plan, where: p.user_id == ^user.id and p.active), @repo_opts)
+
+  @doc "The active plan, else the most recently changed one, else `nil`."
+  def default_plan(%Scope{user: user} = scope) do
+    get_active_plan(scope) ||
+      Repo.one(
+        from(p in Plan,
+          where: p.user_id == ^user.id,
+          order_by: [desc: p.updated_at, desc: p.inserted_at, asc: p.id],
+          limit: 1
+        ),
+        @repo_opts
+      )
+  end
+
+  @doc "Whether `id` is one of the scope's plans."
+  def owns_plan?(%Scope{user: user}, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} ->
+        Repo.exists?(from(p in Plan, where: p.id == ^id and p.user_id == ^user.id), @repo_opts)
+
+      :error ->
+        false
+    end
+  end
+
+  @doc "`:active`, `:no_active` (plans but none active) or `:no_plans`."
+  def practice_status(%Scope{user: user}) do
+    from(p in Plan,
+      where: p.user_id == ^user.id,
+      select: {count(p.id), fragment("coalesce(bool_or(?), false)", p.active)}
+    )
+    |> Repo.one(@repo_opts)
+    |> case do
+      {0, _} -> :no_plans
+      {_, true} -> :active
+      {_, false} -> :no_active
+    end
+  end
+
+  @doc """
+  The user's plans: active first, then by accent- and case-free name, creation time and id.
+  """
+  def list_plans(%Scope{user: user}) do
+    from(p in Plan,
+      where: p.user_id == ^user.id,
+      select: %{
+        id: p.id,
+        name: p.name,
+        active: p.active,
+        inserted_at: p.inserted_at,
+        updated_at: p.updated_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
+  end
+
+  @doc """
+  The rows of the "Meus planos" list, in `list_plans/1` order: each plan with its origin and
+  the minutes and study days of its week. A plan without blocks has `week_minutes: 0` and
+  `study_days: 0`. One owner-scoped aggregate query.
+  """
+  def list_plan_rows(%Scope{user: user}) do
+    from(p in Plan,
+      left_join: b in Block,
+      on: b.plan_id == p.id and b.duration_minutes > 0,
+      where: p.user_id == ^user.id,
+      group_by: p.id,
+      select: %{
+        id: p.id,
+        name: p.name,
+        active: p.active,
+        origin: p.origin,
+        source_author: p.source_author,
+        week_minutes: coalesce(sum(b.duration_minutes), 0),
+        study_days: count(b.day, :distinct),
+        inserted_at: p.inserted_at,
+        updated_at: p.updated_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&%{&1 | week_minutes: to_integer(&1.week_minutes)})
+    |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
+  end
+
+  defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
+  defp to_integer(n) when is_integer(n), do: n
+
+  @doc "The plan limit per user (FR-006a)."
+  def max_plans, do: @max_plans
+
+  @doc "The maximum plan name length in code points (FR-006)."
+  def max_name_length, do: @max_name_length
+
+  @doc """
+  Plan `plan_id` with its blocks ordered by `day, position`, or `nil` when it is not the
+  scope's.
+
+  Exercise name and category are joined at read time, never copied (data-model.md § 2).
+  """
+  def snapshot(%Scope{} = scope, plan_id) do
+    case get_plan(scope, plan_id) do
+      nil ->
+        nil
+
+      %Plan{} = plan ->
+        blocks =
+          from(b in Block,
+            join: e in Exercise,
+            on: e.id == b.exercise_id,
+            where: b.plan_id == ^plan.id,
+            order_by: [asc: b.day, asc: b.position],
+            select: {b, e.name, e.category, e.team_key}
+          )
+          |> Repo.all(@repo_opts)
+          |> Enum.map(fn {block, name, category, team_key} ->
+            block_view(block, name, category, team_key)
+          end)
+
+        %{
+          plan_id: plan.id,
+          name: plan.name,
+          active: plan.active,
+          origin: origin(plan),
+          blocks: blocks
+        }
+    end
+  end
+
+  @doc """
+  The blocks of `weekday` for the practice session, ordered by `position`, or `nil` without
+  an active plan. Exercise data is read at call time, never copied (FR-013).
+  """
+  def day_blocks(%Scope{} = scope, weekday) do
+    case get_active_plan(scope) do
+      nil ->
+        nil
+
+      %Plan{} = plan ->
+        blocks =
+          from(b in Block,
+            join: e in Exercise,
+            on: e.id == b.exercise_id,
+            where: b.plan_id == ^plan.id and b.day == ^weekday,
+            order_by: [asc: b.position],
+            select: %{
+              id: b.id,
+              exercise_id: b.exercise_id,
+              position: b.position,
+              duration_minutes: b.duration_minutes,
+              notes: b.notes,
+              tools: b.tools,
+              start_bpm: b.start_bpm,
+              target_bpm: b.target_bpm,
+              exercise_name: e.name,
+              category: e.category,
+              origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
+              instructions: e.instructions
+            }
+          )
+          |> Repo.all(@repo_opts)
+
+        %{plan_id: plan.id, blocks: with_clips(blocks)}
+    end
+  end
+
+  # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
+  # scope's own plan blocks are asked for, so foreign clips are unreachable.
+  defp with_clips([]), do: []
+
+  defp with_clips(blocks) do
+    ids = blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
+
+    by_exercise =
+      from(c in VideoClip,
+        where: c.exercise_id in ^ids,
+        order_by: [asc: c.exercise_id, asc: c.position],
+        select:
+          {c.exercise_id,
+           %{
+             id: c.id,
+             video_id: c.video_id,
+             start_seconds: c.start_seconds,
+             end_seconds: c.end_seconds,
+             name: c.name,
+             loop: c.loop
+           }}
+      )
+      |> Repo.all(@repo_opts)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    Enum.map(blocks, &Map.put(&1, :clips, Map.get(by_exercise, &1.exercise_id, [])))
+  end
+
+  @doc "Number of blocks of each weekday `1..7`; of the active plan; all zeros without one."
+  def day_counts(%Scope{} = scope) do
+    zeros = Map.new(Day.all(), &{&1, 0})
+
+    case get_active_plan(scope) do
+      nil ->
+        zeros
+
+      %Plan{} = plan ->
+        counts =
+          from(b in Block,
+            where: b.plan_id == ^plan.id,
+            group_by: b.day,
+            select: {b.day, count(b.id)}
+          )
+          |> Repo.all(@repo_opts)
+          |> Map.new()
+
+        Map.merge(zeros, counts)
+    end
+  end
+
+  @doc """
+  Totals of a snapshot: minutes of the week and of each day, days with study and the days
+  strictly above four hours (R-15). The oracle the tests compare the client against.
+  """
+  def totals(%{blocks: blocks}) do
+    per_day =
+      Enum.reduce(
+        blocks,
+        %{},
+        &Map.update(&2, &1.day, &1.duration_minutes, fn m -> m + &1.duration_minutes end)
+      )
+
+    days = Map.new(Day.all(), &{&1, Map.get(per_day, &1, 0)})
+
+    %{
+      week_minutes: days |> Map.values() |> Enum.sum(),
+      study_days: Enum.count(days, fn {_day, minutes} -> minutes > 0 end),
+      days: days,
+      over_limit: for({day, minutes} <- Enum.sort(days), minutes > @over_limit_minutes, do: day)
+    }
+  end
+
+  @doc """
+  Creates a plan named `name` (or the catalog default for `:default`), at most once per
+  `request_id`. It becomes active only when the user has no active plan (R-02, R-03).
+
+  Returns `{:ok, %{plan: plan, activated: boolean, duplicate: boolean}}`,
+  `{:invalid, errors}`, `{:limit, max}` or `:gone`.
+  """
+  def create_plan(%Scope{user: user}, request_id, name) do
+    name = if name == :default, do: gettext("plan.default_name"), else: name
+
+    with_request(user.id, request_id, "create", fn ->
+      count =
+        Repo.aggregate(from(p in Plan, where: p.user_id == ^user.id), :count, :id, @repo_opts)
+
+      if count >= @max_plans do
+        {:limit, @max_plans}
+      else
+        active =
+          not Repo.exists?(from(p in Plan, where: p.user_id == ^user.id and p.active), @repo_opts)
+
+        case Repo.insert(Plan.create_changeset(user.id, name, active), @repo_opts) do
+          {:ok, plan} -> {:ok, %{plan: plan, activated: active}, %{plan_id: plan.id}}
+          {:error, changeset} -> {:invalid, changeset_errors(changeset, :name)}
+        end
+      end
+    end)
+  end
+
+  @doc """
+  Renames `plan_id` to `name`, at most once per `request_id`. Blocks and `active` are kept;
+  `updated_at` is touched (R-11).
+
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, %{name: key}}` or `:gone`.
+  """
+  def rename_plan(%Scope{user: user}, request_id, plan_id, name) do
+    with_request(user.id, request_id, "rename", fn ->
+      with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+           %Plan{} = plan <-
+             Repo.one(
+               from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+               @repo_opts
+             ) do
+        plan
+        |> Plan.name_changeset(%{name: name})
+        |> Ecto.Changeset.force_change(:updated_at, DateTime.utc_now())
+        |> Repo.update(@repo_opts)
+        |> case do
+          {:ok, plan} -> {:ok, %{plan: plan}, %{plan_id: plan.id}}
+          {:error, changeset} -> {:invalid, changeset_errors(changeset, :name)}
+        end
+      else
+        _ -> :gone
+      end
+    end)
+  end
+
+  @doc """
+  Copies `plan_id` with all its blocks, tools and notes, at most once per `request_id`
+  (R-09). The copy is inactive, `origin: :own`, named `plan.copy_name` shortened to the
+  name limit; sessions and tempo history are not copied.
+
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:limit, max}` or `:gone`.
+  """
+  def duplicate_plan(%Scope{user: user}, request_id, plan_id) do
+    with_request(user.id, request_id, "duplicate", fn ->
+      with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+           %Plan{} = source <-
+             Repo.one(
+               from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+               @repo_opts
+             ) do
+        count =
+          Repo.aggregate(from(p in Plan, where: p.user_id == ^user.id), :count, :id, @repo_opts)
+
+        if count >= @max_plans do
+          {:limit, @max_plans}
+        else
+          name = copy_name(source.name)
+          copy = Repo.insert!(Plan.create_changeset(user.id, name, false), @repo_opts)
+          copy_blocks(source.id, copy.id)
+          {:ok, %{plan: copy}, %{plan_id: copy.id}}
+        end
+      else
+        _ -> :gone
+      end
+    end)
+  end
+
+  # One statement copies every block value; `tools` is an array value, never shared.
+  defp copy_blocks(source_id, copy_id) do
+    Repo.query!(
+      """
+      INSERT INTO plan_blocks (id, plan_id, exercise_id, day, position, duration_minutes,
+                               start_bpm, target_bpm, tools, notes, inserted_at, updated_at)
+      SELECT gen_random_uuid(), $2, exercise_id, day, position, duration_minutes,
+             start_bpm, target_bpm, tools, notes, now(), now()
+      FROM plan_blocks WHERE plan_id = $1
+      """,
+      [Ecto.UUID.dump!(source_id), Ecto.UUID.dump!(copy_id)],
+      @repo_opts
+    )
+  end
+
+  # "Copy of <name>", dropping whole graphemes from the end until it fits the name limit.
+  defp copy_name(name) do
+    name
+    |> then(&gettext("plan.copy_name", name: &1))
+    |> String.graphemes()
+    |> shorten_graphemes()
+  end
+
+  defp shorten_graphemes(graphemes) do
+    name = Enum.join(graphemes)
+
+    if length(String.to_charlist(name)) <= @max_name_length do
+      String.trim(name)
+    else
+      graphemes |> Enum.drop(-1) |> shorten_graphemes()
+    end
+  end
+
+  defp origin(%Plan{origin: :gallery} = plan),
+    do: %{key: plan.source_key, title: plan.source_title, author: plan.source_author}
+
+  defp origin(%Plan{}), do: nil
+
+  @doc "Whether the user owns a plan copied from the ready-made plan `key`."
+  def copied_from_gallery?(%Scope{user: user}, key) when is_binary(key) do
+    Repo.exists?(
+      from(p in Plan, where: p.user_id == ^user.id and p.source_key == ^key),
+      @repo_opts
+    )
+  end
+
+  def copied_from_gallery?(%Scope{}, _key), do: false
+
+  @doc """
+  Copies the listed ready-made plan `key` into the scope user's account, at most once per
+  `request_id`, in one transaction (contracts/contexts.md § 1). The copy is inactive, carries its
+  origin, and gets its own exercises (one per distinct template) and blocks.
+
+  Returns `{:ok, %{plan: plan, exercises_count: k, duplicate: boolean}}`,
+  `{:already_copied, %{title: title}}` (unless `again: true`), `{:error, :not_found}`,
+  `{:rate_limited, minutes}`, `{:limit, max}`, `{:invalid, errors}`, `:gone` or `:failed` (a database error, rolled back).
+  """
+  def copy_ready_plan(%Scope{user: user}, request_id, key, opts \\ []) do
+    again? = Keyword.get(opts, :again, false)
+
+    with_request(user.id, request_id, "copy", fn ->
+      with :ok <- check_copy_rate(user.id, request_id),
+           :ok <- check_plan_limit(user.id),
+           {:ok, source} <- Gallery.fetch_for_copy(key) do
+        if not again? and already_copied?(user.id, source.key) do
+          {:already_copied, %{title: source.title}}
+        else
+          payload = insert_copy(user.id, source)
+          {:ok, payload, %{plan_id: payload.plan.id}}
+        end
+      end
+    end)
+  rescue
+    # The transaction has rolled back: nothing was added, and the same request id may be retried.
+    _error -> :failed
+  end
+
+  # At most @copy_rate_max committed `copy` ledger rows per @copy_rate_window_s (R-05). Refusals and
+  # failures roll back, so only successful copies are counted. The user-row lock serialises this.
+  defp check_copy_rate(user_id, request_id) do
+    now = Clock.utc_now()
+    since = DateTime.add(now, -@copy_rate_window_s, :second)
+
+    {count, oldest} =
+      Repo.one(
+        from(c in Change,
+          where:
+            c.user_id == ^user_id and c.action == "copy" and c.inserted_at > ^since and
+              c.id != ^request_id,
+          select: {count(c.id), min(c.inserted_at)}
+        ),
+        @repo_opts
+      )
+
+    if count >= @copy_rate_max do
+      free_at = oldest |> DateTime.truncate(:second) |> DateTime.add(@copy_rate_window_s, :second)
+      {:rate_limited, max(1, ceil(DateTime.diff(free_at, now, :millisecond) / 60_000))}
+    else
+      :ok
+    end
+  end
+
+  # The user's plan count against the 010 limit (`@max_plans`), the same rule as create/duplicate.
+  defp check_plan_limit(user_id) do
+    count = Repo.aggregate(from(p in Plan, where: p.user_id == ^user_id), :count, :id, @repo_opts)
+    if count >= @max_plans, do: {:limit, @max_plans}, else: :ok
+  end
+
+  defp already_copied?(user_id, key) do
+    Repo.exists?(
+      from(p in Plan,
+        where: p.user_id == ^user_id and p.origin == :gallery and p.source_key == ^key
+      ),
+      @repo_opts
+    )
+  end
+
+  defp insert_copy(user_id, source) do
+    now = DateTime.utc_now()
+    origin = %{source_key: source.key, source_title: source.title, source_author: "team"}
+
+    taken =
+      from(e in Exercise, where: e.user_id == ^user_id, select: e.name_key)
+      |> Repo.all(@repo_opts)
+      |> MapSet.new()
+
+    template_by_id = Map.new(source.templates, &{&1.id, &1})
+
+    ordered =
+      Enum.map(ReadyCopy.distinct_templates(source.blocks), &Map.fetch!(template_by_id, &1))
+
+    names = ReadyCopy.assign_names(ordered, taken, gettext("plan.copy.team_mark"))
+    copies = Map.new(ordered, &{&1.id, Ecto.UUID.generate()})
+
+    exercise_rows =
+      Enum.map(ordered, fn template ->
+        name = Map.fetch!(names, template.id)
+
+        Map.merge(origin, %{
+          id: Map.fetch!(copies, template.id),
+          user_id: user_id,
+          name: name,
+          name_key: NameKey.normalize(name),
+          category: template.category,
+          default_duration_minutes: template.default_duration_minutes,
+          default_start_bpm: template.default_start_bpm,
+          default_target_bpm: template.default_target_bpm,
+          instructions: template.instructions,
+          lock_version: 1,
+          listed: false,
+          inserted_at: now,
+          updated_at: now
+        })
+      end)
+
+    Repo.insert_all(Exercise, exercise_rows, @repo_opts)
+    copy_clips(copies, now)
+    FaultInjection.maybe_fail!(:plan_copy_exercises, user_id)
+
+    plan =
+      Repo.insert!(Plan.copy_changeset(user_id, source.title, origin), @repo_opts)
+
+    FaultInjection.maybe_fail!(:plan_copy_plan, user_id)
+
+    block_rows =
+      source.blocks
+      |> ReadyCopy.positions()
+      |> Enum.map(fn block ->
+        %{
+          id: Ecto.UUID.generate(),
+          plan_id: plan.id,
+          exercise_id: Map.fetch!(copies, block.template_id),
+          day: block.day,
+          position: block.position,
+          duration_minutes: block.duration_minutes,
+          start_bpm: block.start_bpm,
+          target_bpm: block.target_bpm,
+          tools: block.tools,
+          notes: "",
+          inserted_at: now,
+          updated_at: now
+        }
+      end)
+
+    Repo.insert_all(Block, block_rows, @repo_opts)
+    FaultInjection.maybe_fail!(:plan_copy_blocks, user_id)
+
+    %{plan: plan, exercises_count: length(exercise_rows)}
+  end
+
+  # Templates have no clips today; when they gain some, each is copied for the user's exercise.
+  defp copy_clips(copies, now) do
+    template_ids = Map.keys(copies)
+
+    rows =
+      from(c in VideoClip, where: c.exercise_id in ^template_ids)
+      |> Repo.all(@repo_opts)
+      |> Enum.map(fn clip ->
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: Map.fetch!(copies, clip.exercise_id),
+          position: clip.position,
+          video_id: clip.video_id,
+          start_seconds: clip.start_seconds,
+          end_seconds: clip.end_seconds,
+          name: clip.name,
+          loop: clip.loop,
+          inserted_at: now,
+          updated_at: now
+        }
+      end)
+
+    if rows != [], do: Repo.insert_all(VideoClip, rows, @repo_opts)
+  end
+
+  @doc """
+  Makes `plan_id` the user's only active plan, at most once per `request_id` (R-02, R-03).
+  Activating the active plan is a no-op success; `updated_at` is untouched.
+
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, errors}` or `:gone`.
+  """
+  def activate_plan(%Scope{user: user}, request_id, plan_id) do
+    with_request(user.id, request_id, "activate", fn ->
+      with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+           %Plan{} = plan <-
+             Repo.one(
+               from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+               @repo_opts
+             ) do
+        from(p in Plan, where: p.user_id == ^user.id and p.active and p.id != ^plan.id)
+        |> Repo.update_all([set: [active: false]], @repo_opts)
+
+        from(p in Plan, where: p.id == ^plan.id)
+        |> Repo.update_all([set: [active: true]], @repo_opts)
+
+        {:ok, %{plan: %{plan | active: true}}, %{plan_id: plan.id}}
+      else
+        _ -> :gone
+      end
+    end)
+  end
+
+  @doc """
+  Deletes `plan_id` with its blocks, at most once per `request_id` (R-08). Completed sessions
+  and day states are kept with a `NULL` plan; no other plan becomes active.
+
+  Returns `{:ok, %{plan_id: id, was_active: boolean, duplicate: boolean}}` or `:gone`.
+  """
+  def delete_plan(%Scope{user: user}, request_id, plan_id) do
+    with_request(user.id, request_id, "delete", fn ->
+      with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+           %Plan{} = plan <-
+             Repo.one(
+               from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+               @repo_opts
+             ) do
+        Repo.delete!(plan, @repo_opts)
+
+        {:ok, %{plan_id: plan.id, was_active: plan.active},
+         %{plan_id: plan.id, was_active: plan.active}}
+      else
+        _ -> :gone
+      end
+    end)
+  end
+
+  # One transaction: lock the user row, record `request_id` in the ledger, then act. A
+  # repeated id returns the first outcome with `duplicate: true`; an id used by another
+  # user or action is indistinguishable from a missing resource.
+  defp with_request(user_id, request_id, action, fun) do
+    with {:ok, request_id} <- cast_request_id(request_id) do
+      Repo.transaction(
+        fn ->
+          Repo.query!(
+            "SELECT 1 FROM users WHERE id = $1 FOR UPDATE",
+            [Ecto.UUID.dump!(user_id)],
+            @repo_opts
+          )
+
+          case record_request(request_id, user_id, action) do
+            {:duplicate, result} ->
+              replay(user_id, action, result)
+
+            :gone ->
+              Repo.rollback(:gone)
+
+            :ok ->
+              case fun.() do
+                {:ok, payload, result} ->
+                  Repo.update_all(
+                    from(c in Change, where: c.id == ^request_id),
+                    [set: [result: result]],
+                    @repo_opts
+                  )
+
+                  Map.put(payload, :duplicate, false)
+
+                refusal ->
+                  Repo.rollback(refusal)
+              end
+          end
+        end,
+        @repo_opts
+      )
+      |> case do
+        {:ok, payload} -> {:ok, payload}
+        {:error, reply} -> reply
+      end
+    end
+  end
+
+  defp replay(user_id, "create", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil -> Repo.rollback(:gone)
+      plan -> %{plan: plan, activated: plan.active, duplicate: true}
+    end
+  end
+
+  defp replay(user_id, "rename", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil -> Repo.rollback(:gone)
+      plan -> %{plan: plan, duplicate: true}
+    end
+  end
+
+  defp replay(user_id, "duplicate", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil -> Repo.rollback(:gone)
+      plan -> %{plan: plan, duplicate: true}
+    end
+  end
+
+  defp replay(user_id, "activate", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil -> Repo.rollback(:gone)
+      plan -> %{plan: plan, duplicate: true}
+    end
+  end
+
+  # The plan is gone by design: the stored outcome is the answer.
+  defp replay(_user_id, "delete", %{"plan_id" => plan_id, "was_active" => was_active}),
+    do: %{plan_id: plan_id, was_active: was_active, duplicate: true}
+
+  defp replay(user_id, "copy", %{"plan_id" => plan_id}) do
+    case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
+      nil ->
+        Repo.rollback(:gone)
+
+      plan ->
+        count =
+          Repo.one(
+            from(b in Block,
+              where: b.plan_id == ^plan.id,
+              select: count(b.exercise_id, :distinct)
+            ),
+            @repo_opts
+          )
+
+        %{plan: plan, exercises_count: count, duplicate: true}
+    end
+  end
+
+  defp replay(_user_id, _action, _result), do: Repo.rollback(:gone)
+
+  defp cast_request_id(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, id} -> {:ok, id}
+      :error -> {:invalid, %{request_id: "plan.error.change_invalid"}}
+    end
+  end
+
+  defp record_request(request_id, user_id, action) do
+    row = %{id: request_id, user_id: user_id, action: action, inserted_at: DateTime.utc_now()}
+
+    case Repo.insert_all(
+           Change,
+           [row],
+           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
+         ) do
+      {1, _} ->
+        :ok
+
+      {0, _} ->
+        case Repo.one(
+               from(c in Change,
+                 where: c.id == ^request_id and c.user_id == ^user_id and c.action == ^action,
+                 select: c.result
+               ),
+               @repo_opts
+             ) do
+          nil -> :gone
+          result -> {:duplicate, result}
+        end
+    end
+  end
+
+  @doc """
+  Applies one client change atomically and at most once (R-03, R-08).
+
+  Returns `{:ok, payload}`, `{:invalid, errors}`, `{:full, day}`, `{:unavailable, direction}`
+  `:gone` or `:plan_gone` (the change's plan is malformed, missing or foreign). Database failures raise so the caller can ask the client to retry.
+  """
+  def apply_change(%Scope{user: user}, change) when is_map(change) do
+    FaultInjection.maybe_fail!(:plan_change, user.id)
+
+    result =
+      Repo.transaction(
+        fn ->
+          with {:ok, change_id} <- cast_id(Map.get(change, "id"), :id),
+               {:ok, plan} <- lock_plan(user.id, Map.get(change, "plan_id")),
+               :ok <- record_change(change_id, user.id) do
+            dispatch(plan, change)
+          else
+            {:duplicate, payload} -> payload
+            other -> Repo.rollback(other)
+          end
+        end,
+        @repo_opts
+      )
+
+    case result do
+      {:ok, {:ok, payload}} -> {:ok, payload}
+      {:ok, payload} -> {:ok, payload}
+      {:error, reply} -> reply
+    end
+  end
+
+  def apply_change(%Scope{}, _change), do: {:invalid, %{change: "plan.error.change_invalid"}}
+
+  @doc """
+  Rewrites the positions of `day` to be contiguous `0..n-1` keeping the stored order.
+
+  Safe inside a transaction because the unique index on `(plan_id, day, position)` is
+  deferred.
+  """
+  def renumber_day(plan_id, day) do
+    Repo.query!(
+      """
+      UPDATE plan_blocks AS b SET position = r.rn
+      FROM (
+        SELECT id, (row_number() OVER (ORDER BY position) - 1) AS rn
+        FROM plan_blocks WHERE plan_id = $1 AND day = $2
+      ) AS r
+      WHERE b.id = r.id AND b.position <> r.rn
+      """,
+      [Ecto.UUID.dump!(plan_id), day],
+      @repo_opts
+    )
+
+    :ok
+  end
+
+  @doc "The maximum number of blocks on one day (FR-022)."
+  def max_blocks_per_day, do: @max_blocks_per_day
+
+  # Ops are added per story as clauses of `run_op/3`; anything else is refused and never
+  # resent (contracts/plans-context.md).
+  defp dispatch(plan, change) do
+    case run_op(Map.get(change, "op"), plan, change) do
+      {:ok, payload} ->
+        Repo.update_all(from(p in Plan, where: p.id == ^plan.id),
+          set: [updated_at: DateTime.utc_now()]
+        )
+
+        {:ok, payload}
+
+      reply ->
+        Repo.rollback(reply)
+    end
+  end
+
+  defp run_op("add", %Plan{} = plan, change) do
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, exercise_id} <- cast_id(Map.get(change, "exercise_id"), :exercise_id),
+         {:ok, day} <- cast_day(Map.get(change, "day")),
+         {:ok, exercise} <- fetch_exercise(plan, exercise_id),
+         :ok <- ensure_room(plan.id, day),
+         :ok <- ensure_new_block(block_id) do
+      block =
+        Repo.insert!(
+          %Block{
+            id: block_id,
+            plan_id: plan.id,
+            exercise_id: exercise.id,
+            day: day,
+            position: day_count(plan.id, day),
+            duration_minutes: exercise.default_duration_minutes,
+            start_bpm: exercise.default_start_bpm,
+            target_bpm: exercise.default_target_bpm,
+            tools: [],
+            notes: ""
+          },
+          @repo_opts
+        )
+
+      {:ok, %{block: block_view(block, exercise.name, exercise.category, exercise.team_key)}}
+    end
+  end
+
+  @update_fields ~w(duration_minutes start_bpm target_bpm notes)
+
+  defp run_op("update", %Plan{} = plan, change) do
+    field = Map.get(change, "field")
+
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, field} <- cast_field(field),
+         {:ok, block} <- fetch_block(plan, block_id) do
+      # `force: true` touches `updated_at` even when the value is unchanged.
+      block
+      |> Block.values_changeset(%{field => Map.get(change, "value")})
+      |> Repo.update([force: true] ++ @repo_opts)
+      |> case do
+        {:ok, _block} -> {:ok, %{}}
+        {:error, changeset} -> {:invalid, changeset_errors(changeset, field)}
+      end
+    end
+  end
+
+  defp run_op("set_tool", %Plan{} = plan, change) do
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, tool} <- cast_tool(Map.get(change, "tool")),
+         {:ok, on} <- cast_on(Map.get(change, "on")),
+         {:ok, block} <- fetch_block(plan, block_id) do
+      tools = if on, do: Enum.uniq(block.tools ++ [tool]), else: List.delete(block.tools, tool)
+
+      block
+      |> Ecto.Changeset.change(tools: tools)
+      |> Repo.update([force: true] ++ @repo_opts)
+      |> case do
+        {:ok, _block} -> {:ok, %{}}
+        {:error, _changeset} -> {:invalid, %{tool: "plan.error.tool_unavailable"}}
+      end
+    end
+  end
+
+  @directions ~w(up down prev_day next_day)
+
+  defp run_op("move", %Plan{} = plan, change) do
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, direction} <- cast_direction(Map.get(change, "direction")),
+         {:ok, block} <- fetch_block(plan, block_id) do
+      move_block(plan, block, direction)
+    end
+  end
+
+  defp run_op("duplicate", %Plan{} = plan, change) do
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, new_id} <- cast_id(Map.get(change, "new_block_id"), :new_block_id),
+         {:ok, source} <- fetch_block(plan, block_id),
+         :ok <- ensure_room(plan.id, source.day),
+         :ok <- ensure_new_block(new_id) do
+      from(b in Block,
+        where: b.plan_id == ^plan.id and b.day == ^source.day and b.position > ^source.position
+      )
+      |> Repo.update_all([inc: [position: 1]], @repo_opts)
+
+      copy =
+        Repo.insert!(
+          %Block{
+            id: new_id,
+            plan_id: plan.id,
+            exercise_id: source.exercise_id,
+            day: source.day,
+            position: source.position + 1,
+            duration_minutes: source.duration_minutes,
+            start_bpm: source.start_bpm,
+            target_bpm: source.target_bpm,
+            tools: source.tools,
+            notes: source.notes
+          },
+          @repo_opts
+        )
+
+      exercise = Repo.get!(Exercise, copy.exercise_id, @repo_opts)
+      {:ok, %{block: block_view(copy, exercise.name, exercise.category, exercise.team_key)}}
+    end
+  end
+
+  defp run_op("remove", %Plan{} = plan, change) do
+    with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
+         {:ok, block} <- fetch_block(plan, block_id) do
+      Repo.delete!(block, @repo_opts)
+      renumber_day(plan.id, block.day)
+      {:ok, %{}}
+    end
+  end
+
+  defp run_op(_op, %Plan{}, _change),
+    do: Repo.rollback({:invalid, %{op: "plan.error.change_invalid"}})
+
+  defp cast_direction(direction) when direction in @directions, do: {:ok, direction}
+  defp cast_direction(_), do: {:invalid, %{direction: "plan.error.change_invalid"}}
+
+  # Positional moves act on the stored order, whatever the client believed (FR-023).
+  defp move_block(plan, block, direction) when direction in ["up", "down"] do
+    ids =
+      from(b in Block,
+        where: b.plan_id == ^plan.id and b.day == ^block.day,
+        order_by: [asc: b.position],
+        select: b.id
+      )
+      |> Repo.all(@repo_opts)
+
+    index = Enum.find_index(ids, &(&1 == block.id))
+    target = if direction == "up", do: index - 1, else: index + 1
+
+    if target < 0 or target >= length(ids) do
+      {:unavailable, direction}
+    else
+      neighbour = Enum.at(ids, target)
+
+      [{block.id, target}, {neighbour, index}]
+      |> Enum.each(fn {id, position} ->
+        Repo.update_all(
+          from(b in Block, where: b.id == ^id),
+          [set: [position: position]],
+          @repo_opts
+        )
+      end)
+
+      {:ok, %{}}
+    end
+  end
+
+  defp move_block(plan, block, direction) do
+    destination = if direction == "prev_day", do: block.day - 1, else: block.day + 1
+
+    cond do
+      not Day.valid?(destination) ->
+        {:unavailable, direction}
+
+      day_count(plan.id, destination) >= @max_blocks_per_day ->
+        {:full, destination}
+
+      true ->
+        Repo.update_all(
+          from(b in Block, where: b.id == ^block.id),
+          [set: [day: destination, position: day_count(plan.id, destination)]],
+          @repo_opts
+        )
+
+        renumber_day(plan.id, block.day)
+        {:ok, %{}}
+    end
+  end
+
+  defp cast_field(field) when field in @update_fields, do: {:ok, String.to_existing_atom(field)}
+  defp cast_field(_), do: {:invalid, %{field: "plan.error.change_invalid"}}
+
+  defp cast_tool(tool) do
+    case Tool.cast_settable(tool) do
+      {:ok, tool} -> {:ok, tool}
+      :error -> {:invalid, %{tool: "plan.error.tool_unavailable"}}
+    end
+  end
+
+  defp cast_on(on) when is_boolean(on), do: {:ok, on}
+  defp cast_on(_), do: {:invalid, %{on: "plan.error.change_invalid"}}
+
+  # Missing and foreign blocks are indistinguishable (FR-019).
+  defp fetch_block(%Plan{id: plan_id}, block_id) do
+    case Repo.one(
+           from(b in Block, where: b.id == ^block_id and b.plan_id == ^plan_id),
+           @repo_opts
+         ) do
+      nil -> :gone
+      block -> {:ok, block}
+    end
+  end
+
+  defp changeset_errors(changeset, field) do
+    case Keyword.get(changeset.errors, field) do
+      {key, _opts} -> %{field => key}
+      nil -> %{field => "plan.error.change_invalid"}
+    end
+  end
+
+  defp cast_day(day) do
+    if Day.valid?(day), do: {:ok, day}, else: {:invalid, %{day: "plan.error.day_invalid"}}
+  end
+
+  # Own exercises and visible templates are usable; foreign, hidden and missing ones are
+  # indistinguishable (FR-019).
+  defp fetch_exercise(%Plan{user_id: user_id}, exercise_id) do
+    case Repo.one(
+           from(e in Exercise,
+             where:
+               e.id == ^exercise_id and
+                 (e.user_id == ^user_id or (is_nil(e.user_id) and e.listed))
+           ),
+           @repo_opts
+         ) do
+      nil -> :gone
+      exercise -> {:ok, exercise}
+    end
+  end
+
+  defp day_count(plan_id, day) do
+    Repo.aggregate(
+      from(b in Block, where: b.plan_id == ^plan_id and b.day == ^day),
+      :count,
+      :id,
+      @repo_opts
+    )
+  end
+
+  defp ensure_room(plan_id, day) do
+    if day_count(plan_id, day) >= @max_blocks_per_day, do: {:full, day}, else: :ok
+  end
+
+  # A client-chosen block id already used by any row is refused, never overwritten.
+  defp ensure_new_block(block_id) do
+    if Repo.exists?(from(b in Block, where: b.id == ^block_id), @repo_opts),
+      do: :gone,
+      else: :ok
+  end
+
+  @doc "How many of the user's blocks use `exercise_id` (0 for foreign or malformed ids)."
+  def count_blocks_using_exercise(%Scope{user: user}, exercise_id) do
+    case Ecto.UUID.cast(exercise_id) do
+      {:ok, id} ->
+        Repo.aggregate(
+          from(b in Block,
+            join: p in Plan,
+            on: p.id == b.plan_id,
+            where: b.exercise_id == ^id and p.user_id == ^user.id
+          ),
+          :count,
+          :id,
+          @repo_opts
+        )
+
+      :error ->
+        0
+    end
+  end
+
+  defp lock_plan(user_id, plan_id) do
+    with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+         %Plan{} = plan <-
+           Repo.one(
+             from(p in Plan,
+               where: p.id == ^plan_id and p.user_id == ^user_id,
+               lock: "FOR UPDATE"
+             ),
+             @repo_opts
+           ) do
+      {:ok, plan}
+    else
+      _ -> :plan_gone
+    end
+  end
+
+  # An id already in the user's ledger was applied before: acknowledge without reapplying.
+  # An id owned by someone else is indistinguishable from a missing resource.
+  defp record_change(change_id, user_id) do
+    row = %{
+      id: change_id,
+      user_id: user_id,
+      inserted_at: DateTime.utc_now()
+    }
+
+    case Repo.insert_all(
+           Change,
+           [row],
+           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
+         ) do
+      {1, _} ->
+        :ok
+
+      {0, _} ->
+        if Repo.exists?(
+             from(c in Change, where: c.id == ^change_id and c.user_id == ^user_id),
+             @repo_opts
+           ),
+           do: {:duplicate, {:ok, %{duplicate: true}}},
+           else: :gone
+    end
+  end
+
+  defp cast_id(value, field) do
+    case Ecto.UUID.cast(value) do
+      {:ok, uuid} -> {:ok, uuid}
+      :error -> {:invalid, %{field => "plan.error.change_invalid"}}
+    end
+  end
+
+  defp block_view(%Block{} = block, exercise_name, category, team_key) do
+    %{
+      id: block.id,
+      day: block.day,
+      position: block.position,
+      exercise_id: block.exercise_id,
+      exercise_name: exercise_name,
+      category: category,
+      origin: if(is_nil(team_key), do: "own", else: "template"),
+      duration_minutes: block.duration_minutes,
+      start_bpm: block.start_bpm,
+      target_bpm: block.target_bpm,
+      tools: block.tools,
+      notes: block.notes
+    }
+  end
+end

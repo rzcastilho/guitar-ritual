@@ -2,16 +2,16 @@
 
 Phase 0 of [plan.md](./plan.md). Each entry records the decision, why it was chosen and what was
 rejected. The Technical Context left no `NEEDS CLARIFICATION`; the items below resolve every design
-question the spec leaves to the plan. Existing building blocks reused: `GuitarRitual.Plans` (005),
+question the spec leaves to the plan. Existing building blocks reused: `Fretmonk.Plans` (005),
 `assets/js/plan/model.ts` (`todayFor`, São Paulo fallback), `assets/js/i18n/catalog.ts`,
 `assets/js/session_owner.ts` (001 R-15, written for exactly this queue), `offline_indicator.ts`,
 `Exercises.FaultInjection` (keyed seam), Oban cron.
 
 ---
 
-## R-01 — New context `GuitarRitual.Practice` with two tables
+## R-01 — New context `Fretmonk.Practice` with two tables
 
-**Decision**: A context `GuitarRitual.Practice` (component "practice session" of the logical
+**Decision**: A context `Fretmonk.Practice` (component "practice session" of the logical
 architecture) owns `practice_day_states` (DM-9, one row per user × date × practiced weekday) and
 `practice_sessions` (DM-10, one immutable row per completion). It reads plan blocks through a new
 read function `Plans.day_blocks/2` so `Practice` never queries `plan_blocks` directly. Every
@@ -118,7 +118,7 @@ tabs); Notification API (needs a permission prompt, out of scope).
 
 **Decision**: The day state `{date, weekday, plan_id, focus_block_id, blocks: {block_id:
 {remaining_ms, completed, running_since?}}, counted_block_ids, saved_at}` is written to the
-device's IndexedDB (`guitar-ritual` DB, store `day_states`, key `owner|date|weekday`) on every start,
+device's IndexedDB (`fretmonk` DB, store `day_states`, key `owner|date|weekday`) on every start,
 pause, selection, complete, restart, zero, `visibilitychange→hidden` and `pagehide`, and checkpointed
 every 1 s while a timer runs. The same events (not the 1 s checkpoint, which stays local)
 enqueue a `day_state` fact (R-08); consecutive unsent `day_state` facts of the same day are
@@ -143,7 +143,7 @@ page was closed — contradicts the clarification).
 **Decision**: `assets/js/practice/outbox.ts` keeps facts in IndexedDB store `outbox` (auto-increment
 key = order) tagged with the owner id (`currentOwnerId()`), each with a client UUID
 (`crypto.randomUUID`). They are sent **one at a time, in order** by `POST /practice/facts` (JSON,
-`x-csrf-token` header, session cookie), under a Web Lock `guitar-ritual-outbox` so two tabs never
+`x-csrf-token` header, session cookie), under a Web Lock `fretmonk-outbox` so two tabs never
 send concurrently. A fact is removed only on a `2xx` reply (`ok`/`duplicate`) or a `422`
 (malformed — never resent, reported). Network error, `5xx` or timeout (10 s) → keep, retry with
 backoff 1, 2, 4, 8, 16, 30 s, and immediately on `online`, hook `reconnected`, and page load.

@@ -15,7 +15,7 @@ mix team.identity.list
 mix team.identity.revoke <id>             # immediate; later requests answer 401
 ```
 
-In a release, use `bin/guitar_ritual eval` with the matching `GuitarRitual.Release` functions.
+In a release, use `bin/fretmonk eval` with the matching `Fretmonk.Release` functions.
 Identities expire; tokens are never logged or stored in plain text.
 
 ## 2. Push content
@@ -27,7 +27,7 @@ request, and only if nothing failed one transaction applies everything.
 
 ```bash
 curl -s -X PUT https://$HOST/team/content \
-  -H "authorization: Bearer $GUITAR_RITUAL_TEAM_TOKEN" \
+  -H "authorization: Bearer $FRETMONK_TEAM_TOKEN" \
   -H "content-type: application/json" \
   --data-binary @priv/content/plans.json
 ```
@@ -44,9 +44,9 @@ curl -s -X PUT https://$HOST/team/content \
 ### `mix content.push` (development / any machine with the source)
 
 ```bash
-GUITAR_RITUAL_TEAM_TOKEN=grt_… mix templates.push          # starter templates first
-GUITAR_RITUAL_TEAM_TOKEN=grt_… mix content.push            # priv/content/plans.json
-GUITAR_RITUAL_TEAM_TOKEN=grt_… mix content.push my.json --url https://example.com
+FRETMONK_TEAM_TOKEN=grt_… mix templates.push          # starter templates first
+FRETMONK_TEAM_TOKEN=grt_… mix content.push            # priv/content/plans.json
+FRETMONK_TEAM_TOKEN=grt_… mix content.push my.json --url https://example.com
 ```
 
 Prints `plans <key>: loaded|updated|unchanged`, or each error as
@@ -61,7 +61,7 @@ A release has no Mix. Send the file with the `curl` form above; read the answer'
 ## 3. Audit: `GET /team/plans/changes`
 
 ```bash
-curl -s -H "authorization: Bearer $GUITAR_RITUAL_TEAM_TOKEN" \
+curl -s -H "authorization: Bearer $FRETMONK_TEAM_TOKEN" \
   "https://$HOST/team/plans/changes?key=pentatonic-starter"
 ```
 

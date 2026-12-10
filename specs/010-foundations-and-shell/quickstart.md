@@ -16,7 +16,7 @@ mix setup                       # deps, ecto.create/migrate (no new migration in
 npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.65.2
 ```
 
-No database change: `docker compose exec db psql -U postgres guitar_ritual_dev -c '\dt'` lists
+No database change: `docker compose exec db psql -U postgres fretmonk_dev -c '\dt'` lists
 the same tables as before this feature.
 
 ## 1. Full automated gate
@@ -31,12 +31,12 @@ Expected: exit code 0.
 ## 2. Server and stylesheet checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual_web/design_tokens_test.exs      # tokens.css == docs copy; data-theme="dark" on root, error and offline pages; offline inline values == tokens
-mix test test/guitar_ritual_web/stylesheet_tokens_test.exs  # no color literal in app.css/fonts.css; no raw length/time inside @tokens-only sections; no legacy --color-* vars
-mix test test/guitar_ritual_web/static_fonts_test.exs       # every fonts.css url exists; OFL.txt per family; SOURCES.md SHA-256 match; icon.svg geometry
-mix test test/guitar_ritual_web/shell_components_test.exs   # lockup link vs plain text; aria-hidden symbol; nav order + one aria-current; page_header slots
-mix test test/guitar_ritual_web/live/frame_test.exs test/guitar_ritual_web/live/account_menu_test.exs test/guitar_ritual_web/navigation_test.exs
-mix test test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs   # changed values in pt-BR and en; app.name identical in both
+mix test test/fretmonk_web/design_tokens_test.exs      # tokens.css == docs copy; data-theme="dark" on root, error and offline pages; offline inline values == tokens
+mix test test/fretmonk_web/stylesheet_tokens_test.exs  # no color literal in app.css/fonts.css; no raw length/time inside @tokens-only sections; no legacy --color-* vars
+mix test test/fretmonk_web/static_fonts_test.exs       # every fonts.css url exists; OFL.txt per family; SOURCES.md SHA-256 match; icon.svg geometry
+mix test test/fretmonk_web/shell_components_test.exs   # lockup link vs plain text; aria-hidden symbol; nav order + one aria-current; page_header slots
+mix test test/fretmonk_web/live/frame_test.exs test/fretmonk_web/live/account_menu_test.exs test/fretmonk_web/navigation_test.exs
+mix test test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs   # changed values in pt-BR and en; app.name identical in both
 MIX_ENV=test mix gettext.extract --check-up-to-date
 ```
 
@@ -63,7 +63,7 @@ Expected: all pass.
 mix phx.server   # http://localhost:4000, simulated Google sign-in enabled in dev
 ```
 
-1. Open `/` signed out: dark page, top bar with the pick + "Guitar Ritual" as plain text (Tab
+1. Open `/` signed out: dark page, top bar with the pick + "Fretmonk" as plain text (Tab
    skips it), no navigation or account menu.
 2. Sign in: the plan opens; "Plano"/"Plan" is the only highlighted nav item; activating the
    lockup reloads `/plan`.
@@ -102,7 +102,7 @@ at PR review; do not draw an alternative (clarification).
 
 ```bash
 MIX_ENV=prod mix assets.deploy && ls priv/static/fonts/*/ | head   # digested font files present
-docker build -t guitar-ritual:local .                              # image builds without npm and without docs/
+docker build -t fretmonk:local .                              # image builds without npm and without docs/
 ```
 
 Expected: `priv/static/assets/css/app-*.css` references digested `/fonts/...-<hash>.woff2`

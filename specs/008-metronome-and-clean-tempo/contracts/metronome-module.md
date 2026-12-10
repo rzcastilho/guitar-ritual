@@ -108,7 +108,7 @@ export function readMuteVideo(ownerId: string | null, storage?: Storage): boolea
 export function writeMuteVideo(ownerId: string | null, on: boolean, storage?: Storage): void
 ```
 
-Key `guitar-ritual:metronome:mute-video:<owner_id>`; exceptions swallowed (in-memory value used).
+Key `fretmonk:metronome:mute-video:<owner_id>`; exceptions swallowed (in-memory value used).
 
 ## `engine.ts` (changed) — integration points
 

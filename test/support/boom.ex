@@ -1,13 +1,13 @@
-defmodule GuitarRitualWeb.BoomController do
+defmodule FretmonkWeb.BoomController do
   @moduledoc false
-  use GuitarRitualWeb, :controller
+  use FretmonkWeb, :controller
 
   def show(_conn, _params), do: raise("boom")
 end
 
-defmodule GuitarRitualWeb.BoomLive do
+defmodule FretmonkWeb.BoomLive do
   @moduledoc false
-  use GuitarRitualWeb, :live_view
+  use FretmonkWeb, :live_view
 
   def mount(_params, _session, socket), do: {:ok, socket}
 

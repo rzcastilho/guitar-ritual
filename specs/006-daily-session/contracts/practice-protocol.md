@@ -64,7 +64,7 @@ disconnected the hook does not send it and shows `practice.rest.offline`.
 ## 3. Client outbox rules (`assets/js/practice/outbox.ts`)
 
 1. Facts are appended in the order they are produced; each carries `owner_id = currentOwnerId()`.
-2. One sender at a time across tabs: `navigator.locks.request("guitar-ritual-outbox", …)`; without
+2. One sender at a time across tabs: `navigator.locks.request("fretmonk-outbox", …)`; without
    Web Locks the tab sends only while `document.visibilityState === "visible"`.
 3. Only facts whose `owner_id` equals the signed-in user are sent; others wait for that owner.
 4. Consecutive unsent `day_state` facts for the same `(date, weekday)` are coalesced into the newest.

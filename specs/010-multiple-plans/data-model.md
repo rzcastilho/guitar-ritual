@@ -5,7 +5,7 @@
 One migration, `mix ecto.gen.migration support_multiple_plans`. It alters two 005 tables and
 creates no new table. Ids stay `binary_id` (UUID); timestamps `utc_datetime_usec`.
 
-## 1. `plans` — `GuitarRitual.Plans.Plan` (altered)
+## 1. `plans` — `Fretmonk.Plans.Plan` (altered)
 
 | Column | Type | Null | Rules |
 |---|---|---|---|
@@ -41,7 +41,7 @@ whole graphemes from the end, then trailing whitespace trimmed.
 **List order** (spec "limits"): active first; then `NameKey.normalize(name)`; then `inserted_at`;
 then `id`. Computed in Elixir over ≤ 100 rows.
 
-## 2. `plan_blocks` — `GuitarRitual.Plans.Block` (unchanged schema)
+## 2. `plan_blocks` — `Fretmonk.Plans.Block` (unchanged schema)
 
 Unchanged from 005. Behavioural notes for this feature:
 
@@ -52,7 +52,7 @@ Unchanged from 005. Behavioural notes for this feature:
 - `exercise_id ON DELETE CASCADE` removes an exercise's blocks from **every** plan of the user
   (R-15).
 
-## 3. `plan_changes` — `GuitarRitual.Plans.Change` (altered ledger)
+## 3. `plan_changes` — `Fretmonk.Plans.Change` (altered ledger)
 
 | Column | Type | Null | Rules |
 |---|---|---|---|

@@ -68,7 +68,7 @@ for (const { path, header } of FIVE) {
 
       const geometry = await page.evaluate((header) => {
         const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
-        const container = document.querySelector("main.gr-container")!;
+        const container = document.querySelector("main.fm-container")!;
         const cs = getComputedStyle(container);
         const topBar = document.querySelector(".top-bar")!.getBoundingClientRect();
         const main = container.getBoundingClientRect();

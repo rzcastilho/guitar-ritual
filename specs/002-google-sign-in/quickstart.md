@@ -19,15 +19,15 @@ Expected: exit 0. It runs format, `compile --warnings-as-errors`, gettext up-to-
 ## 2. Focused server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/accounts_test.exs            # upsert, refresh, concurrency → one account, normalisation (R-05/R-06)
-mix test test/guitar_ritual/accounts/session_test.exs    # 14 d + 1 min expired, 13 d valid + renewed, ≤ 1 write/hour (R-07)
-mix test test/guitar_ritual/accounts/sign_in_monitor_test.exs  # 11 → one alert, 10 → none, cancels never count, re-arm (SC-008)
-mix test test/guitar_ritual/accounts/google_test.exs     # Req.Test stubs: token OK, 4xx/5xx/timeout, bad iss/aud/exp/nonce, not configured
-mix test test/guitar_ritual_web/return_to_test.exs       # open-redirect table (//, /\, https:, javascript:, encoded, /sign-out, /auth/*)
-mix test test/guitar_ritual_web/controllers/auth_controller_test.exs   # every outcome row of data-model § 3, no DB writes on failure, logs contain no PII
-mix test test/guitar_ritual_web/live/user_auth_test.exs  # gate, return_to, reconnect/event re-validation, no-store headers
-mix test test/guitar_ritual_web/live/account_menu_test.exs     # menu contents, email only in #account-email, sign-out revokes only this session
-mix test test/guitar_ritual/production_build_test.exs    # prod config has no simulator/test routes (FR-019)
+mix test test/fretmonk/accounts_test.exs            # upsert, refresh, concurrency → one account, normalisation (R-05/R-06)
+mix test test/fretmonk/accounts/session_test.exs    # 14 d + 1 min expired, 13 d valid + renewed, ≤ 1 write/hour (R-07)
+mix test test/fretmonk/accounts/sign_in_monitor_test.exs  # 11 → one alert, 10 → none, cancels never count, re-arm (SC-008)
+mix test test/fretmonk/accounts/google_test.exs     # Req.Test stubs: token OK, 4xx/5xx/timeout, bad iss/aud/exp/nonce, not configured
+mix test test/fretmonk_web/return_to_test.exs       # open-redirect table (//, /\, https:, javascript:, encoded, /sign-out, /auth/*)
+mix test test/fretmonk_web/controllers/auth_controller_test.exs   # every outcome row of data-model § 3, no DB writes on failure, logs contain no PII
+mix test test/fretmonk_web/live/user_auth_test.exs  # gate, return_to, reconnect/event re-validation, no-store headers
+mix test test/fretmonk_web/live/account_menu_test.exs     # menu contents, email only in #account-email, sign-out revokes only this session
+mix test test/fretmonk/production_build_test.exs    # prod config has no simulator/test routes (FR-019)
 ```
 
 ## 3. Client checks (Vitest)

@@ -3,7 +3,7 @@
 **Feature**: `011-theme-preference` | Decisions: [research.md](../research.md) R-05, R-12
 
 Handled in every LiveView of the internal frame (`:frame` and `:plan` live sessions) by a
-`handle_event` hook attached in `GuitarRitualWeb.FrameHooks.on_mount/4`. The hook halts for
+`handle_event` hook attached in `FretmonkWeb.FrameHooks.on_mount/4`. The hook halts for
 `"theme:set"` and continues for every other event, so screen LiveViews need no change.
 
 ## Request (client → server)

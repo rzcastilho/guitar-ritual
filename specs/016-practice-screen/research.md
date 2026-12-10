@@ -8,12 +8,12 @@ names the alternative it rejected. All of them were made headless, with no human
 
 Read from the code on 2026-12-09:
 
-- **Server: `lib/guitar_ritual_web/live/practice_live.ex`** (138 lines).
+- **Server: `lib/fretmonk_web/live/practice_live.ex`** (138 lines).
   - `mount/3` assigns `plan?`.
   - It answers the hook's `load` and `load_day` events, replying through `{:reply, map}` only.
   - It renders `<Layouts.frame>` with `page_header#practice-page-header` (`h1#practice-heading`), the server no-plan state `#practice-no-plan`, the polite `#practice-status`, the assertive `#practice-alert`, and the hook root `div#practice-engine[phx-hook=PracticeEngine][phx-update=ignore]`.
-  - Server copy comes from `lib/guitar_ritual_web/practice_messages.ex`.
-  - Domain logic lives in `GuitarRitual.Practice` (`open/3`, `open_day/3`, `record_fact/2`, …) and `GuitarRitual.Plans`.
+  - Server copy comes from `lib/fretmonk_web/practice_messages.ex`.
+  - Domain logic lives in `Fretmonk.Practice` (`open/3`, `open_day/3`, `record_fact/2`, …) and `Fretmonk.Plans`.
 - **Client: `assets/js/practice/engine.ts`** (1,670 lines) draws the whole session with `el()` (`createElement` + `textContent`).
   - `ensureFrame()` builds `#practice-header-slot`, then `.practice-layout` holding `#practice-main` (summary slot, focus slot, the persistent `section#practice-material`) **before** `#practice-blocks-slot`. The layout is a 2-column grid from 768 px.
   - `focusView()` puts the timer, controls, the metronome (`metronomeView()`), the tempo log (`tempoLogView()`), the tools list (`toolsView()`, a "Metrônomo — disponível em breve" list) and the zero notice `#practice-zero` all in one section.

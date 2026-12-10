@@ -1,4 +1,4 @@
-# UI contract — Exercise editor (`/exercises/new`, `/exercises/:id`, `GuitarRitualWeb.ExerciseEditorLive`)
+# UI contract — Exercise editor (`/exercises/new`, `/exercises/:id`, `FretmonkWeb.ExerciseEditorLive`)
 
 The template read-only view (`#template-view`, 009) is unchanged except that its Customize link
 uses the `outline-button` class. Everything below concerns the own-exercise and new-exercise

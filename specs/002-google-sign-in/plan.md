@@ -46,7 +46,7 @@ Constitution v1.2.0. Pre-research evaluation and post-design re-check give the s
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; new context `GuitarRitual.Accounts` (identity component) and web module `GuitarRitualWeb.UserAuth`.
+- [x] **Backend** — Elixir + Phoenix; new context `Fretmonk.Accounts` (identity component) and web module `FretmonkWeb.UserAuth`.
 - [x] **Database** — PostgreSQL 18; full-text search N/A (gallery, wave 006).
 - [x] **CRUD screens** — Account menu is rendered inside the frame LiveViews (stack row lists it as LiveView). The sign-in screen stays controller-rendered, as in 001 R-04 — it is not in the stack's LiveView list and the popup outcome must reach it independently of a socket (R-03).
 - [x] **Practice engine** — N/A: not touched; the frame LiveViews keep their shape for the future hook.
@@ -125,7 +125,7 @@ config/
 ├── e2e.exs                       # (new) import prod.exs + simulator + test_routes (R-13)
 ├── prod.exs                      # (changed) logger metadata allow-list (event, outcome, alert, count, window_seconds)
 └── runtime.exs                   # (changed) prod-like envs = [:prod, :e2e]; optional GOOGLE_CLIENT_ID/SECRET
-lib/guitar_ritual/
+lib/fretmonk/
 ├── application.ex                # (changed) SignInMonitor, SimulatedGoogle.Store (flagged), credentials log
 ├── clock.ex                      # (new) R-11
 ├── accounts.ex                   # (new) context: sign_in_with_identity, sessions, display_name
@@ -136,7 +136,7 @@ lib/guitar_ritual/
     ├── simulated_google.ex       #   compiled only with simulated_google (+ store)
     ├── sign_in_monitor.ex        #   R-10
     └── workers/prune_sessions.ex #   Oban cron
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── endpoint.ex                   # (changed) session encryption_salt
 ├── router.ex                     # (changed) pipelines, auth routes, gated live_session, simulator/test routes
 ├── user_auth.ex                  # (new) plugs + on_mount (R-08)
@@ -164,10 +164,10 @@ assets/
 ├── js/session_owner.ts           # (new) R-15
 └── test/sign_in.test.ts, test/session_owner.test.ts   # (new)
 test/
-├── guitar_ritual/accounts_test.exs, accounts/*_test.exs, production_build_test.exs   # (new)
-├── guitar_ritual_web/return_to_test.exs, controllers/auth_controller_test.exs,
+├── fretmonk/accounts_test.exs, accounts/*_test.exs, production_build_test.exs   # (new)
+├── fretmonk_web/return_to_test.exs, controllers/auth_controller_test.exs,
 │   controllers/session_controller_test.exs, live/user_auth_test.exs, live/account_menu_test.exs  # (new)
-├── guitar_ritual_web/live/frame_test.exs, controllers/page_controller_test.exs  # (changed) sign in first; button now present
+├── fretmonk_web/live/frame_test.exs, controllers/page_controller_test.exs  # (changed) sign in first; button now present
 └── support/conn_case.ex          # (changed) register_and_sign_in helper
 e2e/
 ├── support/auth.ts               # (new) signIn() via simulator popup, ageSession()
@@ -181,7 +181,7 @@ docs/operations/
 └── go-live-runbook.md            # (changed) manual: create OAuth client, verify real popup in Chrome/Firefox/Safari
 ```
 
-**Structure Decision**: Keep the single Phoenix project at the repository root established by 001-skeleton. Domain code goes into a new `GuitarRitual.Accounts` context under `lib/guitar_ritual/accounts/`; web concerns into `lib/guitar_ritual_web/` (controllers, components, `user_auth.ex`); client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
+**Structure Decision**: Keep the single Phoenix project at the repository root established by 001-skeleton. Domain code goes into a new `Fretmonk.Accounts` context under `lib/fretmonk/accounts/`; web concerns into `lib/fretmonk_web/` (controllers, components, `user_auth.ex`); client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
 
 ## Complexity Tracking
 

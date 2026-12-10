@@ -15,7 +15,7 @@ commit `1f9c51d` and are approximate guides for the implementer, not contracts.
   get `padding` (≈ 3064). None sets `white-space`. A global rule `a, button { min-height: 44px;
   min-width: 44px; display: inline-flex }` (≈ 98–104) gives every link, inline links included,
   a 44 px minimum block size. `.button-compact` (≈ 1781) is used by the plan block panel.
-- **Stylesheet guard.** `test/guitar_ritual_web/stylesheet_tokens_test.exs` forbids colour
+- **Stylesheet guard.** `test/fretmonk_web/stylesheet_tokens_test.exs` forbids colour
   literals everywhere and raw `px/rem/em/ms/s` inside `@tokens-only` blocks. The only exceptions
   are `(max-width: 480px)` and `transition-duration: 0s`. Literal lengths and breakpoints live
   outside those blocks, in commented blocks, as the plan, practice, sign-in and landing screens do.
@@ -375,7 +375,7 @@ commit `1f9c51d` and are approximate guides for the implementer, not contracts.
 - **Decision.**
   1. `Layouts.public/1` gets an attr `home_link` (default `false`). When it is `true`,
      `public_chrome` renders `<.brand_lockup mode={:link} href={~p"/"} aria_label=…>` with
-     `aria-label={gettext("brand.home_link")}` ("Guitar Ritual — página inicial" / "Guitar
+     `aria-label={gettext("brand.home_link")}` ("Fretmonk — página inicial" / "Guitar
      Ritual — home page"). `brand_lockup/1` gets an optional `aria_label` attr. Only
      `sign_in.html.heex` passes `home_link`.
   2. Its header container gets a modifier class `top-bar-inner-public-wide`, which caps it at

@@ -2,7 +2,7 @@
 declare module "phoenix"
 declare module "phoenix_html"
 declare module "phoenix_live_view"
-declare module "phoenix-colocated/guitar_ritual" {
+declare module "phoenix-colocated/fretmonk" {
   export const hooks: Record<string, unknown>
 }
 declare module "../vendor/topbar" {

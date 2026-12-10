@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Whole-database backup in pg_dump custom format (contracts/operations-cli.md).
-# Env: BACKUP_DATABASE (guitar_ritual_dev), BACKUP_DATABASE_URL (URL mode),
+# Env: BACKUP_DATABASE (fretmonk_dev), BACKUP_DATABASE_URL (URL mode),
 #      BACKUP_DIR (backups), BACKUP_RETAIN (7, values < 7 are rejected).
 # Last line: BACKUP OK <path> <bytes>
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-database="${BACKUP_DATABASE:-guitar_ritual_dev}"
+database="${BACKUP_DATABASE:-fretmonk_dev}"
 dir="${BACKUP_DIR:-backups}"
 retain="${BACKUP_RETAIN:-7}"
 

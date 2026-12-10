@@ -1,6 +1,6 @@
 # 003-exercise-material / 004 — Manual fretboard drawing
 
-**Source:** [§ FR-7 Manual drawing](../../guitar-ritual/03-functional-requirements.md#manual-drawing), [§ FR-7 Content](../../guitar-ritual/03-functional-requirements.md#content), [§ DM-6 Fretboard diagram](../../guitar-ritual/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
+**Source:** [§ FR-7 Manual drawing](../../fretmonk/03-functional-requirements.md#manual-drawing), [§ FR-7 Content](../../fretmonk/03-functional-requirements.md#content), [§ DM-6 Fretboard diagram](../../fretmonk/04-data-model.md#dm-6-fretboard-diagram), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises)
 
 **Prerequisites:** 003-exercise-material/002-fretboard-scales-and-chords.
 

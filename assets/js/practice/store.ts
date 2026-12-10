@@ -81,6 +81,8 @@ export interface PracticeStore {
   removeFact(seq: number): Promise<void>
 }
 
+// Kept as "guitar-ritual": queued facts and day states written before the Fretmonk rename stay
+// readable; moving them would risk losing or duplicating facts (constitution Principle I).
 export const DB_NAME = "guitar-ritual"
 export const DB_VERSION = 1
 const DAY_STATES = "day_states"

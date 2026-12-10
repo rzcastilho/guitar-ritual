@@ -1,5 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {
+  CHANNEL_NAME,
+  POPUP_NAME,
   initOutcomePage,
   initSignInScreen,
   isSafeInternalPath,
@@ -124,7 +126,7 @@ describe("sign-in screen", () => {
     const {deps, button, screen} = setup()
     expect(screen.state()).toBe("idle")
     button.click()
-    expect(deps.open).toHaveBeenCalledWith("/auth/google", "guitar-ritual-google", expect.stringContaining("popup"))
+    expect(deps.open).toHaveBeenCalledWith("/auth/google", "fretmonk-google", expect.stringContaining("popup"))
     expect(screen.state()).toBe("waiting")
     expect(button.getAttribute("aria-busy")).toBe("true")
   })
@@ -394,5 +396,12 @@ describe("initOutcomePage", () => {
     const {navigate} = page('data-outcome="success" data-destination="//evil.example"')
     vi.advanceTimersByTime(600)
     expect(navigate).toHaveBeenCalledWith("/plan")
+  })
+})
+
+describe("renamed transient identifiers (feature 020)", () => {
+  it("uses the Fretmonk channel and popup names", () => {
+    expect(CHANNEL_NAME).toBe("fretmonk-auth")
+    expect(POPUP_NAME).toBe("fretmonk-google")
   })
 })

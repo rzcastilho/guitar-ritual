@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.AddOban do
+defmodule Fretmonk.Repo.Migrations.AddOban do
   use Ecto.Migration
 
   def up do

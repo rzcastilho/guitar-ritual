@@ -74,7 +74,7 @@ headless assumptions with their rejected alternatives.
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; change confined to the existing `GuitarRitual.Plans` read function and `GuitarRitualWeb.ExerciseComponents`.
+- [x] **Backend** — Elixir + Phoenix; change confined to the existing `Fretmonk.Plans` read function and `FretmonkWeb.ExerciseComponents`.
 - [x] **Database** — PostgreSQL 18, read-only use of `video_clips`; full-text search N/A (gallery only).
 - [x] **CRUD screens** — Exercise editor stays a LiveView; the preview is a hook inside it with `phx-update="ignore"`.
 - [x] **Practice engine** — Material and player are TypeScript inside the existing `PracticeEngine` hook (`phx-update="ignore"`, `disconnected`/`reconnected` unchanged); no round trip per event.
@@ -146,9 +146,9 @@ specs/007-clip-player/
 Existing directories from 001–006; *(new)* marks files this feature creates, *(changed)* files it modifies.
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 └── plans.ex                                  # (changed) day_blocks/2 adds exercise_id + ordered clips
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 └── components/exercise_components.ex         # (changed) clip_row "Preview" button; #clip-preview hook container
 priv/gettext/                                 # (changed) default.pot, pt_BR/LC_MESSAGES/default.po, en/LC_MESSAGES/default.po (new): clip.preview, clip.preview_named
 assets/
@@ -170,12 +170,12 @@ assets/
     practice_material.test.ts, clip_preview.test.ts            # (new)
     practice_engine.test.ts, practice_session.test.ts, catalog.test.ts  # (changed)
 test/
-├── guitar_ritual/plans_test.exs, plans/ownership_test.exs          # (changed) clips in day_blocks
-├── guitar_ritual_web/live/practice_live_test.exs                   # (changed) load reply clips
-├── guitar_ritual_web/live/exercise_editor_live_test.exs            # (changed) preview markup
-├── guitar_ritual_web/catalog_coverage_test.exs                     # (changed)
+├── fretmonk/plans_test.exs, plans/ownership_test.exs          # (changed) clips in day_blocks
+├── fretmonk_web/live/practice_live_test.exs                   # (changed) load reply clips
+├── fretmonk_web/live/exercise_editor_live_test.exs            # (changed) preview markup
+├── fretmonk_web/catalog_coverage_test.exs                     # (changed)
 └── support/plans_fixtures.ex                                       # (changed) blocks with clipped exercises
-lib/guitar_ritual_web/controllers/test_support_controller.ex       # (changed) seed_plan accepts clips per exercise (test-only routes)
+lib/fretmonk_web/controllers/test_support_controller.ex       # (changed) seed_plan accepts clips per exercise (test-only routes)
 e2e/
 ├── support/fake_youtube_iframe_api.js        # (new) fake YT.Player served via page.route (R-15)
 ├── support/clip_player.ts                    # (new) route installers (fake / abort / hang), measurement helpers
@@ -186,7 +186,7 @@ docs/operations/performance-log.md            # (changed) video 1 s measurement 
 
 **Structure Decision**: Keep the single Phoenix project at the repository root established by
 001-skeleton and extended through 006. Server changes stay in existing modules
-(`lib/guitar_ritual/plans.ex`, `lib/guitar_ritual_web/components/exercise_components.ex`); no new
+(`lib/fretmonk/plans.ex`, `lib/fretmonk_web/components/exercise_components.ex`); no new
 context, because clips are read through the plan's blocks. Client code goes into `assets/js/`:
 the shared player in a new `assets/js/clip_player/` subfolder beside the existing
 `assets/js/plan/` and `assets/js/practice/`, the session integration in `assets/js/practice/`,

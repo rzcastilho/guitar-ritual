@@ -1,6 +1,6 @@
 # 001-mvp / 007 — Video clip player
 
-**Source:** [§ FR-9 Practice session — Exercise material](../../guitar-ritual/03-functional-requirements.md#exercise-material), [§ FR-4 Exercise editor: video clips](../../guitar-ritual/03-functional-requirements.md#fr-4-exercise-editor-video-clips), [§ INT-2 Video platform](../../guitar-ritual/05-integrations.md#int-2-video-platform), [§ NFR-9 Timing and audio accuracy](../../guitar-ritual/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 4 Practice session](../../guitar-ritual/08-edge-cases-and-error-handling.md#4-practice-session)
+**Source:** [§ FR-9 Practice session — Exercise material](../../fretmonk/03-functional-requirements.md#exercise-material), [§ FR-4 Exercise editor: video clips](../../fretmonk/03-functional-requirements.md#fr-4-exercise-editor-video-clips), [§ INT-2 Video platform](../../fretmonk/05-integrations.md#int-2-video-platform), [§ NFR-9 Timing and audio accuracy](../../fretmonk/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 4 Practice session](../../fretmonk/08-edge-cases-and-error-handling.md#4-practice-session)
 
 **Prerequisites:** 001-mvp/004-video-clips, 001-mvp/006-daily-session.
 

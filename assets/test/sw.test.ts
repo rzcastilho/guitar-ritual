@@ -54,7 +54,7 @@ describe("service worker", () => {
   it("install caches exactly GET /offline in a versioned cache", async () => {
     await dispatch("install")
     expect([...store.keys()]).toHaveLength(1)
-    expect([...store.keys()][0]).toMatch(/^gr-offline-v\d+$/)
+    expect([...store.keys()][0]).toMatch(/^fm-offline-v\d+$/)
     expect([...store.values()][0].size).toBe(1)
     expect([...store.values()][0].has("/offline")).toBe(true)
   })
@@ -65,6 +65,13 @@ describe("service worker", () => {
     store.set("old-cache", new Map())
     await dispatch("activate")
     expect([...store.keys()]).toEqual([current])
+  })
+
+  it("activate removes the pre-Fretmonk cache and keeps only fm-offline-v1", async () => {
+    store.set("gr-offline-v1", new Map())
+    await dispatch("install")
+    await dispatch("activate")
+    expect([...store.keys()]).toEqual(["fm-offline-v1"])
   })
 
   it("serves the cached notice when a navigation fails", async () => {

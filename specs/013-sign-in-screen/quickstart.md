@@ -15,7 +15,7 @@ mix setup                       # deps, ecto.create + migrate (no new migration 
 npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.65.2
 ```
 
-No schema change: `docker compose exec db psql -U postgres guitar_ritual_dev -c '\dt'` lists the
+No schema change: `docker compose exec db psql -U postgres fretmonk_dev -c '\dt'` lists the
 same tables as before.
 
 ## 1. Full automated gate
@@ -31,16 +31,16 @@ replaced ids or copy).
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual_web/controllers/page_controller_test.exs \
-         test/guitar_ritual_web/controllers/auth_controller_test.exs \
-         test/guitar_ritual_web/controllers/error_html_test.exs \
-         test/guitar_ritual_web/controllers/offline_test.exs \
-         test/guitar_ritual_web/state_components_test.exs \
-         test/guitar_ritual_web/public_pages_test.exs \
-         test/guitar_ritual_web/stylesheet_tokens_test.exs \
-         test/guitar_ritual_web/theme_pages_test.exs \
-         test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs \
-         test/guitar_ritual_web/live/user_auth_test.exs
+mix test test/fretmonk_web/controllers/page_controller_test.exs \
+         test/fretmonk_web/controllers/auth_controller_test.exs \
+         test/fretmonk_web/controllers/error_html_test.exs \
+         test/fretmonk_web/controllers/offline_test.exs \
+         test/fretmonk_web/state_components_test.exs \
+         test/fretmonk_web/public_pages_test.exs \
+         test/fretmonk_web/stylesheet_tokens_test.exs \
+         test/fretmonk_web/theme_pages_test.exs \
+         test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs \
+         test/fretmonk_web/live/user_auth_test.exs
 ```
 
 Expected:

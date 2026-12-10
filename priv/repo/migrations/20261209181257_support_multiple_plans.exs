@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.SupportMultiplePlans do
+defmodule Fretmonk.Repo.Migrations.SupportMultiplePlans do
   use Ecto.Migration
 
   def up do

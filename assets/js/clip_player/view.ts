@@ -61,7 +61,7 @@ export function createClipPlayerView(
     "data-status": "idle",
   })
 
-  const video = el("div", {id: id("video"), class: "clip-player-video gr-media", "aria-busy": "true"})
+  const video = el("div", {id: id("video"), class: "clip-player-video fm-media", "aria-busy": "true"})
   const frame = el("div", {id: id("frame")})
   const loading = el("p", {id: id("loading"), class: "clip-player-loading", tabindex: "-1"}, t("clip_player.loading"))
   const failure = el("div", {id: id("failure"), class: "clip-failure", hidden: ""})
@@ -95,9 +95,9 @@ export function createClipPlayerView(
   video.append(frame, loading, failure)
 
   const title = el("p", {id: id("title"), class: "clip-player-title"})
-  const position = el("p", {id: id("position"), class: "gr-numeral"})
-  const elapsedEl = el("span", {id: id("elapsed"), class: "gr-numeral", "aria-label": t("editor.preview.elapsed_label")})
-  const lengthEl = el("span", {id: id("length"), class: "gr-numeral text-tertiary", "aria-label": t("editor.preview.length_label")})
+  const position = el("p", {id: id("position"), class: "fm-numeral"})
+  const elapsedEl = el("span", {id: id("elapsed"), class: "fm-numeral", "aria-label": t("editor.preview.elapsed_label")})
+  const lengthEl = el("span", {id: id("length"), class: "fm-numeral text-tertiary", "aria-label": t("editor.preview.length_label")})
   const progress = el("progress", {
     id: id("progress"),
     max: "0",

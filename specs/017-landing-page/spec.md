@@ -37,7 +37,7 @@ Sources: Constitution (C), breakdown prompt 008-design-system/008-landing-page (
 
 ### User Story 1 - A new visitor understands the product before signing in (Priority: P1)
 
-A signed-out visitor who has never heard of Guitar Ritual opens the root address and sees a public landing page that explains what the product does: a top bar, a hero with headline and calls to action, a demo of the practice screen, product facts, feature cards, a three-step "how it works", questions and answers, a closing call and a footer.
+A signed-out visitor who has never heard of Fretmonk opens the root address and sees a public landing page that explains what the product does: a top bar, a hero with headline and calls to action, a demo of the practice screen, product facts, feature cards, a three-step "how it works", questions and answers, a closing call and a footer.
 
 **Why this priority**: Without it, a stranger lands on a sign-in wall with no idea what they are signing in to. This is the core value of the feature.
 

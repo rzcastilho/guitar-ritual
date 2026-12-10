@@ -38,7 +38,7 @@ Each entry is marked **Derived** (settled by a cited source) or **Default** (no 
 
 ### User Story 1 - First sign-in with Google and landing on the Plan (Priority: P1)
 
-A guitarist opens Guitar Ritual for the first time. The sign-in screen offers a single "Sign in with Google" button and explains that access uses a social account (Google only, for now) and that the product uses only name, email and photo. They click the button, Google opens in a separate window, they confirm, and the sign-in screen, which stayed open behind, reacts by itself and takes them to the Plan. No registration and no password are involved. On the very first confirmed sign-in, the account is created from name, email and photo.
+A guitarist opens Fretmonk for the first time. The sign-in screen offers a single "Sign in with Google" button and explains that access uses a social account (Google only, for now) and that the product uses only name, email and photo. They click the button, Google opens in a separate window, they confirm, and the sign-in screen, which stayed open behind, reacts by itself and takes them to the Plan. No registration and no password are involved. On the very first confirmed sign-in, the account is created from name, email and photo.
 
 **Why this priority**: Without sign-in, nothing else in the product is reachable. It is the entry point for every user and every later feature.
 

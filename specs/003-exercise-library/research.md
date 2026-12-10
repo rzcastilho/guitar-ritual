@@ -8,15 +8,15 @@ Node 24.23 from `mise.toml`). Every open question is resolved below. Format per 
 
 ## R-01 Context and module layout (Principle VI, constitution stack "Backend")
 
-- **Decision**: New context `GuitarRitual.Exercises` (the "exercise library" component of the logical
-  architecture) with schema `GuitarRitual.Exercises.Exercise`, a pure helper
-  `GuitarRitual.Exercises.Category` (the fixed list, color tokens, catalog keys) and
-  `GuitarRitual.Exercises.NameKey` (normalisation for search, ordering and duplicate detection,
-  R-04). Every public function takes `%GuitarRitual.Accounts.Scope{}` as its first argument and
+- **Decision**: New context `Fretmonk.Exercises` (the "exercise library" component of the logical
+  architecture) with schema `Fretmonk.Exercises.Exercise`, a pure helper
+  `Fretmonk.Exercises.Category` (the fixed list, color tokens, catalog keys) and
+  `Fretmonk.Exercises.NameKey` (normalisation for search, ordering and duplicate detection,
+  R-04). Every public function takes `%Fretmonk.Accounts.Scope{}` as its first argument and
   filters by `scope.user.id` (R-07). Web side: two LiveViews in the existing `:frame`
-  `live_session` — `GuitarRitualWeb.ExercisesLive` (list, replaces the 001 placeholder) and
-  `GuitarRitualWeb.ExerciseEditorLive` (`:new`, `:edit`) — plus function components in
-  `GuitarRitualWeb.ExerciseComponents` (category badge, summary panel, confirm dialog).
+  `live_session` — `FretmonkWeb.ExercisesLive` (list, replaces the 001 placeholder) and
+  `FretmonkWeb.ExerciseEditorLive` (`:new`, `:edit`) — plus function components in
+  `FretmonkWeb.ExerciseComponents` (category badge, summary panel, confirm dialog).
 - **Rationale**: Mirrors the `Accounts` context from 002 and the Phoenix 1.8 scope convention;
   two LiveViews keep list-state (search/filter stream) and editor-state (form, version, dirty
   baseline) apart, each small enough to test in isolation.
@@ -73,7 +73,7 @@ Node 24.23 from `mise.toml`). Every open question is resolved below. Format per 
 
 - **Decision**: Compute a `name_key` in Elixir on every insert/update:
   `name |> String.trim() |> :unicode.characters_to_nfd_binary() |> strip combining marks (\p{Mn})
-  |> String.downcase()` (`GuitarRitual.Exercises.NameKey.normalize/1`). Store it in `name_key`.
+  |> String.downcase()` (`Fretmonk.Exercises.NameKey.normalize/1`). Store it in `name_key`.
   - Ordering: `ORDER BY name_key, inserted_at, id`.
   - Search: the query is normalised with the same function; empty → no condition; otherwise
     `name_key LIKE '%' || escaped || '%'` with `%`, `_` and `\` escaped.
@@ -119,7 +119,7 @@ Node 24.23 from `mise.toml`). Every open question is resolved below. Format per 
   attempted offline, the hook shows the same message from a server-rendered template and keeps the
   form untouched; on `reconnected()` LiveView's default form auto-recovery re-sends the typed
   values (`phx-change="validate"` on the form) so nothing is lost. A fault seam
-  `GuitarRitual.Exercises.FaultInjection` (compiled only when `:test_routes` is on — test and e2e
+  `Fretmonk.Exercises.FaultInjection` (compiled only when `:test_routes` is on — test and e2e
   builds) lets ExUnit and Playwright force the next save to fail; it is a no-op module in prod.
 - **Rationale**: Covers server-side errors (ExUnit) and network loss (Playwright
   `context.setOffline`) with the same user-visible outcome and no error codes.
@@ -266,7 +266,7 @@ Node 24.23 from `mise.toml`). Every open question is resolved below. Format per 
   `config :phoenix, :filter_parameters, ["password", "secret", "token", "name", "instructions",
   "q", "exercise"]` so Phoenix/LiveView parameter logging (dev `debug` level, and any error report)
   never prints exercise content or search text. Error reports from
-  `GuitarRitual.Observability.ErrorReporter` carry only module, correlation id and exception
+  `Fretmonk.Observability.ErrorReporter` carry only module, correlation id and exception
   class — a CaptureLog test asserts no name/instructions/query in logs for create, update, failed
   save, search and delete. No usage measurement is emitted by this feature.
 - **Rationale**: Search text can contain exercise names, so it is treated as exercise content.
@@ -297,7 +297,7 @@ Node 24.23 from `mise.toml`). Every open question is resolved below. Format per 
 
 ## R-17 Navigation highlighting and page titles
 
-- **Decision**: Extend `GuitarRitualWeb.Navigation` destinations with an optional
+- **Decision**: Extend `FretmonkWeb.Navigation` destinations with an optional
   `live_views: [...]` list so `ExerciseEditorLive` also highlights "Exercises" in the menu. The
   editor sets its own `page_title` from the catalog (`page_title.exercise_new` /
   `page_title.exercise_edit`); the exercise name is not put in the title (titles appear in browser

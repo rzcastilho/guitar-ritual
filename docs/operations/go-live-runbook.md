@@ -12,18 +12,18 @@ Variables are documented in [`production-config.md`](./production-config.md).
 ## 2. Build and run the image
 
 ```bash
-scripts/release/build_image.sh <tag>        # IMAGE OK guitar-ritual:<tag>
-docker run -d --name guitar-ritual --restart unless-stopped -p 4000:4000 \
-  -e DATABASE_URL=ecto://USER:PASS@HOST/guitar_ritual \
+scripts/release/build_image.sh <tag>        # IMAGE OK fretmonk:<tag>
+docker run -d --name fretmonk --restart unless-stopped -p 4000:4000 \
+  -e DATABASE_URL=ecto://USER:PASS@HOST/fretmonk \
   -e SECRET_KEY_BASE=... -e PHX_HOST=app.example.com \
-  guitar-ritual:<tag>
+  fretmonk:<tag>
 ```
 
 ## 3. Migrate
 
 ```bash
 docker run --rm -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... \
-  guitar-ritual:<tag> /app/bin/migrate
+  fretmonk:<tag> /app/bin/migrate
 ```
 
 ## 4. TLS

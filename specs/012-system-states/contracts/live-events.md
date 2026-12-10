@@ -3,7 +3,7 @@
 Changes to the server ↔ client messages. Payloads are never logged (existing rule). Everything
 not listed here is unchanged.
 
-## 1. Exercise list (`GuitarRitualWeb.ExercisesLive`)
+## 1. Exercise list (`FretmonkWeb.ExercisesLive`)
 
 ### Server → client: `exercises:loaded`
 
@@ -25,7 +25,7 @@ values. On `ok`, `load_failed?: false`.
 `ExerciseList` hook after a client-side 10 s timeout. Re-runs the query for the current `q` /
 `category` and replies with `exercises:loaded`.
 
-## 2. Exercise editor (`GuitarRitualWeb.ExerciseEditorLive`)
+## 2. Exercise editor (`FretmonkWeb.ExerciseEditorLive`)
 
 ### Server → client: `exercise:save_result`
 
@@ -42,7 +42,7 @@ Pushed by `attempt_save/3` for every save attempt (`save`, `overwrite`, `save_as
 The `@save_state == :failed` paragraph in `#exercise-alert` and the `@saved?` paragraph in
 `#exercise-status` are removed; the duplicate-name warning stays in `#exercise-status`.
 
-## 3. Plan (`GuitarRitualWeb.PlanLive`)
+## 3. Plan (`FretmonkWeb.PlanLive`)
 
 ### `load` reply
 
@@ -58,7 +58,7 @@ The board treats `retry` and 10 s without a reply as a failed load.
 
 Unchanged (contracts of slice 005). Indicator mapping: research.md R-02.
 
-## 4. Practice (`GuitarRitualWeb.PracticeLive`)
+## 4. Practice (`FretmonkWeb.PracticeLive`)
 
 `load` / `load_day` replies unchanged (`retry` already exists). The `load` path additionally honors
 the load fault seams (§ 6).
@@ -68,7 +68,7 @@ the load fault seams (§ 6).
 Unchanged. The client `Outbox` only emits extra observation events (contracts/client-modules.md
 § 4).
 
-## 6. Test-only routes (compiled only with `config :guitar_ritual, :test_routes, true`)
+## 6. Test-only routes (compiled only with `config :fretmonk, :test_routes, true`)
 
 | Method | Path | Params | Effect |
 |---|---|---|---|

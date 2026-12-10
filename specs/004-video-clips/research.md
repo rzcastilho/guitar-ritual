@@ -7,17 +7,17 @@ was written headless, so each choice records the rejected alternative. Builds on
 ## R-01 Module layout (Principle VI, stack "Backend")
 
 **Decision**: Clips belong to the exercise-library component, so they live in the existing
-`GuitarRitual.Exercises` context: schema `GuitarRitual.Exercises.VideoClip`, the add-form
-validator `GuitarRitual.Exercises.ClipInput` (schemaless changeset), pure helpers
-`GuitarRitual.Exercises.ClipTime` (parse/format `m:ss`) and `GuitarRitual.Exercises.YouTubeLink`
+`Fretmonk.Exercises` context: schema `Fretmonk.Exercises.VideoClip`, the add-form
+validator `Fretmonk.Exercises.ClipInput` (schemaless changeset), pure helpers
+`Fretmonk.Exercises.ClipTime` (parse/format `m:ss`) and `Fretmonk.Exercises.YouTubeLink`
 (link → 11-character identifier). The external platform lookup is a separate integration
-component, `GuitarRitual.YouTube` (behaviour-free module calling Req), because the player (007) and
+component, `Fretmonk.YouTube` (behaviour-free module calling Req), because the player (007) and
 the gallery will reuse it and it has nothing to do with exercise ownership.
 
 **Rationale**: Clips are stored, saved and deleted with their exercise (FR-010); a second context
 would need to share the optimistic lock and transaction of `update_exercise/4`.
 
-**Alternatives considered**: A `GuitarRitual.VideoClips` context — rejected, it would split one
+**Alternatives considered**: A `Fretmonk.VideoClips` context — rejected, it would split one
 all-or-nothing save across two contexts. Putting the HTTP lookup inside `Exercises` — rejected,
 it mixes an untrusted external call into the owner-checked data context.
 
@@ -187,7 +187,7 @@ an attempt", and it would announce errors while typing.
 
 ## R-10 Availability, title and thumbnail lookup (FR-012, FR-013, SC-004, SC-005)
 
-**Decision**: `GuitarRitual.YouTube.video_info(video_id) :: {:available, %{title: String.t()}} |
+**Decision**: `Fretmonk.YouTube.video_info(video_id) :: {:available, %{title: String.t()}} |
 :unavailable | :unknown` via YouTube's public oEmbed endpoint
 (`GET https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=ID`, no key),
 using Req with `retry: false`, `receive_timeout` and `connect_options: [timeout: …]` from config,
@@ -218,9 +218,9 @@ invalidation for no measured need.
 
 ## R-11 Test doubles for the platform (Principle VII)
 
-**Decision**: `config :guitar_ritual, :youtube` holds `oembed_url`, `thumbnail_base`,
+**Decision**: `config :fretmonk, :youtube` holds `oembed_url`, `thumbnail_base`,
 `lookup_timeout` and `req_options`. ExUnit uses `req_options: [plug: {Req.Test,
-GuitarRitual.YouTube}]` (same pattern as the 002 Google adapter) and `lookup_timeout: 200` so the
+Fretmonk.YouTube}]` (same pattern as the 002 Google adapter) and `lookup_timeout: 200` so the
 timeout path runs fast. The e2e build points `oembed_url` and `thumbnail_base` to test-only routes
 `GET /__test__/youtube/oembed` and `GET /__test__/youtube/thumb/:id` whose answer depends on the
 id: `unavail0001`→401, `missing0001`→404, `slowvid0001`→sleeps past the timeout, `brokenx0001`→500,
@@ -277,7 +277,7 @@ save outcomes and would be overwritten.
 
 **Decision**: Names, typed links and oEmbed titles are rendered only through HEEx escaping; the
 link is never echoed outside its own input and never stored. `filter_parameters` gains `clip`,
-`clips`, `url` (exercise params are already filtered). `GuitarRitual.YouTube` logs lookup
+`clips`, `url` (exercise params are already filtered). `Fretmonk.YouTube` logs lookup
 failures at `:debug` with only the outcome category (`timeout`, `transport`, `status`), never the
 video id or title. No telemetry/measurement event carries clip data (none exists yet). The
 "Open on YouTube" `href` is built from the stored id by `YouTubeLink.watch_url/1`.

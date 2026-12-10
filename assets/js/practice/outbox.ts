@@ -10,7 +10,7 @@ import {currentOwnerId} from "../session_owner"
 import {sharedStore, type Fact, type OutboxRecord, type PracticeStore} from "./store"
 
 export const FACTS_URL = "/practice/facts"
-export const LOCK_NAME = "guitar-ritual-outbox"
+export const LOCK_NAME = "fretmonk-outbox"
 export const REQUEST_TIMEOUT_MS = 10_000
 
 export type OutboxEvent =

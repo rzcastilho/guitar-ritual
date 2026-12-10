@@ -1,6 +1,6 @@
 # 001-mvp / 005 — Weekly plan in blocks
 
-**Source:** [§ FR-8 Study plan — Week and blocks](../../guitar-ritual/03-functional-requirements.md#week-and-blocks), [§ FR-2 Exercise library](../../guitar-ritual/03-functional-requirements.md#fr-2-exercise-library), [§ J-4 Build the weekly plan](../../guitar-ritual/02-user-journeys.md#j-4-build-the-weekly-plan), [§ DM-7 Plan](../../guitar-ritual/04-data-model.md#dm-7-plan), [§ DM-8 Block](../../guitar-ritual/04-data-model.md#dm-8-block), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ 3 Plan](../../guitar-ritual/08-edge-cases-and-error-handling.md#3-plan), [§ 5 Connection](../../guitar-ritual/08-edge-cases-and-error-handling.md#5-connection)
+**Source:** [§ FR-8 Study plan — Week and blocks](../../fretmonk/03-functional-requirements.md#week-and-blocks), [§ FR-2 Exercise library](../../fretmonk/03-functional-requirements.md#fr-2-exercise-library), [§ J-4 Build the weekly plan](../../fretmonk/02-user-journeys.md#j-4-build-the-weekly-plan), [§ DM-7 Plan](../../fretmonk/04-data-model.md#dm-7-plan), [§ DM-8 Block](../../fretmonk/04-data-model.md#dm-8-block), [§ 4 Integrity rules](../../fretmonk/04-data-model.md#4-integrity-rules), [§ 3 Plan](../../fretmonk/08-edge-cases-and-error-handling.md#3-plan), [§ 5 Connection](../../fretmonk/08-edge-cases-and-error-handling.md#5-connection)
 
 **Prerequisites:** 001-mvp/003-exercise-library.
 

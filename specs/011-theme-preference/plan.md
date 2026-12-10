@@ -127,21 +127,21 @@ specs/011-theme-preference/
 priv/repo/migrations/
 └── <timestamp>_add_theme_to_users.exs        # NEW: theme column, default 'system', users_theme_allowed check
 
-lib/guitar_ritual/accounts/user.ex            # theme Ecto.Enum field; theme_changeset/2
-lib/guitar_ritual/accounts.ex                 # theme/1, parse_theme/1, update_theme/2 (scope-owned, fault seam, db rescue)
-lib/guitar_ritual/exercises/fault_injection.ex   # documents the :theme_save key (no code change needed beyond docs)
+lib/fretmonk/accounts/user.ex            # theme Ecto.Enum field; theme_changeset/2
+lib/fretmonk/accounts.ex                 # theme/1, parse_theme/1, update_theme/2 (scope-owned, fault seam, db rescue)
+lib/fretmonk/exercises/fault_injection.ex   # documents the :theme_save key (no code change needed beyond docs)
 
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 ├── layouts.ex                                # theme_attrs/1 (scope + visit override → html attributes)
 ├── layouts/root.html.heex                    # drop data-theme="dark"; spread theme_attrs
 └── account_menu.ex                           # theme_control/1 inside the panel, before sign-out
-lib/guitar_ritual_web/live/frame_hooks.ex     # attach_hook(:theme, :handle_event) for "theme:set"
-lib/guitar_ritual_web/user_auth.ex            # read + delete _gr_theme_visit on full loads (fetch_current_scope)
-lib/guitar_ritual_web/controllers/
+lib/fretmonk_web/live/frame_hooks.ex     # attach_hook(:theme, :handle_event) for "theme:set"
+lib/fretmonk_web/user_auth.ex            # read + delete _gr_theme_visit on full loads (fetch_current_scope)
+lib/fretmonk_web/controllers/
 ├── error_html/404.html.heex, 500.html.heex   # drop data-theme="dark"
 ├── page_html/offline.html.heex               # drop data-theme; inline light values under prefers-color-scheme
 └── test_support_controller.ex                # fail_next_theme_save action
-lib/guitar_ritual_web/router.ex               # POST /__test__/account/fail-next-theme-save (test_routes only)
+lib/fretmonk_web/router.ex               # POST /__test__/account/fail-next-theme-save (test_routes only)
 
 assets/js/
 ├── theme.ts                                  # NEW: initTheme, applyPreference, ThemeControl hook, visit cookie
@@ -153,9 +153,9 @@ assets/css/
 
 priv/gettext/{pt_BR,en}/LC_MESSAGES/default.po, default.pot   # account.theme.label, account.theme.option.*
 
-test/guitar_ritual/accounts/theme_test.exs                       # NEW
-test/guitar_ritual_web/theme_attrs_test.exs                      # NEW
-test/guitar_ritual_web/design_tokens_test.exs, stylesheet_tokens_test.exs, live/account_menu_test.exs,
+test/fretmonk/accounts/theme_test.exs                       # NEW
+test/fretmonk_web/theme_attrs_test.exs                      # NEW
+test/fretmonk_web/design_tokens_test.exs, stylesheet_tokens_test.exs, live/account_menu_test.exs,
   catalog_test.exs, catalog_coverage_test.exs                    # updated
 test/support/accounts_fixtures.ex                                # theme option on user fixture
 assets/test/theme.test.ts                                        # NEW
@@ -166,9 +166,9 @@ e2e/support/theme.ts                                             # NEW: set pref
 ```
 
 **Structure Decision**: Single Phoenix/LiveView project at the repository root, unchanged. Domain
-code in the existing `lib/guitar_ritual/accounts/` context (no new context: the preference is an
-attribute of the account); web code in the existing `lib/guitar_ritual_web/components/`,
-`lib/guitar_ritual_web/live/` and `lib/guitar_ritual_web/controllers/`; one migration in
+code in the existing `lib/fretmonk/accounts/` context (no new context: the preference is an
+attribute of the account); web code in the existing `lib/fretmonk_web/components/`,
+`lib/fretmonk_web/live/` and `lib/fretmonk_web/controllers/`; one migration in
 `priv/repo/migrations/`; client code in `assets/js/` with tests in `assets/test/`; styles in
 `assets/css/`; catalogs in `priv/gettext/` and `assets/js/i18n/locales/`; tests in `test/` and
 `e2e/tests/` + `e2e/support/`. No new top-level directory, route (besides one test-only route),

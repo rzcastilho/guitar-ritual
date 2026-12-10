@@ -13,7 +13,7 @@ Facts established while researching (measured in this session, not assumed):
 - The Docker build (`Dockerfile`) copies only `priv`, `lib`, `assets`, `config`, `rel` and never
   runs `npm`. Anything the production asset build needs must live under `assets/` or `priv/`, and
   must not need an npm install.
-- `GuitarRitualWeb.static_paths/0` already serves `fonts`, and the esbuild config already marks
+- `FretmonkWeb.static_paths/0` already serves `fonts`, and the esbuild config already marks
   `/fonts/*` and `/images/*` external. `priv/static/fonts/` does not exist yet.
 - `assets/css/app.css` (≈ 2,060 lines) defines its own light palette in `:root` (`--color-*`,
   121 uses) plus ≈ 30 raw color literals (`#fff`, `#9b1c1c`, `#f0f0f0`, …).
@@ -31,7 +31,7 @@ Facts established while researching (measured in this session, not assumed):
 
 **Decision**: Copy `docs/system-design/tokens.css` verbatim into `assets/css/tokens.css` and
 `@import "./tokens.css";` at the top of `assets/css/app.css` (after the Tailwind import). An ExUnit
-test (`test/guitar_ritual_web/design_tokens_test.exs`) asserts the two files are byte-identical,
+test (`test/fretmonk_web/design_tokens_test.exs`) asserts the two files are byte-identical,
 so the docs stay the single source and drift fails CI. All slice CSS references tokens as
 `var(--gr-…)`.
 
@@ -146,12 +146,12 @@ components, crossing the slice boundary); `font-feature-settings: "tnum"` (lower
 
 ## R-06 Where the shell lives
 
-**Decision**: A new function-component module `GuitarRitualWeb.ShellComponents`
-(`lib/guitar_ritual_web/components/shell_components.ex`) holding `pick_symbol/1`,
+**Decision**: A new function-component module `FretmonkWeb.ShellComponents`
+(`lib/fretmonk_web/components/shell_components.ex`) holding `pick_symbol/1`,
 `brand_lockup/1`, `main_nav/1`, `avatar/1` and `page_header/1`. It is imported in the
-`html_helpers` of `guitar_ritual_web.ex`. `Layouts.frame/1`, `Layouts.public/1` and the two error
-templates use it; `GuitarRitualWeb.AccountMenu` keeps owning the account menu and uses `avatar/1`.
-`GuitarRitualWeb.Navigation` stays the single source of destinations and current-page mapping.
+`html_helpers` of `fretmonk_web.ex`. `Layouts.frame/1`, `Layouts.public/1` and the two error
+templates use it; `FretmonkWeb.AccountMenu` keeps owning the account menu and uses `avatar/1`.
+`FretmonkWeb.Navigation` stays the single source of destinations and current-page mapping.
 
 **Rationale**: Keeps `layouts.ex` small, makes each shell piece unit-testable with
 `rendered_to_string`, and follows the existing split (`AccountMenu`, `ExerciseComponents`,
@@ -203,7 +203,7 @@ and update their values to the design copy in `docs/system-design/strings.*.json
 | `account.provider.google` | Conectado com Google | Signed in with Google |
 
 `menu.plan`, `menu.exercises`, `account.sign_out` already match. The wordmark uses `app.name`,
-whose value is "Guitar Ritual" in both catalogs; a catalog test asserts the two values are
+whose value is "Fretmonk" in both catalogs; a catalog test asserts the two values are
 identical (never translated). No new message id is needed; the existing
 `catalog_coverage_test.exs` keeps guarding that every id exists in both locales.
 
@@ -299,7 +299,7 @@ and every raw color literal with a dark token, by role:
 Any text drawn **on** a category/accent fill uses `--gr-color-text-on-accent` (04 § 4.1).
 `forced-colors` blocks keep system colors (they are not design values).
 
-A guard test (`test/guitar_ritual_web/stylesheet_tokens_test.exs`) reads `assets/css/app.css`
+A guard test (`test/fretmonk_web/stylesheet_tokens_test.exs`) reads `assets/css/app.css`
 and fails on any color literal (`#hex`, `rgb(`, `rgba(`, `hsl(`, named colors other than
 `transparent`, `currentColor`, `inherit`, `Canvas*`/system colors inside `@media (forced-colors)`),
 except the single allowed `white` inside the primary-hover `color-mix`. For non-color values,

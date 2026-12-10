@@ -17,7 +17,7 @@ Source: `conn.assigns.current_scope`, set by `UserAuth.fetch_current_scope/2` (u
 | Signed out, with `return_to` | as above, query has `return_to` | 302 → `/sign-in?return_to=<sanitized>` or bare `/sign-in` if unsafe | 200 sign-in screen with `return_to` |
 
 Rules:
-- `return_to` validation is `GuitarRitualWeb.ReturnTo.sanitize/1`. Excluded destinations become:
+- `return_to` validation is `FretmonkWeb.ReturnTo.sanitize/1`. Excluded destinations become:
   `/`, `/sign-in` (**new**), `/sign-out`, `/auth`, `/auth/*`, `/__simulated_google/*`,
   `/__test__/*`. `assets/js/sign_in.ts#isSafeInternalPath` mirrors the same list.
 - The `:restricted` flash is set only by the gate (`require_authenticated` plug / LiveView

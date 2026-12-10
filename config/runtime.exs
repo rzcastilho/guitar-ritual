@@ -12,23 +12,23 @@ import Config
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/guitar_ritual start
+#     PHX_SERVER=true bin/fretmonk start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :guitar_ritual, GuitarRitualWeb.Endpoint, server: true
+  config :fretmonk, FretmonkWeb.Endpoint, server: true
 end
 
 # The test endpoint keeps the port from config/test.exs
 if config_env() != :test do
-  config :guitar_ritual, GuitarRitualWeb.Endpoint,
+  config :fretmonk, FretmonkWeb.Endpoint,
     http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 end
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
-  config :guitar_ritual, GuitarRitualWeb.Endpoint,
+  config :fretmonk, FretmonkWeb.Endpoint,
     live_reload: [
       web_console_logger: true,
       patterns: [
@@ -37,8 +37,8 @@ if config_env() == :dev do
         # Gettext translations
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
-        ~r"lib/guitar_ritual_web/router\.ex$"E,
-        ~r"lib/guitar_ritual_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/fretmonk_web/router\.ex$"E,
+        ~r"lib/fretmonk_web/(controllers|live|components)/.*\.(ex|heex)$"E
       ]
     ]
 end
@@ -66,14 +66,14 @@ if config_env() in [:prod, :e2e] do
 
   maybe_ipv6 = if truthy?.("ECTO_IPV6", "false"), do: [:inet6], else: []
 
-  config :guitar_ritual, GuitarRitual.Repo,
+  config :fretmonk, Fretmonk.Repo,
     ssl: truthy?.("DATABASE_SSL", "true"),
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6
 
   # Optional: the simulated Google is used when these are unset
-  config :guitar_ritual, GuitarRitual.Accounts.Google,
+  config :fretmonk, Fretmonk.Accounts.Google,
     client_id: System.get_env("GOOGLE_CLIENT_ID"),
     client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
 
@@ -103,8 +103,8 @@ if config_env() in [:prod, :e2e] do
       []
     end
 
-  config :guitar_ritual,
-         GuitarRitualWeb.Endpoint,
+  config :fretmonk,
+         FretmonkWeb.Endpoint,
          [
            url: [host: host, port: public_port, scheme: "https"],
            http: [
@@ -118,7 +118,7 @@ if config_env() in [:prod, :e2e] do
 
   # X-Forwarded-Proto is spoofable, so it is trusted only when a proxy in front
   # terminates TLS and the operator says so.
-  config :guitar_ritual, :force_ssl,
+  config :fretmonk, :force_ssl,
     hsts: true,
     host: redirect_host,
     rewrite_on: if(truthy?.("TRUST_FORWARDED_PROTO", "false"), do: [:x_forwarded_proto], else: [])

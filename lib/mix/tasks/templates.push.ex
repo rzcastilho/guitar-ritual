@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Templates.Push do
   @moduledoc """
   Loads or updates templates through `PUT /team/templates`.
 
-      GUITAR_RITUAL_TEAM_TOKEN=grt_… mix templates.push [FILE] [--url URL]
+      FRETMONK_TEAM_TOKEN=grt_… mix templates.push [FILE] [--url URL]
 
   `FILE` defaults to `priv/content/templates.json` and `URL` to `http://localhost:4000`.
   Prints one line per key, or every error; exits non-zero on any non-200 answer.
@@ -20,7 +20,7 @@ defmodule Mix.Tasks.Templates.Push do
     url = Keyword.get(opts, :url, @default_url)
 
     token =
-      System.get_env("GUITAR_RITUAL_TEAM_TOKEN") || Mix.raise("set GUITAR_RITUAL_TEAM_TOKEN")
+      System.get_env("FRETMONK_TEAM_TOKEN") || Mix.raise("set FRETMONK_TEAM_TOKEN")
 
     body = file |> File.read!() |> Jason.decode!()
     Application.ensure_all_started(:req)

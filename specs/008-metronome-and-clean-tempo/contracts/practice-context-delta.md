@@ -1,9 +1,9 @@
-# Contract: `GuitarRitual.Practice` and `Exercises` context delta (008)
+# Contract: `Fretmonk.Practice` and `Exercises` context delta (008)
 
 Extends [006 practice-context.md](../../006-daily-session/contracts/practice-context.md). Every
 function takes a `%Scope{}` first, touches only that user's rows and uses `log: false`.
 
-## `GuitarRitual.Practice`
+## `Fretmonk.Practice`
 
 ### `record_fact(scope, raw)` (existing, new kinds)
 
@@ -51,7 +51,7 @@ transaction before the exercise row goes; the FK then sets `exercise_id` to `NUL
 
 All of the scope's rows including tombstones, ordered by `logged_at`.
 
-## `GuitarRitual.Exercises`
+## `Fretmonk.Exercises`
 
 ### `delete_exercise(scope, id)` (changed)
 
@@ -63,7 +63,7 @@ Wrapped in `Repo.transaction/2`: look up the owned exercise (`FOR UPDATE`), call
 
 Ids from `ids` that belong to the scope (one query). Used by `record_fact/2`.
 
-## `GuitarRitual.Plans`
+## `Fretmonk.Plans`
 
 ### `day_blocks(scope, weekday)` (changed)
 

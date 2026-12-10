@@ -8,7 +8,7 @@ the most defensible option was taken and the rejected one is recorded.
 
 Existing code this feature builds on (read in this worktree):
 
-- `GuitarRitual.Plans` (010): `with_request/4` — one transaction that locks the user row
+- `Fretmonk.Plans` (010): `with_request/4` — one transaction that locks the user row
   (`SELECT … FOR UPDATE`), records the request id in `plan_changes` (`action`, `result`), runs the
   action and rolls back on any refusal; `replay/3` returns the first outcome for a repeated id;
   `@max_plans 100`; `Plan.create_changeset/3`; `activate_plan/3`; `default_plan/1`.
@@ -16,14 +16,14 @@ Existing code this feature builds on (read in this worktree):
   `Ecto.Enum, values: [:own]`.
 - `plan_blocks.position` is `0..29`, unique per `(plan_id, day)` (deferrable); `day` `1..7`;
   `tools ⊆ {metronome, tuner, fretboard_scales, recorder}`.
-- `GuitarRitual.Gallery` (011): `gallery_plans` (`team_key`, `listed`, `title` = Portuguese
+- `Fretmonk.Gallery` (011): `gallery_plans` (`team_key`, `listed`, `title` = Portuguese
   display copy), `gallery_plan_blocks` (`position` `1..30`, gaps allowed, FK to template
   `exercises`), no user write function.
 - Template exercises (009) are rows of `exercises` with `user_id IS NULL` and a `team_key`; their
   `name`/`instructions` columns hold the Portuguese display copy (`Templates.display_attrs/2`).
 - `Exercises.NameKey.normalize/1` — trim, strip accents, downcase: exactly the spec's clash rule.
 - `Exercises.FaultInjection` — test-only seam keyed by atom, armed with `fail_next!/1`.
-- `GuitarRitualWeb.ExerciseComponents.confirm_dialog/1` (native `<dialog>`, `gr:open-dialog`
+- `FretmonkWeb.ExerciseComponents.confirm_dialog/1` (native `<dialog>`, `gr:open-dialog`
   / `gr:close-dialog` events from `assets/js/dialog.ts`), `origin_badge/1`.
 
 ---
@@ -31,9 +31,9 @@ Existing code this feature builds on (read in this worktree):
 ## R-01 — Where the copy operation lives
 
 **Decision**: A new public function `Plans.copy_ready_plan(scope, request_id, key, opts)` in the
-existing `GuitarRitual.Plans` context, running inside the existing `with_request/4` ledger
+existing `Fretmonk.Plans` context, running inside the existing `with_request/4` ledger
 transaction with a new action `"copy"`. The pure, side-effect-free parts (choosing exercise names,
-renumbering positions, building rows) live in a new module `GuitarRitual.Plans.ReadyCopy`. The
+renumbering positions, building rows) live in a new module `Fretmonk.Plans.ReadyCopy`. The
 read of the gallery source goes through a new `Gallery.fetch_for_copy/1` (read-only, locking).
 
 **Rationale**: The copy creates a user plan, so it must share the plan limit, the active-plan
@@ -110,7 +110,7 @@ Only committed rows exist in the ledger, and every refusal or failure rolls back
 successful copies count; a replayed id inserts nothing, so it counts once. The user-row lock
 serialises a user's copies, so two concurrent requests cannot both see 9. A new index
 `plan_changes (user_id, action, inserted_at)` serves the query. Clock reads go through
-`GuitarRitual.Clock` so tests can move time. The order of checks is: replay → rate limit → plan
+`Fretmonk.Clock` so tests can move time. The order of checks is: replay → rate limit → plan
 limit → availability → copy-again warning → copy (a refused confirmation while the warning is shown
 gets the rate-limit message, per the edge case).
 

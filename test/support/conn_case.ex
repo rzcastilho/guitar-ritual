@@ -1,4 +1,4 @@
-defmodule GuitarRitualWeb.ConnCase do
+defmodule FretmonkWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,7 +11,7 @@ defmodule GuitarRitualWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use GuitarRitualWeb.ConnCase, async: true`, although
+  by setting `use FretmonkWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -20,20 +20,20 @@ defmodule GuitarRitualWeb.ConnCase do
   using do
     quote do
       # The default endpoint for testing
-      @endpoint GuitarRitualWeb.Endpoint
+      @endpoint FretmonkWeb.Endpoint
 
-      use GuitarRitualWeb, :verified_routes
+      use FretmonkWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
-      import GuitarRitualWeb.ConnCase
-      import GuitarRitual.AccountsFixtures
+      import FretmonkWeb.ConnCase
+      import Fretmonk.AccountsFixtures
     end
   end
 
   setup tags do
-    GuitarRitual.DataCase.setup_sandbox(tags)
+    Fretmonk.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 
@@ -43,17 +43,17 @@ defmodule GuitarRitualWeb.ConnCase do
       setup :register_and_sign_in
   """
   def register_and_sign_in(%{conn: conn} = context) do
-    user = GuitarRitual.AccountsFixtures.user_fixture(context[:identity] || %{})
+    user = Fretmonk.AccountsFixtures.user_fixture(context[:identity] || %{})
     %{conn: log_in_user(conn, user), user: user}
   end
 
   @doc "Puts a fresh session token of `user` in the test session cookie."
   def log_in_user(conn, user) do
-    token = GuitarRitual.AccountsFixtures.session_token_fixture(user)
+    token = Fretmonk.AccountsFixtures.session_token_fixture(user)
 
     conn
     |> Phoenix.ConnTest.init_test_session(%{})
     |> Plug.Conn.put_session(:user_token, token)
-    |> Plug.Conn.put_session(:live_socket_id, GuitarRitual.Accounts.live_socket_id(token))
+    |> Plug.Conn.put_session(:live_socket_id, Fretmonk.Accounts.live_socket_id(token))
   end
 end

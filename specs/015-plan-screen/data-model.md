@@ -1,7 +1,7 @@
 # Data Model — Plan Screen (015)
 
 This feature changes **no stored data**: no migration, no schema change, no change to the
-`GuitarRitual.Plans` context or to the `load`/`change` sync payloads defined by 005
+`Fretmonk.Plans` context or to the `load`/`change` sync payloads defined by 005
 (`specs/005-weekly-plan/data-model.md`, `contracts/plan-sync-protocol.md`). What follows records
 the stored entities the screen reads (for reference), the client view state it renders and the
 derived values whose format changes.
@@ -10,10 +10,10 @@ derived values whose format changes.
 
 | Entity | Module / table | Fields the screen uses | Rules (unchanged, 005/009) |
 |---|---|---|---|
-| Plan | `GuitarRitual.Plans.Plan` / `plans` | `id`, `name`, `user_id` | One per user this wave; name defaults to `plan.default_name`; owner checked on every call via `current_scope`. |
-| Block | `GuitarRitual.Plans.Block` / `plan_blocks` | `id` (client UUID), `day` 1–7, `position`, `exercise_id`, `duration_minutes`, `start_bpm`, `target_bpm`, `tools`, `notes` | Duration 5–120 step 5; tempos whole 40–240, independent; notes ≤ 2,000 code points; ≤ 30 blocks per day; tools ⊆ {`metronome`} this wave. |
-| Exercise (own or template) | `GuitarRitual.Exercises.Exercise` | `id`, `name`, `category`, origin, `default_duration_minutes`, `default_start_bpm`, `default_target_bpm` | Read through `Exercises.list_library/2` (003/009 order, search, single-category filter) and `library_counts/1`. |
-| Change | `GuitarRitual.Plans.Change` (embedded, not stored) | `id`, `op`, op fields | Idempotent by `id`; ops `add`, `duplicate`, `update`, `set_tool`, `move`, `remove`. |
+| Plan | `Fretmonk.Plans.Plan` / `plans` | `id`, `name`, `user_id` | One per user this wave; name defaults to `plan.default_name`; owner checked on every call via `current_scope`. |
+| Block | `Fretmonk.Plans.Block` / `plan_blocks` | `id` (client UUID), `day` 1–7, `position`, `exercise_id`, `duration_minutes`, `start_bpm`, `target_bpm`, `tools`, `notes` | Duration 5–120 step 5; tempos whole 40–240, independent; notes ≤ 2,000 code points; ≤ 30 blocks per day; tools ⊆ {`metronome`} this wave. |
+| Exercise (own or template) | `Fretmonk.Exercises.Exercise` | `id`, `name`, `category`, origin, `default_duration_minutes`, `default_start_bpm`, `default_target_bpm` | Read through `Exercises.list_library/2` (003/009 order, search, single-category filter) and `library_counts/1`. |
+| Change | `Fretmonk.Plans.Change` (embedded, not stored) | `id`, `op`, op fields | Idempotent by `id`; ops `add`, `duplicate`, `update`, `set_tool`, `move`, `remove`. |
 
 ## 2. Client view state (`assets/js/plan/model.ts`, unchanged shape)
 

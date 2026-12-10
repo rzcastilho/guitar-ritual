@@ -31,7 +31,7 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 
 - [X] T001 Create the empty module folder `assets/js/clip_player/` and the test folders' placeholders; confirm `assets/package.json`, `assets/package-lock.json`, `e2e/package-lock.json` and `mix.lock` stay unchanged (R-18)
 - [X] T002 [P] Add the `clip_player.*` key skeleton (material heading, pick_label, selected, loading, play/pause/play_again, restart, loop, speed + unavailable, open + new-tab hint, position label, status announcements, `failure.unavailable`, `failure.load`, retry) to `assets/js/i18n/locales/pt-BR.json` and the same keys with the English reference texts to a new shipped `assets/js/i18n/locales/en.json`, registered as `"en"` in `assets/js/i18n/catalog.ts` `LOCALES`, using the reference texts in contracts/ui-clip-player.md (§ 2, Failure texts) with `{name}`, `{elapsed}`, `{length}`, `{speed}` interpolation (R-14, FR-015)
-- [X] T003 [P] Add Gettext keys `clip.preview` and `clip.preview_named` to `priv/gettext/default.pot` and `priv/gettext/pt_BR/LC_MESSAGES/default.po`, and their shipped English translations to a new `priv/gettext/en/LC_MESSAGES/default.po` (add `en` to the `locales` of `GuitarRitualWeb.Gettext`; switch `test/guitar_ritual_web/catalog_coverage_test.exs` to an untranslated locale such as `"xx"` so it still sees bare msgids), plus the English stub entries under `test/support/gettext_stub/en` (R-14, FR-015)
+- [X] T003 [P] Add Gettext keys `clip.preview` and `clip.preview_named` to `priv/gettext/default.pot` and `priv/gettext/pt_BR/LC_MESSAGES/default.po`, and their shipped English translations to a new `priv/gettext/en/LC_MESSAGES/default.po` (add `en` to the `locales` of `FretmonkWeb.Gettext`; switch `test/fretmonk_web/catalog_coverage_test.exs` to an untranslated locale such as `"xx"` so it still sees bare msgids), plus the English stub entries under `test/support/gettext_stub/en` (R-14, FR-015)
 - [X] T004 [P] Add `.clip-material`, `.clip-picker`, `.clip-pick`, `.clip-player` (16:9 `aspect-ratio` box, 44 px targets, `:focus-visible`, wrap at 320 px) and `.clip-preview` styles with `prefers-reduced-motion` rule (no transitions) in `assets/css/app.css`, keeping the Tailwind v4 import syntax intact (R-13, ui-clip-player.md § 2)
 
 ---
@@ -44,8 +44,8 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 
 ### Tests first (must fail before implementation)
 
-- [X] T005 [P] ExUnit: `Plans.day_blocks/2` returns `exercise_id` and `clips` with exactly the keys `id, video_id, start_seconds, end_seconds, name, loop`, ordered by `position`, `[]` when none, fresh values after edit, in `test/guitar_ritual/plans_test.exs`; extend `test/support/plans_fixtures.ex` with blocks whose exercises have clips; cite `data-model.md` `VideoClip.position`, `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`
-- [X] T006 [P] ExUnit: `day_blocks/2` never returns another user's clips (ownership) in `test/guitar_ritual/plans/ownership_test.exs` (data-model.md § 5)
+- [X] T005 [P] ExUnit: `Plans.day_blocks/2` returns `exercise_id` and `clips` with exactly the keys `id, video_id, start_seconds, end_seconds, name, loop`, ordered by `position`, `[]` when none, fresh values after edit, in `test/fretmonk/plans_test.exs`; extend `test/support/plans_fixtures.ex` with blocks whose exercises have clips; cite `data-model.md` `VideoClip.position`, `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`
+- [X] T006 [P] ExUnit: `day_blocks/2` never returns another user's clips (ownership) in `test/fretmonk/plans/ownership_test.exs` (data-model.md § 5)
 - [X] T007 [P] Vitest `assets/test/clip_model.test.ts`: the acceptance table of contracts/clip-player-module.md (`0:12 / 0:30`, `decide` loop/finish/to_start/none, effective end with duration 210, `watchUrl` valid/invalid, `failureOf` 2/100/101/150 → unavailable, 5/unknown → load, `formatClipTime`)
 - [X] T008 [P] Vitest `assets/test/youtube_api.test.ts`: single injection, chaining a pre-existing `onYouTubeIframeAPIReady`, rejection on script error, rejection after 10 s timeout, `resetYouTubeApi` re-injects, nothing loaded at import
 - [X] T009 [P] Create the `FakeVideo` adapter and fake-clock helpers (position advances with the clock; configurable duration, rates, error injection) in `assets/test/support/fake_video.ts`
@@ -53,7 +53,7 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 
 ### Implementation
 
-- [X] T011 Change `Plans.day_blocks/2` in `lib/guitar_ritual/plans.ex` to add `exercise_id` and `clips` per block with one `where exercise_id in ^ids` query grouped in Elixir (no N+1), `Repo` calls with `log: false`; clip fields per `data-model.md` `VideoClip.id`, `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`, ordered by `VideoClip.position` (R-08, contracts/practice-protocol-delta.md)
+- [X] T011 Change `Plans.day_blocks/2` in `lib/fretmonk/plans.ex` to add `exercise_id` and `clips` per block with one `where exercise_id in ^ids` query grouped in Elixir (no N+1), `Repo` calls with `log: false`; clip fields per `data-model.md` `VideoClip.id`, `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`, ordered by `VideoClip.position` (R-08, contracts/practice-protocol-delta.md)
 - [X] T012 [P] Implement pure `assets/js/clip_player/clip_model.ts` (`Clip`, `Status`, `SPEEDS`, `effectiveEnd`, `clipLength`, `elapsed`, `decide`, `formatClipTime`, `watchUrl`, `failureOf`); `watchUrl` re-validates the id against the `data-model.md` `VideoClip.video_id` pattern and floors `VideoClip.start_seconds` to whole seconds (R-04, FR-016)
 - [X] T013 [P] Implement `assets/js/clip_player/youtube_api.ts` (`IFRAME_API_URL`, `loadYouTubeApi`, `resetYouTubeApi`; lazy, single injection, 10 s timeout) (R-01, R-06)
 - [X] T014 [P] Implement `assets/js/clip_player/youtube_adapter.ts` (`youtubeAdapter: AdapterFactory` over `YT.Player` on `https://www.youtube-nocookie.com` with `playsinline/rel/controls/enablejsapi/origin`; `cueVideoById`/`loadVideoById`; maps `YT.PlayerState` → `onState`) (R-02, contracts/clip-player-module.md)
@@ -73,10 +73,10 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 
 ### Tests for User Story 1 ⚠️ write first
 
-- [X] T018 [P] [US1] ExUnit LiveViewTest in `test/guitar_ritual_web/live/practice_live_test.exs`: `load` and `load_day` replies carry `exercise_id` and `clips` (and `[]` when none)
+- [X] T018 [P] [US1] ExUnit LiveViewTest in `test/fretmonk_web/live/practice_live_test.exs`: `load` and `load_day` replies carry `exercise_id` and `clips` (and `[]` when none)
 - [X] T019 [P] [US1] Vitest `assets/test/practice_material.test.ts`: section hidden for `[]`, summary and rest views; first clip cued paused; picking another selects + plays; list shows name, interval, duration and a "Selected" badge + `aria-current`; focus change stops playback, rate reset to 1×, loop reset; no `io.push` on focus change; API requested only after the day renders (no call at import)
 - [X] T020 [P] [US1] Extend `assets/test/practice_session.test.ts` (clips mapping to `PracticeBlock.clips`, missing `clips` → `[]`, `mergeState` passes clips through) and `assets/test/practice_engine.test.ts` (timer start/pause/complete re-renders do not re-create `#practice-player` host nor the iframe; summary hides material; destroy/`pagehide` pauses)
-- [X] T021 [P] [US1] Create e2e support `e2e/support/fake_youtube_iframe_api.js` (fake `YT.Player` per R-15 video-id conventions: `removed0001`, `noembed0001`, `broken00001`, `short000001`, `noslow00001`, default 1200 s), `e2e/support/clip_player.ts` (fake / abort / hang route installers, sample helpers) and extend `e2e/support/plans.ts` + `lib/guitar_ritual_web/controllers/test_support_controller.ex` so `seedPlan` accepts clips per exercise (test-only routes)
+- [X] T021 [P] [US1] Create e2e support `e2e/support/fake_youtube_iframe_api.js` (fake `YT.Player` per R-15 video-id conventions: `removed0001`, `noembed0001`, `broken00001`, `short000001`, `noslow00001`, default 1200 s), `e2e/support/clip_player.ts` (fake / abort / hang route installers, sample helpers) and extend `e2e/support/plans.ts` + `lib/fretmonk_web/controllers/test_support_controller.ex` so `seedPlan` accepts clips per exercise (test-only routes)
 - [X] T022 [US1] Playwright `e2e/tests/practice-clips.spec.ts` (list, first clip cued, play, pick → plays from its start, block without clips no section, block switch stops, summary hides, timer usable while the player is loading, no requests to app routes during playback) (depends on T021)
 
 ### Implementation for User Story 1
@@ -84,7 +84,7 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 - [X] T023 [US1] Map `clips` into `PracticeBlock.clips: Clip[]` (`{key: id, videoId: video_id, start: start_seconds, end: end_seconds, name, loop}`; missing → `[]`) in `assets/js/practice/session.ts`; field semantics per `data-model.md` `VideoClip.id`, `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`
 - [X] T024 [US1] Implement `Material` in `assets/js/practice/material.ts`: owns persistent `#practice-material`, `#practice-clips` picker buttons (`practice-clip-<id>`), `#practice-player`; `focus(block)` (destroy current adapter, cue first clip paused, loop = stored, speed 1×), `hide()`, `pause()`, `destroy()`; picking a non-selected clip → `select(clip, {play: true})`; the platform API is requested only when the focus block has clips and after the day rendered (R-07, R-09, R-17) (depends on T015, T016, T023)
 - [X] T025 [US1] Refactor `Engine.render()` in `assets/js/practice/engine.ts` to stable slots (`#practice-header`, `#practice-main` with `#practice-summary-slot`, `#practice-focus-slot`, `#practice-material`, `#practice-blocks-slot`); call `material.focus/hide/pause/destroy` on focus change, summary/rest/no-plan, `pagehide` and `destroy()`; no server event on focus change (R-07, R-17) (depends on T024)
-- [X] T026 [US1] Verify that the engine hook `phx-update="ignore"` container and `disconnected`/`reconnected` handling are unchanged in `assets/js/practice/engine.ts`/`lib/guitar_ritual_web/live/practice_live.ex`, and fix any regression found by T019–T022
+- [X] T026 [US1] Verify that the engine hook `phx-update="ignore"` container and `disconnected`/`reconnected` handling are unchanged in `assets/js/practice/engine.ts`/`lib/fretmonk_web/live/practice_live.ex`, and fix any regression found by T019–T022
 
 **Checkpoint**: US1 works alone — MVP.
 
@@ -151,13 +151,13 @@ Single Phoenix project at the repository root: `lib/`, `test/`, `priv/gettext/`,
 
 ### Tests for User Story 4 ⚠️ write first
 
-- [X] T039 [P] [US4] ExUnit LiveViewTest in `test/guitar_ritual_web/live/exercise_editor_live_test.exs`: `#clip-preview-<key>` per row with accessible name, `#clip-preview` has `phx-hook="ClipPreview"` and `phx-update="ignore"`, no server event bound to preview; update `test/guitar_ritual_web/catalog_coverage_test.exs` for `clip.preview` and `clip.preview_named`
+- [X] T039 [P] [US4] ExUnit LiveViewTest in `test/fretmonk_web/live/exercise_editor_live_test.exs`: `#clip-preview-<key>` per row with accessible name, `#clip-preview` has `phx-hook="ClipPreview"` and `phx-update="ignore"`, no server event bound to preview; update `test/fretmonk_web/catalog_coverage_test.exs` for `clip.preview` and `clip.preview_named`
 - [X] T040 [P] [US4] Vitest `assets/test/clip_preview.test.ts`: values read from the row hidden inputs (`data-model.md` `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`) and the live `#clip-loop-<key>` checkbox; unsaved clip works; first click loads the API, none before; removing the row (MutationObserver) stops and hides; `isDirty()` stays false after using controls
 - [X] T041 [P] [US4] Playwright `e2e/tests/clips-preview.spec.ts`: no platform request before Preview, preview unsaved clip and toggled loop, player controls don't mark unsaved or alter the stored loop, remove closes, exercise loop still stored value (SC-005)
 
 ### Implementation for User Story 4
 
-- [X] T042 [US4] Add the "Preview" `type="button"` (`id="clip-preview-<key>"`, `data-clip-preview`, `aria-label` via `clip.preview_named`) to `clip_row/1` and the `#clip-preview` container (`phx-hook="ClipPreview"`, `phx-update="ignore"`, `hidden`) after `#clip-list` in `clip_section/1` in `lib/guitar_ritual_web/components/exercise_components.ex`
+- [X] T042 [US4] Add the "Preview" `type="button"` (`id="clip-preview-<key>"`, `data-clip-preview`, `aria-label` via `clip.preview_named`) to `clip_row/1` and the `#clip-preview` container (`phx-hook="ClipPreview"`, `phx-update="ignore"`, `hidden`) after `#clip-list` in `clip_section/1` in `lib/fretmonk_web/components/exercise_components.ex`
 - [X] T043 [US4] Implement the `ClipPreview` hook in `assets/js/clip_preview.ts` (delegated click on `#clips-section`, read draft values from the row at click time, create the controller lazily with prefix `clip-preview-player`, `select(clip, {play: true})`, `MutationObserver` closing when the previewed `#clip-row-<key>` disappears) and register it in `assets/js/app.ts`; no named form controls, no server events (R-10, R-11)
 - [X] T044 [US4] Verify `assets/js/exercise_editor.ts` `isDirty`/`clipTuples` ignore the preview container and fix only if T040/T041 reveal an effect
 
@@ -222,7 +222,7 @@ Tests written first and failing → pure/model code → controller/view → inte
 ```bash
 Task: "Vitest clip_model acceptance table in assets/test/clip_model.test.ts"          # T007
 Task: "Vitest youtube_api loader in assets/test/youtube_api.test.ts"                  # T008
-Task: "ExUnit day_blocks clips in test/guitar_ritual/plans_test.exs"                  # T005
+Task: "ExUnit day_blocks clips in test/fretmonk/plans_test.exs"                  # T005
 Task: "Implement clip_model.ts"  Task: "Implement youtube_api.ts"  Task: "Implement youtube_adapter.ts"   # T012–T014
 ```
 

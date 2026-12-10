@@ -3,7 +3,7 @@
 **Feature**: `009-template-exercises` | Decisions: research R-03 – R-06, R-11, R-12
 
 Machine-facing JSON over HTTPS, served by the product's endpoint. No screens. Pipeline
-`:team_api` = `accepts ["json"]` + `GuitarRitualWeb.TeamAuth` plug. It does **not** fetch the
+`:team_api` = `accepts ["json"]` + `FretmonkWeb.TeamAuth` plug. It does **not** fetch the
 session, so a user's cookie is ignored. Routes are declared with `log: false`.
 
 ## Authentication
@@ -108,9 +108,9 @@ for templates in this feature.
 
 | Action | Release | Development |
 |---|---|---|
-| Grant | `bin/guitar_ritual eval 'GuitarRitual.Release.grant_team_identity("Ana Souza", 180)'` | `mix team.identity.grant "Ana Souza" --days 180` |
-| List | `… eval 'GuitarRitual.Release.list_team_identities()'` | `mix team.identity.list` |
-| Revoke | `… eval 'GuitarRitual.Release.revoke_team_identity("<id>")'` | `mix team.identity.revoke <id>` |
+| Grant | `bin/fretmonk eval 'Fretmonk.Release.grant_team_identity("Ana Souza", 180)'` | `mix team.identity.grant "Ana Souza" --days 180` |
+| List | `… eval 'Fretmonk.Release.list_team_identities()'` | `mix team.identity.list` |
+| Revoke | `… eval 'Fretmonk.Release.revoke_team_identity("<id>")'` | `mix team.identity.revoke <id>` |
 
 Grant prints the plaintext token once. List prints id, label, expires_at, revoked_at (never the
 hash). Revoke is immediate (next request is `401`) and idempotent.
@@ -118,7 +118,7 @@ hash). Revoke is immediate (next request is `401`) and idempotent.
 ## Push client
 
 `mix templates.push [FILE] [--url URL]` — defaults `FILE=priv/content/templates.json`,
-`URL=http://localhost:4000`; token from `GUITAR_RITUAL_TEAM_TOKEN`. Sends the file with `Req.put/2`,
+`URL=http://localhost:4000`; token from `FRETMONK_TEAM_TOKEN`. Sends the file with `Req.put/2`,
 prints one line per key (`loaded`/`updated`/`unchanged`) or every error, and exits non-zero on any
 non-`200`.
 

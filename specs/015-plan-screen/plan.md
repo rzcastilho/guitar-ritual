@@ -70,7 +70,7 @@ R-16 catalog; R-17 styles; R-18 tests.
 
 **Target Platform**: Same as 001–014 — Linux container (`mix release`) on one node + managed PostgreSQL; current desktop, tablet and phone browsers from 320 to 1920 wide (flex-wrap, CSS grid, `-webkit-line-clamp`/`line-clamp`, `aria-pressed` all supported).
 
-**Project Type**: Web application — single Phoenix project at the repository root; LiveView in `lib/guitar_ritual_web/live/`, components in `lib/guitar_ritual_web/components/`, client hooks in `assets/js/`, styles in `assets/css/`, browser tests in `e2e/`.
+**Project Type**: Web application — single Phoenix project at the repository root; LiveView in `lib/fretmonk_web/live/`, components in `lib/fretmonk_web/components/`, client hooks in `assets/js/`, styles in `assets/css/`, browser tests in `e2e/`.
 
 **Performance Goals**: Selection, stepper presses and adds redraw locally with no server round trip (one queued `change` per edit, coalesced per field); "Salvo" within 1 s on a normal connection (SC-002); a 30 × 7 = 210-block week redraws in one frame budget (the renderer rebuilds only `#plan-week` and patches the editor in place, as today); 300 ms skeleton rule (012).
 
@@ -123,10 +123,10 @@ specs/015-plan-screen/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual_web/live/
+lib/fretmonk_web/live/
 └── plan_live.ex                        # header (subtitle, dl stats, practice-today in aside), layout order
                                         #   library-first + #plan-main, library_category event, library_filter q-only
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 ├── plan_components.ex                  # library_panel/1 rebuilt (card, add-to line, create button, chips,
                                         #   item meta + plus icon), empty_state/1 restyled
 └── exercise_components.ex              # category_chip/1 reused (no change, or an optional `compact` attr)
@@ -146,8 +146,8 @@ priv/gettext/default.pot, {pt_BR,en}/LC_MESSAGES/default.po     # per contracts/
 docs/system-design/strings.{pt-BR,en-US}.json                    # + plan.library.itemMeta, plan.block.meta,
                                                                  #   plan.block.unitMinutes, plan.block.unitBpm
 
-test/guitar_ritual_web/live/plan_live_test.exs                   # updated
-test/guitar_ritual_web/{catalog,catalog_coverage}_test.exs       # updated
+test/fretmonk_web/live/plan_live_test.exs                   # updated
+test/fretmonk_web/{catalog,catalog_coverage}_test.exs       # updated
 assets/test/{plan_render,stepper,plan_library}.test.ts           # NEW
 assets/test/{plan_model,plan_board,exercise_editor,catalog}.test.ts   # updated
 e2e/tests/plan-screen.spec.ts                                    # NEW
@@ -157,12 +157,12 @@ e2e/support/plans.ts                                             # helpers: step
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, unchanged. Server
-rendering stays in the existing `lib/guitar_ritual_web/live/plan_live.ex` and
-`lib/guitar_ritual_web/components/plan_components.ex`; no domain code in `lib/guitar_ritual/`
+rendering stays in the existing `lib/fretmonk_web/live/plan_live.ex` and
+`lib/fretmonk_web/components/plan_components.ex`; no domain code in `lib/fretmonk/`
 changes. Client code stays in `assets/js/` and `assets/js/plan/` (new `assets/js/stepper.ts` and
 `assets/js/plan/render.ts`), tests in `assets/test/`; styles in `assets/css/app.css`; catalogs in
 `priv/gettext/`, `assets/js/i18n/locales/` and `docs/system-design/`; server tests in
-`test/guitar_ritual_web/`; browser tests in `e2e/tests/` + `e2e/support/`. No migration, no new
+`test/fretmonk_web/`; browser tests in `e2e/tests/` + `e2e/support/`. No migration, no new
 context, route, live session or dependency.
 
 ## Complexity Tracking

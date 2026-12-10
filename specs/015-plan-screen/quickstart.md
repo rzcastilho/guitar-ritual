@@ -11,7 +11,7 @@ How to prove this feature works end to end. Structure and ids live in
 - Toolchain from `mise.toml` (Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0): `mise install`.
 - PostgreSQL 18 as the compose service `db` (`localhost:5432`):
   `docker compose up -d --wait db` (returns once `pg_isready` passes). Inspect data with
-  `docker compose exec db psql -U postgres guitar_ritual_dev`.
+  `docker compose exec db psql -U postgres fretmonk_dev`.
 - Dependencies: `mix deps.get`, `npm --prefix assets ci`, `npm --prefix e2e ci`
   (`@playwright/test` pinned to 1.65.2, the image's browser version).
 - No migration in this feature (`mix ecto.migrate` is a no-op for it).
@@ -36,8 +36,8 @@ mix precommit             # before finishing
 Focused runs while iterating:
 
 ```bash
-mix test test/guitar_ritual_web/live/plan_live_test.exs
-mix test test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs
+mix test test/fretmonk_web/live/plan_live_test.exs
+mix test test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs
 npm --prefix assets test -- plan_ stepper exercise_editor catalog
 npm --prefix e2e test -- plan- templates-plan practice-today
 ```

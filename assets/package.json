@@ -1,5 +1,5 @@
 {
-  "name": "guitar-ritual-assets",
+  "name": "fretmonk-assets",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -7,7 +7,7 @@
 ## Summary
 
 Replace the `/practice` placeholder with the day's practice session. A new context
-`GuitarRitual.Practice` owns two tables: `practice_day_states` (DM-9, one row per user × session
+`Fretmonk.Practice` owns two tables: `practice_day_states` (DM-9, one row per user × session
 date × practiced weekday: per-block remaining time and completion, block in focus, the set of blocks
 already counted in a record, last-write-wins by device `saved_at`) and `practice_sessions` (DM-10,
 immutable rows keyed by a client UUID: date, weekday, minutes, block count, plan reference). Plan
@@ -42,7 +42,7 @@ browser warns; choosing another day on a rest day needs the connection.
 
 **Primary Dependencies**: Existing only — Phoenix ~> 1.8, Phoenix LiveView ~> 1.1 (hooks with `pushEvent` replies, `disconnected`/`reconnected`), Ecto SQL ~> 3.13 + Postgrex (`ON CONFLICT … DO UPDATE … WHERE`, `FOR UPDATE`, jsonb, uuid[]), Oban ~> 2.20 (cron prune of old day states), Gettext ~> 1.0, Jason. Client platform APIs: IndexedDB, Web Locks, Web Audio (`AudioContext`, `OscillatorNode`), `Intl.DateTimeFormat`/`PluralRules`, `crypto.randomUUID`, `fetch`; existing `i18n/catalog.ts`, `session_owner.ts`, `offline_indicator.ts`. No new Hex or npm packages.
 
-**Storage**: PostgreSQL 18 (compose service `db`, `localhost:5432`, `pg_isready` healthcheck so `docker compose up --wait` returns once it accepts connections; `psql`/`pg_dump`/`pg_restore` via `docker compose exec db`). New tables `practice_day_states`, `practice_sessions` ([data-model.md](./data-model.md)). Device: IndexedDB database `guitar-ritual` with stores `day_states` (local mirror) and `outbox` (pending facts).
+**Storage**: PostgreSQL 18 (compose service `db`, `localhost:5432`, `pg_isready` healthcheck so `docker compose up --wait` returns once it accepts connections; `psql`/`pg_dump`/`pg_restore` via `docker compose exec db`). New tables `practice_day_states`, `practice_sessions` ([data-model.md](./data-model.md)). Device: IndexedDB database `fretmonk` with stores `day_states` (local mirror) and `outbox` (pending facts).
 
 **Testing**: ExUnit (DataCase, ConnCase, LiveViewTest `render_hook` + `assert_reply`, CaptureLog) against compose `db`; Vitest + happy-dom with injected clock, storage and AudioContext fakes for `time_zone.ts`, `practice/timer.ts`, `session.ts`, `outbox.ts`, `chime.ts`, `engine.ts`; Playwright 1.65.2 (`@playwright/test` pinned to `1.65.2`) + `@axe-core/playwright` against the `MIX_ENV=e2e` build with `page.clock`, `timezoneId`, `context.setOffline`, two pages for two tabs. Single entry point `scripts/check.sh`; `mix precommit` before handover ([quickstart.md](./quickstart.md)).
 
@@ -76,7 +76,7 @@ alternatives.
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; new context `GuitarRitual.Practice` for the practice-session component (R-01).
+- [x] **Backend** — Elixir + Phoenix; new context `Fretmonk.Practice` for the practice-session component (R-01).
 - [x] **Database** — PostgreSQL 18; full-text search N/A (gallery only, wave 006).
 - [x] **CRUD screens** — N/A for the Practice screen itself (it is the practice engine row); the shell is still a LiveView inside the existing frame.
 - [x] **Practice engine** — TypeScript `PracticeEngine` hook with `phx-update="ignore"` using `disconnected`/`reconnected`; no round trip per event (R-02).
@@ -152,7 +152,7 @@ Existing directories from 001–005; *(new)* marks files this feature creates, *
 ```text
 config/
 └── config.exs                         # (changed) Oban cron PruneDayStates; filter_parameters += state, blocks
-lib/guitar_ritual/
+lib/fretmonk/
 ├── plans.ex                           # (changed) day_blocks/2, day_counts/1
 ├── practice.ex                        # (new) context (contracts/practice-context.md)
 ├── practice/                          # (new)
@@ -160,7 +160,7 @@ lib/guitar_ritual/
 │   ├── fact.ex                        #   fact decoding/validation
 │   └── workers/prune_day_states.ex    #   Oban cron (R-17)
 └── exercises/fault_injection.ex       # (changed) doc: key :practice_fact
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                          # (changed) :practice_json pipeline, POST /practice/facts, test routes
 ├── controllers/practice_fact_controller.ex  # (new)
 ├── controllers/test_support_controller.ex   # (changed) fail-next-fact, sessions list, seed extras
@@ -183,13 +183,13 @@ assets/
 ├── js/i18n/locales/pt-BR.json         # (changed) practice.* client keys
 └── test/time_zone.test.ts, practice_{timer,session,outbox,chime,engine}.test.ts  # (new)
 test/
-├── guitar_ritual/practice_test.exs, practice/{constraints,ownership}_test.exs, practice/workers/prune_day_states_test.exs  # (new)
-├── guitar_ritual/plans_test.exs                                   # (changed) day_blocks, day_counts
-├── guitar_ritual_web/controllers/practice_fact_controller_test.exs # (new)
-├── guitar_ritual_web/live/practice_live_test.exs                  # (new)
-├── guitar_ritual_web/practice_logging_test.exs                    # (new)
-├── guitar_ritual_web/catalog_coverage_test.exs, navigation_test.exs  # (changed)
-├── guitar_ritual/production_build_test.exs                        # (changed)
+├── fretmonk/practice_test.exs, practice/{constraints,ownership}_test.exs, practice/workers/prune_day_states_test.exs  # (new)
+├── fretmonk/plans_test.exs                                   # (changed) day_blocks, day_counts
+├── fretmonk_web/controllers/practice_fact_controller_test.exs # (new)
+├── fretmonk_web/live/practice_live_test.exs                  # (new)
+├── fretmonk_web/practice_logging_test.exs                    # (new)
+├── fretmonk_web/catalog_coverage_test.exs, navigation_test.exs  # (changed)
+├── fretmonk/production_build_test.exs                        # (changed)
 └── support/practice_fixtures.ex                                   # (new)
 e2e/
 ├── support/practice.ts                # (new) open practice, seed, fail-next-fact, sessions query, visibility helpers
@@ -198,9 +198,9 @@ docs/operations/performance-log.md     # (changed) timer measurement entry (quic
 ```
 
 **Structure Decision**: Keep the single Phoenix project at the repository root established by
-001-skeleton and extended through 005. Domain code goes into a new `GuitarRitual.Practice` context
-under `lib/guitar_ritual/practice/` next to the existing `lib/guitar_ritual/plans/`; web code into the
-existing `lib/guitar_ritual_web/live/` and `lib/guitar_ritual_web/controllers/`; client code into
+001-skeleton and extended through 005. Domain code goes into a new `Fretmonk.Practice` context
+under `lib/fretmonk/practice/` next to the existing `lib/fretmonk/plans/`; web code into the
+existing `lib/fretmonk_web/live/` and `lib/fretmonk_web/controllers/`; client code into
 `assets/js/` (new `assets/js/practice/` subfolder beside `assets/js/plan/`); tests into the existing
 `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
 

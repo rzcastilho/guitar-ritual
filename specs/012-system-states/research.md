@@ -11,16 +11,16 @@ today (file references are repository-relative).
 
 | Concern | Today | File |
 |---|---|---|
-| Offline indicator | Empty `#offline-indicator` at the top of `<body>` (above the top bar), filled with `offline.indicator` on `offline` / socket error while `navigator.onLine === false`, hidden on `online` / socket open | `lib/guitar_ritual_web/components/layouts/root.html.heex`, `assets/js/offline_indicator.ts` |
+| Offline indicator | Empty `#offline-indicator` at the top of `<body>` (above the top bar), filled with `offline.indicator` on `offline` / socket error while `navigator.onLine === false`, hidden on `online` / socket open | `lib/fretmonk_web/components/layouts/root.html.heex`, `assets/js/offline_indicator.ts` |
 | Plan saving | In-memory `SyncQueue`: one change at a time, 10 s reply timeout, back-off `1,2,4,8,16,30` s, `onStatus("unsaved" \| "resending" \| "saved")` written as text into `#plan-status`; queued blocks/days get a `.plan-unsaved` marker | `assets/js/plan/sync.ts`, `assets/js/plan/board.ts` |
-| Plan load | `PlanBoard` pushes `load`; no timeout, no failure state, no server rescue | `assets/js/plan/board.ts`, `lib/guitar_ritual_web/live/plan_live.ex` |
-| Exercise editor save | LiveView `phx-submit="save"`; `save_state: :failed` renders `exercise.save.failed` in `#exercise-alert`; success renders `exercise.saved` in `#exercise-status`; offline submit is intercepted by the `ExerciseEditor` hook and shows the same failed text from a `<template>` | `lib/guitar_ritual_web/live/exercise_editor_live.ex`, `assets/js/exercise_editor.ts` |
-| Exercise list | Server-rendered stream; search/category `phx-change` → `push_patch` → `handle_params` re-queries; no failure handling (a DB error crashes the LiveView) | `lib/guitar_ritual_web/live/exercises_live.ex` |
-| Practice load | `PracticeEngine` pushes `load`; `retry` reply → "Retrying…" notice and automatic back-off; initial text `practice.loading` | `assets/js/practice/engine.ts`, `lib/guitar_ritual_web/live/practice_live.ex` |
+| Plan load | `PlanBoard` pushes `load`; no timeout, no failure state, no server rescue | `assets/js/plan/board.ts`, `lib/fretmonk_web/live/plan_live.ex` |
+| Exercise editor save | LiveView `phx-submit="save"`; `save_state: :failed` renders `exercise.save.failed` in `#exercise-alert`; success renders `exercise.saved` in `#exercise-status`; offline submit is intercepted by the `ExerciseEditor` hook and shows the same failed text from a `<template>` | `lib/fretmonk_web/live/exercise_editor_live.ex`, `assets/js/exercise_editor.ts` |
+| Exercise list | Server-rendered stream; search/category `phx-change` → `push_patch` → `handle_params` re-queries; no failure handling (a DB error crashes the LiveView) | `lib/fretmonk_web/live/exercises_live.ex` |
+| Practice load | `PracticeEngine` pushes `load`; `retry` reply → "Retrying…" notice and automatic back-off; initial text `practice.loading` | `assets/js/practice/engine.ts`, `lib/fretmonk_web/live/practice_live.ex` |
 | Practice facts | IndexedDB outbox, `POST /practice/facts`, 10 s timeout, same back-off; emits `{type: "change", pending, held}`; tempo entries carry `pending` and render `practice.tempo_log.pending`; blocks render `.practice-pending-mark`; header `#practice-sync` "Waiting to send (n)" | `assets/js/practice/outbox.ts`, `assets/js/practice/tempo_log.ts`, `assets/js/practice/engine.ts` |
 | Video failure | `Failure = "unavailable" \| "load"`; codes 2/100/101/150 → unavailable; failure box with one text and a retry button (retry only for `load`) | `assets/js/clip_player/clip_model.ts`, `assets/js/clip_player/view.ts` |
 | Save indicator look | Already built for the theme control (slice 011): spinner / check / warning, `state.saving`, `state.saved`, `state.not_saved`, `common.retry`, `.theme-save-*` CSS, reduced-motion static spinner | `assets/js/theme.ts`, `assets/css/app.css` |
-| Fault seams | `FaultInjection.fail_next!/1` + `/__test__/*` routes compiled only with `:test_routes` | `lib/guitar_ritual/exercises/fault_injection.ex`, `lib/guitar_ritual_web/router.ex` |
+| Fault seams | `FaultInjection.fail_next!/1` + `/__test__/*` routes compiled only with `:test_routes` | `lib/fretmonk/exercises/fault_injection.ex`, `lib/fretmonk_web/router.ex` |
 
 ## R-01 — One client module for every save indicator
 
@@ -165,7 +165,7 @@ today (file references are repository-relative).
   `succeed()` (removes skeleton/busy; content replaces it), `fail()` (renders the failure block).
   Skeleton DOM builders in `assets/js/states/skeleton.ts` (list rows and card), all shapes
   `aria-hidden="true"`, no animation. Server-side equivalents are function components in a new
-  `lib/guitar_ritual_web/components/state_components.ex` (`list_skeleton/1`, `load_failed/1`) for
+  `lib/fretmonk_web/components/state_components.ex` (`list_skeleton/1`, `load_failed/1`) for
   the server-rendered exercise list.
   - **Exercise list**: a new `ExerciseList` hook on `#exercises-region` starts the load on the
     filter form's input/change (the `phx-change` that becomes a `push_patch`) and on
@@ -217,7 +217,7 @@ today (file references are repository-relative).
   `plan.status.unsaved/resending/all_saved`, `practice.tempo_log.pending`,
   `practice.block.pending_mark`, `practice.load.retrying` (if unused after R-07),
   `clip_player.failure.*`, `exercise.saved`, `exercise.save.failed`. The coverage tests
-  (`test/guitar_ritual_web/catalog_coverage_test.exs`, `assets/test/catalog.test.ts`) are updated.
+  (`test/fretmonk_web/catalog_coverage_test.exs`, `assets/test/catalog.test.ts`) are updated.
 - **Rationale**: Principle V; every key exists in both languages in the same change; plurals via
   the existing `tn` / `ngettext`.
 

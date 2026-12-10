@@ -47,7 +47,7 @@ duplicated statically in the two error templates.
 ```html
 <a id="brand-lockup" class="brand-lockup" href="/plan">
   <svg class="pick-symbol" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true" focusable="false">…</svg>
-  <span class="brand-wordmark">Guitar Ritual</span>
+  <span class="brand-wordmark">Fretmonk</span>
 </a>
 ```
 
@@ -78,7 +78,7 @@ page itself the lockup is still a link to `/plan`.
   `bg.nav-active`, `text.on-selected`, weight 600; hover on non-current: transparent → `bg.raised`.
 - Gallery and Progress are absent.
 
-### 2.3 Account menu — `GuitarRitualWeb.AccountMenu.account_menu/1`
+### 2.3 Account menu — `FretmonkWeb.AccountMenu.account_menu/1`
 
 Existing ids are kept; new/changed parts in **bold**.
 

@@ -7,7 +7,7 @@
 ## Summary
 
 Give each signed-in guitarist one weekly plan (Monday–Sunday) built from blocks that reference
-exercises of their 003 library. A new context `GuitarRitual.Plans` owns three tables — `plans`
+exercises of their 003 library. A new context `Fretmonk.Plans` owns three tables — `plans`
 (one per user, unique `user_id`, created idempotently with `ON CONFLICT DO NOTHING`), `plan_blocks`
 (day 1–7, contiguous position 0–29, duration/tempos/notes/tools with `CHECK` constraints mirroring the
 changeset, `exercise_id ON DELETE CASCADE`) and `plan_changes` (idempotency ledger pruned by an Oban
@@ -69,7 +69,7 @@ alternatives.
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; new context `GuitarRitual.Plans` for the plans component (R-01).
+- [x] **Backend** — Elixir + Phoenix; new context `Fretmonk.Plans` for the plans component (R-01).
 - [x] **Database** — PostgreSQL 18; full-text search N/A (gallery only, wave 006).
 - [x] **CRUD screens** — The Plan screen is a Phoenix LiveView; the week widget inside it is a hook (justified in Complexity Tracking, not a deviation from the stack row).
 - [x] **Practice engine** — N/A: no practice session; `PlanBoard` is a plain LiveView hook that nevertheless follows the stack's hook shape (`phx-update="ignore"`, `disconnected`/`reconnected`).
@@ -144,14 +144,14 @@ Existing directories from 001–004; *(new)* marks files this feature creates, *
 ```text
 config/
 ├── config.exs                         # (changed) filter_parameters += notes; Oban cron PruneChanges
-lib/guitar_ritual/
+lib/fretmonk/
 ├── plans.ex                           # (new) context (contracts/plans-context.md)
 ├── plans/                             # (new)
 │   ├── plan.ex, block.ex, change.ex   #   schemas + changesets (data-model.md)
 │   ├── day.ex, tool.ex                #   day numbers/names keys, tool values + settable set
 │   └── workers/prune_changes.ex       #   Oban cron (R-06)
 └── exercises/fault_injection.ex       # (changed) keyed seam (:exercise_save, :plan_change)
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                          # (changed) /plan in live_session :plan; test-only plan routes
 ├── components/plan_components.ex      # (new) empty state, library panel, leave dialog
 ├── controllers/test_support_controller.ex  # (changed) seed plan, fail next change
@@ -170,13 +170,13 @@ assets/
 ├── js/i18n/locales/pt-BR.json         # (changed) plan.* client keys
 └── test/plan_model.test.ts, plan_sync.test.ts, plan_board.test.ts, leave_guard.test.ts  # (new)
 test/
-├── guitar_ritual/plans_test.exs, plans/{constraints,ownership}_test.exs, plans/workers/prune_changes_test.exs  # (new)
-├── guitar_ritual/exercises_test.exs                               # (changed) cascade to blocks
-├── guitar_ritual_web/live/plan_live_test.exs                      # (new)
-├── guitar_ritual_web/live/exercise_editor_live_test.exs           # (changed)
-├── guitar_ritual_web/plans_logging_test.exs                       # (new)
-├── guitar_ritual_web/catalog_coverage_test.exs, navigation_test.exs  # (changed)
-├── guitar_ritual/production_build_test.exs                        # (changed)
+├── fretmonk/plans_test.exs, plans/{constraints,ownership}_test.exs, plans/workers/prune_changes_test.exs  # (new)
+├── fretmonk/exercises_test.exs                               # (changed) cascade to blocks
+├── fretmonk_web/live/plan_live_test.exs                      # (new)
+├── fretmonk_web/live/exercise_editor_live_test.exs           # (changed)
+├── fretmonk_web/plans_logging_test.exs                       # (new)
+├── fretmonk_web/catalog_coverage_test.exs, navigation_test.exs  # (changed)
+├── fretmonk/production_build_test.exs                        # (changed)
 └── support/plans_fixtures.ex                                      # (new)
 e2e/
 ├── support/plans.ts                   # (new) seed, fault, DB count helpers
@@ -184,9 +184,9 @@ e2e/
 ```
 
 **Structure Decision**: Keep the single Phoenix project at the repository root established by
-001-skeleton and extended through 004. Domain code goes into a new `GuitarRitual.Plans` context under
-`lib/guitar_ritual/plans/`; web code into the existing `lib/guitar_ritual_web/live/`,
-`lib/guitar_ritual_web/components/` and `lib/guitar_ritual_web/controllers/`; client code into
+001-skeleton and extended through 004. Domain code goes into a new `Fretmonk.Plans` context under
+`lib/fretmonk/plans/`; web code into the existing `lib/fretmonk_web/live/`,
+`lib/fretmonk_web/components/` and `lib/fretmonk_web/controllers/`; client code into
 `assets/js/` (new `assets/js/plan/` subfolder); tests into the existing `test/`, `assets/test/` and
 `e2e/tests/` trees. No new top-level project or service.
 

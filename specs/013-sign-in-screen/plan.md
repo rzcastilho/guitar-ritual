@@ -123,10 +123,10 @@ specs/013-sign-in-screen/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 ├── state_components.ex                     # NEW notice/1 (:info | :neutral | :error)
 └── layouts.ex                              # public/1 `centered` attr (.public-page wrapper); popup/1 brand-only top bar + gr-container
-lib/guitar_ritual_web/controllers/
+lib/fretmonk_web/controllers/
 ├── page_controller.ex                      # unchanged behavior (assigns as today)
 ├── page_html.ex                            # agreement/1 component; offline_css/0 compiled from tokens.css + fonts.css + offline.css (@external_resource)
 ├── page_html/sign_in.html.heex             # rewritten: intro column + card, two live regions, login.* keys
@@ -144,8 +144,8 @@ assets/js/sign_in.ts                        # unchanged state machine (comment/c
 priv/gettext/default.pot, {pt_BR,en}/LC_MESSAGES/default.po   # login.* added (pt_BR + en), obsolete sign_in.*/legal.*_link removed
 docs/system-design/strings.{pt-BR,en-US}.json                 # + login.feature.{plan,progress}.title, login.restricted.{title,text}
 
-test/guitar_ritual_web/public_pages_test.exs                  # NEW legacy-class sweep over the 7 public documents
-test/guitar_ritual_web/controllers/{page_controller,auth_controller,error_html,offline}_test.exs,
+test/fretmonk_web/public_pages_test.exs                  # NEW legacy-class sweep over the 7 public documents
+test/fretmonk_web/controllers/{page_controller,auth_controller,error_html,offline}_test.exs,
   state_components_test.exs, stylesheet_tokens_test.exs, theme_pages_test.exs,
   catalog_test.exs, catalog_coverage_test.exs                 # updated
 assets/test/sign_in.test.ts                                   # updated (two regions, single-notice invariant)
@@ -155,11 +155,11 @@ e2e/support/screens.ts                                        # add /offline to 
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, unchanged. Server
-rendering lives in the existing `lib/guitar_ritual_web/components/` and
-`lib/guitar_ritual_web/controllers/` (`page_html/`, `error_html/`, `auth_html/`); styles in
+rendering lives in the existing `lib/fretmonk_web/components/` and
+`lib/fretmonk_web/controllers/` (`page_html/`, `error_html/`, `auth_html/`); styles in
 `assets/css/` (one new file `offline.css`); the client module `assets/js/sign_in.ts` with tests in
 `assets/test/`; catalogs in `priv/gettext/` and the design catalog in `docs/system-design/`;
-server tests in `test/guitar_ritual_web/`; browser tests in `e2e/tests/` + `e2e/support/`. No
+server tests in `test/fretmonk_web/`; browser tests in `e2e/tests/` + `e2e/support/`. No
 migration, no new context, route, live session or dependency.
 
 ## Complexity Tracking

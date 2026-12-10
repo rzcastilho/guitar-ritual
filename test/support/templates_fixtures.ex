@@ -1,9 +1,9 @@
-defmodule GuitarRitual.TemplatesFixtures do
+defmodule Fretmonk.TemplatesFixtures do
   @moduledoc "Test helpers for loading team templates and creating team identities."
 
-  alias GuitarRitual.Repo
-  alias GuitarRitual.Templates
-  alias GuitarRitual.Templates.TeamIdentity
+  alias Fretmonk.Repo
+  alias Fretmonk.Templates
+  alias Fretmonk.Templates.TeamIdentity
 
   @doc "A persisted team identity valid for 180 days (no token; use `Templates.grant_identity/2` for one)."
   def team_identity_fixture(attrs \\ %{}) do
@@ -58,7 +58,7 @@ defmodule GuitarRitual.TemplatesFixtures do
     item = template_attrs(attrs)
 
     {:ok, _results} = Templates.apply_batch(identity, %{"templates" => [item]})
-    Repo.get_by!(GuitarRitual.Exercises.Exercise, team_key: item["key"])
+    Repo.get_by!(Fretmonk.Exercises.Exercise, team_key: item["key"])
   end
 
   @doc "A template loaded with English text only, so it is hidden from every user path."

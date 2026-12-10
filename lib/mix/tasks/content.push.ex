@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Content.Push do
   @moduledoc """
   Loads or updates templates and ready-made plans through `PUT /team/content`.
 
-      GUITAR_RITUAL_TEAM_TOKEN=grt_… mix content.push [FILE] [--url URL]
+      FRETMONK_TEAM_TOKEN=grt_… mix content.push [FILE] [--url URL]
 
   `FILE` defaults to `priv/content/plans.json` and `URL` to `http://localhost:4000`. Prints one
   line per key (`templates <key>: <status>`, `plans <key>: <status>`), or every error as
@@ -21,7 +21,7 @@ defmodule Mix.Tasks.Content.Push do
     url = Keyword.get(opts, :url, @default_url)
 
     token =
-      System.get_env("GUITAR_RITUAL_TEAM_TOKEN") || Mix.raise("set GUITAR_RITUAL_TEAM_TOKEN")
+      System.get_env("FRETMONK_TEAM_TOKEN") || Mix.raise("set FRETMONK_TEAM_TOKEN")
 
     body = file |> File.read!() |> Jason.decode!()
     Application.ensure_all_started(:req)

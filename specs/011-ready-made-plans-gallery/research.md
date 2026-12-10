@@ -7,13 +7,13 @@ Every decision below is final for this feature. The session is headless, so wher
 technical choice open, the most defensible option was taken and the rejected alternative is
 recorded. No open clarification remains.
 
-Code this feature builds on (read before writing these decisions): `GuitarRitual.Templates`
-(`apply_batch/2`, `authenticate/1`, append-only `template_changes`), `GuitarRitual.Templates.Input`
+Code this feature builds on (read before writing these decisions): `Fretmonk.Templates`
+(`apply_batch/2`, `authenticate/1`, append-only `template_changes`), `Fretmonk.Templates.Input`
 (team input validation, error shape `%{key, index, field, code, message}`),
-`GuitarRitualWeb.TeamAuth`, `TeamTemplateController`, `mix templates.push`,
-`priv/content/templates.json` (5 templates), `GuitarRitual.Plans.totals/1`,
-`GuitarRitual.Exercises.NameKey.normalize/1`, `GuitarRitualWeb.Navigation`,
-`GuitarRitualWeb.ExerciseComponents.template_view/1`, `PlanComponents.empty_state/1`.
+`FretmonkWeb.TeamAuth`, `TeamTemplateController`, `mix templates.push`,
+`priv/content/templates.json` (5 templates), `Fretmonk.Plans.totals/1`,
+`Fretmonk.Exercises.NameKey.normalize/1`, `FretmonkWeb.Navigation`,
+`FretmonkWeb.ExerciseComponents.template_view/1`, `PlanComponents.empty_state/1`.
 
 ---
 
@@ -85,7 +85,7 @@ template loaded in the same request atomically; (c) release `eval` console — r
 
 ## R-04 — Orchestration and transaction boundary
 
-**Decision**: A new module `GuitarRitual.TeamContent` owns the combined operation:
+**Decision**: A new module `Fretmonk.TeamContent` owns the combined operation:
 
 1. `Templates.Input.validate_batch/1` on `templates` (unchanged rules, batch ≤ 200).
 2. `Gallery.PlanInput.validate_batch/2` on `plans` (batch ≤ 100), given the set of template keys
@@ -267,7 +267,7 @@ hard-wires the Customize link. No clip list or player is rendered (templates hav
 **Decision**: Cards always use minutes: `gallery.card.days_per_week` (plural on days) and
 `gallery.card.minutes_per_week` (plural on minutes) joined by `gallery.card.totals`
 ("{days} · {minutes}"). The plan view uses `Plans.totals/1` on the loaded blocks and a new
-server-side `GuitarRitualWeb.Duration.format_minutes/1` that mirrors `assets/js/plan/model.ts`
+server-side `FretmonkWeb.Duration.format_minutes/1` that mirrors `assets/js/plan/model.ts`
 `formatMinutes` using Gettext keys `plan.minutes`, `plan.hours`, `plan.hours_minutes` (added to
 the server catalogs if missing, same texts as the client catalog), so "Y min" below 60 and
 "X h Y min" from 60 match the Plan screen. Rest days use `plan.rest_day`.

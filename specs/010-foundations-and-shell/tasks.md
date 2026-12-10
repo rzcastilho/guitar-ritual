@@ -21,7 +21,7 @@ description: "Task list for Visual foundations and app shell"
 
 ## Path Conventions
 
-Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`, `assets/css/`, `assets/js/`, `priv/static/`, `priv/gettext/`, `test/guitar_ritual_web/`, `e2e/tests/`, `scripts/`.
+Single Phoenix/LiveView project at the repository root: `lib/fretmonk_web/`, `assets/css/`, `assets/js/`, `priv/static/`, `priv/gettext/`, `test/fretmonk_web/`, `e2e/tests/`, `scripts/`.
 
 ---
 
@@ -43,13 +43,13 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
 - [X] T005 Create `assets/css/fonts.css` with the `@font-face` table of contracts/static-assets.md § 2 (3 families × latin/latin-ext + Noto Music `U+266D, U+266F` supplement under each family name, `font-display: swap`) and import it from `assets/css/app.css` right after `./tokens.css` (data-model.md `Font family` token/fallback columns)
-- [X] T006 [P] Create `lib/guitar_ritual_web/components/shell_components.ex` with `pick_symbol/1`, `brand_lockup/1` (`mode` `:link`/`:text`), `main_nav/1` (`current`), `avatar/1` (`size`, photo or `hero-user` placeholder) and `page_header/1` (`title`, `subtitle`, `aside` slots) exactly per contracts/ui-shell.md §§ 2.1, 2.2, 4 and data-model.md `Brand lockup` (symbol, a11y, wordmark, gap, `mode`) and `Navigation destination` (order, `aria-current`)
-- [X] T007 Import `GuitarRitualWeb.ShellComponents` in the `html_helpers` block of `lib/guitar_ritual_web.ex` (depends on T006)
+- [X] T006 [P] Create `lib/fretmonk_web/components/shell_components.ex` with `pick_symbol/1`, `brand_lockup/1` (`mode` `:link`/`:text`), `main_nav/1` (`current`), `avatar/1` (`size`, photo or `hero-user` placeholder) and `page_header/1` (`title`, `subtitle`, `aside` slots) exactly per contracts/ui-shell.md §§ 2.1, 2.2, 4 and data-model.md `Brand lockup` (symbol, a11y, wordmark, gap, `mode`) and `Navigation destination` (order, `aria-current`)
+- [X] T007 Import `FretmonkWeb.ShellComponents` in the `html_helpers` block of `lib/fretmonk_web.ex` (depends on T006)
 - [X] T008 [P] Update the three Gettext values `menu.label`, `menu.practice`, `account.provider.google` in `priv/gettext/pt_BR/LC_MESSAGES/default.po` and `priv/gettext/en/LC_MESSAGES/default.po` per contracts/ui-shell.md § 6 (R-08), keeping `app.name` identical in both locales
-- [X] T009 Add `data-theme="dark"`, icon links and Inter + Space Grotesk `latin` font preloads to `lib/guitar_ritual_web/components/layouts/root.html.heex` (contracts/ui-shell.md § 1); add `data-theme="dark"` to `lib/guitar_ritual_web/controllers/error_html/404.html.heex`, `500.html.heex` and `lib/guitar_ritual_web/controllers/page_html/offline.html.heex`
+- [X] T009 Add `data-theme="dark"`, icon links and Inter + Space Grotesk `latin` font preloads to `lib/fretmonk_web/components/layouts/root.html.heex` (contracts/ui-shell.md § 1); add `data-theme="dark"` to `lib/fretmonk_web/controllers/error_html/404.html.heex`, `500.html.heex` and `lib/fretmonk_web/controllers/page_html/offline.html.heex`
 - [X] T010 Add the base section in `assets/css/app.css` wrapped in `/* @tokens-only begin base */ … end` markers: remove the legacy `:root` palette and add `body`, `h1`–`h3`, `a`, mono-family classes, `.gr-numeral` and prose measure rules per contracts/styles.md § 3 (R-05, R-09, R-11); do not yet re-point screen-specific colors (US1)
-- [X] T011 [P] Create `test/guitar_ritual_web/design_tokens_test.exs`: `assets/css/tokens.css` equals `docs/system-design/tokens.css`; `data-theme="dark"` on root layout, 404, 500 and offline pages (data-model.md `Design token.value` validation)
-- [X] T012 [P] Create `test/guitar_ritual_web/stylesheet_tokens_test.exs` enforcing contracts/styles.md § 2 rules 1, 2 and 4 (no color literal except the `white` in the primary-hover `color-mix`; no raw length/time inside `@tokens-only` sections except the listed exceptions; no legacy `--color-*`, `--focus-*`, `--target-size`, `--container-width`, `--gutter`). Mark legacy-variable assertion as pending until T020 finishes re-pointing
+- [X] T011 [P] Create `test/fretmonk_web/design_tokens_test.exs`: `assets/css/tokens.css` equals `docs/system-design/tokens.css`; `data-theme="dark"` on root layout, 404, 500 and offline pages (data-model.md `Design token.value` validation)
+- [X] T012 [P] Create `test/fretmonk_web/stylesheet_tokens_test.exs` enforcing contracts/styles.md § 2 rules 1, 2 and 4 (no color literal except the `white` in the primary-hover `color-mix`; no raw length/time inside `@tokens-only` sections except the listed exceptions; no legacy `--color-*`, `--focus-*`, `--target-size`, `--container-width`, `--gutter`). Mark legacy-variable assertion as pending until T020 finishes re-pointing
 
 **Checkpoint**: Tokens, fonts, root document and shell component module exist; stories can start.
 
@@ -63,7 +63,7 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 
 ### Tests for User Story 1
 
-- [X] T013 [P] [US1] Create `test/guitar_ritual_web/static_fonts_test.exs`: every `url(...)` in `assets/css/fonts.css` resolves under `priv/static`; each family directory has `OFL.txt`; `SOURCES.md` SHA-256 values equal the files'; `GET /fonts/...woff2` is `font/woff2` (contracts/static-assets.md § 3 ExUnit paragraph)
+- [X] T013 [P] [US1] Create `test/fretmonk_web/static_fonts_test.exs`: every `url(...)` in `assets/css/fonts.css` resolves under `priv/static`; each family directory has `OFL.txt`; `SOURCES.md` SHA-256 values equal the files'; `GET /fonts/...woff2` is `font/woff2` (contracts/static-assets.md § 3 ExUnit paragraph)
 - [X] T014 [P] [US1] Create `e2e/tests/theme.spec.ts`: computed `page #14151c`, `surface #1c1d27`, `raised #232532` on the five screens (US1-1); still dark under light-OS emulation; accent used as `background-color`/`border-color` only on primary action, selected, progress, focus ring, pick dot (US1-2; contracts/styles.md § 6)
 - [X] T015 [P] [US1] Create `e2e/tests/fonts.spec.ts` per contracts/static-assets.md § 3: same-origin only with other origins aborted (US1-5, SC-006), diacritics and ♭/♯ in-family (US1-4), fallback stacks when `/fonts/**` is aborted (US1-6), families in use incl. tabular numerals on `.gr-numeral` (US1-3)
 
@@ -71,10 +71,10 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 
 - [X] T016 [US1] Re-point every legacy color in `assets/css/app.css` (≈150 references: surfaces, text, borders, error, offline banner, category colors → `--gr-color-category-*`, focus/size/gutter variables) to dark tokens per the R-11 role table; wrap edited sections in `@tokens-only` markers and keep layout/size/shape of screen-specific components unchanged (FR-005, FR-018)
 - [X] T017 [US1] Apply the shared-component color/typography restyle in `assets/css/app.css` per contracts/styles.md § 5 (primary, secondary, outline `.outline-button`, danger, light `.google-button`, text field, toggle chip, key/square chip) using token values only
-- [X] T018 [P] [US1] Add the `gr-numeral` class (no size change) to number displays in `lib/guitar_ritual_web/components/plan_components.ex` and `lib/guitar_ritual_web/components/exercise_components.ex` (durations, totals, times) and to `lib/guitar_ritual_web/live/practice_live.ex` timer/tempo markup
+- [X] T018 [P] [US1] Add the `gr-numeral` class (no size change) to number displays in `lib/fretmonk_web/components/plan_components.ex` and `lib/fretmonk_web/components/exercise_components.ex` (durations, totals, times) and to `lib/fretmonk_web/live/practice_live.ex` timer/tempo markup
 - [X] T019 [P] [US1] Add the `gr-numeral` class (class only) to client-rendered timer, tempo and media-time text in `assets/js/practice/*.ts` and `assets/js/clip_player/view.ts`; keep the Vitest suites passing
-- [X] T020 [US1] Remove any remaining legacy variable or color literal in `assets/css/app.css`/`fonts.css` and enable the legacy-variable assertion in `test/guitar_ritual_web/stylesheet_tokens_test.exs` (T012); run `mix test test/guitar_ritual_web/stylesheet_tokens_test.exs`
-- [X] T021 [US1] Update the inline `<style>` of `lib/guitar_ritual_web/controllers/page_html/offline.html.heex` to redeclare only the `--gr-*` values it uses (equal to `tokens.css`) with fallback font stacks, and add the equality check to `test/guitar_ritual_web/design_tokens_test.exs` (data-model.md `Design token.value`; plan "Offline page")
+- [X] T020 [US1] Remove any remaining legacy variable or color literal in `assets/css/app.css`/`fonts.css` and enable the legacy-variable assertion in `test/fretmonk_web/stylesheet_tokens_test.exs` (T012); run `mix test test/fretmonk_web/stylesheet_tokens_test.exs`
+- [X] T021 [US1] Update the inline `<style>` of `lib/fretmonk_web/controllers/page_html/offline.html.heex` to redeclare only the `--gr-*` values it uses (equal to `tokens.css`) with fallback font stacks, and add the equality check to `test/fretmonk_web/design_tokens_test.exs` (data-model.md `Design token.value`; plan "Offline page")
 
 **Checkpoint**: US1 complete — all pages dark, fonts self-hosted, stylesheet guard green.
 
@@ -88,10 +88,10 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 
 ### Tests for User Story 2
 
-- [X] T022 [P] [US2] Create `test/guitar_ritual_web/shell_components_test.exs` with `rendered_to_string`: lockup link vs plain text (`mode`), `aria-hidden` symbol, nav order and a single `aria-current="page"` (`Navigation destination`), `page_header` slots incl. empty aside, avatar photo vs placeholder
-- [X] T023 [P] [US2] Update `test/guitar_ritual_web/live/frame_test.exs` and `test/guitar_ritual_web/navigation_test.exs` for ids `#top-bar`, `#brand-lockup`, `#main-nav`, `#nav-plan|practice|exercises`, and editor → `#nav-exercises` current (contracts/ui-shell.md §§ 2–3)
-- [X] T024 [P] [US2] Update `test/guitar_ritual_web/live/account_menu_test.exs` for `#account-menu-trigger` (`aria-expanded`, `aria-controls`, `Account menu state.expanded`), `#account-menu-avatar`/`#account-menu-placeholder`, panel contents, and `#sign-out` as a button in a `DELETE` form; update `test/guitar_ritual_web/catalog_test.exs` and `catalog_coverage_test.exs` for the three changed values and identical `app.name`
-- [X] T025 [P] [US2] Extend `test/guitar_ritual_web/static_fonts_test.exs` (or add to it) with icon checks: `/images/icon.svg` contains the 05 § 2 outline path and a circle at (32, 28) r 6 and a light-scheme `@media` switch; `/favicon.ico` returns 200 (contracts/static-assets.md § 4)
+- [X] T022 [P] [US2] Create `test/fretmonk_web/shell_components_test.exs` with `rendered_to_string`: lockup link vs plain text (`mode`), `aria-hidden` symbol, nav order and a single `aria-current="page"` (`Navigation destination`), `page_header` slots incl. empty aside, avatar photo vs placeholder
+- [X] T023 [P] [US2] Update `test/fretmonk_web/live/frame_test.exs` and `test/fretmonk_web/navigation_test.exs` for ids `#top-bar`, `#brand-lockup`, `#main-nav`, `#nav-plan|practice|exercises`, and editor → `#nav-exercises` current (contracts/ui-shell.md §§ 2–3)
+- [X] T024 [P] [US2] Update `test/fretmonk_web/live/account_menu_test.exs` for `#account-menu-trigger` (`aria-expanded`, `aria-controls`, `Account menu state.expanded`), `#account-menu-avatar`/`#account-menu-placeholder`, panel contents, and `#sign-out` as a button in a `DELETE` form; update `test/fretmonk_web/catalog_test.exs` and `catalog_coverage_test.exs` for the three changed values and identical `app.name`
+- [X] T025 [P] [US2] Extend `test/fretmonk_web/static_fonts_test.exs` (or add to it) with icon checks: `/images/icon.svg` contains the 05 § 2 outline path and a circle at (32, 28) r 6 and a light-scheme `@media` switch; `/favicon.ico` returns 200 (contracts/static-assets.md § 4)
 - [X] T026 [P] [US2] Create `e2e/tests/shell.spec.ts`: lockup → `/plan` on every signed-in page, current item per page, account menu open/Escape/outside click/re-activation with focus outcomes (contracts/ui-shell.md § 2.3 behaviors 1–5), no-photo avatar, panel ≤ min(280, vw−32) at 320, tab icon links, sign-in lockup not focusable and no nav/menu
 - [X] T027 [P] [US2] Update `e2e/tests/frame.spec.ts` and `e2e/tests/account-menu.spec.ts` to the new ids, labels ("Principal"/"Main", "Praticar"/"Practice") and sign-out button
 
@@ -99,9 +99,9 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 
 - [X] T028 [P] [US2] Create `priv/static/images/icon.svg` per contracts/static-assets.md § 4 (reduced pick, dark token colors, light-scheme `@media` colors, no text or external references; data-model.md `Brand lockup` geometry)
 - [X] T029 [US2] Create `scripts/favicon.mjs` rendering `icon.svg` (light scheme) at 16 and 32 with the Playwright Chromium and writing PNG-in-ICO to `priv/static/favicon.ico`; run it to replace the default favicon (quickstart § 5; depends on T028)
-- [X] T030 [US2] Rebuild `Layouts.frame/1` and `Layouts.public/1` in `lib/guitar_ritual_web/components/layouts.ex` on `ShellComponents` (top bar, `brand_lockup` `:link`/`:text`, `main_nav current={@current_destination}`, `<main id="main" class="gr-container page-main">`, existing `#flash-info`); `Layouts.popup/1` unchanged (contracts/ui-shell.md § 3)
-- [X] T031 [US2] Rewrite `lib/guitar_ritual_web/components/account_menu.ex`: pill trigger with `avatar/1` and `hero-chevron-down`, `JS.focus_first(to: "#account-menu-panel")` on toggle, Escape → close + focus trigger, click-away close, 48-point avatar in panel, `account.provider.google` line, sign-out as full-width outline `<button>` in a `DELETE` form keeping id `sign-out` (R-07; data-model.md `Account menu state`; contracts/ui-shell.md § 2.3). If Playwright shows focus misbehaves, apply the R-07 fallback hook `assets/js/account_menu.ts` with a Vitest test
-- [X] T032 [P] [US2] Update static top bars (text lockup, icon links, `app.css` link) in `lib/guitar_ritual_web/controllers/error_html/404.html.heex` and `500.html.heex`
+- [X] T030 [US2] Rebuild `Layouts.frame/1` and `Layouts.public/1` in `lib/fretmonk_web/components/layouts.ex` on `ShellComponents` (top bar, `brand_lockup` `:link`/`:text`, `main_nav current={@current_destination}`, `<main id="main" class="gr-container page-main">`, existing `#flash-info`); `Layouts.popup/1` unchanged (contracts/ui-shell.md § 3)
+- [X] T031 [US2] Rewrite `lib/fretmonk_web/components/account_menu.ex`: pill trigger with `avatar/1` and `hero-chevron-down`, `JS.focus_first(to: "#account-menu-panel")` on toggle, Escape → close + focus trigger, click-away close, 48-point avatar in panel, `account.provider.google` line, sign-out as full-width outline `<button>` in a `DELETE` form keeping id `sign-out` (R-07; data-model.md `Account menu state`; contracts/ui-shell.md § 2.3). If Playwright shows focus misbehaves, apply the R-07 fallback hook `assets/js/account_menu.ts` with a Vitest test
+- [X] T032 [P] [US2] Update static top bars (text lockup, icon links, `app.css` link) in `lib/fretmonk_web/controllers/error_html/404.html.heex` and `500.html.heex`
 - [X] T033 [US2] Add shell section CSS to `assets/css/app.css` in `@tokens-only` markers: `.top-bar`, `.top-bar-inner`, `.brand-lockup`, `.brand-wordmark`, `.pick-symbol`, `.main-nav-list`, `.nav-item`/`.nav-item-current`, account pill, chevron, avatar, panel (contracts/ui-shell.md §§ 2.1–2.3; R-12)
 - [X] T034 [US2] Run `mix gettext.extract --merge` then `MIX_ENV=test mix gettext.extract --check-up-to-date` and fix any drift (T008 values, new template strings)
 
@@ -143,9 +143,9 @@ Single Phoenix/LiveView project at the repository root: `lib/guitar_ritual_web/`
 ### Implementation for User Story 3
 
 - [X] T041 [US3] Add layout CSS to `assets/css/app.css` in `@tokens-only` markers: `.gr-container`, `.page-main`, `.page-header*`, `min-inline-size: 0` on column children of the five screens, top-bar wrap gaps; no `overflow-x: hidden` on `html`/`body` (contracts/styles.md § 4; R-12)
-- [X] T042 [P] [US3] Use `<.page_header>` in `lib/guitar_ritual_web/live/plan_live.ex` (`plan-header`, `#plan-heading`, aside `#plan-summary`) and `lib/guitar_ritual_web/live/exercises_live.ex` (`exercises-header`, aside "new exercise" link as primary), keeping existing ids (contracts/ui-shell.md § 4)
-- [X] T043 [P] [US3] Use `<.page_header>` in `lib/guitar_ritual_web/live/exercise_editor_live.ex` (`exercise-editor-header`, title only) and `lib/guitar_ritual_web/live/practice_live.ex` (`practice-page-header`, aside day/progress meta), keeping existing ids
-- [X] T044 [P] [US3] Use `<.page_header>` in `lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex` (`sign-in-header`, title only) and verify terms/privacy pages keep one level-1 heading
+- [X] T042 [P] [US3] Use `<.page_header>` in `lib/fretmonk_web/live/plan_live.ex` (`plan-header`, `#plan-heading`, aside `#plan-summary`) and `lib/fretmonk_web/live/exercises_live.ex` (`exercises-header`, aside "new exercise" link as primary), keeping existing ids (contracts/ui-shell.md § 4)
+- [X] T043 [P] [US3] Use `<.page_header>` in `lib/fretmonk_web/live/exercise_editor_live.ex` (`exercise-editor-header`, title only) and `lib/fretmonk_web/live/practice_live.ex` (`practice-page-header`, aside day/progress meta), keeping existing ids
+- [X] T044 [P] [US3] Use `<.page_header>` in `lib/fretmonk_web/controllers/page_html/sign_in.html.heex` (`sign-in-header`, title only) and verify terms/privacy pages keep one level-1 heading
 - [X] T045 [US3] Fix any element that overflows at 320–375 found by T040 (inside screen-specific containers: internal scroll or `min-inline-size: 0` only; no size/shape change per FR-018) in `assets/css/app.css`
 
 **Checkpoint**: All four stories independently functional.
@@ -198,8 +198,8 @@ Tests first (expected to fail), then implementation; CSS tasks sequential; compo
 ### Parallel Example: User Story 2
 
 ```text
-Task: "Create test/guitar_ritual_web/shell_components_test.exs"          (T022)
-Task: "Update test/guitar_ritual_web/live/account_menu_test.exs"          (T024)
+Task: "Create test/fretmonk_web/shell_components_test.exs"          (T022)
+Task: "Update test/fretmonk_web/live/account_menu_test.exs"          (T024)
 Task: "Create e2e/tests/shell.spec.ts"                                    (T026)
 Task: "Create priv/static/images/icon.svg"                                (T028)
 ```

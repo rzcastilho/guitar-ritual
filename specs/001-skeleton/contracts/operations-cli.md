@@ -6,7 +6,7 @@ Scripts are POSIX `sh`/`bash`, run from the repository root, exit `0` on success
 
 | Input | Default | Meaning |
 |---|---|---|
-| `BACKUP_DATABASE` | `guitar_ritual_dev` | database name (local mode, compose service `db`) |
+| `BACKUP_DATABASE` | `fretmonk_dev` | database name (local mode, compose service `db`) |
 | `BACKUP_DATABASE_URL` | unset | if set: URL mode (production scheduled dump), uses `docker run --rm postgres:18 pg_dump` |
 | `BACKUP_DIR` | `backups` | output directory (git-ignored) |
 | `BACKUP_RETAIN` | `7` | backups kept after pruning; values < 7 are rejected |
@@ -29,13 +29,13 @@ Restores into an **empty** database (creates it; refuses if it already has table
 
 ## `scripts/release/build_image.sh [tag]`
 
-Reads Erlang/Elixir versions from `mise.toml`, builds the `Dockerfile` with matching build args, tags `guitar-ritual:<tag|git short sha>`. Last line `IMAGE OK guitar-ritual:<tag>`.
+Reads Erlang/Elixir versions from `mise.toml`, builds the `Dockerfile` with matching build args, tags `fretmonk:<tag|git short sha>`. Last line `IMAGE OK fretmonk:<tag>`.
 
-Image runtime contract: `docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… -p 4000:4000 guitar-ritual:<tag>` starts the app in production mode; `docker run … guitar-ritual:<tag> /app/bin/migrate` runs migrations. Variables documented in `docs/operations/production-config.md`.
+Image runtime contract: `docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… -p 4000:4000 fretmonk:<tag>` starts the app in production mode; `docker run … fretmonk:<tag> /app/bin/migrate` runs migrations. Variables documented in `docs/operations/production-config.md`.
 
 ## `scripts/e2e/start_prod.sh`
 
-Builds a `MIX_ENV=prod` release with digested assets, ensures database `guitar_ritual_e2e` exists and is migrated in compose `db`, generates a self-signed certificate (into `tmp/e2e-cert/`, git-ignored), and starts the release with HTTPS on `4443` and the redirecting HTTP listener on `4080`. Used by Playwright's `webServer`; ready when `https://localhost:4443/health` returns `up`.
+Builds a `MIX_ENV=prod` release with digested assets, ensures database `fretmonk_e2e` exists and is migrated in compose `db`, generates a self-signed certificate (into `tmp/e2e-cert/`, git-ignored), and starts the release with HTTPS on `4443` and the redirecting HTTP listener on `4080`. Used by Playwright's `webServer`; ready when `https://localhost:4443/health` returns `up`.
 
 ## `scripts/check.sh`
 

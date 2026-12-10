@@ -1,10 +1,10 @@
-defmodule GuitarRitual.ExercisesFixtures do
+defmodule Fretmonk.ExercisesFixtures do
   @moduledoc "Test helpers for creating exercises."
 
-  alias GuitarRitual.Accounts.Scope
-  alias GuitarRitual.Exercises
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Exercises
 
-  import GuitarRitual.AccountsFixtures, only: [user_fixture: 0]
+  import Fretmonk.AccountsFixtures, only: [user_fixture: 0]
 
   @doc "A scope for a freshly created user."
   def scope_fixture(user \\ user_fixture()),

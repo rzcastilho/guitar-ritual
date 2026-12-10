@@ -6,8 +6,8 @@ question of the Technical Context is resolved here of [plan.md](./plan.md). The 
 
 ## R-01 — Where the clean tempo log lives on the server
 
-**Decision**: A new table `practice_tempo_entries` and schema `GuitarRitual.Practice.TempoEntry`
-inside the existing `GuitarRitual.Practice` context (practice-session component). New context
+**Decision**: A new table `practice_tempo_entries` and schema `Fretmonk.Practice.TempoEntry`
+inside the existing `Fretmonk.Practice` context (practice-session component). New context
 functions: `tempo_entries_for_opening/3` (read for `load`/`load_day`), facts `tempo_logged` and
 `tempo_deleted` handled by the existing `Practice.record_fact/2`, `detach_exercise_entries/2`
 called by `Exercises.delete_exercise/2`, plus a test-only listing.
@@ -85,7 +85,7 @@ plan Complexity Tracking as a headless interpretation.
 
 **Decision**: `Fact.decode/1` accepts `entry.logged_at` as ISO-8601 with offset, normalized to UTC
 microseconds, `>= 2026-01-01T00:00:00Z` and `<= now + 24 h` (server clock via the existing
-`GuitarRitual.Clock`); `bpm` integer in `40..240`; `exercise_name` 1–100 codepoints after trim
+`Fretmonk.Clock`); `bpm` integer in `40..240`; `exercise_name` 1–100 codepoints after trim
 (same limit as exercises); `entry.id` and `exercise_id` UUIDs. A DB check constraint repeats tempo
 range and date floor.
 
@@ -171,7 +171,7 @@ becomes non-empty/empty. The engine subscribes to the 007 `ClipController.onChan
 the focus block has the metronome. Block change or material teardown clears the reason. The
 schedule and indicator never change.
 
-Preference: `localStorage["guitar-ritual:metronome:mute-video:<owner_id>"] = "1" | "0"`, owner from
+Preference: `localStorage["fretmonk:metronome:mute-video:<owner_id>"] = "1" | "0"`, owner from
 `session_owner.ts`; default off; a storage failure keeps the in-memory value for the open screen.
 
 **Rationale**: Gain automation takes effect within one render quantum (~3 ms), far under 1 s, and
@@ -240,7 +240,7 @@ Double tap: the engine accepts "Log clean tempo" only if ≥ 1000 ms (`performan
 since the previous accepted press in this tab.
 
 Delete: the UI removes the entry at once; then `Outbox.withdraw(entryId)` runs under the same Web
-Lock used by the sender (`guitar-ritual-outbox`): if an unsent `tempo_logged` for that entry is in
+Lock used by the sender (`fretmonk-outbox`): if an unsent `tempo_logged` for that entry is in
 the queue it is removed and nothing else is queued (never reaches the server); otherwise a
 `tempo_deleted` is enqueued. Without Web Locks the method uses the in-tab `serial` queue and
 skips withdrawal of the in-flight fact (it enqueues a delete instead), which stays correct thanks

@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+scripts/check_old_name.sh
+
 mix format --check-formatted
 mix compile --warnings-as-errors
 # test env: never binds the dev port (4000), which a running dev server may hold

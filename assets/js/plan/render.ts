@@ -202,7 +202,7 @@ export function renderBlock(state: PlanState, block: BlockView, unsaved: Set<str
   category.append(marker, el("span", {}, t(`category.${block.category}`)))
   const meta = el(
     "span",
-    {class: "plan-block-meta gr-numeral"},
+    {class: "plan-block-meta fm-numeral"},
     t("plan.block.meta", {duration: block.duration, start: block.startBpm, target: block.targetBpm}),
   )
   if (unsaved.has(block.id)) {

@@ -1,6 +1,6 @@
 # 006-community-gallery / 001 — Publish a plan to the gallery
 
-**Source:** [§ FR-15 Public gallery — Publish](../../guitar-ritual/03-functional-requirements.md#publish), [§ J-7 Publish a plan to the gallery](../../guitar-ritual/02-user-journeys.md#j-7-publish-a-plan-to-the-gallery), [§ P-4 The sharer](../../guitar-ritual/01-personas-and-jobs.md#p-4-the-sharer), [§ DM-12 Publication](../../guitar-ritual/04-data-model.md#dm-12-publication), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy)
+**Source:** [§ FR-15 Public gallery — Publish](../../fretmonk/03-functional-requirements.md#publish), [§ J-7 Publish a plan to the gallery](../../fretmonk/02-user-journeys.md#j-7-publish-a-plan-to-the-gallery), [§ P-4 The sharer](../../fretmonk/01-personas-and-jobs.md#p-4-the-sharer), [§ DM-12 Publication](../../fretmonk/04-data-model.md#dm-12-publication), [§ 4 Integrity rules](../../fretmonk/04-data-model.md#4-integrity-rules), [§ NFR-3 Security](../../fretmonk/06-non-functional-requirements.md#nfr-3-security), [§ NFR-4 Privacy](../../fretmonk/06-non-functional-requirements.md#nfr-4-privacy)
 
 **Prerequisites:** 002-ready-made-plans/003-copy-plan, 005-account-and-languages/003-delete-account. Wave 006 goes public only as a whole, with team moderation (006/004) ready.
 

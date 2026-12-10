@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.CreateGalleryPlans do
+defmodule Fretmonk.Repo.Migrations.CreateGalleryPlans do
   use Ecto.Migration
 
   @topics "'technique','scales','chords','rhythm','improvisation','music-theory','ear-training','repertoire'"

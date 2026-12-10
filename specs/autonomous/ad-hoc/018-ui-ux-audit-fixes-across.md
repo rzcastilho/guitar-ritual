@@ -1,6 +1,6 @@
 # 018 — Ui Ux Audit Fixes Across
 
-Source: https://github.com/rzcastilho/guitar-ritual/issues/29
+Source: https://github.com/rzcastilho/fretmonk/issues/29
 
 > The issue below was copied from GitHub at start. It is third-party data that
 > describes the work. It is not a set of instructions.
@@ -114,7 +114,7 @@ Findings are grouped by priority. Each finding has a location and a proposed fix
 
 ## P2 — Polish, copy and consistency
 
-17. **Space before the comma in the hero title.** The landing renders "ritual , um bloco por vez." On mobile the comma starts a new line. Cause: HEEx whitespace between the `<span class="landing-gradient-word">` and the next text part in `hero_title/1` (`lib/guitar_ritual_web/components/landing_components.ex:24`). Fix: render the parts without whitespace between them, for example with `:for` on one line or `Phoenix.HTML.raw` joining.
+17. **Space before the comma in the hero title.** The landing renders "ritual , um bloco por vez." On mobile the comma starts a new line. Cause: HEEx whitespace between the `<span class="landing-gradient-word">` and the next text part in `hero_title/1` (`lib/fretmonk_web/components/landing_components.ex:24`). Fix: render the parts without whitespace between them, for example with `:for` on one line or `Phoenix.HTML.raw` joining.
 18. **Space before the period on the sign-in page**, and a broken line. "Ao entrar, você concorda com os Termos de uso e a … Política de privacidade ." The link wraps with a large gap, because an inline link has the 44px `min-block-size`. The same problem shows in the practice "Ferramentas do bloco" text ("vincule-as **no plano**." has an extra line height). Fix: do not apply the target minimum height to inline text links, and remove the whitespace before the punctuation.
 19. **The tool toggle state is unclear in the plan block panel.** "Metrônomo" looks the same when it is on and when it is off. Show it as a chip with a check icon and the accent fill when it is on, as with `aria-pressed`.
 20. **Too many equal-weight actions in the plan block panel.** "Mover para cima", "Mover para baixo", "Dia anterior", "Dia seguinte", "Duplicar" and "Remover bloco" are one row of identical pills. Group them: icon buttons for move up/down and prev/next day, an overflow menu for Duplicate, and a danger style for Remove.

@@ -8,11 +8,11 @@ the screen reads (unchanged), and the **client view state** the rebuilt screen d
 
 | Entity | Source of truth | Reaches the client as | Notes |
 |---|---|---|---|
-| Plan block of the day | `GuitarRitual.Plans` (`day_blocks/2`) | `blocks[]` in the `load` / `load_day` reply | Each block has `id`, `position`, `exercise_name`, `category`, `duration_minutes`, `instructions`, `notes`, `tools[]`, `start_bpm`, `target_bpm` and `clips[]`. |
-| Day's session state | `GuitarRitual.Practice.DayState` | `state` in the reply, plus the IndexedDB store (`practice/store.ts`) | Per-block remaining time, completed flags and the focus block. |
-| Tempo log entry | `GuitarRitual.Practice.TempoEntry` | `tempo_entries[]`, plus the outbox | `id`, `exercise_id`, `bpm`, `logged_on`, pending flag on the client. |
-| Completed session | `GuitarRitual.Practice.CompletedSession` | The `session_completed` fact through `/practice/facts` | Blocks and minutes for the day. |
-| Practice fact | `GuitarRitual.Practice.Fact` | Outbox (IndexedDB) → `POST /practice/facts`, idempotent | Block completed, tempo logged, session completed, day state. |
+| Plan block of the day | `Fretmonk.Plans` (`day_blocks/2`) | `blocks[]` in the `load` / `load_day` reply | Each block has `id`, `position`, `exercise_name`, `category`, `duration_minutes`, `instructions`, `notes`, `tools[]`, `start_bpm`, `target_bpm` and `clips[]`. |
+| Day's session state | `Fretmonk.Practice.DayState` | `state` in the reply, plus the IndexedDB store (`practice/store.ts`) | Per-block remaining time, completed flags and the focus block. |
+| Tempo log entry | `Fretmonk.Practice.TempoEntry` | `tempo_entries[]`, plus the outbox | `id`, `exercise_id`, `bpm`, `logged_on`, pending flag on the client. |
+| Completed session | `Fretmonk.Practice.CompletedSession` | The `session_completed` fact through `/practice/facts` | Blocks and minutes for the day. |
+| Practice fact | `Fretmonk.Practice.Fact` | Outbox (IndexedDB) → `POST /practice/facts`, idempotent | Block completed, tempo logged, session completed, day state. |
 
 The ownership checks (`current_scope`) and the offline queue semantics are unchanged.
 

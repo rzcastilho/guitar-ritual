@@ -75,7 +75,7 @@ U+0000–00FF and U+266D, U+266F in every family.
 | symbol | Reduced pick, view box `0 0 64 64`, outline path `M32 7c13 0 22 7 22 18 0 13-13 26-22 32-9-6-22-19-22-32C10 14 19 7 32 7z`, stroke 5, round caps/joins, dot r 6 at (32, 28). Rendered at 24 (1.33 × 18). |
 | symbol colors | outline `color.text.primary`; dot `color.accent.default`. |
 | symbol a11y | `aria-hidden="true"`, `focusable="false"`. |
-| wordmark | catalog `app.name` = "Guitar Ritual" in pt-BR and en; display 700, 18, line height 1, `white-space: nowrap`. |
+| wordmark | catalog `app.name` = "Fretmonk" in pt-BR and en; display 700, 18, line height 1, `white-space: nowrap`. |
 | gap | 9 (half of 18) — expressed as `calc(var(--gr-font-size-h3) / 2)`. |
 | mode | `:link` (signed-in frame, every page, `href="/plan"`) or `:text` (public layout, error pages; not a link, not focusable). |
 
@@ -84,7 +84,7 @@ light-scheme color switch, plus the raster `/favicon.ico` (16 + 32). See R-13.
 
 ## 5. Navigation destination
 
-Existing `GuitarRitualWeb.Navigation` data, unchanged in shape:
+Existing `FretmonkWeb.Navigation` data, unchanged in shape:
 
 | id | path | label id (pt-BR / en) | LiveViews that mark it current |
 |---|---|---|---|

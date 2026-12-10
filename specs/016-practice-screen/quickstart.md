@@ -11,7 +11,7 @@ This guide shows how to prove the feature works end to end. Related documents:
 ## 1. Prerequisites
 
 - **Toolchain.** Install it from `mise.toml` (Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0) with `mise install`.
-- **Database.** PostgreSQL 18 runs as the compose service `db` (`localhost:5432`). Start it with `docker compose up -d --wait db`, which returns once `pg_isready` passes. Use `docker compose exec db psql -U postgres guitar_ritual_dev` to inspect data, and run `pg_dump`/`pg_restore` the same way through `docker compose exec db`.
+- **Database.** PostgreSQL 18 runs as the compose service `db` (`localhost:5432`). Start it with `docker compose up -d --wait db`, which returns once `pg_isready` passes. Use `docker compose exec db psql -U postgres fretmonk_dev` to inspect data, and run `pg_dump`/`pg_restore` the same way through `docker compose exec db`.
 - **Dependencies.** Run `mix deps.get`, `npm --prefix assets ci` and `npm --prefix e2e ci`. `@playwright/test` is pinned to 1.65.2, the image's browser version.
 - **No migration.** This feature changes no schema.
 
@@ -41,7 +41,7 @@ mix precommit             # before finishing
 Focused runs while iterating:
 
 ```bash
-mix test test/guitar_ritual_web/live/practice_live_test.exs test/guitar_ritual_web/catalog_coverage_test.exs test/guitar_ritual_web/stylesheet_tokens_test.exs
+mix test test/fretmonk_web/live/practice_live_test.exs test/fretmonk_web/catalog_coverage_test.exs test/fretmonk_web/stylesheet_tokens_test.exs
 npm --prefix assets test -- practice_ catalog clip_view
 npm --prefix e2e test -- practice-
 ```

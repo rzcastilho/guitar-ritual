@@ -10,9 +10,9 @@ code base.
 ## Starting point (what exists today)
 
 - `GET /` is `PageController.sign_in` behind the `:redirect_if_authenticated` pipeline
-  (`lib/guitar_ritual_web/router.ex`). It renders `page_html/sign_in.html.heex` in
+  (`lib/fretmonk_web/router.ex`). It renders `page_html/sign_in.html.heex` in
   `Layouts.public centered`, sets `cross-origin-opener-policy: same-origin-allow-popups`, reads
-  `return_to` (through `GuitarRitualWeb.ReturnTo.sanitize/1`), `outcome` and the `:restricted`
+  `return_to` (through `FretmonkWeb.ReturnTo.sanitize/1`), `outcome` and the `:restricted`
   flash.
 - Everything that "goes to sign-in" points at `/`:
   - `UserAuth.sign_in_path/1` (`~p"/"` and `"/?" <> URI.encode_query(return_to: …)`) used by the
@@ -80,7 +80,7 @@ redirect never reflects an arbitrary string into `Location`, while every legitim
 `PageHTML`) inside a new `Layouts.landing/1` function component (sticky top bar, `<main id="main">`,
 footer), not `Layouts.public`. Landing-specific pieces (fact, feature card, step, question,
 illustrations, demo frame) are function components in a new
-`lib/guitar_ritual_web/components/landing_components.ex`, imported by `PageHTML`.
+`lib/fretmonk_web/components/landing_components.ex`, imported by `PageHTML`.
 
 **Rationale**: The page has no server state and no events; a LiveView would open a websocket
 per anonymous visitor for nothing (Principle VI: simplest solution). A dedicated layout keeps the

@@ -34,7 +34,7 @@ Expected result: both exit with 0.
 ## 2. Stylesheet and tokens (FR-002 – FR-006, SC-003, SC-004)
 
 ```bash
-mix test test/guitar_ritual_web/stylesheet_tokens_test.exs test/guitar_ritual_web/design_tokens_test.exs
+mix test test/fretmonk_web/stylesheet_tokens_test.exs test/fretmonk_web/design_tokens_test.exs
 ```
 
 Expected results:
@@ -57,18 +57,18 @@ grep -n "size-button-provider" assets/css/tokens.css docs/system-design/tokens.j
 ## 3. Server rendering (ExUnit)
 
 ```bash
-mix test test/guitar_ritual_web/live/plans_live_test.exs \
-         test/guitar_ritual/plans/management_test.exs \
-         test/guitar_ritual_web/live/plan_live_test.exs \
-         test/guitar_ritual_web/plans_logging_test.exs \
-         test/guitar_ritual_web/landing_test.exs \
-         test/guitar_ritual_web/controllers/page_controller_test.exs \
-         test/guitar_ritual_web/live/exercises_live_test.exs \
-         test/guitar_ritual_web/live/exercise_editor_live_test.exs \
-         test/guitar_ritual_web/exercise_components_test.exs \
-         test/guitar_ritual_web/live/gallery_live_test.exs \
-         test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs \
-         test/guitar_ritual_web/navigation_test.exs
+mix test test/fretmonk_web/live/plans_live_test.exs \
+         test/fretmonk/plans/management_test.exs \
+         test/fretmonk_web/live/plan_live_test.exs \
+         test/fretmonk_web/plans_logging_test.exs \
+         test/fretmonk_web/landing_test.exs \
+         test/fretmonk_web/controllers/page_controller_test.exs \
+         test/fretmonk_web/live/exercises_live_test.exs \
+         test/fretmonk_web/live/exercise_editor_live_test.exs \
+         test/fretmonk_web/exercise_components_test.exs \
+         test/fretmonk_web/live/gallery_live_test.exs \
+         test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs \
+         test/fretmonk_web/navigation_test.exs
 ```
 
 Expected outcomes:

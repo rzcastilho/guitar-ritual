@@ -1,4 +1,4 @@
-# Contract: `GuitarRitual.Exercises` — clip additions
+# Contract: `Fretmonk.Exercises` — clip additions
 
 Changes to the 003 context API (`specs/003-exercise-library/contracts/exercises-context.md`).
 Every function still takes `%Scope{}` first and touches only the scope user's exercises; there is

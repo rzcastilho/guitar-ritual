@@ -1,9 +1,9 @@
-defmodule GuitarRitual.GalleryFixtures do
+defmodule Fretmonk.GalleryFixtures do
   @moduledoc "Test helpers for building ready-made plan inputs and loading them through the team operation."
 
-  import GuitarRitual.TemplatesFixtures
+  import Fretmonk.TemplatesFixtures
 
-  alias GuitarRitual.TeamContent
+  alias Fretmonk.TeamContent
 
   @doc """
   A plan item in the `PUT /team/content` format (string keys). Override any top-level field in

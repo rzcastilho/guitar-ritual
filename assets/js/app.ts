@@ -3,7 +3,7 @@ import "phoenix_html"
 // Establish Phoenix Socket and LiveView configuration.
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
-import {hooks as colocatedHooks} from "phoenix-colocated/guitar_ritual"
+import {hooks as colocatedHooks} from "phoenix-colocated/fretmonk"
 import topbar from "../vendor/topbar"
 import {AvatarFallback} from "./avatar"
 import {initDialogs} from "./dialog"
@@ -41,7 +41,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   // The accent follows the theme, so it is read each time the bar is shown.
   window.addEventListener("phx:page-loading-start", _info => {
-    topbar.config({barColors: {0: getComputedStyle(document.documentElement).getPropertyValue("--gr-color-accent-default").trim()}, shadowColor: "rgba(0, 0, 0, .3)"})
+    topbar.config({barColors: {0: getComputedStyle(document.documentElement).getPropertyValue("--fm-color-accent-default").trim()}, shadowColor: "rgba(0, 0, 0, .3)"})
     topbar.show(300)
   })
   window.addEventListener("phx:page-loading-stop", _info => topbar.hide())

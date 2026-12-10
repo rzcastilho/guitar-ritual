@@ -58,7 +58,7 @@ test("the Google button is at least 44 tall and as wide as the card content", as
     };
   });
 
-  // Google's neutral button is 52 tall (--gr-size-button-provider, 019 R-12).
+  // Google's neutral button is 52 tall (--fm-size-button-provider, 019 R-12).
   expect(button!.height).toBeGreaterThanOrEqual(52);
   expect(Math.abs(button!.width - card.content)).toBeLessThanOrEqual(1);
 });

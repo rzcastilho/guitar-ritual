@@ -16,7 +16,7 @@ mix setup                       # deps, ecto.create + migrate (no migration in t
 npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.65.2
 ```
 
-No schema change: `docker compose exec db psql -U postgres guitar_ritual_dev -c '\dt'` lists the
+No schema change: `docker compose exec db psql -U postgres fretmonk_dev -c '\dt'` lists the
 same tables as before.
 
 ## 1. Full automated gate (SC-007, FR-027)
@@ -33,17 +33,17 @@ Expected: exit 0, including every pre-existing spec updated as listed in
 ## 2. Server rendering (ExUnit)
 
 ```bash
-mix test test/guitar_ritual_web/shell_components_test.exs \
-         test/guitar_ritual_web/live/account_menu_test.exs \
-         test/guitar_ritual_web/landing_test.exs \
-         test/guitar_ritual_web/controllers/page_controller_test.exs \
-         test/guitar_ritual_web/public_pages_test.exs test/guitar_ritual_web/theme_pages_test.exs \
-         test/guitar_ritual_web/live/plan_live_test.exs \
-         test/guitar_ritual_web/live/exercises_live_test.exs \
-         test/guitar_ritual_web/live/exercise_editor_live_test.exs \
-         test/guitar_ritual_web/exercise_components_test.exs \
-         test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs \
-         test/guitar_ritual_web/stylesheet_tokens_test.exs
+mix test test/fretmonk_web/shell_components_test.exs \
+         test/fretmonk_web/live/account_menu_test.exs \
+         test/fretmonk_web/landing_test.exs \
+         test/fretmonk_web/controllers/page_controller_test.exs \
+         test/fretmonk_web/public_pages_test.exs test/fretmonk_web/theme_pages_test.exs \
+         test/fretmonk_web/live/plan_live_test.exs \
+         test/fretmonk_web/live/exercises_live_test.exs \
+         test/fretmonk_web/live/exercise_editor_live_test.exs \
+         test/fretmonk_web/exercise_components_test.exs \
+         test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs \
+         test/fretmonk_web/stylesheet_tokens_test.exs
 ```
 
 Expected:

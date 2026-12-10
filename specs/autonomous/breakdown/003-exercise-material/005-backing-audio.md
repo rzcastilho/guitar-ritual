@@ -1,6 +1,6 @@
 # 003-exercise-material / 005 — Backing audio by link
 
-**Source:** [§ FR-5 Exercise editor: audio](../../guitar-ritual/03-functional-requirements.md#fr-5-exercise-editor-audio), [§ FR-9 Practice session — Exercise material](../../guitar-ritual/03-functional-requirements.md#exercise-material), [§ INT-3 External audio](../../guitar-ritual/05-integrations.md#int-3-external-audio), [§ DM-4 Audio](../../guitar-ritual/04-data-model.md#dm-4-audio), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises), [§ 6 Trust boundaries](../../guitar-ritual/07-architecture-overview.md#6-trust-boundaries)
+**Source:** [§ FR-5 Exercise editor: audio](../../fretmonk/03-functional-requirements.md#fr-5-exercise-editor-audio), [§ FR-9 Practice session — Exercise material](../../fretmonk/03-functional-requirements.md#exercise-material), [§ INT-3 External audio](../../fretmonk/05-integrations.md#int-3-external-audio), [§ DM-4 Audio](../../fretmonk/04-data-model.md#dm-4-audio), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises), [§ 6 Trust boundaries](../../fretmonk/07-architecture-overview.md#6-trust-boundaries)
 
 **Prerequisites:** 001-mvp/003-exercise-library, 001-mvp/008-metronome-and-clean-tempo.
 

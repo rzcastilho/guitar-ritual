@@ -26,7 +26,7 @@ export async function readApplied(page: Page) {
     return {
       dataTheme: root.getAttribute("data-theme"),
       preference: root.getAttribute("data-theme-preference"),
-      pageBackground: getComputedStyle(root).getPropertyValue("--gr-color-bg-page").trim(),
+      pageBackground: getComputedStyle(root).getPropertyValue("--fm-color-bg-page").trim(),
     };
   });
 }

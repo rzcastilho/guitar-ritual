@@ -31,7 +31,7 @@ describe("mute-during-video preference", () => {
   })
 
   it("uses the key of the owner", () => {
-    expect(MutePreference.key("owner-1")).toBe("guitar-ritual:metronome:mute-video:owner-1")
+    expect(MutePreference.key("owner-1")).toBe("fretmonk:metronome:mute-video:owner-1")
   })
 
   it("stores the value per owner", () => {
@@ -47,5 +47,21 @@ describe("mute-during-video preference", () => {
   it("tolerates a storage that throws", () => {
     expect(readMuteVideo("a", failing())).toBe(false)
     expect(() => writeMuteVideo("a", true, failing())).not.toThrow()
+  })
+
+  it("reads an old-only per-owner key as on and moves it", () => {
+    const storage = memoryStorage()
+    storage.setItem("guitar-ritual:metronome:mute-video:a", "1")
+    expect(readMuteVideo("a", storage)).toBe(true)
+    expect(storage.getItem(MutePreference.key("a"))).toBe("1")
+    expect(storage.getItem("guitar-ritual:metronome:mute-video:a")).toBeNull()
+  })
+
+  it("leaves another owner's old key untouched", () => {
+    const storage = memoryStorage()
+    storage.setItem("guitar-ritual:metronome:mute-video:b", "1")
+    expect(readMuteVideo("a", storage)).toBe(false)
+    expect(storage.getItem("guitar-ritual:metronome:mute-video:b")).toBe("1")
+    expect(storage.getItem(MutePreference.key("b"))).toBeNull()
   })
 })

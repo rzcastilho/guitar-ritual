@@ -1,0 +1,752 @@
+defmodule FretmonkWeb.ExerciseComponents do
+  @moduledoc """
+  Components shared by the exercise list and editor (contracts/ui-screens.md).
+  """
+  use Phoenix.Component
+  use Gettext, backend: FretmonkWeb.Gettext
+
+  use Phoenix.VerifiedRoutes, endpoint: FretmonkWeb.Endpoint, router: FretmonkWeb.Router
+
+  import FretmonkWeb.CoreComponents, only: [icon: 1, translate_error: 1]
+
+  alias Fretmonk.Exercises.{Category, ClipTime, Exercise, YouTubeLink}
+  alias Fretmonk.YouTube
+  alias Phoenix.LiveView.JS
+
+  @doc """
+  A category name with its colour marker. The marker is decorative (`aria-hidden`);
+  the visible name identifies the category.
+  """
+  attr :category, :atom, required: true
+  attr :rest, :global
+
+  def category_badge(assigns) do
+    ~H"""
+    <span class="category-badge" {@rest}>
+      <span
+        class="category-marker"
+        aria-hidden="true"
+        style={"background: var(#{Category.css_token(@category)})"}
+      ></span>
+      <span class="category-name">{Category.label(@category)}</span>
+    </span>
+    """
+  end
+
+  @doc """
+  A category chip (02 § 2.1): the 12-point dot beside the category name, so colour is never the
+  only cue. `category: nil` is the "All" chip, which has no dot.
+
+  * `variant: :toggle` (default) is a `button[aria-pressed]` for the list filter; give it
+    `phx-click` and `phx-value-category` through the global attributes.
+  * `variant: :radio` is a `label` around a radio input for the editor's category field; it is
+    `checked` when selected and keeps the native radio-group keyboard behavior.
+  """
+  attr :category, :atom, default: nil
+  attr :variant, :atom, values: [:toggle, :radio], default: :toggle
+  attr :id, :string, default: nil
+
+  attr :compact, :boolean,
+    default: false,
+    doc: "toggle variant: the 36-point chip of the plan library"
+
+  attr :pressed, :boolean, default: false, doc: "toggle variant: the chip is the active filter"
+
+  attr :marker, :boolean,
+    default: true,
+    doc: "toggle variant: the category dot; filter chips of the list and the library omit it"
+
+  attr :checked, :boolean, default: false, doc: "radio variant: the radio is selected"
+  attr :name, :string, default: nil, doc: "radio variant: the input name"
+  attr :invalid, :boolean, default: false, doc: "radio variant: marks the input `aria-invalid`"
+  attr :rest, :global
+
+  def category_chip(%{variant: :radio} = assigns) do
+    ~H"""
+    <label class="chip category-option" {@rest}>
+      <input
+        type="radio"
+        name={@name}
+        id={@id}
+        value={@category}
+        checked={@checked}
+        aria-invalid={@invalid && "true"}
+      />
+      <.chip_content category={@category} />
+    </label>
+    """
+  end
+
+  def category_chip(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      class={["chip", @compact && "chip-compact"]}
+      aria-pressed={to_string(@pressed)}
+      {@rest}
+    >
+      <.chip_content category={@category} marker={@marker} />
+    </button>
+    """
+  end
+
+  attr :category, :atom, default: nil
+  attr :marker, :boolean, default: true
+
+  defp chip_content(%{category: nil} = assigns) do
+    ~H"""
+    <span class="category-name">{gettext("exercises.filter.all")}</span>
+    """
+  end
+
+  defp chip_content(assigns) do
+    ~H"""
+    <span
+      :if={@marker}
+      class="category-marker"
+      aria-hidden="true"
+      style={"background: var(#{Category.css_token(@category)})"}
+    ></span>
+    <span class="category-name">{Category.label(@category)}</span>
+    """
+  end
+
+  @doc """
+  One row of the exercise list (contracts/ui-exercise-list.md § 2): identity, defaults, material
+  and actions as four wrapping columns. An own exercise offers Edit; a team template offers only
+  Customize and never a delete control. `list_query` is the list's `q`/`category`, carried by the
+  links so the editor's "Back to list" restores the view.
+  """
+  attr :id, :string, required: true
+  attr :exercise, :map, required: true
+  attr :list_query, :map, default: %{}
+
+  def exercise_row(assigns) do
+    exercise = assigns.exercise
+
+    assigns =
+      assign(assigns,
+        origin: Exercise.origin(exercise),
+        edit_path: ~p"/exercises/#{exercise.id}?#{assigns.list_query}",
+        customize_path: ~p"/exercises/new?#{Map.put(assigns.list_query, "template", exercise.id)}"
+      )
+
+    ~H"""
+    <li id={@id} class="exercise-row" data-origin={@origin}>
+      <div class="exercise-row-col exercise-row-col-identity">
+        <div class="exercise-row-title">
+          <span
+            class="category-marker"
+            aria-hidden="true"
+            style={"background: var(#{Category.css_token(@exercise.category)})"}
+          ></span>
+          <h2 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
+            {@exercise.name}
+          </h2>
+          <.team_origin exercise={@exercise} class="exercise-row-team-origin" />
+        </div>
+        <p class="exercise-row-meta">
+          {gettext("exercises.row.meta",
+            category: Category.label(@exercise.category),
+            origin: row_origin_label(@origin)
+          )}
+        </p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-defaults">
+        <p class="exercise-row-defaults fm-numeral">
+          {gettext("exercises.row.defaults",
+            minutes: @exercise.default_duration_minutes,
+            start: @exercise.default_start_bpm,
+            target: @exercise.default_target_bpm
+          )}
+        </p>
+        <p class="exercise-row-caption">{gettext("exercises.defaults")}</p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-material">
+        <p class="exercise-row-material">{material_text(@exercise.clip_count)}</p>
+        <p class="exercise-row-caption">{gettext("exercises.material")}</p>
+      </div>
+      <div class="exercise-row-col exercise-row-col-actions">
+        <%= if @origin == :own do %>
+          <a
+            id={"edit-#{@exercise.id}"}
+            href={@edit_path}
+            class="outline-button button-compact"
+            aria-label={gettext("exercises.edit_named", name: @exercise.name)}
+          >
+            {gettext("common.edit")}
+          </a>
+          <.two_press_delete_button id={"delete-#{@exercise.id}"} exercise={@exercise} />
+        <% else %>
+          <a
+            id={"customize-#{@exercise.id}"}
+            href={@customize_path}
+            class="outline-button button-compact"
+            aria-label={gettext("exercise.template.customize_named", name: @exercise.name)}
+          >
+            {gettext("exercise.template.customize")}
+          </a>
+        <% end %>
+      </div>
+    </li>
+    """
+  end
+
+  @doc """
+  The two-press delete button (contracts/ui-exercise-list.md § 4) with its impact and alert slots.
+  `assets/js/two_press_delete.ts` owns `data-state`, `data-ready`, the labels and `aria-describedby` once the
+  page is live, so LiveView patches ignore those attributes. `id` is the button's id; the slots
+  take the exercise id.
+  """
+  attr :id, :string, required: true
+  attr :exercise, :map, required: true
+
+  def two_press_delete_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      class="delete-button block-action-danger button-compact"
+      data-two-press-delete
+      data-exercise-id={@exercise.id}
+      data-state="idle"
+      aria-label={gettext("exercises.delete_named", name: @exercise.name)}
+      data-idle-label={gettext("exercises.delete_named", name: @exercise.name)}
+      data-confirm-label={gettext("exercises.confirm_delete_named", name: @exercise.name)}
+      phx-mounted={
+        JS.ignore_attributes([
+          "data-state",
+          "data-ready",
+          "aria-label",
+          "aria-describedby",
+          "aria-disabled"
+        ])
+      }
+    >
+      <span class="delete-idle">{gettext("common.delete")}</span>
+      <span class="delete-armed">{gettext("common.confirm_delete")}</span>
+    </button>
+    <span id={"delete-impact-#{@exercise.id}"} class="delete-impact"></span>
+    <p id={"delete-error-#{@exercise.id}"} class="field-error" role="alert"></p>
+    """
+  end
+
+  @doc """
+  The origin of a library row: a text label (never colour alone) telling a team template
+  from the user's own exercise.
+  """
+  attr :origin, :atom, values: [:own, :template], required: true
+  attr :rest, :global
+
+  def origin_badge(assigns) do
+    ~H"""
+    <span class="origin-badge" data-role="origin-badge" data-origin={@origin} {@rest}>
+      {origin_label(@origin)}
+    </span>
+    """
+  end
+
+  defp row_origin_label(:template), do: gettext("exercises.origin.template")
+  defp row_origin_label(:own), do: gettext("exercise.origin.own")
+
+  @doc "The \"From the team\" label of an exercise copied from a ready-made plan (text, not colour)."
+  attr :exercise, :map, required: true
+  attr :rest, :global
+
+  def team_origin(assigns) do
+    ~H"""
+    <span :if={Exercise.from_team?(@exercise)} data-role="team-origin" {@rest}>
+      {gettext("exercise.origin.from_team")}
+    </span>
+    """
+  end
+
+  defp origin_label(:template), do: gettext("exercise.origin.template")
+  defp origin_label(:own), do: gettext("exercise.origin.own")
+
+  @doc """
+  The read-only view of a team template (contracts/ui-library.md § 2). Instructions are shown
+  as escaped plain text with their line breaks; there is no form, Save, Delete or clip list.
+  """
+  attr :template, :map, required: true
+  attr :customize_path, :string, required: true
+  attr :back_path, :string, required: true
+
+  def template_view(assigns) do
+    ~H"""
+    <section id="template-view" class="template-view" aria-labelledby="template-name">
+      <p><.origin_badge origin={:template} id="template-origin" /></p>
+      <h1 id="template-name" data-user-data>{@template.name}</h1>
+      <p id="template-category"><.category_badge category={@template.category} /></p>
+      <p id="template-duration" class="fm-numeral">
+        {gettext("exercise.duration_minutes", count: @template.default_duration_minutes)}
+      </p>
+      <p id="template-tempos" class="fm-numeral">
+        {gettext("exercise.tempo_range",
+          start: @template.default_start_bpm,
+          target: @template.default_target_bpm
+        )}
+      </p>
+      <h2 id="template-instructions-heading">{gettext("exercise.template.instructions_heading")}</h2>
+      <p
+        id="template-instructions"
+        class="template-instructions"
+        data-user-data
+        aria-labelledby="template-instructions-heading"
+      >
+        <%= if String.trim(@template.instructions || "") == "" do %>
+          {gettext("exercise.template.no_instructions")}
+        <% else %>
+          {@template.instructions}
+        <% end %>
+      </p>
+      <div class="template-actions">
+        <.link
+          id="template-customize"
+          navigate={@customize_path}
+          class="outline-button"
+          aria-label={gettext("exercise.template.customize_named", name: @template.name)}
+        >
+          {gettext("exercise.template.customize")}
+        </.link>
+        <.link
+          id="template-back"
+          navigate={@back_path}
+          class="secondary-link"
+        >
+          {gettext("exercise.template.back")}
+        </.link>
+      </div>
+    </section>
+    """
+  end
+
+  @doc """
+  The invitation shown when the user owns no exercise yet but templates are available:
+  a way to create one and a hint about Customize.
+  """
+  attr :id, :string, default: "exercises-invitation"
+  attr :new_path, :string, required: true
+  attr :new_id, :string, default: "invitation-new-exercise"
+
+  def invitation(assigns) do
+    ~H"""
+    <section id={@id} class="exercise-panel exercise-invitation">
+      <h2>{gettext("exercises.invitation.title")}</h2>
+      <p>{gettext("exercises.invitation.body")}</p>
+      <p class="muted">{gettext("exercises.invitation.customize_hint")}</p>
+      <a id={@new_id} href={@new_path} class="outline-button">
+        {gettext("exercises.invitation.new_exercise")}
+      </a>
+    </section>
+    """
+  end
+
+  @doc """
+  The live summary of the exercise being edited. Its content is written by the
+  `ExerciseEditor` hook, so the panel is `phx-update="ignore"`; the formatting
+  templates and category labels come from `data-*` attributes.
+  """
+  attr :id, :string, default: "exercise-summary"
+  attr :clips, :list, default: []
+  attr :category, :atom, required: true
+  attr :name, :string, default: ""
+  attr :duration, :integer, required: true
+  attr :start_bpm, :integer, required: true
+  attr :target_bpm, :integer, required: true
+
+  def summary_panel(assigns) do
+    assigns =
+      assign(assigns,
+        categories:
+          Map.new(Category.all(), fn category ->
+            {category, %{label: Category.label(category), token: Category.css_token(category)}}
+          end)
+      )
+
+    ~H"""
+    <aside
+      id={@id}
+      phx-update="ignore"
+      aria-labelledby="exercise-summary-heading"
+      class="exercise-summary card"
+      data-categories={Jason.encode!(@categories)}
+      data-untitled={gettext("exercise.summary.untitled")}
+      data-duration-template={gettext("exercise.duration_minutes", count: "{count}")}
+      data-tempo-template={gettext("exercise.tempo_range", start: "{start}", target: "{target}")}
+    >
+      <h2 id="exercise-summary-heading">{gettext("editor.summary.in_plan")}</h2>
+      <div id="summary-block" class="plan-block-preview">
+        <p id="summary-category">
+          <.category_badge category={@category} />
+        </p>
+        <p id="summary-name" data-user-data>
+          {if String.trim(@name) == "", do: gettext("exercise.summary.untitled"), else: @name}
+        </p>
+        <p class="plan-block-preview-meta fm-numeral">
+          <span id="summary-duration">
+            {gettext("exercise.duration_minutes", count: @duration)}
+          </span>
+          <span id="summary-tempo">
+            {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
+          </span>
+        </p>
+      </div>
+      <table id="summary-material" class="summary-material" hidden={@clips == []}>
+        <caption>{gettext("editor.summary.material")}</caption>
+        <tbody id="summary-clips">
+          <tr :for={clip <- @clips}>
+            <th scope="row" data-user-data>{clip.name}</th>
+            <td class="fm-numeral">{ClipTime.interval(clip.start_seconds, clip.end_seconds)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p id="summary-instructions-only" hidden={@clips != []}>
+        {gettext("exercise.material.instructions_only")}
+      </p>
+    </aside>
+    """
+  end
+
+  @doc """
+  A number field between 44-point − and + buttons (contracts/ui-exercise-editor.md § 2).
+  `assets/js/exercise_editor.ts` handles the buttons (`data-stepper-step`); the input stays a
+  native number input, so typing and the arrow keys work without script. `id` names the
+  wrapper; the buttons are `{id}-decrease` and `{id}-increase`.
+  """
+  attr :id, :string, required: true
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :label, :string, required: true
+  attr :unit, :string, required: true
+  attr :min, :integer, required: true
+  attr :max, :integer, required: true
+  attr :step, :integer, default: 1
+
+  def stepper(assigns) do
+    value = Phoenix.HTML.Form.normalize_value("number", assigns.field.value)
+    number = with value when is_binary(value) <- value, {n, ""} <- Integer.parse(value), do: n
+
+    assigns =
+      assign(assigns,
+        value: value,
+        error: List.first(assigns.field.errors),
+        at_min?: is_integer(number) and number <= assigns.min,
+        at_max?: is_integer(number) and number >= assigns.max
+      )
+
+    ~H"""
+    <div id={@id} class="stepper well">
+      <label for={@field.id} class="field-label">{@label}</label>
+      <div class="stepper-row">
+        <button
+          type="button"
+          id={"#{@id}-decrease"}
+          class="icon-button-circular"
+          data-stepper-step="-1"
+          aria-controls={@field.id}
+          aria-label={gettext("common.decrease", label: @label)}
+          disabled={@at_min?}
+        >
+          <.icon name="hero-minus" class="size-5" />
+        </button>
+        <span class="stepper-value">
+          <input
+            type="number"
+            id={@field.id}
+            name={@field.name}
+            value={@value}
+            min={@min}
+            max={@max}
+            step={@step}
+            inputmode="numeric"
+            class="stepper-input"
+            aria-invalid={@error && "true"}
+            aria-describedby={@error && "#{@field.id}_error"}
+          />
+          <span class="stepper-unit">{@unit}</span>
+        </span>
+        <button
+          type="button"
+          id={"#{@id}-increase"}
+          class="icon-button-circular"
+          data-stepper-step="1"
+          aria-controls={@field.id}
+          aria-label={gettext("common.increase", label: @label)}
+          disabled={@at_max?}
+        >
+          <.icon name="hero-plus" class="size-5" />
+        </button>
+      </div>
+      <p :if={@error} id={"#{@field.id}_error"} class="field-error">{translate_error(@error)}</p>
+    </div>
+    """
+  end
+
+  @doc "The material line of an exercise: its video count, or \"Instructions only\"."
+  def material_text(count) when is_integer(count) and count > 0,
+    do:
+      ngettext("exercise.material.videos.one", "exercise.material.videos.other", count,
+        count: count
+      )
+
+  def material_text(_count), do: gettext("exercise.material.instructions_only")
+
+  # Pre-pluralised strings for 0..20 clips, so the hook needs no plural rules (R-12).
+
+  @doc """
+  A confirmation dialog on a native `<dialog>`. It is opened by script (`showModal()`);
+  `Esc` closes it.
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :body, :string, required: true
+
+  attr :close_click, :string,
+    default: nil,
+    doc: "selector of the button to click when the dialog is dismissed (e.g. with `Esc`)"
+
+  slot :extra
+  slot :actions, required: true
+
+  def confirm_dialog(assigns) do
+    ~H"""
+    <dialog
+      id={@id}
+      class="confirm-dialog"
+      data-close-click={@close_click}
+      phx-mounted={JS.ignore_attributes(["open"])}
+      aria-labelledby={"#{@id}-title"}
+      aria-describedby={"#{@id}-body"}
+    >
+      <h2 id={"#{@id}-title"}>{@title}</h2>
+      <p id={"#{@id}-body"}>{@body} {render_slot(@extra)}</p>
+      <div class="confirm-dialog-actions">
+        {render_slot(@actions)}
+      </div>
+    </dialog>
+    """
+  end
+
+  @doc """
+  One clip of the draft list (contracts/ui-exercise-editor.md § 4.1). The hidden inputs carry
+  the values that Save stores, the loop flag included; the loop chip only flips the draft.
+  """
+  attr :clip, :map, required: true
+  attr :index, :integer, required: true
+
+  def clip_row(assigns) do
+    ~H"""
+    <li
+      id={"clip-row-#{@clip.key}"}
+      class="clip-row"
+      data-status={status_name(@clip.status)}
+    >
+      <input type="hidden" name={clip_name(@index, :key)} value={@clip.key} />
+      <input type="hidden" name={clip_name(@index, :video_id)} value={@clip.video_id} />
+      <input type="hidden" name={clip_name(@index, :start_seconds)} value={@clip.start_seconds} />
+      <input type="hidden" name={clip_name(@index, :end_seconds)} value={@clip.end_seconds} />
+      <input type="hidden" name={clip_name(@index, :name)} value={@clip.name} />
+      <input type="hidden" name={clip_name(@index, :loop)} value={to_string(@clip.loop)} />
+      <span class="clip-thumb">
+        <img
+          src={YouTube.thumbnail_url(@clip.video_id)}
+          alt=""
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      </span>
+      <div class="clip-details">
+        <p class="clip-name" id={"clip-name-#{@clip.key}"} data-user-data>{@clip.name}</p>
+        <p class="clip-times">
+          <span class="sr-only">{gettext("clip.interval_label")}</span>
+          <span class="clip-interval fm-numeral">{ClipTime.interval(
+            @clip.start_seconds,
+            @clip.end_seconds
+          )}</span>
+          <span class="clip-duration fm-numeral">{gettext("editor.video.length",
+            length: ClipTime.duration(@clip.start_seconds, @clip.end_seconds)
+          )}</span>
+        </p>
+        <a
+          id={"clip-link-#{@clip.key}"}
+          class="clip-link"
+          href={YouTubeLink.watch_url(@clip.video_id)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>{YouTubeLink.display_url(@clip.video_id)}</span>
+          <span class="sr-only">{gettext("clip.new_tab_hint")}</span>
+        </a>
+        <p :if={@clip.status == :unavailable} class="clip-unavailable">
+          <.icon name="hero-exclamation-triangle" class="size-5" />
+          <span>{gettext("clip.unavailable")}</span>
+        </p>
+        <a
+          :if={@clip.status == :unavailable}
+          id={"clip-open-#{@clip.key}"}
+          class="secondary-button clip-open"
+          href={YouTubeLink.watch_url(@clip.video_id)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-describedby={"clip-name-#{@clip.key}"}
+        >
+          <span>{gettext("clip.open_on_youtube")}</span>
+          <span class="sr-only">{gettext("clip.new_tab_hint")}</span>
+        </a>
+      </div>
+      <button
+        type="button"
+        id={"clip-loop-#{@clip.key}"}
+        class="chip"
+        aria-pressed={to_string(@clip.loop)}
+        aria-describedby={"clip-name-#{@clip.key}"}
+        phx-click="toggle_clip_loop"
+        phx-value-key={@clip.key}
+      >
+        {gettext("editor.video.loop")}
+      </button>
+      <button
+        type="button"
+        id={"clip-remove-#{@clip.key}"}
+        class="icon-button-circular-outline clip-remove"
+        phx-click="remove_clip"
+        phx-value-key={@clip.key}
+        aria-label={gettext("editor.video.remove", name: @clip.name)}
+      >
+        <.icon name="hero-x-mark" class="size-5" />
+      </button>
+    </li>
+    """
+  end
+
+  @doc """
+  The "Videos" section of the editor: the draft list and the add-clip fields. The fields
+  belong to `#clip-form` (outside the exercise form) through the `form` attribute.
+  """
+  attr :clips, :list, required: true
+  attr :clip_form, Phoenix.HTML.Form, required: true
+  attr :announcement, :any, default: nil
+  attr :alert, :string, default: nil
+
+  def clip_section(assigns) do
+    ~H"""
+    <section id="clips-section" class="clips-section card" aria-labelledby="clips-heading">
+      <h2 id="clips-heading">{gettext("editor.video.title")}</h2>
+      <ol :if={@clips != []} id="clip-list" class="clip-list">
+        <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
+      </ol>
+      <p :if={@clips == []} id="clips-empty" class="muted">{gettext("clip.empty")}</p>
+      <div id="clip-preview" class="clip-preview" phx-hook="ClipPreview" phx-update="ignore" hidden>
+      </div>
+
+      <fieldset id="clip-fields" class="clip-fields">
+        <legend class="field-label">{gettext("clip.form.legend")}</legend>
+        <.clip_field
+          form={@clip_form}
+          field={:url}
+          label={gettext("clip.field.url")}
+          hint={gettext("clip.field.url_hint")}
+          autocomplete="off"
+          inputmode="url"
+          placeholder={gettext("clip.field.url_placeholder")}
+          class="clip-field-url"
+        />
+        <.clip_field
+          form={@clip_form}
+          field={:start}
+          label={gettext("clip.field.start")}
+          autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="clip-field-time"
+        />
+        <.clip_field
+          form={@clip_form}
+          field={:end}
+          label={gettext("clip.field.end")}
+          autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="clip-field-time"
+        />
+        <.clip_field
+          form={@clip_form}
+          field={:name}
+          label={gettext("clip.field.name")}
+          autocomplete="off"
+          placeholder={gettext("editor.video.name_placeholder")}
+          class="clip-field-name"
+        />
+        <button
+          type="submit"
+          form="clip-form"
+          id="add-clip"
+          class="secondary-button"
+          disabled={length(@clips) >= 20}
+        >
+          {gettext("clip.add")}
+        </button>
+        <p id="clip_url_hint" class="muted">{gettext("clip.field.url_hint")}</p>
+        <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
+          {gettext("clip.limit_reached")}
+        </p>
+      </fieldset>
+
+      <div id="clip-alert" role="alert" class="sr-only">{@alert}</div>
+      <div id="clip-status" role="status" class="exercise-status">
+        <p :if={@announcement == :added}>{gettext("clip.added")}</p>
+        <p :if={match?({:removed, _}, @announcement)}>
+          {gettext("clip.removed", name: elem(@announcement, 1))}
+        </p>
+      </div>
+      <template id="clip-offline-message">{gettext("clip.offline")}</template>
+    </section>
+    """
+  end
+
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :field, :atom, required: true
+  attr :label, :string, required: true
+  attr :hint, :string, default: nil
+  attr :class, :string, default: nil
+  attr :rest, :global, include: ~w(autocomplete inputmode placeholder)
+
+  defp clip_field(assigns) do
+    id = "clip_#{assigns.field}"
+    errors = Keyword.get_values(assigns.form.errors, assigns.field)
+
+    assigns =
+      assign(assigns,
+        id: id,
+        value: assigns.form.params[to_string(assigns.field)] || "",
+        error: List.first(errors),
+        describedby:
+          [assigns.hint && "#{id}_hint", errors != [] && "#{id}_error"]
+          |> Enum.filter(& &1)
+          |> Enum.join(" ")
+      )
+
+    ~H"""
+    <div class={["field", @class]}>
+      <label for={@id} class="field-label">{@label}</label>
+      <input
+        type="text"
+        id={@id}
+        name={"clip[#{@field}]"}
+        form="clip-form"
+        value={@value}
+        aria-invalid={@error && "true"}
+        aria-describedby={if @describedby == "", do: nil, else: @describedby}
+        {@rest}
+      />
+      <p :if={@error} id={"#{@id}_error"} class="field-error">{translate_error(@error)}</p>
+    </div>
+    """
+  end
+
+  defp clip_name(index, key), do: "exercise[clips][#{index}][#{key}]"
+
+  defp status_name(:pending), do: "unknown"
+  defp status_name(status), do: Atom.to_string(status)
+end

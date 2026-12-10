@@ -11,7 +11,7 @@ Decisions: [research.md](./research.md).
 - Toolchains from `mise.toml` (`mise install`): Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0.
 - Database: `docker compose up -d --wait db` (PostgreSQL 18 on `localhost:5432`; returns once
   `pg_isready` passes). Inspect clips with
-  `docker compose exec db psql -U postgres guitar_ritual_dev -c 'select name, video_id, start_seconds, end_seconds, loop from video_clips order by exercise_id, position'`.
+  `docker compose exec db psql -U postgres fretmonk_dev -c 'select name, video_id, start_seconds, end_seconds, loop from video_clips order by exercise_id, position'`.
 - Dependencies: `mix deps.get`, `npm --prefix assets ci`, `npm --prefix e2e ci` (Playwright 1.65.2
   browsers come from the image). No new packages, no migration (R-18).
 
@@ -27,11 +27,11 @@ Expected: every step exits 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/plans_test.exs                       # day_blocks returns clips in position order, [] when none, keys exact
-mix test test/guitar_ritual/plans/ownership_test.exs             # no foreign clips in day_blocks
-mix test test/guitar_ritual_web/live/practice_live_test.exs      # load / load_day replies carry clips
-mix test test/guitar_ritual_web/live/exercise_editor_live_test.exs  # #clip-preview-<key> per row, #clip-preview phx-update=ignore, no server event
-mix test test/guitar_ritual_web/catalog_coverage_test.exs        # clip.preview* Gettext + clip_player.* client keys present
+mix test test/fretmonk/plans_test.exs                       # day_blocks returns clips in position order, [] when none, keys exact
+mix test test/fretmonk/plans/ownership_test.exs             # no foreign clips in day_blocks
+mix test test/fretmonk_web/live/practice_live_test.exs      # load / load_day replies carry clips
+mix test test/fretmonk_web/live/exercise_editor_live_test.exs  # #clip-preview-<key> per row, #clip-preview phx-update=ignore, no server event
+mix test test/fretmonk_web/catalog_coverage_test.exs        # clip.preview* Gettext + clip_player.* client keys present
 ```
 
 Expected: pass; the payload never includes another user's clips.

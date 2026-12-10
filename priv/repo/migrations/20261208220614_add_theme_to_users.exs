@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.AddThemeToUsers do
+defmodule Fretmonk.Repo.Migrations.AddThemeToUsers do
   use Ecto.Migration
 
   def change do

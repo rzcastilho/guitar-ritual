@@ -30,17 +30,17 @@ if [ -n "${DEBIAN_CODENAME:-}" ]; then
   args+=(--build-arg "DEBIAN_CODENAME=$DEBIAN_CODENAME")
 fi
 
-docker build "${args[@]}" -t "guitar-ritual:$tag" .
+docker build "${args[@]}" -t "fretmonk:$tag" .
 
 # FR-019: the simulated Google screen must not exist in the production image.
-name="guitar-ritual-sim-check-$$"
+name="fretmonk-sim-check-$$"
 port="${SIM_CHECK_PORT:-4099}"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$name" -p "127.0.0.1:$port:4000" \
   -e DATABASE_URL=ecto://postgres:postgres@127.0.0.1/unused -e DATABASE_SSL=false \
   -e SECRET_KEY_BASE="$(head -c 64 /dev/urandom | base64 | tr -d '\n=')" \
   -e PHX_HOST=localhost -e TRUST_FORWARDED_PROTO=true \
-  "guitar-ritual:$tag" >/dev/null
+  "fretmonk:$tag" >/dev/null
 
 status=000
 for _ in $(seq 1 60); do
@@ -55,4 +55,4 @@ if [ "$status" != "404" ]; then
   exit 1
 fi
 
-echo "IMAGE OK guitar-ritual:$tag"
+echo "IMAGE OK fretmonk:$tag"

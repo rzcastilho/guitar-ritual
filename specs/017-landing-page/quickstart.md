@@ -15,7 +15,7 @@ mix setup                       # deps, ecto.create + migrate (no new migration 
 npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.65.2
 ```
 
-No schema change: `docker compose exec db psql -U postgres guitar_ritual_dev -c '\dt'` lists the
+No schema change: `docker compose exec db psql -U postgres fretmonk_dev -c '\dt'` lists the
 same tables as before.
 
 ## 1. Full automated gate
@@ -31,11 +31,11 @@ sign-in screen now open `/sign-in`).
 ## 2. Routing (ExUnit — US2, FR-001, FR-002)
 
 ```bash
-mix test test/guitar_ritual_web/controllers/page_controller_test.exs \
-         test/guitar_ritual_web/controllers/session_controller_test.exs \
-         test/guitar_ritual_web/controllers/auth_controller_test.exs \
-         test/guitar_ritual_web/live/user_auth_test.exs \
-         test/guitar_ritual_web/return_to_test.exs
+mix test test/fretmonk_web/controllers/page_controller_test.exs \
+         test/fretmonk_web/controllers/session_controller_test.exs \
+         test/fretmonk_web/controllers/auth_controller_test.exs \
+         test/fretmonk_web/live/user_auth_test.exs \
+         test/fretmonk_web/return_to_test.exs
 ```
 
 Expected (table in [routes § 2](./contracts/routes.md)):
@@ -51,10 +51,10 @@ Expected (table in [routes § 2](./contracts/routes.md)):
 ## 3. Page content (ExUnit — US1, FR-003 – FR-013, FR-016)
 
 ```bash
-mix test test/guitar_ritual_web/landing_test.exs \
-         test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs \
-         test/guitar_ritual_web/public_pages_test.exs test/guitar_ritual_web/stylesheet_tokens_test.exs \
-         test/guitar_ritual_web/design_tokens_test.exs test/guitar_ritual_web/theme_pages_test.exs
+mix test test/fretmonk_web/landing_test.exs \
+         test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs \
+         test/fretmonk_web/public_pages_test.exs test/fretmonk_web/stylesheet_tokens_test.exs \
+         test/fretmonk_web/design_tokens_test.exs test/fretmonk_web/theme_pages_test.exs
 ```
 
 Expected:

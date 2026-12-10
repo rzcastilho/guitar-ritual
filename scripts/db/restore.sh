@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 
 dump=""
 service="db_restore"
-database="guitar_ritual_dev"
+database="fretmonk_dev"
 
 while [ $# -gt 0 ]; do
   case "$1" in

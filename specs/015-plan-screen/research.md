@@ -8,13 +8,13 @@ the alternative that was rejected. Everything was decided headless (no human to 
 
 Read from the code on 2026-12-09:
 
-- `lib/guitar_ritual_web/live/plan_live.ex` renders the page header (plan name, save indicator,
+- `lib/fretmonk_web/live/plan_live.ex` renders the page header (plan name, save indicator,
   `#plan-summary` with `#week-total`/`#study-days`), a `#practice-today` link **below** the
   header, then `.plan-layout` with `#plan-board` (hook `PlanBoard`, `phx-update="ignore"`)
   **before** the library, the `#plan-alert` region and the leave dialog. It answers the hook's
   `load` and `change` events (005 sync protocol) and the library's `library_filter` /
   `clear_filters` / `create_plan` events.
-- `lib/guitar_ritual_web/components/plan_components.ex` renders `empty_state/1` and
+- `lib/fretmonk_web/components/plan_components.ex` renders `empty_state/1` and
   `library_panel/1`: search input + category `<select>`, streamed items with origin badge,
   category badge, duration and tempo; empty library, no-results, invitation, "Novo exercício".
 - `assets/js/plan/board.ts` (884 lines) draws the week and the block panel with DOM APIs
@@ -42,7 +42,7 @@ renderer. The model, the sync queue, the server protocol and the `Plans` context
 `PlanBoard` hook keeps drawing the week card and the selected block editor card from the local
 model. `board.ts` is reorganised into a renderer module (`assets/js/plan/render.ts`, pure
 functions `PlanState → HTMLElement`) and the controller (`board.ts`: events, sync, focus). No
-change to `load`/`change` payloads or to `GuitarRitual.Plans`.
+change to `load`/`change` payloads or to `Fretmonk.Plans`.
 
 **Rationale**: The week must update instantly on every edit and keep working offline (005
 FR-012/Principle II); moving it to server rendering would put a round trip on each stepper press

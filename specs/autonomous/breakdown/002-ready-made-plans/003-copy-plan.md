@@ -1,6 +1,6 @@
 # 002-ready-made-plans / 003 — Copy plan to my account
 
-**Source:** [§ FR-15 Public gallery — Find and copy](../../guitar-ritual/03-functional-requirements.md#find-and-copy), [§ J-2 Start from a ready-made plan](../../guitar-ritual/02-user-journeys.md#j-2-start-from-a-ready-made-plan), [§ J-8 Find and copy someone else's plan](../../guitar-ritual/02-user-journeys.md#j-8-find-and-copy-someone-elses-plan), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ 5 Communication patterns](../../guitar-ritual/07-architecture-overview.md#5-communication-patterns), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security)
+**Source:** [§ FR-15 Public gallery — Find and copy](../../fretmonk/03-functional-requirements.md#find-and-copy), [§ J-2 Start from a ready-made plan](../../fretmonk/02-user-journeys.md#j-2-start-from-a-ready-made-plan), [§ J-8 Find and copy someone else's plan](../../fretmonk/02-user-journeys.md#j-8-find-and-copy-someone-elses-plan), [§ 4 Integrity rules](../../fretmonk/04-data-model.md#4-integrity-rules), [§ 5 Communication patterns](../../fretmonk/07-architecture-overview.md#5-communication-patterns), [§ 8 Gallery](../../fretmonk/08-edge-cases-and-error-handling.md#8-gallery), [§ NFR-3 Security](../../fretmonk/06-non-functional-requirements.md#nfr-3-security)
 
 **Prerequisites:** 002-ready-made-plans/002-ready-made-plans-gallery.
 

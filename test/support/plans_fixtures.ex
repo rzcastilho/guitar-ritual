@@ -1,15 +1,15 @@
-defmodule GuitarRitual.PlansFixtures do
+defmodule Fretmonk.PlansFixtures do
   @moduledoc "Test helpers for creating plans, blocks and changes."
 
-  alias GuitarRitual.Accounts.Scope
-  alias GuitarRitual.Exercises
-  alias GuitarRitual.ExercisesFixtures
-  alias GuitarRitual.Plans
-  alias GuitarRitual.Plans.Plan
-  alias GuitarRitual.Repo
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Exercises
+  alias Fretmonk.ExercisesFixtures
+  alias Fretmonk.Plans
+  alias Fretmonk.Plans.Plan
+  alias Fretmonk.Repo
 
   import Ecto.Query, only: [from: 2]
-  import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 1]
+  import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1]
 
   @doc """
   The scope's plan, created when missing.

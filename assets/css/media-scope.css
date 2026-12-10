@@ -1,8 +1,8 @@
-/* Guitar Ritual: dark text values for containers painted on bg.media.
+/* Fretmonk: dark text values for containers painted on bg.media.
    bg.media is the same in both themes, so text drawn on it must not follow the theme.
    Values equal the dark :root values of tokens.css (a test asserts it). */
 
-.gr-media {
-  --gr-color-text-primary: #ececf4;
-  --gr-color-text-secondary: #b9bbcc;
+.fm-media {
+  --fm-color-text-primary: #ececf4;
+  --fm-color-text-secondary: #b9bbcc;
 }

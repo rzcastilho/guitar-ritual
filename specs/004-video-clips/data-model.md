@@ -2,7 +2,7 @@
 
 Extends the 003 model (`specs/003-exercise-library/data-model.md`). Decisions: [research.md](./research.md).
 
-## 1. `video_clips` — schema `GuitarRitual.Exercises.VideoClip` (new table)
+## 1. `video_clips` — schema `Fretmonk.Exercises.VideoClip` (new table)
 
 | Column | Type | Null | Default | Rule (changeset message key, `errors` domain) |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ save even though `ClipInput` already validated them at add time.
 - `lock_version` semantics unchanged: every save increments it (optimistic lock), so clip-only
   changes participate in the other-tab check.
 
-## 3. Add-clip input — `GuitarRitual.Exercises.ClipInput` (schemaless, not persisted)
+## 3. Add-clip input — `Fretmonk.Exercises.ClipInput` (schemaless, not persisted)
 
 | Field | Input | Result | Errors (all reported at once) |
 |---|---|---|---|

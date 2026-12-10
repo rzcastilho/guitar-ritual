@@ -48,7 +48,7 @@ ENV MIX_ENV=prod
 
 WORKDIR /app
 RUN useradd --system --create-home --uid 10001 app && chown app /app
-COPY --from=build --chown=app:root /app/_build/prod/rel/guitar_ritual ./
+COPY --from=build --chown=app:root /app/_build/prod/rel/fretmonk ./
 USER app
 
 EXPOSE 4000

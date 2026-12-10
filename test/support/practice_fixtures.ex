@@ -1,11 +1,11 @@
-defmodule GuitarRitual.PracticeFixtures do
+defmodule Fretmonk.PracticeFixtures do
   @moduledoc "Test helpers for practice plans, day states and facts."
 
-  alias GuitarRitual.Accounts.Scope
-  alias GuitarRitual.Practice
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Practice
 
-  import GuitarRitual.ExercisesFixtures, only: [exercise_fixture: 1]
-  import GuitarRitual.PlansFixtures, only: [block_fixture: 4, plan_fixture: 1]
+  import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1]
+  import Fretmonk.PlansFixtures, only: [block_fixture: 4, plan_fixture: 1]
 
   @doc """
   Creates the scope's plan with blocks per weekday: `%{3 => [10, 15, 5]}` adds three blocks

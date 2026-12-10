@@ -7,7 +7,7 @@ implementation agree on them. Decisions behind each one are in [research.md](./r
 
 ## 1. Initials (server, pure) — FR-007, R-05
 
-`GuitarRitualWeb.ShellComponents.initials(name :: String.t() | nil) :: String.t() | nil`
+`FretmonkWeb.ShellComponents.initials(name :: String.t() | nil) :: String.t() | nil`
 
 | Input (`user.name`, trimmed) | Output |
 |---|---|

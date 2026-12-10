@@ -27,15 +27,15 @@ Expected: every step exits 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/exercises/youtube_link_test.exs   # every accepted form → same id; every counter-example refused (SC-002)
-mix test test/guitar_ritual/exercises/clip_time_test.exs      # grammar table, 720:00 boundary, format
-mix test test/guitar_ritual/exercises/clip_input_test.exs     # all-errors-at-once, end-after-start only when both valid, name limit
-mix test test/guitar_ritual/exercises_test.exs                # clips create/replace/order/loop, >20 refused, cascade delete, default-name rule, clip_count, ownership, stale on clip-only change
-mix test test/guitar_ritual/youtube_test.exs                  # Req.Test: 200/401/403/404/400/500/timeout/transport/malformed mapping
-mix test test/guitar_ritual_web/live/exercise_editor_live_test.exs   # add/refuse/remove/toggle, focus pushes, limit, lookups, recover, save/reload/overwrite with clips
-mix test test/guitar_ritual_web/live/exercises_live_test.exs  # "Instructions only" / "1 video" / "3 videos", pt-BR plurals
-mix test test/guitar_ritual_web/exercises_logging_test.exs    # SENTINEL clip name / id never logged
-mix test test/guitar_ritual/production_build_test.exs         # /__test__/youtube/* absent in prod
+mix test test/fretmonk/exercises/youtube_link_test.exs   # every accepted form → same id; every counter-example refused (SC-002)
+mix test test/fretmonk/exercises/clip_time_test.exs      # grammar table, 720:00 boundary, format
+mix test test/fretmonk/exercises/clip_input_test.exs     # all-errors-at-once, end-after-start only when both valid, name limit
+mix test test/fretmonk/exercises_test.exs                # clips create/replace/order/loop, >20 refused, cascade delete, default-name rule, clip_count, ownership, stale on clip-only change
+mix test test/fretmonk/youtube_test.exs                  # Req.Test: 200/401/403/404/400/500/timeout/transport/malformed mapping
+mix test test/fretmonk_web/live/exercise_editor_live_test.exs   # add/refuse/remove/toggle, focus pushes, limit, lookups, recover, save/reload/overwrite with clips
+mix test test/fretmonk_web/live/exercises_live_test.exs  # "Instructions only" / "1 video" / "3 videos", pt-BR plurals
+mix test test/fretmonk_web/exercises_logging_test.exs    # SENTINEL clip name / id never logged
+mix test test/fretmonk/production_build_test.exs         # /__test__/youtube/* absent in prod
 ```
 
 Outcomes to look for:
@@ -87,7 +87,7 @@ the library reads "2 videos".
 ## 6. Database checks
 
 ```bash
-docker compose exec db psql -U postgres -d guitar_ritual_dev -c '\d video_clips'
+docker compose exec db psql -U postgres -d fretmonk_dev -c '\d video_clips'
 ```
 
 Expected: the six constraints of data-model § 1 and `ON DELETE CASCADE` on `exercise_id`.

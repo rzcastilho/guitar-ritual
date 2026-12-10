@@ -1,0 +1,194 @@
+defmodule FretmonkWeb.Router do
+  use FretmonkWeb, :router
+
+  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2]
+
+  pipeline :browser do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {FretmonkWeb.Layouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug :fetch_current_scope
+  end
+
+  # Signed-in visitors skip the sign-in screen.
+  pipeline :redirect_if_authenticated do
+    plug FretmonkWeb.UserAuth, :redirect_if_authenticated
+  end
+
+  # Signed-out visitors are sent to sign in; responses are never cached.
+  pipeline :require_authenticated do
+    plug FretmonkWeb.UserAuth, :require_authenticated
+  end
+
+  # Machine-facing JSON that needs the session but no CSRF or layout.
+  pipeline :auth_json do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :fetch_current_scope
+  end
+
+  # Device outbox facts: session cookie and CSRF token header, JSON in and out; the controller
+  # answers 401 itself when signed out (practice-protocol.md § 2).
+  pipeline :practice_json do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :fetch_current_scope
+  end
+
+  # Team templates API: Bearer token only; the session is never fetched.
+  pipeline :team_api do
+    plug :accepts, ["json"]
+    plug FretmonkWeb.TeamAuth
+  end
+
+  # Machine-facing: no session, no CSRF, plain text.
+  pipeline :health do
+    plug :accepts, ["text"]
+  end
+
+  # Machine-facing: no session, JSON in and out.
+  pipeline :health_json do
+    plug :accepts, ["json"]
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :health
+
+    get "/health", HealthController, :show
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :browser
+
+    get "/terms", PageController, :terms
+    get "/privacy", PageController, :privacy
+    get "/offline", PageController, :offline
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :redirect_if_authenticated]
+
+    get "/", PageController, :landing
+    get "/sign-in", PageController, :sign_in
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    live_session :frame,
+      on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks] do
+      live "/practice", PracticeLive
+      live "/exercises", ExercisesLive
+      live "/exercises/new", ExerciseEditorLive, :new
+      live "/exercises/:id", ExerciseEditorLive, :edit
+      live "/gallery", GalleryLive, :index
+      live "/gallery/plans/:key", GalleryPlanLive, :show
+      live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
+    end
+  end
+
+  # The Plan screen has its own session so every exit goes through a full page load that
+  # the leave guard can intercept (R-13).
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    live_session :plan,
+      on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks] do
+      live "/plan", PlanLive, :index
+      live "/plan/:id", PlanLive, :show
+      live "/plans", PlansLive, :index
+    end
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :practice_json
+
+    post "/practice/facts", PracticeFactController, :create
+  end
+
+  scope "/team", FretmonkWeb do
+    pipe_through :team_api
+
+    put "/templates", TeamTemplateController, :update, log: false
+    get "/templates/changes", TeamTemplateController, :changes, log: false
+    put "/content", TeamContentController, :update, log: false
+    get "/plans/changes", TeamContentController, :plan_changes, log: false
+  end
+
+  # Signing out works signed in or out (idempotent), so it sits outside the gate.
+  scope "/", FretmonkWeb do
+    pipe_through :browser
+
+    delete "/sign-out", SessionController, :delete
+  end
+
+  # The sign-in flow runs in the popup; the outcome page is controller-rendered.
+  scope "/", FretmonkWeb do
+    pipe_through :browser
+
+    get "/auth/google", AuthController, :request
+    get "/auth/google/callback", AuthController, :callback
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :auth_json
+
+    get "/auth/status", AuthController, :status
+  end
+
+  # The simulated Google consent screen, compiled only into dev, test and e2e builds.
+  if Application.compile_env(:fretmonk, :simulated_google, false) do
+    scope "/__simulated_google", FretmonkWeb do
+      pipe_through :browser
+
+      get "/authorize", SimulatedGoogleController, :authorize
+      post "/authorize", SimulatedGoogleController, :decide
+    end
+  end
+
+  # Routes that always raise, compiled only in the test environment.
+  if Application.compile_env(:fretmonk, :test_routes, false) do
+    scope "/__test__", FretmonkWeb do
+      pipe_through :browser
+
+      get "/boom", BoomController, :show
+      live "/boom_live", BoomLive
+      post "/sign-in-failures", TestSupportController, :sign_in_failures
+      post "/session/age", TestSupportController, :age_session
+      post "/exercises/seed", TestSupportController, :seed_exercises
+      post "/exercises/fail-next-save", TestSupportController, :fail_next_save
+      post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
+      post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
+      post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
+      post "/plans/fail-next-copy", TestSupportController, :fail_next_copy
+      post "/plans/seed-copies", TestSupportController, :seed_copies
+      post "/plans/seed", TestSupportController, :seed_plan
+      post "/plans/seed-many", TestSupportController, :seed_many_plans
+      post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
+      post "/loads/fail-next", TestSupportController, :fail_next_load
+      post "/loads/delay-next", TestSupportController, :delay_next_load
+      get "/practice/sessions", TestSupportController, :practice_sessions
+      get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
+      post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries
+      get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
+    end
+
+    # The oEmbed client asks for JSON, which the browser pipeline would refuse.
+    scope "/__test__", FretmonkWeb do
+      pipe_through :health_json
+
+      get "/youtube/oembed", TestSupportController, :youtube_oembed
+      post "/team/identities", TestSupportController, :grant_team_identity
+      post "/team/identities/revoke", TestSupportController, :revoke_team_identity
+      post "/team/starter-content", TestSupportController, :apply_starter_content
+      delete "/team/templates", TestSupportController, :reset_templates
+      post "/team/starter-plans", TestSupportController, :apply_starter_plans
+      post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
+      delete "/team/plans", TestSupportController, :reset_plans
+    end
+  end
+end

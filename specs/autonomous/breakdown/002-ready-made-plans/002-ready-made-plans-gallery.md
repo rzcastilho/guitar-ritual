@@ -1,6 +1,6 @@
 # 002-ready-made-plans / 002 — Ready-made plans gallery
 
-**Source:** [§ FR-15 Public gallery — Find and copy](../../guitar-ritual/03-functional-requirements.md#find-and-copy), [§ FR-16 Team content](../../guitar-ritual/03-functional-requirements.md#fr-16-team-content), [§ J-2 Start from a ready-made plan](../../guitar-ritual/02-user-journeys.md#j-2-start-from-a-ready-made-plan), [§ P-1 The beginner](../../guitar-ritual/01-personas-and-jobs.md#p-1-the-beginner), [§ DM-12 Publication](../../guitar-ritual/04-data-model.md#dm-12-publication), [§ INT-7 Team operations](../../guitar-ritual/05-integrations.md#int-7-team-operations), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
+**Source:** [§ FR-15 Public gallery — Find and copy](../../fretmonk/03-functional-requirements.md#find-and-copy), [§ FR-16 Team content](../../fretmonk/03-functional-requirements.md#fr-16-team-content), [§ J-2 Start from a ready-made plan](../../fretmonk/02-user-journeys.md#j-2-start-from-a-ready-made-plan), [§ P-1 The beginner](../../fretmonk/01-personas-and-jobs.md#p-1-the-beginner), [§ DM-12 Publication](../../fretmonk/04-data-model.md#dm-12-publication), [§ INT-7 Team operations](../../fretmonk/05-integrations.md#int-7-team-operations), [§ 8 Gallery](../../fretmonk/08-edge-cases-and-error-handling.md#8-gallery)
 
 **Prerequisites:** 001-mvp/009-template-exercises, 002-ready-made-plans/001-multiple-plans.
 

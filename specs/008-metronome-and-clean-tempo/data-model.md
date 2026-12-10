@@ -5,7 +5,7 @@ preference live only on the device. Decisions referenced as R-xx are in [researc
 
 ## 1. `practice_tempo_entries` (server) — Clean tempo entry (DM-11)
 
-Schema `GuitarRitual.Practice.TempoEntry`. One row per logged tempo; soft-deleted rows are
+Schema `Fretmonk.Practice.TempoEntry`. One row per logged tempo; soft-deleted rows are
 tombstones (R-02).
 
 | Column | Type | Null | Notes |
@@ -74,7 +74,7 @@ New `kind` values for the IndexedDB `outbox` and `POST /practice/facts`. `date`,
  }}
 ```
 
-Validation (`GuitarRitual.Practice.Fact`, `{:invalid, :entry}` on any failure): `entry` is a map
+Validation (`Fretmonk.Practice.Fact`, `{:invalid, :entry}` on any failure): `entry` is a map
 with exactly these keys; `id` UUID; `exercise_id` UUID or `null`; `exercise_name` string trimmed to
 1–100 codepoints; `bpm` integer 40–240; `logged_at` ISO-8601 with offset, ≥ 2026-01-01Z,
 ≤ server now + 24 h. Body ≤ 64 KB (existing). Payloads are never logged (existing `log: false`
@@ -102,7 +102,7 @@ Never sent to the server (Key Entities).
 
 ### Mute-during-video preference — entity `MutePreference`
 
-`MutePreference.key`: `localStorage` key `guitar-ritual:metronome:mute-video:<owner_id>`, values `"1"`/`"0"`, absent →
+`MutePreference.key`: `localStorage` key `fretmonk:metronome:mute-video:<owner_id>`, values `"1"`/`"0"`, absent →
 off. Read when the engine mounts; written on toggle (R-09).
 
 ### TempoLog (per open Practice screen, in memory)

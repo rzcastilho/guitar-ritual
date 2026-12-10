@@ -15,7 +15,7 @@ mix setup                       # deps, ecto.create/migrate (includes add_templa
 npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.65.2
 ```
 
-Database inspection uses the container: `docker compose exec db psql -U postgres guitar_ritual_dev`.
+Database inspection uses the container: `docker compose exec db psql -U postgres fretmonk_dev`.
 
 ## 1. Full automated gate
 
@@ -29,19 +29,19 @@ Expected: exit code 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/templates_test.exs                 # apply_batch: load/update/unchanged, full replacement, all-or-nothing, every 422 code, records only on change, display copy + listed (R-02)
-mix test test/guitar_ritual/templates/identities_test.exs      # grant/list/revoke, expiry, hash-only storage, revoke isolation
-mix test test/guitar_ritual/templates/changes_test.exs         # append-only trigger refuses UPDATE/DELETE; records survive revocation
-mix test test/guitar_ritual/templates/starter_content_test.exs # priv/content/templates.json applies cleanly; ≥3 pt templates incl. chromatic-1-2-3-4
-mix test test/guitar_ritual/exercises_test.exs                 # list_library order/search/filter/count; update/delete template → {:error, :template}
-mix test test/guitar_ritual/exercises_performance_test.exs     # 500 own + 100 templates within 003 limits (SC-007)
-mix test test/guitar_ritual/plans_test.exs                     # add_block with template, defaults copied; template update leaves block values
-mix test test/guitar_ritual/practice/tempo_entries_test.exs    # tempo log on visible template linked; hidden → unlinked; owner-only reads
-mix test test/guitar_ritual_web/controllers/team_template_controller_test.exs  # 401 (none/session/wrong/expired/revoked), 200 results, 422 errors, idempotent resend, changes read
-mix test test/guitar_ritual_web/live/exercises_live_test.exs   # badges, invitation vs empty state, "8 of 8"
-mix test test/guitar_ritual_web/live/exercise_editor_live_test.exs  # read-only view, guarded events, customize prefill + save + second save updates
-mix test test/guitar_ritual_web/live/plan_live_test.exs        # picker includes templates, invitation on Plan
-mix test test/guitar_ritual_web/templates_logging_test.exs     # no template text or token in logs
+mix test test/fretmonk/templates_test.exs                 # apply_batch: load/update/unchanged, full replacement, all-or-nothing, every 422 code, records only on change, display copy + listed (R-02)
+mix test test/fretmonk/templates/identities_test.exs      # grant/list/revoke, expiry, hash-only storage, revoke isolation
+mix test test/fretmonk/templates/changes_test.exs         # append-only trigger refuses UPDATE/DELETE; records survive revocation
+mix test test/fretmonk/templates/starter_content_test.exs # priv/content/templates.json applies cleanly; ≥3 pt templates incl. chromatic-1-2-3-4
+mix test test/fretmonk/exercises_test.exs                 # list_library order/search/filter/count; update/delete template → {:error, :template}
+mix test test/fretmonk/exercises_performance_test.exs     # 500 own + 100 templates within 003 limits (SC-007)
+mix test test/fretmonk/plans_test.exs                     # add_block with template, defaults copied; template update leaves block values
+mix test test/fretmonk/practice/tempo_entries_test.exs    # tempo log on visible template linked; hidden → unlinked; owner-only reads
+mix test test/fretmonk_web/controllers/team_template_controller_test.exs  # 401 (none/session/wrong/expired/revoked), 200 results, 422 errors, idempotent resend, changes read
+mix test test/fretmonk_web/live/exercises_live_test.exs   # badges, invitation vs empty state, "8 of 8"
+mix test test/fretmonk_web/live/exercise_editor_live_test.exs  # read-only view, guarded events, customize prefill + save + second save updates
+mix test test/fretmonk_web/live/plan_live_test.exs        # picker includes templates, invitation on Plan
+mix test test/fretmonk_web/templates_logging_test.exs     # no template text or token in logs
 ```
 
 ## 3. Browser checks (Playwright, `MIX_ENV=e2e` build)
@@ -62,11 +62,11 @@ Templates and team tokens in e2e come from a test-only route
 
 ```bash
 mix team.identity.grant "Dev Team" --days 30     # prints grt_… once
-export GUITAR_RITUAL_TEAM_TOKEN=grt_…
+export FRETMONK_TEAM_TOKEN=grt_…
 mix phx.server &                                 # http://localhost:4000
 mix templates.push                               # priv/content/templates.json → 5 × loaded
 mix templates.push                               # again → 5 × unchanged, no new records
-curl -s -H "Authorization: Bearer $GUITAR_RITUAL_TEAM_TOKEN" \
+curl -s -H "Authorization: Bearer $FRETMONK_TEAM_TOKEN" \
   "http://localhost:4000/team/templates/changes?key=chromatic-1-2-3-4"   # one "load" by "Dev Team"
 curl -s -o /dev/null -w '%{http_code}\n' -X PUT http://localhost:4000/team/templates \
   -H 'content-type: application/json' -d '{"templates":[]}'              # 401 (no token)

@@ -5,7 +5,7 @@ Only the block shape of the `load` and `load_day` replies changes; events, statu
 `POST /practice/facts` are unchanged. **No player action produces a fact or any server event**
 (FR-017).
 
-## `Plans.day_blocks(scope, weekday)` (server, `lib/guitar_ritual/plans.ex`)
+## `Plans.day_blocks(scope, weekday)` (server, `lib/fretmonk/plans.ex`)
 
 Returns `nil` (no plan) or `%{plan_id, blocks}` where every block map gains:
 
