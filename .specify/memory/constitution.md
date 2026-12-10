@@ -94,6 +94,28 @@ constitution is an input to the `analyze` gate; every rule MUST be verifiable fr
 **Rationale:** the human bottleneck sits at PR review, not execution; ambiguous prompts or vague
 rules make the pipeline escalate or, worse, decide on its own.
 
+### VIII. Design system conformance
+
+Every screen MUST follow the design system in `docs/system-design/`: the screen sources and
+pictures in `docs/system-design/screens/` are the reference for layout, and the numbered documents
+(`01-foundations.md` to `06-screens.md`) are the reference for rules and names. Styles MUST consume
+the `--gr-*` tokens of `tokens.css`; raw color, font size, radius, spacing or duration values MUST
+NOT appear outside `tokens.css`, except third-party brand constraints documented in the design
+system. A value with no token MUST first be added to `tokens.json` (and `tokens.light.json` when it
+is a color), then regenerated into `tokens.css`. The selected state MUST be `color.bg.selected`
+with a `color.accent.default` border everywhere; an accent fill is reserved for the page's primary
+action. Screens MUST be built from the documented components; a new component, a new screen or a
+deviation from a screen picture MUST be documented in `docs/system-design/` in the same pull
+request, with its route and states recorded in `06-screens.md`. Before merge, every new or changed
+screen MUST be compared with its picture at 1440 points wide and checked at 320 points wide; that
+comparison is pre-merge manual verification, and Playwright layout specs MUST automate the
+measurable parts (no horizontal overflow, 44-point targets, alignment to the page container).
+
+**Rationale:** the audit in issue #39 found drift on every screen (selection drawn four different
+ways, about 120 raw values outside the tokens, layouts that diverge from the pictures) because no
+rule bound features to the design system; fixing drift screen by screen costs more than preventing
+it at plan and review time.
+
 ## Technology Stack
 
 Mandatory for every `plan.md`. Deviations require an amendment to this constitution.
@@ -139,7 +161,7 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   dependency is an escalation, and the fix is a change to `.autonomous.toml`.
 - The Spec Kit version in `.specify/` MUST be the version pinned by the autonomous tool.
   `specify init --force` MUST NOT be run in a worktree, because it overwrites this constitution.
-- The plan's "Constitution Check" and the `analyze` gate MUST verify Principles I to VII, the stack
+- The plan's "Constitution Check" and the `analyze` gate MUST verify Principles I to VIII, the stack
   and the repository language rule. Violations MUST be recorded in the complexity table with a
   justification, or the plan is rejected.
 - Server domain logic MUST have automated tests; the music-theory module and the practice engine
@@ -154,8 +176,8 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   results for it and MUST NOT raise `## NEEDS HUMAN` for it. Everything automatable (ExUnit,
   Vitest, Playwright against the browser and PostgreSQL declared in `.autonomous.toml`) stays a
   task.
-- PR review MUST check accessibility (Principle V) and data exposure (Principle IV) on every new
-  screen.
+- PR review MUST check accessibility (Principle V), data exposure (Principle IV) and design system
+  conformance (Principle VIII) on every new or changed screen.
 - Wave 006 (community gallery) MUST NOT go public without reporting and team moderation ready.
 
 ## Governance
@@ -173,4 +195,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-08
+**Version**: 1.4.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10
