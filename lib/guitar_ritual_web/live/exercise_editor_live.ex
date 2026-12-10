@@ -264,7 +264,7 @@ defmodule GuitarRitualWeb.ExerciseEditorLive do
         _params,
         %{assigns: %{exercise: %Exercise{} = exercise}} = socket
       ) do
-    FaultInjection.maybe_fail!(:exercise_delete)
+    FaultInjection.maybe_fail!(:exercise_delete, socket.assigns.current_scope.user.id)
 
     flash =
       case Exercises.delete_exercise(socket.assigns.current_scope, exercise.id) do

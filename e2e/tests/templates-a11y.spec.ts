@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
 import { createPlanBoard } from "../support/plans";
 import { expectTargetsLargeEnough } from "../support/targets";
-import { loadTemplates, openLibrary, template } from "../support/templates";
+import { loadTemplates, openLibrary, openTemplateView, template } from "../support/templates";
 
 // Accessibility of the template screens: list, read-only view, Customize and the Plan library
 // (FR-013 of the template feature), in both shipped languages.
@@ -30,10 +30,7 @@ async function useLanguage(page: Page, language: string) {
 const uniqueId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 async function openTemplate(page: Page, id: string) {
-  await page.locator("#exercise-search").fill(id);
-  await expect(page.locator("#exercises li", { hasText: id })).toHaveCount(1);
-  await page.locator("#exercises li", { hasText: id }).locator("a").first().click();
-  await expect(page.locator("#template-view")).toBeVisible();
+  await openTemplateView(page, id);
 }
 
 for (const language of LANGUAGES) {
@@ -73,11 +70,7 @@ test("the template view is keyboard operable with a visible focus", async ({ pag
   await loadTemplates(request, [template(`kbd-${id}`, `Teclado ${id}`)]);
   await signInFresh(page);
   await openLibrary(page);
-  await page.locator("#exercise-search").fill(id);
-  await expect(page.locator("#exercises li", { hasText: id })).toHaveCount(1);
-  await page.locator("#exercises li", { hasText: id }).locator("a").first().focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#template-view")).toBeVisible();
+  await openTemplateView(page, id);
 
   const customize = page.locator("#template-customize");
   await customize.focus();

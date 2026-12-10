@@ -104,7 +104,7 @@ defmodule GuitarRitual.Accounts do
   """
   def update_theme(%Scope{user: %User{} = user}, value) do
     with {:ok, theme} <- parse_theme_value(value) do
-      FaultInjection.maybe_fail!(:theme_save)
+      FaultInjection.maybe_fail!(:theme_save, user.id)
 
       user
       |> User.theme_changeset(%{theme: theme})

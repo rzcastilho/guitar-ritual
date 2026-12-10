@@ -23,14 +23,18 @@ defmodule GuitarRitual.Practice do
   # so that the first real snapshot always wins.
   @epoch ~U[1970-01-01 00:00:00.000000Z]
 
+  # How many days the device date may be from the server's UTC date (R-03). The e2e build
+  # widens it: its specs pin the browser clock to fixed days, which drift from the real date.
+  @date_window_days Application.compile_env(:guitar_ritual, :practice_date_window_days, 1)
+
   @doc """
   Applies one fact from the device atomically and at most once.
 
   Returns `{:ok, :applied | :duplicate}` or `{:invalid, field}`. Database failures raise so
   the controller can answer `503` and the device keeps the fact.
   """
-  def record_fact(%Scope{} = scope, raw) do
-    FaultInjection.maybe_fail!(:practice_fact)
+  def record_fact(%Scope{user: user} = scope, raw) do
+    FaultInjection.maybe_fail!(:practice_fact, user.id)
 
     with {:ok, fact} <- Fact.decode(raw) do
       plan_id = own_plan_id(scope, fact.plan_id)
@@ -399,8 +403,8 @@ defmodule GuitarRitual.Practice do
   defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
     today = Date.utc_today()
 
-    if Date.compare(date, Date.add(today, -1)) != :lt and
-         Date.compare(date, Date.add(today, 1)) != :gt,
+    if Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
+         Date.compare(date, Date.add(today, @date_window_days)) != :gt,
        do: :ok,
        else: {:invalid, :date}
   end

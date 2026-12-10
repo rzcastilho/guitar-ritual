@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { saveExercise, signInFresh, fillExercise } from "../support/exercises";
-import { loadTemplates, openLibrary, template } from "../support/templates";
+import { customizeTemplate, loadTemplates, openLibrary, template } from "../support/templates";
 
 // US3: Customize opens a pre-filled, unsaved exercise; saving creates the user's own copy and
 // leaves the template as it was.
@@ -12,12 +12,7 @@ test("customize, change the duration, save: own copy at 10 min, template untouch
   await signInFresh(page);
   await openLibrary(page);
   await page.locator("#exercises-count").waitFor();
-  await page.locator("#exercise-search").fill(id);
-  await expect(page.locator("#exercises li", { hasText: id })).toHaveCount(1);
-  await page.locator("#exercises li", { hasText: id }).locator("a").first().click();
-
-  await page.locator("#template-customize").click();
-  await expect(page.locator("#exercise-form")).toBeVisible();
+  await customizeTemplate(page, id);
   await expect(page.locator(".phx-connected")).toBeVisible();
   await expect(page.locator("#exercise_name")).toHaveValue(`Personalizar ${id}`);
   await expect(page.locator("#exercise_default_duration_minutes")).toHaveValue("20");

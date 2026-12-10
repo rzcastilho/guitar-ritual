@@ -10,6 +10,9 @@ defmodule GuitarRitual.Exercises.FaultInjection do
   `screen` one of `"exercises"`, `"plan"`, `"practice"`: `fail_next!/1` makes the next load fail once
   and `delay_next!/2` makes it sleep once (`maybe_delay!/1`). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.
+
+  `fail_next!/2` arms a seam for one user only, so that parallel e2e specs do not consume
+  each other's fault; `maybe_fail!/2` honours both that and the global arm of `fail_next!/1`.
   """
 
   if Application.compile_env(:guitar_ritual, :test_routes, false) do
@@ -32,9 +35,27 @@ defmodule GuitarRitual.Exercises.FaultInjection do
       :ok
     end
 
+    @doc "Arms the seam `key` for `user_id` only: their next `maybe_fail!(key, user_id)` raises once."
+    def fail_next!(key, user_id), do: fail_next!({key, user_id})
+
+    @doc "Raises once after `fail_next!(key)` or `fail_next!(key, user_id)`."
+    def maybe_fail!(key, user_id) do
+      maybe_fail!(key)
+      maybe_fail!({key, user_id})
+    end
+
     @doc "Arms the delay of seam `key`: the next `maybe_delay!(key)` sleeps `ms` once."
     def delay_next!(key, ms) when is_integer(ms) and ms >= 0,
       do: :persistent_term.put({__MODULE__, :delay, key}, ms)
+
+    @doc "Arms the delay of seam `key` for `user_id` only."
+    def delay_next!(key, user_id, ms), do: delay_next!({key, user_id}, ms)
+
+    @doc "Sleeps once for a delay armed by `delay_next!/2` or `delay_next!/3`."
+    def maybe_delay!(key, user_id) do
+      maybe_delay!(key)
+      maybe_delay!({key, user_id})
+    end
 
     @doc "Sleeps once for the delay armed by `delay_next!(key, ms)`, then disarms it."
     def maybe_delay!(key) do
@@ -61,9 +82,21 @@ defmodule GuitarRitual.Exercises.FaultInjection do
     def maybe_fail!(_key), do: :ok
 
     @doc false
+    def fail_next!(_key, _user_id), do: :ok
+
+    @doc false
+    def maybe_fail!(_key, _user_id), do: :ok
+
+    @doc false
     def delay_next!(_key, _ms), do: :ok
 
     @doc false
     def maybe_delay!(_key), do: :ok
+
+    @doc false
+    def delay_next!(_key, _user_id, _ms), do: :ok
+
+    @doc false
+    def maybe_delay!(_key, _user_id), do: :ok
   end
 end

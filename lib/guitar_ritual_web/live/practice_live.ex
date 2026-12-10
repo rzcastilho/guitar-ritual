@@ -36,8 +36,8 @@ defmodule GuitarRitualWeb.PracticeLive do
 
   # A database failure is not the user's fault: the hook shows the notice and retries.
   defp load_reply(scope, date, weekday) do
-    FaultInjection.maybe_delay!({:load, "practice"})
-    FaultInjection.maybe_fail!({:load, "practice"})
+    FaultInjection.maybe_delay!({:load, "practice"}, scope.user.id)
+    FaultInjection.maybe_fail!({:load, "practice"}, scope.user.id)
 
     with {:ok, date} <- parse_date(date),
          true <- is_integer(weekday) do

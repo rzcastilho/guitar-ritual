@@ -1,5 +1,5 @@
 defmodule GuitarRitualWeb.TestSupportControllerTest do
-  # The load seams are global, so this file does not run concurrently.
+  # The load seams live in :persistent_term, so this file does not run concurrently.
   use GuitarRitualWeb.ConnCase, async: false
 
   alias GuitarRitual.Exercises.FaultInjection
@@ -10,13 +10,15 @@ defmodule GuitarRitualWeb.TestSupportControllerTest do
 
   describe "POST /__test__/loads/fail-next" do
     for screen <- ~w(exercises plan practice) do
-      test "arms the #{screen} load seam and answers 204", %{conn: conn} do
+      test "arms the #{screen} load seam for the signed-in user only", %{conn: conn, user: user} do
         assert conn
                |> post(~p"/__test__/loads/fail-next", %{"screen" => unquote(screen)})
                |> response(204)
 
+        assert FaultInjection.maybe_fail!({:load, unquote(screen)}, Ecto.UUID.generate()) == :ok
+
         assert_raise DBConnection.ConnectionError, fn ->
-          FaultInjection.maybe_fail!({:load, unquote(screen)})
+          FaultInjection.maybe_fail!({:load, unquote(screen)}, user.id)
         end
       end
     end
@@ -28,23 +30,26 @@ defmodule GuitarRitualWeb.TestSupportControllerTest do
   end
 
   describe "POST /__test__/loads/delay-next" do
-    test "arms the delay and answers 204", %{conn: conn} do
+    test "arms the delay for the signed-in user and answers 204", %{conn: conn, user: user} do
       params = %{"screen" => "exercises", "ms" => "60"}
       assert conn |> post(~p"/__test__/loads/delay-next", params) |> response(204)
 
       {elapsed, _} =
-        :timer.tc(fn -> FaultInjection.maybe_delay!({:load, "exercises"}) end, :millisecond)
+        :timer.tc(
+          fn -> FaultInjection.maybe_delay!({:load, "exercises"}, user.id) end,
+          :millisecond
+        )
 
       assert elapsed >= 60
     end
 
-    test "accepts the bounds 0 and 15000", %{conn: conn} do
+    test "accepts the bounds 0 and 15000", %{conn: conn, user: user} do
       for ms <- ["0", "15000"] do
         assert conn
                |> post(~p"/__test__/loads/delay-next", %{"screen" => "plan", "ms" => ms})
                |> response(204)
 
-        :persistent_term.put({FaultInjection, :delay, {:load, "plan"}}, nil)
+        :persistent_term.put({FaultInjection, :delay, {{:load, "plan"}, user.id}}, nil)
       end
     end
 

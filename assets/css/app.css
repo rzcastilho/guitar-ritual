@@ -4031,6 +4031,17 @@ body:has(.phx-server-error) #server-error {
   }
 }
 
+/* The empty-plan actions take the full card width on a phone, so their labels wrap instead of
+   pushing the page sideways when text grows. */
+@media (max-width: 480px) {
+  #plan-empty .primary-button,
+  #plan-empty .secondary-button {
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* @tokens-only begin landing */
 /* Public landing page (017, contracts/ui-landing.md § 6). Colors and spacing come from tokens;
    every selector is scoped to `.landing` (the <body> class) so nothing leaks to other screens.

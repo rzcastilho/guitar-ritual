@@ -59,6 +59,10 @@ test.describe("US1 — the week at a glance", () => {
   });
 
   test("selecting a block or a day shifts nothing", async ({ page }) => {
+    // Monday: today is the first column, so the week card barely scrolls to it on load; with
+    // reduced motion that scroll is instant and done before the boxes are measured.
+    await page.clock.install({ time: new Date("2026-12-07T15:00:00Z") });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await seedPlan(page, WEEK);
     await openPlanBoard(page);
     await page.setViewportSize({ width: 1440, height: 900 });

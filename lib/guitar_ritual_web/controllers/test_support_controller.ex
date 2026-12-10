@@ -113,27 +113,43 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
       end
     end
 
+    # Arms a seam for the signed-in user only, so specs running in parallel cannot consume
+    # each other's fault; with nobody signed in the seam is armed for everyone.
+    defp arm(conn, key) do
+      case conn.assigns[:current_scope] do
+        %{user: %User{id: user_id}} -> FaultInjection.fail_next!(key, user_id)
+        _ -> FaultInjection.fail_next!(key)
+      end
+    end
+
+    defp arm_delay(conn, key, ms) do
+      case conn.assigns[:current_scope] do
+        %{user: %User{id: user_id}} -> FaultInjection.delay_next!(key, user_id, ms)
+        _ -> FaultInjection.delay_next!(key, ms)
+      end
+    end
+
     @doc "`POST /__test__/exercises/fail-next-save`: the next exercise save fails once."
     def fail_next_save(conn, _params) do
-      FaultInjection.fail_next_save!()
+      arm(conn, :exercise_save)
       send_resp(conn, :no_content, "")
     end
 
     @doc "`POST /__test__/exercises/fail-next-delete`: the next exercise deletion fails once."
     def fail_next_delete(conn, _params) do
-      FaultInjection.fail_next!(:exercise_delete)
+      arm(conn, :exercise_delete)
       send_resp(conn, :no_content, "")
     end
 
     @doc "`POST /__test__/plans/fail-next-change`: the next plan change fails once."
     def fail_next_plan_change(conn, _params) do
-      FaultInjection.fail_next!(:plan_change)
+      arm(conn, :plan_change)
       send_resp(conn, :no_content, "")
     end
 
     @doc "`POST /__test__/account/fail-next-theme-save`: the next theme save fails once."
     def fail_next_theme_save(conn, _params) do
-      FaultInjection.fail_next!(:theme_save)
+      arm(conn, :theme_save)
       send_resp(conn, :no_content, "")
     end
 
@@ -142,7 +158,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     ready-made plan copy fails once after that step.
     """
     def fail_next_copy(conn, %{"step" => step}) when step in ~w(exercises plan blocks) do
-      FaultInjection.fail_next!(:"plan_copy_#{step}")
+      arm(conn, :"plan_copy_#{step}")
       send_resp(conn, :no_content, "")
     end
 
@@ -171,7 +187,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
 
     @doc "`POST /__test__/practice/fail-next-fact`: the next practice fact fails once (503)."
     def fail_next_practice_fact(conn, _params) do
-      FaultInjection.fail_next!(:practice_fact)
+      arm(conn, :practice_fact)
       send_resp(conn, :no_content, "")
     end
 
@@ -180,7 +196,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
 
     @doc "`POST /__test__/loads/fail-next`: the next load of `screen` fails once."
     def fail_next_load(conn, %{"screen" => screen}) when screen in @load_screens do
-      FaultInjection.fail_next!({:load, screen})
+      arm(conn, {:load, screen})
       send_resp(conn, :no_content, "")
     end
 
@@ -190,7 +206,7 @@ if Application.compile_env(:guitar_ritual, :test_routes, false) do
     def delay_next_load(conn, %{"screen" => screen, "ms" => ms}) when screen in @load_screens do
       case Integer.parse(to_string(ms)) do
         {ms, ""} when ms in 0..@max_delay_ms ->
-          FaultInjection.delay_next!({:load, screen}, ms)
+          arm_delay(conn, {:load, screen}, ms)
           send_resp(conn, :no_content, "")
 
         _ ->

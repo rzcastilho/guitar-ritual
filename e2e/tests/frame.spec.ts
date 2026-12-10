@@ -24,7 +24,7 @@ test("menu highlight moves with a non-color cue", async ({ page }) => {
 test("the main navigation is labelled and in order", async ({ page }) => {
   await signIn(page);
   await expect(page.locator("#main-nav")).toHaveAttribute("aria-label", /^(Principal|Main)$/);
-  await expect(page.locator("#main-nav a")).toHaveText([/^\s*(Plano|Plan)\s*$/, /^\s*(Praticar|Practice)\s*$/, /^\s*(Exercícios|Exercises)\s*$/]);
+  await expect(page.locator("#main-nav a")).toHaveText([/^\s*(Plano|Plan)\s*$/, /^\s*(Praticar|Practice)\s*$/, /^\s*(Exercícios|Exercises)\s*$/, /^\s*(Galeria|Gallery)\s*$/]);
 });
 
 for (const width of [320, 768, 1920]) {

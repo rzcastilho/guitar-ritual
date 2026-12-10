@@ -635,13 +635,17 @@ export class Board {
 
     this.root.dataset.selectedDay = String(state.selectedDay)
     if (this.week && this.week.parentElement === this.root) {
+      // The new card starts at scrollLeft 0: keep the column the user was looking at.
+      const scrollLeft = this.week.scrollLeft
       this.week.replaceWith(week)
+      week.scrollLeft = scrollLeft
     } else {
       this.root.replaceChildren(week, this.panel)
     }
     this.week = week
     this.scrollToToday(week)
-    if (focusId) this.focus(focusId)
+    // Focus returns to the same button in the same place, so the card must not scroll for it.
+    if (focusId) document.getElementById(focusId)?.focus({preventScroll: true})
     this.renderSummary(state)
     document.dispatchEvent(new CustomEvent(DAY_SELECTED_EVENT, {detail: {day: state.selectedDay}}))
   }
