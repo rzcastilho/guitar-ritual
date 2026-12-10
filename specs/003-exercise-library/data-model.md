@@ -1,9 +1,9 @@
 # Data Model: Exercise Library (003-exercise-library)
 
-Phase 1 output of `/speckit-plan`. Builds on 002's `users` table and `GuitarRitual.Accounts.Scope`.
+Phase 1 output of `/speckit-plan`. Builds on 002's `users` table and `Fretmonk.Accounts.Scope`.
 Decisions referenced as R-xx are in [research.md](./research.md).
 
-## 1. `exercises` — schema `GuitarRitual.Exercises.Exercise`
+## 1. `exercises` — schema `Fretmonk.Exercises.Exercise`
 
 One row per exercise in a user's personal library. Created by migration
 `create_exercises` (generated with `mix ecto.gen.migration create_exercises`).
@@ -90,7 +90,7 @@ stored(v=n) --delete_exercise--> (gone)                    no soft delete, no un
 (gone)      --update/delete--> (gone)                      returns {:error, :not_found}
 ```
 
-## 2. Category — `GuitarRitual.Exercises.Category` (code, not a table)
+## 2. Category — `Fretmonk.Exercises.Category` (code, not a table)
 
 Fixed ordered list; display order is the order below (used by the filter `<select>` and the editor
 radio group).
@@ -107,7 +107,7 @@ radio group).
 Functions: `all/0`, `values/0`, `label/1` (Gettext lookup at render time), `css_token/1`,
 `parse/1` (string → atom from the fixed list or `nil`; never `String.to_atom/1`).
 
-## 3. Name key — `GuitarRitual.Exercises.NameKey` (pure function, R-04)
+## 3. Name key — `Fretmonk.Exercises.NameKey` (pure function, R-04)
 
 `normalize(string) :: String.t()` — trim → NFD → drop `\p{Mn}` → `String.downcase/1`.
 Used for `name_key`, the search term and the duplicate check. Examples: `"  Escalas Maiores"` →
@@ -140,7 +140,7 @@ user's total M. The list screen shows `length(list)` as N.
 
 The client hook keeps one more piece of state, `dirty` (current form ≠ `baseline`).
 
-## 6. Context API — `GuitarRitual.Exercises`
+## 6. Context API — `Fretmonk.Exercises`
 
 All functions take `%Scope{}` first and act only on `scope.user.id`. Full contract:
 [contracts/exercises-context.md](./contracts/exercises-context.md).

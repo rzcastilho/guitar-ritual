@@ -5,7 +5,7 @@ The 005 sync protocol (`specs/005-weekly-plan/contracts/plan-sync-protocol.md`) 
 `socket.assigns.current_scope` (a user reads and changes only their own plan). This file lists
 only what this feature adds or changes.
 
-## 1. Server events (`GuitarRitualWeb.PlanLive`)
+## 1. Server events (`FretmonkWeb.PlanLive`)
 
 | Event | Payload | Effect | Reply | Status |
 |---|---|---|---|---|

@@ -1,0 +1,443 @@
+defmodule Fretmonk.Practice do
+  @moduledoc """
+  The day's practice session: per-day state and completed-session records
+  (contracts/practice-context.md).
+
+  Every function takes a `%Scope{}` first and touches only that user's rows. Nothing here
+  logs payloads: every Repo call uses `log: false`. Completion records are immutable and
+  idempotent: the server derives what is new from the day's counted set, so resends, double
+  taps and two tabs never create a second record (R-09).
+  """
+  import Ecto.Query
+
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Exercises
+  alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Plans
+  alias Fretmonk.Practice.{CompletedSession, DayState, Fact, TempoEntry}
+  alias Fretmonk.Repo
+
+  @repo_opts [log: false]
+
+  # Placeholder `saved_at` of a row created by `session_completed` before any state arrived,
+  # so that the first real snapshot always wins.
+  @epoch ~U[1970-01-01 00:00:00.000000Z]
+
+  # How many days the device date may be from the server's UTC date (R-03). The e2e build
+  # widens it: its specs pin the browser clock to fixed days, which drift from the real date.
+  @date_window_days Application.compile_env(:fretmonk, :practice_date_window_days, 1)
+
+  @doc """
+  Applies one fact from the device atomically and at most once.
+
+  Returns `{:ok, :applied | :duplicate}` or `{:invalid, field}`. Database failures raise so
+  the controller can answer `503` and the device keeps the fact.
+  """
+  def record_fact(%Scope{user: user} = scope, raw) do
+    FaultInjection.maybe_fail!(:practice_fact, user.id)
+
+    with {:ok, fact} <- Fact.decode(raw) do
+      plan_id = own_plan_id(scope, fact.plan_id)
+
+      {:ok, result} =
+        Repo.transaction(fn -> apply_fact(scope.user.id, plan_id, fact, scope) end, @repo_opts)
+
+      {:ok, result}
+    end
+  end
+
+  @doc """
+  Opens today's session for `date`/`weekday` (computed by the client, R-03).
+
+  Returns `{:ok, opening}`, `:no_plan` or `{:invalid, :date | :weekday}`.
+  """
+  def open(%Scope{} = scope, date, weekday) do
+    with :ok <- check_window(date, weekday),
+         %{plan_id: plan_id, blocks: today_blocks} <- Plans.day_blocks(scope, weekday) do
+      rest_day = today_blocks == []
+
+      practiced =
+        if rest_day, do: last_saved_weekday(scope, date, weekday), else: weekday
+
+      blocks =
+        cond do
+          not rest_day -> today_blocks
+          practiced == nil -> []
+          true -> Plans.day_blocks(scope, practiced).blocks
+        end
+
+      {:ok,
+       %{
+         plan_id: plan_id,
+         today_weekday: weekday,
+         rest_day: rest_day,
+         day_counts: Plans.day_counts(scope),
+         practiced_weekday: practiced,
+         blocks: blocks,
+         tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
+         state: practiced && state_view(scope, date, practiced)
+       }}
+    else
+      nil -> :no_plan
+      {:invalid, _field} = invalid -> invalid
+    end
+  end
+
+  @doc """
+  Rest-day choice: the blocks and server state of `weekday` for `date`.
+
+  Returns `{:ok, view}`, `:no_plan`, `{:invalid, field}` or `{:empty, weekday}`.
+  """
+  def open_day(%Scope{} = scope, date, weekday) do
+    with :ok <- check_window(date, weekday),
+         %{plan_id: plan_id, blocks: blocks} <- Plans.day_blocks(scope, weekday) do
+      if blocks == [] do
+        {:empty, weekday}
+      else
+        {:ok,
+         %{
+           plan_id: plan_id,
+           practiced_weekday: weekday,
+           blocks: blocks,
+           tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
+           state: state_view(scope, date, weekday)
+         }}
+      end
+    else
+      nil -> :no_plan
+      {:invalid, _field} = invalid -> invalid
+    end
+  end
+
+  @doc "Completed sessions of `date`, oldest first."
+  def list_sessions(%Scope{user: user}, %Date{} = date) do
+    from(s in CompletedSession,
+      where: s.user_id == ^user.id and s.date == ^date,
+      order_by: [asc: s.inserted_at, asc: s.id]
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  @doc "Number of records and minutes added up for `date` (FR-014)."
+  def day_totals(%Scope{} = scope, %Date{} = date) do
+    sessions = list_sessions(scope, date)
+    %{sessions: length(sessions), minutes: sessions |> Enum.map(& &1.minutes) |> Enum.sum()}
+  end
+
+  @doc """
+  Non-deleted tempo entries of the scope that belong to one of `exercise_ids` or fall in the
+  summary window around `date` (protocol-delta § 1), oldest first. The name is the exercise's
+  current one while linked, the frozen one otherwise.
+  """
+  def tempo_entries_for(%Scope{user: user}, exercise_ids, %Date{} = date) do
+    window_start = DateTime.new!(Date.add(date, -1), ~T[00:00:00.000000], "Etc/UTC")
+    window_end = DateTime.new!(Date.add(date, 2), ~T[00:00:00.000000], "Etc/UTC")
+
+    from(t in TempoEntry,
+      left_join: e in assoc(t, :exercise),
+      where: t.user_id == ^user.id and is_nil(t.deleted_at),
+      where:
+        t.exercise_id in ^exercise_ids or
+          (t.logged_at >= ^window_start and t.logged_at < ^window_end),
+      order_by: [asc: t.logged_at, asc: t.inserted_at],
+      select: %{
+        id: t.id,
+        exercise_id: t.exercise_id,
+        exercise_name: coalesce(e.name, t.exercise_name),
+        bpm: t.bpm,
+        logged_at: t.logged_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  @doc """
+  Freezes the exercise's current name on its tempo entries; the foreign key then clears
+  `exercise_id` when the exercise row goes (R-03). Call inside the deletion transaction.
+  """
+  def detach_exercise_entries(%Scope{user: user}, exercise_id) do
+    from(t in TempoEntry,
+      join: e in assoc(t, :exercise),
+      where: t.user_id == ^user.id and t.exercise_id == ^exercise_id
+    )
+    |> Repo.update_all(
+      [set: [exercise_name: dynamic([_t, e], e.name), updated_at: DateTime.utc_now()]],
+      @repo_opts
+    )
+
+    :ok
+  end
+
+  @doc "All of the scope's tempo entries, tombstones included, by `logged_at`."
+  def list_tempo_entries(%Scope{user: user}) do
+    from(t in TempoEntry,
+      where: t.user_id == ^user.id,
+      order_by: [asc: t.logged_at, asc: t.inserted_at]
+    )
+    |> Repo.all(@repo_opts)
+  end
+
+  defp exercise_ids(blocks), do: blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
+
+  ## Facts
+
+  defp apply_fact(user_id, _plan_id, %{kind: :tempo_logged, entry: entry}, scope) do
+    now = DateTime.utc_now()
+
+    exercise_id =
+      if entry.exercise_id &&
+           MapSet.member?(
+             Exercises.usable_exercise_ids(scope, [entry.exercise_id]),
+             entry.exercise_id
+           ),
+         do: entry.exercise_id
+
+    row = %{
+      id: entry.id,
+      user_id: user_id,
+      exercise_id: exercise_id,
+      exercise_name: entry.exercise_name,
+      bpm: entry.bpm,
+      logged_at: entry.logged_at,
+      deleted_at: nil,
+      inserted_at: now,
+      updated_at: now
+    }
+
+    case Repo.insert_all(
+           TempoEntry,
+           [row],
+           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
+         ) do
+      {1, _} -> :applied
+      {0, _} -> :duplicate
+    end
+  end
+
+  # Unknown ids get a tombstone; own active rows are marked; own deleted and foreign rows are
+  # left alone. All answer alike (FR-022).
+  defp apply_fact(user_id, _plan_id, %{kind: :tempo_deleted, entry: entry}, _scope) do
+    now = DateTime.utc_now()
+
+    row = %{
+      id: entry.id,
+      user_id: user_id,
+      exercise_id: nil,
+      exercise_name: entry.exercise_name,
+      bpm: entry.bpm,
+      logged_at: entry.logged_at,
+      deleted_at: now,
+      inserted_at: now,
+      updated_at: now
+    }
+
+    Repo.insert_all(
+      TempoEntry,
+      [row],
+      [
+        on_conflict:
+          from(t in TempoEntry,
+            where: t.user_id == ^user_id and is_nil(t.deleted_at),
+            update: [set: [deleted_at: ^now, updated_at: ^now]]
+          ),
+        conflict_target: :id
+      ] ++ @repo_opts
+    )
+
+    :applied
+  end
+
+  defp apply_fact(user_id, plan_id, %{kind: :session_completed} = fact, _scope) do
+    ensure_day_state(user_id, plan_id, fact)
+
+    state =
+      Repo.one!(
+        from(s in DayState,
+          where: s.user_id == ^user_id and s.date == ^fact.date and s.weekday == ^fact.weekday,
+          lock: "FOR UPDATE"
+        ),
+        @repo_opts
+      )
+
+    case Enum.reject(fact.blocks, &(&1.block_id in state.counted_block_ids)) do
+      [] -> :duplicate
+      new -> record_session(user_id, plan_id, fact, state, new)
+    end
+  end
+
+  defp apply_fact(user_id, plan_id, %{kind: kind} = fact, _scope) do
+    upsert_state(user_id, plan_id, fact)
+
+    if kind == :block_restarted do
+      Repo.update_all(
+        from(s in DayState,
+          where: s.user_id == ^user_id and s.date == ^fact.date and s.weekday == ^fact.weekday
+        ),
+        [
+          set: [
+            counted_block_ids:
+              dynamic(
+                [s],
+                fragment(
+                  "array_remove(?, ?)",
+                  s.counted_block_ids,
+                  type(^fact.block_id, :binary_id)
+                )
+              )
+          ]
+        ],
+        @repo_opts
+      )
+    end
+
+    :applied
+  end
+
+  defp record_session(user_id, plan_id, fact, state, new) do
+    now = DateTime.utc_now()
+
+    row = %{
+      id: fact.session_id,
+      user_id: user_id,
+      plan_id: plan_id,
+      date: fact.date,
+      weekday: fact.weekday,
+      minutes: new |> Enum.map(& &1.duration_minutes) |> Enum.sum(),
+      block_count: length(new),
+      inserted_at: now
+    }
+
+    case Repo.insert_all(
+           CompletedSession,
+           [row],
+           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
+         ) do
+      {1, _} ->
+        counted = Enum.uniq(state.counted_block_ids ++ Enum.map(new, & &1.block_id))
+
+        Repo.update_all(
+          from(s in DayState, where: s.id == ^state.id),
+          [set: [counted_block_ids: counted]],
+          @repo_opts
+        )
+
+        :applied
+
+      {0, _} ->
+        :duplicate
+    end
+  end
+
+  # Last-write-wins on the device's `saved_at`: an older snapshot is acknowledged but
+  # changes nothing, and the counted set is never touched here.
+  defp upsert_state(user_id, plan_id, %{state: state} = fact) do
+    now = DateTime.utc_now()
+
+    Repo.insert_all(
+      DayState,
+      [
+        %{
+          id: Ecto.UUID.generate(),
+          user_id: user_id,
+          plan_id: plan_id,
+          date: fact.date,
+          weekday: fact.weekday,
+          blocks: state.blocks,
+          focus_block_id: state.focus_block_id,
+          counted_block_ids: [],
+          saved_at: state.saved_at,
+          inserted_at: now,
+          updated_at: now
+        }
+      ],
+      [
+        on_conflict:
+          from(s in DayState,
+            where: s.saved_at <= ^state.saved_at,
+            update: [
+              set: [
+                blocks: ^state.blocks,
+                focus_block_id: ^state.focus_block_id,
+                saved_at: ^state.saved_at,
+                updated_at: ^now
+              ]
+            ]
+          ),
+        conflict_target: [:user_id, :date, :weekday]
+      ] ++ @repo_opts
+    )
+  end
+
+  defp ensure_day_state(user_id, plan_id, fact) do
+    now = DateTime.utc_now()
+
+    Repo.insert_all(
+      DayState,
+      [
+        %{
+          id: Ecto.UUID.generate(),
+          user_id: user_id,
+          plan_id: plan_id,
+          date: fact.date,
+          weekday: fact.weekday,
+          blocks: %{},
+          focus_block_id: nil,
+          counted_block_ids: [],
+          saved_at: @epoch,
+          inserted_at: now,
+          updated_at: now
+        }
+      ],
+      [on_conflict: :nothing, conflict_target: [:user_id, :date, :weekday]] ++ @repo_opts
+    )
+  end
+
+  # A plan id that is not one of the scope's own plans is stored as NULL (FR-012b, FR-019).
+  defp own_plan_id(_scope, nil), do: nil
+
+  defp own_plan_id(scope, plan_id),
+    do: if(Plans.owns_plan?(scope, plan_id), do: plan_id)
+
+  ## Reads
+
+  defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
+    today = Date.utc_today()
+
+    if Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
+         Date.compare(date, Date.add(today, @date_window_days)) != :gt,
+       do: :ok,
+       else: {:invalid, :date}
+  end
+
+  defp check_window(%Date{}, _weekday), do: {:invalid, :weekday}
+  defp check_window(_date, _weekday), do: {:invalid, :date}
+
+  defp last_saved_weekday(%Scope{user: user}, date, weekday) do
+    from(s in DayState,
+      where: s.user_id == ^user.id and s.date == ^date and s.weekday != ^weekday,
+      order_by: [desc: s.saved_at, desc: s.updated_at],
+      limit: 1,
+      select: s.weekday
+    )
+    |> Repo.one(@repo_opts)
+  end
+
+  defp state_view(%Scope{user: user}, date, weekday) do
+    from(s in DayState,
+      where: s.user_id == ^user.id and s.date == ^date and s.weekday == ^weekday
+    )
+    |> Repo.one(@repo_opts)
+    |> case do
+      nil ->
+        nil
+
+      %DayState{} = state ->
+        %{
+          focus_block_id: state.focus_block_id,
+          blocks: state.blocks,
+          counted_block_ids: state.counted_block_ids,
+          saved_at: DateTime.to_iso8601(state.saved_at)
+        }
+    end
+  end
+end

@@ -132,9 +132,9 @@ test.describe("signed in", () => {
           return value;
         };
         const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true'], .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .practice-tool-tab[aria-selected='true'], .clip-pick[aria-current='true']";
-        const bg = token("--gr-color-bg-selected", "backgroundColor");
-        const border = token("--gr-color-accent-default", "borderTopColor");
-        const accent = token("--gr-color-accent-default", "backgroundColor");
+        const bg = token("--fm-color-bg-selected", "backgroundColor");
+        const border = token("--fm-color-accent-default", "borderTopColor");
+        const accent = token("--fm-color-accent-default", "backgroundColor");
         const pressed = Array.from(document.querySelectorAll("[aria-pressed='true'], [aria-selected='true'], [aria-current='true']"))
           .filter((e) => !e.matches(".primary-button") && e.getBoundingClientRect().width > 0);
         return {

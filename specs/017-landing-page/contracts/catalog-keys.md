@@ -14,7 +14,7 @@ unshipped capability (value below is normative); `new` = not in the design catal
 
 | Gettext id | Design key | Source | pt_BR | en |
 |---|---|---|---|---|
-| `page_title.landing` | — | new | Guitar Ritual — seu estudo de guitarra, um bloco por vez | Guitar Ritual — your guitar practice, one block at a time |
+| `page_title.landing` | — | new | Fretmonk — seu estudo de guitarra, um bloco por vez | Fretmonk — your guitar practice, one block at a time |
 | `landing.nav.label` | `landing.nav.label` | design | Nesta página | On this page |
 | `landing.nav.features` | same | design | Recursos | Features |
 | `landing.nav.how` | same | design | Como funciona | How it works |
@@ -116,7 +116,7 @@ decorative, not text nodes), so they need no catalog entry.
 | Gettext id | Source | pt_BR | en |
 |---|---|---|---|
 | `landing.faq.title` | design | Perguntas frequentes | Frequently asked questions |
-| `landing.faq.free.q` / `.a` | design | É gratuito mesmo? / Sim. O Guitar Ritual é gratuito e não tem plano pago. | Is it really free? / Yes. Guitar Ritual is free and has no paid tier. |
+| `landing.faq.free.q` / `.a` | design | É gratuito mesmo? / Sim. O Fretmonk é gratuito e não tem plano pago. | Is it really free? / Yes. Fretmonk is free and has no paid tier. |
 | `landing.faq.install.q` / `.a` | design | Preciso instalar alguma coisa? / Não. Ele roda no navegador do computador, do tablet ou do celular. | Do I need to install anything? / No. It runs in the browser on a computer, tablet or phone. |
 | `landing.faq.google.q` / `.a` | design | (catalog value, unchanged) | (catalog value, unchanged) |
 | `landing.faq.upload.q` | design | Posso enviar meus arquivos de áudio e vídeo? | Can I upload my own audio and video files? |

@@ -27,7 +27,7 @@ New constraints and indexes:
 - `exercises_team_key_index` — `UNIQUE (team_key) WHERE team_key IS NOT NULL`.
 - `exercises_templates_listed_name_key_index` — `(name_key, inserted_at) WHERE user_id IS NULL AND listed` (R-13).
 
-Schema (`GuitarRitual.Exercises.Exercise`): add `field :team_key, :string`,
+Schema (`Fretmonk.Exercises.Exercise`): add `field :team_key, :string`,
 `field :listed, :boolean, default: false`, `has_many :texts, TemplateText`. `changeset/2` keeps
 casting none of `user_id`, `team_key`, `listed`. A new `template_changeset/2` (used only by
 `Templates`) sets display columns and defaults from validated input. Helper

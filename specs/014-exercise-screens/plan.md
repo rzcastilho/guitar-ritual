@@ -81,7 +81,7 @@ R-14 editor layout; R-15 catalog; R-16 fault seam; R-17 tests.
 
 **Target Platform**: Same as 001–013 — Linux container (`mix release`) on one node + managed PostgreSQL; current desktop, tablet and phone browsers from 320 to 1920 wide (flex-wrap, `:has()`, `aria-pressed`, `MutationObserver` all supported).
 
-**Project Type**: Web application — single Phoenix project at the repository root; LiveView screens in `lib/guitar_ritual_web/live/`, components in `lib/guitar_ritual_web/components/`, client hooks in `assets/js/`, styles in `assets/css/`, browser tests in `e2e/`.
+**Project Type**: Web application — single Phoenix project at the repository root; LiveView screens in `lib/fretmonk_web/live/`, components in `lib/fretmonk_web/components/`, client hooks in `assets/js/`, styles in `assets/css/`, browser tests in `e2e/`.
 
 **Performance Goals**: List of 50 exercises renders in one stream as today (003 performance spec keeps passing); chip filter keeps the 300 ms skeleton rule (012); −/+ and summary update without a server round trip; opening the editor with clips makes zero requests to the video platform until play or pick; preview position updates ≥ 1/s (existing 250 ms poll).
 
@@ -135,19 +135,19 @@ specs/014-exercise-screens/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/exercises/
+lib/fretmonk/exercises/
 ├── fault_injection.ex                  # :exercise_delete seam documented (same mechanism)
 ├── clip_input.ex                       # error messages → design fix-it copy (ids kept)
 └── youtube_link.ex                     # NEW display_url/1 ("youtube.com/watch?v={id}")
-lib/guitar_ritual_web/live/
+lib/fretmonk_web/live/
 ├── exercises_live.ex                   # rows, chips (filter_category), clear_filters, delete_impact, delete_exercise
 └── exercise_editor_live.ex             # steppers, two-press delete events, toggle_clip_loop, clip_alert; dialog delete removed
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 └── exercise_components.ex              # exercise_row, category_chip, stepper, two_press_delete_button; clip_row,
                                         #   clip_section, summary_panel reworked; invitation/template_view outline buttons
-lib/guitar_ritual_web/controllers/
+lib/fretmonk_web/controllers/
 └── test_support_controller.ex          # fail_next_delete (test routes only)
-lib/guitar_ritual_web/router.ex         # POST /__test__/exercises/fail-next-delete (test routes only)
+lib/fretmonk_web/router.ex         # POST /__test__/exercises/fail-next-delete (test routes only)
 
 assets/js/
 ├── two_press_delete.ts                 # NEW state machine + bindTwoPressDelete(root, deps)
@@ -165,10 +165,10 @@ assets/css/app.css                      # NEW @tokens-only exercise-screens bloc
 priv/gettext/default.pot, errors.pot, {pt_BR,en}/LC_MESSAGES/{default,errors}.po   # per contracts/catalog-keys.md
 docs/system-design/strings.{pt-BR,en-US}.json                                       # + exercises.origin.template, exercises.deleteFailed
 
-test/guitar_ritual_web/live/{exercises_live,exercise_editor_live}_test.exs          # updated
-test/guitar_ritual_web/exercise_components_test.exs                                 # NEW (row, stepper, clip row)
-test/guitar_ritual_web/{catalog,catalog_coverage,stylesheet_tokens}_test.exs        # updated
-test/guitar_ritual/exercises/{youtube_link,fault_injection}_test.exs               # updated
+test/fretmonk_web/live/{exercises_live,exercise_editor_live}_test.exs          # updated
+test/fretmonk_web/exercise_components_test.exs                                 # NEW (row, stepper, clip row)
+test/fretmonk_web/{catalog,catalog_coverage,stylesheet_tokens}_test.exs        # updated
+test/fretmonk/exercises/{youtube_link,fault_injection}_test.exs               # updated
 assets/test/two_press_delete.test.ts                                                # NEW
 assets/test/{exercise_list,exercise_editor,clip_preview,clip_view,clip_controller,save_indicator}.test.ts  # updated
 e2e/tests/exercises-*.spec.ts, clips-*.spec.ts, templates-*.spec.ts                 # updated selectors + new scenarios
@@ -176,9 +176,9 @@ e2e/support/{exercises,clips}.ts                                                
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, unchanged. Server
-rendering lives in the existing `lib/guitar_ritual_web/live/` (`exercises_live.ex`,
-`exercise_editor_live.ex`) and `lib/guitar_ritual_web/components/exercise_components.ex`; the only
-domain-side edits are in `lib/guitar_ritual/exercises/` (`youtube_link.ex`, `clip_input.ex`,
+rendering lives in the existing `lib/fretmonk_web/live/` (`exercises_live.ex`,
+`exercise_editor_live.ex`) and `lib/fretmonk_web/components/exercise_components.ex`; the only
+domain-side edits are in `lib/fretmonk/exercises/` (`youtube_link.ex`, `clip_input.ex`,
 `fault_injection.ex`). Client code stays in `assets/js/` (one new module `two_press_delete.ts`)
 with tests in `assets/test/`; styles in `assets/css/app.css`; catalogs in `priv/gettext/`,
 `assets/js/i18n/locales/` and `docs/system-design/`; server tests in `test/`; browser tests in

@@ -188,7 +188,7 @@ test("US5-1: in light every operable control keeps the control border color", as
     await page.goto(path);
     await page.locator("h1").first().waitFor();
     const report = await page.evaluate(() => {
-      const control = getComputedStyle(document.documentElement).getPropertyValue("--gr-color-border-control").trim();
+      const control = getComputedStyle(document.documentElement).getPropertyValue("--fm-color-border-control").trim();
       const probe = document.createElement("i");
       probe.style.borderColor = control;
       probe.style.borderStyle = "solid";
@@ -202,7 +202,7 @@ test("US5-1: in light every operable control keeps the control border color", as
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         if (r.width === 0 || r.height === 0 || cs.visibility === "hidden") continue;
-        if (el.closest(".gr-media, .top-bar, #account-menu-panel [id^=theme-]")) continue;
+        if (el.closest(".fm-media, .top-bar, #account-menu-panel [id^=theme-]")) continue;
         if (parseFloat(cs.borderTopWidth) === 0) continue; // borderless: text-like or filled
         if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-checked") === "true") continue;
         if (cs.borderTopColor === cs.backgroundColor || cs.borderTopColor === "rgba(0, 0, 0, 0)") continue; // filled

@@ -1,0 +1,168 @@
+defmodule FretmonkWeb.UserAuthTest do
+  use FretmonkWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+
+  alias Fretmonk.Accounts
+  alias Fretmonk.Accounts.UserSession
+  alias Fretmonk.Repo
+
+  @frame_paths ["/plan", "/practice", "/exercises"]
+  @public_paths ["/terms", "/privacy", "/offline", "/health"]
+
+  describe "renamed identifiers (feature 020)" do
+    test "the theme visit cookie literal matches the client's" do
+      source = File.read!("lib/fretmonk_web/user_auth.ex")
+      assert source =~ ~s(@visit_cookie "_fm_theme_visit")
+    end
+  end
+
+  describe "signed out" do
+    test "each frame route redirects to sign-in with the path to return to", %{conn: conn} do
+      for path <- @frame_paths do
+        conn = get(conn, path)
+        assert redirected_to(conn) == "/sign-in?" <> URI.encode_query(return_to: path)
+        assert Phoenix.Flash.get(conn.assigns.flash, :restricted)
+      end
+    end
+
+    test "the return path keeps its query string", %{conn: conn} do
+      conn = get(conn, "/exercises?tab=scales")
+      assert redirected_to(conn) == "/sign-in?return_to=%2Fexercises%3Ftab%3Dscales"
+    end
+
+    test "redirects are never cached", %{conn: conn} do
+      conn = get(conn, "/plan")
+      assert get_resp_header(conn, "cache-control") == ["no-store, private"]
+      assert get_resp_header(conn, "pragma") == ["no-cache"]
+    end
+
+    test "the sign-in screen shows the restricted notice after the redirect", %{conn: conn} do
+      conn = conn |> get("/practice") |> recycle() |> get("/sign-in?return_to=%2Fpractice")
+      doc = conn |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("#sign-in-notice #notice-restricted") |> Enum.count() == 1
+
+      assert doc |> LazyHTML.query("#google-sign-in") |> LazyHTML.attribute("data-return-to") ==
+               ["/practice"]
+    end
+
+    test "without a redirect there is no restricted notice", %{conn: conn} do
+      doc = conn |> get("/sign-in") |> html_response(200) |> LazyHTML.from_document()
+      assert doc |> LazyHTML.query("#notice-restricted") |> Enum.count() == 0
+    end
+
+    test "public pages are reachable", %{conn: conn} do
+      for path <- @public_paths do
+        assert get(conn, path).status == 200, "#{path} should be public"
+      end
+    end
+  end
+
+  describe "signed in" do
+    setup :register_and_sign_in
+
+    test "frame routes render and public pages stay reachable", %{conn: conn} do
+      for path <- @frame_paths, do: assert(html_response(get(conn, path), 200))
+      for path <- @public_paths, do: assert(get(conn, path).status == 200)
+    end
+
+    test "frame responses are never cached", %{conn: conn} do
+      conn = get(conn, "/plan")
+      assert get_resp_header(conn, "cache-control") == ["no-store, private"]
+      assert get_resp_header(conn, "pragma") == ["no-cache"]
+    end
+
+    test "the sign-in address redirects to the Plan", %{conn: conn} do
+      assert conn |> get("/sign-in") |> redirected_to() == "/plan"
+    end
+
+    test "a revoked session is refused at mount", %{conn: conn} do
+      Repo.delete_all(UserSession)
+
+      for path <- @frame_paths do
+        assert {:error, {:redirect, %{to: to}}} = live(conn, path)
+        assert to == "/sign-in?" <> URI.encode_query(return_to: path)
+      end
+    end
+
+    test "a revoked session ends the LiveView on the next event", %{conn: conn} do
+      {:ok, view, _} = live(conn, "/practice")
+      Repo.delete_all(UserSession)
+
+      assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
+               render_click(view, "any-event", %{})
+    end
+
+    test "the session still resolves before revocation", %{conn: conn} do
+      token = Plug.Conn.get_session(conn, :user_token)
+      assert %Accounts.Scope{} = Accounts.fetch_scope_by_token(token)
+    end
+  end
+
+  describe "expired session" do
+    setup :register_and_sign_in
+
+    # The test formatter prints no custom metadata, so read the event itself.
+    setup do
+      id = :"session_expired_capture_#{System.unique_integer([:positive])}"
+      Logger.put_module_level(Accounts, :info)
+
+      :ok =
+        :logger.add_handler(id, __MODULE__, %{
+          config: %{pid: self()},
+          filters: [],
+          level: :info
+        })
+
+      on_exit(fn ->
+        :logger.remove_handler(id)
+        Logger.delete_module_level(Accounts)
+      end)
+    end
+
+    @doc false
+    def log(%{meta: %{event: "session_expired"}} = event, %{config: %{pid: pid}}),
+      do: send(pid, {:logged, event})
+
+    def log(_event, _config), do: :ok
+
+    defp expire_sessions do
+      old = DateTime.utc_now() |> DateTime.add(-15 * 86_400) |> DateTime.truncate(:second)
+      Repo.update_all(UserSession, set: [last_active_at: old])
+    end
+
+    test "an expired session mid-LiveView returns to the current screen", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _} = live(conn, "/practice")
+      expire_sessions()
+
+      assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
+               render_click(view, "any-event", %{})
+
+      user_id = user.id
+      assert_receive {:logged, %{meta: %{user_id: ^user_id}}}
+      assert Repo.aggregate(UserSession, :count) == 0
+    end
+
+    test "the expiry log carries the user id and nothing personal", %{conn: conn, user: user} do
+      expire_sessions()
+
+      assert conn |> get("/plan") |> redirected_to() == "/sign-in?return_to=%2Fplan"
+
+      user_id = user.id
+      assert_receive {:logged, %{meta: %{user_id: ^user_id} = meta}}
+      refute Map.has_key?(meta, :email)
+      refute Map.has_key?(meta, :name)
+    end
+
+    test "an expired session at mount redirects with the restricted notice", %{conn: conn} do
+      expire_sessions()
+      assert {:error, {:redirect, %{to: to, flash: flash}}} = live(conn, "/exercises")
+      assert to == "/sign-in?return_to=%2Fexercises"
+      assert flash["restricted"]
+    end
+  end
+end

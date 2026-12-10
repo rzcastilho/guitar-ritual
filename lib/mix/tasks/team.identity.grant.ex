@@ -17,7 +17,7 @@ defmodule Mix.Tasks.Team.Identity.Grant do
       [label] ->
         Mix.Task.run("app.start")
 
-        case GuitarRitual.Release.grant_team_identity(label, Keyword.get(opts, :days, 180)) do
+        case Fretmonk.Release.grant_team_identity(label, Keyword.get(opts, :days, 180)) do
           :ok -> :ok
           _ -> Mix.raise("identity not granted")
         end

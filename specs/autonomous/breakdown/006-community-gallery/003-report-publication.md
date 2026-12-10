@@ -1,6 +1,6 @@
 # 006-community-gallery / 003 — Report a publication
 
-**Source:** [§ FR-17 Reports](../../guitar-ritual/03-functional-requirements.md#fr-17-reports), [§ J-9 Report a plan](../../guitar-ritual/02-user-journeys.md#j-9-report-a-plan), [§ INT-6 Report channel](../../guitar-ritual/05-integrations.md#int-6-report-channel), [§ DM-13 Report](../../guitar-ritual/04-data-model.md#dm-13-report), [§ NFR-2 Scale and availability](../../guitar-ritual/06-non-functional-requirements.md#nfr-2-scale-and-availability), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
+**Source:** [§ FR-17 Reports](../../fretmonk/03-functional-requirements.md#fr-17-reports), [§ J-9 Report a plan](../../fretmonk/02-user-journeys.md#j-9-report-a-plan), [§ INT-6 Report channel](../../fretmonk/05-integrations.md#int-6-report-channel), [§ DM-13 Report](../../fretmonk/04-data-model.md#dm-13-report), [§ NFR-2 Scale and availability](../../fretmonk/06-non-functional-requirements.md#nfr-2-scale-and-availability), [§ NFR-4 Privacy](../../fretmonk/06-non-functional-requirements.md#nfr-4-privacy), [§ 8 Gallery](../../fretmonk/08-edge-cases-and-error-handling.md#8-gallery)
 
 **Prerequisites:** 006-community-gallery/001-publish-plan.
 

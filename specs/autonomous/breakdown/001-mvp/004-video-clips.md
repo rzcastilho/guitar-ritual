@@ -1,6 +1,6 @@
 # 001-mvp / 004 — Video clips in the exercise
 
-**Source:** [§ FR-4 Exercise editor: video clips](../../guitar-ritual/03-functional-requirements.md#fr-4-exercise-editor-video-clips), [§ INT-2 Video platform](../../guitar-ritual/05-integrations.md#int-2-video-platform), [§ DM-3 Video clip](../../guitar-ritual/04-data-model.md#dm-3-video-clip), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
+**Source:** [§ FR-4 Exercise editor: video clips](../../fretmonk/03-functional-requirements.md#fr-4-exercise-editor-video-clips), [§ INT-2 Video platform](../../fretmonk/05-integrations.md#int-2-video-platform), [§ DM-3 Video clip](../../fretmonk/04-data-model.md#dm-3-video-clip), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises)
 
 **Prerequisites:** 001-mvp/003-exercise-library.
 

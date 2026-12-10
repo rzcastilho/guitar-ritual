@@ -68,5 +68,5 @@ metronome, tempo log). Tempo entries for templates are listed under the template
 `exercise.template.customize_named` (accessible name with the template name),
 `exercise.template.back`, `exercise.template.instructions_heading`,
 `exercise.template.no_instructions`, `exercise.template.read_only`, `page_title.template`.
-The catalog coverage test (`test/guitar_ritual_web/catalog_coverage_test.exs`) must pass for both
+The catalog coverage test (`test/fretmonk_web/catalog_coverage_test.exs`) must pass for both
 locales.

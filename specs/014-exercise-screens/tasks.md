@@ -21,7 +21,7 @@ description: "Task list for Exercise List and Editor Screens (014-exercise-scree
 
 ## Path Conventions
 
-Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar_ritual_web/{live,components,controllers}/`, `assets/js/`, `assets/css/app.css`, `assets/test/`, `priv/gettext/`, `test/`, `e2e/tests/`, `e2e/support/`.
+Single Phoenix project at the repository root: `lib/fretmonk/`, `lib/fretmonk_web/{live,components,controllers}/`, `assets/js/`, `assets/css/app.css`, `assets/test/`, `priv/gettext/`, `test/`, `e2e/tests/`, `e2e/support/`.
 
 ---
 
@@ -44,13 +44,13 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 - [X] T004 Add an `en` msgstr for every id the list and editor render (new, revalued and the previously untranslated ones: search label, count, filter "All", dialogs, invitation, template view, units, hints) in `priv/gettext/en/LC_MESSAGES/{default,errors}.po` per `contracts/catalog-keys.md` §§ 1–2 (depends on T003)
 - [X] T005 [P] Add client ids `editor.saved`, `editor.view_exercises`, `editor.preview.clips`, `editor.preview.elapsed_label`, `editor.preview.length_label` and make `clip_player.speed.option` render `0,5×`/`0,75×`/`1×` (en `0.5×`…) in `assets/js/i18n/locales/pt-BR.json` and `assets/js/i18n/locales/en.json`
 - [X] T006 [P] Add `exercises.origin.template` and `exercises.deleteFailed` to `docs/system-design/strings.pt-BR.json` and `docs/system-design/strings.en-US.json` (catalog-keys § 5)
-- [X] T007 [P] Extend `test/guitar_ritual_web/catalog_test.exs` to assert an `en` msgstr for every id listed in `contracts/catalog-keys.md`, and keep `test/guitar_ritual_web/catalog_coverage_test.exs` green with the `xx` locale
+- [X] T007 [P] Extend `test/fretmonk_web/catalog_test.exs` to assert an `en` msgstr for every id listed in `contracts/catalog-keys.md`, and keep `test/fretmonk_web/catalog_coverage_test.exs` green with the `xx` locale
 - [X] T008 Add the `@tokens-only exercise-screens` block to `assets/css/app.css` (page list row, toggle chip, stepper/well, summary card + inline `dl`, clip row, inline add-clip form, danger confirm variant, preview layout, 44-pt hit areas, `prefers-reduced-motion`) and remove the legacy exercise/clip rules (≈ lines 490–1030); keep the `@import "tailwindcss" source(none)` header (R-01, R-14)
-- [X] T009 [P] Update `test/guitar_ritual_web/stylesheet_tokens_test.exs` to cover the new `exercise-screens` block (tokens only, no raw colors)
-- [X] T010 [P] Add `display_url/1` ("youtube.com/watch?v={id}", using `data-model.md` `VideoClip.video_id`) in `lib/guitar_ritual/exercises/youtube_link.ex` and test it in `test/guitar_ritual/exercises/youtube_link_test.exs`
-- [X] T011 [P] Add the `:exercise_delete` fault seam (documented, same mechanism) in `lib/guitar_ritual/exercises/fault_injection.ex`, the `fail_next_delete` action in `lib/guitar_ritual_web/controllers/test_support_controller.ex` and `POST /__test__/exercises/fail-next-delete` in `lib/guitar_ritual_web/router.ex` (test routes only); test in `test/guitar_ritual/exercises/fault_injection_test.exs` (R-16)
-- [X] T012 [P] Rewrite clip error messages to the design fix-it copy (ids kept, `editor.video.error.link|time|order`) in `lib/guitar_ritual/exercises/clip_input.ex`, preserving the limits of `data-model.md` `VideoClip.start_seconds`, `VideoClip.end_seconds` and `VideoClip.name`; update its existing tests
-- [X] T013 Create `test/guitar_ritual_web/exercise_components_test.exs` skeleton (render helper) and add the shared `ExerciseComponents` pieces used by several stories in `lib/guitar_ritual_web/components/exercise_components.ex`: `category_chip/1` (dot + name, `aria-pressed` or radio variant, `data-user-data` escaping), keeping `outline-button` class for invitation/template-view links (R-06, R-07)
+- [X] T009 [P] Update `test/fretmonk_web/stylesheet_tokens_test.exs` to cover the new `exercise-screens` block (tokens only, no raw colors)
+- [X] T010 [P] Add `display_url/1` ("youtube.com/watch?v={id}", using `data-model.md` `VideoClip.video_id`) in `lib/fretmonk/exercises/youtube_link.ex` and test it in `test/fretmonk/exercises/youtube_link_test.exs`
+- [X] T011 [P] Add the `:exercise_delete` fault seam (documented, same mechanism) in `lib/fretmonk/exercises/fault_injection.ex`, the `fail_next_delete` action in `lib/fretmonk_web/controllers/test_support_controller.ex` and `POST /__test__/exercises/fail-next-delete` in `lib/fretmonk_web/router.ex` (test routes only); test in `test/fretmonk/exercises/fault_injection_test.exs` (R-16)
+- [X] T012 [P] Rewrite clip error messages to the design fix-it copy (ids kept, `editor.video.error.link|time|order`) in `lib/fretmonk/exercises/clip_input.ex`, preserving the limits of `data-model.md` `VideoClip.start_seconds`, `VideoClip.end_seconds` and `VideoClip.name`; update its existing tests
+- [X] T013 Create `test/fretmonk_web/exercise_components_test.exs` skeleton (render helper) and add the shared `ExerciseComponents` pieces used by several stories in `lib/fretmonk_web/components/exercise_components.ex`: `category_chip/1` (dot + name, `aria-pressed` or radio variant, `data-user-data` escaping), keeping `outline-button` class for invitation/template-view links (R-06, R-07)
 
 **Checkpoint**: Catalog, CSS, seams and shared chip component ready — user stories can begin.
 
@@ -64,15 +64,15 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 
 ### Tests for User Story 1 ⚠️ (write first, must fail)
 
-- [X] T014 [P] [US1] Update `test/guitar_ritual_web/live/exercises_live_test.exs`: row columns (`#exercises-{id}`, `#edit-{id}`, `#delete-{id}`, `#customize-{id}`), exactly one `.primary-button` (`#new-exercise`) in rows/invitation/empty/no-result states, `filter_category` toggle (`#category-chip-*` `aria-pressed`), `clear_filters`, `#exercises-no-results`, template row has no delete control
-- [X] T015 [P] [US1] Add row and chip cases to `test/guitar_ritual_web/exercise_components_test.exs` (`exercise_row/1` own vs template, "N vídeos"/"Só instruções", defaults text as stored)
+- [X] T014 [P] [US1] Update `test/fretmonk_web/live/exercises_live_test.exs`: row columns (`#exercises-{id}`, `#edit-{id}`, `#delete-{id}`, `#customize-{id}`), exactly one `.primary-button` (`#new-exercise`) in rows/invitation/empty/no-result states, `filter_category` toggle (`#category-chip-*` `aria-pressed`), `clear_filters`, `#exercises-no-results`, template row has no delete control
+- [X] T015 [P] [US1] Add row and chip cases to `test/fretmonk_web/exercise_components_test.exs` (`exercise_row/1` own vs template, "N vídeos"/"Só instruções", defaults text as stored)
 - [X] T016 [P] [US1] Update `assets/test/exercise_list.test.ts`: chip click triggers the 012 `LoadState` skeleton rule, announcer region
 - [X] T017 [P] [US1] Update `e2e/tests/exercises-list.spec.ts` and `e2e/tests/templates-library.spec.ts` (selectors, chips, no-result Clear, widths via `e2e/support/layout.ts`, 44-pt targets via `e2e/support/targets.ts`) and `e2e/tests/exercises-a11y.spec.ts` (axe dark/light: rows, no-result, invitation, empty library)
 
 ### Implementation for User Story 1
 
-- [X] T018 [US1] Add `exercise_row/1` to `lib/guitar_ritual_web/components/exercise_components.ex` (four flex columns, dot + `exercises.row.meta`, `exercises.row.defaults`, material words, Edit/Customize links keeping `q` and `category`; delete slot left to US2) per `contracts/ui-exercise-list.md` § 2, using `data-model.md` `Exercise.name`, `Exercise.category`, `Exercise.default_duration_minutes`, `Exercise.default_start_bpm`, `Exercise.default_target_bpm`, `Exercise.clip_count`
-- [X] T019 [US1] Rework `lib/guitar_ritual_web/live/exercises_live.ex`: render rows from the stream with `exercise_row/1`, replace the `<select>` with the chip group (`filter_category`, `clear_filters`, changed `filter`), `h1#exercises-heading` `tabindex="-1"`, `#exercises-announcer`, state sections with outline buttons (`#empty-new-exercise`, `#invitation-new-exercise`, `#clear-filters`), remove `#no-results-new-exercise` (R-01, R-02, R-06, R-07)
+- [X] T018 [US1] Add `exercise_row/1` to `lib/fretmonk_web/components/exercise_components.ex` (four flex columns, dot + `exercises.row.meta`, `exercises.row.defaults`, material words, Edit/Customize links keeping `q` and `category`; delete slot left to US2) per `contracts/ui-exercise-list.md` § 2, using `data-model.md` `Exercise.name`, `Exercise.category`, `Exercise.default_duration_minutes`, `Exercise.default_start_bpm`, `Exercise.default_target_bpm`, `Exercise.clip_count`
+- [X] T019 [US1] Rework `lib/fretmonk_web/live/exercises_live.ex`: render rows from the stream with `exercise_row/1`, replace the `<select>` with the chip group (`filter_category`, `clear_filters`, changed `filter`), `h1#exercises-heading` `tabindex="-1"`, `#exercises-announcer`, state sections with outline buttons (`#empty-new-exercise`, `#invitation-new-exercise`, `#clear-filters`), remove `#no-results-new-exercise` (R-01, R-02, R-06, R-07)
 - [X] T020 [US1] Update `assets/js/exercise_list.ts` for the chip-click `LoadState` trigger and the polite announcer (delete binding comes in US2)
 
 **Checkpoint**: US1 independently functional and testable (MVP).
@@ -88,14 +88,14 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 ### Tests for User Story 2 ⚠️
 
 - [X] T021 [P] [US2] Create `assets/test/two_press_delete.test.ts`: state machine of `data-model.md` § 3 (arm, second press ignored until impact reply, Escape, focusout, outside `pointerdown`, arming another button, 10 s reply timeout, failed reply, deleted reply, never queued)
-- [X] T022 [P] [US2] Add to `test/guitar_ritual_web/live/exercises_live_test.exs`: `delete_impact` reply (nil when 0 or not owned, plural text), `delete_exercise` replies `deleted` (stream removal, counts, blocks removed), already-deleted → deleted, template → `refused` with nothing deleted, armed seam → `failed`
+- [X] T022 [P] [US2] Add to `test/fretmonk_web/live/exercises_live_test.exs`: `delete_impact` reply (nil when 0 or not owned, plural text), `delete_exercise` replies `deleted` (stream removal, counts, blocks removed), already-deleted → deleted, template → `refused` with nothing deleted, armed seam → `failed`
 - [X] T023 [P] [US2] Create `e2e/tests/exercises-delete.spec.ts` (and update `e2e/tests/templates-readonly.spec.ts`): single press deletes nothing, second press deletes, impact "usado em N blocos", reverts, `fail-next-delete` and `context.setOffline`, focus to next/previous row/heading, announcements
 
 ### Implementation for User Story 2
 
 - [X] T024 [US2] Create `assets/js/two_press_delete.ts` exporting `bindTwoPressDelete(root, deps)` per `data-model.md` § 3 and R-03/R-04/R-05 (`data-state`, labels from `data-idle-label`/`data-confirm-label`, impact via `pushEvent("delete_impact")`, deletion via `pushEvent("delete_exercise")`, `focusout` + outside `pointerdown`, single armed button per screen)
-- [X] T025 [US2] Add `two_press_delete_button/1` (markup of `contracts/ui-exercise-list.md` § 4, with `JS.ignore_attributes`, impact span and `role=alert` error) to `lib/guitar_ritual_web/components/exercise_components.ex` and use it in `exercise_row/1` for own rows only
-- [X] T026 [US2] Implement `delete_impact` and `delete_exercise` handlers in `lib/guitar_ritual_web/live/exercises_live.ex` per `contracts/live-events.md` § 1 (ownership via `current_scope`, `stream_delete_by_dom_id/3`, `library_counts/1`, `Plans.count_blocks_using_exercise/2`, seam check, log module only)
+- [X] T025 [US2] Add `two_press_delete_button/1` (markup of `contracts/ui-exercise-list.md` § 4, with `JS.ignore_attributes`, impact span and `role=alert` error) to `lib/fretmonk_web/components/exercise_components.ex` and use it in `exercise_row/1` for own rows only
+- [X] T026 [US2] Implement `delete_impact` and `delete_exercise` handlers in `lib/fretmonk_web/live/exercises_live.ex` per `contracts/live-events.md` § 1 (ownership via `current_scope`, `stream_delete_by_dom_id/3`, `library_counts/1`, `Plans.count_blocks_using_exercise/2`, seam check, log module only)
 - [X] T027 [US2] Wire the binder in `assets/js/exercise_list.ts`: announcer text, in-row failure alert (`data-failed-message`), focus after delete (next row action → previous → `#exercises-heading`); add its cases to `assets/test/exercise_list.test.ts`
 
 **Checkpoint**: US1 + US2 work independently.
@@ -112,15 +112,15 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 
 - [X] T028 [P] [US3] Update `assets/test/exercise_editor.test.ts`: `stepValue` (on-step, off-step, out-of-range, empty), disabled −/+ at limits, typed value and arrow keys, summary `dl`/"Só instruções", `SaveIndicator.clear()` on input
 - [X] T029 [P] [US3] Update `assets/test/save_indicator.test.ts` for `saved({sticky, link})` (no timer, ends on `clear()`/`saving()`/`notSaved()`)
-- [X] T030 [P] [US3] Update `test/guitar_ritual_web/live/exercise_editor_live_test.exs`: layout ids, stepper markup and `aria-invalid` errors below each field, category radios, empty-name error, `delete_impact`/`delete_exercise` replies + flash + navigate, `request_delete`/`cancel_delete`/`confirm_delete` gone, template delete refused; add `stepper/1` cases to `test/guitar_ritual_web/exercise_components_test.exs`
+- [X] T030 [P] [US3] Update `test/fretmonk_web/live/exercise_editor_live_test.exs`: layout ids, stepper markup and `aria-invalid` errors below each field, category radios, empty-name error, `delete_impact`/`delete_exercise` replies + flash + navigate, `request_delete`/`cancel_delete`/`confirm_delete` gone, template delete refused; add `stepper/1` cases to `test/fretmonk_web/exercise_components_test.exs`
 - [X] T031 [P] [US3] Update `e2e/tests/exercises-editor.spec.ts`, `e2e/tests/exercises-leave.spec.ts`, `e2e/tests/exercises-resilience.spec.ts`, `e2e/tests/templates-customize.spec.ts`, `e2e/tests/exercises-delete.spec.ts` (editor delete) and `e2e/tests/exercises-a11y.spec.ts` (editor states, 44-pt, stacking at 390/320)
 
 ### Implementation for User Story 3
 
-- [X] T032 [P] [US3] Add `stepper/1` to `lib/guitar_ritual_web/components/exercise_components.ex` per `contracts/ui-exercise-editor.md` § 2 for `data-model.md` `Exercise.default_duration_minutes`, `Exercise.default_start_bpm` and `Exercise.default_target_bpm` (min/max/step come from those definitions)
-- [X] T033 [US3] Rework `summary_panel/1` in `lib/guitar_ritual_web/components/exercise_components.ex`: plan preview kept, `dl#summary-material` with `#summary-videos`, `p#summary-instructions-only` when no clips (R-09)
-- [X] T034 [US3] Rework `lib/guitar_ritual_web/live/exercise_editor_live.ex` layout and form: `div.exercise-editor` flex columns, prominent `#exercise_name` for `data-model.md` `Exercise.name`, category radio chips for `data-model.md` `Exercise.category` inside `fieldset#exercise-category`, instructions textarea for `data-model.md` `Exercise.instructions`, steppers, `div.form-actions` with `#save-exercise` as the only primary, `#exercise-save-indicator` with `data-view-href`, `#back-to-list`; template read-only view keeps `#template-view` with outline Customize (R-14)
-- [X] T035 [US3] Replace the delete dialog in `lib/guitar_ritual_web/live/exercise_editor_live.ex`: remove `request_delete`/`cancel_delete`/`confirm_delete`, `confirm: :delete`, `block_count` and `#delete-exercise-dialog` pieces; add `delete_impact` and `delete_exercise` per `contracts/live-events.md` § 2 using `two_press_delete_button/1` as `#delete-exercise` (depends on T024, T025)
+- [X] T032 [P] [US3] Add `stepper/1` to `lib/fretmonk_web/components/exercise_components.ex` per `contracts/ui-exercise-editor.md` § 2 for `data-model.md` `Exercise.default_duration_minutes`, `Exercise.default_start_bpm` and `Exercise.default_target_bpm` (min/max/step come from those definitions)
+- [X] T033 [US3] Rework `summary_panel/1` in `lib/fretmonk_web/components/exercise_components.ex`: plan preview kept, `dl#summary-material` with `#summary-videos`, `p#summary-instructions-only` when no clips (R-09)
+- [X] T034 [US3] Rework `lib/fretmonk_web/live/exercise_editor_live.ex` layout and form: `div.exercise-editor` flex columns, prominent `#exercise_name` for `data-model.md` `Exercise.name`, category radio chips for `data-model.md` `Exercise.category` inside `fieldset#exercise-category`, instructions textarea for `data-model.md` `Exercise.instructions`, steppers, `div.form-actions` with `#save-exercise` as the only primary, `#exercise-save-indicator` with `data-view-href`, `#back-to-list`; template read-only view keeps `#template-view` with outline Customize (R-14)
+- [X] T035 [US3] Replace the delete dialog in `lib/fretmonk_web/live/exercise_editor_live.ex`: remove `request_delete`/`cancel_delete`/`confirm_delete`, `confirm: :delete`, `block_count` and `#delete-exercise-dialog` pieces; add `delete_impact` and `delete_exercise` per `contracts/live-events.md` § 2 using `two_press_delete_button/1` as `#delete-exercise` (depends on T024, T025)
 - [X] T036 [US3] Update `assets/js/states/save_indicator.ts` with the sticky "saved" mode and link rendering (R-10)
 - [X] T037 [US3] Update `assets/js/exercise_editor.ts`: `stepValue` and stepper click handling (dispatch `input`, disable at limits, arrow keys), live summary `dl` count, `SaveIndicator.saved({sticky, link})` + `clear()` on next input, bind `bindTwoPressDelete` for `#delete-exercise`
 
@@ -137,7 +137,7 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 ### Tests for User Story 4 ⚠️
 
 - [X] T038 [P] [US4] Update `assets/test/clip_preview.test.ts` (selector from draft rows, first clip default, lazy `cue`, removal rules, never writes the form), `assets/test/clip_view.test.ts` (`layout: "design"`: media button, elapsed/progress/length, loop chip, pill speeds) and `assets/test/clip_controller.test.ts` (`cue`, `togglePlay` from cued idle loads and plays)
-- [X] T039 [P] [US4] Add to `test/guitar_ritual_web/live/exercise_editor_live_test.exs`: `toggle_clip_loop` (flip, unknown key ignored), `add_clip` errors per field with `#clip_{field}_error`, `aria-invalid`, `#clip-alert`, cleared on next validate/add, 20-clip limit; add `clip_row/1` cases (thumbnail `alt=""`, link attrs, range format, named remove) to `test/guitar_ritual_web/exercise_components_test.exs`
+- [X] T039 [P] [US4] Add to `test/fretmonk_web/live/exercise_editor_live_test.exs`: `toggle_clip_loop` (flip, unknown key ignored), `add_clip` errors per field with `#clip_{field}_error`, `aria-invalid`, `#clip-alert`, cleared on next validate/add, 20-clip limit; add `clip_row/1` cases (thumbnail `alt=""`, link attrs, range format, named remove) to `test/fretmonk_web/exercise_components_test.exs`
 - [X] T040 [P] [US4] Update `e2e/tests/clips-add.spec.ts`, `clips-errors.spec.ts`, `clips-loop-remove.spec.ts`, `clips-summary.spec.ts`, `clips-preview.spec.ts` (with `fake_youtube_iframe_api.js`), `clips-availability.spec.ts` and `clips-a11y.spec.ts` (selectors, placeholder thumbnail when blocked, request log proving no platform request before play/pick, loop leaves form clean, speeds, Open on YouTube `t={start}s`, axe with preview loaded/unavailable)
 
 ### Implementation for User Story 4
@@ -145,9 +145,9 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 - [X] T041 [P] [US4] Add `cue(clip)` and make `togglePlay` from a cued idle state load and play in `assets/js/clip_player/controller.ts` (R-13); keep the 007 timing limits untouched
 - [X] T042 [P] [US4] Add the `{layout: "design"}` option to `createClipPlayerView` in `assets/js/clip_player/view.ts` (media button 72, elapsed/progress/length, loop chip, 0,5×/0,75×/1× pills with 44-pt hit area, Open on YouTube); the practice screen keeps its layout
 - [X] T043 [US4] Rework `assets/js/clip_preview.ts`: build the selector from `.clip-row` hidden inputs on DOM mutation (including unsaved clips), cue the first clip, load the player only on first play/pick, player loop starts from the draft value and never touches the form, removal selects first remaining or hides the preview (depends on T041, T042)
-- [X] T044 [US4] Rework `clip_row/1` in `lib/guitar_ritual_web/components/exercise_components.ex`: always-rendered `img[alt=""][loading=lazy][referrerpolicy=no-referrer]` over a CSS placeholder, name, range + `editor.video.length`, `a#clip-link-{key}` using `display_url/1`, `button#clip-loop-{key}.chip[aria-pressed]` with hidden `exercise[clips][i][loop]` and `phx-click="toggle_clip_loop"`, 44-pt `#clip-remove-{key}` — covering `data-model.md` `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`; remove per-row Preview
-- [X] T045 [US4] Rework `clip_section/1` in `lib/guitar_ritual_web/components/exercise_components.ex` as the inline add-clip form (`#clip_url` 3, `#clip_start` 1, `#clip_end` 1, `#clip_name` 2, `#add-clip` secondary last) with errors below each field, `aria-describedby`, and `div#clip-alert[role=alert]`; keep `div#clip-preview[phx-hook=ClipPreview][phx-update=ignore]` after `#clip-list` (R-12)
-- [X] T046 [US4] Add `toggle_clip_loop` and the `clip_alert` assign (set on failed `add_clip`, cleared on next `validate_clip`/`add_clip`, focus first invalid field) in `lib/guitar_ritual_web/live/exercise_editor_live.ex`; keep `validate` syncing loop flags from hidden inputs
+- [X] T044 [US4] Rework `clip_row/1` in `lib/fretmonk_web/components/exercise_components.ex`: always-rendered `img[alt=""][loading=lazy][referrerpolicy=no-referrer]` over a CSS placeholder, name, range + `editor.video.length`, `a#clip-link-{key}` using `display_url/1`, `button#clip-loop-{key}.chip[aria-pressed]` with hidden `exercise[clips][i][loop]` and `phx-click="toggle_clip_loop"`, 44-pt `#clip-remove-{key}` — covering `data-model.md` `VideoClip.video_id`, `VideoClip.start_seconds`, `VideoClip.end_seconds`, `VideoClip.name`, `VideoClip.loop`; remove per-row Preview
+- [X] T045 [US4] Rework `clip_section/1` in `lib/fretmonk_web/components/exercise_components.ex` as the inline add-clip form (`#clip_url` 3, `#clip_start` 1, `#clip_end` 1, `#clip_name` 2, `#add-clip` secondary last) with errors below each field, `aria-describedby`, and `div#clip-alert[role=alert]`; keep `div#clip-preview[phx-hook=ClipPreview][phx-update=ignore]` after `#clip-list` (R-12)
+- [X] T046 [US4] Add `toggle_clip_loop` and the `clip_alert` assign (set on failed `add_clip`, cleared on next `validate_clip`/`add_clip`, focus first invalid field) in `lib/fretmonk_web/live/exercise_editor_live.ex`; keep `validate` syncing loop flags from hidden inputs
 - [X] T047 [US4] Update the summary card's clip count to include unsaved draft clips (`#summary-videos`) in `assets/js/exercise_editor.ts` for the add/remove path
 
 **Checkpoint**: All four stories independently functional.
@@ -159,7 +159,7 @@ Single Phoenix project at the repository root: `lib/guitar_ritual/`, `lib/guitar
 - [X] T048 [P] Verify no sideways scroll and 44-pt targets at 320, 390, 1440, 1920 for list and editor in `e2e/tests/exercises-list.spec.ts` and `e2e/tests/exercises-editor.spec.ts` (SC-004, FR-020)
 - [X] T049 [P] Confirm every category occurrence shows its name beside its dot in both themes (SC-006) in `e2e/tests/exercises-a11y.spec.ts`
 - [X] T050 Run `mix gettext.extract --merge` then `mix gettext.extract --check-up-to-date`; remove ids with no remaining caller (`contracts/catalog-keys.md` § 3) and confirm `catalog_test.exs` and `catalog_coverage_test.exs` pass (SC-007)
-- [X] T051 Remove dead code left by the rework (legacy confirm-dialog use for delete in `lib/guitar_ritual_web/components/exercise_components.ex`, unused i18n keys, unused CSS) and re-run the 003/004/007/009/012 suites updated for replaced ids and copy
+- [X] T051 Remove dead code left by the rework (legacy confirm-dialog use for delete in `lib/fretmonk_web/components/exercise_components.ex`, unused i18n keys, unused CSS) and re-run the 003/004/007/009/012 suites updated for replaced ids and copy
 - [X] T052 Run the full gate: `scripts/check.sh`, then `mix precommit`, and fix every pending issue; walk the scenario → check map in `quickstart.md` § 4
 
 ---
@@ -202,7 +202,7 @@ Task: "Update assets/test/clip_preview.test.ts, clip_view.test.ts, clip_controll
 
 1. Phase 1 + Phase 2.
 2. Phase 3 (US1): rows, chips, states, one primary button.
-3. Stop and validate with `mix test test/guitar_ritual_web/live/exercises_live_test.exs` and `npm --prefix e2e test -- exercises-list`.
+3. Stop and validate with `mix test test/fretmonk_web/live/exercises_live_test.exs` and `npm --prefix e2e test -- exercises-list`.
 
 ### Incremental Delivery
 

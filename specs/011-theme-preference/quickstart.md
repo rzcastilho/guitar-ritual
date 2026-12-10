@@ -19,10 +19,10 @@ npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.6
 Database check (one new column, default and constraint):
 
 ```bash
-docker compose exec db psql -U postgres guitar_ritual_dev -c '\d users'
+docker compose exec db psql -U postgres fretmonk_dev -c '\d users'
 # expect: theme | text | not null default 'system'::text
 #         Check constraints: "users_theme_allowed" CHECK (theme = ANY (ARRAY['system','dark','light']))
-docker compose exec db psql -U postgres guitar_ritual_dev -c "select theme, count(*) from users group by theme"
+docker compose exec db psql -U postgres fretmonk_dev -c "select theme, count(*) from users group by theme"
 # expect: every pre-existing account reads 'system'
 ```
 
@@ -38,12 +38,12 @@ Expected: exit code 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/accounts/theme_test.exs           # changeset + constraint; default system; update_theme owner-only; invalid → no write; db error → {:error, :db_error}; sign-in upsert keeps theme
-mix test test/guitar_ritual_web/theme_attrs_test.exs          # <html> attributes for dark/light/system/signed-out; terms & privacy signed-in use preference; visit cookie accepted only for same user + valid value, then deleted
-mix test test/guitar_ritual_web/design_tokens_test.exs        # updated: no data-theme on root (signed out), 404, 500, offline; offline inline dark AND light values == tokens.css; media-scope.css == dark values
-mix test test/guitar_ritual_web/stylesheet_tokens_test.exs    # updated: only the switching rule mentions data-theme in app.css; no color literals outside tokens.css / media-scope.css
-mix test test/guitar_ritual_web/live/account_menu_test.exs    # control ids, group label, one aria-pressed, order before #sign-out; render_hook "theme:set" ok / invalid / injected failure replies
-mix test test/guitar_ritual_web/catalog_test.exs test/guitar_ritual_web/catalog_coverage_test.exs   # new keys in pt-BR and en; EN option labels not longer than PT
+mix test test/fretmonk/accounts/theme_test.exs           # changeset + constraint; default system; update_theme owner-only; invalid → no write; db error → {:error, :db_error}; sign-in upsert keeps theme
+mix test test/fretmonk_web/theme_attrs_test.exs          # <html> attributes for dark/light/system/signed-out; terms & privacy signed-in use preference; visit cookie accepted only for same user + valid value, then deleted
+mix test test/fretmonk_web/design_tokens_test.exs        # updated: no data-theme on root (signed out), 404, 500, offline; offline inline dark AND light values == tokens.css; media-scope.css == dark values
+mix test test/fretmonk_web/stylesheet_tokens_test.exs    # updated: only the switching rule mentions data-theme in app.css; no color literals outside tokens.css / media-scope.css
+mix test test/fretmonk_web/live/account_menu_test.exs    # control ids, group label, one aria-pressed, order before #sign-out; render_hook "theme:set" ok / invalid / injected failure replies
+mix test test/fretmonk_web/catalog_test.exs test/fretmonk_web/catalog_coverage_test.exs   # new keys in pt-BR and en; EN option labels not longer than PT
 MIX_ENV=test mix gettext.extract --check-up-to-date
 ```
 

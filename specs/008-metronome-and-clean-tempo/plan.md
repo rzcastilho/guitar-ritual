@@ -18,7 +18,7 @@ after the "turn on" gesture, the metronome stays on with a visual clock and a po
 Tempo stepping and tap tempo are pure functions (R-11); the opening tempo rule and screen-level on/off
 are pure functions in `tempo_log.ts` (R-12).
 
-On the server, a new table `practice_tempo_entries` in the `GuitarRitual.Practice` context stores one
+On the server, a new table `practice_tempo_entries` in the `Fretmonk.Practice` context stores one
 row per entry, keyed by the UUID created on the device. Two new fact kinds, `tempo_logged` and
 `tempo_deleted`, travel through the existing IndexedDB outbox and `POST /practice/facts`; log is
 `ON CONFLICT DO NOTHING` and delete is a tombstone upsert, so resends, interrupted sends, two tabs and
@@ -77,7 +77,7 @@ Constitution v1.2.0. Pre-research evaluation and post-design re-check give the s
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; extends the existing `GuitarRitual.Practice` context (practice-session component) (R-01).
+- [x] **Backend** — Elixir + Phoenix; extends the existing `Fretmonk.Practice` context (practice-session component) (R-01).
 - [x] **Database** — PostgreSQL 18, one new table; full-text search N/A (gallery only, wave 006).
 - [x] **CRUD screens** — N/A: no CRUD screen changes; the Practice shell LiveView only gains reply keys.
 - [x] **Practice engine** — TypeScript `PracticeEngine` hook with `phx-update="ignore"` and `disconnected`/`reconnected` (unchanged), new modules bundled into `app.js`; no round trip per event.
@@ -157,14 +157,14 @@ Existing directories from 001–007; *(new)* marks files this feature creates, *
 
 ```text
 config/config.exs                          # (changed) filter_parameters += entry
-lib/guitar_ritual/
+lib/fretmonk/
 ├── practice.ex                            # (changed) tempo facts, tempo_entries in open/open_day, detach_exercise_entries, list_tempo_entries
 ├── practice/
 │   ├── tempo_entry.ex                     # (new) schema (data-model.md § 1)
 │   └── fact.ex                            # (changed) tempo_logged / tempo_deleted decoding
 ├── exercises.ex                           # (changed) delete_exercise in a transaction + owned_exercise_ids/2
 └── plans.ex                               # (changed) day_blocks selects start_bpm, target_bpm
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                              # (changed) test routes tempo-entries (GET, POST seed)
 ├── controllers/test_support_controller.ex # (changed) tempo entries list/seed; plan seed bpm
 └── live/practice_live.ex                  # (changed) data-metronome-probe attr under :test_routes
@@ -186,12 +186,12 @@ assets/
 ├── js/i18n/locales/pt-BR.json, en.json    # (changed) practice.metronome.*, practice.tempo_log.*, practice.summary.tempos
 └── test/practice_{metronome,tempo,tempo_log,mute}.test.ts   # (new); practice_{outbox,engine,chime}.test.ts (changed)
 test/
-├── guitar_ritual/practice/tempo_entries_test.exs            # (new)
-├── guitar_ritual/practice/{ownership,constraints}_test.exs  # (changed)
-├── guitar_ritual/{exercises,plans}_test.exs                 # (changed)
-├── guitar_ritual_web/controllers/practice_fact_controller_test.exs  # (changed)
-├── guitar_ritual_web/live/practice_live_test.exs            # (changed)
-├── guitar_ritual_web/{practice_logging,catalog_coverage}_test.exs  # (changed)
+├── fretmonk/practice/tempo_entries_test.exs            # (new)
+├── fretmonk/practice/{ownership,constraints}_test.exs  # (changed)
+├── fretmonk/{exercises,plans}_test.exs                 # (changed)
+├── fretmonk_web/controllers/practice_fact_controller_test.exs  # (changed)
+├── fretmonk_web/live/practice_live_test.exs            # (changed)
+├── fretmonk_web/{practice_logging,catalog_coverage}_test.exs  # (changed)
 └── support/practice_fixtures.ex                             # (changed) tempo entry fixtures
 e2e/
 ├── support/practice.ts                    # (changed) seed bpm/tools, tempo entries query/seed, probe reader
@@ -201,10 +201,10 @@ docs/operations/performance-log.md         # (changed) metronome timing measurem
 ```
 
 **Structure Decision**: Keep the single Phoenix project at the repository root established by
-001-skeleton and extended through 007. Server code extends the existing `GuitarRitual.Practice`
-context in `lib/guitar_ritual/practice.ex` and `lib/guitar_ritual/practice/` (new `tempo_entry.ex`),
-with small deltas to `lib/guitar_ritual/exercises.ex` and `lib/guitar_ritual/plans.ex`; web changes
-stay in `lib/guitar_ritual_web/live/` and `lib/guitar_ritual_web/controllers/`; client code goes into
+001-skeleton and extended through 007. Server code extends the existing `Fretmonk.Practice`
+context in `lib/fretmonk/practice.ex` and `lib/fretmonk/practice/` (new `tempo_entry.ex`),
+with small deltas to `lib/fretmonk/exercises.ex` and `lib/fretmonk/plans.ex`; web changes
+stay in `lib/fretmonk_web/live/` and `lib/fretmonk_web/controllers/`; client code goes into
 the existing `assets/js/practice/` folder beside the 006/007 modules; tests into the existing
 `test/`, `assets/test/` and `e2e/tests/` trees; the migration into `priv/repo/migrations/`. No new
 top-level project, service or bundle.

@@ -62,7 +62,7 @@ Same pipeline, CSRF, size limit, status codes and client actions as 006 § 2.
 
 1. `tempo_logged` and `tempo_deleted` are never coalesced or reordered (same as `block_*`).
 2. `withdraw(entryId): Promise<"withdrawn" | "queued_delete">` — runs under the
-   `guitar-ritual-outbox` Web Lock (or the in-tab serial queue without Web Locks): removes an unsent,
+   `fretmonk-outbox` Web Lock (or the in-tab serial queue without Web Locks): removes an unsent,
    not-in-flight `tempo_logged` fact of the current owner for `entryId` and returns `"withdrawn"`;
    otherwise enqueues a `tempo_deleted` (built by the caller-provided factory) and returns
    `"queued_delete"`. Any queued facts for that entry are never both removed and re-sent.

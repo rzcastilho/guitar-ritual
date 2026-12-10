@@ -9,15 +9,15 @@ design choice the spec leaves to the plan. Each lists the decision, why, and wha
 
 | Surface | File | Current state |
 |---|---|---|
-| Sign-in screen | `lib/guitar_ritual_web/controllers/page_html/sign_in.html.heex` | `Layouts.public` + `.page_header` with "Bem-vindo…" `h1`, three loose paragraphs (`#introduction`, `#social-only`, `#data-used`), one polite region `#sign-in-notice` holding all four notices (`#notice-restricted` via `:if`, `#notice-canceled/failed/blocked` via `hidden`), `#google-sign-in` dark (inverse) pill button with `google-g.svg`, `ul.legal-links`. |
-| Controller | `lib/guitar_ritual_web/controllers/page_controller.ex` | `sign_in/2` assigns `return_to` (sanitized), `outcome` (`:canceled`/`:failed`/nil from `?outcome=`), `restricted?` (flash `:restricted`); sets COOP `same-origin-allow-popups`. Unchanged by this feature. |
+| Sign-in screen | `lib/fretmonk_web/controllers/page_html/sign_in.html.heex` | `Layouts.public` + `.page_header` with "Bem-vindo…" `h1`, three loose paragraphs (`#introduction`, `#social-only`, `#data-used`), one polite region `#sign-in-notice` holding all four notices (`#notice-restricted` via `:if`, `#notice-canceled/failed/blocked` via `hidden`), `#google-sign-in` dark (inverse) pill button with `google-g.svg`, `ul.legal-links`. |
+| Controller | `lib/fretmonk_web/controllers/page_controller.ex` | `sign_in/2` assigns `return_to` (sanitized), `outcome` (`:canceled`/`:failed`/nil from `?outcome=`), `restricted?` (flash `:restricted`); sets COOP `same-origin-allow-popups`. Unchanged by this feature. |
 | Client | `assets/js/sign_in.ts` | State machine `idle → waiting → canceled/failed/blocked`; `render()` toggles `hidden` on the four notice ids, swaps the button label between `data-label-initial` / `data-label-retry` (retry only for canceled/failed), hides restricted when `state !== "idle"`. Already satisfies FR-006 clearing and "restricted never comes back". |
 | Terms / privacy | `page_html/{terms,privacy}.html.heex` | `Layouts.public`; legacy `.provisional-notice` (2 px `currentColor` box, `0.5rem` radius). |
 | Popup outcome page | `auth_html/outcome.html.heex` + `Layouts.popup/1` | `<main class="container">` (legacy `.container`, rem paddings), no top bar. |
 | 404 / 500 | `error_html/{404,500}.html.heex` | Already use the 010 shell (`top-bar`, `brand_lockup mode={:text}`, `gr-container page-main`). Only their link/paragraph styling needs a check. |
 | Offline page | `page_html/offline.html.heex` | Self-contained document (served by the service worker), inline `<style>` with **hand-copied** token values, no top bar, `max-width: 36rem`. |
 | Styles | `assets/css/app.css` | Legacy block lines ~185–260 (`.provisional-notice`, `.legal-links`, first `.google-button`, `#sign-in-notice:empty`, `.sign-in-notice*`, `#sign-in-outcome`), plus `.container` (~93). Shared-components `.google-button` (~2309) paints the inverse (dark) surface. |
-| Catalog | `priv/gettext/{default.pot, pt_BR, en}` | `sign_in.*` ids with pre-design copy; English server catalog is partial (28 entries). Key pattern enforced by `test/guitar_ritual_web/catalog_test.exs`: `^[a-z0-9_]+(\.[a-z0-9_]+)+$`. |
+| Catalog | `priv/gettext/{default.pot, pt_BR, en}` | `sign_in.*` ids with pre-design copy; English server catalog is partial (28 entries). Key pattern enforced by `test/fretmonk_web/catalog_test.exs`: `^[a-z0-9_]+(\.[a-z0-9_]+)+$`. |
 
 ## R-01 — Layout: flex-wrap two columns, no breakpoint
 
@@ -54,7 +54,7 @@ design choice the spec leaves to the plan. Each lists the decision, why, and wha
 ## R-03 — Notices: one shared component, two live regions
 
 - **Decision**: New function component `notice/1` in
-  `lib/guitar_ritual_web/components/state_components.ex` (the module already holding shared
+  `lib/fretmonk_web/components/state_components.ex` (the module already holding shared
   state components) with `attr :kind, :atom, values: [:info, :neutral, :error]`, `attr :id`,
   `attr :hidden`, slots `:title` and `:inner_block`. Markup:
   `<div id class="notice notice-{kind}" hidden>` + optional decorative icon

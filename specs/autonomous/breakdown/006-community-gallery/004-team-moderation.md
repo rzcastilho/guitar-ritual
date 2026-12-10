@@ -1,6 +1,6 @@
 # 006-community-gallery / 004 — Team moderation
 
-**Source:** [§ FR-17 Reports](../../guitar-ritual/03-functional-requirements.md#fr-17-reports), [§ INT-7 Team operations](../../guitar-ritual/05-integrations.md#int-7-team-operations), [§ P-5 The product team](../../guitar-ritual/01-personas-and-jobs.md#p-5-the-product-team), [§ 3 Lifecycles](../../guitar-ritual/04-data-model.md#3-lifecycles), [§ NFR-3 Security](../../guitar-ritual/06-non-functional-requirements.md#nfr-3-security), [§ NFR-7 Observability](../../guitar-ritual/06-non-functional-requirements.md#nfr-7-observability), [§ NFR-8 Compliance](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-compliance)
+**Source:** [§ FR-17 Reports](../../fretmonk/03-functional-requirements.md#fr-17-reports), [§ INT-7 Team operations](../../fretmonk/05-integrations.md#int-7-team-operations), [§ P-5 The product team](../../fretmonk/01-personas-and-jobs.md#p-5-the-product-team), [§ 3 Lifecycles](../../fretmonk/04-data-model.md#3-lifecycles), [§ NFR-3 Security](../../fretmonk/06-non-functional-requirements.md#nfr-3-security), [§ NFR-7 Observability](../../fretmonk/06-non-functional-requirements.md#nfr-7-observability), [§ NFR-8 Compliance](../../fretmonk/06-non-functional-requirements.md#nfr-8-compliance)
 
 **Prerequisites:** 001-mvp/009-template-exercises (team operations), 006-community-gallery/003-report-publication.
 

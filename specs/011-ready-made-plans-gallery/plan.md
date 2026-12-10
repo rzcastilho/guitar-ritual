@@ -78,7 +78,7 @@ write function, and unknown LiveView events are ignored (FR-011).
 
 **Constraints**: Server is the source of truth for gallery content (Principle II); signed-in only, signed-out sees nothing (FR-001); no user write path to gallery plans (FR-011); team operation all or nothing, identical data writes nothing, every change recorded append-only (FR-015, FR-018); loads never touch user data (FR-019); plan/template text escaped plain text, never logged (FR-020); only Portuguese plan text shown, catalog strings only (FR-013); WCAG AA, 320–1920 px (FR-024).
 
-**Scale/Scope**: Constitution target (1 node, ≤ 1,000 users, 100 concurrent); tens of plans at launch, 5,000 as a performance bound. This feature: 1 migration (4 tables), new `Gallery` context (+ `PlanInput`, `Level`, `Topic`, 4 schemas), new `TeamContent` module, `Templates` refactor (`apply_items/2`, `visible_keys/1`), 1 controller + JSON view, 3 `/team` routes, 1 Mix task, 2 LiveViews + `GalleryComponents`, `Navigation` and `PlanComponents.empty_state` deltas, `GuitarRitualWeb.Duration`, ~45 catalog keys per locale, 1 starter file, 3 test-only routes, ~6 Playwright specs.
+**Scale/Scope**: Constitution target (1 node, ≤ 1,000 users, 100 concurrent); tens of plans at launch, 5,000 as a performance bound. This feature: 1 migration (4 tables), new `Gallery` context (+ `PlanInput`, `Level`, `Topic`, 4 schemas), new `TeamContent` module, `Templates` refactor (`apply_items/2`, `visible_keys/1`), 1 controller + JSON view, 3 `/team` routes, 1 Mix task, 2 LiveViews + `GalleryComponents`, `Navigation` and `PlanComponents.empty_state` deltas, `FretmonkWeb.Duration`, ~45 catalog keys per locale, 1 starter file, 3 test-only routes, ~6 Playwright specs.
 
 ## Constitution Check
 
@@ -125,7 +125,7 @@ specs/011-ready-made-plans-gallery/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 ├── gallery.ex                         # NEW context: parse_filters, list_plans, count_plans, any_plans?,
 │                                      #   get_plan, get_plan_exercise, search_terms; apply_items, list_changes
 ├── gallery/ready_plan.ex              # NEW schema: gallery_plans
@@ -138,7 +138,7 @@ lib/guitar_ritual/
 ├── templates.ex                       # apply_batch → TeamContent; + apply_items/2, visible_keys/1
 └── plans.ex                           # unchanged; totals/1 reused
 
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                          # /gallery routes in live_session :frame; PUT /team/content,
 │                                      #   GET /team/plans/changes (log: false); 3 test-only routes
 ├── navigation.ex                      # + :gallery destination
@@ -161,12 +161,12 @@ priv/
 
 assets/css/app.css                     # gallery card/grid/week styles (Tailwind v4 classes + custom rules)
 
-test/guitar_ritual/
+test/fretmonk/
 ├── gallery_test.exs                                   # NEW: reads, filters, search rule, order, hiding
 ├── gallery/{plan_input,starter_content,performance}_test.exs   # NEW
 ├── team_content_test.exs                              # NEW: all-or-nothing, records, user data untouched
 └── templates_test.exs                                 # extended: apply_batch behavior unchanged
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── controllers/team_content_controller_test.exs       # NEW
 ├── live/{gallery_live,gallery_plan_live}_test.exs     # NEW
 ├── live/plan_live_test.exs, navigation_test.exs, catalog_coverage_test.exs   # extended
@@ -181,11 +181,11 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, as in 001–010. Server code
-goes in the existing `lib/guitar_ritual/` (new `gallery/` directory beside `exercises/`, `plans/`,
-`templates/`) and `lib/guitar_ritual_web/` (`live/`, `components/`, `controllers/`); the Mix task in
+goes in the existing `lib/fretmonk/` (new `gallery/` directory beside `exercises/`, `plans/`,
+`templates/`) and `lib/fretmonk_web/` (`live/`, `components/`, `controllers/`); the Mix task in
 the existing `lib/mix/tasks/`; data in `priv/repo/migrations/`, `priv/gettext/` and the existing
-`priv/content/`; styles in `assets/css/app.css`; tests in the existing `test/guitar_ritual/`,
-`test/guitar_ritual_web/`, `test/support/` and `e2e/tests/` + `e2e/support/`. No client TypeScript
+`priv/content/`; styles in `assets/css/app.css`; tests in the existing `test/fretmonk/`,
+`test/fretmonk_web/`, `test/support/` and `e2e/tests/` + `e2e/support/`. No client TypeScript
 change.
 
 ## Phase 0 — Research (complete)

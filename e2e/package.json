@@ -1,5 +1,5 @@
 {
-  "name": "guitar-ritual-e2e",
+  "name": "fretmonk-e2e",
   "private": true,
   "scripts": {
     "test": "playwright test"

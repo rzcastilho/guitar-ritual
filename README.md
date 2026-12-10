@@ -1,4 +1,4 @@
-# GuitarRitual
+# Fretmonk
 
 To start your Phoenix server:
 

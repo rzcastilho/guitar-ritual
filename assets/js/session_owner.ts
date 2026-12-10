@@ -2,9 +2,13 @@
 // from `body[data-user-id]` and is never cleared on session expiry, so
 // offline-queue code can tell a returning owner from a different account.
 
-const STORAGE_KEY = "guitar-ritual-owner"
+import {migrateKey} from "./storage_migration"
 
-type StorageLike = Pick<Storage, "getItem" | "setItem">
+const STORAGE_KEY = "fretmonk-owner"
+// pre-Fretmonk key, migrated on read (feature 020)
+const LEGACY_KEY = "guitar-ritual-owner"
+
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
 /** The signed-in user's id as rendered by the server, or `null` when signed out. */
 export function currentOwnerId(doc: Document = document): string | null {
@@ -13,11 +17,7 @@ export function currentOwnerId(doc: Document = document): string | null {
 
 /** The owner recorded on this device, if any. */
 export function storedOwnerId(storage: StorageLike = window.localStorage): string | null {
-  try {
-    return storage.getItem(STORAGE_KEY)
-  } catch {
-    return null
-  }
+  return migrateKey(storage, LEGACY_KEY, STORAGE_KEY)
 }
 
 /** True when a different account than the recorded owner is now signed in. */

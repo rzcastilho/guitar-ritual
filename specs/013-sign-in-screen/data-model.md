@@ -40,7 +40,7 @@ Invariants (tested):
 
 | Field | Source | Rule |
 |---|---|---|
-| `return_to` | `?return_to=` query, set by `UserAuth` when a restricted GET is denied | `GuitarRitualWeb.ReturnTo.sanitize/1` (same-site path only); carried in `data-return-to` on the button; never displayed. |
+| `return_to` | `?return_to=` query, set by `UserAuth` when a restricted GET is denied | `FretmonkWeb.ReturnTo.sanitize/1` (same-site path only); carried in `data-return-to` on the button; never displayed. |
 | `restricted?` | flash `:restricted` set by `UserAuth` | Renders `notice-restricted` on that response only. |
 
 ## 3. Notice (presentation entity)

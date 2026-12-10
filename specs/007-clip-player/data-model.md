@@ -5,7 +5,7 @@ The feature reads the existing `video_clips` table (004) and adds transient, dev
 
 ## 1. Video clip (existing, 004 — read only)
 
-Table `video_clips` (schema `GuitarRitual.Exercises.VideoClip`), unchanged.
+Table `video_clips` (schema `Fretmonk.Exercises.VideoClip`), unchanged.
 
 | Field | Type | Rules used by the player |
 |---|---|---|

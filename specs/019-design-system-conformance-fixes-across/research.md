@@ -18,7 +18,7 @@ below has the format **Decision / Rationale / Alternatives considered**.
 
 ## Part A — Code facts that shaped the decisions
 
-1. **Token enforcement already exists.** `test/guitar_ritual_web/stylesheet_tokens_test.exs` reads
+1. **Token enforcement already exists.** `test/fretmonk_web/stylesheet_tokens_test.exs` reads
    `/* @tokens-only begin NAME */ … /* @tokens-only end NAME */` pairs.
    - **Inside a pair:** no `px|rem|em|ms|s` unit is allowed. The test first strips
      `(max-width: 480px)`, `transition-duration: 0s` and `url(...)`.
@@ -96,7 +96,7 @@ below has the format **Decision / Rationale / Alternatives considered**.
      `plans_logging_test.exs` drive the sidebar selectors (`#plan-items`, `#plan-new`,
      `#plan-select-*`, `#plan-activate-*`, `#plan-rename`, `#plan-duplicate`, `#plan-delete*`).
 9. **Icons.** Heroicons v2.2.0 is a dependency. The CSS plugin turns every literal `hero-*` class
-   it finds in `lib/guitar_ritual_web` and `assets/js` into a mask icon. `play`, `plus`,
+   it finds in `lib/fretmonk_web` and `assets/js` into a mask icon. `play`, `plus`,
    `backward`, `forward`, `chevron-down` and `clock` all exist but are unused today, so they must
    appear as literal class strings.
 10. **The red artifact on the practice video** is YouTube's own centred play button.
@@ -366,7 +366,7 @@ scope cuts.
     not built.
   - CTA `a#landing-plans-cta.outline-button` → `/sign-in` ("Entrar para ver a galeria")
   - The design's three plan cards are **not** rendered. The landing is a static signed-out
-    controller page, and `GuitarRitual.Gallery` requires a `Scope`. Hard-coding plan titles
+    controller page, and `Fretmonk.Gallery` requires a `Scope`. Hard-coding plan titles
     would advertise content that can drift. This is recorded as a scope cut.
 - **FAQ.** Add `#landing-q-beginners`, "Serve para quem está começando?", using the design's
   answer: the gallery has team plans for beginners, intermediate and advanced, matching
@@ -471,7 +471,7 @@ Rejected because it violates Google's branding rules.
 
 ### R-13 `/plans` "Meus planos" screen (FR-014, FR-016; operator Q1)
 
-**Decision**: A new LiveView, `GuitarRitualWeb.PlansLive`, at `live "/plans", PlansLive,
+**Decision**: A new LiveView, `FretmonkWeb.PlansLive`, at `live "/plans", PlansLive,
 :index`, in the existing `live_session :plan`. It shares that session with `/plan`, so every
 navigation between them is a full page load that the leave guard can intercept.
 
@@ -778,9 +778,9 @@ artboards with mock data and fonts, so diffs would be noise.
 
 **Decision**:
 - **ExUnit, new:**
-  - `PlansLive` tests in `test/guitar_ritual_web/live/plans_live_test.exs`: order, active tag,
+  - `PlansLive` tests in `test/fretmonk_web/live/plans_live_test.exs`: order, active tag,
     each action, two-press delete including the active plan, empty state, not-found, limit
-  - `Plans.list_plan_rows/1` in `test/guitar_ritual/plans/management_test.exs`
+  - `Plans.list_plan_rows/1` in `test/fretmonk/plans/management_test.exs`
   - the stylesheet rules (R-02/R-03/R-04)
 - **ExUnit, updated:** `plan_live_test`, `plans_logging_test`, `landing_test`,
   `page_controller_test`, `exercises_live_test`, `exercise_editor_live_test`,

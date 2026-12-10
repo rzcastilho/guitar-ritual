@@ -3,10 +3,10 @@
 **Feature**: `011-ready-made-plans-gallery` | Decisions: research R-01, R-04 – R-10, R-13, R-16
 
 Server-side public API added or changed by this feature. Every user-facing function takes the
-caller's `%GuitarRitual.Accounts.Scope{}` (signed-in user) even though gallery content is not
+caller's `%Fretmonk.Accounts.Scope{}` (signed-in user) even though gallery content is not
 owned, so a `nil` scope can never reach it. All `Repo` calls use `log: false`.
 
-## `GuitarRitual.Gallery` (new context)
+## `Fretmonk.Gallery` (new context)
 
 ```elixir
 @type filters :: %{q: String.t(), level: Level.t() | nil, topic: Topic.t() | nil}
@@ -51,7 +51,7 @@ keys to ids with `FOR SHARE` on listed templates (a missing one → `Repo.rollba
 plan_key, block_index})`), computes display copy, `search_text`, totals and digest, and writes
 records (data-model § 4–5).
 
-## `GuitarRitual.Gallery.PlanInput` (new, embedded schema)
+## `Fretmonk.Gallery.PlanInput` (new, embedded schema)
 
 ```elixir
 @spec validate_batch(term(), visible_template_keys :: MapSet.t(String.t())) ::
@@ -61,11 +61,11 @@ records (data-model § 4–5).
 
 Rules: [data-model.md § 6](../data-model.md).
 
-## `GuitarRitual.Gallery.Level`, `GuitarRitual.Gallery.Topic` (new)
+## `Fretmonk.Gallery.Level`, `Fretmonk.Gallery.Topic` (new)
 
 `values/0` (strings in display order), `cast/1` (`{:ok, v} | :error`), `label/1` (Gettext).
 
-## `GuitarRitual.TeamContent` (new)
+## `Fretmonk.TeamContent` (new)
 
 ```elixir
 @spec apply(TeamIdentity.t(), map()) ::
@@ -77,7 +77,7 @@ Rules: [data-model.md § 6](../data-model.md).
 # The 009 PUT /team/templates behavior (no plans), preserved exactly.
 ```
 
-## `GuitarRitual.Templates` (changed)
+## `Fretmonk.Templates` (changed)
 
 - `apply_batch/2` becomes a thin wrapper over `TeamContent.apply_templates/2` (behavior unchanged).
 - New `apply_items/2` (public, runs inside the caller's transaction): the existing per-item
@@ -86,18 +86,18 @@ Rules: [data-model.md § 6](../data-model.md).
   validation).
 - `authenticate/1`, identity functions and `list_changes/1` unchanged.
 
-## `GuitarRitual.Plans` (unchanged API)
+## `Fretmonk.Plans` (unchanged API)
 
 `totals/1` is reused by the plan view to compute per-day and weekly minutes and study days from
 `%{blocks: [%{day, duration_minutes}]}`. No other change; no `Plans` function is called by the team
 operation.
 
-## `GuitarRitualWeb` helpers
+## `FretmonkWeb` helpers
 
-- `GuitarRitualWeb.Duration.format_minutes/1` (new): "Y min" / "X h" / "X h Y min" through Gettext
+- `FretmonkWeb.Duration.format_minutes/1` (new): "Y min" / "X h" / "X h Y min" through Gettext
   `plan.minutes`, `plan.hours`, `plan.hours_minutes` (same texts as the client catalog).
-- `GuitarRitualWeb.Navigation`: adds `%{id: :gallery, path: "/gallery", label_key: "menu.gallery",
+- `FretmonkWeb.Navigation`: adds `%{id: :gallery, path: "/gallery", label_key: "menu.gallery",
   title_key: "page_title.gallery", live_views: [GalleryLive, GalleryPlanLive]}` after Exercises.
-- `GuitarRitualWeb.TeamContentController` (new): `update/2` (`PUT /team/content`),
+- `FretmonkWeb.TeamContentController` (new): `update/2` (`PUT /team/content`),
   `plan_changes/2` (`GET /team/plans/changes`); `TeamContentJSON` renders [team-api.md](./team-api.md).
   `TeamTemplateController` unchanged externally.

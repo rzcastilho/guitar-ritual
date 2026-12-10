@@ -9,7 +9,7 @@ A run guide proving the feature works end to end. Contracts:
 
 - Toolchains from `mise.toml` (`mise install`): Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0.
 - Database: `docker compose up -d --wait db` (PostgreSQL 18 on `localhost:5432`; `--wait` returns
-  once `pg_isready` passes). Inspect with `docker compose exec db psql -U postgres -d guitar_ritual_dev`.
+  once `pg_isready` passes). Inspect with `docker compose exec db psql -U postgres -d fretmonk_dev`.
 - Dependencies: `mix deps.get`, `npm --prefix assets ci`, `npm --prefix e2e ci`
   (Playwright browsers 1.65.2 are provided by the image).
 
@@ -25,12 +25,12 @@ Expected: every step exits 0.
 ## 2. Focused server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/exercises_test.exs              # CRUD, validation table, ordering, search, duplicates, optimistic lock, ownership matrix
-mix test test/guitar_ritual/exercises/name_key_test.exs     # normalisation examples (data-model § 3)
-mix test test/guitar_ritual_web/live/exercises_live_test.exs        # list, count, empty/no-results, query params, stream reset
-mix test test/guitar_ritual_web/live/exercise_editor_live_test.exs  # defaults, save/refuse, duplicate warning, stale/deleted-elsewhere, delete, 404s, failed save
-mix test test/guitar_ritual_web/exercises_logging_test.exs  # sentinel never logged
-mix test test/guitar_ritual_web/catalog_coverage_test.exs   # new screens show only catalog keys
+mix test test/fretmonk/exercises_test.exs              # CRUD, validation table, ordering, search, duplicates, optimistic lock, ownership matrix
+mix test test/fretmonk/exercises/name_key_test.exs     # normalisation examples (data-model § 3)
+mix test test/fretmonk_web/live/exercises_live_test.exs        # list, count, empty/no-results, query params, stream reset
+mix test test/fretmonk_web/live/exercise_editor_live_test.exs  # defaults, save/refuse, duplicate warning, stale/deleted-elsewhere, delete, 404s, failed save
+mix test test/fretmonk_web/exercises_logging_test.exs  # sentinel never logged
+mix test test/fretmonk_web/catalog_coverage_test.exs   # new screens show only catalog keys
 ```
 
 Expected outcomes to look for:
@@ -93,7 +93,7 @@ shows `[FILTERED]` instead of names and queries.
 ## 6. Database checks
 
 ```bash
-docker compose exec db psql -U postgres -d guitar_ritual_dev -c '\d exercises'
+docker compose exec db psql -U postgres -d fretmonk_dev -c '\d exercises'
 ```
 
 Expected: the columns, six `CHECK` constraints and the `(user_id, name_key, inserted_at)` index

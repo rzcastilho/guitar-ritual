@@ -18,7 +18,7 @@ npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.6
 ```
 
 Database inspection uses the container, never a host client:
-`docker compose exec db psql -U postgres guitar_ritual_dev`.
+`docker compose exec db psql -U postgres fretmonk_dev`.
 
 ## 1. Full automated gate
 
@@ -32,7 +32,7 @@ Expected: exit code 0.
 ## 2. Migration of existing data (FR-013)
 
 ```bash
-MIX_ENV=test mix test test/guitar_ritual/plans/migration_test.exs
+MIX_ENV=test mix test test/fretmonk/plans/migration_test.exs
 ```
 
 Expected: a user with the single 005 plan ends with that plan `active = true`, same name, same
@@ -42,7 +42,7 @@ blocks; the partial unique index refuses a second active row for the same user
 Manual inspection on a dev database migrated from the previous wave:
 
 ```bash
-docker compose exec db psql -U postgres guitar_ritual_dev \
+docker compose exec db psql -U postgres fretmonk_dev \
   -c "SELECT user_id, count(*) FILTER (WHERE active) AS active, count(*) FROM plans GROUP BY user_id;"
 ```
 
@@ -51,16 +51,16 @@ Expected: `active` is 1 for every user that had a plan before migrating.
 ## 3. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/plans/management_test.exs   # create (named/default, first plan active, later not), rename, duplicate (blocks/tools/notes copied, independence both ways, no history), delete (cascade, sessions kept with plan_id NULL, tempo untouched, no auto-activation), activate (exactly one), name rules, limit 100, request-id replay returns first result
-mix test test/guitar_ritual/plans/concurrency_test.exs  # parallel activations → one active; parallel creates at 99 plans → exactly 100; double request id → one plan
-mix test test/guitar_ritual/plans/ownership_test.exs    # every function with a foreign/missing/malformed plan id → same not-found; foreign activation refused; foreign request-id collision → :gone
-mix test test/guitar_ritual/plans_test.exs              # apply_change requires plan_id; change to plan A never touches plan B; :plan_gone after delete; list order (active first, accent/case-free, creation time)
-mix test test/guitar_ritual/practice_test.exs           # open builds from active plan only; switch mid-day → new blocks pending, earlier sessions kept; no active → :no_plan; fact with non-active own plan keeps plan_id; deleted/foreign → NULL, still recorded
-mix test test/guitar_ritual/exercises_test.exs          # deleting an exercise used in two plans: count covers both, blocks removed from both
-mix test test/guitar_ritual/plans/performance_test.exs  # 100 plans: list/activate/duplicate within budget (SC-004)
-mix test test/guitar_ritual_web/live/plan_live_test.exs # list, badges, aria-current, /plan/:id selection, foreign id → not-found + fallback, every event of ui-plan-list.md § 3, validation messages, limit message, failure message, practice-today labels
-mix test test/guitar_ritual_web/live/practice_live_test.exs   # :no_plans / :no_active / :active states and their links
-mix test test/guitar_ritual_web/plans_logging_test.exs  # plan names never appear in logs for any new event
+mix test test/fretmonk/plans/management_test.exs   # create (named/default, first plan active, later not), rename, duplicate (blocks/tools/notes copied, independence both ways, no history), delete (cascade, sessions kept with plan_id NULL, tempo untouched, no auto-activation), activate (exactly one), name rules, limit 100, request-id replay returns first result
+mix test test/fretmonk/plans/concurrency_test.exs  # parallel activations → one active; parallel creates at 99 plans → exactly 100; double request id → one plan
+mix test test/fretmonk/plans/ownership_test.exs    # every function with a foreign/missing/malformed plan id → same not-found; foreign activation refused; foreign request-id collision → :gone
+mix test test/fretmonk/plans_test.exs              # apply_change requires plan_id; change to plan A never touches plan B; :plan_gone after delete; list order (active first, accent/case-free, creation time)
+mix test test/fretmonk/practice_test.exs           # open builds from active plan only; switch mid-day → new blocks pending, earlier sessions kept; no active → :no_plan; fact with non-active own plan keeps plan_id; deleted/foreign → NULL, still recorded
+mix test test/fretmonk/exercises_test.exs          # deleting an exercise used in two plans: count covers both, blocks removed from both
+mix test test/fretmonk/plans/performance_test.exs  # 100 plans: list/activate/duplicate within budget (SC-004)
+mix test test/fretmonk_web/live/plan_live_test.exs # list, badges, aria-current, /plan/:id selection, foreign id → not-found + fallback, every event of ui-plan-list.md § 3, validation messages, limit message, failure message, practice-today labels
+mix test test/fretmonk_web/live/practice_live_test.exs   # :no_plans / :no_active / :active states and their links
+mix test test/fretmonk_web/plans_logging_test.exs  # plan names never appear in logs for any new event
 ```
 
 ## 4. Client checks (Vitest)

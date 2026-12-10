@@ -88,7 +88,7 @@ Rules:
 
 ## 3. Exercise editor — preview
 
-Changes to `GuitarRitualWeb.ExerciseComponents`:
+Changes to `FretmonkWeb.ExerciseComponents`:
 
 - `clip_row/1`: new button after the loop toggle:
   `<button type="button" id="clip-preview-<key>" class="secondary-button clip-preview"

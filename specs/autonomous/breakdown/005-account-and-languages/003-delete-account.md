@@ -1,6 +1,6 @@
 # 005-account-and-languages / 003 — Delete account
 
-**Source:** [§ FR-1 Access and account](../../guitar-ritual/03-functional-requirements.md#fr-1-access-and-account), [§ J-11 Sign out and close the account](../../guitar-ritual/02-user-journeys.md#j-11-sign-out-and-close-the-account), [§ 4 Integrity rules](../../guitar-ritual/04-data-model.md#4-integrity-rules), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ 8 Gallery](../../guitar-ritual/08-edge-cases-and-error-handling.md#8-gallery)
+**Source:** [§ FR-1 Access and account](../../fretmonk/03-functional-requirements.md#fr-1-access-and-account), [§ J-11 Sign out and close the account](../../fretmonk/02-user-journeys.md#j-11-sign-out-and-close-the-account), [§ 4 Integrity rules](../../fretmonk/04-data-model.md#4-integrity-rules), [§ NFR-4 Privacy](../../fretmonk/06-non-functional-requirements.md#nfr-4-privacy), [§ 8 Gallery](../../fretmonk/08-edge-cases-and-error-handling.md#8-gallery)
 
 **Prerequisites:** 001-mvp/002-google-sign-in, 005-account-and-languages/002-export-data.
 

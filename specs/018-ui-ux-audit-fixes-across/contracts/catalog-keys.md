@@ -11,7 +11,7 @@ Assumptions).
 
 | msgid | Change | pt_BR | en |
 |---|---|---|---|
-| `brand.home_link` | new | Guitar Ritual — página inicial | Guitar Ritual — home page |
+| `brand.home_link` | new | Fretmonk — página inicial | Fretmonk — home page |
 | `exercises.search.placeholder` | new | Nome do exercício | Exercise name |
 | `exercise.unit.minutes` | value | min | min |
 | `exercise.field.instructions_hint` | removed (obsolete after extract) | — | — |
@@ -25,22 +25,22 @@ The two legal texts change value as well:
 
 **`terms.body`**
 
-- pt_BR: Os termos de uso descreverão as regras de utilização do Guitar Ritual. Enquanto o
+- pt_BR: Os termos de uso descreverão as regras de utilização do Fretmonk. Enquanto o
   produto estiver em construção, este texto é provisório. Ao entrar com o Google, guardamos
   apenas seu nome, e-mail e foto de perfil; seu e-mail não é mostrado a outras pessoas. O áudio
   da prática nunca sai do seu dispositivo.
-- en: These terms of use will describe the rules for using Guitar Ritual. While the product is
+- en: These terms of use will describe the rules for using Fretmonk. While the product is
   under construction, this text is provisional. When you sign in with Google, we store only your
   name, email and profile photo; your email is not shown to other people. Practice audio never
   leaves your device.
 
 **`privacy.body`**
 
-- pt_BR: A política de privacidade explicará quais dados o Guitar Ritual coleta e como eles são
+- pt_BR: A política de privacidade explicará quais dados o Fretmonk coleta e como eles são
   usados. Enquanto o produto estiver em construção, este texto é provisório. Ao entrar com o
   Google, guardamos apenas seu nome, e-mail e foto de perfil; seu e-mail não é mostrado a outras
   pessoas. O áudio da prática nunca sai do seu dispositivo.
-- en: The privacy policy will explain which data Guitar Ritual collects and how it is used. While
+- en: The privacy policy will explain which data Fretmonk collects and how it is used. While
   the product is under construction, this text is provisional. When you sign in with Google, we
   store only your name, email and profile photo; your email is not shown to other people.
   Practice audio never leaves your device.

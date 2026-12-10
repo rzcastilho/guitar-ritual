@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.AddPlanCopyOrigin do
+defmodule Fretmonk.Repo.Migrations.AddPlanCopyOrigin do
   use Ecto.Migration
 
   def up do

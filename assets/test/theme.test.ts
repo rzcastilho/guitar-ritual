@@ -167,7 +167,7 @@ describe("theme", () => {
 
       afterEach(() => {
         root.removeAttribute("data-theme-unsaved")
-        document.cookie = "_gr_theme_visit=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+        document.cookie = "_fm_theme_visit=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
         delete document.body.dataset.userId
       })
 
@@ -245,17 +245,17 @@ describe("theme", () => {
 
         item("dark").click()
         link("in").click()
-        expect(cookie()).not.toContain("_gr_theme_visit")
+        expect(cookie()).not.toContain("_fm_theme_visit")
 
         pushes[0].reply({ok: false, seq: 1})
         link("out").click()
-        expect(cookie()).not.toContain("_gr_theme_visit")
+        expect(cookie()).not.toContain("_fm_theme_visit")
         link("in").click()
-        expect(cookie()).toContain("_gr_theme_visit=u-1.dark")
+        expect(cookie()).toContain("_fm_theme_visit=u-1.dark")
 
         retry()!.click()
         pushes[1].reply({ok: true, theme: "dark", seq: 2})
-        expect(cookie()).not.toContain("_gr_theme_visit")
+        expect(cookie()).not.toContain("_fm_theme_visit")
       })
 
       it("clears the visit cookie after phx:page-loading-stop", () => {
@@ -265,10 +265,10 @@ describe("theme", () => {
         item("light").click()
         pushes[0].reply({ok: false, seq: 1})
         link.click()
-        expect(cookie()).toContain("_gr_theme_visit=u-1.light")
+        expect(cookie()).toContain("_fm_theme_visit=u-1.light")
 
         window.dispatchEvent(new CustomEvent("phx:page-loading-stop"))
-        expect(cookie()).not.toContain("_gr_theme_visit")
+        expect(cookie()).not.toContain("_fm_theme_visit")
       })
 
       it("data-theme-unsaved on load starts in Not saved", () => {

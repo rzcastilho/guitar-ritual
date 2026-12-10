@@ -29,7 +29,7 @@ export function renderHeader(session: Session): HTMLElement {
   const dayText = new Intl.DateTimeFormat(currentLocale(), {weekday: "long", timeZone: "UTC"}).format(date)
 
   // One meta line: weekday · blocks · total · "Editar plano" (R-16).
-  const meta = el("p", {id: "practice-meta", class: "practice-meta gr-numeral"})
+  const meta = el("p", {id: "practice-meta", class: "practice-meta fm-numeral"})
   const editPlan = el("a", {id: "practice-edit-plan", class: "inline-link", href: "/plan"}, t("practice.header.edit_plan"))
   meta.append(
     el("span", {id: "practice-day"}, dayText.charAt(0).toUpperCase() + dayText.slice(1)),
@@ -172,7 +172,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
   }
 
   card.append(
-    el("output", {id: "practice-timer", class: "gr-numeral", "aria-live": "off"}, formatClock(entry.remainingMs)),
+    el("output", {id: "practice-timer", class: "fm-numeral", "aria-live": "off"}, formatClock(entry.remainingMs)),
   )
 
   const transport = el("div", {class: "practice-transport"})
@@ -311,7 +311,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
 
   const tempo = el("p", {class: "metronome-tempo"})
   tempo.append(
-    el("output", {id: "metronome-bpm", class: "metronome-bpm gr-numeral", "data-bpm": String(state.bpm)}, String(state.bpm)),
+    el("output", {id: "metronome-bpm", class: "metronome-bpm fm-numeral", "data-bpm": String(state.bpm)}, String(state.bpm)),
     el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`),
   )
 
@@ -426,7 +426,7 @@ export function renderTempoLog(state: TempoLogViewState): HTMLElement {
     const item = el("li", {id: `tempo-entry-${entry.id}`, class: "tempo-token"})
     item.append(
       el("span", {class: "tempo-token-date"}, entry.date),
-      el("span", {class: "tempo-token-value gr-numeral"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")}`),
+      el("span", {class: "tempo-token-value fm-numeral"}, `${entry.bpm} ${t("practice.metronome.bpm_unit")}`),
     )
     if (entry.pending) {
       item.dataset.pending = "true"

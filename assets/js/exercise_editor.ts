@@ -54,7 +54,7 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
         name.dataset.userData = ""
         name.textContent = row.querySelector(".clip-name")?.textContent ?? ""
         const range = document.createElement("td")
-        range.className = "gr-numeral"
+        range.className = "fm-numeral"
         range.textContent = row.querySelector(".clip-interval")?.textContent ?? ""
         tr.append(name, range)
         return tr

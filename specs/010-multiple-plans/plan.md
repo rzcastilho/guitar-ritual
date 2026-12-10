@@ -113,7 +113,7 @@ specs/010-multiple-plans/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 ├── plans.ex                       # list_plans, get_plan/2, get_active_plan, default_plan, owns_plan?,
 │                                  #   practice_status, snapshot/2, create/rename/duplicate/delete/activate,
 │                                  #   apply_change with plan_id + :plan_gone; day_blocks/day_counts → active plan
@@ -121,7 +121,7 @@ lib/guitar_ritual/
 ├── plans/change.ex                # + action, result
 └── practice.ex                    # own_plan_id → Plans.owns_plan?/2
 
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                      # live "/plan/:id", PlanLive, :show; test seed route changes
 ├── live/plan_live.ex              # handle_params selection, plan list stream, management events, load/change with plan_id
 ├── live/practice_live.ex          # practice_status → no-active state
@@ -141,10 +141,10 @@ priv/
 ├── gettext/{default.pot,errors.pot,en,pt_BR}/…   # new catalog keys
 └── repo/migrations/<ts>_support_multiple_plans.exs
 
-test/guitar_ritual/
+test/fretmonk/
 ├── plans/{management,concurrency,migration,performance}_test.exs   # NEW
 ├── plans/{ownership,constraints}_test.exs, plans_test.exs, practice_test.exs, exercises_test.exs  # extended/updated
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── live/{plan_live,practice_live}_test.exs, plans_logging_test.exs  # extended
 test/support/plans_fixtures.ex                                        # plan_fixture(scope, name:, active:)
 
@@ -156,11 +156,11 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, as in 001–009. Server code
-changes stay in the existing `lib/guitar_ritual/` (`plans.ex`, `plans/`, `practice.ex`) and
-`lib/guitar_ritual_web/` (`router.ex`, `live/`, `components/`, `controllers/`) directories; the
+changes stay in the existing `lib/fretmonk/` (`plans.ex`, `plans/`, `practice.ex`) and
+`lib/fretmonk_web/` (`router.ex`, `live/`, `components/`, `controllers/`) directories; the
 migration goes in `priv/repo/migrations/`, catalog keys in `priv/gettext/`; client deltas in the
 existing `assets/js/plan/`, `assets/js/leave_guard.ts` and `assets/js/i18n/locales/`; tests in the
-existing `test/guitar_ritual/plans/`, `test/guitar_ritual_web/live/`, `test/support/`,
+existing `test/fretmonk/plans/`, `test/fretmonk_web/live/`, `test/support/`,
 `assets/test/` and `e2e/tests/` + `e2e/support/`. No new top-level directory.
 
 ## Phase 0 — Research (complete)

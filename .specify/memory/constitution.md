@@ -1,4 +1,10 @@
-# Guitar Ritual Constitution
+<!--
+Sync Impact Report
+Version change: 1.4.0 -> 1.4.1 (PATCH: wording only)
+Modified: title now says Fretmonk; the design token prefix `--gr-*` is now `--fm-*`.
+Unchanged: references to the path `specs/autonomous/guitar-ritual/`.
+-->
+# Fretmonk Constitution
 
 ## Core Principles
 
@@ -99,7 +105,7 @@ rules make the pipeline escalate or, worse, decide on its own.
 Every screen MUST follow the design system in `docs/system-design/`: the screen sources and
 pictures in `docs/system-design/screens/` are the reference for layout, and the numbered documents
 (`01-foundations.md` to `06-screens.md`) are the reference for rules and names. Styles MUST consume
-the `--gr-*` tokens of `tokens.css`; raw color, font size, radius, spacing or duration values MUST
+the `--fm-*` tokens of `tokens.css`; raw color, font size, radius, spacing or duration values MUST
 NOT appear outside `tokens.css`, except third-party brand constraints documented in the design
 system. A value with no token MUST first be added to `tokens.json` (and `tokens.light.json` when it
 is a color), then regenerated into `tokens.css`. The selected state MUST be `color.bg.selected`
@@ -195,4 +201,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10
+**Version**: 1.4.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10

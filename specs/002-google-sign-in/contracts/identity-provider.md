@@ -17,7 +17,7 @@ Internal Elixir behaviour between the web layer and Google / the simulator (R-01
 
 - `params` is the callback query **after** `state` has been validated and `error` handled by the controller; adapters only see `%{"code" => code}`.
 - `exchange/3` must: send `code`, `code_verifier`, `redirect_uri`, `client_id`, `client_secret`, `grant_type=authorization_code`; validate ID-token `iss`, `aud`, `exp`, `iat`, `nonce`; return raw claims as `identity` (normalisation is the `Accounts` context's job, R-06); discard all tokens. Network errors, timeouts (Req `receive_timeout: 10_000`, `retry: false`) and non-2xx → `{:error, :provider_error}`; claim failures → `{:error, :rejected}`.
-- Implementations: `GuitarRitual.Accounts.Google` (all builds), `GuitarRitual.Accounts.SimulatedGoogle` (compiled only with `simulated_google: true`). The simulator's `exchange/3` returns `{:error, :rejected}` for unknown or already-redeemed codes and for a `code_challenge` that does not match `sha256(verifier)`, so replay/mismatch scenarios run through the same checks.
+- Implementations: `Fretmonk.Accounts.Google` (all builds), `Fretmonk.Accounts.SimulatedGoogle` (compiled only with `simulated_google: true`). The simulator's `exchange/3` returns `{:error, :rejected}` for unknown or already-redeemed codes and for a `code_challenge` that does not match `sha256(verifier)`, so replay/mismatch scenarios run through the same checks.
 
 ## Google OAuth client (manual, outside the backlog)
 

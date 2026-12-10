@@ -18,19 +18,19 @@ Pick one mechanism and record it in `go-live-log.md`:
 2. **Scheduled `backup.sh` in URL mode** on any host with Docker:
 
    ```bash
-   BACKUP_DATABASE_URL='postgres://USER:PASS@HOST:5432/guitar_ritual' \
-   BACKUP_DIR=/var/backups/guitar-ritual BACKUP_RETAIN=7 \
+   BACKUP_DATABASE_URL='postgres://USER:PASS@HOST:5432/fretmonk' \
+   BACKUP_DIR=/var/backups/fretmonk BACKUP_RETAIN=7 \
    scripts/db/backup.sh
    ```
 
-   systemd timer (`/etc/systemd/system/guitar-ritual-backup.service` and `.timer`):
+   systemd timer (`/etc/systemd/system/fretmonk-backup.service` and `.timer`):
 
    ```ini
    [Service]
    Type=oneshot
-   WorkingDirectory=/opt/guitar-ritual
-   EnvironmentFile=/etc/guitar-ritual/backup.env
-   ExecStart=/opt/guitar-ritual/scripts/db/backup.sh
+   WorkingDirectory=/opt/fretmonk
+   EnvironmentFile=/etc/fretmonk/backup.env
+   ExecStart=/opt/fretmonk/scripts/db/backup.sh
 
    [Timer]
    OnCalendar=*-*-* 03:00:00 UTC
@@ -40,7 +40,7 @@ Pick one mechanism and record it in `go-live-log.md`:
    WantedBy=timers.target
    ```
 
-   or cron: `0 3 * * * cd /opt/guitar-ritual && . /etc/guitar-ritual/backup.env && scripts/db/backup.sh`.
+   or cron: `0 3 * * * cd /opt/fretmonk && . /etc/fretmonk/backup.env && scripts/db/backup.sh`.
 
    `backup.sh` exits non-zero on failure and prints `BACKUP OK <path> <bytes>` on success;
    alert on a non-zero exit. Copy the dumps off the host.
@@ -49,7 +49,7 @@ Pick one mechanism and record it in `go-live-log.md`:
 
 ```bash
 docker compose up -d --wait db
-scripts/db/backup.sh            # BACKUP_DATABASE defaults to guitar_ritual_dev
+scripts/db/backup.sh            # BACKUP_DATABASE defaults to fretmonk_dev
 ```
 
 ## Restore
@@ -58,7 +58,7 @@ Restore always targets an **empty** database; the script refuses otherwise.
 
 ```bash
 docker compose --profile restore up -d --wait db_restore
-scripts/db/restore.sh backups/<file>.dump --service db_restore --database guitar_ritual_dev
+scripts/db/restore.sh backups/<file>.dump --service db_restore --database fretmonk_dev
 ```
 
 For a managed database, create an empty database and run

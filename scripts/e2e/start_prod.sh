@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start a production-mode release for the Playwright suite (contracts/operations-cli.md).
 # HTTPS on 4443 with a self-signed certificate, redirecting HTTP on 4080,
-# database guitar_ritual_e2e in the compose `db` service. Runs in the foreground
+# database fretmonk_e2e in the compose `db` service. Runs in the foreground
 # (Playwright's webServer owns the process); ready when /health returns `up`.
 set -euo pipefail
 
@@ -15,7 +15,7 @@ fi
 
 docker compose up -d --wait db
 
-db=guitar_ritual_e2e
+db=fretmonk_e2e
 if ! docker compose exec -T db psql -U postgres -d postgres -tAc \
   "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1; then
   docker compose exec -T db psql -U postgres -d postgres -c "CREATE DATABASE $db" >/dev/null
@@ -46,7 +46,7 @@ export PHX_SERVER=true
 "${runner[@]}" mix assets.deploy >&2
 "${runner[@]}" mix release --overwrite >&2
 
-release=_build/e2e/rel/guitar_ritual/bin
-"$release/guitar_ritual" eval GuitarRitual.Release.migrate >&2
+release=_build/e2e/rel/fretmonk/bin
+"$release/fretmonk" eval Fretmonk.Release.migrate >&2
 
-exec "$release/guitar_ritual" start
+exec "$release/fretmonk" start

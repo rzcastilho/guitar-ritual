@@ -9,7 +9,7 @@ hold, and (3) the client-side state machines added here.
 
 ## 1. Stored entities (unchanged, read-only reference)
 
-### Exercise — `GuitarRitual.Exercises.Exercise` (`exercises`)
+### Exercise — `Fretmonk.Exercises.Exercise` (`exercises`)
 
 | Field | Type | Rule shown on screen |
 |---|---|---|
@@ -28,7 +28,7 @@ hold, and (3) the client-side state machines added here.
 `Exercise.origin/1` → `:own | :template` drives the row actions (own: Edit + Delete; template:
 Customize only).
 
-### VideoClip — `GuitarRitual.Exercises.VideoClip` (`video_clips`)
+### VideoClip — `Fretmonk.Exercises.VideoClip` (`video_clips`)
 
 | Field | Type | Rule |
 |---|---|---|
@@ -40,7 +40,7 @@ Customize only).
 
 At most 20 clips per exercise (`clip.limit_reached`).
 
-### Plan block — `GuitarRitual.Plans.Block` (read for impact only)
+### Plan block — `Fretmonk.Plans.Block` (read for impact only)
 
 `Plans.count_blocks_using_exercise(scope, exercise_id)` → N. Deleting the exercise removes the
 exercise and every block that uses it in one transaction (005 FR-018, existing).

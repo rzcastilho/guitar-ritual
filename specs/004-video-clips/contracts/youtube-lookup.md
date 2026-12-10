@@ -1,4 +1,4 @@
-# Contract: `GuitarRitual.YouTube` — platform lookup (outbound, INT-2)
+# Contract: `Fretmonk.YouTube` — platform lookup (outbound, INT-2)
 
 Supplementary, display-only data for a clip. Never stored, never blocks add or save (FR-012,
 FR-013). Decisions: research.md R-10, R-11.
@@ -36,14 +36,14 @@ Default `oembed_url`: `https://www.youtube.com/oembed`. No credentials, no cooki
 | transport error, DNS, TLS, connection refused | `:unknown` |
 | no complete answer within `lookup_timeout` (default 3 000 ms, hard ceiling via `Task.yield` + `Task.shutdown`) | `:unknown` |
 
-## Configuration (`config :guitar_ritual, :youtube, …`)
+## Configuration (`config :fretmonk, :youtube, …`)
 
 | Key | Default (prod/dev) | test | e2e |
 |---|---|---|---|
 | `oembed_url` | `https://www.youtube.com/oembed` | default (intercepted by plug) | `http://localhost:<port>/__test__/youtube/oembed` |
 | `thumbnail_base` | `https://i.ytimg.com/vi` | default | `/__test__/youtube/thumb` |
 | `lookup_timeout` | `3000` | `200` | `3000` |
-| `req_options` | `[]` | `[plug: {Req.Test, GuitarRitual.YouTube}]` | `[]` |
+| `req_options` | `[]` | `[plug: {Req.Test, Fretmonk.YouTube}]` | `[]` |
 
 ## Logging
 

@@ -68,6 +68,26 @@ Clip names, links, video ids and titles are never logged.
 ## Running the image
 
 ```text
-docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… -p 4000:4000 guitar-ritual:<tag>
-docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… guitar-ritual:<tag> /app/bin/migrate
+docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… -p 4000:4000 fretmonk:<tag>
+docker run -e DATABASE_URL=… -e SECRET_KEY_BASE=… -e PHX_HOST=… fretmonk:<tag> /app/bin/migrate
 ```
+
+## Fretmonk rename (feature 020): actions outside the repository
+
+The application was renamed from Guitar Ritual to Fretmonk. These steps happen outside the
+repository and need an operator:
+
+- **Google Cloud OAuth consent screen**: set the application name to "Fretmonk" (a logo is
+  optional, the reduced hood).
+- **Authorized JavaScript origins and redirect URI**: unchanged unless the host changes. The
+  redirect URI stays `https://<PHX_HOST>/auth/google/callback`.
+- **Team token variable**: wherever `GUITAR_RITUAL_TEAM_TOKEN` is set (operator shells, CI
+  secrets), set `FRETMONK_TEAM_TOKEN` to the same `grt_…` value. The old variable is no longer
+  read and there is no fallback.
+- **Container image**: build and push `fretmonk:<tag>`, and update deploy targets and service
+  names that reference `guitar-ritual`.
+- **`DATABASE_URL`**: unchanged. The app keeps its production database.
+- **Developers keeping local data** (stop the dev server first):
+  `docker compose exec db psql -U postgres -c "ALTER DATABASE guitar_ritual_dev RENAME TO fretmonk_dev"`
+- **Expected after deploy**: every user is signed out once, and pending Oban jobs named after
+  old workers fail once and are pruned.

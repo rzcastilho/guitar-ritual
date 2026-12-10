@@ -11,40 +11,40 @@ msgstr ""
 "Language: pt_BR\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:6
+#: lib/fretmonk_web/controllers/error_html/404.html.heex:6
 #, elixir-autogen
 msgid "page_title.not_found"
 msgstr "Página não encontrada"
 
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:6
+#: lib/fretmonk_web/controllers/error_html/500.html.heex:6
 #, elixir-autogen
 msgid "page_title.server_error"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:20
+#: lib/fretmonk_web/controllers/error_html/404.html.heex:20
 #, elixir-autogen
 msgid "errors.not_found.heading"
 msgstr "Página não encontrada"
 
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:21
+#: lib/fretmonk_web/controllers/error_html/404.html.heex:21
 #, elixir-autogen
 msgid "errors.not_found.body"
 msgstr "Não encontramos o endereço que você tentou abrir."
 
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:20
+#: lib/fretmonk_web/controllers/error_html/500.html.heex:20
 #, elixir-autogen
 msgid "errors.server_error.heading"
 msgstr "Algo deu errado"
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:36
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:21
+#: lib/fretmonk_web/components/layouts/root.html.heex:36
+#: lib/fretmonk_web/controllers/error_html/500.html.heex:21
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 
-#: lib/guitar_ritual_web/components/layouts/root.html.heex:37
-#: lib/guitar_ritual_web/controllers/error_html/404.html.heex:23
-#: lib/guitar_ritual_web/controllers/error_html/500.html.heex:23
+#: lib/fretmonk_web/components/layouts/root.html.heex:37
+#: lib/fretmonk_web/controllers/error_html/404.html.heex:23
+#: lib/fretmonk_web/controllers/error_html/500.html.heex:23
 #, elixir-autogen
 msgid "errors.back_to_start"
 msgstr "Voltar ao início"
@@ -105,7 +105,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/guitar_ritual_web/live/plan_live.ex:146
+#: lib/fretmonk_web/live/plan_live.ex:146
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."
@@ -119,7 +119,7 @@ msgstr "Escolha um dia da semana."
 msgid "plan.error.change_invalid"
 msgstr "Não foi possível aplicar esta alteração."
 
-#: lib/guitar_ritual_web/live/plans_live.ex:184
+#: lib/fretmonk_web/live/plans_live.ex:184
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr "O nome do plano é inválido."
@@ -127,17 +127,17 @@ msgstr "O nome do plano é inválido."
 msgid "plan.error.origin_invalid"
 msgstr "A origem do plano é inválida."
 
-#: lib/guitar_ritual_web/practice_messages.ex:34
+#: lib/fretmonk_web/practice_messages.ex:34
 #, elixir-autogen, elixir-format
 msgid "practice.error.empty_day"
 msgstr "Este dia não tem blocos. Escolha outro dia."
 
-#: lib/guitar_ritual_web/practice_messages.ex:28
+#: lib/fretmonk_web/practice_messages.ex:28
 #, elixir-autogen, elixir-format
 msgid "practice.error.invalid_date"
 msgstr "A data deste aparelho parece incorreta. Ajuste o relógio e recarregue a página."
 
-#: lib/guitar_ritual_web/practice_messages.ex:31
+#: lib/fretmonk_web/practice_messages.ex:31
 #, elixir-autogen, elixir-format
 msgid "practice.error.load_failed"
 msgstr "Não foi possível carregar a sessão. Tentando de novo…"
@@ -148,9 +148,9 @@ msgstr "Informe um nome para o plano."
 msgid "plan.error.name_too_long"
 msgstr "O nome pode ter no máximo %{limit} caracteres."
 
-#: lib/guitar_ritual_web/live/gallery_plan_live.ex:110
-#: lib/guitar_ritual_web/live/plan_live.ex:177
-#: lib/guitar_ritual_web/live/plans_live.ex:159
+#: lib/fretmonk_web/live/gallery_plan_live.ex:110
+#: lib/fretmonk_web/live/plan_live.ex:177
+#: lib/fretmonk_web/live/plans_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

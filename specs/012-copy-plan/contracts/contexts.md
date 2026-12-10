@@ -8,7 +8,7 @@ server-side interface is the set of context functions below. Every function that
 takes a `%Scope{}` first and only ever reads or writes the scope user's rows; no Repo call in these
 functions is logged (`log: false`).
 
-## 1. `GuitarRitual.Plans`
+## 1. `Fretmonk.Plans`
 
 ### `copy_ready_plan(scope, request_id, key, opts \\ []) :: result`
 
@@ -54,7 +54,7 @@ and the view; the authoritative check is step 5 above.
 The map gains `origin: %{key, title, author} | nil` (nil for `origin: :own`), consumed by the Plan
 screen header. No other existing return shape changes.
 
-## 2. `GuitarRitual.Plans.ReadyCopy` (new, pure — no Repo)
+## 2. `Fretmonk.Plans.ReadyCopy` (new, pure — no Repo)
 
 | Function | Contract |
 |---|---|
@@ -63,7 +63,7 @@ screen header. No other existing return shape changes.
 | `positions(blocks)` | `blocks` with `day`, `position` → same blocks with dense `position` `0..m−1` per day, order kept |
 | `distinct_templates(blocks)` | templates in first-use order `(day, position)`, each once |
 
-## 3. `GuitarRitual.Gallery`
+## 3. `Fretmonk.Gallery`
 
 ### `fetch_for_copy(key) :: {:ok, source} | {:error, :not_found}`
 
@@ -84,14 +84,14 @@ Must be called inside a transaction. Validates the key format, then reads the li
 Unknown, malformed or unlisted keys → `{:error, :not_found}`. Still no user write function in
 `Gallery` (011 FR-011 holds).
 
-## 4. `GuitarRitual.Exercises`
+## 4. `Fretmonk.Exercises`
 
 - `list_library/2`, `get_library_item/2`, `get_exercise/2`: the returned `%Exercise{}` now carries
   `source_key`, `source_title`, `source_author` (schema fields; no query change beyond the select).
 - `Exercise.from_team?/1 :: boolean()` — `source_author == "team"`.
 - `changeset/2` and `template_changeset/2` do **not** cast `source_*` (origin survives edits).
 
-## 5. `GuitarRitual.Exercises.FaultInjection` (test builds only)
+## 5. `Fretmonk.Exercises.FaultInjection` (test builds only)
 
 New seam keys: `:plan_copy_exercises`, `:plan_copy_plan`, `:plan_copy_blocks`, raised by
 `maybe_fail!/1` right after each step inside `copy_ready_plan/4`.

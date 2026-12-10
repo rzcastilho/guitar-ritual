@@ -1,6 +1,6 @@
 # 001-mvp / 003 — Exercise library
 
-**Source:** [§ FR-2 Exercise library](../../guitar-ritual/03-functional-requirements.md#fr-2-exercise-library), [§ FR-3 Exercise editor: general information](../../guitar-ritual/03-functional-requirements.md#fr-3-exercise-editor-general-information), [§ J-3 Create a complete exercise](../../guitar-ritual/02-user-journeys.md#j-3-create-a-complete-exercise), [§ DM-2 Exercise](../../guitar-ritual/04-data-model.md#dm-2-exercise), [§ 2 Exercises](../../guitar-ritual/08-edge-cases-and-error-handling.md#2-exercises)
+**Source:** [§ FR-2 Exercise library](../../fretmonk/03-functional-requirements.md#fr-2-exercise-library), [§ FR-3 Exercise editor: general information](../../fretmonk/03-functional-requirements.md#fr-3-exercise-editor-general-information), [§ J-3 Create a complete exercise](../../fretmonk/02-user-journeys.md#j-3-create-a-complete-exercise), [§ DM-2 Exercise](../../fretmonk/04-data-model.md#dm-2-exercise), [§ 2 Exercises](../../fretmonk/08-edge-cases-and-error-handling.md#2-exercises)
 
 **Prerequisites:** 001-mvp/002-google-sign-in.
 

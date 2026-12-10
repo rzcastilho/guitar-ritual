@@ -26,8 +26,8 @@ Single Phoenix project at the repository root:
 - Client: `assets/js/practice/` (`engine.ts`, new `render.ts`, `session.ts`, `timer.ts`, `material.ts`), `assets/js/clip_player/view.ts` (reused, unchanged)
 - Catalogs: `assets/js/i18n/locales/{pt-BR,en}.json`
 - Styles: `assets/css/app.css`
-- Vitest: `assets/test/`; ExUnit: `test/guitar_ritual_web/`; Playwright: `e2e/tests/`, `e2e/support/`
-- Server shell `lib/guitar_ritual_web/live/practice_live.ex` is **unchanged**
+- Vitest: `assets/test/`; ExUnit: `test/fretmonk_web/`; Playwright: `e2e/tests/`, `e2e/support/`
+- Server shell `lib/fretmonk_web/live/practice_live.ex` is **unchanged**
 
 ---
 
@@ -35,7 +35,7 @@ Single Phoenix project at the repository root:
 
 **Purpose**: Establish a green baseline and the new file skeletons.
 
-- [X] T001 Run `mix test test/guitar_ritual_web/live/practice_live_test.exs test/guitar_ritual_web/catalog_coverage_test.exs test/guitar_ritual_web/stylesheet_tokens_test.exs` and `npm --prefix assets test -- practice_ catalog clip_view` to record the baseline (no code change)
+- [X] T001 Run `mix test test/fretmonk_web/live/practice_live_test.exs test/fretmonk_web/catalog_coverage_test.exs test/fretmonk_web/stylesheet_tokens_test.exs` and `npm --prefix assets test -- practice_ catalog clip_view` to record the baseline (no code change)
 - [X] T002 Create `assets/js/practice/render.ts` with the module skeleton: imports (`t` catalog helper, `el()` helper used by `engine.ts`, types from `session.ts`) and empty exported function stubs `renderHeader`, `renderBlockItem`, `renderTimerCard`, `renderToolsColumn`, `renderMetronomePanel`, `renderTempoLog`, `renderSummary` per research R-01 (pure `(view state) → HTMLElement`, text always via `textContent`)
 
 ---
@@ -49,9 +49,9 @@ Single Phoenix project at the repository root:
 - [X] T003 [P] Change `formatClock` in `assets/js/practice/timer.ts` to `MM:SS` (minutes `padStart(2,"0")`, seconds rounded up, "00:00" only at true zero) per R-05, and update `assets/test/practice_timer.test.ts` with "07:42", "15:00", "00:09", "120:00", "00:00"
 - [X] T004 [P] Add `adjacentBlock(state, focusId, "prev" | "next")` (neighbor in plan order, `null` at the ends, no wrap), `BUILT_TOOLS = ["metronome"]` and `toolTabs(block)` (fixed order metronome, tuner, recorder, fretboard_scales filtered by `BUILT_TOOLS`; metronome only when `hasMetronome(block)`) to `assets/js/practice/session.ts` per R-08/R-10 and data-model § 2; add tests to `assets/test/practice_session.test.ts` (first/middle/last/one-block, tools with/without tempos, unbuilt-only tools)
 - [X] T005 [P] Update the client catalogs `assets/js/i18n/locales/pt-BR.json` and `assets/js/i18n/locales/en.json` exactly per `contracts/catalog-keys.md`: add the 9 new keys, revalue the listed existing keys, remove `practice.tools.soon`, `practice.tools.plan_link`, `practice.metronome.state_on`, `practice.metronome.state_off`; no value in capitals
-- [X] T006 Update `assets/test/catalog.test.ts` (same keys in both locales, no all-caps values, removed keys absent, `{link}` placeholder present in `practice.tools.none`) and the practice key lists (`@metronome_keys` and the practice contract lists) in `test/guitar_ritual_web/catalog_coverage_test.exs` to match T005
+- [X] T006 Update `assets/test/catalog.test.ts` (same keys in both locales, no all-caps values, removed keys absent, `{link}` placeholder present in `practice.tools.none`) and the practice key lists (`@metronome_keys` and the practice contract lists) in `test/fretmonk_web/catalog_coverage_test.exs` to match T005
 - [X] T007 Add the new `@tokens-only practice-screen` block skeleton to `assets/css/app.css` (shared pieces first, then per-story sub-headers "US1 — …" … "US6 — …"), the "Practice screen layout lengths (016): not design tokens" section right after it, and the shared `.card-emphasis { border-color: var(--gr-color-accent-default) }` modifier in the `shared-components` block (R-15, R-17); keep `@import "tailwindcss" source(none)`, no `@apply`
-- [X] T008 Add a `practice-screen` describe to `test/guitar_ritual_web/stylesheet_tokens_test.exs`: the block exists, no color literals / legacy vars / raw lengths / `@apply` inside it, `.card-emphasis` exists, `.metronome-mark` declares `transition: none` and no `transform`, the `.gr-container:has(#practice-engine)` 64rem cap is gone
+- [X] T008 Add a `practice-screen` describe to `test/fretmonk_web/stylesheet_tokens_test.exs`: the block exists, no color literals / legacy vars / raw lengths / `@apply` inside it, `.card-emphasis` exists, `.metronome-mark` declares `transition: none` and no `transform`, the `.gr-container:has(#practice-engine)` 64rem cap is gone
 - [X] T009 Rebuild `ensureFrame()` in `assets/js/practice/engine.ts` per contracts § 2: `#practice-header-slot`, then `div.practice-layout` with `section#practice-blocks-column[aria-labelledby=practice-blocks-heading]` (sr-only `h2#practice-blocks-heading`, `ol#practice-blocks`), `div#practice-main` (`#practice-summary-slot`, `#practice-focus-slot`, persistent `section#practice-material.card`, new `#practice-log-slot`) and `section#practice-tools-column` (empty and hidden when there is no tools content); wire the engine to call the `render.ts` functions as they are implemented
 - [X] T010 Add the layout CSS to `assets/css/app.css`: `.practice-layout` as `display:flex; flex-wrap:wrap; gap: var(--gr-space-10)`, columns `flex: 1 1 260px` / `999 1 440px` / `1 1 340px` with `min-width:0` (lengths in the layout-lengths section), remove the `.gr-container:has(#practice-engine)` 64rem cap, and remove the legacy 2-column grid and `@media (min-width: 768px)` practice rules (R-02); the existing `(max-width: 480px)` shell rule is the only width rule
 
@@ -179,7 +179,7 @@ Single Phoenix project at the repository root:
 ### Tests for User Story 6
 
 - [X] T042 [P] [US6] Add layout helpers (column rects, `scrollWidth <= innerWidth`) to `e2e/support/layout.ts` and the US6 scenarios to `e2e/tests/practice-screen.spec.ts`: at 1440 the three columns share one row (same `top`) with list ≈ 260, tools ≈ 340 and main taking the rest; at 320 they stack list → main → tools; no horizontal scroll at every width (SC-002)
-- [X] T043 [P] [US6] Update `e2e/tests/practice-rest.spec.ts`, `practice-performance.spec.ts`, `practice-offline.spec.ts`, `practice-midnight.spec.ts` and `practice-two-tabs.spec.ts` for any changed copy/ids; confirm `test/guitar_ritual_web/live/practice_live_test.exs` stays green with no change to `practice_live.ex`
+- [X] T043 [P] [US6] Update `e2e/tests/practice-rest.spec.ts`, `practice-performance.spec.ts`, `practice-offline.spec.ts`, `practice-midnight.spec.ts` and `practice-two-tabs.spec.ts` for any changed copy/ids; confirm `test/fretmonk_web/live/practice_live_test.exs` stays green with no change to `practice_live.ex`
 
 ### Implementation for User Story 6
 

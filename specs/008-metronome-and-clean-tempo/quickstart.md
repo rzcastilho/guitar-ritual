@@ -12,7 +12,7 @@ Decisions: [research.md](./research.md).
 - Toolchains from `mise.toml` (`mise install`): Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0.
 - Database: `docker compose up -d --wait db` (PostgreSQL 18 on `localhost:5432`, returns once
   `pg_isready` passes), then `mix ecto.migrate` (one new migration). Inspect entries with
-  `docker compose exec db psql -U postgres guitar_ritual_dev -c 'select exercise_name, bpm, logged_at, deleted_at, exercise_id is null as unlinked from practice_tempo_entries order by logged_at'`.
+  `docker compose exec db psql -U postgres fretmonk_dev -c 'select exercise_name, bpm, logged_at, deleted_at, exercise_id is null as unlinked from practice_tempo_entries order by logged_at'`.
 - Dependencies: `mix deps.get`, `npm --prefix assets ci`, `npm --prefix e2e ci` (Playwright 1.65.2
   browsers from the image). No new packages.
 
@@ -28,14 +28,14 @@ Expected: every step exits 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/practice/tempo_entries_test.exs   # log/delete idempotency, tombstone, late log, window, ordering
-mix test test/guitar_ritual/practice/ownership_test.exs       # foreign exercise → unlinked; foreign entry delete → ok (same as unknown id); reads scoped
-mix test test/guitar_ritual/practice/constraints_test.exs     # bpm range, logged_at floor, name length
-mix test test/guitar_ritual/exercises_test.exs                # delete_exercise freezes name, unlinks, keeps entries
-mix test test/guitar_ritual/plans_test.exs                    # day_blocks has start_bpm/target_bpm
-mix test test/guitar_ritual_web/controllers/practice_fact_controller_test.exs  # 200 ok/duplicate, 422 entry, 503
-mix test test/guitar_ritual_web/live/practice_live_test.exs   # load/load_day carry tempo_entries
-mix test test/guitar_ritual_web/practice_logging_test.exs     # no entry payload in logs
+mix test test/fretmonk/practice/tempo_entries_test.exs   # log/delete idempotency, tombstone, late log, window, ordering
+mix test test/fretmonk/practice/ownership_test.exs       # foreign exercise → unlinked; foreign entry delete → ok (same as unknown id); reads scoped
+mix test test/fretmonk/practice/constraints_test.exs     # bpm range, logged_at floor, name length
+mix test test/fretmonk/exercises_test.exs                # delete_exercise freezes name, unlinks, keeps entries
+mix test test/fretmonk/plans_test.exs                    # day_blocks has start_bpm/target_bpm
+mix test test/fretmonk_web/controllers/practice_fact_controller_test.exs  # 200 ok/duplicate, 422 entry, 503
+mix test test/fretmonk_web/live/practice_live_test.exs   # load/load_day carry tempo_entries
+mix test test/fretmonk_web/practice_logging_test.exs     # no entry payload in logs
 ```
 
 Expected: sending the same `tempo_logged` twice stores one row; `tempo_deleted` before

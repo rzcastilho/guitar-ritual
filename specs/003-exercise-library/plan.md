@@ -8,7 +8,7 @@
 
 Give each signed-in guitarist a personal exercise library on the Phoenix 1.8 / LiveView app from
 001/002 (Elixir 1.20.5, OTP 28.5, Node 24.23 from `mise.toml`; PostgreSQL 18 as compose service
-`db`). A new context `GuitarRitual.Exercises` owns one table, `exercises` (name, category, default
+`db`). A new context `Fretmonk.Exercises` owns one table, `exercises` (name, category, default
 duration, start/target bpm, instructions, `lock_version`, timestamps), with every rule enforced
 twice — changeset messages next to each field and database `CHECK` constraints (R-02, R-03). A
 `name_key` (trimmed, accent-stripped, lower-cased in Elixir) drives alphabetical ordering,
@@ -63,7 +63,7 @@ Constitution v1.2.0. Pre-research evaluation and post-design re-check give the s
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; new context `GuitarRitual.Exercises` (exercise-library component) (R-01).
+- [x] **Backend** — Elixir + Phoenix; new context `Fretmonk.Exercises` (exercise-library component) (R-01).
 - [x] **Database** — PostgreSQL 18; full-text search N/A (reserved for gallery, wave 006) — name search is a normalised substring match (R-04).
 - [x] **CRUD screens** — Exercises list and editor are Phoenix LiveViews, as the stack lists "Exercises" (R-01, R-08).
 - [x] **Practice engine** — N/A: no practice session; the editor hook is a plain LiveView hook, not the practice engine.
@@ -138,14 +138,14 @@ Existing directories from 001/002; *(new)* marks files this feature creates, *(c
 ```text
 config/
 ├── config.exs                         # (changed) filter_parameters += name, instructions, q, exercise
-lib/guitar_ritual/
+lib/fretmonk/
 ├── exercises.ex                       # (new) context (contracts/exercises-context.md)
 └── exercises/                         # (new)
     ├── exercise.ex                    #   schema + changeset (data-model § 1)
     ├── category.ex                    #   fixed list, labels, color tokens
     ├── name_key.ex                    #   normalisation (R-04)
     └── fault_injection.ex             #   test/e2e-only seam, no-op in prod (R-06)
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                          # (changed) /exercises/new, /exercises/:id; test-only seed/fault routes
 ├── navigation.ex                      # (changed) destination may list several live_views (R-17)
 ├── components/
@@ -165,18 +165,18 @@ assets/
 ├── js/dialog.ts                       # (new) open/close + focus return (R-11)
 └── test/exercise_editor.test.ts, test/dialog.test.ts   # (new)
 test/
-├── guitar_ritual/exercises_test.exs, exercises/name_key_test.exs        # (new)
-├── guitar_ritual_web/live/exercises_live_test.exs, live/exercise_editor_live_test.exs  # (new)
-├── guitar_ritual_web/exercises_logging_test.exs                         # (new)
-├── guitar_ritual_web/catalog_coverage_test.exs                          # (changed) add editor screens
-├── guitar_ritual/production_build_test.exs                              # (changed) test-only exercise routes absent
+├── fretmonk/exercises_test.exs, exercises/name_key_test.exs        # (new)
+├── fretmonk_web/live/exercises_live_test.exs, live/exercise_editor_live_test.exs  # (new)
+├── fretmonk_web/exercises_logging_test.exs                         # (new)
+├── fretmonk_web/catalog_coverage_test.exs                          # (changed) add editor screens
+├── fretmonk/production_build_test.exs                              # (changed) test-only exercise routes absent
 └── support/exercises_fixtures.ex                                        # (new)
 e2e/
 ├── support/exercises.ts               # (new) seed, create helpers
 └── tests/exercises-*.spec.ts          # (new) list, editor, delete, resilience, performance, a11y
 ```
 
-**Structure Decision**: Keep the single Phoenix project at the repository root established by 001-skeleton and extended by 002. Domain code goes into a new `GuitarRitual.Exercises` context under `lib/guitar_ritual/exercises/`; web code into the existing `lib/guitar_ritual_web/live/` and `lib/guitar_ritual_web/components/`; client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
+**Structure Decision**: Keep the single Phoenix project at the repository root established by 001-skeleton and extended by 002. Domain code goes into a new `Fretmonk.Exercises` context under `lib/fretmonk/exercises/`; web code into the existing `lib/fretmonk_web/live/` and `lib/fretmonk_web/components/`; client code into `assets/js/`; tests into the existing `test/`, `assets/test/` and `e2e/tests/` trees. No new top-level project or service.
 
 ## Complexity Tracking
 

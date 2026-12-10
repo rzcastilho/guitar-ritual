@@ -1,7 +1,7 @@
-# Contract: `GuitarRitual.Exercises` context API
+# Contract: `Fretmonk.Exercises` context API
 
 Internal Elixir interface consumed by the LiveViews (and later by 005 plan, 009 templates). Every
-function takes `%GuitarRitual.Accounts.Scope{}` first and touches only rows where
+function takes `%Fretmonk.Accounts.Scope{}` first and touches only rows where
 `user_id == scope.user.id` (FR-019). Ids that are missing, malformed or owned by another user are
 indistinguishable: they all produce `nil` / `{:error, :not_found}`.
 
@@ -23,9 +23,9 @@ statement, so nothing partial is stored.
 
 Logging: none of these functions log names, instructions or search terms (contracts/observability.md).
 
-## Test seams (compiled only when `config :guitar_ritual, :test_routes` is `true`)
+## Test seams (compiled only when `config :fretmonk, :test_routes` is `true`)
 
-- `GuitarRitual.Exercises.FaultInjection.fail_next_save!/0` — the next `create_exercise` /
+- `Fretmonk.Exercises.FaultInjection.fail_next_save!/0` — the next `create_exercise` /
   `update_exercise` raises `DBConnection.ConnectionError` once (R-06). In prod the module's
   `maybe_fail!/0` is a no-op compiled away.
 - `POST /__test__/exercises/seed` (see [http-routes.md](./http-routes.md)) — bulk-inserts N

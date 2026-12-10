@@ -130,20 +130,20 @@ specs/012-system-states/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/exercises/fault_injection.ex       # {:load, screen} fail seam + one-shot maybe_delay!/1 (no-op outside test routes)
+lib/fretmonk/exercises/fault_injection.ex       # {:load, screen} fail seam + one-shot maybe_delay!/1 (no-op outside test routes)
 
-lib/guitar_ritual_web/components/
+lib/fretmonk_web/components/
 ├── state_components.ex                          # NEW: list_skeleton/1, load_failed/1, offline_banner/1
 ├── layouts.ex                                   # frame/1 + public/1 render offline_banner after the top bar (context from current_destination)
 ├── layouts/root.html.heex                       # remove #offline-indicator (keep #server-error)
 └── plan_components.ex                           # (if needed) header aside slot for #plan-save-indicator
-lib/guitar_ritual_web/live/
+lib/fretmonk_web/live/
 ├── exercises_live.ex                            # #exercises-region, rescue → load_failed?, exercises:loaded, retry_load
 ├── exercise_editor_live.ex                      # #exercise-save-indicator; push exercise:save_result; drop saved/failed paragraphs
 ├── plan_live.ex                                 # #plan-save-indicator in header; load rescue → retry; load seams
 └── practice_live.ex                             # load seams; drop practice-loading text (skeleton instead)
-lib/guitar_ritual_web/controllers/test_support_controller.ex   # fail_next_load, delay_next_load
-lib/guitar_ritual_web/router.ex                  # POST /__test__/loads/fail-next, /__test__/loads/delay-next (test_routes only)
+lib/fretmonk_web/controllers/test_support_controller.ex   # fail_next_load, delay_next_load
+lib/fretmonk_web/router.ex                  # POST /__test__/loads/fail-next, /__test__/loads/delay-next (test_routes only)
 
 assets/js/
 ├── states/                                      # NEW directory
@@ -167,8 +167,8 @@ assets/css/app.css                               # skeleton, load-failed, save-i
 
 priv/gettext/default.pot, {en,pt_BR}/LC_MESSAGES/default.po   # state.loading.exercises, state.load_failed.*, common.retry; removed exercise.saved / exercise.save.failed
 
-test/guitar_ritual_web/state_components_test.exs                 # NEW
-test/guitar_ritual_web/live/{exercises_live,exercise_editor_live,plan_live,practice_live}_test.exs,
+test/fretmonk_web/state_components_test.exs                 # NEW
+test/fretmonk_web/live/{exercises_live,exercise_editor_live,plan_live,practice_live}_test.exs,
   shell_components_test.exs, stylesheet_tokens_test.exs, catalog_test.exs, catalog_coverage_test.exs,
   controllers/offline_test.exs                                   # updated
 assets/test/{save_indicator,load_state,connection,exercise_list}.test.ts       # NEW
@@ -182,9 +182,9 @@ e2e/support/states.ts                                            # NEW: arm load
 ```
 
 **Structure Decision**: Single Phoenix/LiveView project at the repository root, unchanged. Web
-code in the existing `lib/guitar_ritual_web/components/`, `lib/guitar_ritual_web/live/`,
-`lib/guitar_ritual_web/controllers/`; the test seam extends the existing
-`lib/guitar_ritual/exercises/fault_injection.ex`; client code in `assets/js/` with one new
+code in the existing `lib/fretmonk_web/components/`, `lib/fretmonk_web/live/`,
+`lib/fretmonk_web/controllers/`; the test seam extends the existing
+`lib/fretmonk/exercises/fault_injection.ex`; client code in `assets/js/` with one new
 subdirectory `assets/js/states/` for the shared state modules, tests in `assets/test/`; styles in
 `assets/css/app.css`; catalogs in `priv/gettext/` and `assets/js/i18n/locales/`; browser tests in
 `e2e/tests/` + `e2e/support/`. No migration, no new context, no new live session, no new runtime

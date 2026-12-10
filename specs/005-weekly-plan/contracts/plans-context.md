@@ -1,4 +1,4 @@
-# Contract: `GuitarRitual.Plans` context
+# Contract: `Fretmonk.Plans` context
 
 Every public function takes the 002 `%Scope{}` first and touches only that user's rows. Missing,
 malformed and foreign ids are indistinguishable (`nil`, `{:error, :not_found}` or `:gone`). All Repo
@@ -47,11 +47,11 @@ a block's exercise belongs to the plan's user; an id in the ledger is applied ex
 
 ## Workers
 
-`GuitarRitual.Plans.Workers.PruneChanges` (Oban, queue `default`, cron `30 3 * * *` in
+`Fretmonk.Plans.Workers.PruneChanges` (Oban, queue `default`, cron `30 3 * * *` in
 `config/config.exs` only): deletes `plan_changes` older than 7 days; returns `:ok`.
 
 ## Changes to existing modules
 
-- `GuitarRitual.Exercises.FaultInjection`: `fail_next_save!/0`/`maybe_fail!/0` keep their behaviour
+- `Fretmonk.Exercises.FaultInjection`: `fail_next_save!/0`/`maybe_fail!/0` keep their behaviour
   (key `:exercise_save`); new arities `fail_next!(key)`/`maybe_fail!(key)`.
-- `GuitarRitual.Exercises.delete_exercise/2`: unchanged code; blocks disappear by FK cascade.
+- `Fretmonk.Exercises.delete_exercise/2`: unchanged code; blocks disappear by FK cascade.

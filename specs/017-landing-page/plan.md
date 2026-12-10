@@ -137,7 +137,7 @@ specs/017-landing-page/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                               # GET "/" → :landing; NEW GET "/sign-in" → :sign_in (both :redirect_if_authenticated)
 ├── user_auth.ex                            # sign_in_path/1 and log_out_user/1 → /sign-in
 ├── return_to.ex                            # excluded?/1 adds "/sign-in"
@@ -166,7 +166,7 @@ docs/system-design/
 
 priv/gettext/default.pot, {pt_BR,en}/LC_MESSAGES/default.po   # + landing.*, page_title.landing
 
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── landing_test.exs                        # NEW content/structure/forbidden terms/a11y attributes
 ├── controllers/{page_controller,session_controller,auth_controller}_test.exs   # updated
 ├── live/user_auth_test.exs, return_to_test.exs                                 # updated
@@ -184,12 +184,12 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, unchanged. Server
-rendering lives in the existing `lib/guitar_ritual_web/components/` (new `landing_components.ex`,
-new `Layouts.landing/1`) and `lib/guitar_ritual_web/controllers/` (`page_html/landing.html.heex`);
-routing and auth in `lib/guitar_ritual_web/router.ex`, `user_auth.ex`, `return_to.ex`; the client
+rendering lives in the existing `lib/fretmonk_web/components/` (new `landing_components.ex`,
+new `Layouts.landing/1`) and `lib/fretmonk_web/controllers/` (`page_html/landing.html.heex`);
+routing and auth in `lib/fretmonk_web/router.ex`, `user_auth.ex`, `return_to.ex`; the client
 module `assets/js/landing.ts` with tests in `assets/test/`; styles in `assets/css/app.css` and
 tokens in `assets/css/tokens.css` mirrored from `docs/system-design/`; catalogs in
-`priv/gettext/`; server tests in `test/guitar_ritual_web/`; browser tests in `e2e/tests/` and
+`priv/gettext/`; server tests in `test/fretmonk_web/`; browser tests in `e2e/tests/` and
 `e2e/support/`. No migration, no new context, live session or dependency.
 
 ## Complexity Tracking

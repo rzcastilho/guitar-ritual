@@ -1,0 +1,293 @@
+defmodule FretmonkWeb.PlanLive do
+  @moduledoc """
+  The weekly plan (contracts/ui-plan-screen.md, contracts/plan-sync-protocol.md).
+
+  The server renders the empty state, the header and the exercise library; the week and the
+  selected block are drawn by the `PlanBoard` hook, which asks for the stored plan with `load`
+  and sends every edit as a `change`. Neither payload is ever logged (R-02, R-19).
+  """
+  use FretmonkWeb, :live_view
+
+  import FretmonkWeb.ExerciseComponents, only: [confirm_dialog: 1]
+  import FretmonkWeb.PlanComponents
+
+  alias Fretmonk.Exercises
+  alias Fretmonk.Exercises.{Category, FaultInjection}
+  alias Fretmonk.Plans
+
+  @max_query_length 200
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(plan: nil, active_name: nil)
+     |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
+     |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
+     |> stream(:library, [])
+     |> load_library()}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    scope = socket.assigns.current_scope
+
+    case select_plan(scope, params) do
+      {:ok, plan} ->
+        {:noreply,
+         socket
+         |> assign(plan: plan, action_status: socket.assigns.next_status, next_status: nil)
+         |> load_plans()
+         |> load_library()}
+
+      :not_found ->
+        {:noreply,
+         socket
+         |> put_flash(:error, gettext("plan.not_found"))
+         |> push_patch(to: ~p"/plan", replace: true)}
+    end
+  end
+
+  # `/plan/:id` selects that plan; `/plan` the default one (possibly none).
+  defp select_plan(scope, %{"id" => id}) do
+    case Plans.get_plan(scope, id) do
+      nil -> :not_found
+      plan -> {:ok, plan}
+    end
+  end
+
+  defp select_plan(scope, _params), do: {:ok, Plans.default_plan(scope)}
+
+  @impl true
+  def handle_event("create_plan", params, socket) do
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn ->
+           Plans.create_plan(socket.assigns.current_scope, request_id, :default)
+         end) do
+      {:ok, %{plan: plan}} ->
+        {:noreply, created(socket, plan)}
+
+      {:limit, limit} ->
+        {:noreply, put_flash(socket, :error, limit_message(limit))}
+
+      _refusal ->
+        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  def handle_event("refresh_plans", _params, socket) do
+    scope = socket.assigns.current_scope
+    selected = socket.assigns.plan
+
+    if selected && Plans.get_plan(scope, selected.id) do
+      {:noreply, load_plans(socket)}
+    else
+      {:noreply, not_found(socket)}
+    end
+  end
+
+  def handle_event("library_filter", params, socket) do
+    q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
+    {:noreply, socket |> assign(q: q) |> load_library()}
+  end
+
+  def handle_event("library_category", params, socket) do
+    category = params |> Map.get("category") |> Category.parse()
+    {:noreply, socket |> assign(category: category) |> load_library()}
+  end
+
+  def handle_event("clear_filters", _params, socket),
+    do: {:noreply, socket |> assign(q: "", category: nil) |> load_library()}
+
+  def handle_event("load", %{"plan_id" => plan_id}, socket),
+    do: {:reply, load_reply(socket.assigns.current_scope, plan_id), socket}
+
+  def handle_event("load", _params, socket), do: {:reply, plan_gone_reply(), socket}
+
+  def handle_event("change", params, socket) do
+    {:reply, change_reply(socket.assigns.current_scope, params), socket}
+  end
+
+  # A database failure answers `retry`; the board shows its failure block with "Try again" (R-04).
+  defp load_reply(scope, plan_id) do
+    FaultInjection.maybe_delay!({:load, "plan"}, scope.user.id)
+    FaultInjection.maybe_fail!({:load, "plan"}, scope.user.id)
+
+    case Plans.snapshot(scope, plan_id) do
+      nil ->
+        plan_gone_reply()
+
+      snapshot ->
+        %{
+          status: "ok",
+          plan: %{
+            id: snapshot.plan_id,
+            name: snapshot.name,
+            active: snapshot.active,
+            blocks: snapshot.blocks
+          }
+        }
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> %{status: "retry"}
+  end
+
+  # A database failure is not the user's fault: the client keeps the change and retries.
+  defp change_reply(scope, params) do
+    case Plans.apply_change(scope, params) do
+      {:ok, payload} ->
+        Map.put(payload, :status, "ok")
+
+      {:invalid, errors} ->
+        %{status: "invalid", errors: translate_errors(errors)}
+
+      {:full, day} ->
+        %{status: "full", day: day, message: dgettext("errors", "plan.error.day_full")}
+
+      {:unavailable, _direction} ->
+        %{status: "unavailable", message: gettext("plan.error.generic")}
+
+      :gone ->
+        %{status: "gone", message: gettext("plan.status.gone")}
+
+      :plan_gone ->
+        plan_gone_reply()
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      %{status: "retry", message: gettext("plan.error.generic")}
+  end
+
+  # A database failure is not the user's fault: nothing changed, say so.
+  defp guarded(fun) do
+    fun.()
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> :failed
+  end
+
+  # A created plan is selected; the status survives the patch to its page.
+  defp created(socket, plan) do
+    socket
+    |> assign(request_id: Ecto.UUID.generate(), next_status: gettext("plan.status.created"))
+    |> push_patch(to: ~p"/plan/#{plan.id}")
+  end
+
+  defp limit_message(limit) do
+    dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
+  end
+
+  # Not-found flow: flash, refreshed list, default selection when the selected plan is gone.
+  defp not_found(socket) do
+    socket = put_flash(socket, :error, gettext("plan.not_found"))
+    selected = socket.assigns.plan
+
+    if selected && Plans.get_plan(socket.assigns.current_scope, selected.id) do
+      load_plans(socket)
+    else
+      socket |> load_plans() |> push_patch(to: ~p"/plan", replace: true)
+    end
+  end
+
+  # The active plan's name labels "Practice today" on a plan that is not the active one.
+  defp load_plans(socket) do
+    active = Plans.get_active_plan(socket.assigns.current_scope)
+    assign(socket, active_name: active && active.name)
+  end
+
+  defp plan_gone_reply,
+    do: %{status: "plan_gone", message: gettext("plan.status.plan_deleted")}
+
+  defp translate_errors(errors),
+    do:
+      Map.new(errors, fn {field, key} ->
+        {field, Gettext.dgettext(FretmonkWeb.Gettext, "errors", key)}
+      end)
+
+  defp load_library(socket) do
+    scope = socket.assigns.current_scope
+
+    exercises =
+      Exercises.list_library(scope, q: socket.assigns.q, category: socket.assigns.category)
+
+    %{own: own, templates: templates} = Exercises.library_counts(scope)
+
+    socket
+    |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
+    |> stream(:library, exercises, reset: true)
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.frame
+      current_scope={@current_scope}
+      current_destination={@current_destination}
+      flash={@flash}
+    >
+      <%= if @plan do %>
+        <div class="plan-screen">
+          <div class="plan-content">
+            <.plan_header plan={@plan} active_name={@active_name} />
+
+            <p
+              :if={@action_status}
+              id="plan-action-status"
+              role="status"
+              class="plan-notice"
+            >
+              {@action_status}
+            </p>
+
+            <div class="plan-layout">
+              <div id="plan-main" class="plan-main">
+                <div
+                  id={"plan-board-#{@plan.id}"}
+                  class="plan-board"
+                  data-plan-id={@plan.id}
+                  phx-hook="PlanBoard"
+                  phx-update="ignore"
+                >
+                </div>
+              </div>
+
+              <.library_panel
+                streams={@streams}
+                q={@q}
+                category={@category}
+                total_count={@total_count}
+                own_count={@own_count}
+                shown_count={@shown_count}
+              />
+            </div>
+
+            <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>
+
+            <.confirm_dialog
+              id="plan-leave-dialog"
+              title={gettext("plan.leave.title")}
+              body={gettext("plan.leave.body")}
+            >
+              <:actions>
+                <button type="button" id="plan-leave-stay" class="primary-button">
+                  {gettext("plan.leave.stay")}
+                </button>
+                <button type="button" id="plan-leave-discard" class="secondary-button">
+                  {gettext("plan.leave.discard")}
+                </button>
+              </:actions>
+            </.confirm_dialog>
+          </div>
+        </div>
+      <% else %>
+        <.page_header id="plan-header">
+          <:title>
+            <h1 id="plan-heading">{gettext("page_title.plan")}</h1>
+          </:title>
+        </.page_header>
+        <.empty_state request_id={@request_id} />
+      <% end %>
+    </Layouts.frame>
+    """
+  end
+end

@@ -1,9 +1,9 @@
-defmodule GuitarRitual.MixProject do
+defmodule Fretmonk.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :guitar_ritual,
+      app: :fretmonk,
       version: "0.1.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -20,7 +20,7 @@ defmodule GuitarRitual.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {GuitarRitual.Application, []},
+      mod: {Fretmonk.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -82,13 +82,13 @@ defmodule GuitarRitual.MixProject do
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": [
         "compile",
-        "tailwind guitar_ritual",
-        "esbuild guitar_ritual",
+        "tailwind fretmonk",
+        "esbuild fretmonk",
         "esbuild service_worker"
       ],
       "assets.deploy": [
-        "tailwind guitar_ritual --minify",
-        "esbuild guitar_ritual --minify",
+        "tailwind fretmonk --minify",
+        "esbuild fretmonk --minify",
         "esbuild service_worker --minify",
         "phx.digest"
       ],

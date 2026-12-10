@@ -104,7 +104,7 @@ What changes, by story:
 **Target Platform**: Same as 001–015: a Linux container (`mix release`) on one node plus managed PostgreSQL. Clients are current desktop, tablet and phone browsers from 320 to 1920 points wide. Flex-wrap, native `<progress>` pseudo-elements, `role=tablist` and `requestAnimationFrame` are all supported there.
 
 **Project Type**: Web application. It is a single Phoenix project at the repository root:
-- LiveView shell in `lib/guitar_ritual_web/live/practice_live.ex`.
+- LiveView shell in `lib/fretmonk_web/live/practice_live.ex`.
 - Client practice engine in `assets/js/practice/`.
 - Clip player in `assets/js/clip_player/`.
 - Styles in `assets/css/app.css`.
@@ -198,7 +198,7 @@ specs/016-practice-screen/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual_web/live/
+lib/fretmonk_web/live/
 └── practice_live.ex                    # unchanged shell (h1, no-plan, status/alert regions, hook root)
 
 assets/js/practice/
@@ -216,8 +216,8 @@ assets/css/app.css                      # NEW @tokens-only practice-screen block
                                         #   legacy .practice-*/.metronome-*/.tempo-log* rules and the 64rem cap
                                         #   removed; .card-emphasis added to shared-components
 
-test/guitar_ritual_web/{catalog_coverage,stylesheet_tokens}_test.exs   # updated
-test/guitar_ritual_web/live/practice_live_test.exs                     # kept green
+test/fretmonk_web/{catalog_coverage,stylesheet_tokens}_test.exs   # updated
+test/fretmonk_web/live/practice_live_test.exs                     # kept green
 assets/test/practice_render.test.ts                                    # NEW
 assets/test/practice_{engine,session,timer,material}.test.ts, catalog.test.ts   # updated
 e2e/tests/practice-screen.spec.ts                                      # NEW
@@ -226,11 +226,11 @@ e2e/support/practice.ts                                                # helpers
 ```
 
 **Structure Decision**: A single Phoenix project at the repository root, unchanged.
-- The server shell stays in `lib/guitar_ritual_web/live/practice_live.ex` with no change. No domain code in `lib/guitar_ritual/` changes.
+- The server shell stays in `lib/fretmonk_web/live/practice_live.ex` with no change. No domain code in `lib/fretmonk/` changes.
 - The client work is in `assets/js/practice/` (new `render.ts`; updated `engine.ts`, `session.ts`, `timer.ts`, `material.ts`), reusing `assets/js/clip_player/view.ts` in its existing design layout.
 - Styles are in `assets/css/app.css`.
 - Catalogs are in `assets/js/i18n/locales/`.
-- Client tests are in `assets/test/`, server tests in `test/guitar_ritual_web/`, and browser tests in `e2e/tests/` and `e2e/support/`.
+- Client tests are in `assets/test/`, server tests in `test/fretmonk_web/`, and browser tests in `e2e/tests/` and `e2e/support/`.
 - There is no migration, and no new context, route, live session or dependency.
 
 ## Complexity Tracking

@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.AddTemplateExercises do
+defmodule Fretmonk.Repo.Migrations.AddTemplateExercises do
   use Ecto.Migration
 
   def up do

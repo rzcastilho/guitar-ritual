@@ -8,6 +8,10 @@ function memoryStorage(initial: Record<string, string> = {}) {
     setItem: (key: string, value: string) => {
       data[key] = value
     },
+    removeItem: (key: string) => {
+      delete data[key]
+    },
+    snapshot: () => ({...data}),
   }
 }
 
@@ -33,11 +37,19 @@ describe("session owner", () => {
   })
 
   it("detects a different owner", () => {
-    const storage = memoryStorage({"guitar-ritual-owner": "u-1"})
+    const storage = memoryStorage({"fretmonk-owner": "u-1"})
     document.body.dataset.userId = "u-2"
     expect(initSessionOwner(document, storage).changed).toBe(true)
     expect(isDifferentOwner("u-2", "u-1")).toBe(true)
     expect(isDifferentOwner("u-1", "u-1")).toBe(false)
     expect(isDifferentOwner(null, "u-1")).toBe(false)
+  })
+
+  it("migrates an old-only device to the new key and keeps the owner", () => {
+    const storage = memoryStorage({"guitar-ritual-owner": "u-1"})
+    expect(storedOwnerId(storage)).toBe("u-1")
+    expect(storage.snapshot()).toEqual({"fretmonk-owner": "u-1"})
+    document.body.dataset.userId = "u-1"
+    expect(initSessionOwner(document, storage)).toEqual({owner: "u-1", changed: false})
   })
 })

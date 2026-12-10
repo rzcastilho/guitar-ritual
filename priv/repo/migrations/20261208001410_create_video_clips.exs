@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.CreateVideoClips do
+defmodule Fretmonk.Repo.Migrations.CreateVideoClips do
   use Ecto.Migration
 
   def change do

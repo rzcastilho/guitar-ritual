@@ -1,8 +1,8 @@
 # Contract: HTTP and LiveView routes
 
-All routes below sit in the existing `scope "/", GuitarRitualWeb` piped through
+All routes below sit in the existing `scope "/", FretmonkWeb` piped through
 `[:browser, :require_authenticated]`, inside `live_session :frame` with
-`on_mount: [{GuitarRitualWeb.UserAuth, :require_authenticated}, GuitarRitualWeb.FrameHooks]`.
+`on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks]`.
 Signed-out visitors get the 002 behavior: redirect to `/?return_to=<path+query>` with the
 restricted notice, and return there after sign-in. Responses are `cache-control: no-store, private`.
 

@@ -5,7 +5,7 @@
 Three new tables in one migration (`mix ecto.gen.migration create_plans`). All ids are
 `binary_id` (UUID) like 002–004; timestamps `utc_datetime_usec`.
 
-## 1. `plans` — `GuitarRitual.Plans.Plan`
+## 1. `plans` — `Fretmonk.Plans.Plan`
 
 | Column | Type | Null | Rules |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Three new tables in one migration (`mix ecto.gen.migration create_plans`). All i
 
 No changeset casts user input: `Plan.create_changeset(user_id, name)` only.
 
-## 2. `plan_blocks` — `GuitarRitual.Plans.Block`
+## 2. `plan_blocks` — `Fretmonk.Plans.Block`
 
 | Column | Type | Null | Rules |
 |---|---|---|---|
@@ -49,7 +49,7 @@ never reads those defaults again.
 
 **Displayed category and name** come from the joined `exercises` row at read time (never copied).
 
-## 3. `plan_changes` — `GuitarRitual.Plans.Change` (idempotency ledger)
+## 3. `plan_changes` — `Fretmonk.Plans.Change` (idempotency ledger)
 
 | Column | Type | Null | Rules |
 |---|---|---|---|

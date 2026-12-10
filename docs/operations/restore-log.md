@@ -5,4 +5,4 @@ only counts once a restore from it has been verified (FR-008, SC-006).
 
 | Date (UTC) | Source database | Dump size (bytes) | Tables compared | Rows | Outcome | Operator |
 |---|---|---|---|---|---|---|
-| 2026-12-07 | guitar_ritual_dev | 8961 | 2 | 11 | OK | automation |
+| 2026-12-07 | fretmonk_dev | 8961 | 2 | 11 | OK | automation |

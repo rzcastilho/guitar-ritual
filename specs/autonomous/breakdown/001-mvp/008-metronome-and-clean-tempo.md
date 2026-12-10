@@ -1,6 +1,6 @@
 # 001-mvp / 008 — Metronome and clean tempo
 
-**Source:** [§ FR-10 Metronome](../../guitar-ritual/03-functional-requirements.md#fr-10-metronome), [§ FR-14 Tempo log and progress](../../guitar-ritual/03-functional-requirements.md#fr-14-tempo-log-and-progress), [§ FR-9 Practice session — Exercise material](../../guitar-ritual/03-functional-requirements.md#exercise-material), [§ DM-11 Tempo log entry](../../guitar-ritual/04-data-model.md#dm-11-tempo-log-entry), [§ NFR-9 Timing and audio accuracy](../../guitar-ritual/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 4 Practice session](../../guitar-ritual/08-edge-cases-and-error-handling.md#4-practice-session)
+**Source:** [§ FR-10 Metronome](../../fretmonk/03-functional-requirements.md#fr-10-metronome), [§ FR-14 Tempo log and progress](../../fretmonk/03-functional-requirements.md#fr-14-tempo-log-and-progress), [§ FR-9 Practice session — Exercise material](../../fretmonk/03-functional-requirements.md#exercise-material), [§ DM-11 Tempo log entry](../../fretmonk/04-data-model.md#dm-11-tempo-log-entry), [§ NFR-9 Timing and audio accuracy](../../fretmonk/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 4 Practice session](../../fretmonk/08-edge-cases-and-error-handling.md#4-practice-session)
 
 **Prerequisites:** 001-mvp/006-daily-session, 001-mvp/007-clip-player.
 

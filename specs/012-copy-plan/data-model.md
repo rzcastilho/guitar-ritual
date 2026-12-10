@@ -27,7 +27,7 @@ Constraints:
 Index: **new** `plans_user_id_source_key_index ON plans (user_id, source_key) WHERE source_key IS NOT NULL`
 (the copy-again check, R-11).
 
-Schema `GuitarRitual.Plans.Plan`: `origin` `Ecto.Enum, values: [:own, :gallery]`; fields
+Schema `Fretmonk.Plans.Plan`: `origin` `Ecto.Enum, values: [:own, :gallery]`; fields
 `source_key`, `source_title`, `source_author` (`:string`). They are **never cast** by
 `name_changeset/2`; a new `copy_changeset(user_id, name, source)` sets them programmatically
 (origin `:gallery`, `active: false`). `create_changeset/3` and `duplicate_plan/3` keep producing
@@ -49,7 +49,7 @@ Constraints:
    OR (user_id IS NOT NULL AND source_key IS NOT NULL AND source_title IS NOT NULL AND source_author = 'team')`
   — only user-owned exercises carry an origin; templates never do.
 
-Schema `GuitarRitual.Exercises.Exercise`: three `:string` fields, never cast by `changeset/2` or
+Schema `Fretmonk.Exercises.Exercise`: three `:string` fields, never cast by `changeset/2` or
 `template_changeset/2` (so editing/renaming keeps them, R-10). Helper
 `Exercise.from_team?/1` → `source_author == "team"`.
 

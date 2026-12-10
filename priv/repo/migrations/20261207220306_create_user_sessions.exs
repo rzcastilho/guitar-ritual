@@ -1,4 +1,4 @@
-defmodule GuitarRitual.Repo.Migrations.CreateUserSessions do
+defmodule Fretmonk.Repo.Migrations.CreateUserSessions do
   use Ecto.Migration
 
   def change do

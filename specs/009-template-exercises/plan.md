@@ -119,7 +119,7 @@ specs/009-template-exercises/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 ├── exercises.ex                         # + list_library, library_counts, get_library_item, get_visible_template,
 │                                        #   usable_exercise_ids; update/delete → {:error, :template}
 ├── exercises/exercise.ex                # + team_key, listed, has_many texts, origin/1, template_changeset/2
@@ -132,7 +132,7 @@ lib/guitar_ritual/
 ├── practice.ex                          # tempo_logged links via usable_exercise_ids
 └── release.ex                           # + grant/list/revoke_team_identity
 
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                            # + :team_api pipeline, /team routes (log: false), 2 test routes
 ├── plugs/team_auth.ex                   # NEW: Bearer token → conn.assigns.team_identity or 401
 ├── controllers/team_template_controller.ex   # NEW: update (PUT), changes (GET)
@@ -158,11 +158,11 @@ priv/
 
 assets/js/plan/library.ts, board.ts      # only if blocks/library items are rendered client-side (badge text from data attributes)
 
-test/guitar_ritual/
+test/fretmonk/
 ├── templates_test.exs, templates/{identities,changes,starter_content}_test.exs   # NEW
 ├── exercises_test.exs, exercises_performance_test.exs, plans_test.exs,
 │   practice/tempo_entries_test.exs                                              # extended
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── controllers/team_template_controller_test.exs, templates_logging_test.exs     # NEW
 └── live/{exercises_live,exercise_editor_live,plan_live}_test.exs               # extended
 test/support/templates_fixtures.ex                                                # NEW
@@ -173,11 +173,11 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, as in 001–008. Server code
-goes in the existing `lib/guitar_ritual/` (contexts) and `lib/guitar_ritual_web/` (router, plugs,
+goes in the existing `lib/fretmonk/` (contexts) and `lib/fretmonk_web/` (router, plugs,
 controllers, components, live) directories; the new `Templates` context sits beside `exercises/`,
 `plans/` and `practice/`; Mix tasks go in a new `lib/mix/tasks/` directory; data in `priv/repo/migrations/`,
-`priv/gettext/` and a new `priv/content/`; tests in the existing `test/guitar_ritual/`,
-`test/guitar_ritual_web/`, `test/support/` and `e2e/tests/` + `e2e/support/`. Client changes, if
+`priv/gettext/` and a new `priv/content/`; tests in the existing `test/fretmonk/`,
+`test/fretmonk_web/`, `test/support/` and `e2e/tests/` + `e2e/support/`. Client changes, if
 any, are limited to `assets/js/plan/`.
 
 ## Phase 0 — Research (complete)

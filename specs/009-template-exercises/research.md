@@ -74,7 +74,7 @@ use CSRF and authenticates only by `Authorization: Bearer <team token>`:
 - `PUT /team/templates` — load/update one or more templates (all or nothing).
 - `GET /team/templates/changes?key=<team key>` — read-only companion that lists change records.
 
-A small Mix task `mix templates.push FILE --url URL` (token from the `GUITAR_RITUAL_TEAM_TOKEN`
+A small Mix task `mix templates.push FILE --url URL` (token from the `FRETMONK_TEAM_TOKEN`
 environment variable, sent with `Req`) is the team's convenience client; `curl` works equally.
 Identity management is a server-side administrator action (see R-04). The tool is owned by the
 content team; the server owner grants identities.
@@ -106,7 +106,7 @@ plaintext comparison is needed. A token is valid iff the row exists, `revoked_at
 `expires_at > now()`. Default lifetime 180 days, configurable per grant (1–365).
 
 Granting, listing and revoking happen outside the screens:
-- Releases: `bin/guitar_ritual eval 'GuitarRitual.Release.grant_team_identity("Ana Souza")'`
+- Releases: `bin/fretmonk eval 'Fretmonk.Release.grant_team_identity("Ana Souza")'`
   (prints the token **once**), `…list_team_identities()`, `…revoke_team_identity("<id>")`.
 - Development: `mix team.identity.grant "Ana Souza" [--days N]`, `mix team.identity.list`,
   `mix team.identity.revoke <id>` (thin wrappers over the same `Templates` functions).
@@ -204,18 +204,18 @@ save — violates FR-011).
 ## R-09 — Context boundaries
 
 **Decision**:
-- `GuitarRitual.Exercises` (user library) gains read functions scoped by `%Scope{}`:
+- `Fretmonk.Exercises` (user library) gains read functions scoped by `%Scope{}`:
   `list_library/2`, `library_counts/1`, `get_library_item/2`, `get_visible_template/2`,
   `usable_exercise_ids/2`, `template?/1`. `update_exercise/4` and `delete_exercise/2` return
   `{:error, :template}` when the id is a template (instead of `:not_found`) so screens can show the
   catalog message. Existing `list_exercises/2`, `count_exercises/1`, `owned_exercise_ids/2`,
   `duplicate_name?/3` stay owner-only.
-- New context `GuitarRitual.Templates` (team content component of the logical architecture):
+- New context `Fretmonk.Templates` (team content component of the logical architecture):
   `apply_batch/2`, `list_changes/1`, `authenticate/1`, `grant_identity/2`, `list_identities/0`,
   `revoke_identity/1`; schemas `TeamIdentity`, `TemplateText`, `TemplateChange`; embedded
   `Input`; `StarterContent` path helper.
-- `GuitarRitual.Plans.fetch_exercise/2` (add block) accepts owned **or** visible templates.
-- `GuitarRitual.Practice` `tempo_logged` linking uses `Exercises.usable_exercise_ids/2` instead of
+- `Fretmonk.Plans.fetch_exercise/2` (add block) accepts owned **or** visible templates.
+- `Fretmonk.Practice` `tempo_logged` linking uses `Exercises.usable_exercise_ids/2` instead of
   `owned_exercise_ids/2`.
 
 **Rationale**: constitution stack row "contexts by component of the logical architecture"; the
@@ -256,7 +256,7 @@ edit it and re-push (unchanged items record nothing).
 queries use `log: false` (existing `@repo_opts` pattern); error responses never echo submitted text
 (only key, field, code). Templates render with HEEx interpolation (escaped) and instructions in a
 `white-space: pre-line` block — plain text, no links (FR-019, Principle IV). A logging test
-(`test/guitar_ritual_web/templates_logging_test.exs`) captures logs around a push and asserts no
+(`test/fretmonk_web/templates_logging_test.exs`) captures logs around a push and asserts no
 template text appears.
 
 ## R-13 — Performance (SC-007)

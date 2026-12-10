@@ -38,7 +38,7 @@ export function initTheme(): void {
 
 const SAVING_DELAY_MS = 300
 const REPLY_TIMEOUT_MS = 5000
-const VISIT_COOKIE = "_gr_theme_visit"
+const VISIT_COOKIE = "_fm_theme_visit"
 const VISIT_MAX_AGE_S = 10
 
 const isPreference = (value: unknown): value is ThemePreference =>

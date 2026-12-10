@@ -8,7 +8,7 @@ its current meaning. Decisions are referenced as R-xx from [research.md](../rese
 
 | Route | Module | live_session | Change |
 |---|---|---|---|
-| `/plans` | `GuitarRitualWeb.PlansLive` `:index` | `:plan` (`require_authenticated`, `FrameHooks`) | **New.** Signed-out visitors are redirected to `/sign-in` with `return_to`, as on `/plan`. |
+| `/plans` | `FretmonkWeb.PlansLive` `:index` | `:plan` (`require_authenticated`, `FrameHooks`) | **New.** Signed-out visitors are redirected to `/sign-in` with `return_to`, as on `/plan`. |
 | `/plan`, `/plan/:id` | `PlanLive` | `:plan` | The sidebar and the action row are removed. A "Meus planos" link is added. |
 | others | — | — | Unchanged. |
 

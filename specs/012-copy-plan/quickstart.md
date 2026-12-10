@@ -23,13 +23,13 @@ mix ecto.rollback && mix ecto.migrate  # the migration is reversible
 
 Expected: `plans.source_*`, `exercises.source_*` columns, `plans_origin_valid` accepts `gallery`,
 `plan_changes_action_valid` accepts `copy`, new indexes present
-(`docker compose exec db psql -U postgres -d guitar_ritual_dev -c '\d plans'`).
+(`docker compose exec db psql -U postgres -d fretmonk_dev -c '\d plans'`).
 
 ## 3. Run locally
 
 ```bash
 mix phx.server
-GUITAR_RITUAL_TEAM_TOKEN=grt_… mix content.push priv/content/plans.json   # 011 starter plans (token from mix team.identity.grant)
+FRETMONK_TEAM_TOKEN=grt_… mix content.push priv/content/plans.json   # 011 starter plans (token from mix team.identity.grant)
 ```
 
 Sign in through the simulated Google provider (dev build), open **Gallery**, pick a plan.
@@ -49,10 +49,10 @@ Sign in through the simulated Google provider (dev build), open **Gallery**, pic
 ## 5. Automated checks (all must pass)
 
 ```bash
-MIX_ENV=test mix test test/guitar_ritual/plans/ready_copy_test.exs
-MIX_ENV=test mix test test/guitar_ritual/plans/copy_ready_plan_test.exs
-MIX_ENV=test mix test test/guitar_ritual_web/live/gallery_plan_live_test.exs
-MIX_ENV=test mix test test/guitar_ritual_web/live/plan_live_test.exs test/guitar_ritual_web/live/exercises_live_test.exs
+MIX_ENV=test mix test test/fretmonk/plans/ready_copy_test.exs
+MIX_ENV=test mix test test/fretmonk/plans/copy_ready_plan_test.exs
+MIX_ENV=test mix test test/fretmonk_web/live/gallery_plan_live_test.exs
+MIX_ENV=test mix test test/fretmonk_web/live/plan_live_test.exs test/fretmonk_web/live/exercises_live_test.exs
 npm --prefix e2e test -- --grep "gallery-copy"   # or the gallery chain: npx playwright test --project=gallery*
 mix precommit
 scripts/check.sh                                  # format, warnings, gettext up to date, ExUnit, typecheck, Vitest, Playwright

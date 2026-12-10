@@ -350,10 +350,10 @@ specs/019-design-system-conformance-fixes-across/
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 └── plans.ex                         # + list_plan_rows/1 (owner-scoped aggregate; reuses the list_plans sort)
 
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── router.ex                        # + live "/plans", PlansLive, :index in live_session :plan
 ├── navigation.ex                    # :plan destination live_views: [PlanLive, PlansLive]
 ├── live/
@@ -396,8 +396,8 @@ docs/system-design/
 
 priv/gettext/default.pot, {pt_BR,en}/LC_MESSAGES/default.po   # per contracts/catalog-keys.md
 
-test/guitar_ritual/plans/management_test.exs                   # list_plan_rows/1 cases
-test/guitar_ritual_web/
+test/fretmonk/plans/management_test.exs                   # list_plan_rows/1 cases
+test/fretmonk_web/
 ├── live/plans_live_test.exs         # NEW
 ├── live/{plan_live,exercises_live,exercise_editor_live,gallery_live}_test.exs   # updated
 ├── plans_logging_test.exs, landing_test.exs, controllers/page_controller_test.exs,
@@ -419,16 +419,16 @@ e2e/
 
 **Structure Decision**: The single Phoenix project at the repository root stays as it is.
 - **Server:**
-  - `lib/guitar_ritual/plans.ex` gets one read function.
-  - The LiveViews are in `lib/guitar_ritual_web/live/`; one new one, `plans_live.ex`.
-  - Components are in `lib/guitar_ritual_web/components/`.
-  - Controllers and templates are in `lib/guitar_ritual_web/controllers/`.
+  - `lib/fretmonk/plans.ex` gets one read function.
+  - The LiveViews are in `lib/fretmonk_web/live/`; one new one, `plans_live.ex`.
+  - Components are in `lib/fretmonk_web/components/`.
+  - Controllers and templates are in `lib/fretmonk_web/controllers/`.
 - **Client code:** `assets/js/`, with tests in `assets/test/`.
 - **Styles:**
   - `assets/css/app.css`
   - `assets/css/tokens.css`, a copy of `docs/system-design/tokens.css`
 - **Catalogs:** `priv/gettext/` and `assets/js/i18n/locales/`.
-- **Server tests:** `test/guitar_ritual/` and `test/guitar_ritual_web/`.
+- **Server tests:** `test/fretmonk/` and `test/fretmonk_web/`.
 - **Browser tests:** `e2e/tests/` and `e2e/support/`.
 - **Design docs:** `docs/system-design/`.
 - **Not added:** a context, a migration or a dependency.

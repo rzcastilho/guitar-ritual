@@ -1,2 +1,2 @@
 ExUnit.start()
-Ecto.Adapters.SQL.Sandbox.mode(GuitarRitual.Repo, :manual)
+Ecto.Adapters.SQL.Sandbox.mode(Fretmonk.Repo, :manual)

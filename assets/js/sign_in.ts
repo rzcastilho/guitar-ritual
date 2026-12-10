@@ -9,8 +9,8 @@ export type SignInOutcomeMessage =
 
 export type SignInState = "idle" | "waiting" | "canceled" | "failed" | "blocked"
 
-export const CHANNEL_NAME = "guitar-ritual-auth"
-const POPUP_NAME = "guitar-ritual-google"
+export const CHANNEL_NAME = "fretmonk-auth"
+export const POPUP_NAME = "fretmonk-google"
 const POPUP_FEATURES = "popup,width=500,height=640"
 const DEFAULT_DESTINATION = "/plan"
 const POLL_MS = 1000

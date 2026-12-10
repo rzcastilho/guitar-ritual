@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {Outbox, REQUEST_TIMEOUT_MS, resetOutbox, startOutbox, type OutboxEvent} from "../js/practice/outbox"
-import {MemoryStore, type Fact} from "../js/practice/store"
+import {Outbox, LOCK_NAME, REQUEST_TIMEOUT_MS, resetOutbox, startOutbox, type OutboxEvent} from "../js/practice/outbox"
+import {DB_NAME, MemoryStore, type Fact} from "../js/practice/store"
 import {initConnection} from "../js/states/connection"
 
 const shared = vi.hoisted(() => ({store: null as unknown}))
@@ -416,7 +416,7 @@ describe("Outbox", () => {
     const withLock = outbox(http.fn, {locks})
     await withLock.enqueue(blockCompleted(1))
     await settle()
-    expect(names).toEqual(["guitar-ritual-outbox"])
+    expect(names).toEqual(["fretmonk-outbox"])
     expect(http.calls).toHaveLength(1)
 
     let visible = false
@@ -545,7 +545,7 @@ describe("Outbox", () => {
       await box.enqueue(tempo(1))
       await box.withdraw("entry-1", () => tempo(2, "tempo_deleted", "entry-1"))
 
-      expect(held).toContain("guitar-ritual-outbox")
+      expect(held).toContain("fretmonk-outbox")
     })
 
     it("resends a tempo_logged with the same fact id after an interrupted send", async () => {
@@ -629,5 +629,12 @@ describe("startOutbox", () => {
     box.stop()
     expect(document.getElementById("offline-pending")!.hidden).toBe(true)
     expect(box.ownerPendingCount()).toBe(0)
+  })
+})
+
+describe("renamed and kept identifiers (feature 020)", () => {
+  it("keeps the IndexedDB name and renames the lock", () => {
+    expect(DB_NAME).toBe("guitar-ritual")
+    expect(LOCK_NAME).toBe("fretmonk-outbox")
   })
 })

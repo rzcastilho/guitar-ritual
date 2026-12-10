@@ -1,7 +1,7 @@
-defmodule GuitarRitual.AccountsFixtures do
+defmodule Fretmonk.AccountsFixtures do
   @moduledoc "Test helpers for creating accounts and sessions."
 
-  alias GuitarRitual.Accounts
+  alias Fretmonk.Accounts
 
   def unique_provider_uid, do: "sub-#{System.unique_integer([:positive])}"
 
@@ -21,7 +21,7 @@ defmodule GuitarRitual.AccountsFixtures do
 
     case theme do
       :system -> user
-      theme -> user |> Ecto.Changeset.change(theme: theme) |> GuitarRitual.Repo.update!()
+      theme -> user |> Ecto.Changeset.change(theme: theme) |> Fretmonk.Repo.update!()
     end
   end
 

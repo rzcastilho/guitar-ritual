@@ -1,6 +1,6 @@
 # 007-microphone-tools / 001 — Tuner
 
-**Source:** [§ FR-11 Tuner](../../guitar-ritual/03-functional-requirements.md#fr-11-tuner), [§ J-10 Use the tuner and recorder for the first time](../../guitar-ritual/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../guitar-ritual/05-integrations.md#int-4-device-microphone), [§ NFR-9 Timing and audio accuracy](../../guitar-ritual/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 6 Microphone, tuner, and recorder](../../guitar-ritual/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
+**Source:** [§ FR-11 Tuner](../../fretmonk/03-functional-requirements.md#fr-11-tuner), [§ J-10 Use the tuner and recorder for the first time](../../fretmonk/02-user-journeys.md#j-10-use-the-tuner-and-recorder-for-the-first-time), [§ INT-4 Device microphone](../../fretmonk/05-integrations.md#int-4-device-microphone), [§ NFR-9 Timing and audio accuracy](../../fretmonk/06-non-functional-requirements.md#nfr-9-timing-and-audio-accuracy), [§ 6 Microphone, tuner, and recorder](../../fretmonk/08-edge-cases-and-error-handling.md#6-microphone-tuner-and-recorder)
 
 **Prerequisites:** 001-mvp/006-daily-session, 003-exercise-material/001-tablature (exercise tuning).
 

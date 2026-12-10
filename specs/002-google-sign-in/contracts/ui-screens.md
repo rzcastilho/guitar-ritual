@@ -32,7 +32,7 @@ Rendered inside the popup. No frame, no menu, no user data.
 
 ## 3. Client message contract (`assets/js/sign_in.ts`)
 
-BroadcastChannel name `guitar-ritual-auth`, and `window.opener.postMessage(msg, location.origin)`:
+BroadcastChannel name `fretmonk-auth`, and `window.opener.postMessage(msg, location.origin)`:
 
 ```ts
 type SignInOutcomeMessage =

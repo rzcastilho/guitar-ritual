@@ -11,7 +11,7 @@ defmodule Mix.Tasks.Team.Identity.Revoke do
   def run([id]) do
     Mix.Task.run("app.start")
 
-    case GuitarRitual.Release.revoke_team_identity(id) do
+    case Fretmonk.Release.revoke_team_identity(id) do
       :ok -> :ok
       _ -> Mix.raise("no such identity")
     end

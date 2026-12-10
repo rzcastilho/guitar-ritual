@@ -26,7 +26,7 @@ Delta over [001-skeleton contracts/http-routes.md](../../001-skeleton/contracts/
 
 ## Dev/test/e2e-only routes (absent in `MIX_ENV=prod` builds → 404)
 
-Compiled only when `Application.compile_env(:guitar_ritual, :simulated_google)` is `true` (R-02, R-13).
+Compiled only when `Application.compile_env(:fretmonk, :simulated_google)` is `true` (R-02, R-13).
 
 | Method & path | Behaviour |
 |---|---|

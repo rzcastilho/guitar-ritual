@@ -34,7 +34,7 @@ Server Gettext, `default` domain (`priv/gettext/default.pot`, `pt_BR/LC_MESSAGES
 | `login.failed.text` | `login.failed.text` | O Google não confirmou o seu acesso desta vez. Verifique a conexão e tente de novo em instantes. | Google didn't confirm your access this time. Check your connection and try again in a moment. |
 | `sign_in.notice.blocked.title` | — (existing, kept) | A janela de login foi bloqueada | (new en) The sign-in window was blocked |
 | `sign_in.notice.blocked.body` | — (existing, kept) | Permita pop-ups para este site no navegador e pressione o botão novamente. | (new en) Allow pop-ups for this site in your browser and press the button again. |
-| `app.name` | — (existing) | Guitar Ritual | Guitar Ritual |
+| `app.name` | — (existing) | Fretmonk | Fretmonk |
 
 Rules:
 

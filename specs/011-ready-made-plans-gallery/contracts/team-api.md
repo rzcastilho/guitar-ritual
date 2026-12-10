@@ -4,7 +4,7 @@
 
 Extends the 009 contract (`specs/009-template-exercises/contracts/team-api.md`), which stays valid
 unchanged for `PUT /team/templates` and `GET /team/templates/changes`. All routes below use the
-existing `:team_api` pipeline: `accepts ["json"]` + `GuitarRitualWeb.TeamAuth`; the session is
+existing `:team_api` pipeline: `accepts ["json"]` + `FretmonkWeb.TeamAuth`; the session is
 never fetched; routes are declared `log: false`; responses carry `cache-control: no-store`.
 
 ## Authentication (unchanged from 009)
@@ -113,7 +113,7 @@ Unchanged request and response shapes. `PUT /team/templates` now runs through th
 ## Mix task: `mix content.push`
 
 ```
-GUITAR_RITUAL_TEAM_TOKEN=grt_… mix content.push [FILE] [--url URL]
+FRETMONK_TEAM_TOKEN=grt_… mix content.push [FILE] [--url URL]
 ```
 
 `FILE` defaults to `priv/content/plans.json`, `URL` to `http://localhost:4000`. Sends the file to

@@ -16,7 +16,7 @@ npm --prefix assets ci && npm --prefix e2e ci   # @playwright/test pinned to 1.6
 ```
 
 Database inspection uses the container, never a host client:
-`docker compose exec db psql -U postgres guitar_ritual_dev`.
+`docker compose exec db psql -U postgres fretmonk_dev`.
 
 ## 1. Full automated gate
 
@@ -32,7 +32,7 @@ Expected: exit code 0.
 ```bash
 mix phx.server &                                   # dev server on http://localhost:4000
 mix team.identity.grant "Quickstart"               # prints a grt_… token once
-export GUITAR_RITUAL_TEAM_TOKEN=grt_…
+export FRETMONK_TEAM_TOKEN=grt_…
 mix templates.push                                 # the 5 starter templates (009)
 mix content.push                                   # priv/content/plans.json
 ```
@@ -41,7 +41,7 @@ Expected: `plans <key>: loaded` for 6 keys. Running `mix content.push` again pri
 `unchanged` for all 6 and writes no record:
 
 ```bash
-curl -s -H "authorization: Bearer $GUITAR_RITUAL_TEAM_TOKEN" \
+curl -s -H "authorization: Bearer $FRETMONK_TEAM_TOKEN" \
   "http://localhost:4000/team/plans/changes?key=pentatonic-starter"
 ```
 
@@ -93,7 +93,7 @@ plan never sees this state.
 ## 6. Updates never touch user data (FR-019, SC-006)
 
 ```bash
-MIX_ENV=test mix test test/guitar_ritual/team_content_test.exs
+MIX_ENV=test mix test test/fretmonk/team_content_test.exs
 ```
 
 Expected: after a plan update and a template update, a fixture user's plans, blocks, exercises,
@@ -104,7 +104,7 @@ written for the template update.
 ## 7. Performance with 5,000 plans (FR-021, SC-002)
 
 ```bash
-MIX_ENV=test mix test test/guitar_ritual/gallery/performance_test.exs
+MIX_ENV=test mix test test/fretmonk/gallery/performance_test.exs
 npm --prefix e2e exec playwright test gallery-performance
 ```
 
@@ -115,11 +115,11 @@ budget 200 ms in ExUnit); in the browser, results update within 2 s of the last 
 
 | Spec item | Automated check |
 |---|---|
-| US1 1–4, FR-001–FR-005, FR-007a, FR-008 | `test/guitar_ritual_web/live/gallery_live_test.exs`; `e2e/tests/gallery-browse.spec.ts` |
-| US2 1–5, FR-006, FR-007, FR-012, FR-021 | `test/guitar_ritual/gallery_test.exs` (search rule examples, filters, order); `gallery_live_test.exs`; `e2e/tests/gallery-search.spec.ts`, `gallery-performance.spec.ts` |
-| US3 1–4, FR-009–FR-011, FR-023 | `test/guitar_ritual_web/live/gallery_plan_live_test.exs`; `e2e/tests/gallery-plan.spec.ts` |
-| US4 1–4, FR-014 | `test/guitar_ritual_web/live/plan_live_test.exs` (extended); `e2e/tests/gallery-entry.spec.ts` |
-| US5 1–5, FR-015–FR-019 | `test/guitar_ritual/gallery/plan_input_test.exs`, `test/guitar_ritual/team_content_test.exs`, `test/guitar_ritual_web/controllers/team_content_controller_test.exs`; existing `team_template_controller_test.exs` still green |
-| FR-013, FR-024 | `test/guitar_ritual_web/catalog_coverage_test.exs`; `e2e/tests/gallery-a11y.spec.ts` (axe, keyboard, 320/1920 px, reduced motion) |
-| FR-020 | `test/guitar_ritual_web/gallery_logging_test.exs` |
-| FR-022, SC-009 | `test/guitar_ritual/gallery/starter_content_test.exs` |
+| US1 1–4, FR-001–FR-005, FR-007a, FR-008 | `test/fretmonk_web/live/gallery_live_test.exs`; `e2e/tests/gallery-browse.spec.ts` |
+| US2 1–5, FR-006, FR-007, FR-012, FR-021 | `test/fretmonk/gallery_test.exs` (search rule examples, filters, order); `gallery_live_test.exs`; `e2e/tests/gallery-search.spec.ts`, `gallery-performance.spec.ts` |
+| US3 1–4, FR-009–FR-011, FR-023 | `test/fretmonk_web/live/gallery_plan_live_test.exs`; `e2e/tests/gallery-plan.spec.ts` |
+| US4 1–4, FR-014 | `test/fretmonk_web/live/plan_live_test.exs` (extended); `e2e/tests/gallery-entry.spec.ts` |
+| US5 1–5, FR-015–FR-019 | `test/fretmonk/gallery/plan_input_test.exs`, `test/fretmonk/team_content_test.exs`, `test/fretmonk_web/controllers/team_content_controller_test.exs`; existing `team_template_controller_test.exs` still green |
+| FR-013, FR-024 | `test/fretmonk_web/catalog_coverage_test.exs`; `e2e/tests/gallery-a11y.spec.ts` (axe, keyboard, 320/1920 px, reduced motion) |
+| FR-020 | `test/fretmonk_web/gallery_logging_test.exs` |
+| FR-022, SC-009 | `test/fretmonk/gallery/starter_content_test.exs` |

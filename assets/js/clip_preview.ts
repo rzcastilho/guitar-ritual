@@ -77,7 +77,7 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
         const name = document.createElement("span")
         name.textContent = clip.name
         const range = document.createElement("span")
-        range.className = "clip-pick-range gr-numeral"
+        range.className = "clip-pick-range fm-numeral"
         range.textContent = `${formatClipTime(clip.start)} – ${formatClipTime(clip.end)}`
         b.append(name, range)
         return b

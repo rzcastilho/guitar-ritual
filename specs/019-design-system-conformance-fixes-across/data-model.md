@@ -37,7 +37,7 @@ that the two `tokens.css` files are byte-identical:
 
 ## 2. Plan list row (read model for `/plans`)
 
-`GuitarRitual.Plans.list_plan_rows(scope) :: [plan_row]` is read-only and makes no schema
+`Fretmonk.Plans.list_plan_rows(scope) :: [plan_row]` is read-only and makes no schema
 change. It is scoped to `scope.user`, so owner checks follow Principle II.
 
 | Field | Type | Source | Notes |
@@ -63,7 +63,7 @@ in Elixir, as in `list_plans/1`. With 100 plans at most per user, this is one ro
 **Summary text** (display only):
 - `week_minutes == 0` → `plans.no_blocks` ("Ainda sem blocos").
 - Otherwise → `plans.summary` with `days` (plural) and `duration`. The duration is formatted
-  with `GuitarRitualWeb.Duration`, the same "Xh YYmin" / "N min" format the plan header uses.
+  with `FretmonkWeb.Duration`, the same "Xh YYmin" / "N min" format the plan header uses.
 
 ## 3. `/plans` view state (`PlansLive` assigns)
 

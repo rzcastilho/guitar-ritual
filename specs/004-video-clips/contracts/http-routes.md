@@ -37,4 +37,4 @@ list are dropped.
 | `GET /__test__/youtube/oembed?url=…` | by video id in `url`: `unavail0001` → 401, `missing0001` → 404, `brokenx0001` → 500, `slowvid0001` → waits 5 s then 200, any other valid id → 200 `{"title": "Test video <id>", "thumbnail_url": "…"}`; invalid → 400 |
 | `GET /__test__/youtube/thumb/:id/mqdefault.jpg` | 200 `image/png` (1×1 neutral pixel) |
 
-`test/guitar_ritual/production_build_test.exs` asserts both are absent from the prod router.
+`test/fretmonk/production_build_test.exs` asserts both are absent from the prod router.

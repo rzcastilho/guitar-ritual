@@ -6,7 +6,7 @@
 
 ## Summary
 
-Deliver the first deployable slice of Guitar Ritual: a single Phoenix 1.8 / LiveView application (Elixir 1.20.5, OTP 28.5, versions from `mise.toml`) backed by PostgreSQL 18 (Docker Compose service `db` locally and in tests). It serves a public sign-in screen with the product introduction and links to provisional terms and privacy pages (no sign-in control yet), and an internal frame of three LiveViews — Plan, Practice, Exercises — with a main menu that marks the current destination with `aria-current="page"` plus a non-color cue. Cross-cutting foundations land now so later features only plug in: HTTPS-only transport with HSTS enforced inside the app at runtime (works behind a TLS proxy or with in-app TLS), a `/health` endpoint that checks the database within a hard time budget, an allow-listed blocking-error logger with no personal data, Gettext (pt-BR, semantic keys) plus a small TypeScript client catalog with plurals and interpolation, a navigation-only service worker that shows a catalog-driven offline notice after one visit, a live offline indicator, WCAG 2.1 AA baseline styling (contrast tokens, 44 px targets, visible focus, reduced motion), backup/restore scripts verified against a clean, empty PostgreSQL container, a provider-neutral production container image, and runbooks. Oban is installed (no workers) so the library baseline and its tables exist from the first backup. Every acceptance scenario maps to an ExUnit, Vitest or Playwright 1.65.2 check run against a production-mode build. The first public deploy is out of scope: a manual item outside the autonomous backlog, recorded later in `docs/operations/go-live-log.md`.
+Deliver the first deployable slice of Fretmonk: a single Phoenix 1.8 / LiveView application (Elixir 1.20.5, OTP 28.5, versions from `mise.toml`) backed by PostgreSQL 18 (Docker Compose service `db` locally and in tests). It serves a public sign-in screen with the product introduction and links to provisional terms and privacy pages (no sign-in control yet), and an internal frame of three LiveViews — Plan, Practice, Exercises — with a main menu that marks the current destination with `aria-current="page"` plus a non-color cue. Cross-cutting foundations land now so later features only plug in: HTTPS-only transport with HSTS enforced inside the app at runtime (works behind a TLS proxy or with in-app TLS), a `/health` endpoint that checks the database within a hard time budget, an allow-listed blocking-error logger with no personal data, Gettext (pt-BR, semantic keys) plus a small TypeScript client catalog with plurals and interpolation, a navigation-only service worker that shows a catalog-driven offline notice after one visit, a live offline indicator, WCAG 2.1 AA baseline styling (contrast tokens, 44 px targets, visible focus, reduced motion), backup/restore scripts verified against a clean, empty PostgreSQL container, a provider-neutral production container image, and runbooks. Oban is installed (no workers) so the library baseline and its tables exist from the first backup. Every acceptance scenario maps to an ExUnit, Vitest or Playwright 1.65.2 check run against a production-mode build. The first public deploy is out of scope: a manual item outside the autonomous backlog, recorded later in `docs/operations/go-live-log.md`.
 
 ## Technical Context
 
@@ -46,7 +46,7 @@ Constitution v1.2.0. Pre-research evaluation and post-design re-check give the s
 
 **Technology Stack**
 
-- [x] **Backend** — Elixir + Phoenix; `GuitarRitual` (core) / `GuitarRitualWeb` (web); contexts per architecture component added by later features.
+- [x] **Backend** — Elixir + Phoenix; `Fretmonk` (core) / `FretmonkWeb` (web); contexts per architecture component added by later features.
 - [x] **Database** — PostgreSQL 18. Full-text search: N/A until the gallery (wave 006).
 - [x] **CRUD screens** — LiveView: Plan, Practice, Exercises placeholders are LiveViews in one `live_session`. Static public pages (sign-in, terms, privacy, offline) are controller-rendered: they have no interaction and the stack row lists only Plan, Exercises, Gallery, Progress and the account menu as LiveView screens (R-04).
 - [x] **Practice engine** — N/A: no engine yet; TypeScript build (esbuild + `tsc --noEmit` + Vitest) is set up so the future hook lands in `assets/js/`.
@@ -123,13 +123,13 @@ Dockerfile, .dockerignore         # (new) multi-stage release image
 mix.exs, mix.lock, .formatter.exs, .gitignore   # (new)
 config/                           # (new) config.exs, dev.exs, test.exs, prod.exs, runtime.exs
 lib/
-├── guitar_ritual/                # (new) core
+├── fretmonk/                # (new) core
 │   ├── application.ex            #   supervises Repo, Oban, Endpoint; attaches ErrorReporter
 │   ├── repo.ex
 │   ├── release.ex                #   migrate/0 for bin/migrate
 │   ├── health.ex                 #   check/0 with time budget (R-07)
 │   └── observability/error_reporter.ex   # allow-listed blocking-error log (R-08)
-└── guitar_ritual_web/            # (new) web
+└── fretmonk_web/            # (new) web
     ├── endpoint.ex, router.ex, gettext.ex, telemetry.ex
     ├── navigation.ex             #   menu destinations (data-model § 3)
     ├── plugs/force_ssl.ex        #   runtime Plug.SSL wrapper (R-06)
@@ -156,14 +156,14 @@ e2e/                              # (new) Playwright 1.65.2
 └── support/                      #   layout/target/expansion helpers
 test/                             # (new) ExUnit
 ├── support/                      #   conn_case.ex, data_case.ex
-├── guitar_ritual/                #   health_test.exs, observability/error_reporter_test.exs
-└── guitar_ritual_web/            #   controllers/, live/, plugs/, catalog_coverage_test.exs
+├── fretmonk/                #   health_test.exs, observability/error_reporter_test.exs
+└── fretmonk_web/            #   controllers/, live/, plugs/, catalog_coverage_test.exs
 scripts/                          # (new) db/{backup,restore,verify_restore}.sh, release/build_image.sh, e2e/start_prod.sh, check.sh
 docs/operations/                  # (new) production-config.md, go-live-runbook.md, backup-restore-runbook.md,
                                   #       restore-log.md, performance-log.md, go-live-log.md
 ```
 
-**Structure Decision**: Single Phoenix project at the repository root (the directory that today contains `mise.toml`, `.autonomous.toml`, `.specify/` and `specs/`), following the Phoenix generator layout: core in `lib/guitar_ritual/`, web in `lib/guitar_ritual_web/`, client TypeScript in `assets/`, browser tests in a separate `e2e/` package so the Playwright pin stays independent of the client build, operations scripts in `scripts/`, and runbooks and records in `docs/operations/`. Feature documentation stays in the existing `specs/001-skeleton/`. No umbrella and no separate front-end project: one deployable for one node (Principle VI).
+**Structure Decision**: Single Phoenix project at the repository root (the directory that today contains `mise.toml`, `.autonomous.toml`, `.specify/` and `specs/`), following the Phoenix generator layout: core in `lib/fretmonk/`, web in `lib/fretmonk_web/`, client TypeScript in `assets/`, browser tests in a separate `e2e/` package so the Playwright pin stays independent of the client build, operations scripts in `scripts/`, and runbooks and records in `docs/operations/`. Feature documentation stays in the existing `specs/001-skeleton/`. No umbrella and no separate front-end project: one deployable for one node (Principle VI).
 
 ## Complexity Tracking
 

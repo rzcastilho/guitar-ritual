@@ -10,7 +10,7 @@ defmodule Mix.Tasks.Team.Identity.List do
   @impl Mix.Task
   def run(_args) do
     Mix.Task.run("app.start")
-    GuitarRitual.Release.list_team_identities()
+    Fretmonk.Release.list_team_identities()
     :ok
   end
 end

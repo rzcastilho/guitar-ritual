@@ -1,6 +1,6 @@
 # 004-progress / 002 — Previous weeks
 
-**Source:** [§ FR-14 Tempo log and progress](../../guitar-ritual/03-functional-requirements.md#fr-14-tempo-log-and-progress), [§ 2 Assumptions](../../guitar-ritual/09-assumptions-and-open-questions.md#2-assumptions), [§ NFR-2 Scale and availability](../../guitar-ritual/06-non-functional-requirements.md#nfr-2-scale-and-availability)
+**Source:** [§ FR-14 Tempo log and progress](../../fretmonk/03-functional-requirements.md#fr-14-tempo-log-and-progress), [§ 2 Assumptions](../../fretmonk/09-assumptions-and-open-questions.md#2-assumptions), [§ NFR-2 Scale and availability](../../fretmonk/06-non-functional-requirements.md#nfr-2-scale-and-availability)
 
 **Prerequisites:** 004-progress/001-progress-screen.
 

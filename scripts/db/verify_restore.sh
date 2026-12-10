@@ -2,7 +2,7 @@
 # Prove a backup can be restored: backup the source, restore into a clean throwaway
 # PostgreSQL, compare table by table (contracts/operations-cli.md, SC-006).
 # Usage: scripts/db/verify_restore.sh [--seed-sample] [--record]
-# Env: BACKUP_DATABASE (guitar_ritual_dev), RESTORE_OPERATOR (automation)
+# Env: BACKUP_DATABASE (fretmonk_dev), RESTORE_OPERATOR (automation)
 # Last line: RESTORE VERIFIED tables=<n> rows=<n>  |  RESTORE MISMATCH <table> (exit 1)
 set -euo pipefail
 
@@ -18,7 +18,7 @@ for arg in "$@"; do
   esac
 done
 
-database="${BACKUP_DATABASE:-guitar_ritual_dev}"
+database="${BACKUP_DATABASE:-fretmonk_dev}"
 operator="${RESTORE_OPERATOR:-automation}"
 log="docs/operations/restore-log.md"
 

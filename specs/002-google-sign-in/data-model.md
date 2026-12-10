@@ -6,7 +6,7 @@ Two new tables: `users` and `user_sessions`. The sign-in attempt is a session-co
 
 ---
 
-## 1. `users` — schema `GuitarRitual.Accounts.User`
+## 1. `users` — schema `Fretmonk.Accounts.User`
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ Two new tables: `users` and `user_sessions`. The sign-in attempt is a session-co
 
 **Upsert on sign-in** (R-05): insert with `on_conflict: {:replace, [:name, :email, :photo_url, :last_access_at, :updated_at]}`, `conflict_target: [:provider, :provider_uid]`. `inserted_at`, `locale` and `id` of an existing row are preserved.
 
-## 2. `user_sessions` — schema `GuitarRitual.Accounts.UserSession`
+## 2. `user_sessions` — schema `Fretmonk.Accounts.UserSession`
 
 One row per signed-in browser (FR-011).
 
@@ -50,7 +50,7 @@ One row per signed-in browser (FR-011).
 
 **Indexes**: `UNIQUE (token_hash)`; `(user_id)`; `(last_active_at)` for the daily prune job.
 
-**Validity** (evaluated with `now` from `GuitarRitual.Clock`):
+**Validity** (evaluated with `now` from `Fretmonk.Clock`):
 
 ```text
 valid(row, now)  ⇔  row exists ∧ row.last_active_at > now − session_inactivity   (default 14 days)
@@ -100,11 +100,11 @@ Stored under session key `"sign_in_attempt"` in the encrypted Phoenix session co
 
 The attempt is removed from the session before any exchange, so every attempt resolves at most once.
 
-## 4. Scope — `GuitarRitual.Accounts.Scope` (in-memory)
+## 4. Scope — `Fretmonk.Accounts.Scope` (in-memory)
 
 `%Scope{user: %User{}, session_id: uuid}` assigned as `current_scope` on connections and sockets (Phoenix 1.8 convention). `nil` when signed out. Future contexts receive the scope and filter by `scope.user.id` (Principle II owner checks).
 
-## 5. Sign-in failure monitor state — `GuitarRitual.Accounts.SignInMonitor` (in-memory, R-10)
+## 5. Sign-in failure monitor state — `Fretmonk.Accounts.SignInMonitor` (in-memory, R-10)
 
 | Field | Type | Notes |
 |---|---|---|
@@ -120,10 +120,10 @@ Transitions: `armed? ∧ count > threshold` → emit one alert, `armed? := false
 
 | Key | Default | Where |
 |---|---|---|
-| `GuitarRitual.Accounts` `:session_inactivity` | `{14, :day}` | `config/config.exs` |
-| `GuitarRitual.Accounts` `:session_renew_after` | `{1, :hour}` | `config/config.exs` |
-| `GuitarRitual.Accounts` `:attempt_ttl` | `{10, :minute}` | `config/config.exs` |
-| `GuitarRitual.Accounts.SignInMonitor` `:threshold`, `:window` | `10`, `{15, :minute}` | `config/config.exs` |
-| `GuitarRitual.Accounts.Google` `:client_id`, `:client_secret` | unset | `config/runtime.exs` from `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| `Fretmonk.Accounts` `:session_inactivity` | `{14, :day}` | `config/config.exs` |
+| `Fretmonk.Accounts` `:session_renew_after` | `{1, :hour}` | `config/config.exs` |
+| `Fretmonk.Accounts` `:attempt_ttl` | `{10, :minute}` | `config/config.exs` |
+| `Fretmonk.Accounts.SignInMonitor` `:threshold`, `:window` | `10`, `{15, :minute}` | `config/config.exs` |
+| `Fretmonk.Accounts.Google` `:client_id`, `:client_secret` | unset | `config/runtime.exs` from `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | `:identity_provider`, `:simulated_google` | `Google`, `false` | compile-time; `dev.exs`, `test.exs`, `e2e.exs` only override (R-02, R-13) |
-| Endpoint session `encryption_salt` | new constant | `lib/guitar_ritual_web/endpoint.ex` (R-04) |
+| Endpoint session `encryption_salt` | new constant | `lib/fretmonk_web/endpoint.ex` (R-04) |

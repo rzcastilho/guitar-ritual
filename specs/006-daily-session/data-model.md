@@ -8,7 +8,7 @@ tables. All ids are `binary_id` (UUID), as in 003–005.
 ## 1. `practice_day_states` — Day's session state (DM-9)
 
 One row per user × session date × practiced weekday. Server copy of the state; the device keeps a
-mirror (§ 4). Schema module `GuitarRitual.Practice.DayState`.
+mirror (§ 4). Schema module `Fretmonk.Practice.DayState`.
 
 | Column | Type | Null | Rules |
 |---|---|---|---|
@@ -42,7 +42,7 @@ requested (FR-011: next day starts from scratch).
 ## 2. `practice_sessions` — Completed session (DM-10)
 
 Immutable: the context exposes insert and read only; there is no update or delete function.
-Schema module `GuitarRitual.Practice.CompletedSession`.
+Schema module `Fretmonk.Practice.CompletedSession`.
 
 | Column | Type | Null | Rules |
 |---|---|---|---|
@@ -70,7 +70,7 @@ joined with the exercise at read time (FR-013: current values):
 plus `Plans.day_counts(scope) → %{1 => n, …, 7 => n}` for the rest-day picker. Only the owner's plan
 is read (FR-019).
 
-## 4. Device-side records (IndexedDB database `guitar-ritual`, version 1)
+## 4. Device-side records (IndexedDB database `fretmonk`, version 1)
 
 | Store | Key | Value | Notes |
 |---|---|---|---|

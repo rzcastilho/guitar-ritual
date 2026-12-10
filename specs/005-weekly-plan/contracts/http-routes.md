@@ -5,7 +5,7 @@ visitors are redirected to sign in (002 behaviour).
 
 | Method | Path | Handler | Change |
 |---|---|---|---|
-| live | `/plan` | `GuitarRitualWeb.PlanLive` | **moved** from `live_session :frame` to new `live_session :plan` (same `on_mount`: `UserAuth :require_authenticated`, `FrameHooks`) so that entering/leaving is a document navigation (R-13); placeholder replaced |
+| live | `/plan` | `FretmonkWeb.PlanLive` | **moved** from `live_session :frame` to new `live_session :plan` (same `on_mount`: `UserAuth :require_authenticated`, `FrameHooks`) so that entering/leaving is a document navigation (R-13); placeholder replaced |
 | live | `/exercises/new?from=plan` | `ExerciseEditorLive :new` | **new param** `from` (only `plan` recognised): back/cancel → `/plan`, successful save → `/plan` (R-14) |
 | live | `/exercises/:id` | `ExerciseEditorLive :edit` | delete dialog shows "used in N blocks" (R-11) |
 | live | `/practice` | `PracticeLive` | unchanged; target of "Practice today" |

@@ -133,7 +133,7 @@ No HTTP/JSON contract file: the feature adds no endpoint; its external interface
 ### Source Code (repository root)
 
 ```text
-lib/guitar_ritual/
+lib/fretmonk/
 ├── plans.ex                           # + copy_ready_plan/4, copied_from_gallery?/2, replay "copy",
 │                                      #   snapshot/2 origin; rate-limit + warning checks in with_request
 ├── plans/plan.ex                      # origin [:own, :gallery], source_* fields, copy_changeset/3
@@ -142,7 +142,7 @@ lib/guitar_ritual/
 ├── exercises/exercise.ex              # source_* fields (never cast), from_team?/1
 └── exercises/fault_injection.ex       # documents seams :plan_copy_exercises | :plan_copy_plan | :plan_copy_blocks
 
-lib/guitar_ritual_web/
+lib/fretmonk_web/
 ├── live/gallery_plan_live.ex          # copy / copy_again / cancel_copy / activate_copy / not_now events
 ├── components/gallery_components.ex   # week/1: copy button + .CopyRequest colocated hook, status region
 ├── components/plan_components.ex      # plan_header/1: #plan-origin
@@ -158,11 +158,11 @@ priv/
 
 assets/css/app.css                     # .plan-origin, copy button/status styles (Tailwind v4 classes + custom rules)
 
-test/guitar_ritual/
+test/fretmonk/
 ├── plans/ready_copy_test.exs          # NEW pure rule tests
 ├── plans/copy_ready_plan_test.exs     # NEW context tests incl. seams, limits, independence
 └── plans/copy_performance_test.exs    # NEW SC-008
-test/guitar_ritual_web/
+test/fretmonk_web/
 ├── live/gallery_plan_live_test.exs    # extended: copy flow
 ├── live/plan_live_test.exs, live/exercises_live_test.exs, live/exercise_editor_live_test.exs  # extended: origin labels
 └── catalog_coverage_test.exs          # extended (existing location)
@@ -174,13 +174,13 @@ e2e/
 ```
 
 **Structure Decision**: Single Phoenix project at the repository root, as in 001–011. Server code
-goes in the existing `lib/guitar_ritual/` (new `plans/ready_copy.ex` beside `plans/plan.ex`,
-`plans/block.ex`) and `lib/guitar_ritual_web/` (`live/`, `components/`, `controllers/`); the
+goes in the existing `lib/fretmonk/` (new `plans/ready_copy.ex` beside `plans/plan.ex`,
+`plans/block.ex`) and `lib/fretmonk_web/` (`live/`, `components/`, `controllers/`); the
 migration and catalogs in the existing `priv/repo/migrations/` and `priv/gettext/`; styles in
 `assets/css/app.css`; the only client code is a colocated hook inside
-`lib/guitar_ritual_web/components/gallery_components.ex`, bundled into `assets/js/app.ts` by the
-LiveView colocated-hooks build; tests in the existing `test/guitar_ritual/plans/`,
-`test/guitar_ritual_web/live/`, `test/support/`, `e2e/support/` and `e2e/tests/`.
+`lib/fretmonk_web/components/gallery_components.ex`, bundled into `assets/js/app.ts` by the
+LiveView colocated-hooks build; tests in the existing `test/fretmonk/plans/`,
+`test/fretmonk_web/live/`, `test/support/`, `e2e/support/` and `e2e/tests/`.
 
 ## Phase 0 — Research (complete)
 

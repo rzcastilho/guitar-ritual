@@ -10,7 +10,7 @@ Data: [data-model.md](./data-model.md). Decisions: [research.md](./research.md).
 
 - Toolchains from `mise.toml` (`mise install`): Erlang 28.5.0.9, Elixir 1.20.5-otp-28, Node 24.23.0.
 - Database: `docker compose up -d --wait db` (PostgreSQL 18 on `localhost:5432`, returns once
-  `pg_isready` passes). Inspect with `docker compose exec db psql -U postgres guitar_ritual_dev`.
+  `pg_isready` passes). Inspect with `docker compose exec db psql -U postgres fretmonk_dev`.
 - Dependencies: `mix deps.get`, `npm --prefix assets ci`, `npm --prefix e2e ci` (Playwright 1.65.2
   browsers come from the image). No new packages (R-20).
 - Migrate: `mix ecto.migrate` (creates `plans`, `plan_blocks`, `plan_changes`).
@@ -27,16 +27,16 @@ Expected: every step exits 0.
 ## 2. Server checks (ExUnit)
 
 ```bash
-mix test test/guitar_ritual/plans_test.exs                 # create idempotent (2 calls → 1 row); every op; contiguous positions; 30/day cap; validation table (0,3,7,125 / 39,241,60.5 / 2,001 chars / tuner refused); ledger dedupe (same change id twice → applied once, duplicate: true); gone cases; LWW per field; seeding from exercise defaults and no leak to exercise/other blocks (SC-005)
-mix test test/guitar_ritual/plans/constraints_test.exs     # every CHECK and the deferrable unique constraint reject bad rows inserted directly
-mix test test/guitar_ritual/plans/ownership_test.exs       # foreign/missing plan, block, exercise → same not-found/gone (FR-019)
-mix test test/guitar_ritual/plans/workers/prune_changes_test.exs   # rows > 7 days deleted, newer kept
-mix test test/guitar_ritual/exercises_test.exs             # delete exercise used in 3 blocks → exercise + exactly 3 blocks gone (SC-007)
-mix test test/guitar_ritual_web/live/plan_live_test.exs    # #plan-empty, #create-plan twice → one plan; load reply; change replies via render_hook + assert_reply (ok/invalid/full/gone/retry with FaultInjection); library search/filter/#library-empty/#library-no-results/#library-clear-filters; #library-new-exercise href
-mix test test/guitar_ritual_web/live/exercise_editor_live_test.exs # "usado em 3 blocos" / "usado em 1 bloco" / no mention at 0; from=plan back and save → /plan
-mix test test/guitar_ritual_web/plans_logging_test.exs     # SENTINEL notes never logged
-mix test test/guitar_ritual/production_build_test.exs      # /__test__/plans/* absent in prod
-mix test test/guitar_ritual_web/catalog_coverage_test.exs  # every plan.* key has pt-BR text and plurals
+mix test test/fretmonk/plans_test.exs                 # create idempotent (2 calls → 1 row); every op; contiguous positions; 30/day cap; validation table (0,3,7,125 / 39,241,60.5 / 2,001 chars / tuner refused); ledger dedupe (same change id twice → applied once, duplicate: true); gone cases; LWW per field; seeding from exercise defaults and no leak to exercise/other blocks (SC-005)
+mix test test/fretmonk/plans/constraints_test.exs     # every CHECK and the deferrable unique constraint reject bad rows inserted directly
+mix test test/fretmonk/plans/ownership_test.exs       # foreign/missing plan, block, exercise → same not-found/gone (FR-019)
+mix test test/fretmonk/plans/workers/prune_changes_test.exs   # rows > 7 days deleted, newer kept
+mix test test/fretmonk/exercises_test.exs             # delete exercise used in 3 blocks → exercise + exactly 3 blocks gone (SC-007)
+mix test test/fretmonk_web/live/plan_live_test.exs    # #plan-empty, #create-plan twice → one plan; load reply; change replies via render_hook + assert_reply (ok/invalid/full/gone/retry with FaultInjection); library search/filter/#library-empty/#library-no-results/#library-clear-filters; #library-new-exercise href
+mix test test/fretmonk_web/live/exercise_editor_live_test.exs # "usado em 3 blocos" / "usado em 1 bloco" / no mention at 0; from=plan back and save → /plan
+mix test test/fretmonk_web/plans_logging_test.exs     # SENTINEL notes never logged
+mix test test/fretmonk/production_build_test.exs      # /__test__/plans/* absent in prod
+mix test test/fretmonk_web/catalog_coverage_test.exs  # every plan.* key has pt-BR text and plurals
 ```
 
 ## 3. Client checks (Vitest)

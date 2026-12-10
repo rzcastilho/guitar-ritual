@@ -1,0 +1,66 @@
+defmodule FretmonkWeb.PageHTML do
+  @moduledoc """
+  Templates of the public screens: landing, sign-in, terms and privacy.
+  """
+  use FretmonkWeb, :html
+
+  import FretmonkWeb.StateComponents, only: [notice: 1]
+  import FretmonkWeb.LandingComponents
+
+  embed_templates "page_html/*"
+
+  # The stylesheet of the self-contained /offline page: tokens, fonts and the
+  # token-only offline rules, compiled in (data-model.md § 5).
+  @offline_css_files ~w(tokens.css fonts.css offline.css)
+                     |> Enum.map(&Path.expand("../../../assets/css/#{&1}", __DIR__))
+
+  for file <- @offline_css_files, do: @external_resource(file)
+
+  @offline_css @offline_css_files |> Enum.map_join("\n", &File.read!/1)
+
+  @doc "The inline stylesheet of the offline page."
+  def offline_css, do: @offline_css
+
+  @separator "\u001F"
+
+  @doc """
+  The agreement line of the sign-in card: one translated sentence with the terms and
+  privacy links in the positions the catalog gives them (research R-07). The sentence
+  is translated with sentinel bindings and split on them, so no translated text is
+  rendered as raw HTML.
+  """
+  def agreement(assigns) do
+    parts =
+      gettext("login.agreement",
+        terms: "#{@separator}terms#{@separator}",
+        privacy: "#{@separator}privacy#{@separator}"
+      )
+      |> String.split(@separator)
+
+    assigns = assign(assigns, :parts, parts)
+
+    ~H"""
+    <p id="sign-in-agreement"><.agreement_part :for={part <- @parts} part={part} /></p>
+    """
+  end
+
+  attr :part, :string, required: true
+
+  defp agreement_part(%{part: "terms"} = assigns) do
+    ~H"""
+    <.link id="terms-link" href={~p"/terms"} class="inline-link">{gettext("login.terms")}</.link>
+    """
+  end
+
+  defp agreement_part(%{part: "privacy"} = assigns) do
+    ~H"""
+    <.link id="privacy-link" href={~p"/privacy"} class="inline-link">{gettext("login.privacy")}</.link>
+    """
+  end
+
+  defp agreement_part(assigns) do
+    ~H"""
+    {@part}
+    """
+  end
+end

@@ -1,11 +1,11 @@
 import Config
 
 # Configure your database
-config :guitar_ritual, GuitarRitual.Repo,
+config :fretmonk, Fretmonk.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "guitar_ritual_dev",
+  database: "fretmonk_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10
@@ -16,7 +16,7 @@ config :guitar_ritual, GuitarRitual.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :guitar_ritual, GuitarRitualWeb.Endpoint,
+config :fretmonk, FretmonkWeb.Endpoint,
   # Bind to 0.0.0.0 to expose the server to the docker host machine.
   # This makes make the service accessible from any network interface.
   # Change to `ip: {127, 0, 0, 1}` to allow access only from the server machine.
@@ -26,9 +26,9 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "u4Cy8yRZOFz9PwfoW+06YT64ExdcdRd7itLyc05zYE4ZNeviikMUT9VAEwBuA4vI",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:guitar_ritual, ~w(--sourcemap=inline --watch)]},
+    esbuild: {Esbuild, :install_and_run, [:fretmonk, ~w(--sourcemap=inline --watch)]},
     esbuild_sw: {Esbuild, :install_and_run, [:service_worker, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:guitar_ritual, ~w(--watch)]}
+    tailwind: {Tailwind, :install_and_run, [:fretmonk, ~w(--watch)]}
   ]
 
 # ## SSL Support
@@ -55,12 +55,12 @@ config :guitar_ritual, GuitarRitualWeb.Endpoint,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :guitar_ritual, dev_routes: true
+config :fretmonk, dev_routes: true
 
 # Sign in against the simulated Google instead of the real one
-config :guitar_ritual,
+config :fretmonk,
   simulated_google: true,
-  identity_provider: GuitarRitual.Accounts.SimulatedGoogle
+  identity_provider: Fretmonk.Accounts.SimulatedGoogle
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

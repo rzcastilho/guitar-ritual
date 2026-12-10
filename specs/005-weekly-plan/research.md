@@ -12,9 +12,9 @@ Elixir 1.20.5 / OTP 28.5.0.9 / Node 24.23.0 from `mise.toml`, Phoenix 1.8, Phoen
 
 ## R-01 — Context boundary
 
-**Decision**: New context `GuitarRitual.Plans` (component "plans" of the logical architecture),
+**Decision**: New context `Fretmonk.Plans` (component "plans" of the logical architecture),
 modules `Plans.Plan`, `Plans.Block`, `Plans.Change` (ledger row), `Plans.Tool`, `Plans.Day`,
-`Plans.Workers.PruneChanges`. `GuitarRitual.Exercises` gains nothing beyond what the editor needs
+`Plans.Workers.PruneChanges`. `Fretmonk.Exercises` gains nothing beyond what the editor needs
 for the deletion count, which it reads through `Plans.count_blocks_using_exercise/2` (the plans
 context depends on exercises, never the reverse at the schema level; the editor LiveView calls both).
 
@@ -26,7 +26,7 @@ plans awkward.
 
 ## R-02 — Where the week is rendered: client board hook vs. server-rendered LiveView
 
-**Decision**: The Plan screen is a LiveView (`GuitarRitualWeb.PlanLive`) that renders the header,
+**Decision**: The Plan screen is a LiveView (`FretmonkWeb.PlanLive`) that renders the header,
 empty state, library panel, status regions and the leave dialog server-side. The week itself
 (seven days, blocks, totals, selected-block panel) is rendered by a TypeScript hook `PlanBoard` on a
 container with `phx-update="ignore"`, from an in-memory model that is seeded by the server and
@@ -110,7 +110,7 @@ writes are synchronous.
 ## R-06 — Ledger retention
 
 **Decision**: `plan_changes(id uuid PK, user_id, inserted_at)` with an Oban cron worker
-`GuitarRitual.Plans.Workers.PruneChanges` daily at 03:30 deleting rows older than 7 days; the cron
+`Fretmonk.Plans.Workers.PruneChanges` daily at 03:30 deleting rows older than 7 days; the cron
 entry is added to `config/config.exs` only (test config keeps `testing: :manual` without cron, as
 for `PruneSessions`).
 
@@ -287,7 +287,7 @@ removal, focus moves to the day's select button. 44 px targets; grid collapses t
   (`context.setOffline`, fault route), leave warning, time zone (`timezoneId` +
   `page.clock.setFixedTime`), a11y at 320/1280 px, keyboard-only walk.
 
-The fault seam: `GuitarRitual.Exercises.FaultInjection` is generalised by key so
+The fault seam: `Fretmonk.Exercises.FaultInjection` is generalised by key so
 `Plans.apply_change/2` can call `FaultInjection.maybe_fail!(:plan_change)`; the existing
 `/__test__/exercises/fail-next-save` keeps its behaviour and a new
 `/__test__/plans/fail-next-change` arms the plan key (compiled only with `:test_routes`).

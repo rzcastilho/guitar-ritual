@@ -4,7 +4,7 @@
 
 ## 1. `<html>` attributes
 
-Rendered by `root.html.heex` through `GuitarRitualWeb.Layouts.theme_attrs/1`, and statically by the
+Rendered by `root.html.heex` through `FretmonkWeb.Layouts.theme_attrs/1`, and statically by the
 error and offline pages.
 
 | Attribute | Values | Meaning |

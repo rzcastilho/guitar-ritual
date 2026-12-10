@@ -1,6 +1,6 @@
 # 005-account-and-languages / 002 — Export my data
 
-**Source:** [§ FR-1 Access and account](../../guitar-ritual/03-functional-requirements.md#fr-1-access-and-account), [§ NFR-4 Privacy](../../guitar-ritual/06-non-functional-requirements.md#nfr-4-privacy), [§ NFR-8 Compliance](../../guitar-ritual/06-non-functional-requirements.md#nfr-8-compliance)
+**Source:** [§ FR-1 Access and account](../../fretmonk/03-functional-requirements.md#fr-1-access-and-account), [§ NFR-4 Privacy](../../fretmonk/06-non-functional-requirements.md#nfr-4-privacy), [§ NFR-8 Compliance](../../fretmonk/06-non-functional-requirements.md#nfr-8-compliance)
 
 **Prerequisites:** 001-mvp/002-google-sign-in, 004-progress/001-progress-screen.
 
