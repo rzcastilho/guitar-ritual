@@ -12,7 +12,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   import FretmonkWeb.ExerciseComponents
 
   alias Fretmonk.Exercises
-  alias Fretmonk.Exercises.{Category, ClipInput, Exercise, FaultInjection, Tablature}
+  alias Fretmonk.Exercises.{Category, ClipInput, Exercise, FaultInjection, Fretboard, Tablature}
   alias Fretmonk.Plans
   alias Fretmonk.YouTube
 
@@ -34,6 +34,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        save_state: nil,
        last_params: nil,
        tablature_draft: nil,
+       fretboard_draft: :stored,
        warnings: [],
        clips: [],
        clip_seq: 0,
@@ -71,7 +72,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> assign(page_title: gettext("page_title.exercise_new"))
     |> assign(template: nil, exercise: nil, prefill: prefill, lock_version: nil)
     |> assign(attempted?: false, saved?: false, warnings: [])
-    |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
+    |> assign(
+      confirm: nil,
+      save_state: nil,
+      last_params: nil,
+      tablature_draft: nil,
+      fretboard_draft: :stored
+    )
     |> assign_clips([])
     |> assign_form(Exercises.change_exercise(exercise))
   end
@@ -124,7 +131,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         |> assign(page_title: gettext("page_title.exercise_edit"))
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
         |> assign(attempted?: false, saved?: false, warnings: [])
-        |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
+        |> assign(
+          confirm: nil,
+          save_state: nil,
+          last_params: nil,
+          tablature_draft: nil,
+          fretboard_draft: :stored
+        )
         |> assign_clips(draft_clips(exercise))
         |> assign_form(Exercises.change_exercise(exercise))
     end
@@ -156,6 +169,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
      |> assign(:tablature_draft, recovered_tablature(base(socket), params))
+     |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign_clips(clips)
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
@@ -227,10 +241,17 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          socket
          |> assign(exercise: latest, lock_version: latest.lock_version)
          |> assign(attempted?: false, saved?: false, warnings: [])
-         |> assign(confirm: nil, save_state: nil, last_params: nil, tablature_draft: nil)
+         |> assign(
+           confirm: nil,
+           save_state: nil,
+           last_params: nil,
+           tablature_draft: nil,
+           fretboard_draft: :stored
+         )
          |> assign_clips(draft_clips(latest))
          |> assign_form(Exercises.change_exercise(latest))
-         |> push_event("tablature:stored", Tablature.to_payload(latest))}
+         |> push_event("tablature:stored", Tablature.to_payload(latest))
+         |> push_event("fretboard:stored", fretboard_event(latest))}
     end
   end
 
@@ -314,9 +335,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
         socket
-        |> assign(confirm: nil, tablature_draft: nil)
+        |> assign(confirm: nil, tablature_draft: nil, fretboard_draft: :stored)
         |> saved(exercise, warnings)
         |> push_event("tablature:stored", Tablature.to_payload(exercise))
+        |> push_event("fretboard:stored", fretboard_event(exercise))
         |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -406,7 +428,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   # Clips, tablature and tuning are written by their own hooks: typing in another field never
   # validates them, and the clips have their own list (editor-form.md § 4).
-  defp without_hook_fields(params), do: Map.drop(params, ["clips", "tablature", "tuning"])
+  defp without_hook_fields(params),
+    do: Map.drop(params, ["clips", "tablature", "tuning", "fretboard"])
 
   # The draft of the tablature section from a recovered form: decoded with the same rules as
   # `Tablature.decode/1`, keeping the stored value when it is not valid (editor-form.md § 4).
@@ -426,6 +449,22 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         if tuning == base.tuning, do: nil, else: Tablature.to_payload(%{base | tuning: tuning})
     end
   end
+
+  # A valid recovered diagram becomes the hook's initial value; anything else keeps the stored
+  # one (editor-form.md § 2). `:stored` means "use the exercise's own".
+  defp recovered_fretboard(params) do
+    case Fretboard.decode(params["fretboard"]) do
+      {:ok, nil} -> nil
+      {:ok, config} -> Fretboard.normalize(config)
+      :error -> :stored
+    end
+  end
+
+  defp fretboard_event(%Exercise{fretboard: fretboard}),
+    do: %{value: serialize_fretboard(fretboard)}
+
+  defp serialize_fretboard(nil), do: "blank"
+  defp serialize_fretboard(config), do: Jason.encode!(config)
 
   defp recovered_tuning(value, fallback) do
     Enum.find([:standard, :drop_d, :half_step_down], fallback, &(Atom.to_string(&1) == value))
@@ -603,6 +642,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp new_key, do: "c-" <> Ecto.UUID.generate()
 
+  defp fretboard_initial(:stored, exercise), do: exercise.fretboard
+  defp fretboard_initial(draft, _exercise), do: draft
+
   defp base(%{assigns: %{exercise: nil, prefill: %Exercise{} = prefill}}), do: prefill
 
   defp base(%{assigns: %{exercise: nil}}),
@@ -626,7 +668,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "instructions" => exercise.instructions || "",
       "clips" => baseline_clips(exercise),
       "tuning" => to_string(exercise.tuning),
-      "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning)
+      "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning),
+      "fretboard" => serialize_fretboard(exercise.fretboard)
     })
   end
 
@@ -792,6 +835,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             initial={
               @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
             }
+          />
+
+          <.fretboard_section
+            form={@form}
+            initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
+            tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
           />
 
           <.clip_section

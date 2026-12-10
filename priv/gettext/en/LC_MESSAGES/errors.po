@@ -166,3 +166,8 @@ msgstr "Choose one of the available tunings."
 #, elixir-autogen, elixir-format, fuzzy
 msgid "tablature.error.invalid"
 msgstr "Choose one of the available tunings."
+
+#: lib/fretmonk_web/fretboard_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "fretboard.error.invalid"
+msgstr "This fretboard diagram is not valid. Choose the options again."

@@ -1,4 +1,7 @@
-// Music-theory helpers shared by the tablature editor and the practice view (data-model.md § 4).
+// Music-theory helpers shared by the tablature editor, the fretboard and the practice view (data-model.md § 4).
+
+import formulas from "./formulas.json"
+import type {FretboardConfig} from "../fretboard/model"
 
 export type Tuning = "standard" | "drop_d" | "half_step_down"
 
@@ -13,4 +16,197 @@ const STRING_NAMES: Record<Tuning, readonly string[]> = {
 /** Names of strings 1 → 6 (highest string first, drawn at the top). */
 export function stringNames(tuning: Tuning): readonly string[] {
   return STRING_NAMES[tuning]
+}
+
+// Fretboard scales, chords and degrees (data-model.md § 3–4, contracts/theory-and-model.md § 1).
+
+export type ScaleId = keyof typeof formulas.scales
+export type ChordId = keyof typeof formulas.chords
+export type Family = "root" | "third" | "fifth" | "seventh" | "other"
+export type Kind = "chord" | "scale" | "extra"
+
+export type Position = {
+  string: 1 | 2 | 3 | 4 | 5 | 6
+  fret: number
+  pitch: number
+  interval: number
+  kind: Kind
+  label: string
+  family: Family
+  highlighted: boolean
+}
+
+type Formula = {intervals: number[]; spelling: Record<string, string>}
+
+export const MAX_FRET = 17
+
+/** Scale ids in catalog order (FR-003). */
+export const SCALES: readonly ScaleId[] = [
+  "major",
+  "dorian",
+  "phrygian",
+  "lydian",
+  "mixolydian",
+  "minor",
+  "locrian",
+  "harmonic_minor",
+  "melodic_minor",
+  "minor_pentatonic",
+  "major_pentatonic",
+  "blues",
+]
+
+/** Chord ids in catalog order (FR-004). */
+export const CHORDS: readonly ChordId[] = [
+  "major",
+  "minor",
+  "diminished",
+  "augmented",
+  "sus2",
+  "sus4",
+  "maj7",
+  "dom7",
+  "min7",
+  "half_dim",
+  "dim7",
+  "min_maj7",
+  "maj6",
+  "min6",
+  "add9",
+  "dom9",
+]
+
+const OPEN_PITCH: Record<Tuning, readonly number[]> = {
+  standard: [4, 11, 7, 2, 9, 4],
+  drop_d: [4, 11, 7, 2, 9, 2],
+  half_step_down: [3, 10, 6, 1, 8, 3],
+}
+
+const NOTE_KEYS = ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"]
+
+const mod12 = (n: number): number => ((n % 12) + 12) % 12
+
+const scaleFormula = (id: string): Formula => (formulas.scales as Record<string, Formula>)[id]
+const chordFormula = (id: string): Formula => (formulas.chords as Record<string, Formula>)[id]
+
+/** Pitch classes of strings 1 → 6 (open strings). */
+export function openPitches(t: Tuning): readonly number[] {
+  return OPEN_PITCH[t]
+}
+
+/** Catalog key of a pitch class (sharps only). */
+export function noteKey(pc: number): string {
+  return `fretboard.note.${NOTE_KEYS[mod12(pc)]}`
+}
+
+/** The reference root: intervals are counted from it. */
+export function referenceRoot(c: FretboardConfig): number {
+  return c.mode === "both" ? c.chord_root : c.root
+}
+
+/** Base intervals (semitones from the reference root) and which part holds each one. */
+export function base(c: FretboardConfig): Map<number, Kind> {
+  const out = new Map<number, Kind>()
+  if (c.mode === "scale") {
+    for (const i of scaleFormula(c.scale).intervals) out.set(i, "scale")
+    return out
+  }
+  for (const i of chordFormula(c.chord).intervals) out.set(i, "chord")
+  if (c.mode === "both") {
+    const shift = mod12(c.root - c.chord_root)
+    for (const i of scaleFormula(c.scale).intervals) {
+      const shifted = (i + shift) % 12
+      if (!out.has(shifted)) out.set(shifted, "scale")
+    }
+  }
+  return out
+}
+
+/** Text of an interval: overrides of the active formula (the chord's in layers), else default. */
+export function intervalLabel(c: FretboardConfig, i: number): string {
+  const formula = c.mode === "scale" ? scaleFormula(c.scale) : chordFormula(c.chord)
+  const kind = base(c).get(i)
+  const override = c.mode === "both" && kind !== "chord" ? undefined : formula.spelling[String(i)]
+  return override ?? formulas.labels[mod12(i)]
+}
+
+export function family(label: string): Family {
+  if (label === "1") return "root"
+  const families = formulas.families as Record<string, string[]>
+  for (const name of ["third", "fifth", "seventh"] as const) {
+    if (families[name].includes(label)) return name
+  }
+  return "other"
+}
+
+function shownKinds(c: FretboardConfig): Map<number, Kind> {
+  const shown = base(c)
+  for (const i of c.extras) if (!shown.has(i)) shown.set(i, "extra")
+  return shown
+}
+
+/** Every marked position on frets 0–17 of the enabled strings (string 1 first). */
+export function positions(c: FretboardConfig, t: Tuning): Position[] {
+  const shown = shownKinds(c)
+  const root = referenceRoot(c)
+  const highlights = new Set(c.highlights)
+  const out: Position[] = []
+  openPitches(t).forEach((open, index) => {
+    if (!c.strings[index]) return
+    for (let fret = 0; fret <= MAX_FRET; fret++) {
+      const pitch = mod12(open + fret)
+      const interval = mod12(pitch - root)
+      const kind = shown.get(interval)
+      if (kind === undefined) continue
+      const label = intervalLabel(c, interval)
+      out.push({
+        string: (index + 1) as Position["string"],
+        fret,
+        pitch,
+        interval,
+        kind,
+        label,
+        family: family(label),
+        highlighted: interval === 0 || highlights.has(interval),
+      })
+    }
+  })
+  return out
+}
+
+/** Fret window of the session view: at least five frets, kept inside 0–17. */
+export function crop(ps: Position[]): {from: number; to: number} | null {
+  if (ps.length === 0) return null
+  let from = Math.min(...ps.map((p) => p.fret))
+  let to = Math.max(...ps.map((p) => p.fret))
+  if (to - from + 1 < 5) to = from + 4
+  if (to > MAX_FRET) {
+    to = MAX_FRET
+    from = MAX_FRET - 4
+  }
+  return {from, to}
+}
+
+type Translate = (key: string, bindings?: Record<string, string | number>) => string
+
+/** Name shown in the status line and the accessible label, e.g. "A Minor 7th over C Major". */
+export function diagramName(c: FretboardConfig, t: Translate): string {
+  const scale = `${t(noteKey(c.root))} ${t(`fretboard.scale.${c.scale}`)}`
+  const chord = `${t(noteKey(c.mode === "both" ? c.chord_root : c.root))} ${t(`fretboard.chord.${c.chord}`)}`
+  if (c.mode === "scale") return scale
+  if (c.mode === "chord") return chord
+  return t("fretboard.name.over", {chord, scale})
+}
+
+/** Whether a seventh (♭♭7, ♭7 or 7) is shown. */
+export function hasSeventh(c: FretboardConfig): boolean {
+  for (const i of shownKinds(c).keys()) {
+    if (family(intervalLabel(c, i)) === "seventh") return true
+  }
+  return false
+}
+
+/** The seventh "Add and highlight the 7th" adds: ♭7 when a minor third is shown, else 7. */
+export function seventhToAdd(c: FretboardConfig): 10 | 11 {
+  return shownKinds(c).has(3) ? 10 : 11
 }

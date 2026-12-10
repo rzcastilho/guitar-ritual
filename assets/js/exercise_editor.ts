@@ -5,6 +5,8 @@ import {SaveIndicator} from "./states/save_indicator"
 import {bindTwoPressDelete} from "./two_press_delete"
 import {stepValue, stepperInput, syncSteppers} from "./stepper"
 import {sameTablature, type Tablature} from "./tablature/model"
+import {sameFretboard, type FretboardConfig} from "./fretboard/model"
+import {diagramName} from "./music/theory"
 
 export {stepValue, syncSteppers}
 
@@ -70,6 +72,12 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   const tablature = parseTablature(form)
   set("summary-tablature-state", t(tablature && tablature.notes.length > 0 ? "tablature.summary.written" : "tablature.summary.blank"))
 
+  const fretboard = parseFretboard(form)
+  set(
+    "summary-fretboard-state",
+    fretboard ? diagramName(fretboard, t) : (panel.dataset.fretboardBlank ?? ""),
+  )
+
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
     "summary-duration",
@@ -93,6 +101,35 @@ function parseTablature(form: HTMLFormElement): Tablature | null {
   } catch {
     return null
   }
+}
+
+/** The fretboard in the hidden input; `null` for Blank, absent or unreadable. */
+function parseFretboard(form: HTMLFormElement): FretboardConfig | null {
+  const input = form.querySelector<HTMLInputElement>("#exercise_fretboard")
+  if (!input || input.value === "blank") return null
+  try {
+    return JSON.parse(input.value) as FretboardConfig
+  } catch {
+    return null
+  }
+}
+
+/** The diagram differs from the baseline value (`"blank"` or JSON), compared by value. */
+function fretboardDirty(form: HTMLFormElement, baseline: {fretboard?: string}): boolean {
+  const input = form.querySelector<HTMLInputElement>("#exercise_fretboard")
+  if (!input || baseline.fretboard === undefined) return false
+  const parse = (value: string): FretboardConfig | null | undefined => {
+    if (value === "blank") return null
+    try {
+      return JSON.parse(value) as FretboardConfig
+    } catch {
+      return undefined
+    }
+  }
+  const current = parse(input.value)
+  const stored = parse(baseline.fretboard)
+  if (current === undefined || stored === undefined) return current !== stored
+  return !sameFretboard(current, stored)
 }
 
 const FIELDS = [
@@ -148,6 +185,7 @@ export function isDirty(form: HTMLFormElement): boolean {
   const stored = (baseline as unknown as {clips?: unknown}).clips ?? []
   if (JSON.stringify(clipTuples(form)) !== JSON.stringify(stored)) return true
   if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
+  if (fretboardDirty(form, baseline as unknown as {fretboard?: string})) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
 }
 
@@ -198,12 +236,13 @@ export const ExerciseEditor = {
     this.el.addEventListener("input", update)
     this.el.addEventListener("change", update)
     this.el.addEventListener("click", onStep)
-    // A tablature edit counts as typing in the form, and moves the dirty check.
+    // A tablature or fretboard edit counts as typing in the form, and moves the dirty check.
     const onTablature = () => {
       if (this.indicator?.state === "saved") this.indicator.clear()
       update()
     }
     this.el.addEventListener("fm:tablature-change", onTablature)
+    this.el.addEventListener("fm:fretboard-change", onTablature)
     this.dirty = false
     this.updated()
 
@@ -297,6 +336,7 @@ export const ExerciseEditor = {
       this.el.removeEventListener("input", edited)
       this.el.removeEventListener("click", onStep)
       this.el.removeEventListener("fm:tablature-change", onTablature)
+      this.el.removeEventListener("fm:fretboard-change", onTablature)
       uninstallGuard()
       stopTimer()
       indicator.destroy()

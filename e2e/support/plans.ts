@@ -15,6 +15,8 @@ export type SeedGroup = {
   clips?: SeedClip[];
   /** The exercise's tablature (compact notes `[string, position, fret | "x", technique | null]`). */
   tablature?: SeedTablature;
+  /** The exercise's fretboard diagram, the editor's configuration (absent: Blank). */
+  fretboard?: Record<string, unknown>;
 };
 
 export type SeedTablature = {
@@ -76,6 +78,7 @@ export async function seedPlan(
       fields.push([`blocks[${index}][tablature]`, JSON.stringify(tablature)]);
       if (tuning) fields.push([`blocks[${index}][tuning]`, tuning]);
     }
+    if (group.fretboard) fields.push([`blocks[${index}][fretboard]`, JSON.stringify(group.fretboard)]);
     (group.clips ?? []).forEach((clip, n) => {
       const prefix = `blocks[${index}][clips][${n}]`;
       fields.push([`${prefix}[video_id]`, clip.video_id], [`${prefix}[start]`, String(clip.start ?? 0)]);

@@ -3,6 +3,7 @@
 // never stored (R-12).
 
 import type {Clip} from "../clip_player/clip_model"
+import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
 import {restoreRemaining} from "./timer"
 
@@ -18,6 +19,8 @@ export type PracticeBlock = {
   clips: Clip[]
   /** The exercise's saved tablature; `null` when it has none. */
   tablature: Tablature | null
+  /** The exercise's fretboard diagram with its tuning; `null` for Blank. */
+  fretboard: FretboardPayload | null
   exerciseId: string | null
   /** Both `null` for a block the server sent without tempos: no metronome area (006 tools panel). */
   startBpm: number | null
@@ -47,6 +50,7 @@ export type ServerBlock = {
   exercise_id?: string
   clips?: ServerClip[] | null
   tablature?: Tablature | null
+  fretboard?: FretboardPayload | null
   start_bpm?: number | null
   target_bpm?: number | null
 }
@@ -98,6 +102,7 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     instructions: block.instructions ?? null,
     clips: (block.clips ?? []).map(toClip),
     tablature: block.tablature ?? null,
+    fretboard: block.fretboard ?? null,
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,
     targetBpm: block.target_bpm ?? null,
@@ -215,7 +220,7 @@ export type ToolKey = "metronome" | "tuner" | "recorder" | "fretboard_scales"
 const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder", "fretboard_scales"]
 
 /** The tools with a built panel; the others are not offered as tabs yet. */
-export const BUILT_TOOLS: ToolKey[] = ["metronome"]
+export const BUILT_TOOLS: ToolKey[] = ["metronome", "fretboard_scales"]
 
 /** The metronome needs the tool on the block and both tempos. */
 function hasMetronome(block: PracticeBlock): boolean {

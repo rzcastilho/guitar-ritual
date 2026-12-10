@@ -287,6 +287,47 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert material(view, blank) == "Só instruções"
     end
 
+    test "fretboard variants", %{conn: conn, scope: scope} do
+      clips = &exercise_attrs_with_clips(&1, %{name: "Clips #{&1}"})
+
+      with_clips = fn n, name, extra ->
+        attrs =
+          n
+          |> clips.()
+          |> Map.merge(extra)
+          |> Map.put("name", name)
+          |> Map.update!("clips", fn clips ->
+            Map.new(clips, fn {k, c} -> {k, Map.put(c, "video_id", "vid00000001")} end)
+          end)
+
+        {:ok, ex, _} = Fretmonk.Exercises.create_exercise(scope, attrs)
+        ex
+      end
+
+      fretboard = %{"fretboard" => Jason.encode!(fretboard_config())}
+
+      all =
+        with_clips.(
+          1,
+          "All",
+          Map.merge(fretboard, exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]]))
+        )
+
+      two = with_clips.(2, "Two", fretboard)
+
+      {:ok, only, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{}, [], %{name: "Only"})
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert material(view, all) == "1 vídeo · tablatura · braço"
+      assert material(view, only) == "braço"
+      assert material(view, two) == "2 vídeos · braço"
+    end
+
     test "pt-BR plural", %{scope: scope} do
       Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
       _ = scope

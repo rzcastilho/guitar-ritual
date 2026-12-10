@@ -243,6 +243,7 @@ defmodule Fretmonk.Gallery do
           default_target_bpm: e.default_target_bpm,
           instructions: e.instructions,
           tuning: e.tuning,
+          fretboard: e.fretboard,
           tab_signature: e.tab_signature,
           tab_measures: e.tab_measures,
           tab_notes: e.tab_notes

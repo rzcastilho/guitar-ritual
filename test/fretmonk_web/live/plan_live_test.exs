@@ -265,6 +265,23 @@ defmodule FretmonkWeb.PlanLiveTest do
       end
     end
 
+    test "set_tool accepts fretboard_scales", %{conn: conn, scope: scope, block: block} do
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      render_hook(
+        view,
+        "change",
+        PlansFixtures.change(scope, "set_tool", %{
+          "block_id" => block.id,
+          "tool" => "fretboard_scales",
+          "on" => true
+        })
+      )
+
+      assert_reply(view, %{status: "ok"})
+      assert [%{tools: [:fretboard_scales]}] = PlansFixtures.active_snapshot(scope).blocks
+    end
+
     test "set_tool replies ok, then invalid for other tools", %{
       conn: conn,
       scope: scope,

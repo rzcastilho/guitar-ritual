@@ -339,6 +339,37 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
                [{1, 1, 3, false}, {2, 1, nil, true}]
     end
 
+    test "carries the fretboard configuration, and either side is independent afterwards", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      config = fretboard_config(%{"mode" => "chord", "extras" => [3], "mirrored" => true})
+      template |> Ecto.Changeset.change(fretboard: config) |> Repo.update!()
+
+      %{plan: plan} = copy!(scope, source.key)
+      copy = copy_of(scope, plan, template)
+      assert copy.fretboard == config
+
+      template
+      |> Ecto.Changeset.change(fretboard: fretboard_config(%{"root" => 7}))
+      |> Repo.update!()
+
+      assert Repo.get!(Exercise, copy.id).fretboard == config
+
+      copy |> Ecto.Changeset.change(fretboard: nil) |> Repo.update!()
+      assert Repo.get!(Exercise, template.id).fretboard["root"] == 7
+    end
+
+    test "a template without a diagram copies as Blank", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      %{plan: plan} = copy!(scope, source.key)
+      assert copy_of(scope, plan, template).fretboard == nil
+    end
+
     test "a default template copies to a blank standard 4/4 staff", %{
       scope: scope,
       source: source,

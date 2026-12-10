@@ -2,11 +2,11 @@ defmodule Fretmonk.Plans.Tool do
   @moduledoc """
   The tools a block can reference (data-model.md `Block.tools`, R-10).
 
-  All four values are storable; only the metronome can be switched from the screen.
+  All four values are storable; only the metronome and fretboard & scales can be switched from the screen.
   """
 
   @values [:metronome, :tuner, :fretboard_scales, :recorder]
-  @settable [:metronome]
+  @settable [:metronome, :fretboard_scales]
 
   @doc "Every stored value, for `Ecto.Enum`."
   def values, do: @values

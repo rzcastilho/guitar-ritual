@@ -481,6 +481,52 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       end
     end
 
+    @fretboard_key ~r/["']((?:fretboard)\.[a-z_]+(?:\.[a-z_]+)*)["']/
+
+    test "every fretboard key used in lib/ and assets/js has a pt-BR and en text" do
+      files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
+      server = server_messages()
+      pt = client_catalog()
+      en = client_catalog("en")
+
+      keys =
+        for path <- files,
+            not String.contains?(path, "/locales/"),
+            [_, key] <- Regex.scan(@fretboard_key, File.read!(path)),
+            # prefixes of keys built at run time (`fretboard.scale.${id}`) are not keys
+            not Enum.any?(Map.keys(pt), &String.starts_with?(&1, key <> ".")),
+            uniq: true,
+            do: key
+
+      assert keys != []
+
+      for key <- keys do
+        in_server? = Map.has_key?(server, key)
+
+        assert in_server? or (Map.has_key?(pt, key) and Map.has_key?(en, key)),
+               "fretboard key missing from a catalog: #{key}"
+      end
+    end
+
+    test "the fretboard server texts are translated" do
+      messages = server_messages()
+
+      for key <-
+            ~w(fretboard.heading fretboard.hint fretboard.summary fretboard.summary.blank
+               fretboard.error.invalid exercise.material.fretboard
+               exercise.material.tablature_and_fretboard) do
+        assert %Expo.Message.Singular{msgstr: msgstr} = Map.fetch!(messages, key)
+        assert filled?(msgstr), "empty pt-BR text: #{key}"
+      end
+
+      for key <-
+            ~w(exercise.material.videos_and_fretboard.one
+               exercise.material.videos_tablature_and_fretboard.one) do
+        assert %Expo.Message.Plural{msgstr: %{0 => one, 1 => other}} = Map.fetch!(messages, key)
+        assert filled?(one) and filled?(other), "empty pt-BR text: #{key}"
+      end
+    end
+
     @removed_practice_keys ~w(practice.tools.soon practice.tools.plan_link
                               practice.metronome.state_on practice.metronome.state_off)
 

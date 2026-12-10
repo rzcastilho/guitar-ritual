@@ -127,6 +127,16 @@
   --fm-size-tab-cell-session: 26px;
   --fm-size-tab-min-editor: 860px;
   --fm-size-tab-min-session: 600px;
+  --fm-size-fretboard-fret-height: 36px;
+  --fm-size-fretboard-fret-height-session: 26px;
+  --fm-size-fretboard-note: 24px;
+  --fm-size-fretboard-note-session: 20px;
+  --fm-size-fretboard-layer-note: 18px;
+  --fm-size-fretboard-min-width: 780px;
+  --fm-size-fretboard-string-label: 28px;
+  --fm-size-degree-grid-label: 84px;
+  --fm-size-degree-grid-min-width: 720px;
+  --fm-size-degree-swatch: 16px;
   /* shadow */
   --fm-shadow-overlay: 0px 12px 32px 0px #00000073;
   /* focus */

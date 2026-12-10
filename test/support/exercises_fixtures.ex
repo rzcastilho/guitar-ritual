@@ -92,4 +92,51 @@ defmodule Fretmonk.ExercisesFixtures do
       :error -> base
     end
   end
+
+  @doc "A fretboard configuration (string keys, every key present); `overrides` replace keys."
+  def fretboard_config(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "mode" => "scale",
+        "root" => 0,
+        "scale" => "major",
+        "chord" => "major",
+        "chord_root" => 0,
+        "extras" => [],
+        "highlights" => [0],
+        "strings" => List.duplicate(true, 6),
+        "label" => "interval",
+        "mirrored" => false
+      },
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
+
+  @doc """
+  Exercise attrs (string keys) carrying a fretboard diagram. `overrides` replace config keys;
+  options: `:form` (`true` gives the compact JSON string the editor sends, `false` the map),
+  `:value` (a raw value such as `"blank"` used instead of the config) and `:tuning`.
+  """
+  def exercise_attrs_with_fretboard(overrides \\ %{}, opts \\ [], attrs \\ %{}) do
+    value =
+      case Keyword.fetch(opts, :value) do
+        {:ok, raw} ->
+          raw
+
+        :error ->
+          config = fretboard_config(overrides)
+          if Keyword.get(opts, :form, true), do: Jason.encode!(config), else: config
+      end
+
+    base =
+      attrs
+      |> valid_exercise_attrs()
+      |> Map.new(fn {key, value} -> {to_string(key), value} end)
+      |> Map.put("fretboard", value)
+
+    case Keyword.fetch(opts, :tuning) do
+      {:ok, tuning} -> Map.put(base, "tuning", tuning)
+      :error -> base
+    end
+  end
 end

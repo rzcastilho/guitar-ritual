@@ -5738,3 +5738,452 @@ body:has(.phx-server-error) #server-error {
   }
 }
 /* @tokens-only end tablature */
+
+/* Fretboard editor (022): controls, the neck and the status line. Tokens only. */
+#fretboard-editor {
+  display: grid;
+  gap: var(--fm-space-8);
+}
+
+#fretboard-editor [hidden] {
+  display: none;
+}
+
+.fb-segmented,
+.fb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3);
+}
+
+.fb-field {
+  display: grid;
+  gap: var(--fm-space-3);
+}
+
+.fb-field-label {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.fb-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--fm-size-target-min);
+  min-block-size: var(--fm-size-target-min);
+  padding-inline: var(--fm-space-6);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-raised);
+  color: var(--fm-color-text-primary);
+  font-family: inherit;
+  font-size: var(--fm-font-size-caption);
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.fb-chip:hover {
+  background: var(--fm-color-bg-selected);
+}
+
+.fb-chip[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.fb-chip:focus-visible,
+.fb-select:focus-visible,
+.fb-box:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.fb-box:focus-visible .fb-cell[data-focused="true"] {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: calc(-1 * var(--fm-focus-ring-width));
+}
+
+.fb-select {
+  box-sizing: border-box;
+  max-inline-size: var(--fm-size-text-measure);
+  min-block-size: var(--fm-size-target-min);
+  padding: var(--fm-space-5) var(--fm-space-7);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-page);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+}
+
+/* The only element that scrolls sideways; the page never does. */
+.fb-box {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--fm-space-6);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-page);
+}
+
+.fretboard {
+  min-inline-size: var(--fm-size-fretboard-min-width);
+}
+
+.fb-row {
+  display: flex;
+  align-items: center;
+  block-size: var(--fm-size-fretboard-fret-height);
+}
+
+.fb-row[data-off="true"] {
+  opacity: var(--fm-opacity-string-off);
+}
+
+.fb-string-name {
+  flex: 0 0 var(--fm-size-fretboard-string-label);
+  color: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-caption);
+}
+
+.fb-cell {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 100%;
+  border-inline-end: var(--fm-border-width-default) solid var(--fm-color-instrument-fret);
+}
+
+.fb-cell[data-fret="0"] {
+  border-inline-end-color: var(--fm-color-instrument-nut);
+}
+
+.fretboard[data-mirrored="true"] .fb-cell[data-fret="0"] {
+  border-inline-end-color: var(--fm-color-instrument-fret);
+  border-inline-start: var(--fm-border-width-default) solid var(--fm-color-instrument-nut);
+}
+
+/* The string line, at mid-height of the fret. */
+.fb-cell::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: var(--fm-border-width-default) solid var(--fm-color-instrument-string);
+}
+
+.fb-note {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fm-size-fretboard-note);
+  block-size: var(--fm-size-fretboard-note);
+  border: 2px solid var(--fm-color-degree-note-border);
+  border-radius: var(--fm-radius-circle);
+  background: var(--fm-color-degree-note-fill);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-diagram-small);
+  font-weight: var(--fm-font-weight-medium);
+}
+
+/* A scale note under a chord: smaller, hollow, muted. */
+.fb-cell[data-kind="scale"] .fb-note,
+.fb-cell[data-kind="extra"] .fb-note {
+  inline-size: var(--fm-size-fretboard-layer-note);
+  block-size: var(--fm-size-fretboard-layer-note);
+}
+
+.fb-cell[data-kind="scale"][data-highlighted="false"] .fb-note {
+  border-color: var(--fm-color-degree-layer-border);
+  color: var(--fm-color-degree-layer-text);
+}
+
+/* A highlighted note is filled with the color of its family; plain notes stay hollow. */
+.fb-cell[data-highlighted="true"] .fb-note {
+  color: var(--fm-color-text-on-accent);
+}
+
+.fb-cell[data-highlighted="true"][data-family="root"] .fb-note {
+  background: var(--fm-color-degree-root);
+  border-color: var(--fm-color-degree-root);
+}
+
+.fb-cell[data-highlighted="true"][data-family="third"] .fb-note {
+  background: var(--fm-color-degree-third);
+  border-color: var(--fm-color-degree-third);
+}
+
+.fb-cell[data-highlighted="true"][data-family="fifth"] .fb-note {
+  background: var(--fm-color-degree-fifth);
+  border-color: var(--fm-color-degree-fifth);
+}
+
+.fb-cell[data-highlighted="true"][data-family="seventh"] .fb-note {
+  background: var(--fm-color-degree-seventh);
+  border-color: var(--fm-color-degree-seventh);
+}
+
+.fb-cell[data-highlighted="true"][data-family="other"] .fb-note {
+  background: var(--fm-color-degree-other);
+  border-color: var(--fm-color-degree-other);
+}
+
+.fb-numbers {
+  block-size: auto;
+}
+
+.fb-number {
+  flex: 1 1 0;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-diagram);
+  text-align: center;
+}
+
+.fb-status {
+  min-block-size: var(--fm-space-9);
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+/* Session diagram: read-only, denser, scrolls sideways on a narrow screen. */
+.fb-session {
+  display: grid;
+  gap: var(--fm-space-6);
+  overflow-x: auto;
+}
+
+.fretboard--session {
+  min-inline-size: 0;
+}
+
+.fretboard--session .fb-row {
+  block-size: var(--fm-size-fretboard-fret-height-session);
+}
+
+.fretboard--session .fb-note {
+  inline-size: var(--fm-size-fretboard-note-session);
+  block-size: var(--fm-size-fretboard-note-session);
+}
+
+.fretboard--session .fb-cell[data-kind="scale"] .fb-note,
+.fretboard--session .fb-cell[data-kind="extra"] .fb-note {
+  inline-size: var(--fm-size-fretboard-layer-note);
+  block-size: var(--fm-size-fretboard-layer-note);
+}
+
+.fb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-6) var(--fm-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.fb-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-3);
+}
+
+.fb-legend-swatch {
+  box-sizing: border-box;
+  inline-size: var(--fm-size-fretboard-layer-note);
+  block-size: var(--fm-size-fretboard-layer-note);
+  border: 2px solid var(--fm-color-degree-note-border);
+  border-radius: var(--fm-radius-circle);
+  background: var(--fm-color-degree-note-fill);
+}
+
+.fb-legend-swatch[data-kind="scale"] {
+  border-color: var(--fm-color-degree-layer-border);
+}
+
+.fb-legend-swatch[data-family="root"] {
+  background: var(--fm-color-degree-root);
+  border-color: var(--fm-color-degree-root);
+}
+
+.fb-legend-swatch[data-family="third"] {
+  background: var(--fm-color-degree-third);
+  border-color: var(--fm-color-degree-third);
+}
+
+.fb-legend-swatch[data-family="fifth"] {
+  background: var(--fm-color-degree-fifth);
+  border-color: var(--fm-color-degree-fifth);
+}
+
+.fb-legend-swatch[data-family="seventh"] {
+  background: var(--fm-color-degree-seventh);
+  border-color: var(--fm-color-degree-seventh);
+}
+
+.fb-legend-swatch[data-family="other"] {
+  background: var(--fm-color-degree-other);
+  border-color: var(--fm-color-degree-other);
+}
+
+.fb-frets {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.fb-session-empty {
+  display: grid;
+  gap: var(--fm-space-4);
+}
+
+.fb-session-empty p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-chip {
+    transition: none;
+  }
+}
+
+/* Degree grid and shortcut chips: the grid scrolls in its own box. */
+.degree-well {
+  display: grid;
+  gap: var(--fm-space-4);
+  padding: var(--fm-space-6);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-raised);
+}
+
+.degree-title {
+  margin: 0;
+  color: var(--fm-color-text-primary);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.degree-intro {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.degree-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.degree-grid {
+  display: grid;
+  gap: var(--fm-space-3);
+  min-inline-size: var(--fm-size-degree-grid-min-width);
+}
+
+.degree-row {
+  display: grid;
+  grid-template-columns: var(--fm-size-degree-grid-label) repeat(12, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--fm-space-3);
+}
+
+.degree-row-label {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.degree-label {
+  text-align: center;
+  color: var(--fm-color-text-primary);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.degree-cell {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--fm-size-target-min);
+  padding-inline: var(--fm-space-3);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-page);
+  color: var(--fm-color-text-primary);
+  font-family: inherit;
+  font-size: var(--fm-font-size-caption);
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.degree-cell:hover:not(:disabled) {
+  background: var(--fm-color-bg-selected);
+}
+
+.degree-cell[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+}
+
+.degree-cell:disabled {
+  cursor: default;
+  color: var(--fm-color-text-secondary);
+}
+
+.degree-cell:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.degree-swatch {
+  box-sizing: border-box;
+  inline-size: var(--fm-size-degree-swatch);
+  block-size: var(--fm-size-degree-swatch);
+  border: var(--fm-border-width-default) solid var(--fm-color-degree-other);
+  border-radius: 50%;
+}
+
+.degree-swatch[data-on="true"][data-family="root"] {
+  background: var(--fm-color-degree-root);
+  border-color: var(--fm-color-degree-root);
+}
+
+.degree-swatch[data-on="true"][data-family="third"] {
+  background: var(--fm-color-degree-third);
+  border-color: var(--fm-color-degree-third);
+}
+
+.degree-swatch[data-on="true"][data-family="fifth"] {
+  background: var(--fm-color-degree-fifth);
+  border-color: var(--fm-color-degree-fifth);
+}
+
+.degree-swatch[data-on="true"][data-family="seventh"] {
+  background: var(--fm-color-degree-seventh);
+  border-color: var(--fm-color-degree-seventh);
+}
+
+.degree-swatch[data-on="true"][data-family="other"] {
+  background: var(--fm-color-degree-other);
+}
+
+.degree-quick:disabled {
+  color: var(--fm-color-text-secondary);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .degree-cell {
+    transition: none;
+  }
+}

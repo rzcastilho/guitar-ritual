@@ -1,0 +1,324 @@
+{
+  "labels": [
+    "1",
+    "♭2",
+    "2",
+    "♭3",
+    "3",
+    "4",
+    "♭5",
+    "5",
+    "♭6",
+    "6",
+    "♭7",
+    "7"
+  ],
+  "scales": {
+    "major": {
+      "intervals": [
+        0,
+        2,
+        4,
+        5,
+        7,
+        9,
+        11
+      ],
+      "spelling": {}
+    },
+    "dorian": {
+      "intervals": [
+        0,
+        2,
+        3,
+        5,
+        7,
+        9,
+        10
+      ],
+      "spelling": {}
+    },
+    "phrygian": {
+      "intervals": [
+        0,
+        1,
+        3,
+        5,
+        7,
+        8,
+        10
+      ],
+      "spelling": {}
+    },
+    "lydian": {
+      "intervals": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        9,
+        11
+      ],
+      "spelling": {
+        "6": "♯4"
+      }
+    },
+    "mixolydian": {
+      "intervals": [
+        0,
+        2,
+        4,
+        5,
+        7,
+        9,
+        10
+      ],
+      "spelling": {}
+    },
+    "minor": {
+      "intervals": [
+        0,
+        2,
+        3,
+        5,
+        7,
+        8,
+        10
+      ],
+      "spelling": {}
+    },
+    "locrian": {
+      "intervals": [
+        0,
+        1,
+        3,
+        5,
+        6,
+        8,
+        10
+      ],
+      "spelling": {}
+    },
+    "harmonic_minor": {
+      "intervals": [
+        0,
+        2,
+        3,
+        5,
+        7,
+        8,
+        11
+      ],
+      "spelling": {}
+    },
+    "melodic_minor": {
+      "intervals": [
+        0,
+        2,
+        3,
+        5,
+        7,
+        9,
+        11
+      ],
+      "spelling": {}
+    },
+    "minor_pentatonic": {
+      "intervals": [
+        0,
+        3,
+        5,
+        7,
+        10
+      ],
+      "spelling": {}
+    },
+    "major_pentatonic": {
+      "intervals": [
+        0,
+        2,
+        4,
+        7,
+        9
+      ],
+      "spelling": {}
+    },
+    "blues": {
+      "intervals": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10
+      ],
+      "spelling": {}
+    }
+  },
+  "chords": {
+    "major": {
+      "intervals": [
+        0,
+        4,
+        7
+      ],
+      "spelling": {}
+    },
+    "minor": {
+      "intervals": [
+        0,
+        3,
+        7
+      ],
+      "spelling": {}
+    },
+    "diminished": {
+      "intervals": [
+        0,
+        3,
+        6
+      ],
+      "spelling": {}
+    },
+    "augmented": {
+      "intervals": [
+        0,
+        4,
+        8
+      ],
+      "spelling": {
+        "8": "♯5"
+      }
+    },
+    "sus2": {
+      "intervals": [
+        0,
+        2,
+        7
+      ],
+      "spelling": {}
+    },
+    "sus4": {
+      "intervals": [
+        0,
+        5,
+        7
+      ],
+      "spelling": {}
+    },
+    "maj7": {
+      "intervals": [
+        0,
+        4,
+        7,
+        11
+      ],
+      "spelling": {}
+    },
+    "dom7": {
+      "intervals": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "spelling": {}
+    },
+    "min7": {
+      "intervals": [
+        0,
+        3,
+        7,
+        10
+      ],
+      "spelling": {}
+    },
+    "half_dim": {
+      "intervals": [
+        0,
+        3,
+        6,
+        10
+      ],
+      "spelling": {}
+    },
+    "dim7": {
+      "intervals": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "spelling": {
+        "9": "♭♭7"
+      }
+    },
+    "min_maj7": {
+      "intervals": [
+        0,
+        3,
+        7,
+        11
+      ],
+      "spelling": {}
+    },
+    "maj6": {
+      "intervals": [
+        0,
+        4,
+        7,
+        9
+      ],
+      "spelling": {}
+    },
+    "min6": {
+      "intervals": [
+        0,
+        3,
+        7,
+        9
+      ],
+      "spelling": {}
+    },
+    "add9": {
+      "intervals": [
+        0,
+        2,
+        4,
+        7
+      ],
+      "spelling": {
+        "2": "9"
+      }
+    },
+    "dom9": {
+      "intervals": [
+        0,
+        2,
+        4,
+        7,
+        10
+      ],
+      "spelling": {
+        "2": "9"
+      }
+    }
+  },
+  "families": {
+    "third": [
+      "♭3",
+      "3"
+    ],
+    "fifth": [
+      "♭5",
+      "5",
+      "♯5"
+    ],
+    "seventh": [
+      "♭♭7",
+      "♭7",
+      "7"
+    ]
+  }
+}

@@ -169,7 +169,7 @@ The most product-specific component. It exists in two densities: editor and sess
 | Layer note diameter | 18 | 20 |
 | Note text | mono 500, 10 | mono 500, 9 (see the note in `01-foundations.md`, 2.2) |
 | Minimum width | 780, with horizontal scroll | the panel's width |
-| Fret is clickable | yes, in manual mode | no |
+| Fret is clickable | no in this slice (manual mode is a later slice) | no |
 
 ### 11.2 Notes
 
@@ -178,9 +178,9 @@ A circle with a 2-point border, centered in the fret, covering the string line.
 | Type | Background | Border | Text |
 |---|---|---|---|
 | Root | `degree.root` | same as background | `text.on-accent` |
-| Highlighted third | `degree.third` | same as background | `text.on-accent` |
-| Highlighted fifth | `degree.fifth` | same as background | `text.on-accent` |
-| Highlighted seventh | `degree.seventh` | same as background | `text.on-accent` |
+| Highlighted third (legend: Third) | `degree.third` | same as background | `text.on-accent` |
+| Highlighted fifth (legend: Fifth) | `degree.fifth` | same as background | `text.on-accent` |
+| Highlighted seventh (legend: Seventh) | `degree.seventh` | same as background | `text.on-accent` |
 | Other highlighted degree | `degree.other` | same as background | `text.on-accent` |
 | Plain note | `degree.note-fill` | `degree.note-border` | `text.primary` |
 | Layer note (scale under a chord) | `degree.note-fill` | `degree.layer-border` | `degree.layer-text` |
@@ -198,7 +198,7 @@ A highlighted note is filled; a plain note is hollow. The difference does not de
 
 ### 11.4 Accessibility
 
-- In the editor, each fret is a button with a full name: string, fret, note and mark type ("String B, fret 13, C, third").
+- In the editor, the fretboard is one tab stop: a focusable group whose arrow keys move a visible focus between positions (Up toward string 1, Down toward string 6, Left and Right by fret, swapped when mirrored). Each position has a full name: string, fret, note and mark type ("String B, fret 13, C, third"). Activating a position does nothing in this slice; per-fret buttons arrive with manual mode.
 - In the session, the whole fretboard is an image with a text description that includes the drawing name.
 - The legend is required whenever more than one note type is present.
 
@@ -212,8 +212,8 @@ A twelve-column table for showing, adding and highlighting intervals.
 - Above the grid, shortcut chips: "Highlight 3rds", "Highlight 5ths", "Highlight 7ths" (or "Add and highlight 7th"), "Highlight all", "Clear extras and highlights".
 - Grid: an 84-point label column and twelve equal columns, spaced `space.3` (6), minimum width 720 with horizontal scroll.
 - **"Degree" row:** the interval in mono 13.
-- **"Show" row:** a button of height 40, `radius.sm`, text 12. States: "scale" or "chord" (part of the base; `bg.selected` background, `border.control` border, not toggleable), "extra" (added; `bg.selected` background, `accent.default` border), "+" (not shown; transparent).
-- **"Highlight" row:** a button of height 40, `radius.sm`, with a 16-point circular swatch. On: `accent.default` border and the swatch filled with the degree's color. Off: hollow swatch. Unavailable when the degree is not shown, and on the root, which is always highlighted.
+- **"Show" row:** a button of height 44 (Principle V), `radius.sm`, text 12. States: "scale" or "chord" (part of the base; `bg.selected` background, `border.control` border, not toggleable), "extra" (added; `bg.selected` background, `accent.default` border), "+" (not shown; transparent).
+- **"Highlight" row:** a button of height 44 (Principle V), `radius.sm`, with a 16-point circular swatch. On: `accent.default` border and the swatch filled with the degree's color. Off: hollow swatch. Unavailable when the degree is not shown, and on the root, which is always highlighted.
 
 ## 13. Tablature
 

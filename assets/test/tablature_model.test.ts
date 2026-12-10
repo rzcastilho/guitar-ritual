@@ -14,6 +14,7 @@ import {
   move,
   needsClearConfirm,
   needsTuningConfirm,
+  tuningWarningKey,
   noteAt,
   removeMeasure,
   select,
@@ -298,6 +299,16 @@ suite("tuning", () => {
     expect(needsTuningConfirm(defaultState())).toBe(false)
     expect(needsTuningConfirm(eight())).toBe(true)
     expect(needsTuningConfirm(setSignature(withNotes([30]), "3/4"))).toBe(true)
+  })
+
+  it("asks for confirmation for the fretboard too, with the matching warning", () => {
+    expect(needsTuningConfirm(defaultState(), true)).toBe(true)
+    expect(needsTuningConfirm(defaultState(), false)).toBe(false)
+    expect(needsTuningConfirm(eight(), false)).toBe(true)
+    expect(needsTuningConfirm(eight(), true)).toBe(true)
+    expect(tuningWarningKey(defaultState(), true)).toBe("tablature.warning.tuning_fretboard")
+    expect(tuningWarningKey(eight(), true)).toBe("tablature.warning.tuning_both")
+    expect(tuningWarningKey(eight(), false)).toBe("tablature.warning.tuning")
   })
 
   it("keeps frets and renames the string", () => {

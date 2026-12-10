@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ExerciseEditor, isDirty, renderSummary, syncSteppers} from "../js/exercise_editor"
+import {defaultConfig} from "../js/fretboard/model"
 
 const CATEGORIES = {
   technique: {label: "Technique", token: "--color-category-technique"},
@@ -222,6 +223,65 @@ describe("dirty tracking and leave guard", () => {
       expect(state()).toBe("Written")
       input().value = JSON.stringify({...STORED, notes: []})
       form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(state()).toBe("Blank")
+    })
+  })
+
+  describe("fretboard", () => {
+    const STORED = {...defaultConfig("scale"), root: 9, scale: "minor_pentatonic" as const}
+    const setup = (value: string, stored: string = JSON.stringify(STORED)) => {
+      const ctx = editor()
+      ctx.form.insertAdjacentHTML(
+        "beforeend",
+        `<div id="fretboard-editor">
+           <input type="hidden" id="exercise_fretboard" name="exercise[fretboard]" value='${value}'>
+         </div>`,
+      )
+      const panel = document.getElementById("exercise-summary") as HTMLElement
+      panel.dataset.fretboardBlank = "Blank"
+      panel.insertAdjacentHTML("beforeend", `<p id="summary-fretboard"><span id="summary-fretboard-state"></span></p>`)
+      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, fretboard: stored})
+      ctx.hook.updated()
+      return ctx
+    }
+    const input = () => document.getElementById("exercise_fretboard") as HTMLInputElement
+    const change = (form: HTMLFormElement) =>
+      form.dispatchEvent(new CustomEvent("fm:fretboard-change", {bubbles: true}))
+
+    it("compares by value, not by string", () => {
+      const reordered = {mirrored: false, ...STORED, highlights: [0], extras: []}
+      const {hook} = setup(JSON.stringify(reordered))
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty after a change and runs the check on fm:fretboard-change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      expect(hook.dirty).toBe(false)
+      input().value = JSON.stringify({...STORED, scale: "dorian"})
+      change(form)
+      expect(hook.dirty).toBe(true)
+      input().value = JSON.stringify(STORED)
+      change(form)
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty when the diagram becomes Blank, and clean when Blank matches a Blank baseline", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      input().value = "blank"
+      change(form)
+      expect(hook.dirty).toBe(true)
+      form.dataset.baseline = JSON.stringify({...BASELINE, fretboard: "blank"})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("updates #summary-fretboard with the diagram name or Blank", () => {
+      document.documentElement.lang = "en"
+      const {form} = setup(JSON.stringify(STORED))
+      const state = () => document.getElementById("summary-fretboard-state")?.textContent
+      expect(state()).toContain("Minor pentatonic")
+      input().value = "blank"
+      change(form)
       expect(state()).toBe("Blank")
     })
   })

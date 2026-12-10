@@ -13,6 +13,8 @@ import {isoWithOffset, localDateFor, type LocalDate} from "../time_zone"
 import type {AdapterFactory} from "../clip_player/controller"
 import {PracticeAudio} from "./audio"
 import {Chime, type SoundStatus} from "./chime"
+import {fromPayload} from "../fretboard/model"
+import {renderSession} from "../fretboard/view"
 import {Material} from "./material"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
@@ -37,6 +39,7 @@ import {
   setRemaining,
   toPracticeBlock,
   toTempoEntries,
+  toolTabs,
   type ServerTempoEntry,
   viewOf,
   type Completion,
@@ -1068,9 +1071,33 @@ export class Engine {
 
   /** The tools column: tabs for the built tools of the block, or the no-tools sentence. */
   private toolsView(block: PracticeBlock): HTMLElement {
-    const tools: BuiltTool[] = this.hasMetronome(block) ? ["metronome"] : []
+    const tools: BuiltTool[] = toolTabs(block).filter((tool): tool is BuiltTool => tool === "metronome" || tool === "fretboard_scales")
     const selected = tools.includes(this.selectedTool) ? this.selectedTool : (tools[0] ?? "metronome")
-    return renderToolsColumn({tools, selected, panels: tools.length > 0 ? {metronome: this.metronomeView()} : {}, hasClips: block.clips.length > 0})
+    const panels: Partial<Record<BuiltTool, HTMLElement>> = {}
+    if (tools.includes("metronome")) panels.metronome = this.metronomeView()
+    if (tools.includes("fretboard_scales")) panels.fretboard_scales = this.fretboardView(block)
+    return renderToolsColumn({tools, selected, panels, hasClips: block.clips.length > 0})
+  }
+
+  /**
+   * The fretboard panel, drawn from memory (no request). A drawing error is caught here, like
+   * the material section's, so it never reaches the timer (Principle I).
+   */
+  private fretboardView(block: PracticeBlock): HTMLElement {
+    let diagram: HTMLElement | null = null
+    try {
+      const state = block.fretboard ? fromPayload(block.fretboard) : null
+      diagram = state?.config ? renderSession(state.config, state.tuning) : null
+    } catch {
+      diagram = null
+    }
+    if (diagram) return diagram
+    const notice = el("div", {class: "fb-session-empty"})
+    notice.append(el("p", {id: "practice-fretboard-empty"}, t("fretboard.empty")))
+    if (block.exerciseId) {
+      notice.append(el("a", {id: "practice-fretboard-edit", href: `/exercises/${block.exerciseId}`, class: "practice-link inline-link"}, t("fretboard.edit_link")))
+    }
+    return notice
   }
 
   private renderTools(): void {

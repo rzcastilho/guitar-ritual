@@ -10,6 +10,7 @@ import {initDialogs} from "./dialog"
 import {ExerciseEditor} from "./exercise_editor"
 import {ExerciseList} from "./exercise_list"
 import {TablatureEditor} from "./tablature/editor"
+import {FretboardEditor} from "./fretboard/editor"
 import {PlansList} from "./plans_list"
 import {initConnection} from "./states/connection"
 import {PlanBoard} from "./plan/board"
@@ -35,7 +36,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, PlanBoard, PlanLibrary, PlansList, PracticeEngine, TablatureEditor, ThemeControl},
+  hooks: {...colocatedHooks, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, PlanBoard, PlanLibrary, PlansList, PracticeEngine, TablatureEditor, ThemeControl},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

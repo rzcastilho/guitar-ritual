@@ -48,6 +48,18 @@ defmodule FretmonkWeb.ExercisesLoggingTest do
         |> element("#exercise-form")
         |> render_submit(%{"exercise" => %{"tablature" => forged}})
 
+        # fretboard, stored and refused (the sentinel rides in a forged scale id)
+        stored = Jason.encode!(fretboard_config())
+        forged = Jason.encode!(fretboard_config(%{"scale" => sentinel}))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"fretboard" => stored}})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"fretboard" => forged}})
+
         # refused save
         view |> form("#exercise-form", exercise: %{name: "  "}) |> render_submit()
 

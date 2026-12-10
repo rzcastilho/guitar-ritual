@@ -165,7 +165,7 @@ defmodule FretmonkWeb.ExerciseComponents do
       </div>
       <div class="exercise-row-col exercise-row-col-material">
         <p class="exercise-row-material">
-          {material_text(@exercise.clip_count, @exercise.has_tablature)}
+          {material_text(@exercise.clip_count, @exercise.has_tablature, @exercise.has_fretboard)}
         </p>
         <p class="exercise-row-caption">{gettext("exercises.material")}</p>
       </div>
@@ -358,6 +358,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :start_bpm, :integer, required: true
   attr :target_bpm, :integer, required: true
   attr :tablature_written?, :boolean, default: false
+  attr :fretboard_name, :string, default: nil
 
   def summary_panel(assigns) do
     assigns =
@@ -376,6 +377,7 @@ defmodule FretmonkWeb.ExerciseComponents do
       class="exercise-summary card"
       data-categories={Jason.encode!(@categories)}
       data-untitled={gettext("exercise.summary.untitled")}
+      data-fretboard-blank={gettext("fretboard.summary.blank")}
       data-duration-template={gettext("exercise.duration_minutes", count: "{count}")}
       data-tempo-template={gettext("exercise.tempo_range", start: "{start}", target: "{target}")}
     >
@@ -414,6 +416,12 @@ defmodule FretmonkWeb.ExerciseComponents do
           {if @tablature_written?,
             do: gettext("tablature.summary.written"),
             else: gettext("tablature.summary.blank")}
+        </span>
+      </p>
+      <p id="summary-fretboard">
+        <span class="summary-tablature-label">{gettext("fretboard.summary")}</span>
+        <span id="summary-fretboard-state">
+          {@fretboard_name || gettext("fretboard.summary.blank")}
         </span>
       </p>
     </aside>
@@ -495,29 +503,52 @@ defmodule FretmonkWeb.ExerciseComponents do
   end
 
   @doc """
-  The material line of an exercise: "Instructions only", "Tablature", "N videos" or
-  "N videos · tablature".
+  The material line of an exercise: "Instructions only", or the clips ("N videos"), "tablature"
+  and "fretboard" joined by " · " (contracts/exercises-context.md § 2).
   """
-  def material_text(count, tablature? \\ false)
+  def material_text(count, tablature? \\ false, fretboard? \\ false)
 
-  def material_text(count, true) when is_integer(count) and count > 0,
-    do:
-      ngettext(
-        "exercise.material.videos_and_tablature.one",
-        "exercise.material.videos_and_tablature.other",
-        count,
-        count: count
-      )
+  def material_text(count, tablature?, fretboard?) when is_integer(count) and count > 0 do
+    case {tablature? == true, fretboard? == true} do
+      {false, false} ->
+        ngettext("exercise.material.videos.one", "exercise.material.videos.other", count,
+          count: count
+        )
 
-  def material_text(_count, true), do: gettext("exercise.material.tablature")
+      {true, false} ->
+        ngettext(
+          "exercise.material.videos_and_tablature.one",
+          "exercise.material.videos_and_tablature.other",
+          count,
+          count: count
+        )
 
-  def material_text(count, _tablature?) when is_integer(count) and count > 0,
-    do:
-      ngettext("exercise.material.videos.one", "exercise.material.videos.other", count,
-        count: count
-      )
+      {false, true} ->
+        ngettext(
+          "exercise.material.videos_and_fretboard.one",
+          "exercise.material.videos_and_fretboard.other",
+          count,
+          count: count
+        )
 
-  def material_text(_count, _tablature?), do: gettext("exercise.material.instructions_only")
+      {true, true} ->
+        ngettext(
+          "exercise.material.videos_tablature_and_fretboard.one",
+          "exercise.material.videos_tablature_and_fretboard.other",
+          count,
+          count: count
+        )
+    end
+  end
+
+  def material_text(_count, tablature?, fretboard?) do
+    case {tablature? == true, fretboard? == true} do
+      {false, false} -> gettext("exercise.material.instructions_only")
+      {true, false} -> gettext("exercise.material.tablature")
+      {false, true} -> gettext("exercise.material.fretboard")
+      {true, true} -> gettext("exercise.material.tablature_and_fretboard")
+    end
+  end
 
   # Pre-pluralised strings for 0..20 clips, so the hook needs no plural rules (R-12).
 
@@ -602,6 +633,43 @@ defmodule FretmonkWeb.ExerciseComponents do
             value={@value_json}
           />
         </div>
+      </div>
+    </section>
+    """
+  end
+
+  @doc """
+  The "Fretboard" section of the editor (contracts/ui-fretboard.md § 1). The controls, the board
+  and the hidden input live in `#fretboard-editor`, which the `FretboardEditor` hook owns
+  (`phx-update="ignore"`).
+
+  `initial` is the stored configuration (a map) or `nil` for Blank; `tuning` is the exercise's.
+  """
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :initial, :map, default: nil
+  attr :tuning, :string, required: true
+
+  def fretboard_section(assigns) do
+    value = if assigns.initial, do: Jason.encode!(assigns.initial), else: "blank"
+
+    assigns =
+      assign(assigns, error: Enum.at(assigns.form[:fretboard].errors, 0), value: value)
+
+    ~H"""
+    <section id="exercise-fretboard" class="card" aria-labelledby="fretboard-heading">
+      <h2 id="fretboard-heading">{gettext("fretboard.heading")}</h2>
+      <p id="fretboard-hint">{gettext("fretboard.hint")}</p>
+      <p :if={@error} id="fretboard-error" class="field-error" role="alert">
+        {translate_error(@error)}
+      </p>
+      <div
+        id="fretboard-editor"
+        phx-hook="FretboardEditor"
+        phx-update="ignore"
+        data-initial={@value}
+        data-tuning={@tuning}
+      >
+        <input type="hidden" id="exercise_fretboard" name="exercise[fretboard]" value={@value} />
       </div>
     </section>
     """

@@ -166,3 +166,8 @@ msgstr "Escolha uma das afinações disponíveis."
 #, elixir-autogen, elixir-format, fuzzy
 msgid "tablature.error.invalid"
 msgstr "Escolha uma das afinações disponíveis."
+
+#: lib/fretmonk_web/fretboard_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "fretboard.error.invalid"
+msgstr "Este diagrama de braço não é válido. Escolha as opções de novo."

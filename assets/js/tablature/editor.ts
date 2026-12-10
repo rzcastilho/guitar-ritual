@@ -21,6 +21,7 @@ import {
   move,
   needsClearConfirm,
   needsTuningConfirm,
+  tuningWarningKey,
   noteAt,
   removeMeasure,
   select,
@@ -332,12 +333,28 @@ export function mountEditor(el: HTMLElement): EditorHandle {
       )
   }
 
+  const form = (): HTMLElement | null => el.closest("form") ?? document.getElementById("exercise-form")
+
+  const fretboardIsActive = (): boolean => {
+    const input = form()?.querySelector<HTMLInputElement>("#exercise_fretboard")
+    return input !== null && input !== undefined && input.value !== "blank"
+  }
+
+  const notifyTuning = (tuning: TabState["tuning"]) =>
+    form()?.dispatchEvent(new CustomEvent("fm:tuning-change", {bubbles: true, detail: {tuning}}))
+
   const onTuning = (target: HTMLElement) => {
     const tuning = target.dataset.value as TabState["tuning"]
     if (tuning === state.tuning) return
-    if (!needsTuningConfirm(state)) applyStructure(setTuning(state, tuning))
-    else
-      confirm("tuning", t("tablature.warning.tuning"), target, () => setTuning(state, tuning))
+    const fretboardActive = fretboardIsActive()
+    const change = () => {
+      const next = setTuning(state, tuning)
+      // The fretboard recomputes once the change is applied, never on Cancel.
+      notifyTuning(tuning)
+      return next
+    }
+    if (!needsTuningConfirm(state, fretboardActive)) applyStructure(change())
+    else confirm("tuning", t(tuningWarningKey(state, fretboardActive)), target, change)
   }
 
   const dialogClick = (event: Event) => {

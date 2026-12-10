@@ -1,8 +1,14 @@
 <!--
 Sync Impact Report
-Version change: 1.4.0 -> 1.4.1 (PATCH: wording only)
-Modified: title now says Fretmonk; the design token prefix `--gr-*` is now `--fm-*`.
-Unchanged: references to the path `specs/autonomous/guitar-ritual/`.
+Version change: 1.4.1 -> 1.4.2 (PATCH: clarification only)
+Modified: Technology Stack row "Tablature and fretboard editors" now states that "background
+saving" means the editor never waits on the server, and that persistence may go through the
+explicit, all-or-nothing Save of the exercise when the spec requires it.
+Rationale: 021-tablature and 022-fretboard-scales-and-chords both require an explicit exercise Save
+with the unsaved-changes guard and the stale-tab check; autosave would contradict their specs.
+Impact: no planned feature changes; 021 and 022 already plan the explicit Save and now comply
+without a Complexity Tracking interpretation. Migration: none.
+Previous (1.4.0 -> 1.4.1): title now says Fretmonk; token prefix `--gr-*` is now `--fm-*`.
 -->
 # Fretmonk Constitution
 
@@ -137,7 +143,7 @@ Mandatory for every `plan.md`. Deviations require an amendment to this constitut
 | Recorder | MediaRecorder + IndexedDB; recordings never leave the device |
 | Video | YouTube IFrame Player API (start, end, loop, speed) |
 | Offline queue | IndexedDB for pending facts (block completed, tempo logged, session completed, day's state), resent on reconnect, idempotent on the server |
-| Tablature and fretboard editors | Client components with immediate response and background saving |
+| Tablature and fretboard editors | Client components with immediate response and background saving: editing never waits on the server; persistence may go through the exercise's explicit, all-or-nothing Save when the spec requires it |
 | Music theory | A single TypeScript module (scales, chords, degrees, CAGED, notes per string, tunings), shared by editor and session |
 | Background jobs | Oban, with retry until confirmed (report forwarding, measurement events) |
 | Identity | OAuth with Google; account identified by provider + provider identifier, never by email |
@@ -201,4 +207,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.4.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10
+**Version**: 1.4.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10

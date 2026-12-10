@@ -302,8 +302,18 @@ export function setTuning(state: TabState, tuning: Tuning): TabState {
   return tuning === state.tuning ? state : {...state, tuning, sequence: null}
 }
 
-/** A tuning change asks for confirmation whenever any note exists, hidden ones included. */
-export const needsTuningConfirm = (state: TabState): boolean => state.notes.size > 0
+/**
+ * A tuning change asks for confirmation whenever any tablature note exists (hidden ones
+ * included) or the fretboard diagram is active, since its notes are recomputed too.
+ */
+export const needsTuningConfirm = (state: TabState, fretboardActive = false): boolean =>
+  state.notes.size > 0 || fretboardActive
+
+/** Warning text key for a tuning change, by what it affects. */
+export function tuningWarningKey(state: TabState, fretboardActive: boolean): string {
+  if (fretboardActive && state.notes.size > 0) return "tablature.warning.tuning_both"
+  return fretboardActive ? "tablature.warning.tuning_fretboard" : "tablature.warning.tuning"
+}
 
 /** Deletes every note, visible and hidden; measures, signature and tuning stay. */
 export function clear(state: TabState): TabState {

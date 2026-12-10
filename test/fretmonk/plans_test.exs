@@ -410,7 +410,7 @@ defmodule Fretmonk.PlansTest do
       assert {:ok, _} = set_tool(scope, block, "metronome", true)
       assert stored(block).tools == [:metronome]
 
-      for tool <- ["tuner", "recorder", "fretboard_scales", "bogus", nil] do
+      for tool <- ["tuner", "recorder", "bogus", nil] do
         assert {:invalid, %{tool: "plan.error.tool_unavailable"}} =
                  set_tool(scope, block, tool, true)
       end
@@ -419,6 +419,13 @@ defmodule Fretmonk.PlansTest do
       assert stored(block).tools == [:metronome]
 
       assert {:ok, _} = set_tool(scope, block, "metronome", false)
+      assert stored(block).tools == []
+    end
+
+    test "fretboard_scales toggles on and off", %{scope: scope, block: block} do
+      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", true)
+      assert stored(block).tools == [:fretboard_scales]
+      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", false)
       assert stored(block).tools == []
     end
 
@@ -656,6 +663,25 @@ defmodule Fretmonk.PlansTest do
              }
 
       refute Map.has_key?(b, :tab_notes)
+    end
+
+    test "carries the exercise fretboard with its tuning, nil for Blank", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain"})
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{"extras" => [3]}, [tuning: "drop_d"], %{name: "Drawn"})
+        )
+
+      block_fixture(scope, plan, plain, %{day: 5})
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 5)
+      assert a.fretboard == nil
+      assert b.fretboard == Fretmonk.Exercises.Fretboard.to_payload(drawn.fretboard, "drop_d")
+      assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
     end
 
     test "tablature is not exposed across owners", ctx do

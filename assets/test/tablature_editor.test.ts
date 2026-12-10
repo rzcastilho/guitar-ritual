@@ -329,6 +329,42 @@ describe("signature and tuning", () => {
     expect($("#tablature-meta").textContent).toContain("Drop D")
   })
 
+  describe("with an active fretboard", () => {
+    const active = (value: string) => {
+      page()
+      $("#tablature-editor").closest("form")!.insertAdjacentHTML(
+        "beforeend",
+        `<input type="hidden" id="exercise_fretboard" value='${value}'>`,
+      )
+      const events: string[] = []
+      document.getElementById("exercise-form")!.addEventListener("fm:tuning-change", (e) =>
+        events.push((e as CustomEvent).detail.tuning),
+      )
+      return events
+    }
+
+    it("warns with the fretboard text, Cancel dispatches nothing, Continue dispatches", () => {
+      const events = active("{}")
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(true)
+      expect($("#tablature-tuning-dialog-body").textContent).toBe(
+        "Changing the tuning changes the notes the fretboard shows.",
+      )
+      click("#tablature-tuning-cancel")
+      expect(events).toEqual([])
+      click("#tablature-tuning-drop_d")
+      click("#tablature-tuning-continue")
+      expect(events).toEqual(["drop_d"])
+    })
+
+    it("changes at once and still dispatches when the fretboard is blank", () => {
+      const events = active("blank")
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(false)
+      expect(events).toEqual(["drop_d"])
+    })
+  })
+
   it("changes tuning at once without notes", () => {
     page()
     click("#tablature-tuning-half_step_down")

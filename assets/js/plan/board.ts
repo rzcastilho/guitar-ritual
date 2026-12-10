@@ -266,7 +266,11 @@ export class Board {
     const state = this.state
     const target = event.target instanceof Element ? event.target : null
     if (state && target?.closest("#block-metronome")) {
-      this.toggleMetronome(state)
+      this.toggleTool(state, "metronome")
+      return
+    }
+    if (state && target?.closest("#block-fretboard")) {
+      this.toggleTool(state, "fretboard_scales")
       return
     }
     if (target?.closest("#block-more")) {
@@ -326,12 +330,12 @@ export class Board {
     return state?.selectedBlockId ? findBlock(state, state.selectedBlockId) : undefined
   }
 
-  private toggleMetronome(state: PlanState): void {
+  private toggleTool(state: PlanState, tool: "metronome" | "fretboard_scales"): void {
     const block = this.selectedBlock()
     if (!block) return
-    const on = !block.tools.includes("metronome")
-    this.state = setBlockTool(state, block.id, "metronome", on)
-    this.sync.enqueue({op: "set_tool", block_id: block.id, tool: "metronome", on})
+    const on = !block.tools.includes(tool)
+    this.state = setBlockTool(state, block.id, tool, on)
+    this.sync.enqueue({op: "set_tool", block_id: block.id, tool, on})
     this.render()
   }
 
@@ -713,6 +717,8 @@ export class Board {
     this.setMoreOpen(false)
     const metronome = document.getElementById("block-metronome")
     metronome?.setAttribute("aria-pressed", String(selected.tools.includes("metronome")))
+    const fretboard = document.getElementById("block-fretboard")
+    fretboard?.setAttribute("aria-pressed", String(selected.tools.includes("fretboard_scales")))
   }
 
   // Unavailable moves stay focusable: `aria-disabled` plus the reason as description.

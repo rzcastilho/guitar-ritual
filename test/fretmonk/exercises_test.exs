@@ -972,4 +972,92 @@ defmodule Fretmonk.ExercisesTest do
       end
     end
   end
+
+  describe "fretboard" do
+    test "create stores the normalized map", %{scope: scope} do
+      attrs = exercise_attrs_with_fretboard(%{"extras" => [3, 6], "highlights" => [0, 4, 6]})
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      assert exercise.fretboard["extras"] == [3, 6]
+      assert exercise.fretboard["highlights"] == [0, 4, 6]
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == exercise.fretboard
+    end
+
+    test "update normalizes extras that are already in the base", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs = exercise_attrs_with_fretboard(%{"extras" => [4], "highlights" => []})
+      assert {:ok, updated, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert updated.fretboard["extras"] == []
+      assert updated.fretboard["highlights"] == [0]
+    end
+
+    test "blank stores NULL and absent leaves it untouched", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      assert exercise.fretboard
+
+      assert {:ok, same, _} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "Renamed"})
+
+      assert same.fretboard == exercise.fretboard
+
+      blank = exercise_attrs_with_fretboard(%{}, value: "blank")
+      assert {:ok, cleared, _} = Exercises.update_exercise(scope, exercise.id, 2, blank)
+      assert cleared.fretboard == nil
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+    end
+
+    test "an invalid value saves nothing else", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      attrs = exercise_attrs_with_fretboard(%{}, [value: "{nope"], %{name: "After"})
+
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               Exercises.update_exercise(scope, exercise.id, 1, attrs)
+
+      assert %{fretboard: ["fretboard.error.invalid"]} = errors_on(changeset)
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.fretboard == nil
+      assert stored.lock_version == 1
+    end
+
+    test "a diagram-only change bumps lock_version and the old copy goes stale", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert {:ok, %{lock_version: 2}, _} =
+               Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 1,
+                 %{"fretboard" => Jason.encode!(fretboard_config())}
+               )
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "Late"})
+
+      assert latest.fretboard["mode"] == "scale"
+    end
+
+    test "a foreign exercise is not found", %{scope: scope} do
+      foreign = exercise_fixture(scope_fixture())
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(scope, foreign.id, 1, exercise_attrs_with_fretboard())
+    end
+
+    test "list rows carry has_fretboard", %{scope: scope} do
+      {:ok, with, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_fretboard(%{}, [], %{name: "With"}))
+
+      without = exercise_fixture(scope, %{name: "Without"})
+
+      flags = Map.new(Exercises.list_exercises(scope), &{&1.id, &1.has_fretboard})
+      assert flags[with.id] == true
+      assert flags[without.id] == false
+
+      library = Map.new(Exercises.list_library(scope), &{&1.id, &1.has_fretboard})
+      assert library[with.id] == true
+    end
+  end
 end

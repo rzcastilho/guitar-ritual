@@ -212,7 +212,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome"
+export type BuiltTool = "metronome" | "fretboard_scales"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */

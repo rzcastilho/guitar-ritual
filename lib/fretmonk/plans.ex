@@ -11,7 +11,7 @@ defmodule Fretmonk.Plans do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, Tablature, VideoClip}
+  alias Fretmonk.Exercises.{Exercise, FaultInjection, Fretboard, NameKey, Tablature, VideoClip}
   alias Fretmonk.Clock
   alias Fretmonk.Gallery
   alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
@@ -202,10 +202,12 @@ defmodule Fretmonk.Plans do
               tuning: e.tuning,
               tab_signature: e.tab_signature,
               tab_measures: e.tab_measures,
-              tab_notes: e.tab_notes
+              tab_notes: e.tab_notes,
+              fretboard: e.fretboard
             }
           )
           |> Repo.all(@repo_opts)
+          |> Enum.map(&with_fretboard/1)
           |> Enum.map(&with_tablature/1)
 
         %{plan_id: plan.id, blocks: with_clips(blocks)}
@@ -216,6 +218,11 @@ defmodule Fretmonk.Plans do
   defp with_tablature(row) do
     {tab, row} = Map.split(row, [:tuning, :tab_signature, :tab_measures, :tab_notes])
     Map.put(row, :tablature, if(Tablature.has_notes?(tab), do: Tablature.to_payload(tab)))
+  end
+
+  # The stored diagram plus the exercise tuning (contracts/practice-payload.md § 1); `nil` for Blank.
+  defp with_fretboard(row) do
+    Map.put(row, :fretboard, Fretboard.to_payload(row.fretboard, row.tuning))
   end
 
   # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
@@ -527,6 +534,7 @@ defmodule Fretmonk.Plans do
           default_target_bpm: template.default_target_bpm,
           instructions: template.instructions,
           tuning: template.tuning,
+          fretboard: template.fretboard,
           tab_signature: template.tab_signature,
           tab_measures: template.tab_measures,
           tab_notes: template.tab_notes,

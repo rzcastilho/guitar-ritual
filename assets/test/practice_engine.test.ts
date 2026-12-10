@@ -1134,3 +1134,64 @@ describe("mute while a clip plays (008)", () => {
     expect(metronome.muted).toBe(false)
   })
 })
+
+describe("fretboard tool panel (022)", () => {
+  const cfg = (change: Record<string, unknown> = {}) => ({
+    mode: "scale", root: 0, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
+    strings: [true, true, true, true, true, true], label: "interval", mirrored: false, tuning: "standard", ...change,
+  })
+  const reply = (fretboard: unknown, extra: Record<string, unknown> = {}) =>
+    okReply({
+      blocks: [
+        {...BLOCKS[0], id: "f1", tools: ["fretboard_scales"], exercise_id: "ex-1", fretboard},
+        {...BLOCKS[1], id: "f2", tools: ["fretboard_scales"], exercise_id: "ex-2", fretboard: null, ...extra},
+        {...BLOCKS[2], id: "f3", tools: []},
+      ],
+    } as never)
+
+  it("draws the whole-neck diagram with legend and frets caption from memory", async () => {
+    const {pushes} = await setup(reply(cfg()))
+    expect($("#practice-tool-tab-fretboard_scales")).not.toBeNull()
+    expect($("#practice-tool-panel-fretboard_scales #practice-fretboard")!.getAttribute("role")).toBe("img")
+    expect($("#practice-fretboard-legend")).not.toBeNull()
+    expect(text("#practice-fretboard-frets")).toContain("0–17")
+    expect($("#practice-fretboard-empty")).toBeNull()
+
+    click("#practice-block-f2")
+    click("#practice-block-f1")
+    expect(pushes.filter(p => p.event !== "load")).toEqual([])
+  })
+
+  it("crops to the marked frets for chord C major on string 1 only", async () => {
+    await setup(reply(cfg({mode: "chord", strings: [true, false, false, false, false, false]})))
+    expect(text("#practice-fretboard-frets")).toContain("0–15")
+  })
+
+  it("shows the notice with the edit link for Blank and for zero notes", async () => {
+    await setup(reply(cfg()))
+    click("#practice-block-f2")
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+    expect($("#practice-fretboard-edit")!.getAttribute("href")).toBe("/exercises/ex-2")
+  })
+
+  it("shows the notice when every string is off", async () => {
+    await setup(reply(cfg({strings: [false, false, false, false, false, false]})))
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
+  it("shows no tab or panel when the tool is off", async () => {
+    await setup(reply(cfg()))
+    click("#practice-block-f3")
+    expect($("#practice-tool-tab-fretboard_scales")).toBeNull()
+    expect($("#practice-fretboard")).toBeNull()
+  })
+
+  it("a render error falls back to the notice and the timer keeps working", async () => {
+    await setup(reply({mode: "bogus", scale: "nope"}))
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+    click("#practice-start")
+    vi.advanceTimersByTime(5_000)
+    expect(text("#practice-timer")).toBe("09:55")
+  })
+})

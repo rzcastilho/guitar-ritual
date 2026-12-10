@@ -1,0 +1,319 @@
+// LiveView hook of the fretboard editor (contracts/ui-fretboard.md § 1, editor-form.md § 1).
+// The hook owns `#fretboard-editor` (`phx-update="ignore"`): it builds the controls and the
+// board, keeps the hidden input in step with the state and never sends a server event, so
+// a click never waits for the network.
+import {t} from "../i18n/catalog"
+import {CHORDS, noteKey, SCALES, stringNames, TUNINGS, type Tuning} from "../music/theory"
+import {
+  addSeventh,
+  clearExtras,
+  fromPayload,
+  highlightAll,
+  highlightFamily,
+  moveFocus,
+  serialize,
+  setChord,
+  setChordRoot,
+  setMode,
+  setLabel,
+  setRoot,
+  setScale,
+  setTuning,
+  toggleMirror,
+  toggleString,
+  toggleExtra,
+  toggleHighlight,
+  type FretboardConfig,
+  type FretboardPayload,
+  type FocusKey,
+  type FretboardState,
+  type Label,
+  type Mode,
+} from "./model"
+import {el, positionId, renderBoard, renderDegrees, renderLegend, renderQuick, statusText} from "./view"
+
+const FOCUS_KEYS: readonly FocusKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+const MODES = ["blank", "scale", "chord", "both"] as const
+
+function readInitial(host: HTMLElement): FretboardState {
+  const tuning = TUNINGS.includes(host.dataset.tuning as Tuning)
+    ? (host.dataset.tuning as Tuning)
+    : "standard"
+  try {
+    const parsed = JSON.parse(host.dataset.initial ?? "blank") as FretboardPayload | null
+    return fromPayload(parsed && typeof parsed === "object" ? parsed : null, tuning)
+  } catch {
+    return fromPayload(null, tuning)
+  }
+}
+
+function button(id: string, className: string, text: string, value: string): HTMLButtonElement {
+  const b = el("button", {type: "button", id, class: className, "aria-pressed": "false"}, text)
+  b.dataset.value = value
+  return b
+}
+
+export type EditorHandle = {
+  state(): FretboardState
+  /** Takes the server's stored value (`"blank"` or JSON) without moving the user's view. */
+  adopt(value: string): void
+  destroy(): void
+}
+
+/** Builds the editor inside `host` (the `#fretboard-editor` container). */
+export function mountEditor(host: HTMLElement): EditorHandle {
+  let state = readInitial(host)
+  let input = host.querySelector<HTMLInputElement>("#exercise_fretboard")
+  if (!input) {
+    input = el("input", {type: "hidden", id: "exercise_fretboard", name: "exercise[fretboard]"})
+    host.append(input)
+  }
+  const hidden = input
+
+  const chips = (id: string, label: string, onPick: (pc: number) => void) => {
+    const group = el("div", {id, class: "fb-chips", role: "group", "aria-label": label})
+    const buttons = Array.from({length: 12}, (_, pc) => {
+      const b = button(`${id}-${pc}`, "fb-chip", t(noteKey(pc)), String(pc))
+      b.addEventListener("click", () => onPick(pc))
+      return b
+    })
+    group.append(...buttons)
+    return {group, buttons}
+  }
+
+  const field = (id: string, labelText: HTMLElement | string, control: HTMLElement) => {
+    const wrap = el("div", {id: `${id}-field`, class: "fb-field"})
+    const label = typeof labelText === "string" ? el("span", {class: "fb-field-label"}, labelText) : labelText
+    wrap.append(label, control)
+    return {wrap, label}
+  }
+
+  const modeGroup = el("div", {
+    id: "fretboard-mode",
+    class: "fb-segmented",
+    role: "group",
+    "aria-labelledby": "fretboard-heading",
+  })
+  const modeButtons = MODES.map((mode) => {
+    const b = button(`fretboard-mode-${mode}`, "fb-chip", t(`fretboard.mode.${mode}`), mode)
+    b.addEventListener("click", () => apply(setMode(state, mode)))
+    return b
+  })
+  modeGroup.append(...modeButtons)
+
+  const root = chips("fretboard-root", t("fretboard.root"), (pc) => apply(setRoot(state, pc)))
+  const rootField = field("fretboard-root", t("fretboard.root"), root.group)
+  const chordRoot = chips("fretboard-chord-root", t("fretboard.chord_root"), (pc) =>
+    apply(setChordRoot(state, pc)),
+  )
+  const chordRootField = field("fretboard-chord-root", t("fretboard.chord_root"), chordRoot.group)
+
+  const select = <V extends string>(
+    id: string,
+    label: string,
+    values: readonly V[],
+    key: string,
+    onPick: (value: V) => void,
+  ) => {
+    const control = el("select", {id, class: "fb-select"})
+    for (const value of values) control.append(el("option", {value}, t(`${key}.${value}`)))
+    control.addEventListener("change", () => onPick(control.value as V))
+    const labelEl = el("label", {for: id, class: "fb-field-label"}, label)
+    return {control, ...field(id, labelEl, control)}
+  }
+  const scale = select("fretboard-scale", t("fretboard.scale_label"), SCALES, "fretboard.scale", (v) =>
+    apply(setScale(state, v)),
+  )
+  const chord = select("fretboard-chord", t("fretboard.chord_label"), CHORDS, "fretboard.chord", (v) =>
+    apply(setChord(state, v)),
+  )
+
+  const degreesBox = el("div", {id: "fretboard-degrees-field", class: "fb-field"})
+  const quickBox = el("div", {id: "fretboard-quick-field", class: "fb-field"})
+  const quickActions: Record<string, (s: FretboardState) => FretboardState> = {
+    thirds: (s) => highlightFamily(s, "third"),
+    fifths: (s) => highlightFamily(s, "fifth"),
+    sevenths: (s) => highlightFamily(s, "seventh"),
+    "add-seventh": addSeventh,
+    all: highlightAll,
+    reset: clearExtras,
+  }
+  const target = (event: Event) =>
+    (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]:not(:disabled)")
+  degreesBox.addEventListener("click", (event) => {
+    const b = target(event)
+    if (!b) return
+    const interval = Number(b.dataset.interval)
+    apply(b.dataset.action === "show" ? toggleExtra(state, interval) : toggleHighlight(state, interval))
+  })
+  quickBox.addEventListener("click", (event) => {
+    const action = quickActions[target(event)?.dataset.action ?? ""]
+    if (action) apply(action(state))
+  })
+
+  const stringChips = el("div", {id: "fretboard-strings", class: "fb-chips", role: "group", "aria-label": t("fretboard.strings")})
+  const stringButtons = Array.from({length: 6}, (_, i) => {
+    const b = button(`fretboard-string-${i + 1}`, "fb-chip", String(i + 1), String(i + 1))
+    b.addEventListener("click", () => apply(toggleString(state, i + 1)))
+    return b
+  })
+  stringChips.append(...stringButtons)
+  const stringsField = field("fretboard-strings", t("fretboard.strings"), stringChips)
+
+  const labelGroup = el("div", {id: "fretboard-label", class: "fb-segmented", role: "group", "aria-label": t("fretboard.label.title")})
+  const labelButtons = (["interval", "note"] as Label[]).map((value) => {
+    const b = button(`fretboard-label-${value}`, "fb-chip", t(`fretboard.label.${value}`), value)
+    b.addEventListener("click", () => apply(setLabel(state, value)))
+    return b
+  })
+  labelGroup.append(...labelButtons)
+  const labelField = field("fretboard-label", t("fretboard.label.title"), labelGroup)
+
+  const mirrorButton = button("fretboard-mirror", "fb-chip", t("fretboard.mirror"), "mirror")
+  mirrorButton.addEventListener("click", () => apply(toggleMirror(state)))
+  const mirrorField = el("div", {id: "fretboard-mirror-field", class: "fb-field"})
+  mirrorField.append(mirrorButton)
+
+  const legendBox = el("div", {id: "fretboard-legend-field", class: "fb-field"})
+  const boardBox = el("div", {id: "fretboard-board", class: "fb-box", tabindex: "0", role: "group"})
+  boardBox.addEventListener("keydown", (event) => {
+    if (!FOCUS_KEYS.includes(event.key as FocusKey) || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const next = moveFocus(state, event.key as FocusKey)
+    if (next === state || next.config === null) return
+    state = next
+    drawBoard(next.config)
+  })
+  const status = el("p", {id: "fretboard-status", class: "fb-status", "aria-live": "polite"})
+
+  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
+  host.append(modeGroup, ...shown)
+
+  const visible = (config: FretboardConfig | null) => ({
+    [rootField.wrap.id]: config !== null,
+    [chordRootField.wrap.id]: config?.mode === "both",
+    [scale.wrap.id]: config?.mode === "scale" || config?.mode === "both",
+    [chord.wrap.id]: config?.mode === "chord" || config?.mode === "both",
+    [degreesBox.id]: config !== null,
+    [quickBox.id]: config !== null,
+    [stringsField.wrap.id]: config !== null,
+    [labelField.wrap.id]: config !== null,
+    [mirrorField.id]: config !== null,
+    [boardBox.id]: config !== null,
+    [legendBox.id]: config !== null,
+    [status.id]: config !== null,
+  })
+
+  const pressed = (buttons: HTMLButtonElement[], value: string) => {
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.value === value))
+  }
+
+  const drawBoard = (config: FretboardConfig) => {
+    boardBox.replaceChildren(renderBoard(config, state.tuning, state.focus))
+    boardBox.setAttribute("aria-activedescendant", positionId(state.focus.string, state.focus.fret))
+  }
+
+  const sync = () => {
+    const config = state.config
+    const mode: Mode | "blank" = config?.mode ?? "blank"
+    pressed(modeButtons, mode)
+    const flags = visible(config)
+    for (const node of shown) node.hidden = !flags[node.id]
+    if (!config) {
+      boardBox.replaceChildren()
+      degreesBox.replaceChildren()
+      quickBox.replaceChildren()
+      legendBox.replaceChildren()
+      status.textContent = ""
+      return
+    }
+    rootField.label.textContent = t(mode === "both" ? "fretboard.scale_root" : "fretboard.root")
+    root.group.setAttribute("aria-label", rootField.label.textContent)
+    pressed(root.buttons, String(config.root))
+    pressed(chordRoot.buttons, String(config.chord_root))
+    scale.control.value = config.scale
+    chord.control.value = config.chord
+    const focused = host.contains(document.activeElement) ? document.activeElement?.id : ""
+    degreesBox.replaceChildren(renderDegrees(config))
+    quickBox.replaceChildren(renderQuick(state))
+    if (focused) {
+      const again = document.getElementById(focused) as HTMLButtonElement | null
+      if (again && !again.disabled && again !== document.activeElement) again.focus()
+    }
+    const names = stringNames(state.tuning)
+    stringButtons.forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(config.strings[i]))
+      b.setAttribute("aria-label", t("fretboard.string_chip", {number: i + 1, name: names[i]}))
+    })
+    pressed(labelButtons, config.label)
+    mirrorButton.setAttribute("aria-pressed", String(config.mirrored))
+    drawBoard(config)
+    legendBox.replaceChildren(renderLegend(config, state.tuning))
+    const text = statusText(config, state.tuning)
+    boardBox.setAttribute("aria-label", text)
+    status.textContent = text
+  }
+
+  const apply = (next: FretboardState) => {
+    state = next
+    sync()
+    hidden.value = serialize(state)
+    hidden.dispatchEvent(new CustomEvent("fm:fretboard-change", {bubbles: true}))
+  }
+
+  hidden.value = serialize(state)
+  sync()
+
+  // The tablature editor announces a confirmed tuning change; the notes are recomputed from it.
+  const tuningHost: HTMLElement | Document = host.closest("form") ?? document
+  const onTuningChange = (event: Event) => {
+    const tuning = (event as CustomEvent<{tuning?: Tuning}>).detail?.tuning
+    if (!tuning || !TUNINGS.includes(tuning)) return
+    state = setTuning(state, tuning)
+    sync()
+  }
+  tuningHost.addEventListener("fm:tuning-change", onTuningChange)
+
+  const adopt = (value: string) => {
+    let payload: FretboardPayload | null
+    try {
+      const parsed: unknown = value === "blank" ? null : JSON.parse(value)
+      payload = parsed && typeof parsed === "object" ? (parsed as FretboardPayload) : null
+    } catch {
+      return
+    }
+    const stored = fromPayload(payload, state.tuning)
+    state = {...state, config: stored.config, lastConfig: stored.config ?? state.lastConfig}
+    sync()
+    hidden.value = serialize(state)
+  }
+
+  return {
+    state: () => state,
+    adopt,
+    destroy() {
+      tuningHost.removeEventListener("fm:tuning-change", onTuningChange)
+      host.replaceChildren(hidden)
+    },
+  }
+}
+
+type HookContext = {
+  el: HTMLElement
+  editor?: EditorHandle
+  handleEvent?: (event: string, cb: (payload?: unknown) => void) => void
+}
+
+export const FretboardEditor = {
+  mounted(this: HookContext) {
+    this.editor = mountEditor(this.el)
+    this.handleEvent?.("fretboard:stored", (payload?: unknown) => {
+      const value = (payload as {value?: unknown} | undefined)?.value
+      if (typeof value === "string") this.editor?.adopt(value)
+    })
+  },
+
+  destroyed(this: HookContext) {
+    this.editor?.destroy()
+  },
+}

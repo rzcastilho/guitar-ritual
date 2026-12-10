@@ -10,7 +10,7 @@ defmodule Fretmonk.Exercises.Exercise do
   import Ecto.Changeset
 
   alias Fretmonk.Accounts.User
-  alias Fretmonk.Exercises.{Category, NameKey, TabNote, Tablature, VideoClip}
+  alias Fretmonk.Exercises.{Category, Fretboard, NameKey, TabNote, Tablature, VideoClip}
   alias Fretmonk.Templates.TemplateText
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -38,6 +38,8 @@ defmodule Fretmonk.Exercises.Exercise do
     field :tab_signature, :string, default: "4/4"
     field :tab_measures, :integer, default: 2
     field :has_tablature, :boolean, virtual: true
+    field :fretboard, :map
+    field :has_fretboard, :boolean, virtual: true
 
     embeds_many :tab_notes, TabNote, on_replace: :delete
 
@@ -101,6 +103,7 @@ defmodule Fretmonk.Exercises.Exercise do
     |> put_name_key()
     |> put_clips(attrs)
     |> put_tablature(attrs)
+    |> put_fretboard(attrs)
     |> check_constraint(:name,
       name: :exercises_name_length,
       message: "exercise.error.name_too_long"
@@ -190,6 +193,20 @@ defmodule Fretmonk.Exercises.Exercise do
       :error ->
         case Map.fetch(attrs, :tablature) do
           {:ok, raw} -> Tablature.put_changes(changeset, raw)
+          :error -> changeset
+        end
+    end
+  end
+
+  # Absent `fretboard` leaves the stored value untouched; present is validated whole (R-02).
+  defp put_fretboard(changeset, attrs) do
+    case Map.fetch(attrs, "fretboard") do
+      {:ok, raw} ->
+        Fretboard.put_change(changeset, raw)
+
+      :error ->
+        case Map.fetch(attrs, :fretboard) do
+          {:ok, raw} -> Fretboard.put_change(changeset, raw)
           :error -> changeset
         end
     end

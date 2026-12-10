@@ -187,6 +187,27 @@ describe("locale files", () => {
     }
   })
 
+  it("fretboard.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = Object.keys(pt).filter(k => k.startsWith("fretboard."))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(k => k.startsWith("fretboard.")).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+      for (const catalog of [pt, en]) {
+        const value = catalog[key]
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          expect(text.trim(), key).not.toBe("")
+        }
+      }
+    }
+  })
+
   it("no practice value is written in capitals", () => {
     for (const file of files) {
       for (const [key, value] of Object.entries(load(file))) {

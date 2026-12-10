@@ -1,5 +1,24 @@
 import {describe, expect, it} from "vitest"
-import {TUNINGS, stringNames} from "../js/music/theory"
+import {
+  CHORDS,
+  SCALES,
+  TUNINGS,
+  base,
+  crop,
+  diagramName,
+  family,
+  hasSeventh,
+  intervalLabel,
+  noteKey,
+  openPitches,
+  positions,
+  seventhToAdd,
+  stringNames,
+  type Position,
+  type Tuning,
+} from "../js/music/theory"
+import {defaultConfig, type FretboardConfig} from "../js/fretboard/model"
+import {t} from "../js/i18n/catalog"
 
 describe("stringNames", () => {
   it("lists the three tunings", () => {
@@ -14,5 +33,247 @@ describe("stringNames", () => {
 
   it("always gives six strings", () => {
     for (const tuning of TUNINGS) expect(stringNames(tuning)).toHaveLength(6)
+  })
+})
+
+// Independently written formulas (not read from formulas.json).
+const SCALE_SETS: Record<string, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10],
+  harmonic_minor: [0, 2, 3, 5, 7, 8, 11],
+  melodic_minor: [0, 2, 3, 5, 7, 9, 11],
+  minor_pentatonic: [0, 3, 5, 7, 10],
+  major_pentatonic: [0, 2, 4, 7, 9],
+  blues: [0, 3, 5, 6, 7, 10],
+}
+const CHORD_SETS: Record<string, number[]> = {
+  major: [0, 4, 7],
+  minor: [0, 3, 7],
+  diminished: [0, 3, 6],
+  augmented: [0, 4, 8],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  maj7: [0, 4, 7, 11],
+  dom7: [0, 4, 7, 10],
+  min7: [0, 3, 7, 10],
+  half_dim: [0, 3, 6, 10],
+  dim7: [0, 3, 6, 9],
+  min_maj7: [0, 3, 7, 11],
+  maj6: [0, 4, 7, 9],
+  min6: [0, 3, 7, 9],
+  add9: [0, 2, 4, 7],
+  dom9: [0, 2, 4, 7, 10],
+}
+const OPEN: Record<Tuning, number[]> = {
+  standard: [4, 11, 7, 2, 9, 4],
+  drop_d: [4, 11, 7, 2, 9, 2],
+  half_step_down: [3, 10, 6, 1, 8, 3],
+}
+
+const cfg = (over: Partial<FretboardConfig>): FretboardConfig => ({...defaultConfig("scale"), ...over})
+
+function expectedPositions(pitches: Set<number>, tuning: Tuning, strings = [1, 2, 3, 4, 5, 6]) {
+  const out: string[] = []
+  for (const s of strings) {
+    for (let fret = 0; fret <= 17; fret++) {
+      if (pitches.has((OPEN[tuning][s - 1] + fret) % 12)) out.push(`${s}:${fret}`)
+    }
+  }
+  return out
+}
+
+const keys = (ps: Position[]) => ps.map((p) => `${p.string}:${p.fret}`)
+
+describe("catalog order", () => {
+  it("lists 12 scales and 16 chords", () => {
+    expect(SCALES).toHaveLength(12)
+    expect(CHORDS).toHaveLength(16)
+    expect([...SCALES].sort()).toEqual(Object.keys(SCALE_SETS).sort())
+    expect([...CHORDS].sort()).toEqual(Object.keys(CHORD_SETS).sort())
+  })
+})
+
+describe("openPitches and noteKey", () => {
+  it("matches the open strings of each tuning", () => {
+    for (const tuning of TUNINGS) expect([...openPitches(tuning)]).toEqual(OPEN[tuning])
+  })
+
+  it("names pitch classes with sharps", () => {
+    expect(noteKey(0)).toBe("fretboard.note.c")
+    expect(noteKey(1)).toBe("fretboard.note.cs")
+    expect(noteKey(11)).toBe("fretboard.note.b")
+    expect(noteKey(12)).toBe("fretboard.note.c")
+  })
+})
+
+describe("positions (SC-001 sweep)", () => {
+  it("marks exactly the scale pitches for every root, scale and tuning", () => {
+    for (const tuning of TUNINGS) {
+      for (let root = 0; root < 12; root++) {
+        for (const scale of SCALES) {
+          const pitches = new Set(SCALE_SETS[scale].map((i) => (root + i) % 12))
+          const ps = positions(cfg({mode: "scale", root, scale}), tuning)
+          expect(keys(ps)).toEqual(expectedPositions(pitches, tuning))
+          expect(new Set(ps.map((p) => p.pitch))).toEqual(pitches)
+        }
+      }
+    }
+  })
+
+  it("marks exactly the chord pitches for every root, chord and tuning", () => {
+    for (const tuning of TUNINGS) {
+      for (let root = 0; root < 12; root++) {
+        for (const chord of CHORDS) {
+          const pitches = new Set(CHORD_SETS[chord].map((i) => (root + i) % 12))
+          const ps = positions(cfg({mode: "chord", root, chord}), tuning)
+          expect(keys(ps)).toEqual(expectedPositions(pitches, tuning))
+        }
+      }
+    }
+  })
+
+  it("only uses enabled strings and frets 0–17", () => {
+    const ps = positions(cfg({strings: [true, true, true, true, true, false]}), "standard")
+    expect(ps.some((p) => p.string === 6)).toBe(false)
+    expect(Math.max(...ps.map((p) => p.fret))).toBeLessThanOrEqual(17)
+    expect(positions(cfg({strings: [false, false, false, false, false, false]}), "standard")).toEqual([])
+  })
+
+  it("includes extras as kind extra", () => {
+    const ps = positions(cfg({root: 9, scale: "minor_pentatonic", extras: [11]}), "standard")
+    const extra = ps.filter((p) => p.kind === "extra")
+    expect(extra.length).toBeGreaterThan(0)
+    expect(new Set(extra.map((p) => p.interval))).toEqual(new Set([11]))
+  })
+
+  it("flags highlights, always including the root", () => {
+    const ps = positions(cfg({root: 9, scale: "minor_pentatonic", highlights: [3]}), "standard")
+    const flagged = new Set(ps.filter((p) => p.highlighted).map((p) => p.interval))
+    expect(flagged).toEqual(new Set([0, 3]))
+  })
+})
+
+describe("labels and families", () => {
+  it("A minor pentatonic: ♭3 is the C, family third", () => {
+    const ps = positions(cfg({root: 9, scale: "minor_pentatonic"}), "standard")
+    expect(new Set(ps.map((p) => p.label))).toEqual(new Set(["1", "♭3", "4", "5", "♭7"]))
+    for (const p of ps.filter((x) => x.pitch === 0)) {
+      expect(p.label).toBe("♭3")
+      expect(p.family).toBe("third")
+    }
+  })
+
+  it("C lydian: F♯ is ♯4, family other", () => {
+    const ps = positions(cfg({root: 0, scale: "lydian"}), "standard")
+    for (const p of ps.filter((x) => x.pitch === 6)) {
+      expect(p.label).toBe("♯4")
+      expect(p.family).toBe("other")
+    }
+  })
+
+  it("C augmented: G♯ is ♯5, family fifth", () => {
+    const ps = positions(cfg({mode: "chord", root: 0, chord: "augmented"}), "standard")
+    for (const p of ps.filter((x) => x.pitch === 8)) {
+      expect(p.label).toBe("♯5")
+      expect(p.family).toBe("fifth")
+    }
+  })
+
+  it("C dim7: A is ♭♭7, family seventh", () => {
+    const c = cfg({mode: "chord", root: 0, chord: "dim7"})
+    for (const p of positions(c, "standard").filter((x) => x.pitch === 9)) {
+      expect(p.label).toBe("♭♭7")
+      expect(p.family).toBe("seventh")
+    }
+    expect(hasSeventh(c)).toBe(true)
+  })
+
+  it("add9 and dom9 label the second as 9", () => {
+    expect(intervalLabel(cfg({mode: "chord", chord: "add9"}), 2)).toBe("9")
+    expect(intervalLabel(cfg({mode: "chord", chord: "dom9"}), 2)).toBe("9")
+    expect(family("9")).toBe("other")
+  })
+
+  it("family covers every label", () => {
+    expect(family("1")).toBe("root")
+    expect(["♭3", "3"].map(family)).toEqual(["third", "third"])
+    expect(["♭5", "5", "♯5"].map(family)).toEqual(["fifth", "fifth", "fifth"])
+    expect(["♭♭7", "♭7", "7"].map(family)).toEqual(["seventh", "seventh", "seventh"])
+    expect(["♭2", "2", "4", "♭6", "6", "♯4"].map(family)).toEqual(Array(6).fill("other"))
+  })
+})
+
+describe("scale + chord layers", () => {
+  const both = cfg({mode: "both", root: 0, scale: "major", chord: "min7", chord_root: 9})
+
+  it("counts intervals from the chord root, chord wins over scale", () => {
+    const kinds = base(both)
+    expect(kinds.get(3)).toBe("chord")
+    expect(kinds.get(5)).toBe("scale")
+    expect(kinds.get(2)).toBe("scale")
+    const ps = positions(both, "standard")
+    const c = ps.find((p) => p.pitch === 0)!
+    expect(c.interval).toBe(3)
+    expect(c.kind).toBe("chord")
+    expect(ps.find((p) => p.pitch === 2)?.kind).toBe("scale")
+    const b = ps.find((p) => p.pitch === 11)!
+    expect(b.interval).toBe(2)
+    expect(b.kind).toBe("scale")
+    expect(b.label).toBe("2")
+  })
+})
+
+describe("crop", () => {
+  const at = (...frets: number[]): Position[] =>
+    frets.map((fret) => ({string: 1, fret, pitch: 0, interval: 0, kind: "scale", label: "1", family: "root", highlighted: true}))
+
+  it("keeps at least five frets", () => {
+    expect(crop(at(5, 8))).toEqual({from: 5, to: 9})
+    expect(crop(at(0))).toEqual({from: 0, to: 4})
+  })
+
+  it("stays inside 0–17", () => {
+    expect(crop(at(15, 16))).toEqual({from: 13, to: 17})
+  })
+
+  it("keeps wide ranges", () => {
+    expect(crop(at(2, 12))).toEqual({from: 2, to: 12})
+  })
+
+  it("is null without positions", () => {
+    expect(crop([])).toBeNull()
+  })
+})
+
+describe("diagramName", () => {
+  it("names scale, chord and layers", () => {
+    document.documentElement.lang = "en"
+    expect(diagramName(cfg({root: 9, scale: "minor_pentatonic"}), t)).toBe("A Minor pentatonic")
+    expect(diagramName(cfg({mode: "chord", root: 4, chord: "dom7"}), t)).toBe("E Dominant 7th")
+    expect(
+      diagramName(cfg({mode: "both", root: 0, scale: "major", chord: "min7", chord_root: 9}), t),
+    ).toBe("A Minor 7th over C Major (Ionian)")
+  })
+})
+
+describe("seventhToAdd and hasSeventh", () => {
+  it("picks ♭7 when a minor third is shown, else 7", () => {
+    const pick = (chord: string) => seventhToAdd(cfg({mode: "chord", chord: chord as never}))
+    expect(pick("diminished")).toBe(10)
+    expect(pick("augmented")).toBe(11)
+    expect(pick("maj6")).toBe(11)
+    expect(pick("min6")).toBe(10)
+    expect(pick("sus4")).toBe(11)
+  })
+
+  it("detects a shown seventh", () => {
+    expect(hasSeventh(cfg({mode: "chord", chord: "major"}))).toBe(false)
+    expect(hasSeventh(cfg({mode: "chord", chord: "maj7"}))).toBe(true)
+    expect(hasSeventh(cfg({mode: "chord", chord: "major", extras: [10]}))).toBe(true)
   })
 })

@@ -5,7 +5,7 @@ defmodule Fretmonk.MigrationsTest do
   @versions ~w(
     20261207170715 20261207220303 20261207220306 20261207230108 20261208001410
     20261208011352 20261208035954 20261208124538 20261208135747 20261208220614
-    20261209181257 20261209193001 20261209205634 20261210174501
+    20261209181257 20261209193001 20261209205634 20261210174501 20261210193602
   )
 
   test "the migration files keep their versions" do
@@ -75,6 +75,35 @@ defmodule Fretmonk.MigrationsTest do
           ] do
         assert {:error, %Postgrex.Error{postgres: %{constraint: ^constraint}}} =
                  insert_exercise(user_id, {column, value})
+      end
+    end
+  end
+
+  describe "fretboard column (feature 022)" do
+    setup do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      %{user_id: Ecto.UUID.dump!(user.id)}
+    end
+
+    test "a row inserted without the new column reads back NULL", %{user_id: user_id} do
+      assert {:ok, _} = insert_exercise(user_id)
+
+      assert %{rows: [[nil]]} =
+               Ecto.Adapters.SQL.query!(
+                 Fretmonk.Repo,
+                 "SELECT fretboard FROM exercises WHERE user_id = $1",
+                 [user_id]
+               )
+    end
+
+    test "the CHECK constraint accepts an object and rejects other JSON values", %{
+      user_id: user_id
+    } do
+      assert {:ok, _} = insert_exercise(user_id, {"fretboard", "'{}'::jsonb"})
+
+      for value <- ["'[]'::jsonb", "'\"x\"'::jsonb", "'1'::jsonb"] do
+        assert {:error, %Postgrex.Error{postgres: %{constraint: "exercises_fretboard_shape"}}} =
+                 insert_exercise(user_id, {"fretboard", value})
       end
     end
   end

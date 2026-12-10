@@ -1445,6 +1445,130 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     end
   end
 
+  describe "fretboard section" do
+    setup :register_and_sign_in
+
+    test "renders the section, the hook container and the hidden input", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#exercise-form #exercise-fretboard")
+      assert has_element?(view, "#exercise-fretboard #fretboard-heading")
+
+      assert has_element?(
+               view,
+               "#fretboard-editor[phx-hook='FretboardEditor'][phx-update='ignore'][data-initial='blank'][data-tuning='standard']"
+             )
+
+      assert has_element?(view, "#fretboard-editor #exercise_fretboard[value='blank']")
+      refute has_element?(view, "#fretboard-error")
+    end
+
+    test "save persists the diagram and pushes fretboard:stored", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Scales"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      value = Jason.encode!(fretboard_config(%{"root" => 9, "scale" => "minor_pentatonic"}))
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["root"] == 9
+      assert_push_event(view, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["scale"] == "minor_pentatonic"
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      assert has_element?(view, "#exercise-form[data-baseline*='minor_pentatonic']")
+    end
+
+    test "a forged value shows the error and saves nothing", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => ~s({"mode":"x"})}})
+
+      assert has_element?(view, "#fretboard-error[role='alert']")
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.fretboard == nil
+    end
+
+    test "validate drops the fretboard value", %{conn: conn, user: user} do
+      exercise = exercise_fixture(scope_fixture(user), %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_change(%{"exercise" => %{"fretboard" => "garbage"}})
+
+      refute has_element?(view, "#fretboard-error")
+    end
+
+    test "recover turns a valid value into data-initial, an invalid one keeps the stored", %{
+      conn: conn,
+      user: user
+    } do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      recovered = fretboard_config(%{"root" => 7, "scale" => "dorian"})
+
+      render_hook(view, "recover", %{
+        "exercise" => %{"name" => "N", "fretboard" => Jason.encode!(recovered)}
+      })
+
+      assert has_element?(view, "#fretboard-editor[data-initial*='dorian']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N", "fretboard" => "{"}})
+      assert has_element?(view, "#fretboard-editor[data-initial*='major']")
+      refute has_element?(view, "#fretboard-editor[data-initial*='dorian']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N", "fretboard" => "blank"}})
+      assert has_element?(view, "#fretboard-editor[data-initial='blank']")
+    end
+
+    test "overwrite pushes fretboard:stored", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Shared"})
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+      value = Jason.encode!(fretboard_config(%{"scale" => "blues"}))
+
+      b
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "From B", "fretboard" => value}})
+
+      b |> element("#stale-overwrite") |> render_click()
+
+      assert_push_event(b, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["scale"] == "blues"
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["scale"] == "blues"
+    end
+
+    test "a Blank save removes the diagram", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => "blank"}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+      assert_push_event(view, "fretboard:stored", %{value: "blank"})
+    end
+
+    test "the summary has a fretboard row", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      assert has_element?(view, "#exercise-summary #summary-fretboard")
+    end
+  end
+
   describe "tablature" do
     setup :register_and_sign_in
 

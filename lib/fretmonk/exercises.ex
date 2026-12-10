@@ -44,7 +44,8 @@ defmodule Fretmonk.Exercises do
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
-      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes)
+      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+      has_fretboard: not is_nil(e.fretboard)
     })
     |> Repo.all(@repo_opts)
   end
@@ -66,7 +67,8 @@ defmodule Fretmonk.Exercises do
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
-      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes)
+      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+      has_fretboard: not is_nil(e.fretboard)
     })
     |> Repo.all(@repo_opts)
   end

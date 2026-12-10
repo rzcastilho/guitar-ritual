@@ -66,8 +66,8 @@ A picture shows one state. The sources hold the others.
 |---|---|
 | Sign in | Four states chosen by the `estado` property: normal, restricted area, cancelled, failed. |
 | Plan | Empty day; no block selected; library filter with no result. |
-| Practice session | Timer running and finished; each tool panel (metronome, tuner, fretboard, recorder); the Material section with the read-only tablature row (`#practice-tablature`, session density); session summary; block with no tools. |
-| Exercise editor | Tablature section (empty selection hint, 16-measure limit message, time signature, tuning and clear confirmations); validation errors for video and audio links; every fretboard mode (scale, chord, scale plus chord, manual) and region (whole neck, fret range, CAGED, notes per string); left-handed mirror; saved confirmation. |
+| Practice session | Timer running and finished; each tool panel (metronome, tuner, fretboard (built in this slice), recorder); the Material section with the read-only tablature row (`#practice-tablature`, session density); session summary; block with no tools. |
+| Exercise editor | Tablature section (empty selection hint, 16-measure limit message, time signature, tuning and clear confirmations); validation errors for video and audio links; fretboard built in this slice: scale, chord and scale plus chord modes with the whole-neck region, degree grid, strings, note text, left-handed mirror, legend and status line (manual mode and the fret range, CAGED and notes-per-string regions are later slices); saved confirmation. |
 | Exercise list | Delete confirmation; filter with no result. |
 | Published plan | Copied panel and its two outcomes; report panel, its error and its confirmation. |
 | My plans | Empty state (`vazio` property); delete confirmation; publish errors. |

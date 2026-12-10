@@ -1,0 +1,141 @@
+defmodule Fretmonk.Exercises.Fretboard do
+  @moduledoc """
+  Pure rules for an exercise's fretboard diagram (data-model.md § 2–3): the id catalogs read
+  from the shared formula file, decoding and validating the stored configuration, normalizing
+  extras and highlights against the base intervals, and building the client payload.
+
+  Any invalid value refuses the whole diagram; nothing is partly accepted.
+  """
+  import Ecto.Changeset, only: [add_error: 3]
+
+  @formulas_path Path.expand("../../../assets/js/music/formulas.json", __DIR__)
+  @external_resource @formulas_path
+  @formulas @formulas_path |> File.read!() |> Jason.decode!()
+
+  @modes ["scale", "chord", "both"]
+  @labels ["interval", "note"]
+  @keys ~w(mode root scale chord chord_root extras highlights strings label mirrored)
+
+  @scales @formulas
+          |> Map.fetch!("scales")
+          |> Map.new(fn {id, %{"intervals" => intervals}} -> {id, intervals} end)
+  @chords @formulas
+          |> Map.fetch!("chords")
+          |> Map.new(fn {id, %{"intervals" => intervals}} -> {id, intervals} end)
+  @scale_ids @formulas["scales"] |> Map.keys() |> Enum.sort()
+  @chord_ids @formulas["chords"] |> Map.keys() |> Enum.sort()
+  @interval_labels Map.fetch!(@formulas, "labels")
+
+  @type t :: %{required(String.t()) => term()}
+
+  @doc "The diagram modes (Blank is not stored)."
+  @spec modes() :: [String.t()]
+  def modes, do: @modes
+
+  @doc "Scale ids."
+  @spec scales() :: [String.t()]
+  def scales, do: @scale_ids
+
+  @doc "Chord ids."
+  @spec chords() :: [String.t()]
+  def chords, do: @chord_ids
+
+  @doc "Default interval labels, indexed by semitone."
+  @spec labels() :: [String.t()]
+  def labels, do: @interval_labels
+
+  @doc """
+  The base intervals (semitones from the reference root) of a configuration: the scale in
+  `"scale"`, the chord in `"chord"`, and the chord plus the scale shifted by
+  `root - chord_root` in `"both"`.
+  """
+  @spec base(t()) :: MapSet.t(0..11)
+  def base(%{"mode" => "scale", "scale" => scale}), do: MapSet.new(Map.fetch!(@scales, scale))
+  def base(%{"mode" => "chord", "chord" => chord}), do: MapSet.new(Map.fetch!(@chords, chord))
+
+  def base(%{"mode" => "both", "scale" => scale, "chord" => chord} = config) do
+    shift = Integer.mod(config["root"] - config["chord_root"], 12)
+
+    shifted = @scales |> Map.fetch!(scale) |> Enum.map(&rem(&1 + shift, 12))
+    MapSet.union(MapSet.new(Map.fetch!(@chords, chord)), MapSet.new(shifted))
+  end
+
+  @doc """
+  Decodes the form value (`"blank"`, a compact JSON string, or the equivalent map) and
+  validates it. Returns `{:ok, nil}` for Blank.
+  """
+  @spec decode(String.t() | map() | term()) :: {:ok, t() | nil} | :error
+  def decode("blank"), do: {:ok, nil}
+
+  def decode(raw) when is_binary(raw) do
+    case Jason.decode(raw) do
+      {:ok, %{} = map} -> decode(map)
+      _ -> :error
+    end
+  end
+
+  def decode(%{} = map) do
+    map = Map.new(map, fn {key, value} -> {to_string(key), value} end)
+
+    if valid?(map), do: {:ok, map}, else: :error
+  end
+
+  def decode(_), do: :error
+
+  @doc """
+  Extras become the sorted unique extras minus the base; highlights become the sorted unique
+  highlights within base ∪ extras, plus the root (0).
+  """
+  @spec normalize(t()) :: t()
+  def normalize(config) do
+    base = base(config)
+    extras = config["extras"] |> Enum.uniq() |> Enum.reject(&MapSet.member?(base, &1))
+    shown = MapSet.union(base, MapSet.new(extras))
+
+    highlights =
+      config["highlights"]
+      |> Enum.filter(&MapSet.member?(shown, &1))
+      |> Kernel.++([0])
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    %{config | "extras" => Enum.sort(extras), "highlights" => highlights}
+  end
+
+  @doc """
+  Decodes `raw` and puts the normalized `fretboard` (or `nil` for Blank) on the changeset, or
+  adds the single error `{:fretboard, "fretboard.error.invalid"}`.
+  """
+  @spec put_change(Ecto.Changeset.t(), term()) :: Ecto.Changeset.t()
+  def put_change(%Ecto.Changeset{} = changeset, raw) do
+    case decode(raw) do
+      {:ok, nil} -> Ecto.Changeset.put_change(changeset, :fretboard, nil)
+      {:ok, config} -> Ecto.Changeset.put_change(changeset, :fretboard, normalize(config))
+      :error -> add_error(changeset, :fretboard, "fretboard.error.invalid")
+    end
+  end
+
+  @doc "Whether the exercise has a diagram."
+  @spec has_diagram?(%{fretboard: map() | nil}) :: boolean()
+  def has_diagram?(%{fretboard: fretboard}), do: fretboard != nil
+
+  @doc "The map sent to the client: the configuration plus the tuning, or `nil` for Blank."
+  @spec to_payload(map() | nil, atom() | String.t()) :: map() | nil
+  def to_payload(nil, _tuning), do: nil
+  def to_payload(fretboard, tuning), do: Map.put(fretboard, "tuning", to_string(tuning))
+
+  defp valid?(map) do
+    Enum.sort(Map.keys(map)) == Enum.sort(@keys) and
+      map["mode"] in @modes and map["scale"] in @scale_ids and map["chord"] in @chord_ids and
+      map["label"] in @labels and pitch_class?(map["root"]) and pitch_class?(map["chord_root"]) and
+      intervals?(map["extras"]) and intervals?(map["highlights"]) and
+      strings?(map["strings"]) and is_boolean(map["mirrored"])
+  end
+
+  defp pitch_class?(value), do: is_integer(value) and value in 0..11
+
+  defp intervals?(list),
+    do: is_list(list) and length(list) <= 12 and Enum.all?(list, &pitch_class?/1)
+
+  defp strings?(list), do: is_list(list) and length(list) == 6 and Enum.all?(list, &is_boolean/1)
+end

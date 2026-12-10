@@ -165,3 +165,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "tablature.error.invalid"
 msgstr ""
+
+#: lib/fretmonk_web/fretboard_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "fretboard.error.invalid"
+msgstr ""
