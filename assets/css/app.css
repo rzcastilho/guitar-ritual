@@ -6602,3 +6602,119 @@ body:has(.phx-server-error) #server-error {
 .fb-region-notice[hidden] {
   display: none;
 }
+
+/* @tokens-only begin logo-animation */
+/* Logo animation (026, docs/system-design/05-brand.md § 3) ---------------------------- */
+/* One drawing for every use: lines take the current text color, the dot and the beat marks the
+   accent, the name the display face. The stroke width is in the symbol's 64 grid (it scales
+   with the drawing), as in brand/logo-animation.html. */
+.logo-animation {
+  color: var(--fm-color-text-primary);
+}
+
+.logo-animation-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.logo-animation-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-animation-thin {
+  stroke-width: 2.2;
+}
+
+.logo-animation-accent {
+  fill: var(--fm-color-accent-default);
+}
+
+.logo-animation-word {
+  fill: currentColor;
+  font-family: var(--fm-font-family-display);
+  font-weight: var(--fm-font-weight-bold);
+}
+
+/* Landing first visit: the stage covers the hero's own box, which keeps its final height
+   because the content is only made invisible, never removed. */
+.landing .landing-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.landing .landing-intro[hidden],
+.landing .landing-intro-skip[hidden] {
+  display: none;
+}
+
+.landing .landing-intro-skip {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: var(--fm-space-8);
+  z-index: 2;
+}
+
+.landing .landing-hero-inner > :not(.landing-intro, .landing-intro-skip) {
+  transition: opacity calc(var(--fm-motion-duration-fast) * 4) var(--fm-motion-easing-standard);
+}
+
+.landing .landing-hero.is-intro .landing-hero-inner > :not(.landing-intro, .landing-intro-skip) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* First sign-in welcome: covers the page content inside <main>; the top bar stays usable. The
+   content keeps its place underneath, so nothing moves when the welcome ends. */
+.page-main:has(> .welcome-intro:not([hidden])) {
+  position: relative;
+  min-block-size: 70vh;
+}
+
+.page-main:has(> .welcome-intro:not([hidden])) > :not(.welcome-intro) {
+  visibility: hidden;
+}
+
+.welcome-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fm-space-10);
+  padding-block: var(--fm-space-12);
+  background: var(--fm-color-bg-page);
+}
+
+.welcome-intro[hidden] {
+  display: none;
+}
+
+.welcome-intro-stage {
+  inline-size: min(100%, var(--fm-size-container-narrow));
+  aspect-ratio: 16 / 9;
+  max-block-size: 60vh;
+}
+
+/* Session end: a short mark above the summary heading, in a box of fixed height so the
+   summary never moves when it appears or ends. */
+.practice-summary-mark {
+  block-size: var(--fm-space-14);
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .landing-hero-inner > :not(.landing-intro, .landing-intro-skip) {
+    transition: none;
+  }
+}
+/* @tokens-only end logo-animation */

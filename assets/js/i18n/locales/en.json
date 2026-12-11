@@ -171,6 +171,8 @@
   "theme.announce.dark": "Theme: dark",
   "theme.announce.light": "Theme: light",
   "theme.announce.system": "Theme: follows the system",
+  "session_end_animation.announce.on": "Session-end animation: on",
+  "session_end_animation.announce.off": "Session-end animation: off",
   "state.saving": "Saving…",
   "state.saved": "Saved",
   "state.not_saved": "Not saved. Your changes are still on screen.",

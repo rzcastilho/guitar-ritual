@@ -17,6 +17,7 @@ import {fromPayload} from "../fretboard/model"
 import {renderSession} from "../fretboard/view"
 import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
+import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_animation"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
 import {getOutbox} from "./outbox"
@@ -132,6 +133,21 @@ type Frame = {
   tools: HTMLElement
 }
 
+/** sessionStorage prefix of the session-end mark (026): one entry per practice day and plan. */
+export const SUMMARY_MARK_KEY_PREFIX = "fretmonk:summary-mark:"
+
+/** True the first time `key` is claimed in this browser session. Without storage, the engine's
+ *  own memory is the only guard. */
+function claimOnce(key: string): boolean {
+  try {
+    if (window.sessionStorage.getItem(key)) return false
+    window.sessionStorage.setItem(key, "1")
+  } catch {
+    // Storage unavailable: play it, at most once per engine.
+  }
+  return true
+}
+
 export type ViewState = "loading" | "rest" | "session" | "summary" | "no_plan"
 
 /** How long a fact stays unsent before "pending" is announced (ms). */
@@ -176,6 +192,7 @@ export class Engine {
   private pendingFocus: string | null = null
   /** A block was picked from the list while the summary showed: the timer card replaces it. */
   private summaryDismissed = false
+  private summaryMark: {key: string; el: HTMLElement; handle: Handle} | null = null
   private zeroAnnounced = false
   private destroyed = false
   private pendingCount = 0
@@ -302,6 +319,7 @@ export class Engine {
     window.removeEventListener("offline", this.onConnectivity)
     this.root.removeEventListener("keydown", this.onToolKey)
     this.material.destroy()
+    this.summaryMark?.handle.destroy()
   }
 
   /** The socket came back: pending facts are resent; the date is not recomputed. */
@@ -1481,7 +1499,23 @@ export class Engine {
   }
 
   private summaryView(): HTMLElement {
-    return renderSummary(this.session!, this.summaryTempos())
+    return renderSummary(this.session!, this.summaryTempos(), this.summaryMarkView())
+  }
+
+  /** The session-end mark (026): the short logo animation, once per practice day and plan in
+   *  this browser session, when the account's preference is on and motion is not reduced. The
+   *  same element is reused by every redraw, so the animation is never restarted. */
+  private summaryMarkView(): HTMLElement | null {
+    const session = this.session!
+    const key = `${SUMMARY_MARK_KEY_PREFIX}${session.date}:${session.planId ?? ""}`
+    if (this.summaryMark?.key === key) return this.summaryMark.el
+    if (this.root.dataset.animateSessionEnd !== "true") return null
+    if (prefersReducedMotion(window) || !claimOnce(key)) return null
+    const mark = el("div", {id: "practice-summary-mark", class: "practice-summary-mark"})
+    this.summaryMark?.handle.destroy()
+    const handle = mountLogoAnimation(mark, {variant: "short"})
+    this.summaryMark = {key, el: mark, handle}
+    return mark
   }
 
   /** "m:ss restantes" for a block that was started and not completed, else empty. */

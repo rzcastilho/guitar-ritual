@@ -127,4 +127,46 @@ defmodule Fretmonk.AccountsTest do
       assert Accounts.display_name(%User{name: "Ana", email: "ana@example.com"}) == "Ana"
     end
   end
+
+  describe "first-sign-in welcome and session-end preference (026)" do
+    test "a new account has not been welcomed and animates the session end" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+
+      assert user.welcomed_at == nil
+      assert user.animate_session_end == true
+    end
+
+    test "mark_welcomed/1 records the first time only" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+      scope = %Fretmonk.Accounts.Scope{user: user}
+
+      assert :ok = Accounts.mark_welcomed(scope)
+      first = Repo.reload!(user).welcomed_at
+      assert first
+
+      Repo.update_all(User, set: [welcomed_at: ~U[2026-01-01 00:00:00Z]])
+      assert :ok = Accounts.mark_welcomed(scope)
+      assert Repo.reload!(user).welcomed_at == ~U[2026-01-01 00:00:00Z]
+    end
+
+    test "signing in again keeps welcomed_at" do
+      identity = valid_identity()
+      {:ok, user} = Accounts.sign_in_with_identity(identity)
+      :ok = Accounts.mark_welcomed(%Fretmonk.Accounts.Scope{user: user})
+
+      {:ok, again} = Accounts.sign_in_with_identity(identity)
+      assert again.welcomed_at
+    end
+
+    test "update_session_end_animation/2 stores booleans and refuses anything else" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+      scope = %Fretmonk.Accounts.Scope{user: user}
+
+      assert {:ok, %User{animate_session_end: false}} =
+               Accounts.update_session_end_animation(scope, false)
+
+      assert {:error, :invalid} = Accounts.update_session_end_animation(scope, "true")
+      assert Repo.reload!(user).animate_session_end == false
+    end
+  end
 end

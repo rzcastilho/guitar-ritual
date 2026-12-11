@@ -154,7 +154,7 @@ msgstr ""
 msgid "account.provider.google"
 msgstr "Signed in with Google"
 
-#: lib/fretmonk_web/components/account_menu.ex:60
+#: lib/fretmonk_web/components/account_menu.ex:61
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
@@ -735,22 +735,22 @@ msgstr "Templates can't be changed. Use Customize to make your own copy."
 msgid "page_title.template"
 msgstr "Exercise template"
 
-#: lib/fretmonk_web/components/account_menu.ex:77
+#: lib/fretmonk_web/components/account_menu.ex:78
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Theme"
 
-#: lib/fretmonk_web/components/account_menu.ex:101
+#: lib/fretmonk_web/components/account_menu.ex:143
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "System"
 
-#: lib/fretmonk_web/components/account_menu.ex:102
+#: lib/fretmonk_web/components/account_menu.ex:144
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Dark"
 
-#: lib/fretmonk_web/components/account_menu.ex:103
+#: lib/fretmonk_web/components/account_menu.ex:145
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Light"
@@ -1066,25 +1066,25 @@ msgstr "Filter by category"
 msgid "plan.library.item_meta"
 msgstr "%{category} · %{minutes} min"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:179
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:184
 #: lib/fretmonk_web/landing_catalog.ex:86
 #, elixir-autogen, elixir-format
 msgid "landing.cta.action"
 msgstr "Start with Google"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:177
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:182
 #: lib/fretmonk_web/landing_catalog.ex:85
 #, elixir-autogen, elixir-format
 msgid "landing.cta.text"
 msgstr "Build your first week in a few minutes and start today's block."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:175
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:180
 #: lib/fretmonk_web/landing_catalog.ex:84
 #, elixir-autogen, elixir-format
 msgid "landing.cta.title"
 msgstr "Twenty minutes today beat two hours on Sunday."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:29
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:34
 #: lib/fretmonk_web/landing_catalog.ex:28
 #, elixir-autogen, elixir-format
 msgid "landing.demo.alt"
@@ -1132,14 +1132,14 @@ msgstr "%{minutes} min · %{bpm} bpm"
 msgid "landing.demo.day"
 msgstr "Today's session"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:38
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:42
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:43
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:47
 #: lib/fretmonk_web/landing_catalog.ex:29
 #, elixir-autogen, elixir-format
 msgid "landing.demo.pause"
 msgstr "Pause demo"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:39
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:44
 #: lib/fretmonk_web/landing_catalog.ex:30
 #, elixir-autogen, elixir-format
 msgid "landing.demo.resume"
@@ -1173,139 +1173,139 @@ msgstr "Block time"
 msgid "landing.demo.timer_start"
 msgstr "07:42"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:52
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:57
 #: lib/fretmonk_web/landing_catalog.ex:44
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.label"
 msgstr "Free, with no paid tier"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:56
 #: lib/fretmonk_web/landing_catalog.ex:43
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.value"
 msgstr "$0"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:49
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:54
 #: lib/fretmonk_web/landing_catalog.ex:42
 #, elixir-autogen, elixir-format
 msgid "landing.facts.label"
 msgstr "What you get"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:56
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:61
 #: lib/fretmonk_web/landing_catalog.ex:46
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.label"
 msgstr "Tools on the practice screen: timer, metronome and video clips"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:55
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:60
 #: lib/fretmonk_web/landing_catalog.ex:45
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.value"
 msgstr "3"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:145
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:150
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
 msgstr "Yes. Fretmonk is free and has no paid tier."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:144
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:149
 #: lib/fretmonk_web/landing_catalog.ex:70
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.q"
 msgstr "Is it really free?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:160
 #: lib/fretmonk_web/landing_catalog.ex:75
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.a"
 msgstr "So you don't have to create yet another password. We use your name, email and photo to create the account, and we never post anything on your behalf. For now, Google is the only way to sign in."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:159
 #: lib/fretmonk_web/landing_catalog.ex:74
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.q"
 msgstr "Why do I sign in with a Google account?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:150
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
 #: lib/fretmonk_web/landing_catalog.ex:73
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.a"
 msgstr "No. It runs in the browser on a computer, tablet or phone."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:149
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
 #: lib/fretmonk_web/landing_catalog.ex:72
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.q"
 msgstr "Do I need to install anything?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:141
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:146
 #: lib/fretmonk_web/landing_catalog.ex:69
 #, elixir-autogen, elixir-format
 msgid "landing.faq.title"
 msgstr "Frequently asked questions"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:160
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:165
 #: lib/fretmonk_web/landing_catalog.ex:77
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.a"
 msgstr "There is no file upload. Videos come in as YouTube links."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:159
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:164
 #: lib/fretmonk_web/landing_catalog.ex:76
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.q"
 msgstr "Can I upload my own audio and video files?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:72
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:77
 #: lib/fretmonk_web/landing_catalog.ex:51
 #, elixir-autogen, elixir-format
 msgid "landing.features.eyebrow"
 msgstr "Features"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:82
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:87
 #: lib/fretmonk_web/landing_catalog.ex:55
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.text"
 msgstr "Spread exercise blocks across the days, with duration, starting tempo and target. Color shows the category and the name confirms it."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:81
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:86
 #: lib/fretmonk_web/landing_catalog.ex:54
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.title"
 msgstr "Weekly plan"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:76
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:81
 #: lib/fretmonk_web/landing_catalog.ex:53
 #, elixir-autogen, elixir-format
 msgid "landing.features.text"
 msgstr "No more switching between the video, the metronome on your phone and a notebook."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:74
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:79
 #: lib/fretmonk_web/landing_catalog.ex:52
 #, elixir-autogen, elixir-format
 msgid "landing.features.title"
 msgstr "Everything you open to practice, on a single screen."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:89
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:94
 #: lib/fretmonk_web/landing_catalog.ex:57
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.text"
 msgstr "The metronome starts from your last clean tempo. At the end of the block, you log the bpm you played cleanly."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:88
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:93
 #: lib/fretmonk_web/landing_catalog.ex:56
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.title"
 msgstr "Metronome and clean tempo"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:96
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:101
 #: lib/fretmonk_web/landing_catalog.ex:59
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.text"
 msgstr "Paste a YouTube link, mark start and end, and the clip loops inside the session. That way you practice only the part that matters."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:95
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:100
 #: lib/fretmonk_web/landing_catalog.ex:58
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.title"
@@ -1317,31 +1317,31 @@ msgstr "Video at the right spot"
 msgid "landing.footer.label"
 msgstr "Footer"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:6
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:11
 #: lib/fretmonk_web/landing_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "landing.hero.badge"
 msgstr "Free · in the browser · in Portuguese"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:12
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:17
 #: lib/fretmonk_web/landing_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "landing.hero.cta"
 msgstr "Start with Google"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:19
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:24
 #: lib/fretmonk_web/landing_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "landing.hero.note"
 msgstr "No card and nothing to install. You sign in with your Google account."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:16
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:21
 #: lib/fretmonk_web/landing_catalog.ex:26
 #, elixir-autogen, elixir-format
 msgid "landing.hero.secondary"
 msgstr "See how it works"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:9
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:14
 #: lib/fretmonk_web/landing_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "landing.hero.text"
@@ -1359,49 +1359,49 @@ msgstr "Your guitar practice becomes a %{ritual}, one block at a time."
 msgid "landing.hero.title_highlight"
 msgstr "ritual"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:106
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:111
 #: lib/fretmonk_web/landing_catalog.ex:60
 #, elixir-autogen, elixir-format
 msgid "landing.how.eyebrow"
 msgstr "How it works"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:111
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:116
 #: lib/fretmonk_web/landing_catalog.ex:63
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.text"
 msgstr "Pick exercises from the library or create your own, and spread them across the days with duration and target tempo."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:110
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:115
 #: lib/fretmonk_web/landing_catalog.ex:62
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.title"
 msgstr "Build your week"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:115
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:120
 #: lib/fretmonk_web/landing_catalog.ex:65
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.text"
 msgstr "The session opens with the timer, the exercise material and the tools you chose for each block."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:114
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:119
 #: lib/fretmonk_web/landing_catalog.ex:64
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.title"
 msgstr "Practice today's block"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:119
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:124
 #: lib/fretmonk_web/landing_catalog.ex:67
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.text"
 msgstr "At the end of the block, note the bpm you played cleanly. Tomorrow the metronome starts from there."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:118
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:123
 #: lib/fretmonk_web/landing_catalog.ex:66
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.title"
 msgstr "Log your clean tempo"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:107
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:112
 #: lib/fretmonk_web/landing_catalog.ex:61
 #, elixir-autogen, elixir-format
 msgid "landing.how.title"
@@ -1461,19 +1461,19 @@ msgstr "Fretmonk — home page"
 msgid "exercises.search.placeholder"
 msgstr "Exercise name"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:60
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:65
 #: lib/fretmonk_web/landing_catalog.ex:48
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.label"
 msgstr "days in the weekly plan"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:59
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:64
 #: lib/fretmonk_web/landing_catalog.ex:47
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.value"
 msgstr "7"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:140
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:145
 #: lib/fretmonk_web/landing_catalog.ex:68
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
@@ -2074,13 +2074,13 @@ msgstr "Ready-made plans from the team. Copy a plan to your account and adapt it
 msgid "gallery.empty.action"
 msgstr "Back to the plan"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:63
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:68
 #: lib/fretmonk_web/landing_catalog.ex:49
 #, elixir-autogen
 msgid "landing.facts.install.value"
 msgstr "0"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:64
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:69
 #: lib/fretmonk_web/landing_catalog.ex:50
 #, elixir-autogen
 msgid "landing.facts.install.label"
@@ -2092,37 +2092,37 @@ msgstr "Installs: runs in the browser"
 msgid "landing.nav.plans"
 msgstr "Ready-made plans"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:127
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:132
 #: lib/fretmonk_web/landing_catalog.ex:80
 #, elixir-autogen
 msgid "landing.plans.eyebrow"
 msgstr "Ready-made plans"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:129
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:134
 #: lib/fretmonk_web/landing_catalog.ex:81
 #, elixir-autogen
 msgid "landing.plans.title"
 msgstr "Not sure where to start? Copy a plan."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:131
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:136
 #: lib/fretmonk_web/landing_catalog.ex:82
 #, elixir-autogen
 msgid "landing.plans.text"
 msgstr "The gallery has ready-made plans from the team for every level. The copy is yours: change anything you like."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:133
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:138
 #: lib/fretmonk_web/landing_catalog.ex:83
 #, elixir-autogen
 msgid "landing.plans.cta"
 msgstr "Sign in to see the gallery"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:164
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:169
 #: lib/fretmonk_web/landing_catalog.ex:78
 #, elixir-autogen
 msgid "landing.faq.beginners.q"
 msgstr "Is it for beginners?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:165
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:170
 #: lib/fretmonk_web/landing_catalog.ex:79
 #, elixir-autogen
 msgid "landing.faq.beginners.a"
@@ -2385,3 +2385,33 @@ msgstr " · "
 #, elixir-autogen, elixir-format
 msgid "editor.summary.audio"
 msgstr "Audio"
+
+#: lib/fretmonk_web/components/account_menu.ex:117
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.label"
+msgstr "Session-end animation"
+
+#: lib/fretmonk_web/components/account_menu.ex:135
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.off"
+msgstr "Off"
+
+#: lib/fretmonk_web/components/account_menu.ex:134
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.on"
+msgstr "On"
+
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:7
+#, elixir-autogen, elixir-format
+msgid "landing.intro.skip"
+msgstr "Skip"
+
+#: lib/fretmonk_web/components/layouts.ex:215
+#, elixir-autogen, elixir-format
+msgid "welcome.continue"
+msgstr "Continue"
+
+#: lib/fretmonk_web/components/layouts.ex:219
+#, elixir-autogen, elixir-format
+msgid "welcome.skip"
+msgstr "Skip"

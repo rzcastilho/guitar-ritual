@@ -171,6 +171,8 @@
   "theme.announce.dark": "Tema: escuro",
   "theme.announce.light": "Tema: claro",
   "theme.announce.system": "Tema: segue o sistema",
+  "session_end_animation.announce.on": "Animação ao fim da sessão: ligada",
+  "session_end_animation.announce.off": "Animação ao fim da sessão: desligada",
   "state.saving": "Salvando…",
   "state.saved": "Salvo",
   "state.not_saved": "Não salvo. Suas alterações continuam na tela.",

@@ -450,14 +450,16 @@ export function renderTempoLog(state: TempoLogViewState): HTMLElement {
   return section
 }
 
-/** The end-of-session card; the tempo lines come from the engine, which owns the tempo log. */
-export function renderSummary(session: Session, tempos: HTMLElement): HTMLElement {
+/** The end-of-session card; the tempo lines come from the engine, which owns the tempo log. The
+ *  optional `mark` is the session-end logo animation (026): decoration above the heading. */
+export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLElement | null = null): HTMLElement {
   const summary = summaryOf(session)
   const section = el("section", {
     id: "practice-summary",
     class: "card card-emphasis practice-summary",
     "aria-labelledby": "practice-summary-heading",
   })
+  if (mark) section.append(mark)
   section.append(
     el("h2", {id: "practice-summary-heading", tabindex: "-1"}, t("practice.summary.heading")),
     el(

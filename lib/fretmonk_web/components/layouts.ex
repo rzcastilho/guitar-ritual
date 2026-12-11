@@ -185,6 +185,7 @@ defmodule FretmonkWeb.Layouts do
     </header>
     <.offline_banner context={offline_context(@current_destination)} />
     <main id="main" tabindex="-1" class="fm-container page-main">
+      <.welcome_intro :if={is_nil(@current_scope.user.welcomed_at)} />
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
       </p>
@@ -198,6 +199,26 @@ defmodule FretmonkWeb.Layouts do
       </p>
       {render_slot(@inner_block)}
     </main>
+    """
+  end
+
+  # First-sign-in welcome (026, 05-brand.md § 3): the logo animation over the page content, once
+  # per account. The `WelcomeIntro` hook owns it after mount; the page underneath is already
+  # rendered, and focus moves to its main heading when the welcome ends or is skipped.
+  defp welcome_intro(assigns) do
+    ~H"""
+    <div
+      id="welcome-intro"
+      class="welcome-intro"
+      phx-hook="WelcomeIntro"
+      phx-update="ignore"
+      data-continue-label={gettext("welcome.continue")}
+    >
+      <div id="welcome-intro-stage" class="welcome-intro-stage"></div>
+      <button id="welcome-intro-skip" type="button" class="outline-button">
+        {gettext("welcome.skip")}
+      </button>
+    </div>
     """
   end
 

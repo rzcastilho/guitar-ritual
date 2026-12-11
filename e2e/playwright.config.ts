@@ -23,6 +23,12 @@ export default defineConfig({
     baseURL,
     ignoreHTTPSErrors: true,
     launchOptions: { args: ["--ignore-certificate-errors"] },
+    // Every browser has already seen the landing page's first-visit intro (026), so landing specs
+    // start on the finished hero; logo-animation.spec.ts clears this for its own tests.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: "fretmonk:landing-intro-seen", value: "1" }] }],
+    },
   },
   globalSetup: "./support/reset-templates.ts",
   // Templates are visible to every user, so the specs that load them (and the gallery ones) run after the rest, which

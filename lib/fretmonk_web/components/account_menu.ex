@@ -55,6 +55,7 @@ defmodule FretmonkWeb.AccountMenu do
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
         <p id="account-provider" class="account-provider">{gettext("account.provider.google")}</p>
         <.theme_control theme={Accounts.theme(@user)} />
+        <.session_end_animation_control enabled={@user.animate_session_end} />
         <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}
@@ -94,6 +95,47 @@ defmodule FretmonkWeb.AccountMenu do
       </div>
       <div id="theme-save-status" class="save-indicator theme-save-status"></div>
       <p id="theme-announcement" class="theme-announcement" role="status"></p>
+    </div>
+    """
+  end
+
+  attr :enabled, :boolean, required: true
+
+  # On / Off control for the session-end logo animation (026, 05-brand.md § 3). The
+  # `SessionEndAnimationControl` hook owns the DOM after mount, hence `phx-update="ignore"`.
+  defp session_end_animation_control(assigns) do
+    assigns = assign(assigns, :options, [true, false])
+
+    ~H"""
+    <div
+      id="session-end-animation-preference"
+      class="theme-preference session-end-animation-preference"
+      phx-hook="SessionEndAnimationControl"
+      phx-update="ignore"
+    >
+      <p id="session-end-animation-label" class="theme-label">
+        {gettext("account.session_end_animation.label")}
+      </p>
+      <div
+        id="session-end-animation-options"
+        class="theme-options segmented"
+        role="group"
+        aria-labelledby="session-end-animation-label"
+      >
+        <button
+          :for={option <- @options}
+          id={"session-end-animation-#{if option, do: "on", else: "off"}"}
+          type="button"
+          class="theme-option segmented-option"
+          data-enabled={to_string(option)}
+          aria-pressed={to_string(option == @enabled)}
+        >
+          {if option,
+            do: gettext("account.session_end_animation.on"),
+            else: gettext("account.session_end_animation.off")}
+        </button>
+      </div>
+      <p id="session-end-animation-status" class="theme-announcement" role="status"></p>
     </div>
     """
   end

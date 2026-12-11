@@ -159,7 +159,7 @@ msgstr ""
 msgid "account.provider.google"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:60
+#: lib/fretmonk_web/components/account_menu.ex:61
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
@@ -740,22 +740,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:77
+#: lib/fretmonk_web/components/account_menu.ex:78
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:101
+#: lib/fretmonk_web/components/account_menu.ex:143
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:102
+#: lib/fretmonk_web/components/account_menu.ex:144
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:103
+#: lib/fretmonk_web/components/account_menu.ex:145
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -1071,25 +1071,25 @@ msgstr ""
 msgid "plan.library.item_meta"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:179
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:184
 #: lib/fretmonk_web/landing_catalog.ex:86
 #, elixir-autogen, elixir-format
 msgid "landing.cta.action"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:177
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:182
 #: lib/fretmonk_web/landing_catalog.ex:85
 #, elixir-autogen, elixir-format
 msgid "landing.cta.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:175
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:180
 #: lib/fretmonk_web/landing_catalog.ex:84
 #, elixir-autogen, elixir-format
 msgid "landing.cta.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:29
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:34
 #: lib/fretmonk_web/landing_catalog.ex:28
 #, elixir-autogen, elixir-format
 msgid "landing.demo.alt"
@@ -1137,14 +1137,14 @@ msgstr ""
 msgid "landing.demo.day"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:38
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:42
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:43
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:47
 #: lib/fretmonk_web/landing_catalog.ex:29
 #, elixir-autogen, elixir-format
 msgid "landing.demo.pause"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:39
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:44
 #: lib/fretmonk_web/landing_catalog.ex:30
 #, elixir-autogen, elixir-format
 msgid "landing.demo.resume"
@@ -1178,139 +1178,139 @@ msgstr ""
 msgid "landing.demo.timer_start"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:52
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:57
 #: lib/fretmonk_web/landing_catalog.ex:44
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.label"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:56
 #: lib/fretmonk_web/landing_catalog.ex:43
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:49
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:54
 #: lib/fretmonk_web/landing_catalog.ex:42
 #, elixir-autogen, elixir-format
 msgid "landing.facts.label"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:56
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:61
 #: lib/fretmonk_web/landing_catalog.ex:46
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.label"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:55
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:60
 #: lib/fretmonk_web/landing_catalog.ex:45
 #, elixir-autogen, elixir-format
 msgid "landing.facts.tools.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:145
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:150
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:144
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:149
 #: lib/fretmonk_web/landing_catalog.ex:70
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:160
 #: lib/fretmonk_web/landing_catalog.ex:75
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:159
 #: lib/fretmonk_web/landing_catalog.ex:74
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:150
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
 #: lib/fretmonk_web/landing_catalog.ex:73
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:149
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
 #: lib/fretmonk_web/landing_catalog.ex:72
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:141
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:146
 #: lib/fretmonk_web/landing_catalog.ex:69
 #, elixir-autogen, elixir-format
 msgid "landing.faq.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:160
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:165
 #: lib/fretmonk_web/landing_catalog.ex:77
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:159
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:164
 #: lib/fretmonk_web/landing_catalog.ex:76
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:72
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:77
 #: lib/fretmonk_web/landing_catalog.ex:51
 #, elixir-autogen, elixir-format
 msgid "landing.features.eyebrow"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:82
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:87
 #: lib/fretmonk_web/landing_catalog.ex:55
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:81
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:86
 #: lib/fretmonk_web/landing_catalog.ex:54
 #, elixir-autogen, elixir-format
 msgid "landing.features.plan.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:76
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:81
 #: lib/fretmonk_web/landing_catalog.ex:53
 #, elixir-autogen, elixir-format
 msgid "landing.features.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:74
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:79
 #: lib/fretmonk_web/landing_catalog.ex:52
 #, elixir-autogen, elixir-format
 msgid "landing.features.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:89
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:94
 #: lib/fretmonk_web/landing_catalog.ex:57
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:88
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:93
 #: lib/fretmonk_web/landing_catalog.ex:56
 #, elixir-autogen, elixir-format
 msgid "landing.features.tools.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:96
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:101
 #: lib/fretmonk_web/landing_catalog.ex:59
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:95
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:100
 #: lib/fretmonk_web/landing_catalog.ex:58
 #, elixir-autogen, elixir-format
 msgid "landing.features.video.title"
@@ -1322,31 +1322,31 @@ msgstr ""
 msgid "landing.footer.label"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:6
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:11
 #: lib/fretmonk_web/landing_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "landing.hero.badge"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:12
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:17
 #: lib/fretmonk_web/landing_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "landing.hero.cta"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:19
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:24
 #: lib/fretmonk_web/landing_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "landing.hero.note"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:16
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:21
 #: lib/fretmonk_web/landing_catalog.ex:26
 #, elixir-autogen, elixir-format
 msgid "landing.hero.secondary"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:9
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:14
 #: lib/fretmonk_web/landing_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "landing.hero.text"
@@ -1364,49 +1364,49 @@ msgstr ""
 msgid "landing.hero.title_highlight"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:106
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:111
 #: lib/fretmonk_web/landing_catalog.ex:60
 #, elixir-autogen, elixir-format
 msgid "landing.how.eyebrow"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:111
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:116
 #: lib/fretmonk_web/landing_catalog.ex:63
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:110
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:115
 #: lib/fretmonk_web/landing_catalog.ex:62
 #, elixir-autogen, elixir-format
 msgid "landing.how.step1.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:115
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:120
 #: lib/fretmonk_web/landing_catalog.ex:65
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:114
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:119
 #: lib/fretmonk_web/landing_catalog.ex:64
 #, elixir-autogen, elixir-format
 msgid "landing.how.step2.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:119
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:124
 #: lib/fretmonk_web/landing_catalog.ex:67
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:118
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:123
 #: lib/fretmonk_web/landing_catalog.ex:66
 #, elixir-autogen, elixir-format
 msgid "landing.how.step3.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:107
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:112
 #: lib/fretmonk_web/landing_catalog.ex:61
 #, elixir-autogen, elixir-format
 msgid "landing.how.title"
@@ -1466,19 +1466,19 @@ msgstr ""
 msgid "exercises.search.placeholder"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:60
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:65
 #: lib/fretmonk_web/landing_catalog.ex:48
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.label"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:59
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:64
 #: lib/fretmonk_web/landing_catalog.ex:47
 #, elixir-autogen, elixir-format
 msgid "landing.facts.days.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:140
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:145
 #: lib/fretmonk_web/landing_catalog.ex:68
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
@@ -2079,13 +2079,13 @@ msgstr ""
 msgid "gallery.empty.action"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:63
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:68
 #: lib/fretmonk_web/landing_catalog.ex:49
 #, elixir-autogen
 msgid "landing.facts.install.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:64
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:69
 #: lib/fretmonk_web/landing_catalog.ex:50
 #, elixir-autogen
 msgid "landing.facts.install.label"
@@ -2097,37 +2097,37 @@ msgstr ""
 msgid "landing.nav.plans"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:127
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:132
 #: lib/fretmonk_web/landing_catalog.ex:80
 #, elixir-autogen
 msgid "landing.plans.eyebrow"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:129
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:134
 #: lib/fretmonk_web/landing_catalog.ex:81
 #, elixir-autogen
 msgid "landing.plans.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:131
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:136
 #: lib/fretmonk_web/landing_catalog.ex:82
 #, elixir-autogen
 msgid "landing.plans.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:133
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:138
 #: lib/fretmonk_web/landing_catalog.ex:83
 #, elixir-autogen
 msgid "landing.plans.cta"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:164
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:169
 #: lib/fretmonk_web/landing_catalog.ex:78
 #, elixir-autogen
 msgid "landing.faq.beginners.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:165
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:170
 #: lib/fretmonk_web/landing_catalog.ex:79
 #, elixir-autogen
 msgid "landing.faq.beginners.a"
@@ -2389,4 +2389,34 @@ msgstr ""
 #: lib/fretmonk_web/components/exercise_components.ex:427
 #, elixir-autogen, elixir-format
 msgid "editor.summary.audio"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:117
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.label"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:135
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.off"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:134
+#, elixir-autogen, elixir-format
+msgid "account.session_end_animation.on"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:7
+#, elixir-autogen, elixir-format
+msgid "landing.intro.skip"
+msgstr ""
+
+#: lib/fretmonk_web/components/layouts.ex:215
+#, elixir-autogen, elixir-format
+msgid "welcome.continue"
+msgstr ""
+
+#: lib/fretmonk_web/components/layouts.ex:219
+#, elixir-autogen, elixir-format
+msgid "welcome.skip"
 msgstr ""

@@ -136,6 +136,7 @@ defmodule FretmonkWeb.PracticeLive do
         data-sound="idle"
         data-view="loading"
         data-metronome-probe={metronome_probe()}
+        data-animate-session-end={to_string(@current_scope.user.animate_session_end)}
       >
       </div>
     </Layouts.frame>

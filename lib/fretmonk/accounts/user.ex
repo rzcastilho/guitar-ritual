@@ -22,6 +22,8 @@ defmodule Fretmonk.Accounts.User do
     field :locale, :string, default: "pt-BR"
     field :theme, Ecto.Enum, values: [:system, :dark, :light], default: :system
     field :last_access_at, :utc_datetime
+    field :welcomed_at, :utc_datetime
+    field :animate_session_end, :boolean, default: true
 
     timestamps(type: :utc_datetime)
   end
@@ -53,5 +55,14 @@ defmodule Fretmonk.Accounts.User do
     |> validate_required([:theme])
     |> validate_inclusion(:theme, [:system, :dark, :light])
     |> check_constraint(:theme, name: :users_theme_allowed)
+  end
+
+  @doc """
+  Changeset for the session-end animation preference (026): casts only `:animate_session_end`.
+  """
+  def session_end_animation_changeset(%__MODULE__{} = user, attrs) do
+    user
+    |> cast(attrs, [:animate_session_end])
+    |> validate_required([:animate_session_end])
   end
 end

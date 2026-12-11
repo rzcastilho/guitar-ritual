@@ -2,6 +2,8 @@
 // A pure state model drives the timer and the beat; nothing is stored, sent or played, and
 // nothing here imports from ./practice.
 
+import {mountLogoAnimation, prefersReducedMotion} from "./logo_animation"
+
 export const TIMER_START_MS = 462_000
 export const BPM = 104
 export const BEATS = 4
@@ -134,7 +136,63 @@ function initStartFree(doc: Document) {
   }
 }
 
+// First-visit intro (026, 05-brand.md § 3). Remembered per browser; a browser whose storage
+// cannot be read or written counts as a return visit, and so does one asking for reduced motion
+// (the top bar already shows the still lockup). The hero's content is in the document from the
+// start and keeps its box while hidden, so nothing shifts when the intro ends.
+export const INTRO_SEEN_KEY = "fretmonk:landing-intro-seen"
+
+function firstVisit(win: Window): boolean {
+  try {
+    if (win.localStorage.getItem(INTRO_SEEN_KEY)) return false
+    win.localStorage.setItem(INTRO_SEEN_KEY, "1")
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function initIntro(doc: Document) {
+  const hero = doc.getElementById("landing-hero")
+  const stage = doc.getElementById("landing-intro")
+  const skipButton = doc.getElementById("landing-intro-skip")
+  const win = doc.defaultView as Window
+  if (!hero || !stage || !skipButton) return
+  if (prefersReducedMotion(win) || !firstVisit(win)) return
+
+  let ended = false
+  // Skip and Escape move focus to the heading; a natural end does so only when focus would
+  // otherwise be lost with the Skip button.
+  const end = (moveFocus: boolean) => {
+    if (ended) return
+    ended = true
+    doc.removeEventListener("keydown", onKey)
+    const focusOnSkip = doc.activeElement === skipButton
+    hero.classList.remove("is-intro")
+    stage.hidden = true
+    skipButton.hidden = true
+    handle.destroy()
+    if (moveFocus || focusOnSkip) {
+      const heading = doc.getElementById("landing-hero-title")
+      heading?.setAttribute("tabindex", "-1")
+      heading?.focus()
+    }
+  }
+  function onKey(event: KeyboardEvent) {
+    if (event.key === "Escape") end(true)
+  }
+
+  hero.classList.add("is-intro")
+  stage.hidden = false
+  skipButton.hidden = false
+  skipButton.addEventListener("click", () => end(true))
+  doc.addEventListener("keydown", onKey)
+  // The name is never translated (05-brand.md § 1.3).
+  const handle = mountLogoAnimation(stage, {variant: "full", label: "Fretmonk", onDone: () => end(false)})
+}
+
 export function initLanding(doc: Document = document) {
+  initIntro(doc)
   if (!doc.getElementById("landing-demo")) return
   initDemo(doc)
   initStartFree(doc)

@@ -1,6 +1,16 @@
 <Layouts.landing>
   <section id="landing-hero" class="landing-hero" aria-labelledby="landing-hero-title">
     <div class="landing-container landing-hero-inner">
+      <%!-- First-visit intro (026): landing.ts mounts the logo animation here and shows Skip. --%>
+      <div id="landing-intro" class="landing-intro" hidden></div>
+      <button
+        id="landing-intro-skip"
+        type="button"
+        class="outline-button landing-intro-skip"
+        hidden
+      >
+        {gettext("landing.intro.skip")}
+      </button>
       <p id="landing-status-tag" class="landing-status-tag">
         <span class="landing-status-dot" aria-hidden="true"></span>
         {gettext("landing.hero.badge")}
