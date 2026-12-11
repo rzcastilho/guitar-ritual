@@ -54,7 +54,10 @@ describe("structure", () => {
 
     const speeds = $("#practice-player-speeds")
     expect(speeds.getAttribute("role")).toBe("group")
-    expect(speeds.classList.contains("segmented")).toBe(true)
+    // The label sits beside the segmented options, outside their outline (#52).
+    expect(speeds.classList.contains("segmented")).toBe(false)
+    expect(speeds.querySelector(".segmented")).not.toBeNull()
+    expect(speeds.querySelector(".segmented [id$='speeds-label']")).toBeNull()
     for (const rate of ["0.5", "0.75", "1"]) {
       const option = $(`#practice-player-speed-${rate}`)
       expect(option.classList.contains("segmented-option")).toBe(true)

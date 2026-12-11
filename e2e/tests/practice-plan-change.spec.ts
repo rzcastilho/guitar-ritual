@@ -29,7 +29,8 @@ test("an added block is pending, a removed block disappears, finished blocks sta
 
   await expect(practiceItems(page)).toHaveCount(3);
   await expect(practiceItems(page).nth(0)).toContainText("Concluído");
-  await expect(practiceItems(page).nth(2)).toContainText("Pendente");
+  // The second block is in progress, so the added third one is the next (#52).
+  await expect(practiceItems(page).nth(2)).toContainText("Próximo");
   await expect(page.locator("#practice-block-count")).toHaveText("3 blocos");
   await expect(page.locator("#practice-total")).toHaveText("50 min");
 });

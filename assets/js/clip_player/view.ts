@@ -13,6 +13,8 @@ function speedOption(rate: number): string {
 export type ClipPlayerOptions = {
   /** `design`: the editor preview layout (media button over the video, elapsed/progress/length). */
   layout?: "default" | "design"
+  /** `false` leaves the loop button out (the editor preview: the clip row holds that setting). */
+  loop?: boolean
 }
 
 export type ClipPlayerView = {
@@ -120,20 +122,22 @@ export function createClipPlayerView(
   const poster = el("div", {class: "clip-player-poster", "aria-hidden": "true"})
   for (const b of [restart, loop]) b.className = "outline-button button-compact"
 
+  // The label sits outside the segmented group (#52), so the group holds only the options.
   const speeds = el("div", {
     role: "group",
     id: id("speeds"),
-    class: "segmented",
+    class: "clip-player-speeds",
     "aria-labelledby": id("speeds-label"),
   })
-  speeds.append(el("span", {id: id("speeds-label")}, t("clip_player.speed.label")))
+  const speedOptions = el("div", {class: "segmented"})
+  speeds.append(el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label")), speedOptions)
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
     b.className = "segmented-option"
     b.setAttribute("aria-pressed", "false")
     speedButtons.set(rate, b)
-    speeds.append(b)
+    speedOptions.append(b)
   }
 
   const open = el("a", {
@@ -155,7 +159,7 @@ export function createClipPlayerView(
     video.append(poster, title, play)
     const bar = el("div", {class: "clip-player-bar"})
     bar.append(elapsedEl, progress, lengthEl)
-    controls.append(restart, loop, speeds, open)
+    controls.append(restart, ...(options.loop === false ? [] : [loop]), speeds, open)
     root.append(video, bar, controls, status)
   } else {
     controls.append(play, restart, loop, speeds, open)

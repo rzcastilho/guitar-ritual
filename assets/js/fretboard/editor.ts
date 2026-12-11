@@ -43,7 +43,7 @@ import {
   type MarkOutcome,
   type Mode,
 } from "./model"
-import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderManual, renderQuick, renderRegion, statusText} from "./view"
+import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderManual, renderQuick, renderRegion, setMusicText, statusText} from "./view"
 
 const FOCUS_KEYS: readonly FocusKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
 const MODES = ["blank", "scale", "chord", "both", "manual"] as const
@@ -95,6 +95,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     const group = el("div", {id, class: "fb-chips", role: "group", "aria-label": label})
     const buttons = Array.from({length: 12}, (_, pc) => {
       const b = button(`${id}-${pc}`, "fb-chip", t(noteKey(pc)), String(pc))
+      setMusicText(b, t(noteKey(pc)))
       b.addEventListener("click", () => onPick(pc))
       return b
     })
@@ -109,18 +110,22 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     return {wrap, label}
   }
 
+  // The modes exclude each other: one labelled segmented control (#52).
+  const modeLabel = el("span", {id: "fretboard-mode-label", class: "fb-field-label"}, t("fretboard.mode.label"))
   const modeGroup = el("div", {
     id: "fretboard-mode",
-    class: "fb-segmented",
+    class: "segmented fb-segmented",
     role: "group",
-    "aria-labelledby": "fretboard-heading",
+    "aria-labelledby": "fretboard-mode-label",
   })
   const modeButtons = MODES.map((mode) => {
-    const b = button(`fretboard-mode-${mode}`, "fb-chip", t(`fretboard.mode.${mode}`), mode)
+    const b = button(`fretboard-mode-${mode}`, "segmented-option", t(`fretboard.mode.${mode}`), mode)
     b.addEventListener("click", () => apply(setMode(state, mode)))
     return b
   })
   modeGroup.append(...modeButtons)
+  const modeField = el("div", {id: "fretboard-mode-field", class: "fb-field"})
+  modeField.append(modeLabel, modeGroup)
 
   const root = chips("fretboard-root", t("fretboard.root"), (pc) => apply(setRoot(state, pc)))
   const rootField = field("fretboard-root", t("fretboard.root"), root.group)
@@ -150,7 +155,6 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   )
 
   const degreesBox = el("div", {id: "fretboard-degrees-field", class: "fb-field"})
-  const quickBox = el("div", {id: "fretboard-quick-field", class: "fb-field"})
   const quickActions: Record<string, (s: FretboardState) => FretboardState> = {
     thirds: (s) => highlightFamily(s, "third"),
     fifths: (s) => highlightFamily(s, "fifth"),
@@ -161,18 +165,18 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   }
   const target = (event: Event) =>
     (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]:not(:disabled)")
+  // The degree box holds the grid and, above it, the shortcut chips (#52).
   degreesBox.addEventListener("click", (event) => {
     const b = target(event)
     if (!b) return
+    const quick = quickActions[b.dataset.action ?? ""]
+    if (quick) return void apply(quick(state))
     const interval = Number(b.dataset.interval)
     apply(b.dataset.action === "show" ? toggleExtra(state, interval) : toggleHighlight(state, interval))
   })
-  quickBox.addEventListener("click", (event) => {
-    const action = quickActions[target(event)?.dataset.action ?? ""]
-    if (action) apply(action(state))
-  })
 
   const stringChips = el("div", {id: "fretboard-strings", class: "fb-chips", role: "group", "aria-label": t("fretboard.strings")})
+  // Players think in string names: "1ª E … 6ª E" (#52); the names follow the tuning in sync().
   const stringButtons = Array.from({length: 6}, (_, i) => {
     const b = button(`fretboard-string-${i + 1}`, "fb-chip", String(i + 1), String(i + 1))
     b.addEventListener("click", () => apply(toggleString(state, i + 1)))
@@ -181,19 +185,22 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   stringChips.append(...stringButtons)
   const stringsField = field("fretboard-strings", t("fretboard.strings"), stringChips)
 
-  const labelGroup = el("div", {id: "fretboard-label", class: "fb-segmented", role: "group", "aria-label": t("fretboard.label.title")})
+  const labelGroup = el("div", {id: "fretboard-label", class: "segmented fb-segmented", role: "group", "aria-label": t("fretboard.label.title")})
   const labelButtons = (["interval", "note"] as Label[]).map((value) => {
-    const b = button(`fretboard-label-${value}`, "fb-chip", t(`fretboard.label.${value}`), value)
+    const b = button(`fretboard-label-${value}`, "segmented-option", t(`fretboard.label.${value}`), value)
     b.addEventListener("click", () => apply(setLabel(state, value)))
     return b
   })
   labelGroup.append(...labelButtons)
   const labelField = field("fretboard-label", t("fretboard.label.title"), labelGroup)
 
-  const mirrorButton = button("fretboard-mirror", "fb-chip", t("fretboard.mirror"), "mirror")
+  // "Orientação": the mirror toggle keeps its natural width beside the label choice (#52).
+  const mirrorButton = button("fretboard-mirror", "outline-button", t("fretboard.mirror"), "mirror")
   mirrorButton.addEventListener("click", () => apply(toggleMirror(state)))
   const mirrorField = el("div", {id: "fretboard-mirror-field", class: "fb-field"})
-  mirrorField.append(mirrorButton)
+  mirrorField.append(el("span", {class: "fb-field-label"}, t("fretboard.orientation")), mirrorButton)
+  const displayRow = el("div", {class: "fb-field-row"})
+  displayRow.append(labelField.wrap, mirrorField)
 
   const regionControls = el("div", {id: "fretboard-region-slot"})
   const regionHintText = el("p", {id: "fretboard-region-hint", class: "fb-field-label", "aria-live": "polite"})
@@ -341,8 +348,8 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   })
   const status = el("p", {id: "fretboard-status", class: "fb-status", "aria-live": "polite"})
 
-  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, quickBox, regionField, manualBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
-  host.append(modeGroup, ...shown)
+  const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, regionField, manualBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
+  host.append(modeField, rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, regionField, manualBox, stringsField.wrap, displayRow, boardBox, legendBox, status)
 
   const visible = (config: FretboardConfig | null) => ({
     [rootField.wrap.id]: config !== null,
@@ -350,7 +357,6 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     [scale.wrap.id]: config?.mode === "scale" || config?.mode === "both",
     [chord.wrap.id]: config?.mode === "chord" || config?.mode === "both",
     [degreesBox.id]: config !== null && config.mode !== "manual",
-    [quickBox.id]: config !== null && config.mode !== "manual",
     [regionField.id]: config !== null && config.mode !== "manual",
     [manualBox.id]: config?.mode === "manual",
     [stringsField.wrap.id]: config !== null,
@@ -379,7 +385,6 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     if (!config) {
       boardBox.replaceChildren()
       degreesBox.replaceChildren()
-      quickBox.replaceChildren()
       legendBox.replaceChildren()
       status.textContent = ""
       return
@@ -400,8 +405,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     scale.control.value = config.scale
     chord.control.value = config.chord
     const focused = host.contains(document.activeElement) ? document.activeElement?.id : ""
-    degreesBox.replaceChildren(renderDegrees(config))
-    quickBox.replaceChildren(renderQuick(state))
+    degreesBox.replaceChildren(renderDegrees(config, renderQuick(state)))
     if (focused) {
       const again = document.getElementById(focused) as HTMLButtonElement | null
       if (again && !again.disabled && again !== document.activeElement) again.focus()
@@ -409,7 +413,8 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     const names = stringNames(state.tuning)
     stringButtons.forEach((b, i) => {
       b.setAttribute("aria-pressed", String(config.strings[i]))
-      b.setAttribute("aria-label", t("fretboard.string_chip", {number: i + 1, name: names[i]}))
+      // The visible "1ª E" is the name (axe label-content-name-mismatch); the group says "Cordas em uso".
+      b.textContent = t("fretboard.string_short", {number: i + 1, name: names[i]})
     })
     pressed(labelButtons, config.label)
     mirrorButton.setAttribute("aria-pressed", String(config.mirrored))

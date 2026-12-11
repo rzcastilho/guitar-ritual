@@ -110,8 +110,9 @@ test.describe("desktop, 1440 px", () => {
     await page.goto("/exercises/new");
     await expect(page.locator("#clips-section")).toBeVisible();
     await addClip(page, { url: `https://www.youtube.com/watch?v=${VIDEO_ID}`, start: "0:10", end: "0:40", name: "Solo" });
+    // The preview opens from the clip's thumbnail (#52).
+    await page.locator(".clip-row button.clip-thumb").first().click();
     await expect(page.locator("#clip-preview")).toBeVisible();
-    await expect(page.locator("#clip-preview-selector")).toHaveCount(0);
 
     const preview = await box(page, "#clip-preview .clip-player");
     expect(preview.width).toBeLessThanOrEqual(480);
@@ -145,6 +146,7 @@ test.describe("copy, state and consistency polish", () => {
     await signInFresh(page);
     await page.goto("/exercises/new");
     await addClip(page, { url: `https://www.youtube.com/watch?v=${VIDEO_ID}`, start: "0:10", end: "0:40", name: "Solo" });
+    await page.locator(".clip-row button.clip-thumb").first().click();
     await expect(page.locator("#clip-preview-player")).toBeVisible();
 
     for (const id of ["#clip-preview-player-elapsed", "#clip-preview-player-length"]) {

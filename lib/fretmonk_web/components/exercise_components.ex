@@ -369,16 +369,6 @@ defmodule FretmonkWeb.ExerciseComponents do
   def summary_panel(assigns) do
     assigns =
       assign(assigns,
-        material:
-          material_text(%{
-            clips: length(assigns.clips),
-            audio: length(assigns.audio),
-            tablature?: assigns.tablature_written?,
-            fretboard?: assigns.fretboard_name != nil
-          }),
-        material?:
-          assigns.clips != [] or assigns.audio != [] or assigns.tablature_written? or
-            assigns.fretboard_name != nil,
         categories:
           Map.new(Category.all(), fn category ->
             {category, %{label: Category.label(category), token: Category.css_token(category)}}
@@ -414,42 +404,35 @@ defmodule FretmonkWeb.ExerciseComponents do
           </span>
         </p>
       </div>
-      <table id="summary-material" class="summary-material" hidden={@clips == []}>
+      <%!-- Two-column rows, one per kind of material (#52). --%>
+      <table id="summary-material" class="summary-material">
         <caption>{gettext("editor.summary.material")}</caption>
-        <tbody id="summary-clips">
-          <tr :for={clip <- @clips}>
-            <th scope="row" data-user-data>{clip.name}</th>
-            <td class="fm-numeral">{ClipTime.interval(clip.start_seconds, clip.end_seconds)}</td>
+        <tbody>
+          <tr id="summary-clips-row">
+            <th scope="row">{gettext("editor.summary.clips")}</th>
+            <td id="summary-clips-count" class="fm-numeral" data-user-data>{length(@clips)}</td>
+          </tr>
+          <tr id="summary-audio-row">
+            <th scope="row">{gettext("editor.summary.audio_links")}</th>
+            <td id="summary-audio-count" class="fm-numeral" data-user-data>{length(@audio)}</td>
+          </tr>
+          <tr id="summary-tablature">
+            <th scope="row" class="summary-tablature-label">{gettext("tablature.summary")}</th>
+            <td id="summary-tablature-state">
+              {if @tablature_written?,
+                do: gettext("tablature.summary.written"),
+                else: gettext("tablature.summary.blank")}
+            </td>
+          </tr>
+          <tr id="summary-fretboard">
+            <th scope="row" class="summary-tablature-label">{gettext("fretboard.summary")}</th>
+            <td id="summary-fretboard-state">
+              {@fretboard_name || gettext("fretboard.summary.blank")}
+            </td>
           </tr>
         </tbody>
       </table>
-      <table id="summary-audio" class="summary-material" hidden={@audio == []}>
-        <caption>{gettext("editor.summary.audio")}</caption>
-        <tbody id="summary-audio-items">
-          <tr :for={item <- @audio}>
-            <th scope="row" data-user-data>{audio_display_name(item)}</th>
-            <td class="fm-numeral">{audio_interval(item)}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p id="summary-material-line" hidden={not @material?}>{@material}</p>
-      <p id="summary-instructions-only" hidden={@material?}>
-        {gettext("exercise.material.instructions_only")}
-      </p>
-      <p id="summary-tablature">
-        <span class="summary-tablature-label">{gettext("tablature.summary")}</span>
-        <span id="summary-tablature-state">
-          {if @tablature_written?,
-            do: gettext("tablature.summary.written"),
-            else: gettext("tablature.summary.blank")}
-        </span>
-      </p>
-      <p id="summary-fretboard">
-        <span class="summary-tablature-label">{gettext("fretboard.summary")}</span>
-        <span id="summary-fretboard-state">
-          {@fretboard_name || gettext("fretboard.summary.blank")}
-        </span>
-      </p>
+      <p id="summary-note" class="summary-note">{gettext("editor.summary.note")}</p>
     </aside>
     """
   end
@@ -628,8 +611,15 @@ defmodule FretmonkWeb.ExerciseComponents do
 
     ~H"""
     <section id="exercise-tablature" class="card" aria-labelledby="tablature-heading">
-      <h2 id="tablature-heading">{gettext("tablature.heading")}</h2>
-      <p id="tablature-hint">{gettext("tablature.hint")}</p>
+      <%!-- Title and meta line left, measure actions right (#52); the hook fills both slots. --%>
+      <div class="section-header">
+        <div class="section-header-main">
+          <h2 id="tablature-heading">{gettext("tablature.heading")}</h2>
+          <div id="tablature-meta-slot" phx-update="ignore"></div>
+        </div>
+        <div id="tablature-actions" phx-update="ignore"></div>
+      </div>
+      <p id="tablature-hint" class="field-hint">{gettext("tablature.hint")}</p>
       <p :if={@error} id="tablature-error" class="field-error" role="alert">
         {translate_error(@error)}
       </p>
@@ -768,14 +758,26 @@ defmodule FretmonkWeb.ExerciseComponents do
       <input type="hidden" name={clip_name(@index, :end_seconds)} value={@clip.end_seconds} />
       <input type="hidden" name={clip_name(@index, :name)} value={@clip.name} />
       <input type="hidden" name={clip_name(@index, :loop)} value={to_string(@clip.loop)} />
-      <span class="clip-thumb">
+      <%!-- The thumbnail opens the preview player on demand (#52). --%>
+      <button
+        type="button"
+        id={"clip-preview-open-#{@clip.key}"}
+        class="clip-thumb"
+        data-preview-key={@clip.key}
+        aria-controls="clip-preview"
+        aria-expanded="false"
+        aria-label={gettext("editor.preview.open", name: @clip.name)}
+      >
         <img
           src={YouTube.thumbnail_url(@clip.video_id)}
           alt=""
           loading="lazy"
           referrerpolicy="no-referrer"
         />
-      </span>
+        <span class="clip-thumb-play" aria-hidden="true">
+          <.icon name="hero-play-solid" class="size-5" />
+        </span>
+      </button>
       <div class="clip-details">
         <p class="clip-name" id={"clip-name-#{@clip.key}"} data-user-data>{@clip.name}</p>
         <p class="clip-times">
@@ -853,6 +855,9 @@ defmodule FretmonkWeb.ExerciseComponents do
     ~H"""
     <section id="clips-section" class="clips-section card" aria-labelledby="clips-heading">
       <h2 id="clips-heading">{gettext("editor.video.title")}</h2>
+      <p id="clips-description" class="section-description">
+        {gettext("editor.video.description")}
+      </p>
       <ol :if={@clips != []} id="clip-list" class="clip-list">
         <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
       </ol>
@@ -907,7 +912,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         >
           {gettext("clip.add")}
         </button>
-        <p id="clip_url_hint" class="muted">{gettext("clip.field.url_hint")}</p>
+        <p id="clip_url_hint" class="field-hint">{gettext("clip.field.url_hint")}</p>
         <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
           {gettext("clip.limit_reached")}
         </p>
@@ -1033,6 +1038,7 @@ defmodule FretmonkWeb.ExerciseComponents do
     ~H"""
     <section id="audio-section" class="audio-section card" aria-labelledby="audio-heading">
       <h2 id="audio-heading">{gettext("audio.heading")}</h2>
+      <p id="audio-description" class="section-description">{gettext("audio.description")}</p>
       <ol :if={@items != []} id="audio-list" class="audio-list">
         <.audio_row :for={{item, index} <- Enum.with_index(@items)} item={item} index={index} />
       </ol>
@@ -1048,7 +1054,7 @@ defmodule FretmonkWeb.ExerciseComponents do
           hint={gettext("audio.field.url_hint")}
           autocomplete="off"
           inputmode="url"
-          placeholder={gettext("clip.field.url_placeholder")}
+          placeholder={gettext("audio.field.url_placeholder")}
           class="audio-field-url"
         />
         <.clip_field
@@ -1089,7 +1095,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         >
           {gettext("audio.add")}
         </button>
-        <p id="audio_url_hint" class="muted">{gettext("audio.field.url_hint")}</p>
+        <p id="audio_url_hint" class="field-hint">{gettext("audio.field.url_hint")}</p>
         <p :if={length(@items) >= 20} id="audio-limit" role="note" class="muted">
           {gettext("audio.limit_reached")}
         </p>

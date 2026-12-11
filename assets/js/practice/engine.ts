@@ -949,14 +949,16 @@ export class Engine {
     })
     blocksColumn.append(el("h2", {id: "practice-blocks-heading", class: "sr-only"}, t("practice.blocks.heading")), blocks)
 
-    const main = el("div", {id: "practice-main", class: "practice-main"})
-    main.append(summary, focus, this.material.el, log)
-
+    // The tools sit under the timer, in the full-width main column (#52): the metronome is in
+    // reach on narrow screens and the fretboard gets the width it needs.
     const tools = el("section", {id: "practice-tools-column", class: "practice-tools-column"})
     tools.hidden = true
 
+    const main = el("div", {id: "practice-main", class: "practice-main"})
+    main.append(summary, focus, tools, this.material.el, log)
+
     const layout = el("div", {class: "practice-layout"})
-    layout.append(blocksColumn, main, tools)
+    layout.append(blocksColumn, main)
     this.root.replaceChildren(header, layout)
     this.frame = {layout, header, summary, focus, blocks, log, tools}
     return this.frame
@@ -1053,11 +1055,10 @@ export class Engine {
     return session.blocks.map((block, index) => {
       const status = blockStatus(session, block.id)
       const focused = session.focusBlockId === block.id
-      const remainingMs = focused && this.timer ? this.timer.remaining() : entryOf(session, block.id).remainingMs
       return renderBlockItem(block, status, {
         number: index + 1,
         focused,
-        display: displayStatus(status, {running: focused && (this.timer?.running ?? false), remainingMs, durationMs: durationMs(block)}),
+        display: displayStatus(session, block.id),
         remaining: this.remainingLabel(block),
         pending: this.pendingBlockIds.has(block.id),
       })

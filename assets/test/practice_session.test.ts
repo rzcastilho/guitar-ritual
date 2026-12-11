@@ -298,19 +298,26 @@ describe("toolTabs", () => {
 })
 
 describe("displayStatus", () => {
-  const stopped = {running: false, remainingMs: 600_000, durationMs: 600_000}
-
-  it("shows a focused block with a stopped, full timer as up next", () => {
-    expect(displayStatus("in_progress", stopped)).toBe("up_next")
+  it("shows the focused block as in progress, even before its timer starts", () => {
+    expect(displayStatus(fresh(), "a")).toBe("in_progress")
   })
 
-  it("shows in progress once the timer runs or time has elapsed", () => {
-    expect(displayStatus("in_progress", {...stopped, running: true})).toBe("in_progress")
-    expect(displayStatus("in_progress", {...stopped, remainingMs: 540_000})).toBe("in_progress")
+  it("marks only the first uncompleted block after the focused one as up next", () => {
+    const session = fresh()
+    expect(displayStatus(session, "b")).toBe("up_next")
+    expect(displayStatus(session, "c")).toBe("pending")
   })
 
-  it("leaves pending and completed untouched", () => {
-    expect(displayStatus("pending", stopped)).toBe("pending")
-    expect(displayStatus("completed", stopped)).toBe("completed")
+  it("skips completed blocks when finding the next one", () => {
+    const session = selectBlock(completeBlock(fresh(), "b"), "a")
+    expect(displayStatus(session, "b")).toBe("completed")
+    expect(displayStatus(session, "c")).toBe("up_next")
+  })
+
+  it("selecting a later block leaves earlier blocks pending", () => {
+    const session = selectBlock(fresh(), "b")
+    expect(displayStatus(session, "a")).toBe("pending")
+    expect(displayStatus(session, "b")).toBe("in_progress")
+    expect(displayStatus(session, "c")).toBe("up_next")
   })
 })

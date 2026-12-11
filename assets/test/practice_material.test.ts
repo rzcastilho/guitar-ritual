@@ -458,7 +458,9 @@ describe("audio (025)", () => {
     const {material} = setupAudio()
     material.focus(withAudio("a", AUDIO, CLIPS))
     expect($("#practice-audio-heading")!.hidden).toBe(false)
-    expect($("#practice-material-heading")!.textContent).toBe("Vídeos")
+    expect($("#practice-material-heading")!.textContent).toBe("Material do exercício")
+    expect($("#practice-material-clips-heading")!.hidden).toBe(false)
+    expect($("#practice-material-tablature-heading")!.hidden).toBe(true)
   })
 
   it("requests nothing before play, then plays the selected item", async () => {

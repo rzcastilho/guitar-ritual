@@ -1,15 +1,13 @@
-// Editor preview of a clip (R-13): client-only, reads the draft rows from the DOM.
+// Editor preview of a clip (R-13, #52): client-only, reads the draft rows from the DOM.
 // The container is `phx-update="ignore"` and holds plain buttons without names, so the
-// exercise form never sees the player and `isDirty()` stays false. Opening the editor makes
-// no request to the video platform: the first clip is only cued, and the platform player is
-// created on the first play or pick.
+// exercise form never sees the player and `isDirty()` stays false. The player is opened on
+// demand from a clip's thumbnail: opening the editor shows only the clip rows and makes no
+// request to the video platform.
 
 import type {Clip} from "./clip_player/clip_model"
-import {formatClipTime} from "./clip_player/clip_model"
 import {ClipController, type AdapterFactory} from "./clip_player/controller"
 import {createClipPlayerView} from "./clip_player/view"
 import {youtubeAdapter} from "./clip_player/youtube_adapter"
-import {t} from "./i18n/catalog"
 
 export const PREVIEW_PREFIX = "clip-preview-player"
 
@@ -37,104 +35,74 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
   const section = container.closest<HTMLElement>("#clips-section") ?? container.parentElement
   if (!section) return () => undefined
 
-  const selector = document.createElement("div")
-  selector.id = "clip-preview-selector"
-  selector.setAttribute("role", "group")
-  selector.setAttribute("aria-label", t("editor.preview.clips"))
-
   const host = document.createElement("div")
   const controller = new ClipController(host, {
     adapter: deps.adapter ?? youtubeAdapter,
     context: "preview",
   })
-  const view = createClipPlayerView(PREVIEW_PREFIX, controller, container, {layout: "design"})
+  // The row already holds the saved "Repetir trecho" setting: the preview shows no second one.
+  const view = createClipPlayerView(PREVIEW_PREFIX, controller, container, {layout: "design", loop: false})
   view.frame.append(host)
 
-  let clips: Clip[] = []
   let selected: string | null = null
-  let shown = ""
+  container.hidden = true
 
+  const thumbs = () => Array.from(section.querySelectorAll<HTMLElement>("[data-preview-key]"))
   const mark = () => {
-    for (const b of selector.querySelectorAll<HTMLElement>("button[data-clip-key]")) {
-      b.setAttribute("aria-pressed", String(b.dataset.clipKey === selected))
+    for (const thumb of thumbs()) {
+      thumb.setAttribute("aria-expanded", String(!container.hidden && thumb.dataset.previewKey === selected))
     }
   }
 
-  const build = () => {
-    // One clip is already named by its card, so the picker only exists with two or more.
-    if (clips.length < 2) {
-      selector.replaceChildren()
-      selector.remove()
-      return
-    }
-    if (!selector.isConnected) container.prepend(selector)
-    selector.replaceChildren(
-      ...clips.map(clip => {
-        const b = document.createElement("button")
-        b.type = "button"
-        b.id = `clip-preview-pick-${clip.key}`
-        b.dataset.clipKey = clip.key
-        const name = document.createElement("span")
-        name.textContent = clip.name
-        const range = document.createElement("span")
-        range.className = "clip-pick-range fm-numeral"
-        range.textContent = `${formatClipTime(clip.start)} – ${formatClipTime(clip.end)}`
-        b.append(name, range)
-        return b
-      }),
-    )
+  const close = () => {
+    controller.stop()
+    container.hidden = true
+    selected = null
     mark()
   }
 
-  const sync = () => {
-    const rows = Array.from(section.querySelectorAll<HTMLElement>("#clip-list .clip-row"))
-    clips = rows.map(readClip)
-    const first = clips[0]
-    if (!first) {
-      controller.stop()
-      container.hidden = true
-      selected = null
-      shown = ""
-      selector.replaceChildren()
-      selector.remove()
-      return
-    }
+  const open = (row: HTMLElement) => {
+    const clip = readClip(row)
+    selected = clip.key
     container.hidden = false
-    if (!selected || !clips.some(c => c.key === selected)) {
-      selected = first.key
-      controller.stop()
-      controller.cue(first)
-    }
-    const next = signature(clips)
-    if (next !== shown) {
-      shown = next
-      build()
+    controller.select(clip, {play: true})
+    mark()
+  }
+
+  // A removed or changed row closes the preview; a re-rendered row keeps its pressed state.
+  const sync = () => {
+    if (selected === null) return mark()
+    const row = section.querySelector<HTMLElement>(`#clip-row-${CSS.escape(selected)}`)
+    if (!row) return close()
+    const now = readClip(row)
+    const playing = controller.state.clip
+    if (playing && (playing.videoId !== now.videoId || playing.start !== now.start || playing.end !== now.end)) {
+      return close()
     }
     mark()
   }
 
   const onClick = (event: Event) => {
     const target = event.target instanceof Element ? event.target : null
-    const pick = target?.closest<HTMLElement>("button[data-clip-key]")
-    if (!pick || !selector.contains(pick)) return
-    const row = document.getElementById(`clip-row-${pick.dataset.clipKey}`)
-    if (!row) return
-    selected = pick.dataset.clipKey ?? null
-    mark()
-    controller.select(readClip(row), {play: true})
+    const thumb = target?.closest<HTMLElement>("[data-preview-key]")
+    if (!thumb || !section.contains(thumb)) return
+    const key = thumb.dataset.previewKey ?? ""
+    if (!container.hidden && key === selected) return close()
+    const row = document.getElementById(`clip-row-${key}`)
+    if (row) open(row)
   }
 
   const observer = new MutationObserver(records => {
-    // The preview's own DOM changes (selector, player) must not re-trigger a sync.
+    // The preview's own DOM changes (player) must not re-trigger a sync.
     if (records.every(r => container.contains(r.target))) return
     sync()
   })
   observer.observe(section, {childList: true, subtree: true})
-  selector.addEventListener("click", onClick)
-  sync()
+  section.addEventListener("click", onClick)
+  mark()
 
   return () => {
-    selector.removeEventListener("click", onClick)
+    section.removeEventListener("click", onClick)
     observer.disconnect()
     controller.stop()
   }

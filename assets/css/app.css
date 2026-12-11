@@ -551,9 +551,15 @@ body:has(.phx-server-error) #server-error {
     margin-inline-start: 0;
   }
 
+  /* Scrolls sideways when it must, without a visible scrollbar under the items (#52). */
   #main-nav .main-nav-list {
     flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #main-nav .main-nav-list::-webkit-scrollbar {
+    display: none;
   }
 
   #main-nav .nav-item {
@@ -934,6 +940,20 @@ body:has(.phx-server-error) #server-error {
   flex: 1 1 var(--exercise-editor-summary-basis);
 }
 
+/* The empty add-clip and add-audio forms hold no box, so they add no gap to the row (#52). */
+.exercise-editor > #clip-form,
+.exercise-editor > #audio-form {
+  display: contents;
+}
+
+/* Beside the form, the summary stays in view while editing (#52). */
+@media (min-width: 1024px) {
+  .exercise-editor > .exercise-summary {
+    position: sticky;
+    inset-block-start: var(--fm-space-10);
+  }
+}
+
 .exercise-form .field {
   display: flex;
   flex-direction: column;
@@ -1019,16 +1039,19 @@ body:has(.phx-server-error) #server-error {
   gap: var(--fm-space-2);
 }
 
+/* The value is as wide as its digits, so the unit sits one fixed gap after it (#52). */
 .stepper-value {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: var(--fm-space-2);
+  gap: var(--fm-space-3);
   min-inline-size: 0;
 }
 
 .exercise-form input[type="number"].stepper-input {
   inline-size: 3ch;
+  field-sizing: content;
+  min-inline-size: 1ch;
   min-block-size: var(--fm-size-target-min);
   padding: 0;
   border-color: transparent;
@@ -1067,6 +1090,29 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* The destructive action sits at the inline end, away from "Salvar exercício" (018 R-03). */
+/* The editor's action bar (#52): sticks to the bottom of the viewport while the form is on
+   screen, so Save stays in reach on a long page. */
+.exercise-editor-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 5;
+  margin-block-end: 0;
+  padding-block: var(--fm-space-6);
+  border-block-start: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  background: var(--fm-color-bg-page);
+}
+
+.exercise-editor-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+  margin-inline-start: auto;
+}
+
+.exercise-editor-actions > .delete-button {
+  margin-inline-start: 0;
+}
+
 .form-actions > .delete-button {
   margin-inline-start: auto;
 }
@@ -1123,14 +1169,11 @@ body:has(.phx-server-error) #server-error {
   margin-inline-end: var(--fm-space-3);
 }
 
+/* "Material anexado": one two-column row per kind of material (#52). */
 #summary-material {
   inline-size: 100%;
   margin: var(--fm-space-6) 0 0;
   border-collapse: collapse;
-}
-
-#summary-material[hidden] {
-  display: none;
 }
 
 #summary-material caption {
@@ -1141,24 +1184,34 @@ body:has(.phx-server-error) #server-error {
   text-align: start;
 }
 
+#summary-material tr {
+  border-block-end: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+}
+
 #summary-material th,
 #summary-material td {
-  padding-block: var(--fm-space-2);
+  padding-block: var(--fm-space-4);
   font-size: var(--fm-font-size-body-small);
   font-weight: var(--fm-font-weight-regular);
+  vertical-align: baseline;
+}
+
+#summary-material th {
+  padding-inline-end: var(--fm-space-6);
+  color: var(--fm-color-text-primary);
   text-align: start;
+  white-space: nowrap;
 }
 
 #summary-material td {
   color: var(--fm-color-text-secondary);
   text-align: end;
+  overflow-wrap: anywhere;
 }
 
-#summary-instructions-only {
-  margin-block-start: var(--fm-space-6);
-  padding-block-start: var(--fm-space-6);
-  border-block-start: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
-  color: var(--fm-color-text-secondary);
+.summary-note {
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
 }
 
 /* Instructions keep the line breaks the user typed. */
@@ -1236,6 +1289,41 @@ body:has(.phx-server-error) #server-error {
   font-size: var(--fm-font-size-h3);
 }
 
+/* Every editor card is one section gap apart (#52). */
+#exercise-tablature,
+#exercise-fretboard {
+  margin: 0 0 var(--fm-space-10);
+}
+
+/* A section description sits close under its heading (#52). */
+.exercise-form section > h2:has(+ .section-description) {
+  margin-block-end: var(--fm-space-3);
+}
+
+.section-description {
+  margin: 0 0 var(--fm-space-8);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+/* The empty-list line keeps a gap before the add form (#52). */
+#clips-empty,
+#audio-empty {
+  margin: 0 0 var(--fm-space-8);
+}
+
+/* A field hint: quieter than body text (#52). */
+.field-hint {
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
+}
+
+/* Left-aligned with the title, never centred (#52). */
+.exercise-back-link {
+  align-self: flex-start;
+  margin-inline-end: auto;
+}
+
 /* Read-only view of a team template (no utility classes). */
 .template-view {
   display: grid;
@@ -1301,6 +1389,41 @@ body:has(.phx-server-error) #server-error {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+/* The thumbnail is the button that opens the preview player (#52). */
+button.clip-thumb {
+  padding: 0;
+  border: 0;
+  color: var(--fm-color-text-on-accent);
+  cursor: pointer;
+}
+
+button.clip-thumb:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+button.clip-thumb[aria-expanded="true"] {
+  box-shadow: 0 0 0 var(--fm-border-width-emphasis) var(--fm-color-accent-default);
+}
+
+.clip-thumb-play {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: var(--fm-size-target-min);
+  block-size: var(--fm-size-target-min);
+  translate: -50% -50%;
+  border-radius: var(--fm-radius-circle);
+  background: var(--fm-color-accent-default);
+  opacity: 0.9;
+}
+
+button.clip-thumb:hover .clip-thumb-play {
+  opacity: 1;
 }
 
 .clip-details {
@@ -1370,8 +1493,10 @@ body:has(.phx-server-error) #server-error {
 }
 
 .clip-fields > legend {
+  float: left;
   grid-column: 1 / -1;
   padding: 0;
+  font-weight: var(--fm-font-weight-semibold);
 }
 
 .clip-fields > .field {
@@ -1476,8 +1601,10 @@ body:has(.phx-server-error) #server-error {
 }
 
 .audio-fields > legend {
+  float: left;
   grid-column: 1 / -1;
   padding: 0;
+  font-weight: var(--fm-font-weight-semibold);
 }
 
 .audio-fields > .field {
@@ -1506,50 +1633,13 @@ body:has(.phx-server-error) #server-error {
   font-variant-numeric: tabular-nums;
 }
 
-/* Preview selector and design layout of the shared clip player (preview only). */
+/* The editor preview (opened from a clip thumbnail, #52) and the design layout of the shared clip player. */
 #clip-preview {
   margin-block: var(--fm-space-8);
 }
 
 #clip-preview .clip-player {
   max-inline-size: var(--exercise-preview-max-inline);
-}
-
-#clip-preview-selector {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fm-space-4);
-  margin-block-end: var(--fm-space-6);
-}
-
-#clip-preview-selector button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  box-sizing: border-box;
-  min-block-size: var(--fm-size-control-large);
-  padding: var(--fm-space-4) var(--fm-space-7);
-  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
-  border-radius: var(--fm-radius-md);
-  background: transparent;
-  color: var(--fm-color-text-primary);
-  font-family: var(--fm-font-family-body);
-  font-size: var(--fm-font-size-body-small);
-  font-weight: var(--fm-font-weight-medium);
-  text-align: start;
-  cursor: pointer;
-}
-
-#clip-preview-selector button[aria-pressed="true"] {
-  background: var(--fm-color-bg-selected);
-  border-color: var(--fm-color-accent-default);
-  font-weight: var(--fm-font-weight-semibold);
-}
-
-#clip-preview-selector .clip-pick-range {
-  color: var(--fm-color-text-tertiary);
-  font-size: var(--fm-font-size-micro);
-  font-weight: var(--fm-font-weight-regular);
 }
 
 .clip-player-design .clip-player-video {
@@ -1674,8 +1764,7 @@ body:has(.phx-server-error) #server-error {
   .chip,
   .icon-button-circular,
   .icon-button-circular-outline,
-  .delete-button,
-  #clip-preview-selector button {
+  .delete-button {
     transition-duration: 0s;
   }
 }
@@ -2608,11 +2697,18 @@ body:has(.phx-server-error) #server-error {
   display: none;
 }
 
+/* Two equal columns: side by side at every width, never two centred lines (#52). */
+/* Same width side by side while both labels fit on one line; stacked when they do not (#52). */
 .practice-timer-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--fm-space-5);
+}
+
+.practice-timer-actions > button {
+  flex: 1 1 0;
+  min-inline-size: max-content;
+  white-space: nowrap;
 }
 
 .practice-timer-card :is(button, a):focus-visible {
@@ -2624,10 +2720,14 @@ body:has(.phx-server-error) #server-error {
 
 /* US3 — metronome and tempo log ------------------------------------------------------- */
 .metronome {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--fm-space-8);
+  inline-size: 100%;
+  max-inline-size: var(--practice-metronome-measure);
+  margin-inline: auto;
 }
 
 .metronome-note {
@@ -2691,17 +2791,27 @@ body:has(.phx-server-error) #server-error {
   inline-size: 100%;
 }
 
+/* Steps share the pill shape of every other button (#52). */
 .metronome-step {
-  background: var(--fm-color-bg-raised);
-  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
-  border-radius: var(--fm-radius-md);
+  min-inline-size: 0;
+  padding-inline: var(--fm-space-4);
 }
 
+/* "Ligar metrônomo" is the panel's primary action and takes the free width; "Tap" keeps its
+   natural width, and the row wraps before a label would leave its button (#52). */
 .metronome-actions {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--fm-space-4);
   inline-size: 100%;
+}
+
+.metronome-toggle {
+  flex: 1 1 auto;
+}
+
+.metronome-tap {
+  flex: 0 0 auto;
 }
 
 .metronome-toggle,
@@ -2711,21 +2821,36 @@ body:has(.phx-server-error) #server-error {
 
 .metronome-signature {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--fm-space-2);
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 0;
-  padding: var(--fm-space-2);
+  padding: 0;
   border: 0;
-  border-radius: var(--fm-radius-pill);
-  background: var(--fm-color-bg-raised);
 }
 
+/* The legend sits centred on its own line above the control (#52). */
 .metronome-legend {
+  float: left;
+  inline-size: 100%;
+  margin-block-end: var(--fm-space-4);
   padding: 0;
+  color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-body-small);
-  font-weight: var(--fm-font-weight-semibold);
+  text-align: center;
+}
+
+.metronome-signature-options {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2);
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-raised);
 }
 
 .metronome-signature-option {
@@ -2752,10 +2877,6 @@ body:has(.phx-server-error) #server-error {
   outline-offset: var(--fm-focus-ring-offset);
 }
 
-.metronome-mute[aria-checked="true"] {
-  border-color: currentColor;
-  font-weight: var(--fm-font-weight-semibold);
-}
 
 .tempo-log {
   display: flex;
@@ -2873,8 +2994,18 @@ body:has(.phx-server-error) #server-error {
   gap: var(--fm-space-6);
 }
 
-.practice-audio-heading {
+/* Material subheads (#52): small secondary labels under the card title, as in the design. */
+.practice-audio-heading,
+.practice-material-subhead {
   margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-medium);
+}
+
+.practice-material-subhead[hidden] {
+  display: none;
 }
 
 .practice-audio-list {
@@ -3079,9 +3210,6 @@ body:has(.phx-server-error) #server-error {
   flex: 999 1 440px;
 }
 
-.practice-layout > #practice-tools-column {
-  flex: 1 1 340px;
-}
 
 .metronome-mark {
   inline-size: 18px;
@@ -3097,8 +3225,10 @@ body:has(.phx-server-error) #server-error {
   --practice-blocks-measure: 512px;
   --practice-block-measure: 68px;
   --practice-rest-day-measure: 144px;
-  --practice-progress-measure: 240px;
+  --practice-progress-measure: 360px;
+  --practice-metronome-measure: 420px;
   --clip-failure-measure: 512px;
+  --clip-player-measure: 720px;
 }
 
 /* @tokens-only begin practice-legacy */
@@ -3160,11 +3290,12 @@ body:has(.phx-server-error) #server-error {
   margin: 0;
 }
 
-/* The compact progress sits at the end of the row; its width is a named measure. */
+/* The progress sits at the end of the row: label and minutes on one line, the bar under them at
+   the full width of the block (#52); its width is a named measure. */
 .practice-progress {
   display: grid;
-  gap: var(--fm-space-2) var(--fm-space-6);
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--fm-space-3) var(--fm-space-6);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   inline-size: min(var(--practice-progress-measure), 100%);
   margin-inline-start: auto;
@@ -3178,6 +3309,8 @@ body:has(.phx-server-error) #server-error {
 
 .practice-progress progress {
   box-sizing: border-box;
+  grid-column: 1 / -1;
+  grid-row: 2;
   inline-size: 100%;
   block-size: var(--fm-space-4);
   appearance: none;
@@ -3433,7 +3566,7 @@ body:has(.phx-server-error) #server-error {
 .clip-player {
   display: grid;
   gap: var(--fm-space-4);
-  max-width: 100%;
+  max-width: min(100%, var(--clip-player-measure));
 }
 
 .clip-player-video {
@@ -3520,10 +3653,44 @@ body:has(.phx-server-error) #server-error {
   overflow-wrap: anywhere;
 }
 
+/* The clip bar (#52): a thin track with the elapsed part in the accent colour. */
 .clip-player progress {
+  box-sizing: border-box;
   width: 100%;
-  height: var(--fm-space-4);
-  accent-color: var(--fm-color-accent-default);
+  height: var(--fm-space-2);
+  appearance: none;
+  border: 0;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-selected);
+  overflow: hidden;
+}
+
+.clip-player progress::-webkit-progress-bar {
+  background: var(--fm-color-bg-selected);
+  border-radius: var(--fm-radius-pill);
+}
+
+.clip-player progress::-webkit-progress-value {
+  background: var(--fm-color-accent-default);
+  border-radius: var(--fm-radius-pill);
+}
+
+.clip-player progress::-moz-progress-bar {
+  background: var(--fm-color-accent-default);
+  border-radius: var(--fm-radius-pill);
+}
+
+/* Speed: the label reads beside the segmented options, outside their outline (#52). */
+.clip-player-speeds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-4);
+}
+
+.clip-player-speeds-label {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
 }
 
 .clip-player-controls {
@@ -3647,6 +3814,66 @@ body:has(.phx-server-error) #server-error {
 
 .button-compact {
   padding: var(--fm-space-3) var(--fm-space-6);
+}
+
+/* Toggle row (#52): a labelled switch that fills its container; the label wraps instead of
+   overflowing, and the track carries the on/off state beside the label. */
+.toggle-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-6);
+  inline-size: 100%;
+  min-block-size: var(--fm-size-target-min);
+  padding: var(--fm-space-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle-row-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.toggle-row-track {
+  position: relative;
+  flex: 0 0 auto;
+  inline-size: calc(2 * var(--fm-space-10) - var(--fm-space-4));
+  block-size: var(--fm-space-10);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-raised);
+}
+
+.toggle-row-track::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--fm-space-1);
+  inset-inline-start: var(--fm-space-1);
+  aspect-ratio: 1;
+  border-radius: var(--fm-radius-circle);
+  background: var(--fm-color-text-tertiary);
+}
+
+.toggle-row[aria-checked="true"] .toggle-row-track {
+  border-color: var(--fm-color-accent-default);
+  background: var(--fm-color-accent-default);
+}
+
+.toggle-row[aria-checked="true"] .toggle-row-track::after {
+  inset-inline-start: auto;
+  inset-inline-end: var(--fm-space-1);
+  background: var(--fm-color-text-on-accent);
+}
+
+.toggle-row[aria-checked="true"] .toggle-row-label {
+  font-weight: var(--fm-font-weight-semibold);
 }
 
 /* Text fields */
@@ -3863,7 +4090,6 @@ body:has(.phx-server-error) #server-error {
 
 /* Selected chips and keys: selected surface, accent border, weight 600 as the non-color cue. */
 .category-option:has(> input:checked),
-.metronome-mute[aria-checked="true"],
 .metronome-signature-option:has(> input:checked) {
   background: var(--fm-color-bg-selected);
   border-color: var(--fm-color-accent-default);
@@ -3953,10 +4179,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 #library-category,
-.exercise-form select,
-.metronome-step,
-.metronome-tap,
-.metronome-toggle {
+.exercise-form select {
   background: var(--fm-color-bg-page);
   border: var(--fm-border-width-default) solid var(--fm-color-border-control);
   border-radius: var(--fm-radius-md);
@@ -5692,14 +5915,61 @@ body:has(.phx-server-error) #server-error {
   margin: 0 0 var(--fm-space-10);
 }
 
-#exercise-tablature > h2 {
+/* Section header (#52): title and meta line left, actions right, wrapping title-first. */
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fm-space-6);
   margin: 0 0 var(--fm-space-8);
+}
+
+.section-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  min-inline-size: 0;
+}
+
+.section-header-main > h2 {
+  margin: 0;
   font-size: var(--fm-font-size-h3);
 }
 
+.section-header .tab-meta,
+.section-header .tab-toolbar {
+  margin: 0;
+}
+
 #tablature-hint {
-  margin: 0 0 var(--fm-space-8);
-  color: var(--fm-color-text-secondary);
+  margin: 0 0 var(--fm-space-6);
+}
+
+/* Labelled control groups (#52): time signature and tuning side by side, keypad and position
+   arrows side by side, each with its label above. */
+.tab-controls,
+.tab-keypad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fm-space-6) var(--fm-space-10);
+  margin: 0 0 var(--fm-space-6);
+}
+
+.tab-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+  min-inline-size: 0;
+}
+
+.tab-techniques-hint {
+  margin: var(--fm-space-3) 0 0;
+}
+
+.tab-techniques-hint[hidden] {
+  display: none;
 }
 
 #tablature-staff-anchor {
@@ -5717,10 +5987,11 @@ body:has(.phx-server-error) #server-error {
   margin-inline-end: var(--fm-space-3);
 }
 
+/* Caption style, like the other meta lines (#52): not the monospace of the staff. */
 .tab-meta {
   margin: 0 0 var(--fm-space-6);
-  color: var(--fm-color-text-secondary);
-  font-family: var(--fm-font-family-mono);
+  color: var(--fm-color-text-tertiary);
+  font-family: var(--fm-font-family-body);
   font-size: var(--fm-font-size-caption);
 }
 
@@ -5772,10 +6043,11 @@ body:has(.phx-server-error) #server-error {
   padding-inline-start: var(--fm-space-2);
 }
 
+/* The string line starts after the name gutter, so no name is struck through (#52). */
 .tab-row {
   block-size: var(--fm-size-tab-cell);
-  background: linear-gradient(var(--fm-color-border-default), var(--fm-color-border-default)) center /
-    100% var(--fm-border-width-default) no-repeat;
+  background: linear-gradient(var(--fm-color-border-default), var(--fm-color-border-default)) right center /
+    calc(100% - var(--fm-space-8)) var(--fm-border-width-default) no-repeat;
 }
 
 .tab-string-name {
@@ -5825,14 +6097,18 @@ body:has(.phx-server-error) #server-error {
   outline-offset: calc(var(--fm-focus-ring-width) * -1);
 }
 
+/* One thin barline per measure boundary, the weight of the strings (#52): each measure draws its
+   opening line, and only the line's last measure draws the closing one. The first slot keeps
+   room after the line, so a note never touches it. */
 .tab-cell[data-bar-start] {
-  border-inline-start: var(--fm-border-width-emphasis) solid var(--fm-color-border-default);
+  padding-inline-start: var(--fm-space-3);
+  border-inline-start: var(--fm-border-width-default) solid var(--fm-color-border-default);
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
 
-.tab-cell[data-bar-end] {
-  border-inline-end: var(--fm-border-width-emphasis) solid var(--fm-color-border-default);
+.tab-cell[data-bar-end]:last-child {
+  border-inline-end: var(--fm-border-width-default) solid var(--fm-color-border-default);
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
@@ -5844,7 +6120,7 @@ body:has(.phx-server-error) #server-error {
 
 .tab-status {
   min-block-size: var(--fm-space-9);
-  margin: var(--fm-space-6) 0;
+  margin: var(--fm-space-5) 0;
   color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-caption);
 }
@@ -5873,11 +6149,14 @@ body:has(.phx-server-error) #server-error {
   transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
 }
 
+/* Technique chips are pills, like every other chip (#52). */
 .tab-chip {
-  padding-inline: var(--fm-space-6);
+  padding-inline: var(--fm-space-7);
   gap: var(--fm-space-3);
+  border-radius: var(--fm-radius-pill);
+  background: transparent;
   font-family: inherit;
-  font-size: var(--fm-font-size-caption);
+  font-size: var(--fm-font-size-body-small);
 }
 
 .tab-chip[aria-pressed="true"] {
@@ -5891,7 +6170,14 @@ body:has(.phx-server-error) #server-error {
 }
 
 .tab-techniques {
-  margin-block-start: var(--fm-space-5);
+  margin-block-start: 0;
+}
+
+/* The erase key carries a word, so it is as wide as the word (#52). */
+.tab-key--erase {
+  padding-inline: var(--fm-space-6);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
 }
 
 .tab-cell--muted .tab-fret {
@@ -5989,6 +6275,25 @@ body:has(.phx-server-error) #server-error {
   gap: var(--fm-space-3);
 }
 
+/* Segmented groups of the fretboard keep the shared segmented look and their natural width. */
+.segmented.fb-segmented {
+  display: inline-flex;
+  gap: var(--fm-space-2);
+  justify-self: start;
+  max-inline-size: 100%;
+}
+
+#exercise-fretboard > h2 {
+  margin: 0 0 var(--fm-space-3);
+  font-size: var(--fm-font-size-h3);
+}
+
+#fretboard-hint {
+  margin: 0 0 var(--fm-space-8);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
 .fb-field-label {
   color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-caption);
@@ -6034,9 +6339,20 @@ body:has(.phx-server-error) #server-error {
   outline-offset: calc(-1 * var(--fm-focus-ring-width));
 }
 
+/* Styled like the other inputs, full width, with a drawn chevron instead of the OS one (#52). */
 .fb-select {
   box-sizing: border-box;
-  max-inline-size: var(--fm-size-text-measure);
+  inline-size: 100%;
+  appearance: none;
+  padding-inline-end: calc(var(--fm-space-7) + var(--fm-space-8));
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--fm-color-text-secondary) 50%),
+    linear-gradient(135deg, var(--fm-color-text-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--fm-space-8) - var(--fm-space-2)) 50%,
+    calc(100% - var(--fm-space-8) + var(--fm-space-2)) 50%;
+  background-size: var(--fm-space-3) var(--fm-space-3);
+  background-repeat: no-repeat;
   min-block-size: var(--fm-size-target-min);
   padding: var(--fm-space-5) var(--fm-space-7);
   border: var(--fm-border-width-default) solid var(--fm-color-border-control);
@@ -6120,8 +6436,8 @@ body:has(.phx-server-error) #server-error {
   background: var(--fm-color-degree-note-fill);
   color: var(--fm-color-text-primary);
   font-family: var(--fm-font-family-mono);
-  font-size: var(--fm-font-size-diagram-small);
-  font-weight: var(--fm-font-weight-medium);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
 }
 
 /* A scale note under a chord: smaller, hollow, muted. */
@@ -6131,8 +6447,10 @@ body:has(.phx-server-error) #server-error {
   block-size: var(--fm-size-fretboard-layer-note);
 }
 
+/* A scale note under a chord: a tinted fill, so it is told from the hollow "Outra nota" (#52). */
 .fb-cell[data-kind="scale"][data-highlighted="false"] .fb-note {
   border-color: var(--fm-color-degree-layer-border);
+  background: color-mix(in srgb, var(--fm-color-degree-layer-border) 45%, var(--fm-color-bg-page));
   color: var(--fm-color-degree-layer-text);
 }
 
@@ -6193,8 +6511,15 @@ body:has(.phx-server-error) #server-error {
   overflow-x: auto;
 }
 
+/* Each fret keeps room for its note plus a gap, so circles never touch; below that the
+   diagram scrolls sideways in its box (#52). */
 .fretboard--session {
   min-inline-size: 0;
+}
+
+.fretboard--session .fb-cell,
+.fretboard--session .fb-number {
+  min-inline-size: calc(var(--fm-size-fretboard-note-session) + var(--fm-space-6));
 }
 
 .fretboard--session .fb-row {
@@ -6240,6 +6565,7 @@ body:has(.phx-server-error) #server-error {
 
 .fb-legend-swatch[data-kind="scale"] {
   border-color: var(--fm-color-degree-layer-border);
+  background: color-mix(in srgb, var(--fm-color-degree-layer-border) 45%, var(--fm-color-bg-page));
 }
 
 .fb-legend-swatch[data-family="root"] {
@@ -6441,11 +6767,30 @@ body:has(.phx-server-error) #server-error {
 .degree-cell[aria-pressed="true"] {
   background: var(--fm-color-bg-selected);
   border-color: var(--fm-color-accent-default);
+  color: var(--fm-color-text-on-selected);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+/* A degree the scale or chord already holds is on: filled and readable, never dimmed (#52). */
+.degree-cell[data-action="show"]:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* An addable degree is quiet: a "+" on a transparent cell with a subtle border. */
+.degree-cell[data-state="off"] {
+  border-color: var(--fm-color-border-subtle);
+  background: transparent;
+  color: var(--fm-color-text-secondary);
 }
 
 .degree-cell:disabled {
   cursor: default;
-  color: var(--fm-color-text-secondary);
+}
+
+/* The root is always highlighted: its dot stays at full strength. */
+.degree-cell[data-action="highlight"][aria-pressed="true"]:disabled {
+  opacity: 1;
 }
 
 .degree-cell:focus-visible {
@@ -6457,7 +6802,7 @@ body:has(.phx-server-error) #server-error {
   box-sizing: border-box;
   inline-size: var(--fm-size-degree-swatch);
   block-size: var(--fm-size-degree-swatch);
-  border: var(--fm-border-width-default) solid var(--fm-color-degree-other);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
   border-radius: 50%;
 }
 
@@ -6483,6 +6828,7 @@ body:has(.phx-server-error) #server-error {
 
 .degree-swatch[data-on="true"][data-family="other"] {
   background: var(--fm-color-degree-other);
+  border-color: var(--fm-color-degree-other);
 }
 
 .degree-quick:disabled {
@@ -6520,6 +6866,31 @@ body:has(.phx-server-error) #server-error {
 
 .fb-stepper .fb-field-label {
   grid-column: 1 / -1;
+}
+
+/* Fret range: the large stepper of Duração and Andamento (#52). */
+.fb-stepper.stepper {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: min-content;
+}
+
+.fb-stepper.stepper .fb-step {
+  inline-size: var(--fm-size-target-min);
+  block-size: var(--fm-size-target-min);
+  border-radius: var(--fm-radius-circle);
+  background: transparent;
+  font-size: var(--fm-font-size-body);
+}
+
+.fb-stepper.stepper .fb-step:disabled {
+  opacity: var(--fm-opacity-disabled);
+}
+
+.exercise-form .fb-stepper.stepper .fb-step-input {
+  border-color: transparent;
+  background: transparent;
+  font-family: var(--fm-font-family-body);
 }
 
 .fb-step {
@@ -6601,6 +6972,49 @@ body:has(.phx-server-error) #server-error {
 
 .fb-region-notice[hidden] {
   display: none;
+}
+
+.fb-region-unavailable {
+  margin: 0;
+}
+
+/* Label choice and orientation side by side; each keeps its natural width (#52). */
+.fb-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fm-space-6) var(--fm-space-10);
+}
+
+.fb-field-row > .fb-field {
+  justify-items: start;
+}
+
+/* Narrow screens (#52): one tonic row that scrolls sideways, and the degree grid stacked as one
+   row per degree (the three rows become three columns). */
+@media (max-width: 639.98px) {
+  #fretboard-root,
+  #fretboard-chord-root {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block-end: var(--fm-space-2);
+  }
+
+  #fretboard-root > .fb-chip,
+  #fretboard-chord-root > .fb-chip {
+    flex: 0 0 auto;
+  }
+
+  .degree-grid {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(13, auto);
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  .degree-row {
+    display: contents;
+  }
 }
 
 /* @tokens-only begin logo-animation */
@@ -6720,3 +7134,30 @@ body:has(.phx-server-error) #server-error {
   }
 }
 /* @tokens-only end logo-animation */
+
+/* Accidentals (#52): the ♯ / ♭ text glyphs come from a fallback music font that draws them
+   small and low, so they are drawn as a mask at cap height in the text colour instead. The
+   character stays in the DOM, so it is still read and copied as ♯ / ♭. */
+.accidental {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.78em;
+  margin-inline-start: 0.06em;
+  overflow: hidden;
+  /* The glyph is pushed out of the box; the box keeps the text colour for the mask. */
+  text-indent: 200%;
+  white-space: nowrap;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath d='M3.6 1v14M6.6 0.4v14' stroke='black' stroke-width='1.3'/%3E%3Cpath d='M1 6.2l8-1.8M1 11.4l8-1.8' stroke='black' stroke-width='2.2'/%3E%3C/svg%3E") center / contain no-repeat;
+  vertical-align: baseline;
+}
+
+.accidental[data-glyph="flat"] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath d='M2.2 0.5v15' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M2.2 15c3.4-1.6 6.4-3.7 5.6-6-0.8-2.2-3.6-1.4-5.6 0.6' fill='none' stroke='black' stroke-width='1.7'/%3E%3C/svg%3E");
+}
+
+@media (forced-colors: active) {
+  .accidental {
+    background-color: CanvasText;
+  }
+}

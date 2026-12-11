@@ -210,7 +210,7 @@ describe("degree grid and shortcuts", () => {
   it("is hidden in Blank", () => {
     page()
     expect(visible("#fretboard-degrees-field")).toBe(false)
-    expect(visible("#fretboard-quick-field")).toBe(false)
+    expect(document.getElementById("fretboard-quick")).toBeNull()
   })
 })
 
@@ -343,7 +343,8 @@ describe("keyboard", () => {
 
   it("names the string chips by the string name and keeps toggle state", () => {
     page(defaultConfig("scale"))
-    expect($("#fretboard-string-1").getAttribute("aria-label")).toBe("String 1, e")
+    expect($("#fretboard-string-1").hasAttribute("aria-label")).toBe(false)
+    expect($("#fretboard-string-1").textContent).toBe("1 e")
     expect($("#fretboard-string-1").getAttribute("aria-pressed")).toBe("true")
   })
 })
@@ -488,7 +489,7 @@ describe("Manual drawing", () => {
     manual()
     for (const id of ["root", "strings", "label", "mirror", "legend"]) expect(visible(`#fretboard-${id}-field`)).toBe(true)
     for (const id of ["#fretboard-manual", "#fretboard-board", "#fretboard-status"]) expect(visible(id)).toBe(true)
-    for (const id of ["chord-root", "scale", "chord", "degrees", "quick", "region"]) {
+    for (const id of ["chord-root", "scale", "chord", "degrees", "region"]) {
       expect(visible(`#fretboard-${id}-field`)).toBe(false)
     }
     expect($("#fretboard-mode-manual").getAttribute("aria-pressed")).toBe("true")

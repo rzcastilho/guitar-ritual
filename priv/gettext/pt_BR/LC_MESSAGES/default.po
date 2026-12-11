@@ -9,7 +9,7 @@
 msgid ""
 msgstr ""
 "Language: pt_BR\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: lib/fretmonk_web/components/layouts/root.html.heex:7
 #: lib/fretmonk_web/components/shell_components.ex:94
@@ -247,7 +247,7 @@ msgstr "Duração padrão"
 #: lib/fretmonk_web/live/exercise_editor_live.ex:1073
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions"
-msgstr "Instruções"
+msgstr "Instruções e pontos de atenção"
 
 #: lib/fretmonk_web/live/exercise_editor_live.ex:1025
 #, elixir-autogen, elixir-format
@@ -1040,7 +1040,7 @@ msgstr "0:00"
 #: lib/fretmonk_web/components/exercise_components.ex:1051
 #, elixir-autogen, elixir-format
 msgid "clip.field.url_placeholder"
-msgstr "https://…"
+msgstr "https://www.youtube.com/watch?v=…"
 
 #: lib/fretmonk_web/components/plan_components.ex:31
 #, elixir-autogen
@@ -2213,7 +2213,7 @@ msgstr "Padrão"
 #: lib/fretmonk_web/components/exercise_components.ex:680
 #, elixir-autogen, elixir-format
 msgid "fretboard.heading"
-msgstr "Braço"
+msgstr "Braço da guitarra"
 
 #: lib/fretmonk_web/components/exercise_components.ex:681
 #, elixir-autogen, elixir-format
@@ -2241,7 +2241,7 @@ msgstr "Braço e escalas"
 #: lib/fretmonk_web/components/exercise_components.ex:1035
 #, elixir-format, elixir-autogen
 msgid "audio.heading"
-msgstr "Áudio"
+msgstr "Áudios"
 
 #: lib/fretmonk_web/components/exercise_components.ex:1039
 #, elixir-format, elixir-autogen
@@ -2421,3 +2421,30 @@ msgstr "Continuar"
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
+
+msgid "exercise.field.instructions_placeholder"
+msgstr "O que este exercício desenvolve, o que ouvir, erros comuns"
+
+msgid "exercise.editor.intro"
+msgstr "Reúna aqui tudo o que você precisa na hora de praticar: trechos de vídeo, áudios, tablatura e o desenho no braço."
+
+msgid "audio.description"
+msgstr "Backing tracks, o trecho original ou uma gravação de referência. Informe links para arquivos de áudio."
+
+msgid "audio.field.url_placeholder"
+msgstr "https://…"
+
+msgid "editor.video.description"
+msgstr "Cole o link e marque onde o trecho começa e termina. Na prática, o vídeo abre direto nesse ponto."
+
+msgid "editor.preview.open"
+msgstr "Pré-visualizar o trecho %{name}"
+
+msgid "editor.summary.clips"
+msgstr "Trechos de vídeo"
+
+msgid "editor.summary.audio_links"
+msgstr "Áudios (links)"
+
+msgid "editor.summary.note"
+msgstr "Na sessão, instruções, tablatura, vídeos e áudios aparecem junto do cronômetro do bloco."

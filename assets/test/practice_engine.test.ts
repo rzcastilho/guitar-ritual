@@ -101,12 +101,12 @@ describe("engine rendering", () => {
     await setup()
     expect($("#practice-block-b1")!.getAttribute("aria-pressed")).toBe("true")
     expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("false")
-    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Próximo")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
     expect($("#practice-block-b1")!.dataset.status).toBe("in_progress")
-    expect(text("#practice-block-b2 .practice-block-meta")).toContain("Pendente")
+    expect(text("#practice-block-b2 .practice-block-meta")).toContain("Próximo")
   })
 
-  it("reads Em andamento after start and Próximo again after restart", async () => {
+  it("keeps Em andamento on the focused block through start, pause and restart (#52)", async () => {
     await setup()
     click("#practice-start")
     vi.advanceTimersByTime(60_000)
@@ -114,7 +114,8 @@ describe("engine rendering", () => {
     click("#practice-pause")
     expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
     click("#practice-restart")
-    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Próximo")
+    expect(text("#practice-block-b1 .practice-block-meta")).toContain("Em andamento")
+    expect(text("#practice-block-b2 .practice-block-meta")).toContain("Próximo")
   })
 
   it("renders exercise and notes text literally, never as markup", async () => {
@@ -724,6 +725,7 @@ describe("metronome area (008)", () => {
     expect(Array.from($("#practice-main")!.children).map(node => node.id)).toEqual([
       "practice-summary-slot",
       "practice-focus-slot",
+      "practice-tools-column",
       "practice-material",
       "practice-log-slot",
     ])

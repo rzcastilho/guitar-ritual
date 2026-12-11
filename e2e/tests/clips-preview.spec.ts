@@ -4,31 +4,34 @@ import { fillExercise, openNewExercise, saveExercise, signInFresh } from "../sup
 import { addClip, LINK_FORMS } from "../support/clips";
 
 // US4: preview in the editor (quickstart § 4). The platform player is a fake (research R-15).
+// Since #52 there is no embedded player: a clip's thumbnail opens it on demand.
+
+const thumb = (page: import("@playwright/test").Page, index: number) => page.locator(".clip-row button.clip-thumb").nth(index);
 
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
 });
 
-test("no platform request until the first play; selector lists the draft clips", async ({ page }) => {
+test("no player and no platform request until a thumbnail is pressed", async ({ page }) => {
   await installFakePlayer(page);
   const requests = countPlatformRequests(page);
   await openNewExercise(page);
   await addClip(page, { url: LINK_FORMS[0], start: "0:10", end: "1:00", name: "First" });
   await addClip(page, { url: LINK_FORMS[0], start: "0:20", end: "0:50", name: "Unsaved" });
 
-  await expect(page.locator("#clip-preview")).toBeVisible();
-  const picks = page.locator("#clip-preview-selector button");
-  await expect(picks).toHaveCount(2);
-  await expect(picks.first()).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#clip-preview-player-title")).toHaveText("First");
+  await expect(page.locator("#clip-preview")).toBeHidden();
+  await expect(page.locator("#clip-preview-selector")).toHaveCount(0);
   expect(requests()).toBe(0);
 
-  await page.locator("#clip-preview-player-play").click();
+  await thumb(page, 1).click();
+  await expect(page.locator("#clip-preview")).toBeVisible();
+  await expect(page.locator("#clip-preview-player-title")).toHaveText("Unsaved");
   await expect(page.locator("#clip-preview-player")).toHaveAttribute("data-status", "playing");
+  await expect(thumb(page, 1)).toHaveAttribute("aria-expanded", "true");
   expect(requests()).toBe(1);
 });
 
-test("picking a clip plays it; loop and speed never dirty the form or the draft loop", async ({ page }) => {
+test("a thumbnail plays its clip; speed never dirties the form or the draft loop", async ({ page }) => {
   await installFakePlayer(page);
   await openNewExercise(page);
   await fillExercise(page, { name: "Preview me" });
@@ -40,11 +43,11 @@ test("picking a clip plays it; loop and speed never dirty the form or the draft 
   await draftLoop.click();
   await expect(draftLoop).toHaveAttribute("aria-pressed", "true");
 
-  await page.locator("#clip-preview-selector button").nth(1).click();
+  await thumb(page, 1).click();
   await expect(page.locator("#clip-preview-player-title")).toHaveText("B");
-  await expect(page.locator("#clip-preview-player-loop")).toHaveAttribute("aria-pressed", "true");
+  // The row holds the loop setting: the preview has no second loop button.
+  await expect(page.locator("#clip-preview-player-loop")).toHaveCount(0);
 
-  await page.locator("#clip-preview-player-loop").click();
   await page.locator("#clip-preview-player-speed-0\\.5").click();
   await expect(page.locator("#clip-preview-player-speed-0\\.5")).toHaveAttribute("aria-pressed", "true");
   await expect(draftLoop).toHaveAttribute("aria-pressed", "true");
@@ -52,18 +55,21 @@ test("picking a clip plays it; loop and speed never dirty the form or the draft 
   await expect(page.locator("#clip-preview-player-open")).toHaveAttribute("href", /watch\?v=dQw4w9WgXcQ&t=0s/);
 });
 
-test("removing the selected clip selects the first remaining; the last hides the preview", async ({ page }) => {
+test("a second press closes the preview; removing the open clip closes it too", async ({ page }) => {
   await installFakePlayer(page);
   await openNewExercise(page);
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "A" });
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "B" });
 
-  await page.locator("#clip-preview-selector button").nth(1).click();
-  await page.locator(".clip-row").nth(1).locator(".clip-remove").click();
-  await expect(page.locator("#clip-preview-selector")).toHaveCount(0);
-  await expect(page.locator("#clip-preview-player-title")).toHaveText("A");
+  await thumb(page, 0).click();
+  await expect(page.locator("#clip-preview")).toBeVisible();
+  await thumb(page, 0).click();
+  await expect(page.locator("#clip-preview")).toBeHidden();
+  await expect(thumb(page, 0)).toHaveAttribute("aria-expanded", "false");
 
-  await page.locator(".clip-row").first().locator(".clip-remove").click();
+  await thumb(page, 1).click();
+  await expect(page.locator("#clip-preview-player-title")).toHaveText("B");
+  await page.locator(".clip-row").nth(1).locator(".clip-remove").click();
   await expect(page.locator("#clip-preview")).toBeHidden();
 });
 
@@ -72,7 +78,7 @@ test("an unreachable platform shows the unavailable state and keeps the form usa
   await openNewExercise(page);
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "A" });
 
-  await page.locator("#clip-preview-player-play").click();
+  await thumb(page, 0).click();
   await expect(page.locator("#clip-preview-player-failure")).toBeVisible();
   await expect(page.locator("#clip-preview-player-open-youtube")).toBeVisible();
   await expect(page.locator("#save-exercise")).toBeEnabled();
