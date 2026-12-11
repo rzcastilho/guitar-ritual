@@ -21,6 +21,12 @@ git-ignored.
 | `PHX_SERVER` | no | set by `bin/server` | Starts the HTTP server inside the release |
 | `ECTO_IPV6` | no | `false` | Connect to the database over IPv6 |
 
+## Fly.io
+
+On Fly.io, `PHX_HOST`, `PORT`, `TRUST_FORWARDED_PROTO=true`, `DATABASE_SSL=false`,
+`ECTO_IPV6=true` and `POOL_SIZE` are set in `fly.toml`. `DATABASE_URL`, `SECRET_KEY_BASE` and
+`GOOGLE_*` are Fly secrets. See [`fly-deploy.md`](./fly-deploy.md).
+
 ## Encrypted transport
 
 Every address is served only over HTTPS: a plain-HTTP `GET`/`HEAD` gets `301` to

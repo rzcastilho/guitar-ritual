@@ -1,0 +1,84 @@
+name: Capacity Check
+
+# Fails (triggering GitHub's failure email) when the check does not pass.
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      disk_warn_pct:
+        description: "Disk used%% warning threshold"
+        default: "80"
+      disk_critical_pct:
+        description: "Disk used%% critical threshold"
+        default: "90"
+      mem_warn_pct:
+        description: "Memory used%% warning threshold"
+        default: "85"
+
+env:
+  ORG_SLUG: personal
+  DB_APP: fretmonk-db
+
+jobs:
+  capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Query disk and memory usage
+        id: query
+        run: |
+          set -euo pipefail
+
+          query() {
+            curl -sS "https://api.fly.io/prometheus/${ORG_SLUG}/api/v1/query" \
+              --data-urlencode "query=$1" \
+              -H "Authorization: FlyV1 ${FLY_API_TOKEN}"
+          }
+
+          DISK_JSON=$(query "(1 - fly_instance_filesystem_blocks_avail{app=\"${DB_APP}\",mount=\"/data\"} / fly_instance_filesystem_blocks{app=\"${DB_APP}\",mount=\"/data\"}) * 100")
+          MEM_JSON=$(query "(1 - fly_instance_memory_mem_available{app=\"${DB_APP}\"} / fly_instance_memory_mem_total{app=\"${DB_APP}\"}) * 100")
+
+          DISK_PCT=$(echo "$DISK_JSON" | jq -r '.data.result[0].value[1] // empty')
+          MEM_PCT=$(echo "$MEM_JSON" | jq -r '.data.result[0].value[1] // empty')
+
+          [ -n "$DISK_PCT" ] || { echo "FAIL: no disk metric returned (query error or app not reporting)"; echo "$DISK_JSON"; exit 1; }
+          [ -n "$MEM_PCT" ] || { echo "FAIL: no memory metric returned (query error or app not reporting)"; echo "$MEM_JSON"; exit 1; }
+
+          echo "disk_pct=$DISK_PCT" >> "$GITHUB_OUTPUT"
+          echo "mem_pct=$MEM_PCT" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Capacity check"
+            echo "| Metric | Value | Warn | Critical |"
+            echo "|---|---|---|---|"
+            printf '| disk (%s /data) | %.1f%% | %s%% | %s%% |\n' "$DB_APP" "$DISK_PCT" "${{ inputs.disk_warn_pct || '80' }}" "${{ inputs.disk_critical_pct || '90' }}"
+            printf '| memory (%s) | %.1f%% | %s%% | n/a |\n' "$DB_APP" "$MEM_PCT" "${{ inputs.mem_warn_pct || '85' }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Evaluate thresholds
+        run: |
+          set -euo pipefail
+          DISK_PCT="${{ steps.query.outputs.disk_pct }}"
+          MEM_PCT="${{ steps.query.outputs.mem_pct }}"
+          DISK_WARN="${{ inputs.disk_warn_pct || '80' }}"
+          DISK_CRIT="${{ inputs.disk_critical_pct || '90' }}"
+          MEM_WARN="${{ inputs.mem_warn_pct || '85' }}"
+
+          FAIL=0
+          awk -v v="$DISK_PCT" -v t="$DISK_CRIT" 'BEGIN{exit !(v>t)}' && {
+            echo "CRITICAL: disk used ${DISK_PCT}% > ${DISK_CRIT}% (fly volumes extend)"
+            FAIL=1
+          }
+          awk -v v="$DISK_PCT" -v t="$DISK_WARN" 'BEGIN{exit !(v>t)}' && {
+            echo "WARNING: disk used ${DISK_PCT}% > ${DISK_WARN}% (fly volumes extend)"
+            FAIL=1
+          }
+          awk -v v="$MEM_PCT" -v t="$MEM_WARN" 'BEGIN{exit !(v>t)}' && {
+            echo "WARNING: memory used ${MEM_PCT}% > ${MEM_WARN}% (fly machine update --vm-memory)"
+            FAIL=1
+          }
+          [ "$FAIL" -eq 0 ] || exit 1
+          echo "OK: disk ${DISK_PCT}%, memory ${MEM_PCT}%"

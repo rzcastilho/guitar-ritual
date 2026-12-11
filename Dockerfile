@@ -52,4 +52,4 @@ COPY --from=build --chown=app:root /app/_build/prod/rel/fretmonk ./
 USER app
 
 EXPOSE 4000
-ENTRYPOINT ["/app/bin/server"]
+CMD ["/app/bin/server"]

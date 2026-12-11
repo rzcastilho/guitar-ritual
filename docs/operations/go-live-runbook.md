@@ -2,6 +2,7 @@
 
 Target: one application node plus a managed PostgreSQL 18, public over HTTPS (FR-001).
 Variables are documented in [`production-config.md`](./production-config.md).
+The production deployment on Fly.io follows [`fly-deploy.md`](./fly-deploy.md).
 
 ## 1. Prepare
 
