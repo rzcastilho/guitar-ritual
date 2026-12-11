@@ -18,7 +18,7 @@ The design uses no fixed breakpoints. Columns have a base width and a growth pri
 | Screen | Columns (base width) | Which one grows |
 |---|---|---|
 | Plan | Library (260); week and block editor (560) | Week |
-| Session | Block list (260); current block and material (440); tools (340) | Current block |
+| Session | Block list (260); main column (440) holding timer, tools, material and tempo log | Main column |
 | Create exercise | Form (600); summary (300) | Form |
 | Progress | Minutes per day (420); tempo per exercise (520) | Both, in a 1 to 2 ratio |
 | Sign in | Introduction (380); sign-in card (360, maximum 440) | Both |

@@ -92,7 +92,7 @@ The indicator changes at the same instant as the click, with no transition.
 
 ## 9. Tuner
 
-Six states, drawn on the "States" board of the design canvas. The panel keeps the same height in all of them so the tools column does not jump.
+Six states, drawn on the "States" board of the design canvas. The panel keeps the same height in all of them so the cards beside it in the tools row do not jump.
 
 **Parts**
 
@@ -307,14 +307,50 @@ Built audio states: editor row (default, type toggled, removed, inline add form 
 
 Two documented deviations from the original drawing: (1) the editor row has no "Open link"; (2) the session row plays in an embedded player instead of an "Open" / "Open at 0:30" button.
 
-## 16. Exercise row
+## 16. Exercise list and row
 
-An exercise list item. A page list row with four columns that wrap:
+The exercise list holds two kinds of item: the user's own exercises and the team's templates. They are told apart in five ways at once, so no single cue carries it.
 
-1. Category dot (12); name in display 600, 17; below, category and origin ("your exercise" or "template").
+### 16.1 Origin filter
+
+A segmented control labelled "Show", above the search field: "All", "My exercises", "Templates". Each option carries a count in a small pill (`bg.page`, 12, tabular figures). The counts follow the search text and the category chips. It combines with both.
+
+The status line under the filters states the split: "13 exercises: 2 yours, 11 templates". With one origin chosen it states only that one.
+
+### 16.2 Groups
+
+With "All" chosen the list is two sections, each with an `h2` (display 600, 20) and one sentence in 14 `text.tertiary`:
+
+1. **My exercises**, first. "Created by you or customized from a template. Only you can see and change them."
+2. **Team templates.** "Ready-made exercises you can use in your plan as they are. Customizing creates your own copy; the template stays the same."
+
+With one origin chosen, only that section shows, heading included. An empty section keeps its heading and shows a sentence in a card: for "My exercises" with nothing created yet, "You don't have exercises of your own yet. Create a new one or customize a template."
+
+### 16.3 Row
+
+A page list row with four columns that wrap:
+
+1. Category dot (12); name in display 600, 17, followed by the origin tag; below, category and origin in words.
 2. Duration and tempos; below, "Default duration and tempo".
 3. Attached material as text ("1 video · tablature · fretboard"); below, "Attached material".
-4. Actions: "Edit" or "Customize" (a link styled as outline) and "Delete" (outline; danger on confirmation).
+4. Actions.
+
+| | Own exercise | Template |
+|---|---|---|
+| Row background | `bg.surface` | `bg.page` |
+| Tag | "Yours": pill with `accent.default` border, `text.primary`, 12, weight 500 | "Template": pill with `border.strong` border, `text.secondary`, preceded by a 12-point copy icon |
+| Origin in words | "created by you" or "customized from a template" | "Fretmonk team"; adds "you have your own version" when a copy exists |
+| Actions | "Edit" (outline link), "Delete" (outline; danger on confirmation) | "Customize" (outline link) only |
+
+### 16.4 Rule: customizing copies
+
+"Customize" on a template opens the editor with a copy. Saving it adds an exercise under "My exercises"; the template stays in the list, unchanged, and its row notes that a copy exists. A template is never edited or deleted by a user.
+
+The plan screen's side library (section 3) must follow the same rule. In the design canvas it still hides a template once a copy with the same name exists; that is a leftover, not the intended behavior.
+
+### 16.5 Strings
+
+New keys are under `exercises.filter.origin.*`, `exercises.group.*`, `exercises.tag.*`, `exercises.origin.created`, `exercises.origin.customized`, `exercises.origin.hasOwnVersion` and `exercises.countSplit`. `exercises.origin.own`, `exercises.origin.template`, `exercises.count` and `exercises.empty` are superseded by them and stay in the catalogs until the app stops using them.
 
 ## 17. Minutes per day chart
 
@@ -474,3 +510,18 @@ These sizes are above the product scale in `01-foundations.md` and are used only
 ## 26. Tool and system states
 
 The "States" board also defines loading, saving and offline states. They are described in `04-patterns.md`, sections 3.1 and 3.2.
+
+## 27. Session tools row
+
+In the practice session, the tools chosen for the current block sit in one card directly under the timer card, in the main column. There is no separate tools column.
+
+- **Card:** `bg.surface`, `border.subtle`, `radius.xl`, padding 24. Header: "Block tools" (`h2`, display 600, 20) on the left and "Set in the plan for this block" in 13 `text.tertiary` on the right.
+- **All tools at once.** Every tool chosen for the block is visible; there are no tabs. Each tool is its own well: `bg.page`, `border.subtle`, `radius.lg`, padding 20, with the tool's name as `h3` (display 600, 16) and the tool content from sections 8 to 11 below it.
+- **Row.** The wells wrap in a row with a 16 gap and stretch to equal height. Metronome, tuner and recorder take a base width of 300 and one share of the remaining space. The fretboard takes a base width of 520 and three shares, so it sits beside one small tool and takes a row of its own when there are two or more.
+- **Order:** metronome, tuner, recorder, fretboard.
+- **No tools:** the card keeps its header and shows one sentence in `text.secondary`.
+- **Page order in the main column:** timer, tools, exercise material, tempo log.
+
+On a phone the wells stack one per row in the same order, so the metronome is directly under the timer.
+
+Known and accepted: a block with a single small tool shows that well at full width.

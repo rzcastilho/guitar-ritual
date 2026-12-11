@@ -149,6 +149,128 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </div>
 </section>
 
+<section aria-labelledby="sec-tools" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px">
+<h2 id="sec-tools" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Ferramentas do bloco</h2>
+<span style="color: #a3a5b8; font-size: 13px">Definidas no plano para este bloco</span>
+</div>
+
+<sc-if value="{{noTools}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #b9bbcc">Nenhuma ferramenta marcada para este bloco. Você pode escolher no plano.</p>
+</sc-if>
+
+<sc-if value="{{hasTools}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<sc-if value="{{isMetro}}" hint-placeholder-val="{{ true }}">
+<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Metrônomo</h3>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div style="display: flex; gap: 12px">
+<sc-for list="{{beats}}" as="bt" hint-placeholder-count="4">
+<span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: {{bt.bg}}; border: 1px solid #4a4d63"></span>
+</sc-for>
+</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums">{{bpm}}</span>
+<span style="color: #a3a5b8">bpm</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%">
+<button type="button" onClick="{{bpmM5}}" aria-label="Menos 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−5</button>
+<button type="button" onClick="{{bpmM1}}" aria-label="Menos 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−1</button>
+<button type="button" onClick="{{bpmP1}}" aria-label="Mais 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+1</button>
+<button type="button" onClick="{{bpmP5}}" aria-label="Mais 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+5</button>
+</div>
+<div style="display: flex; gap: 8px; width: 100%">
+<button type="button" onClick="{{toggleMetro}}" style="flex: 2 1 0; min-height: 48px; border-radius: 999px; border: 0; background: {{accent}}; color: #14151c; font-weight: 600">{{metroLabel}}</button>
+<button type="button" onClick="{{tap}}" style="flex: 1 1 0; min-height: 48px; border-radius: 999px; background: transparent; border: 1px solid #767993">Tap</button>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span id="lbl-sig" style="color: #a3a5b8; font-size: 13px">Compasso · acento no primeiro tempo</span>
+<div role="group" aria-labelledby="lbl-sig" style="display: flex; gap: 4px; padding: 4px; background: #232532; border-radius: 999px">
+<sc-for list="{{sigs}}" as="g" hint-placeholder-count="4">
+<button type="button" onClick="{{g.pick}}" aria-pressed="{{g.pressed}}" style="min-width: 56px; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 500; background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+</article>
+</sc-if>
+
+<sc-if value="{{isTuner}}" hint-placeholder-val="{{ false }}">
+<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Afinador</h3>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div style="position: relative; width: 100%; height: 72px; border-bottom: 1px solid #3a3d50">
+<span aria-hidden="true" style="position: absolute; left: 50%; bottom: 0; width: 2px; height: 64px; background: {{accent}}"></span>
+<span aria-hidden="true" style="position: absolute; left: 25%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
+<span aria-hidden="true" style="position: absolute; left: 75%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700">{{tuneNote}}</span>
+<span style="color: #a3a5b8">{{tuneHz}} Hz</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%">
+<sc-for list="{{strings}}" as="s" hint-placeholder-count="6">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" aria-label="Corda {{s.num}}, {{s.note}}" style="min-height: 44px; border-radius: 10px; font-weight: 600; background: {{s.bg}}; color: #ececf4; border: 1px solid {{s.border}}">{{s.note}}</button>
+</sc-for>
+</div>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Afinação padrão. Toque a corda escolhida e ajuste até o ponteiro ficar no centro.</p>
+</div>
+</article>
+</sc-if>
+
+<sc-if value="{{isRec}}" hint-placeholder-val="{{ false }}">
+<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Gravador</h3>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+<button type="button" onClick="{{toggleRec}}" aria-pressed="{{recPressed}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 600">
+<span aria-hidden="true" style="width: 14px; height: 14px; background: #ff8a7a; border-radius: {{recRadius}}"></span>
+{{recLabel}}
+</button>
+<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Grave um trecho do bloco para ouvir depois e comparar com os dias anteriores. Nenhuma gravação nesta sessão ainda.</p>
+</div>
+</article>
+</sc-if>
+
+<sc-if value="{{isFret}}" hint-placeholder-val="{{ false }}">
+<article style="flex: 3 1 520px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Braço e escalas</h3>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">{{fretLabel}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{fretRange}}</span>
+</div>
+<div role="img" aria-label="Diagrama do braço: {{fretLabel}}" style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; padding: 10px 6px">
+<sc-for list="{{fretRows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; height: 26px; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="13">
+<span style="flex: 1 1 0; height: 26px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{c.fretLine}}">
+<span style="width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
+</span>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; padding-top: 6px">
+<sc-for list="{{fretNums}}" as="n" hint-placeholder-count="13">
+<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
+</sc-for>
+</div>
+</div>
+<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b9bbcc; font-size: 13px">
+<sc-for list="{{fretLegend}}" as="l" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 6px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
+{{l.label}}
+</li>
+</sc-for>
+</ul>
+</div>
+</article>
+</sc-if>
+</div>
+</sc-if>
+</section>
+
 <sc-if value="{{hasMaterial}}" hint-placeholder-val="{{ true }}">
 <section aria-labelledby="sec-material" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
 <h2 id="sec-material" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Material do exercício</h2>
@@ -279,120 +401,6 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </sc-if>
 </section>
 </div>
-
-<aside aria-label="Ferramentas" style="flex: 1 1 340px; min-width: 0; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 20px">
-<div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Ferramentas do bloco</h2>
-<span style="color: #a3a5b8; font-size: 13px">Definidas no plano para este bloco</span>
-</div>
-
-<sc-if value="{{noTools}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; color: #b9bbcc">Nenhuma ferramenta marcada para este bloco. Você pode escolher no plano.</p>
-</sc-if>
-
-<sc-if value="{{hasTools}}" hint-placeholder-val="{{ true }}">
-<div role="tablist" aria-label="Ferramentas" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
-<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
-<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 9px; font-size: 13px; font-weight: 500; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
-</sc-for>
-</div>
-</sc-if>
-
-<sc-if value="{{isMetro}}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
-<div style="display: flex; gap: 12px">
-<sc-for list="{{beats}}" as="bt" hint-placeholder-count="4">
-<span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: {{bt.bg}}; border: 1px solid #4a4d63"></span>
-</sc-for>
-</div>
-<div style="display: flex; align-items: baseline; gap: 8px">
-<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums">{{bpm}}</span>
-<span style="color: #a3a5b8">bpm</span>
-</div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%">
-<button type="button" onClick="{{bpmM5}}" aria-label="Menos 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−5</button>
-<button type="button" onClick="{{bpmM1}}" aria-label="Menos 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">−1</button>
-<button type="button" onClick="{{bpmP1}}" aria-label="Mais 1 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+1</button>
-<button type="button" onClick="{{bpmP5}}" aria-label="Mais 5 bpm" style="min-height: 44px; border-radius: 10px; background: #232532; border: 1px solid #767993">+5</button>
-</div>
-<div style="display: flex; gap: 8px; width: 100%">
-<button type="button" onClick="{{toggleMetro}}" style="flex: 2 1 0; min-height: 48px; border-radius: 999px; border: 0; background: {{accent}}; color: #14151c; font-weight: 600">{{metroLabel}}</button>
-<button type="button" onClick="{{tap}}" style="flex: 1 1 0; min-height: 48px; border-radius: 999px; background: transparent; border: 1px solid #767993">Tap</button>
-</div>
-<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
-<span id="lbl-sig" style="color: #a3a5b8; font-size: 13px">Compasso · acento no primeiro tempo</span>
-<div role="group" aria-labelledby="lbl-sig" style="display: flex; gap: 4px; padding: 4px; background: #232532; border-radius: 999px">
-<sc-for list="{{sigs}}" as="g" hint-placeholder-count="4">
-<button type="button" onClick="{{g.pick}}" aria-pressed="{{g.pressed}}" style="min-width: 56px; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 500; background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button>
-</sc-for>
-</div>
-</div>
-</div>
-</sc-if>
-
-<sc-if value="{{isTuner}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
-<div style="position: relative; width: 100%; height: 72px; border-bottom: 1px solid #3a3d50">
-<span aria-hidden="true" style="position: absolute; left: 50%; bottom: 0; width: 2px; height: 64px; background: {{accent}}"></span>
-<span aria-hidden="true" style="position: absolute; left: 25%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
-<span aria-hidden="true" style="position: absolute; left: 75%; bottom: 0; width: 1px; height: 20px; background: #4a4d63"></span>
-</div>
-<div style="display: flex; align-items: baseline; gap: 8px">
-<span style="font-family: 'Space Grotesk', sans-serif; font-size: 72px; line-height: 1; font-weight: 700">{{tuneNote}}</span>
-<span style="color: #a3a5b8">{{tuneHz}} Hz</span>
-</div>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%">
-<sc-for list="{{strings}}" as="s" hint-placeholder-count="6">
-<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" aria-label="Corda {{s.num}}, {{s.note}}" style="min-height: 44px; border-radius: 10px; font-weight: 600; background: {{s.bg}}; color: #ececf4; border: 1px solid {{s.border}}">{{s.note}}</button>
-</sc-for>
-</div>
-<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Afinação padrão. Toque a corda escolhida e ajuste até o ponteiro ficar no centro.</p>
-</div>
-</sc-if>
-
-<sc-if value="{{isFret}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; flex-direction: column; gap: 2px">
-<span style="font-weight: 600">{{fretLabel}}</span>
-<span style="color: #a3a5b8; font-size: 13px">{{fretRange}}</span>
-</div>
-<div role="img" aria-label="Diagrama do braço: {{fretLabel}}" style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; padding: 10px 6px">
-<sc-for list="{{fretRows}}" as="row" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; height: 26px; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
-<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="13">
-<span style="flex: 1 1 0; height: 26px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{c.fretLine}}">
-<span style="width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
-</span>
-</sc-for>
-</div>
-</sc-for>
-<div style="display: flex; padding-top: 6px">
-<sc-for list="{{fretNums}}" as="n" hint-placeholder-count="13">
-<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
-</sc-for>
-</div>
-</div>
-<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b9bbcc; font-size: 13px">
-<sc-for list="{{fretLegend}}" as="l" hint-placeholder-count="3">
-<li style="display: flex; align-items: center; gap: 6px">
-<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
-{{l.label}}
-</li>
-</sc-for>
-</ul>
-</div>
-</sc-if>
-
-<sc-if value="{{isRec}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
-<button type="button" onClick="{{toggleRec}}" aria-pressed="{{recPressed}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 600">
-<span aria-hidden="true" style="width: 14px; height: 14px; background: #ff8a7a; border-radius: {{recRadius}}"></span>
-{{recLabel}}
-</button>
-<p style="margin: 0; color: #a3a5b8; font-size: 13px; text-align: center">Grave um trecho do bloco para ouvir depois e comparar com os dias anteriores. Nenhuma gravação nesta sessão ainda.</p>
-</div>
-</sc-if>
-</aside>
 
 </div>
 </main>
@@ -740,7 +748,7 @@ label: t[1], selected: tool === t[0] ? 'true' : 'false',
 bg: tool === t[0] ? '#2c2e3d' : 'transparent', fg: tool === t[0] ? '#ffffff' : '#b9bbcc',
 pick: () => this.setState({ tool: t[0] })
 })),
-isMetro: tool === 'metro', isTuner: tool === 'tuner', isFret: tool === 'fret', isRec: tool === 'rec',
+isMetro: tabDefs.some((d) => d[0] === 'metro'), isTuner: tabDefs.some((d) => d[0] === 'tuner'), isFret: tabDefs.some((d) => d[0] === 'fret'), isRec: tabDefs.some((d) => d[0] === 'rec'),
 tuneNote: stringDefs[s.tune][0], tuneHz: stringDefs[s.tune][1],
 strings: stringDefs.map((d, i) => ({
 note: d[0], num: 6 - i, pressed: i === s.tune ? 'true' : 'false',

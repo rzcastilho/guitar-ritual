@@ -55,12 +55,21 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
 <div style="display: flex; flex-direction: column; gap: 6px; max-width: 640px">
 <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; line-height: 1.15; font-weight: 700">Exercícios</h1>
-<p style="margin: 0; color: #b9bbcc">Sua biblioteca. Cada exercício guarda instruções, vídeos, áudios, tablatura e desenho no braço, e pode virar um bloco em qualquer dia do plano.</p>
+<p style="margin: 0; color: #b9bbcc">Sua biblioteca: os exercícios que você criou e os modelos prontos da equipe. Qualquer um deles pode virar um bloco em qualquer dia do plano.</p>
 </div>
 <a href="Exercicio.dc.html" onClick="{{clearEdit}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 10px 22px; border-radius: 999px; background: {{accent}}; color: #14151c; text-decoration: none; font-weight: 600">
 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
 Novo exercício
 </a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="ex-origem" style="color: #a3a5b8; font-size: 13px">Mostrar</span>
+<div role="group" aria-labelledby="ex-origem" style="align-self: flex-start; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 12px">
+<sc-for list="{{origins}}" as="o" hint-placeholder-count="3">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}<span style="min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #14151c; color: #b9bbcc; font-size: 12px; font-variant-numeric: tabular-nums; text-align: center">{{o.count}}</span></button>
+</sc-for>
+</div>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px">
@@ -77,12 +86,25 @@ Novo exercício
 
 <p role="status" style="margin: 0; color: #a3a5b8; font-size: 14px">{{countLabel}}</p>
 
+<sc-if value="{{showMine}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="ex-meus" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="ex-meus" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Meus exercícios</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Criados por você ou personalizados a partir de um modelo. Só você vê e pode mudar.</p>
+</div>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
-<sc-for list="{{items}}" as="x" hint-placeholder-count="6">
-<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px">
+<sc-for list="{{mineItems}}" as="x" hint-placeholder-count="2">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; background: {{x.bg}}; border: 1px solid #2c2e3d; border-radius: 14px">
 <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: {{x.color}}"></span>
-<div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
 <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">{{x.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid {{x.tagBorder}}; color: {{x.tagFg}}; font-size: 12px; font-weight: 500">
+<sc-if value="{{x.isTemplate}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+</sc-if>
+{{x.tag}}</span>
+</span>
 <span style="color: #a3a5b8; font-size: 13px">{{x.cat}} · {{x.origin}}</span>
 </div>
 <div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px">
@@ -102,22 +124,76 @@ Novo exercício
 </li>
 </sc-for>
 </ul>
-
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; padding: 24px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; color: #b9bbcc">Nenhum exercício com esse filtro. Limpe a busca ou crie um novo exercício.</p>
+<sc-if value="{{noMine}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 20px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; color: #b9bbcc">{{noMineText}}</p>
 </sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showTpl}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="ex-modelos" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="ex-modelos" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Modelos da equipe</h2>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Exercícios prontos, que você pode usar no plano como estão. Personalizar cria uma cópia sua; o modelo continua igual.</p>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{tplItems}}" as="x" hint-placeholder-count="6">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; background: {{x.bg}}; border: 1px solid #2c2e3d; border-radius: 14px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: {{x.color}}"></span>
+<div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">{{x.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid {{x.tagBorder}}; color: {{x.tagFg}}; font-size: 12px; font-weight: 500">
+<sc-if value="{{x.isTemplate}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+</sc-if>
+{{x.tag}}</span>
+</span>
+<span style="color: #a3a5b8; font-size: 13px">{{x.cat}} · {{x.origin}}</span>
+</div>
+<div style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-variant-numeric: tabular-nums">{{x.min}} min · {{x.bpm}}→{{x.target}} bpm</span>
+<span style="color: #a3a5b8; font-size: 13px">Duração e andamento padrão</span>
+</div>
+<div style="flex: 2 1 220px; display: flex; flex-direction: column; gap: 2px">
+<span>{{x.material}}</span>
+<span style="color: #a3a5b8; font-size: 13px">Material anexado</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Exercicio.dc.html" onClick="{{x.edit}}" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 1px solid #767993; color: #ececf4; text-decoration: none; font-weight: 500">{{x.editLabel}}</a>
+<sc-if value="{{x.mine}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{x.del}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; background: transparent; border: 1px solid {{x.delBorder}}; color: {{x.delFg}}">{{x.delLabel}}</button>
+</sc-if>
+</div>
+</li>
+</sc-for>
+</ul>
+<sc-if value="{{noTpl}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 20px; background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; color: #b9bbcc">Nenhum modelo com esse filtro.</p>
+</sc-if>
+</section>
+</sc-if>
+
 
 </main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1360}}'>
 class Component extends DCLogic {
-state = { q: '', fcat: 'Todas', custom: [], confirm: null };
+state = { q: '', fcat: 'Todas', forigin: 'all', custom: [], confirm: null };
 componentDidMount() {
 try {
-const custom = JSON.parse(localStorage.getItem('fretlab.exercises.v1') || '[]') || [];
+const raw = localStorage.getItem('fretlab.exercises.v1');
+const custom = raw === null ? this.samples() : (JSON.parse(raw) || []);
 this.setState({ custom: custom.filter((c) => c && c.title) });
-} catch (e) {}
+} catch (e) { this.setState({ custom: this.samples() }); }
+}
+samples() {
+// Shown until the viewer saves or deletes an exercise of their own.
+return [
+{ title: 'Riff de abertura em mi menor', cat: 'Repertório', min: 15, bpm: 80, target: 112, desc: 'Palm mute nas cordas graves, acento no contratempo.', videos: [{ vid: '[ID_DO_VIDEO]', start: 12, end: 40, label: 'Riff', loop: true }], audios: [], tab: { measures: 2, sig: '4/4', notes: { '5-0': { f: '0', t: '' }, '5-2': { f: '3', t: '' }, '5-4': { f: '5', t: '' } } }, fret: null },
+{ title: 'Palhetada alternada', cat: 'Técnica', min: 20, bpm: 104, target: 132, desc: 'Minha versão: quatro notas por corda, com acento a cada tempo.', videos: [], audios: [], tab: null, fret: null }
+];
 }
 seeds() {
 const sweepDots = {};
@@ -155,9 +231,10 @@ const accent = this.props.accent ?? '#a5a8ff';
 const s = this.state;
 const colors = { 'Aquecimento': '#f2b36b', 'Técnica': '#a5a8ff', 'Teoria': '#6fd3c7', 'Repertório': '#f39ab8', 'Improviso': '#8ec5ff', 'Ouvido': '#e0da74' };
 const custom = s.custom.filter((c) => colors[c.cat]);
-const all = custom.concat(this.seeds().filter((x) => !custom.some((c) => c.title === x.title)));
+const all = custom.concat(this.seeds());
 const qn = s.q.trim().toLowerCase();
-const shown = all.filter((x) => (s.fcat === 'Todas' || x.cat === s.fcat) && x.title.toLowerCase().indexOf(qn) >= 0);
+const match = (x) => (s.fcat === 'Todas' || x.cat === s.fcat) && x.title.toLowerCase().indexOf(qn) >= 0;
+const shown = all.filter(match);
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const items = shown.map((x) => {
 const parts = [];
@@ -171,7 +248,9 @@ const asking = s.confirm === x.title;
 return {
 title: x.title, cat: x.cat, min: x.min, bpm: x.bpm, target: x.target,
 color: colors[x.cat],
-origin: mine ? 'seu exercício' : 'modelo',
+origin: mine ? (this.seeds().some((d) => d.title === x.title) ? 'personalizado a partir de um modelo' : 'criado por você') : (custom.some((c) => c.title === x.title) ? 'Equipe Fretmonk · você tem uma versão sua' : 'Equipe Fretmonk'),
+isTemplate: !mine, tag: mine ? 'Seu' : 'Modelo', tagBorder: mine ? accent : '#4a4d63', tagFg: mine ? '#ececf4' : '#b9bbcc',
+bg: mine ? '#1c1d27' : '#14151c',
 material: parts.length ? parts.join(' · ') : 'Só instruções',
 mine,
 editLabel: mine ? 'Editar' : 'Personalizar',
@@ -194,9 +273,24 @@ this.setState({ custom: left, confirm: null });
 return {
 acctOpen: !!this.state.acctOpen, acctExpanded: this.state.acctOpen ? 'true' : 'false',
 acctToggle: () => this.setState({ acctOpen: !this.state.acctOpen }),
-accent, items,
-empty: items.length === 0,
-countLabel: plural(items.length, 'exercício', 'exercícios') + (items.length === all.length ? '' : ' de ' + all.length),
+accent,
+mineItems: items.filter((x) => x.mine), tplItems: items.filter((x) => !x.mine),
+showMine: s.forigin !== 'tpl', showTpl: s.forigin !== 'mine',
+noMine: items.filter((x) => x.mine).length === 0, noTpl: items.filter((x) => !x.mine).length === 0,
+noMineText: custom.length === 0 ? 'Você ainda não tem exercícios seus. Crie um novo ou personalize um modelo.' : 'Nenhum exercício seu com esse filtro.',
+countLabel: (() => {
+const vis = items.filter((x) => s.forigin === 'all' || (s.forigin === 'mine') === x.mine);
+const m = vis.filter((x) => x.mine).length, tp = vis.length - m;
+const parts = [];
+if (s.forigin !== 'tpl') parts.push(plural(m, 'seu', 'seus'));
+if (s.forigin !== 'mine') parts.push(plural(tp, 'modelo', 'modelos'));
+return plural(vis.length, 'exercício', 'exercícios') + ': ' + parts.join(', ');
+})(),
+origins: [['all', 'Todos', all.filter(match).length], ['mine', 'Meus exercícios', custom.filter(match).length], ['tpl', 'Modelos', this.seeds().filter(match).length]].map((o) => ({
+label: o[1], count: o[2], pressed: s.forigin === o[0] ? 'true' : 'false',
+bg: s.forigin === o[0] ? '#2c2e3d' : 'transparent', fg: s.forigin === o[0] ? '#ffffff' : '#b9bbcc',
+pick: () => this.setState({ forigin: o[0] })
+})),
 q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
 cats: ['Todas'].concat(Object.keys(colors)).map((c) => ({
 label: c, pressed: s.fcat === c ? 'true' : 'false',
