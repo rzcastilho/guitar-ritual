@@ -118,6 +118,39 @@ defmodule Fretmonk.Accounts do
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
   end
 
+  @doc """
+  Records that the scope's own user has been shown the first-sign-in welcome (026). Idempotent:
+  only an unset `welcomed_at` is written. Returns `:ok` or `{:error, :db_error}`.
+  """
+  def mark_welcomed(%Scope{user: %User{id: id}}) do
+    now = DateTime.utc_now(:second)
+
+    from(u in User, where: u.id == ^id and is_nil(u.welcomed_at))
+    |> Repo.update_all(set: [welcomed_at: now])
+
+    :ok
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  @doc """
+  Stores the session-end animation preference of the scope's own user (026). Accepts booleans
+  only. Returns `{:ok, user}`, `{:error, :invalid}` (no write) or `{:error, :db_error}`.
+  """
+  def update_session_end_animation(%Scope{user: %User{} = user}, value) when is_boolean(value) do
+    user
+    |> User.session_end_animation_changeset(%{animate_session_end: value})
+    |> Repo.update()
+    |> case do
+      {:ok, updated} -> {:ok, updated}
+      {:error, _} -> {:error, :invalid}
+    end
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  def update_session_end_animation(%Scope{}, _value), do: {:error, :invalid}
+
   defp parse_theme_value(value) when value in [:system, :dark, :light], do: {:ok, value}
 
   defp parse_theme_value(value) do

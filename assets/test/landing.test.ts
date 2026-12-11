@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {advance, BEAT_MS, formatTimer, initialState, initLanding, TIMER_START_MS} from "../js/landing"
+import {advance, BEAT_MS, formatTimer, initialState, initIntro, initLanding, INTRO_SEEN_KEY, TIMER_START_MS} from "../js/landing"
+import {T_END} from "../js/logo_animation"
 
 describe("landing demo model", () => {
   it("counts down from 07:42", () => {
@@ -177,5 +178,119 @@ describe("initLanding", () => {
     document.body.innerHTML = ""
     expect(() => initLanding()).not.toThrow()
     expect(observers.length).toBe(0)
+  })
+})
+
+describe("landing first-visit intro (026)", () => {
+  let frames: FrameRequestCallback[]
+  let reduced: boolean
+
+  const flush = (now: number) => {
+    const pending = frames
+    frames = []
+    pending.forEach(cb => cb(now))
+  }
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    frames = []
+    reduced = false
+    const w = window as unknown as Record<string, unknown>
+    w.requestAnimationFrame = (cb: FrameRequestCallback) => frames.push(cb)
+    w.cancelAnimationFrame = () => { frames = [] }
+    w.matchMedia = () => ({matches: reduced, addEventListener: () => {}})
+    window.localStorage.clear()
+    document.body.innerHTML = `
+      <header id="landing-top-bar"><a id="landing-sign-in" href="/sign-in">Sign in</a></header>
+      <section id="landing-hero">
+        <div id="landing-intro" hidden></div>
+        <button id="landing-intro-skip" type="button" hidden>Skip</button>
+        <h1 id="landing-hero-title">Title</h1>
+        <a id="landing-hero-cta" href="/sign-in">Start</a>
+      </section>`
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  const hero = () => document.getElementById("landing-hero")!
+  const skip = () => document.getElementById("landing-intro-skip") as HTMLButtonElement
+  const stage = () => document.getElementById("landing-intro")!
+
+  it("plays on the first visit with Skip shown, and the content stays in the document", () => {
+    initIntro(document)
+    expect(hero().classList.contains("is-intro")).toBe(true)
+    expect(skip().hidden).toBe(false)
+    expect(stage().hidden).toBe(false)
+    expect(stage().querySelector("svg")).not.toBeNull()
+    expect(document.getElementById("landing-hero-title")).not.toBeNull()
+    expect(window.localStorage.getItem(INTRO_SEEN_KEY)).toBe("1")
+  })
+
+  it("does not play on a return visit", () => {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "1")
+    initIntro(document)
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(skip().hidden).toBe(true)
+    expect(stage().hidden).toBe(true)
+  })
+
+  it("treats unavailable storage as a return visit", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "localStorage")
+    Object.defineProperty(window, "localStorage", {configurable: true, get: () => { throw new Error("denied") }})
+    try {
+      initIntro(document)
+      expect(hero().classList.contains("is-intro")).toBe(false)
+      expect(skip().hidden).toBe(true)
+    } finally {
+      if (original) Object.defineProperty(window, "localStorage", original)
+      else delete (window as unknown as Record<string, unknown>).localStorage
+    }
+  })
+
+  it("does not play under reduced motion", () => {
+    reduced = true
+    initIntro(document)
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(frames.length).toBe(0)
+  })
+
+  it("Skip ends it and moves focus to the heading", () => {
+    initIntro(document)
+    skip().click()
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(skip().hidden).toBe(true)
+    expect(stage().hidden).toBe(true)
+    expect(document.activeElement?.id).toBe("landing-hero-title")
+  })
+
+  it("Escape ends it and moves focus to the heading", () => {
+    initIntro(document)
+    document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}))
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(document.activeElement?.id).toBe("landing-hero-title")
+  })
+
+  it("ends when keyboard focus reaches the hero's content, leaving focus there", () => {
+    initIntro(document)
+    const cta = document.getElementById("landing-hero-cta")!
+    cta.focus()
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(skip().hidden).toBe(true)
+    expect(document.activeElement?.id).toBe("landing-hero-cta")
+  })
+
+  it("focus on Skip does not end it", () => {
+    initIntro(document)
+    skip().focus()
+    expect(hero().classList.contains("is-intro")).toBe(true)
+  })
+
+  it("reveals the hero when the animation finishes", async () => {
+    initIntro(document)
+    await settle()
+    flush(0)
+    flush(T_END + 1)
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(skip().hidden).toBe(true)
   })
 })

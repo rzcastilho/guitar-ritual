@@ -32,6 +32,22 @@ export async function signIn(page: Page, persona: Persona = {}, destination = /\
   await fillConsent(popup, persona);
   await popup.locator("#sim-continue").click();
   await expect(page).toHaveURL(destination);
+  await dismissWelcome(page);
+}
+
+/**
+ * Skips the first-sign-in welcome (026) when this page shows it, so specs about other things
+ * start on the page itself. The welcome's own spec does not call this.
+ */
+export async function dismissWelcome(page: Page) {
+  await page.waitForLoadState("domcontentloaded");
+  const welcome = page.locator("#welcome-intro");
+  if ((await welcome.count()) === 0) return;
+  // Escape is handled once the LiveView hook has mounted; retry until it has.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(welcome).toBeHidden({ timeout: 250 });
+  }).toPass({ timeout: 10_000 });
 }
 
 /** Ages this browser's session by `minutes` (test-only endpoint of the e2e build). */

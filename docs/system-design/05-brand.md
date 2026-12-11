@@ -88,7 +88,7 @@ Four other marks were drawn for Fretmonk and stay on the board for the record: a
 
 ## 3. Logo animation
 
-`brand/logo-animation.html` is a self-contained page (inline SVG and script; fonts load from a public font host). It runs about 7.5 seconds, has no sound and does not loop.
+`brand/logo-animation.html` is the reference: a self-contained page (inline SVG and script; fonts load from a public font host). It runs about 7.5 seconds, has no sound and does not loop. The product's implementation is `assets/js/logo_animation.ts`: the same geometry and timeline, colors from tokens (lines in the current text color, the dot and the beat marks in `color.accent.default`), the wordmark in the self-hosted display face, and no debug hook.
 
 | Phase | Time | What happens |
 |---|---|---|
@@ -97,12 +97,33 @@ Four other marks were drawn for Fretmonk and stay on the board for the record: a
 | Zoom | 4.7 to 6.0 s | The view closes in on the hood until it fills the frame; the body fades. |
 | Settle | 6.25 to 7.2 s | The hood moves left and becomes the symbol; the wordmark slides in beside it. |
 
-Rules:
+### 3.1 Variants
+
+| Variant | Starts at | Length | Content |
+|---|---|---|---|
+| `full` | 0 | About 7.5 s | All four phases. |
+| `short` | The `T_PLAY` mark (4.7 s), with the figure already drawn | About 2.7 s | Zoom (1.3 s), a brief hold (0.25 s) and settle with the wordmark (0.95 s). |
+
+### 3.2 Sanctioned uses
+
+These three, and no others:
+
+| Use | Variant | Once per | Skip | Reduced motion |
+|---|---|---|---|---|
+| Landing page, first visit (`/`) | `full`, over the hero; the headline, paragraph and buttons come in when it ends. | Browser. A browser that cannot store this counts as a return visit. | "Skip" button from the first frame, and Escape. Both move focus to the hero heading. Keyboard focus reaching the hero's content also ends it; the content stays readable by assistive technology throughout. | Not shown: the top bar already shows the still lockup. |
+| First sign-in | `full`, over the content of the first signed-in page (whichever it is), below the top bar. | Account (stored on the server), so a second device does not replay it. | "Skip" button, focused when it starts, and Escape. Skip, Escape or the end moves focus to the page's main heading. | The still final lockup with a "Continue" button. |
+| Session complete | `short`, above the summary heading. | Practice day and plan, per browser session. | None: it is short and never delays the summary, which is usable at once. | Not shown. |
+
+The session-end use has an account preference, "Session-end animation" (On by default), in the account menu (02 §6.3), because it would otherwise repeat every day.
+
+### 3.3 Rules
 
 - The head of the figure is the full symbol, unchanged. The body is illustration and is never used as a logo.
-- With reduced motion requested, the page shows the final lockup and nothing moves.
-- Intended uses: the first visit to the landing page, an app splash, and video intros. Not for routine loading states inside the product, which use the skeleton and spinner in `04-patterns.md`, section 3.1.
-- Five moments of it were checked rendered; its timing at speed has not been reviewed.
+- The top bar stays visible and usable while it plays; it never blocks navigation.
+- The moving drawing is hidden from assistive technology. Where it stands for the brand (landing, welcome) one text alternative, "Fretmonk", is exposed; at session end it is decoration only.
+- It never delays first paint or interactivity, waits for the display face before it measures the wordmark, pauses while the tab is hidden and stops once finished.
+- It is never used for routine loading states (they use the skeleton and spinner in `04-patterns.md`, section 3.1), page transitions or the top bar.
+- Five moments of it were checked rendered; its timing at speed has not been reviewed. Raise timing changes separately.
 
 ## 4. Not defined
 
@@ -110,4 +131,4 @@ Rules:
 - **Domains and handles.** Not registered.
 - Browser tab icon and installable app icons. They are exports of the reduced drawing and have not been produced.
 - An image for link previews.
-- A video export of the animation.
+- A video export of the animation, and an installed-app splash screen.

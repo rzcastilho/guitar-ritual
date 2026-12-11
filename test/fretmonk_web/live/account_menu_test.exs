@@ -119,7 +119,11 @@ defmodule FretmonkWeb.AccountMenuTest do
       assert has_element?(view, "#theme-save-status")
       assert has_element?(view, "#theme-announcement[role=status]")
       assert has_element?(view, "#theme-option-system[aria-pressed=true]")
-      assert length(Regex.scan(~r/aria-pressed="true"/, html)) == 1
+
+      assert html
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query(~s(#theme-options [aria-pressed="true"]))
+             |> Enum.count() == 1
 
       doc = LazyHTML.from_fragment(html)
 
@@ -157,6 +161,47 @@ defmodule FretmonkWeb.AccountMenuTest do
       assert_reply(view, %{ok: false, seq: 2})
 
       assert Fretmonk.Repo.reload!(user).theme == :system
+    end
+  end
+
+  describe "session-end animation control (026)" do
+    test "shows On pressed for a new account", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      assert has_element?(
+               view,
+               "#account-menu-panel #session-end-animation-preference[phx-hook=SessionEndAnimationControl][phx-update=ignore]"
+             )
+
+      assert has_element?(
+               view,
+               ~s(#session-end-animation-options[role=group][aria-labelledby=session-end-animation-label])
+             )
+
+      assert has_element?(view, "#session-end-animation-on[aria-pressed=true]")
+      assert has_element?(view, "#session-end-animation-off[aria-pressed=false]")
+    end
+
+    test "session_end_animation:set persists, replies ok and updates the page", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/practice")
+
+      render_hook(view, "session_end_animation:set", %{"enabled" => false, "seq" => 3})
+      assert_reply(view, %{ok: true, enabled: false, seq: 3})
+      assert Fretmonk.Repo.reload!(user).animate_session_end == false
+    end
+
+    test "session_end_animation:set with a non-boolean replies not ok and writes nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, view, _html} = live(conn, "/plan")
+
+      render_hook(view, "session_end_animation:set", %{"enabled" => "no", "seq" => 4})
+      assert_reply(view, %{ok: false, seq: 4})
+      assert Fretmonk.Repo.reload!(user).animate_session_end == true
     end
   end
 

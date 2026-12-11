@@ -93,6 +93,17 @@ defmodule FretmonkWeb.LandingTest do
     end
   end
 
+  test "the first-visit intro is hidden until the script decides, and the hero is complete", %{
+    conn: conn
+  } do
+    doc = landing(conn)
+
+    assert has?(doc, "#landing-hero #landing-intro[hidden]")
+    assert has?(doc, "#landing-hero button#landing-intro-skip[type=button][hidden]")
+    assert has?(doc, "#landing-hero h1#landing-hero-title")
+    assert has?(doc, "#landing-hero a#landing-hero-cta")
+  end
+
   test "every call to action leads to the sign-in screen except the one to the steps", %{
     conn: conn
   } do

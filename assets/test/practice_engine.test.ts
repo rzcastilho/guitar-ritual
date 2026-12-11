@@ -28,11 +28,13 @@ type SetupOptions = {
   clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
   audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
+  animateSessionEnd?: boolean
 }
 
 async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
   document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
   const root = document.getElementById("practice-engine")!
+  if (options.animateSessionEnd !== undefined) root.dataset.animateSessionEnd = String(options.animateSessionEnd)
   const facts: Fact[] = []
   const pushes: {event: string; payload: object}[] = []
   const chime = new Chime({createContext: () => null})
@@ -1334,5 +1336,55 @@ describe("fretboard tool panel (022)", () => {
     click("#practice-start")
     vi.advanceTimersByTime(5_000)
     expect(text("#practice-timer")).toBe("09:55")
+  })
+})
+
+describe("session-end mark (026)", () => {
+  const finish = () => {
+    click("#practice-complete")
+    click("#practice-complete")
+    click("#practice-complete")
+  }
+
+  beforeEach(() => window.sessionStorage.clear())
+
+  it("plays the short logo animation above the summary heading once", async () => {
+    vi.stubGlobal("matchMedia", () => ({matches: false, addEventListener: () => {}}))
+    ;(window as unknown as Record<string, unknown>).matchMedia = globalThis.matchMedia
+    await setup(okReply(), {animateSessionEnd: true})
+    finish()
+    const mark = $("#practice-summary-mark")
+    expect(mark).not.toBeNull()
+    expect(mark!.getAttribute("aria-hidden")).toBe("true")
+    expect(mark!.nextElementSibling?.id).toBe("practice-summary-heading")
+    expect(document.activeElement?.id).toBe("practice-summary-heading")
+    // A redraw keeps the same element, so the animation is not restarted.
+    click("#practice-summary-heading")
+    expect($("#practice-summary-mark")).toBe(mark)
+  })
+
+  it("does not replay when the summary is shown again in the same browser session", async () => {
+    await setup(okReply(), {animateSessionEnd: true})
+    finish()
+    expect($("#practice-summary-mark")).not.toBeNull()
+    await setup(okReply(), {animateSessionEnd: true})
+    finish()
+    expect($("#practice-summary-mark")).toBeNull()
+  })
+
+  it("stays off when the account's preference is off", async () => {
+    await setup(okReply(), {animateSessionEnd: false})
+    finish()
+    expect($("#practice-summary-heading")).not.toBeNull()
+    expect($("#practice-summary-mark")).toBeNull()
+  })
+
+  it("adds nothing under reduced motion", async () => {
+    vi.stubGlobal("matchMedia", () => ({matches: true, addEventListener: () => {}}))
+    ;(window as unknown as Record<string, unknown>).matchMedia = globalThis.matchMedia
+    await setup(okReply(), {animateSessionEnd: true})
+    finish()
+    expect($("#practice-summary-heading")).not.toBeNull()
+    expect($("#practice-summary-mark")).toBeNull()
   })
 })

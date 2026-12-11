@@ -2,7 +2,8 @@ defmodule FretmonkWeb.FrameHooks do
   @moduledoc """
   `on_mount` hook of the internal frame: assigns the current menu destination,
   the page title and a per-LiveView correlation id (used by error reporting), and
-  handles the `theme:set` event of the account menu for every screen.
+  handles the account menu's `theme:set` and `session_end_animation:set` events and the
+  first-sign-in welcome's `welcome:seen` event for every screen.
   """
   import Phoenix.Component, only: [assign: 3]
 
@@ -19,7 +20,7 @@ defmodule FretmonkWeb.FrameHooks do
       |> assign(:current_destination, destination && destination.id)
       |> assign(:page_title, destination && Navigation.title(destination))
       |> assign(:correlation_id, correlation_id())
-      |> Phoenix.LiveView.attach_hook(:theme_set, :handle_event, &handle_event/3)
+      |> Phoenix.LiveView.attach_hook(:frame_events, :handle_event, &handle_event/3)
 
     {:cont, socket}
   end
@@ -37,6 +38,42 @@ defmodule FretmonkWeb.FrameHooks do
       {:error, reason} ->
         if reason == :db_error do
           Logger.error("theme_save_failed", user_id: socket.assigns.current_scope.user.id)
+        end
+
+        {:halt, %{ok: false, seq: seq}, socket}
+    end
+  end
+
+  # `welcome:seen` (026): sent when the welcome starts, so a reload does not replay it. The
+  # scope is left as it is: the welcome element is client-owned and leaves on its own, and the
+  # next mount reads the stored value.
+  defp handle_event("welcome:seen", _params, socket) do
+    case Accounts.mark_welcomed(socket.assigns.current_scope) do
+      :ok ->
+        :ok
+
+      {:error, _} ->
+        Logger.error("welcome_save_failed", user_id: socket.assigns.current_scope.user.id)
+    end
+
+    {:halt, %{ok: true}, socket}
+  end
+
+  # `session_end_animation:set` (026): the account menu's switch for the session-end mark.
+  defp handle_event("session_end_animation:set", params, socket) do
+    seq = params["seq"]
+
+    case Accounts.update_session_end_animation(socket.assigns.current_scope, params["enabled"]) do
+      {:ok, user} ->
+        scope = %{socket.assigns.current_scope | user: user}
+        reply = %{ok: true, enabled: user.animate_session_end, seq: seq}
+        {:halt, reply, assign(socket, :current_scope, scope)}
+
+      {:error, reason} ->
+        if reason == :db_error do
+          Logger.error("session_end_animation_save_failed",
+            user_id: socket.assigns.current_scope.user.id
+          )
         end
 
         {:halt, %{ok: false, seq: seq}, socket}

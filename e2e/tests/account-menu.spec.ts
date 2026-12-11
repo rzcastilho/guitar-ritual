@@ -108,11 +108,18 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("011 US2: Tab order in the open panel is the theme items, then Sign out", async ({ page }) => {
+test("011 US2 / 026: Tab order in the open panel is the theme items, the session-end animation items, then Sign out", async ({ page }) => {
   await signIn(page, { sub: "e2e-theme-tab" });
   await page.locator(trigger).click();
   // Opening the panel focuses its first control, the System item.
-  const order = ["theme-option-system", "theme-option-dark", "theme-option-light", "sign-out"];
+  const order = [
+    "theme-option-system",
+    "theme-option-dark",
+    "theme-option-light",
+    "session-end-animation-on",
+    "session-end-animation-off",
+    "sign-out",
+  ];
   for (const [index, id] of order.entries()) {
     await expect(page.locator(`#${id}`)).toBeFocused();
     if (index < order.length - 1) await page.keyboard.press("Tab");
