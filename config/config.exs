@@ -29,7 +29,7 @@ config :fretmonk, FretmonkWeb.Endpoint,
 # Background jobs
 config :fretmonk, Oban,
   repo: Fretmonk.Repo,
-  queues: [default: 10],
+  queues: [default: 10, metrics: 5],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day

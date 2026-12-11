@@ -6,7 +6,8 @@ defmodule Fretmonk.Exercises.FaultInjection do
   deletion from the list or the editor), `:plan_change`, `:practice_fact`, `:theme_save`
   (the account theme preference), and the plan-copy seams `:plan_copy_exercises` (after the
   exercise copies), `:plan_copy_plan` (after the plan row) and `:plan_copy_blocks` (after the
-  blocks). Load seams use the key `{:load, screen}` with
+  blocks). The usage-measurement seams are `:metrics_enqueue` (the next `Metrics.record/3`
+  fails before scheduling) and `:metrics_write` (the next `RecordEvent.perform/1` fails). Load seams use the key `{:load, screen}` with
   `screen` one of `"exercises"`, `"plan"`, `"practice"`: `fail_next!/1` makes the next load fail once
   and `delay_next!/2` makes it sleep once (`maybe_delay!/1`). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.

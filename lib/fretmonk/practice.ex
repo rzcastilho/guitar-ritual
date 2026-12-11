@@ -13,6 +13,7 @@ defmodule Fretmonk.Practice do
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Exercises
   alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Metrics
   alias Fretmonk.Plans
   alias Fretmonk.Practice.{CompletedSession, DayState, Fact, TempoEntry}
   alias Fretmonk.Repo
@@ -42,7 +43,15 @@ defmodule Fretmonk.Practice do
       {:ok, result} =
         Repo.transaction(fn -> apply_fact(scope.user.id, plan_id, fact, scope) end, @repo_opts)
 
-      {:ok, result}
+      # Measured only after the commit, and only for a record this call created (feature 029).
+      case result do
+        {:applied, {type, date}} ->
+          Metrics.record(user.id, type, date)
+          {:ok, :applied}
+
+        other ->
+          {:ok, other}
+      end
     end
   end
 
@@ -209,7 +218,7 @@ defmodule Fretmonk.Practice do
            [row],
            [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
          ) do
-      {1, _} -> :applied
+      {1, _} -> {:applied, {:tempo_logged, DateTime.to_date(now)}}
       {0, _} -> :duplicate
     end
   end
@@ -321,7 +330,7 @@ defmodule Fretmonk.Practice do
           @repo_opts
         )
 
-        :applied
+        {:applied, {:session_completed, fact.date}}
 
       {0, _} ->
         :duplicate

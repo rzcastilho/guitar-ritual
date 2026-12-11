@@ -78,7 +78,7 @@ msgstr ""
 msgid "page_title.offline"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:10
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:11
 #: lib/fretmonk_web/controllers/page_html/terms.html.heex:10
 #, elixir-autogen
 msgid "legal.back_to_start"
@@ -114,6 +114,11 @@ msgstr ""
 msgid "privacy.body"
 msgstr ""
 
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:10
+#, elixir-autogen
+msgid "privacy.usage_measurement"
+msgstr ""
+
 #: lib/fretmonk_web/controllers/page_html/offline.html.heex:22
 #, elixir-autogen
 msgid "offline.notice.heading"
@@ -129,7 +134,7 @@ msgstr ""
 msgid "offline.notice.try_again"
 msgstr ""
 
-#: lib/fretmonk/accounts.ex:86
+#: lib/fretmonk/accounts.ex:100
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr ""
@@ -513,7 +518,7 @@ msgstr ""
 msgid "clip.default_name"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:348
+#: lib/fretmonk/plans.ex:349
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr ""
@@ -1577,7 +1582,7 @@ msgstr ""
 msgid "plan.status.renamed"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:446
+#: lib/fretmonk/plans.ex:447
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr ""
@@ -1861,7 +1866,7 @@ msgstr ""
 msgid "gallery.copy.in_progress"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:559
+#: lib/fretmonk/plans.ex:572
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr ""

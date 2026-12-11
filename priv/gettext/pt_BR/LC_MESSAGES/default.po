@@ -79,7 +79,7 @@ msgstr "Exercícios"
 msgid "page_title.offline"
 msgstr "Sem conexão"
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:10
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:11
 #: lib/fretmonk_web/controllers/page_html/terms.html.heex:10
 #, elixir-autogen
 msgid "legal.back_to_start"
@@ -115,6 +115,11 @@ msgstr "Aviso: este texto é provisório e será substituído pela política de 
 msgid "privacy.body"
 msgstr "A política de privacidade explicará quais dados o Fretmonk coleta e como eles são usados. Enquanto o produto estiver em construção, este texto é provisório. Ao entrar com o Google, guardamos apenas seu nome, e-mail e foto de perfil; seu e-mail não é mostrado a outras pessoas. O áudio da prática nunca sai do seu dispositivo."
 
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:10
+#, elixir-autogen
+msgid "privacy.usage_measurement"
+msgstr "Para entender como o Fretmonk é usado, registramos, para cada conta, apenas o tipo e a data de quatro eventos: criação da conta, sessões concluídas, andamentos registrados e planos copiados. Nunca registramos o conteúdo dos seus exercícios, anotações ou planos. Ao excluir sua conta, esses registros deixam de estar ligados a você."
+
 #: lib/fretmonk_web/controllers/page_html/offline.html.heex:22
 #, elixir-autogen
 msgid "offline.notice.heading"
@@ -130,7 +135,7 @@ msgstr "O Fretmonk não pode ser aberto sem internet. Verifique sua conexão e t
 msgid "offline.notice.try_again"
 msgstr "Tentar novamente"
 
-#: lib/fretmonk/accounts.ex:86
+#: lib/fretmonk/accounts.ex:100
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Pessoa"
@@ -514,7 +519,7 @@ msgstr "Você está offline. Reconecte para adicionar trechos; o que você digit
 msgid "clip.default_name"
 msgstr "Trecho %{n}"
 
-#: lib/fretmonk/plans.ex:348
+#: lib/fretmonk/plans.ex:349
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -1578,7 +1583,7 @@ msgstr "Plano criado."
 msgid "plan.status.renamed"
 msgstr "Plano renomeado."
 
-#: lib/fretmonk/plans.ex:446
+#: lib/fretmonk/plans.ex:447
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Cópia de %{name}"
@@ -1862,7 +1867,7 @@ msgstr "Copiar para a minha conta"
 msgid "gallery.copy.in_progress"
 msgstr "Copiando…"
 
-#: lib/fretmonk/plans.ex:559
+#: lib/fretmonk/plans.ex:572
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (da equipe)"

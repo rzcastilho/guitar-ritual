@@ -118,6 +118,7 @@ defmodule FretmonkWeb.Router do
     get "/templates/changes", TeamTemplateController, :changes, log: false
     put "/content", TeamContentController, :update, log: false
     get "/plans/changes", TeamContentController, :plan_changes, log: false
+    get "/metrics", TeamMetricsController, :index, log: false
   end
 
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
