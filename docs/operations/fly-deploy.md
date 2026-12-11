@@ -71,15 +71,15 @@ fly secrets set --app fretmonk GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...   #
 fly deploy --app fretmonk
 ```
 
-Register `https://fretmonk.fly.dev/auth/google/callback` as an authorized redirect URI
+Register `https://fretmonk.app/auth/google/callback` as an authorized redirect URI
 on the Google OAuth client.
 
 ### Smoke checks
 
 ```bash
-curl -fsS https://fretmonk.fly.dev/health                       # up
-curl -sI http://fretmonk.fly.dev/ | head -n 1                   # 301 to https
-curl -sI https://fretmonk.fly.dev/ | grep -i strict-transport   # HSTS
+curl -fsS https://fretmonk.app/health                           # up
+curl -sI http://fretmonk.app/ | head -n 1                       # 301 to https
+curl -sI https://fretmonk.app/ | grep -i strict-transport   # HSTS
 fly checks list --app fretmonk                                  # passing
 ```
 
@@ -95,7 +95,7 @@ check does not pass.
 |---|---|---|
 | `backup.yml` | daily 04:37 UTC | `flyctl proxy` to `fretmonk-db`, `pg_dump` custom format, verify, upload to `s3://$R2_BUCKET/fretmonk/<stamp>.dump` + `.sha256` |
 | `backup-freshness.yml` | daily 15:03 UTC | Fails when the newest backup is older than 36 h |
-| `uptime-check.yml` | every 2 h | `GET /health`, two attempts 60 s apart (cold-start grace) |
+| `uptime-check.yml` | every 2 h | `GET https://fretmonk.app/health`, two attempts 60 s apart (cold-start grace) |
 | `capacity-check.yml` | every 2 h | Disk and memory of `fretmonk-db` through Fly Prometheus |
 | `restore-rehearsal.yml` | manual | Restores a dump into a throwaway Postgres and checks integrity |
 
