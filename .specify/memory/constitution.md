@@ -1,6 +1,21 @@
 <!--
 Sync Impact Report
-Version change: 1.4.1 -> 1.4.2 (PATCH: clarification only)
+Version change: 1.4.2 -> 1.5.0 (MINOR: materially expanded guidance)
+Modified: Principle VIII gains four rules (screen registry, runtime conformance audit, one formatter
+per data format, component variants) and its rationale cites issue #59. Development Workflow and
+Quality Gates gains three bullets: the plan names the picture and sections per touched screen, the
+task list carries the conformance-audit task per touched route, and a production walk is recorded
+after each wave.
+Rationale: the production audit in issue #59 found screens that use only tokens and still diverge
+from the design system at component and layout level, and three gallery views listed as built that
+were never compared with their pictures. The 1.4.0 rule had no check for either case.
+Impact: features that have not reached `plan` follow the new rules. Screens already delivered are
+brought into line by issue #59, which also builds the registry test, the conformance audit and the
+formatters. Until that tooling exists, the comparison stays in "Pre-merge manual verification".
+Templates: `plan-template.md` and `tasks-template.md` derive their gates from this file; no change.
+Migration: none for data. `06-screens.md` statuses are rewritten to the three registry values by
+issue #59.
+Previous (1.4.1 -> 1.4.2): PATCH, clarification only.
 Modified: Technology Stack row "Tablature and fretboard editors" now states that "background
 saving" means the editor never waits on the server, and that persistence may go through the
 explicit, all-or-nothing Save of the exercise when the spec requires it.
@@ -123,10 +138,36 @@ screen MUST be compared with its picture at 1440 points wide and checked at 320 
 comparison is pre-merge manual verification, and Playwright layout specs MUST automate the
 measurable parts (no horizontal overflow, 44-point targets, alignment to the page container).
 
+Using only tokens does not make a screen conformant. Four rules cover what token checks cannot see:
+
+1. **Screen registry.** The table in `06-screens.md`, section 2, is the registry of screens. Every
+   page route in the router MUST have a row, and the row's status MUST be one of: "Conformant",
+   "Deviations recorded" (each deviation listed in `06-screens.md`) or "Not built to design" (with
+   the number of the issue that tracks it). A status MUST NOT say a screen is built or conformant
+   before the comparison at 1440 points has been done. An automated test MUST fail when a page
+   route has no row.
+2. **Runtime conformance audit.** A shared Playwright helper MUST audit the computed styles of
+   every registry route, in both themes, at 1440 and 320 points wide. It MUST check that: colors,
+   font sizes, radii and spacing resolve to tokens; at most one accent-filled control is in the
+   viewport, unless a deviation is recorded; the danger color appears only on an armed or errored
+   element; the page has one level 1 heading; every field has a visible label; uppercase appears
+   only where the design system documents it; a back link sits directly above the level 1 heading
+   and is left-aligned. A registry route that the audit does not visit MUST fail the suite.
+3. **One formatter per data format.** Each format in `04-patterns.md`, section 5.3 (durations,
+   tempos, media times, speeds) MUST have one function on the server and one on the client.
+   Templates and components MUST NOT format these values inline.
+4. **Component variants.** A control whose shape, fill, border or type size differs from its
+   definition in `02-components.md` or `03-domain-components.md` is a new variant and MUST be
+   documented there before merge. A component the design system does not define MUST NOT ship
+   undocumented.
+
 **Rationale:** the audit in issue #39 found drift on every screen (selection drawn four different
 ways, about 120 raw values outside the tokens, layouts that diverge from the pictures) because no
 rule bound features to the design system; fixing drift screen by screen costs more than preventing
-it at plan and review time.
+it at plan and review time. The production audit in issue #59 then found screens that pass every
+token check and still diverge (three duration formats, delete buttons drawn as danger at rest, a
+third segmented control), and three gallery views listed as built that had never been compared with
+their pictures; the four rules turn those cases into failing tests or missing registry rows.
 
 ## Technology Stack
 
@@ -190,6 +231,15 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   task.
 - PR review MUST check accessibility (Principle V), data exposure (Principle IV) and design system
   conformance (Principle VIII) on every new or changed screen.
+- Every `plan.md` that adds or changes a screen MUST name, for each screen, its picture in
+  `docs/system-design/screens/` and the sections of `02-components.md`, `03-domain-components.md`
+  and `04-patterns.md` it builds from. A screen with no picture MUST get its composition recorded
+  in `06-screens.md` by the same feature.
+- Every `tasks.md` that adds or changes a route MUST include a task that adds the route to the
+  screen registry and to the runtime conformance audit (Principle VIII, rules 1 and 2).
+- After the pull requests of a wave are merged and deployed, every registry route MUST be opened in
+  production and compared with its picture, and the result MUST be recorded in `docs/operations/`
+  before the next wave starts. Differences found there become an issue, not a silent fix.
 - Wave 006 (community gallery) MUST NOT go public without reporting and team moderation ready.
 
 ## Governance
@@ -207,4 +257,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.4.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-10
+**Version**: 1.5.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-11
