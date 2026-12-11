@@ -13,6 +13,8 @@ export type SeedGroup = {
   start_bpm?: number;
   target_bpm?: number;
   clips?: SeedClip[];
+  /** The exercise's audio links; `start`/`end` in seconds. */
+  audio?: SeedAudio[];
   /** The exercise's tablature (compact notes `[string, position, fret | "x", technique | null]`). */
   tablature?: SeedTablature;
   /** The exercise's fretboard diagram, the editor's configuration (absent: Blank). */
@@ -25,6 +27,8 @@ export type SeedTablature = {
   notes: [number, number, number | "x", string | null][];
   tuning?: "standard" | "drop_d" | "half_step_down";
 };
+
+export type SeedAudio = { url: string; start?: number; end?: number; name?: string; kind?: "backing" | "reference" };
 
 export type SeedClip = { video_id: string; start?: number; end: number; name?: string; loop?: boolean };
 
@@ -79,6 +83,14 @@ export async function seedPlan(
       if (tuning) fields.push([`blocks[${index}][tuning]`, tuning]);
     }
     if (group.fretboard) fields.push([`blocks[${index}][fretboard]`, JSON.stringify(group.fretboard)]);
+    (group.audio ?? []).forEach((item, n) => {
+      const prefix = `blocks[${index}][audio][${n}]`;
+      fields.push([`${prefix}[url]`, item.url]);
+      if (item.start !== undefined) fields.push([`${prefix}[start]`, String(item.start)]);
+      if (item.end !== undefined) fields.push([`${prefix}[end]`, String(item.end)]);
+      if (item.name) fields.push([`${prefix}[name]`, item.name]);
+      if (item.kind) fields.push([`${prefix}[kind]`, item.kind]);
+    });
     (group.clips ?? []).forEach((clip, n) => {
       const prefix = `blocks[${index}][clips][${n}]`;
       fields.push([`${prefix}[video_id]`, clip.video_id], [`${prefix}[start]`, String(clip.start ?? 0)]);

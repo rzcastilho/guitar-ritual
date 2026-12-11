@@ -9,7 +9,7 @@ defmodule Fretmonk.Exercises do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{Category, Exercise, FaultInjection, NameKey, VideoClip}
+  alias Fretmonk.Exercises.{AudioItem, Category, Exercise, FaultInjection, NameKey, VideoClip}
   alias Fretmonk.Practice
   alias Fretmonk.Repo
 
@@ -44,6 +44,7 @@ defmodule Fretmonk.Exercises do
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
+      audio_count: subquery(audio_count_query()),
       has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
       has_fretboard: not is_nil(e.fretboard)
     })
@@ -53,6 +54,10 @@ defmodule Fretmonk.Exercises do
   # Correlated count so the list never loads the clips themselves (R-12).
   defp clip_count_query do
     from(c in VideoClip, where: c.exercise_id == parent_as(:exercise).id, select: count())
+  end
+
+  defp audio_count_query do
+    from(a in AudioItem, where: a.exercise_id == parent_as(:exercise).id, select: count())
   end
 
   @doc """
@@ -67,6 +72,7 @@ defmodule Fretmonk.Exercises do
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
+      audio_count: subquery(audio_count_query()),
       has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
       has_fretboard: not is_nil(e.fretboard)
     })
@@ -138,7 +144,7 @@ defmodule Fretmonk.Exercises do
         scope
         |> owned()
         |> where([e], e.id == ^uuid)
-        |> preload(:clips)
+        |> preload([:clips, :audio_items])
         |> Repo.one(@repo_opts)
 
       :error ->
@@ -159,7 +165,7 @@ defmodule Fretmonk.Exercises do
     |> Repo.insert(@repo_opts)
     |> case do
       {:ok, exercise} ->
-        exercise = Repo.preload(exercise, :clips, @repo_opts)
+        exercise = Repo.preload(exercise, [:clips, :audio_items], @repo_opts)
         {:ok, exercise, warnings(scope, exercise)}
 
       {:error, changeset} ->

@@ -670,4 +670,101 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
     assert Plans.list_plans(scope) == []
   end
+
+  describe "audio of copied templates" do
+    setup do
+      source = shared_template_plan!()
+      template = Repo.one!(from(e in Exercise, where: e.team_key == ^source.shared_key))
+      %{scope: scope_fixture(), source: source, template: template}
+    end
+
+    defp insert_audio!(template, position, attrs) do
+      Repo.insert!(
+        struct!(
+          Fretmonk.Exercises.AudioItem,
+          Map.merge(
+            %{
+              exercise_id: template.id,
+              position: position,
+              url: "https://audio.fretmonk.test/t#{position}.mp3",
+              start_seconds: 5,
+              end_seconds: nil,
+              name: "Track #{position}",
+              kind: :backing
+            },
+            attrs
+          )
+        )
+      )
+    end
+
+    test "a copy carries every audio row with new ids, independent of the source", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      insert_audio!(template, 0, %{})
+
+      insert_audio!(template, 1, %{
+        name: nil,
+        kind: :reference,
+        start_seconds: nil,
+        end_seconds: 90
+      })
+
+      %{plan: plan} = copy!(scope, source.key)
+
+      copied =
+        Repo.get!(Exercise, hd(blocks_of(plan)).exercise_id)
+        |> Repo.preload(:audio_items)
+
+      items = Enum.sort_by(copied.audio_items, & &1.position)
+
+      assert Enum.map(
+               items,
+               &{&1.position, &1.url, &1.start_seconds, &1.end_seconds, &1.name, &1.kind}
+             ) ==
+               [
+                 {0, "https://audio.fretmonk.test/t0.mp3", 5, nil, "Track 0", :backing},
+                 {1, "https://audio.fretmonk.test/t1.mp3", nil, 90, nil, :reference}
+               ]
+
+      source_ids =
+        Repo.all(
+          from(a in Fretmonk.Exercises.AudioItem,
+            where: a.exercise_id == ^template.id,
+            select: a.id
+          )
+        )
+
+      assert length(source_ids) == 2
+      assert Enum.all?(items, &(&1.id not in source_ids))
+
+      Repo.delete_all(from(a in Fretmonk.Exercises.AudioItem, where: a.exercise_id == ^copied.id))
+
+      assert Repo.aggregate(
+               from(a in Fretmonk.Exercises.AudioItem, where: a.exercise_id == ^template.id),
+               :count
+             ) == 2
+    end
+
+    test "duplicating an own plan keeps the same exercises and their audio", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      insert_audio!(template, 0, %{})
+      %{plan: plan} = copy!(scope, source.key)
+
+      exercise_id = hd(blocks_of(plan)).exercise_id
+      {:ok, %{plan: duplicate}} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert hd(blocks_of(duplicate)).exercise_id == exercise_id
+
+      assert Repo.aggregate(
+               from(a in Fretmonk.Exercises.AudioItem, where: a.exercise_id == ^exercise_id),
+               :count
+             ) == 1
+    end
+  end
 end

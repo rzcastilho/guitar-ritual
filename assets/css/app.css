@@ -1172,7 +1172,8 @@ body:has(.phx-server-error) #server-error {
 #exercise-alert:not(:has(*)),
 #exercise-status:not(:has(*)),
 #plan-alert:not(:has(*)),
-#clip-status:not(:has(*)) {
+#clip-status:not(:has(*)),
+#audio-status:not(:has(*)) {
   box-sizing: border-box;
   block-size: 0;
   min-block-size: 0;
@@ -1223,12 +1224,14 @@ body:has(.phx-server-error) #server-error {
 
 /* Video clips: row (R-11), inline add form (R-12) and the preview selector (R-13). */
 .clips-section,
+.audio-section,
 #exercise-info {
   margin: 0 0 var(--fm-space-10);
 }
 
 #exercise-info > h2,
-.clips-section > h2 {
+.clips-section > h2,
+.audio-section > h2 {
   margin: 0 0 var(--fm-space-8);
   font-size: var(--fm-font-size-h3);
 }
@@ -1396,6 +1399,110 @@ body:has(.phx-server-error) #server-error {
 }
 
 .clip-field-time input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Audio items: row and inline add form (ui-audio.md § 1). */
+.audio-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  margin: 0 0 var(--fm-space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.audio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-6) var(--fm-space-8);
+  padding: var(--fm-space-6) var(--fm-space-7);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+  background: var(--fm-color-bg-surface);
+}
+
+.audio-row > * {
+  min-inline-size: 0;
+}
+
+.audio-details {
+  flex: 1 1 var(--exercise-row-defaults-basis);
+  min-inline-size: 0;
+}
+
+.audio-details p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.audio-name {
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.audio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-1) var(--fm-space-4);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.audio-interval {
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-fields {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--exercise-clip-time-measure)
+    var(--exercise-clip-time-measure)
+    minmax(0, 1fr)
+    auto;
+  align-items: start;
+  gap: var(--fm-space-6);
+  min-inline-size: 0;
+  margin: 0 0 var(--fm-space-8);
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 639.98px) {
+  .audio-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.audio-fields > legend {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+
+.audio-fields > .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.audio-fields > button[type="submit"] {
+  align-self: end;
+}
+
+.audio-fields > #audio_url_hint,
+.audio-fields > #audio-limit {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.audio-fields input[type="text"] {
+  inline-size: 100%;
+}
+
+.audio-field-time input {
   font-variant-numeric: tabular-nums;
 }
 
@@ -2758,6 +2865,125 @@ body:has(.phx-server-error) #server-error {
   font-size: var(--fm-font-size-body-small);
 }
 
+/* Session audio list and player (ui-audio.md § 1) */
+
+.practice-audio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-6);
+}
+
+.practice-audio-heading {
+  margin: 0;
+}
+
+.practice-audio-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-audio-pick {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: var(--fm-space-4);
+  row-gap: var(--fm-space-1);
+  inline-size: 100%;
+  min-block-size: var(--fm-size-control-large);
+  padding: var(--fm-space-4) var(--fm-space-6);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-primary);
+  background: var(--fm-color-bg-page);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.practice-audio-pick:hover {
+  background: var(--fm-color-bg-raised);
+}
+
+.practice-audio-pick:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.practice-audio-icon {
+  grid-row: 1 / span 2;
+  inline-size: var(--fm-space-8);
+  block-size: var(--fm-space-8);
+}
+
+.practice-audio-name {
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.practice-audio-selected {
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.practice-audio-meta {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-2) var(--fm-space-4);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.practice-audio-pick[aria-current="true"] .practice-audio-meta {
+  color: inherit;
+}
+
+.practice-audio-player {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.practice-audio-title {
+  margin: 0;
+  font-weight: var(--fm-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.practice-audio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-4);
+}
+
+.practice-audio-controls > p {
+  margin: 0;
+}
+
+.practice-audio-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-4);
+}
+
+.practice-audio-failure-text {
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.practice-audio-open {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--fm-size-target-min);
+  text-decoration: none;
+}
+
 .practice-tools {
   display: flex;
   flex-direction: column;
@@ -3656,7 +3882,8 @@ body:has(.phx-server-error) #server-error {
 .outline-button[aria-pressed="true"],
 .plan-block-select[aria-pressed="true"],
 .practice-tool-tab[aria-selected="true"],
-.clip-pick[aria-current="true"] {
+.clip-pick[aria-current="true"],
+.practice-audio-pick[aria-current="true"] {
   background: var(--fm-color-bg-selected);
   border-color: var(--fm-color-accent-default);
   color: var(--fm-color-text-on-selected);
@@ -3668,7 +3895,8 @@ body:has(.phx-server-error) #server-error {
     .outline-button[aria-pressed="true"],
     .plan-block-select[aria-pressed="true"],
     .practice-tool-tab[aria-selected="true"],
-    .clip-pick[aria-current="true"]
+    .clip-pick[aria-current="true"],
+    .practice-audio-pick[aria-current="true"]
   ):hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--fm-color-bg-selected-on-raised);
 }

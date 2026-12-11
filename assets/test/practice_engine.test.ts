@@ -6,6 +6,7 @@ import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
 import {fakeFactory} from "./support/fake_video"
+import {fakeAudioFactory} from "./support/fake_audio"
 import {MemoryStore, type DayStateRecord, type Fact} from "../js/practice/store"
 
 const BLOCKS = [
@@ -25,6 +26,7 @@ type SetupOptions = {
   dayReply?: DayReply
   online?: boolean
   clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
+  audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
 }
 
@@ -50,6 +52,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       ownerId: () => "owner-1",
       online: () => options.online ?? true,
       clipAdapter: options.clipAdapter,
+      audioAdapter: options.audioAdapter,
       metronome: options.metronome,
       uuid: () => `uuid-${++n}`,
     },
@@ -1131,6 +1134,101 @@ describe("mute while a clip plays (008)", () => {
     click("#practice-player-play")
     expect(metronome.muted).toBe(true)
     click("#practice-block-m2")
+    expect(metronome.muted).toBe(false)
+  })
+})
+
+describe("mute while audio plays (025)", () => {
+  const CLIP = {id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: false}
+  const AUDIO = {
+    id: "a1", url: "https://site.com/track.mp3", start_seconds: 10, end_seconds: 20,
+    name: "Backing A", kind: "backing", domain: "site.com",
+  }
+  const blocks = () =>
+    okReply({
+      blocks: [
+        {...BLOCKS[0]!, id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, clips: [CLIP], audio: [AUDIO]},
+        {...BLOCKS[0]!, id: "m2", exercise_id: "ex-2", start_bpm: 60, target_bpm: 80, audio: [{...AUDIO, id: "a2"}]},
+        BLOCKS[2]!,
+      ],
+    } as never)
+
+  async function open(preference: boolean, audioOptions = {}) {
+    localStorage.clear()
+    if (preference) localStorage.setItem(MutePreference.key("owner-1"), "1")
+    const metronome = new Metronome({audio: new PracticeAudio({createContext: () => null})})
+    const fake = fakeFactory()
+    const audioFake = fakeAudioFactory(audioOptions)
+    const env = await setup(blocks(), {clipAdapter: fake.factory, audioAdapter: audioFake.factory, metronome})
+    await vi.advanceTimersByTimeAsync(100)
+    return {...env, metronome, fake, audioFake}
+  }
+
+  const playAudio = async () => {
+    click("#practice-audio-play")
+    await vi.advanceTimersByTimeAsync(500)
+  }
+
+  it("lists the block's audio with the first item selected and nothing requested", async () => {
+    const {audioFake} = await open(true)
+    expect($("#practice-audio-item-a1")).not.toBeNull()
+    expect($("#practice-audio-select-a1")!.getAttribute("aria-current")).toBe("true")
+    expect(audioFake.instances).toHaveLength(0)
+  })
+
+  it("never mutes with the preference off", async () => {
+    const {metronome} = await open(false)
+    await playAudio()
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("mutes while audio plays and clears within 1 s of a pause", async () => {
+    const {metronome} = await open(true)
+    await playAudio()
+    expect(metronome.muted).toBe(true)
+    expect($("#practice-root, #practice-engine")!.dataset.metronomeMuted).toBe("true")
+    click("#practice-audio-play")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute within 1 s of the interval ending", async () => {
+    const {metronome} = await open(true)
+    await playAudio()
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect($("#practice-audio-player")!.dataset.status).toBe("finished")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute when the audio fails", async () => {
+    const {metronome} = await open(true, {playingAfterMs: Infinity})
+    click("#practice-audio-play")
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect($("#practice-audio-player")!.dataset.status).toBe("failed")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute when the block changes and stops the audio", async () => {
+    const {metronome, audioFake} = await open(true)
+    await playAudio()
+    expect(metronome.muted).toBe(true)
+    click("#practice-block-m2")
+    expect(metronome.muted).toBe(false)
+    expect(audioFake.instances[0]!.destroyed).toBe(true)
+  })
+
+  it("stays muted while either medium plays (video + audio combined)", async () => {
+    const {metronome} = await open(true)
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(true)
+    await playAudio()
+    // Starting the audio paused the clip; the metronome stays muted by the audio.
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    expect(metronome.muted).toBe(true)
+    click("#practice-player-play")
+    expect($("#practice-audio-player")!.dataset.status).toBe("paused")
+    expect(metronome.muted).toBe(true)
+    click("#practice-player-play")
     expect(metronome.muted).toBe(false)
   })
 })

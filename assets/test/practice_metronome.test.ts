@@ -234,14 +234,14 @@ describe("Metronome mute (R-09)", () => {
     const startedBefore = env.ctx.clicks.length
     env.ctx.busGains.length = 0
     const at = env.ctx.currentTime
-    env.metronome.setMuted("video", true)
+    env.metronome.setMuted("media", true)
     expect(env.ctx.busGains).toEqual([{value: 0, when: at}])
     expect(times(env.ctx)).toEqual(before)
     expect(env.ctx.clicks.length).toBe(startedBefore)
     run(env, 2)
     const t = times(env.ctx)
     for (let i = 1; i < t.length; i++) expect(Math.abs(t[i] - t[i - 1] - 0.6)).toBeLessThan(0.005)
-    env.metronome.setMuted("video", false)
+    env.metronome.setMuted("media", false)
     expect(env.ctx.busGains.at(-1)).toEqual({value: 1, when: env.ctx.currentTime})
   })
 
@@ -250,7 +250,7 @@ describe("Metronome mute (R-09)", () => {
     const beats: Beat[] = []
     env.metronome.onBeat(b => beats.push(b))
     await env.metronome.start()
-    env.metronome.setMuted("video", true)
+    env.metronome.setMuted("media", true)
     for (let i = 0; i < 40; i++) {
       env.ctx.advance(0.05)
       env.tick()
@@ -261,7 +261,7 @@ describe("Metronome mute (R-09)", () => {
 
   it("starts silent when muted before the clicks begin", async () => {
     const env = setup()
-    env.metronome.setMuted("video", true)
+    env.metronome.setMuted("media", true)
     await env.metronome.start()
     expect(env.ctx.busGains[0]?.value).toBe(0)
   })

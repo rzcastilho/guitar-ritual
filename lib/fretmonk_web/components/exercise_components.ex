@@ -9,7 +9,7 @@ defmodule FretmonkWeb.ExerciseComponents do
 
   import FretmonkWeb.CoreComponents, only: [icon: 1, translate_error: 1]
 
-  alias Fretmonk.Exercises.{Category, ClipTime, Exercise, YouTubeLink}
+  alias Fretmonk.Exercises.{AudioLink, Category, ClipTime, Exercise, YouTubeLink}
   alias Fretmonk.YouTube
   alias Phoenix.LiveView.JS
 
@@ -165,7 +165,12 @@ defmodule FretmonkWeb.ExerciseComponents do
       </div>
       <div class="exercise-row-col exercise-row-col-material">
         <p class="exercise-row-material">
-          {material_text(@exercise.clip_count, @exercise.has_tablature, @exercise.has_fretboard)}
+          {material_text(%{
+            clips: @exercise.clip_count,
+            audio: @exercise.audio_count,
+            tablature?: @exercise.has_tablature,
+            fretboard?: @exercise.has_fretboard
+          })}
         </p>
         <p class="exercise-row-caption">{gettext("exercises.material")}</p>
       </div>
@@ -352,6 +357,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   """
   attr :id, :string, default: "exercise-summary"
   attr :clips, :list, default: []
+  attr :audio, :list, default: []
   attr :category, :atom, required: true
   attr :name, :string, default: ""
   attr :duration, :integer, required: true
@@ -363,6 +369,16 @@ defmodule FretmonkWeb.ExerciseComponents do
   def summary_panel(assigns) do
     assigns =
       assign(assigns,
+        material:
+          material_text(%{
+            clips: length(assigns.clips),
+            audio: length(assigns.audio),
+            tablature?: assigns.tablature_written?,
+            fretboard?: assigns.fretboard_name != nil
+          }),
+        material?:
+          assigns.clips != [] or assigns.audio != [] or assigns.tablature_written? or
+            assigns.fretboard_name != nil,
         categories:
           Map.new(Category.all(), fn category ->
             {category, %{label: Category.label(category), token: Category.css_token(category)}}
@@ -407,7 +423,17 @@ defmodule FretmonkWeb.ExerciseComponents do
           </tr>
         </tbody>
       </table>
-      <p id="summary-instructions-only" hidden={@clips != []}>
+      <table id="summary-audio" class="summary-material" hidden={@audio == []}>
+        <caption>{gettext("editor.summary.audio")}</caption>
+        <tbody id="summary-audio-items">
+          <tr :for={item <- @audio}>
+            <th scope="row" data-user-data>{audio_display_name(item)}</th>
+            <td class="fm-numeral">{audio_interval(item)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p id="summary-material-line" hidden={not @material?}>{@material}</p>
+      <p id="summary-instructions-only" hidden={@material?}>
         {gettext("exercise.material.instructions_only")}
       </p>
       <p id="summary-tablature">
@@ -503,50 +529,44 @@ defmodule FretmonkWeb.ExerciseComponents do
   end
 
   @doc """
-  The material line of an exercise: "Instructions only", or the clips ("N videos"), "tablature"
-  and "fretboard" joined by " · " (contracts/exercises-context.md § 2).
+  The material line of an exercise: the videos, audio, tablature and fretboard parts, in that
+  order, joined by the separator; "Instructions only" when there are none (R-05).
   """
-  def material_text(count, tablature? \\ false, fretboard? \\ false)
+  def material_text(%{} = material) do
+    clips = count_of(material, :clips)
+    audio = count_of(material, :audio)
 
-  def material_text(count, tablature?, fretboard?) when is_integer(count) and count > 0 do
-    case {tablature? == true, fretboard? == true} do
-      {false, false} ->
-        ngettext("exercise.material.videos.one", "exercise.material.videos.other", count,
-          count: count
-        )
+    parts =
+      [
+        clips > 0 &&
+          ngettext(
+            "exercise.material.part.videos.one",
+            "exercise.material.part.videos.other",
+            clips,
+            count: clips
+          ),
+        audio > 0 &&
+          ngettext(
+            "exercise.material.part.audio.one",
+            "exercise.material.part.audio.other",
+            audio,
+            count: audio
+          ),
+        Map.get(material, :tablature?) == true && gettext("exercise.material.part.tablature"),
+        Map.get(material, :fretboard?) == true && gettext("exercise.material.part.fretboard")
+      ]
+      |> Enum.filter(&is_binary/1)
 
-      {true, false} ->
-        ngettext(
-          "exercise.material.videos_and_tablature.one",
-          "exercise.material.videos_and_tablature.other",
-          count,
-          count: count
-        )
-
-      {false, true} ->
-        ngettext(
-          "exercise.material.videos_and_fretboard.one",
-          "exercise.material.videos_and_fretboard.other",
-          count,
-          count: count
-        )
-
-      {true, true} ->
-        ngettext(
-          "exercise.material.videos_tablature_and_fretboard.one",
-          "exercise.material.videos_tablature_and_fretboard.other",
-          count,
-          count: count
-        )
+    case parts do
+      [] -> gettext("exercise.material.instructions_only")
+      parts -> Enum.join(parts, gettext("exercise.material.separator"))
     end
   end
 
-  def material_text(_count, tablature?, fretboard?) do
-    case {tablature? == true, fretboard? == true} do
-      {false, false} -> gettext("exercise.material.instructions_only")
-      {true, false} -> gettext("exercise.material.tablature")
-      {false, true} -> gettext("exercise.material.fretboard")
-      {true, true} -> gettext("exercise.material.tablature_and_fretboard")
+  defp count_of(material, key) do
+    case Map.get(material, key) do
+      n when is_integer(n) and n > 0 -> n
+      _ -> 0
     end
   end
 
@@ -910,10 +930,11 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :label, :string, required: true
   attr :hint, :string, default: nil
   attr :class, :string, default: nil
+  attr :prefix, :string, default: "clip"
   attr :rest, :global, include: ~w(autocomplete inputmode placeholder)
 
   defp clip_field(assigns) do
-    id = "clip_#{assigns.field}"
+    id = "#{assigns.prefix}_#{assigns.field}"
     errors = Keyword.get_values(assigns.form.errors, assigns.field)
 
     assigns =
@@ -933,8 +954,8 @@ defmodule FretmonkWeb.ExerciseComponents do
       <input
         type="text"
         id={@id}
-        name={"clip[#{@field}]"}
-        form="clip-form"
+        name={"#{@prefix}[#{@field}]"}
+        form={"#{@prefix}-form"}
         value={@value}
         aria-invalid={@error && "true"}
         aria-describedby={if @describedby == "", do: nil, else: @describedby}
@@ -944,6 +965,172 @@ defmodule FretmonkWeb.ExerciseComponents do
     </div>
     """
   end
+
+  @doc """
+  One audio item of the editor list with its hidden `exercise[audio_items][i][…]` inputs.
+  """
+  attr :item, :map, required: true
+  attr :index, :integer, required: true
+
+  def audio_row(assigns) do
+    ~H"""
+    <li id={"audio-row-#{@item.key}"} class="audio-row">
+      <input type="hidden" name={audio_name(@index, :key)} value={@item.key} />
+      <input type="hidden" name={audio_name(@index, :url)} value={@item.url} />
+      <input type="hidden" name={audio_name(@index, :start_seconds)} value={@item.start_seconds} />
+      <input type="hidden" name={audio_name(@index, :end_seconds)} value={@item.end_seconds} />
+      <input type="hidden" name={audio_name(@index, :name)} value={@item.name} />
+      <input type="hidden" name={audio_name(@index, :kind)} value={@item.kind} />
+      <div class="audio-details">
+        <p class="audio-name" id={"audio-name-#{@item.key}"} data-user-data>
+          {audio_display_name(@item)}
+        </p>
+        <p class="audio-meta">
+          <span class="sr-only">{gettext("audio.source_label")}</span>
+          <span id={"audio-source-#{@item.key}"} class="audio-source" data-user-data>
+            {AudioLink.domain(@item.url)}
+          </span>
+          <span class="sr-only">{gettext("audio.interval_label")}</span>
+          <span id={"audio-interval-#{@item.key}"} class="audio-interval fm-numeral">
+            {audio_interval(@item)}
+          </span>
+        </p>
+      </div>
+      <button
+        type="button"
+        id={"audio-kind-#{@item.key}"}
+        class="chip"
+        aria-describedby={"audio-name-#{@item.key}"}
+        phx-click="toggle_audio_kind"
+        phx-value-key={@item.key}
+      >
+        {audio_kind_label(@item.kind)}
+      </button>
+      <button
+        type="button"
+        id={"audio-remove-#{@item.key}"}
+        class="icon-button-circular-outline audio-remove"
+        phx-click="remove_audio"
+        phx-value-key={@item.key}
+        aria-label={gettext("audio.remove", name: audio_display_name(@item))}
+      >
+        <.icon name="hero-x-mark" class="size-5" />
+      </button>
+    </li>
+    """
+  end
+
+  @doc """
+  The "Audio" section of the editor: the draft list and the add-audio fields. The fields
+  belong to `#audio-form` (outside the exercise form) through the `form` attribute.
+  """
+  attr :items, :list, required: true
+  attr :audio_form, Phoenix.HTML.Form, required: true
+  attr :announcement, :any, default: nil
+  attr :alert, :string, default: nil
+
+  def audio_section(assigns) do
+    ~H"""
+    <section id="audio-section" class="audio-section card" aria-labelledby="audio-heading">
+      <h2 id="audio-heading">{gettext("audio.heading")}</h2>
+      <ol :if={@items != []} id="audio-list" class="audio-list">
+        <.audio_row :for={{item, index} <- Enum.with_index(@items)} item={item} index={index} />
+      </ol>
+      <p :if={@items == []} id="audio-empty" class="muted">{gettext("audio.empty")}</p>
+
+      <fieldset id="audio-fields" class="audio-fields">
+        <legend class="field-label">{gettext("audio.form.legend")}</legend>
+        <.clip_field
+          prefix="audio"
+          form={@audio_form}
+          field={:url}
+          label={gettext("audio.field.url")}
+          hint={gettext("audio.field.url_hint")}
+          autocomplete="off"
+          inputmode="url"
+          placeholder={gettext("clip.field.url_placeholder")}
+          class="audio-field-url"
+        />
+        <.clip_field
+          prefix="audio"
+          form={@audio_form}
+          field={:start}
+          label={gettext("audio.field.start")}
+          autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="audio-field-time"
+        />
+        <.clip_field
+          prefix="audio"
+          form={@audio_form}
+          field={:end}
+          label={gettext("audio.field.end")}
+          autocomplete="off"
+          inputmode="numeric"
+          placeholder={gettext("clip.field.time_placeholder")}
+          class="audio-field-time"
+        />
+        <.clip_field
+          prefix="audio"
+          form={@audio_form}
+          field={:name}
+          label={gettext("audio.field.name")}
+          autocomplete="off"
+          placeholder={gettext("audio.field.name_placeholder")}
+          class="audio-field-name"
+        />
+        <button
+          type="submit"
+          form="audio-form"
+          id="add-audio"
+          class="secondary-button"
+          disabled={length(@items) >= 20}
+        >
+          {gettext("audio.add")}
+        </button>
+        <p id="audio_url_hint" class="muted">{gettext("audio.field.url_hint")}</p>
+        <p :if={length(@items) >= 20} id="audio-limit" role="note" class="muted">
+          {gettext("audio.limit_reached")}
+        </p>
+      </fieldset>
+
+      <div id="audio-alert" role="alert" class="sr-only">{@alert}</div>
+      <div id="audio-status" role="status" class="exercise-status">
+        <p :if={@announcement == :added}>{gettext("audio.added")}</p>
+        <p :if={match?({:removed, _}, @announcement)}>
+          {gettext("audio.removed", name: elem(@announcement, 1))}
+        </p>
+        <p :if={match?({:kind, _}, @announcement)}>
+          {gettext("audio.kind_changed", type: audio_kind_label(elem(@announcement, 1)))}
+        </p>
+      </div>
+    </section>
+    """
+  end
+
+  @doc "The name of an audio item, or its source domain when it has none."
+  def audio_display_name(%{name: name}) when is_binary(name) and name != "", do: name
+  def audio_display_name(%{url: url}), do: AudioLink.domain(url)
+
+  @doc "The interval wording of an audio item."
+  def audio_interval(%{start_seconds: nil, end_seconds: nil}), do: gettext("audio.interval.whole")
+
+  def audio_interval(%{start_seconds: start, end_seconds: nil}),
+    do: gettext("audio.interval.from", start: ClipTime.format(start))
+
+  def audio_interval(%{start_seconds: nil, end_seconds: finish}),
+    do: gettext("audio.interval.until", end: ClipTime.format(finish))
+
+  def audio_interval(%{start_seconds: start, end_seconds: finish}),
+    do:
+      gettext("audio.interval.range", start: ClipTime.format(start), end: ClipTime.format(finish))
+
+  @doc "The visible name of an audio kind."
+  def audio_kind_label(:reference), do: gettext("audio.kind.reference")
+  def audio_kind_label(_kind), do: gettext("audio.kind.backing")
+
+  defp audio_name(index, key), do: "exercise[audio_items][#{index}][#{key}]"
 
   defp clip_name(index, key), do: "exercise[clips][#{index}][#{key}]"
 

@@ -219,8 +219,8 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       do:
         Gettext.ngettext(
           FretmonkWeb.Gettext,
-          "exercise.material.videos.one",
-          "exercise.material.videos.other",
+          "exercise.material.part.videos.one",
+          "exercise.material.part.videos.other",
           n,
           count: n
         )
@@ -282,7 +282,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       blank = exercise_fixture(scope, %{name: "Blank staff"})
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert material(view, only) == "Tablatura"
+      assert material(view, only) == "tablatura"
       assert material(view, both) == "2 vídeos · tablatura"
       assert material(view, blank) == "Só instruções"
     end
@@ -345,7 +345,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
       _ = scope
 
-      text = &FretmonkWeb.ExerciseComponents.material_text/1
+      text = &FretmonkWeb.ExerciseComponents.material_text(%{clips: &1})
       assert text.(1) == "1 vídeo"
       assert text.(2) == "2 vídeos"
 
@@ -672,5 +672,18 @@ defmodule FretmonkWeb.ExercisesLiveTest do
 
       assert marks == 2
     end
+  end
+
+  test "the material line counts audio", %{conn: conn, scope: scope} do
+    {:ok, two, _} =
+      Fretmonk.Exercises.create_exercise(
+        scope,
+        Fretmonk.ExercisesFixtures.exercise_attrs_with_audio(2, %{name: "Com áudio"})
+      )
+
+    {:ok, view, _} = live(conn, ~p"/exercises")
+
+    assert view |> element("#exercises-#{two.id} .exercise-row-material") |> render() =~
+             "2 áudios"
   end
 end

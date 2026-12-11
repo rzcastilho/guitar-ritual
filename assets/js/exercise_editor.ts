@@ -1,4 +1,4 @@
-import {t} from "./i18n/catalog"
+import {t, tn} from "./i18n/catalog"
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
@@ -7,6 +7,7 @@ import {stepValue, stepperInput, syncSteppers} from "./stepper"
 import {sameTablature, type Tablature} from "./tablature/model"
 import {sameFretboard, type FretboardConfig} from "./fretboard/model"
 import {diagramName} from "./music/theory"
+import {focusById} from "./video_clips"
 
 export {stepValue, syncSteppers}
 
@@ -64,15 +65,46 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
       }),
     )
   }
+  // The same rows for the audio items: name and interval, read from the row's own text.
+  const audioRows = Array.from(form.querySelectorAll<HTMLElement>(".audio-row"))
+  const audioBody = panel.querySelector<HTMLElement>("#summary-audio-items")
+  if (audioBody) {
+    audioBody.replaceChildren(
+      ...audioRows.map((row) => {
+        const tr = document.createElement("tr")
+        const name = document.createElement("th")
+        name.scope = "row"
+        name.dataset.userData = ""
+        name.textContent = row.querySelector(".audio-name")?.textContent ?? ""
+        const range = document.createElement("td")
+        range.className = "fm-numeral"
+        range.textContent = row.querySelector(".audio-interval")?.textContent ?? ""
+        tr.append(name, range)
+        return tr
+      }),
+    )
+  }
   const list = panel.querySelector<HTMLElement>("#summary-material")
-  const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
   if (list) list.hidden = clipRows.length === 0
-  if (instructionsOnly) instructionsOnly.hidden = clipRows.length > 0
+  const audioList = panel.querySelector<HTMLElement>("#summary-audio")
+  if (audioList) audioList.hidden = audioRows.length === 0
 
   const tablature = parseTablature(form)
-  set("summary-tablature-state", t(tablature && tablature.notes.length > 0 ? "tablature.summary.written" : "tablature.summary.blank"))
+  const tablatureWritten = !!tablature && tablature.notes.length > 0
+  set("summary-tablature-state", t(tablatureWritten ? "tablature.summary.written" : "tablature.summary.blank"))
 
   const fretboard = parseFretboard(form)
+
+  // The material line: videos · audio · tablature · fretboard, or "Instructions only" (R-05).
+  const parts = materialParts(clipRows.length, audioRows.length, tablatureWritten, fretboard !== null)
+  const line = panel.querySelector<HTMLElement>("#summary-material-line")
+  if (line) {
+    line.textContent = parts.join(t("exercise.material.separator"))
+    line.hidden = parts.length === 0
+  }
+  const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
+  if (instructionsOnly) instructionsOnly.hidden = parts.length > 0
+
   set(
     "summary-fretboard-state",
     fretboard ? diagramName(fretboard, t) : (panel.dataset.fretboardBlank ?? ""),
@@ -90,6 +122,16 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
       target: field(form, "default_target_bpm"),
     }),
   )
+}
+
+/** The parts of the material line, in the fixed order videos · audio · tablature · fretboard. */
+export function materialParts(clips: number, audio: number, tablature: boolean, fretboard: boolean): string[] {
+  const parts: string[] = []
+  if (clips > 0) parts.push(tn("exercise.material.part.videos", clips))
+  if (audio > 0) parts.push(tn("exercise.material.part.audio", audio))
+  if (tablature) parts.push(t("exercise.material.part.tablature"))
+  if (fretboard) parts.push(t("exercise.material.part.fretboard"))
+  return parts
 }
 
 /** The tablature in the hidden input of the form; `null` when absent or unreadable. */
@@ -162,6 +204,18 @@ export function clipTuples(form: HTMLFormElement): ClipTuple[] {
   })
 }
 
+type AudioTuple = [string, number | null, number | null, string | null, string]
+
+/** The audio items of the list as `[url, start|null, end|null, name|null, kind]`, in order. */
+export function audioTuples(form: HTMLFormElement): AudioTuple[] {
+  return Array.from(form.querySelectorAll<HTMLElement>(".audio-row")).map(row => {
+    const value = (key: string) =>
+      row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+    const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
+    return [value("url"), seconds("start_seconds"), seconds("end_seconds"), value("name") || null, value("kind")]
+  })
+}
+
 /** Tuning and tablature differ from the baseline, compared by value (editor-form.md § 3). */
 function tablatureDirty(form: HTMLFormElement, baseline: {tablature?: Tablature; tuning?: string}): boolean {
   const input = form.querySelector<HTMLInputElement>("#exercise_tablature")
@@ -184,6 +238,8 @@ export function isDirty(form: HTMLFormElement): boolean {
   const current = formValues(form)
   const stored = (baseline as unknown as {clips?: unknown}).clips ?? []
   if (JSON.stringify(clipTuples(form)) !== JSON.stringify(stored)) return true
+  const storedAudio = (baseline as unknown as {audio_items?: unknown}).audio_items ?? []
+  if (JSON.stringify(audioTuples(form)) !== JSON.stringify(storedAudio)) return true
   if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
   if (fretboardDirty(form, baseline as unknown as {fretboard?: string})) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
@@ -251,6 +307,15 @@ export const ExerciseEditor = {
     this.handleEvent?.("exercise:focus_invalid", () => {
       requestAnimationFrame(() =>
         this.el.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      )
+    })
+
+    this.handleEvent?.("audio:focus", (payload?: unknown) =>
+      focusById((payload as {id?: string} | undefined)?.id),
+    )
+    this.handleEvent?.("audio:focus_invalid", () => {
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('#audio-fields [aria-invalid="true"]')?.focus(),
       )
     })
 
@@ -350,7 +415,7 @@ export const ExerciseEditor = {
 
   reconnected(this: HookContext) {
     this.offline = false
-    for (const id of ["exercise-alert", "clip-alert"]) {
+    for (const id of ["exercise-alert", "clip-alert", "audio-alert"]) {
       const alert = document.getElementById(id)
       if (alert) alert.textContent = ""
     }

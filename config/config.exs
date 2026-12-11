@@ -122,6 +122,8 @@ config :phoenix, :filter_parameters, [
   "exercise",
   "clip",
   "clips",
+  "audio_items",
+  "audio",
   "url",
   "notes",
   "tablature",

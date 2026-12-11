@@ -163,4 +163,32 @@ defmodule FretmonkWeb.ExercisesLoggingTest do
     refute log =~ name
     refute log =~ id
   end
+
+  test "audio links and names never reach the logs", %{conn: conn, user: user} do
+    url = "https://sentinel-audio.example/SENTINEL-AUDIO-URL.mp3"
+    name = "SENTINEL-AUDIO-NAME"
+    scope = scope_fixture(user)
+
+    log =
+      capture_log([level: :debug], fn ->
+        {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+        view
+        |> element("#audio-form")
+        |> render_submit(%{
+          "audio" => %{"url" => url, "start" => "", "end" => "", "name" => name}
+        })
+
+        view |> form("#exercise-form", exercise: %{name: "Con audio"}) |> render_submit()
+
+        [exercise] = Exercises.list_exercises(scope)
+        {:ok, list, _} = live(conn, ~p"/exercises")
+        list |> form("#exercise-filter-form", %{"q" => name}) |> render_change()
+
+        render_hook(view, "delete_impact", %{})
+        render_hook(view, "delete_exercise", %{exercise: exercise.id})
+      end)
+
+    refute log =~ "SENTINEL-AUDIO"
+  end
 end

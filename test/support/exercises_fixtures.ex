@@ -56,6 +56,36 @@ defmodule Fretmonk.ExercisesFixtures do
     end
   end
 
+  @doc """
+  Params for `count` audio items (string keys, index → item map as a form would send),
+  with deterministic links `https://audio.fretmonk.test/track-1.mp3`, …
+  """
+  def audio_attrs(count, overrides \\ %{}) when is_integer(count) and count >= 0 do
+    for n <- 1..count//1, into: %{} do
+      item =
+        Map.merge(
+          %{
+            "url" => "https://audio.fretmonk.test/track-#{n}.mp3",
+            "start_seconds" => 0,
+            "end_seconds" => 60,
+            "name" => "Audio #{n}",
+            "kind" => "backing"
+          },
+          overrides
+        )
+
+      {Integer.to_string(n - 1), item}
+    end
+  end
+
+  @doc "Exercise attrs (string keys) carrying `count` audio items."
+  def exercise_attrs_with_audio(count, attrs \\ %{}) do
+    attrs
+    |> valid_exercise_attrs()
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.put("audio_items", audio_attrs(count))
+  end
+
   @doc "Exercise attrs (string keys) carrying `count` clips."
   def exercise_attrs_with_clips(count, attrs \\ %{}) do
     attrs

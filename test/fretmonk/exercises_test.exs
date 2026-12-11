@@ -1060,4 +1060,135 @@ defmodule Fretmonk.ExercisesTest do
       assert library[with.id] == true
     end
   end
+
+  describe "audio items" do
+    test "url, times, name, kind and order equal after reopen", %{scope: scope} do
+      items = %{
+        "0" => %{
+          "url" => "https://site.com/a.mp3",
+          "start_seconds" => 30,
+          "end_seconds" => nil,
+          "name" => "First",
+          "kind" => "backing"
+        },
+        "1" => %{
+          "url" => "https://other.org/b.ogg",
+          "start_seconds" => 0,
+          "end_seconds" => 90,
+          "name" => nil,
+          "kind" => "reference"
+        }
+      }
+
+      attrs = Map.put(exercise_attrs_with_audio(0), "audio_items", items)
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Enum.map(
+               stored.audio_items,
+               &{&1.position, &1.url, &1.start_seconds, &1.end_seconds, &1.name, &1.kind}
+             ) == [
+               {0, "https://site.com/a.mp3", 30, nil, "First", :backing},
+               {1, "https://other.org/b.ogg", 0, 90, nil, :reference}
+             ]
+    end
+
+    test "another user's exercise is not found", %{scope: scope} do
+      other = scope_fixture()
+      {:ok, theirs, _} = Exercises.create_exercise(other, exercise_attrs_with_audio(2))
+
+      assert Exercises.get_exercise(scope, theirs.id) == nil
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(scope, theirs.id, theirs.lock_version, %{
+                 "audio_items" => audio_attrs(1)
+               })
+
+      assert length(Exercises.get_exercise(other, theirs.id).audio_items) == 2
+    end
+
+    test "a forged hidden item with an http link is refused and nothing is stored", %{
+      scope: scope
+    } do
+      attrs =
+        Map.put(exercise_attrs_with_audio(0), "audio_items", %{
+          "0" => %{"url" => "http://site.com/a.mp3", "kind" => "backing"}
+        })
+
+      assert {:error, %Ecto.Changeset{} = changeset} = Exercises.create_exercise(scope, attrs)
+      refute changeset.valid?
+
+      assert Exercises.list_exercises(scope) |> Enum.filter(&(&1.name == attrs["name"])) == []
+    end
+
+    test "20 items are accepted and 21 refused with the limit message", %{scope: scope} do
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(20))
+      assert length(exercise.audio_items) == 20
+
+      assert {:error, changeset} = Exercises.create_exercise(scope, exercise_attrs_with_audio(21))
+      refute changeset.valid?
+
+      assert [%{position: ["audio.error.limit"]}] =
+               errors_on(changeset).audio_items |> Enum.reject(&(&1 == %{}))
+
+      assert Exercises.count_exercises(scope) == 1
+    end
+
+    test "an audio-only change bumps lock_version and a second tab goes stale", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(2))
+      version = Exercises.get_exercise(scope, exercise.id).lock_version
+
+      assert {:ok, %{lock_version: bumped}, _} =
+               Exercises.update_exercise(scope, exercise.id, version, %{
+                 "audio_items" => audio_attrs(1)
+               })
+
+      assert bumped == version + 1
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, version, %{name: "Late"})
+
+      assert [%{name: "Audio 1"}] = latest.audio_items
+    end
+
+    test "overwrite replaces the stored list", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(2))
+      version = Exercises.get_exercise(scope, exercise.id).lock_version
+
+      {:ok, _, _} =
+        Exercises.update_exercise(scope, exercise.id, version, %{"audio_items" => audio_attrs(1)})
+
+      latest = Exercises.get_exercise(scope, exercise.id)
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(scope, exercise.id, latest.lock_version, %{
+                 "audio_items" => audio_attrs(3)
+               })
+
+      assert Enum.map(Exercises.get_exercise(scope, exercise.id).audio_items, & &1.name) ==
+               ["Audio 1", "Audio 2", "Audio 3"]
+    end
+  end
+
+  describe "audio_count" do
+    setup do
+      %{scope: scope_fixture()}
+    end
+
+    test "list_exercises/2 and list_library/2 count audio without loading rows", %{scope: scope} do
+      {:ok, with_audio, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_audio(2, %{name: "A"}))
+
+      without = exercise_fixture(scope, %{name: "B"})
+
+      expected = %{with_audio.id => 2, without.id => 0}
+      assert Map.new(Exercises.list_exercises(scope), &{&1.id, &1.audio_count}) == expected
+
+      library = Map.new(Exercises.list_library(scope), &{&1.id, &1.audio_count})
+      assert library == expected
+
+      refute Enum.any?(Exercises.list_exercises(scope), &Ecto.assoc_loaded?(&1.audio_items))
+    end
+  end
 end

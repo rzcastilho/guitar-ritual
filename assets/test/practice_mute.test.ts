@@ -1,4 +1,6 @@
 import {describe, expect, it} from "vitest"
+import en from "../js/i18n/locales/en.json"
+import ptBR from "../js/i18n/locales/pt-BR.json"
 import {MutePreference, readMuteVideo, writeMuteVideo} from "../js/practice/mute_preference"
 
 function memoryStorage(): Storage {
@@ -63,5 +65,13 @@ describe("mute-during-video preference", () => {
     expect(readMuteVideo("a", storage)).toBe(false)
     expect(storage.getItem("guitar-ritual:metronome:mute-video:b")).toBe("1")
     expect(storage.getItem(MutePreference.key("b"))).toBeNull()
+  })
+})
+
+describe("mute label (025)", () => {
+  it("speaks of media, not video, in both languages, with the same storage key", () => {
+    expect(en["practice.metronome.mute_video"]).toBe("Mute the metronome while media plays")
+    expect(ptBR["practice.metronome.mute_video"]).toMatch(/mídia/)
+    expect(MutePreference.key("owner-1")).toBe("fretmonk:metronome:mute-video:owner-1")
   })
 })

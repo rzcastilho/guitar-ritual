@@ -166,7 +166,47 @@ msgstr ""
 msgid "tablature.error.invalid"
 msgstr ""
 
-#: lib/fretmonk_web/fretboard_catalog.ex:25
+#: lib/fretmonk_web/fretboard_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "fretboard.error.invalid"
 msgstr ""
+
+#, elixir-format
+msgid "audio.error.link_required"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.link_invalid"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.link_too_long"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.time_format"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.time_too_long"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.end_after_start"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.kind_invalid"
+msgstr ""
+
+#, elixir-format
+msgid "audio.error.name_too_long"
+msgid_plural "audio.error.name_too_long"
+msgstr[0] ""
+msgstr[1] ""
+
+#, elixir-format
+msgid "audio.error.limit"
+msgid_plural "audio.error.limit"
+msgstr[0] ""
+msgstr[1] ""

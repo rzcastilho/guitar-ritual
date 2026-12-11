@@ -10,7 +10,17 @@ defmodule Fretmonk.Exercises.Exercise do
   import Ecto.Changeset
 
   alias Fretmonk.Accounts.User
-  alias Fretmonk.Exercises.{Category, Fretboard, NameKey, TabNote, Tablature, VideoClip}
+
+  alias Fretmonk.Exercises.{
+    AudioItem,
+    Category,
+    Fretboard,
+    NameKey,
+    TabNote,
+    Tablature,
+    VideoClip
+  }
+
   alias Fretmonk.Templates.TemplateText
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -34,6 +44,7 @@ defmodule Fretmonk.Exercises.Exercise do
     field :source_title, :string
     field :source_author, :string
     field :clip_count, :integer, virtual: true
+    field :audio_count, :integer, virtual: true
     field :tuning, Ecto.Enum, values: [:standard, :drop_d, :half_step_down], default: :standard
     field :tab_signature, :string, default: "4/4"
     field :tab_measures, :integer, default: 2
@@ -44,6 +55,7 @@ defmodule Fretmonk.Exercises.Exercise do
     embeds_many :tab_notes, TabNote, on_replace: :delete
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
+    has_many :audio_items, AudioItem, preload_order: [asc: :position], on_replace: :delete
     has_many :texts, TemplateText
 
     timestamps(type: :utc_datetime_usec)
@@ -102,6 +114,7 @@ defmodule Fretmonk.Exercises.Exercise do
     )
     |> put_name_key()
     |> put_clips(attrs)
+    |> put_audio_items(attrs)
     |> put_tablature(attrs)
     |> put_fretboard(attrs)
     |> check_constraint(:name,
@@ -179,6 +192,17 @@ defmodule Fretmonk.Exercises.Exercise do
       changeset
       |> cast_assoc(:clips, with: &VideoClip.changeset/3, sort_param: nil)
       |> validate_length(:clips, max: 20, message: "clip.error.limit")
+    else
+      changeset
+    end
+  end
+
+  # Absent `audio_items` leaves the stored list untouched; present replaces it.
+  defp put_audio_items(changeset, attrs) do
+    if Map.has_key?(attrs, "audio_items") or Map.has_key?(attrs, :audio_items) do
+      changeset
+      |> cast_assoc(:audio_items, with: &AudioItem.changeset/3, sort_param: nil)
+      |> validate_length(:audio_items, max: 20, message: "audio.error.limit")
     else
       changeset
     end

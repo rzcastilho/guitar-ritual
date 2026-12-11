@@ -15,6 +15,7 @@ import {PracticeAudio} from "./audio"
 import {Chime, type SoundStatus} from "./chime"
 import {fromPayload} from "../fretboard/model"
 import {renderSession} from "../fretboard/view"
+import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
@@ -117,6 +118,7 @@ export type EngineDeps = {
   online?: () => boolean
   /** Platform player behind the clip section; tests inject a simulated one. */
   clipAdapter?: AdapterFactory
+  audioAdapter?: AudioAdapterFactory
 }
 
 type Frame = {
@@ -190,7 +192,7 @@ export class Engine {
   private selectedTool: BuiltTool = "metronome"
   private metroBpm = 100
   private muteVideo = false
-  private videoPlaying = false
+  private mediaPlaying = false
   private metroOpening: Opening | null = null
   private tempoLog = new TempoLog()
   private readonly logGuard = new LogGuard()
@@ -224,7 +226,7 @@ export class Engine {
     this.ownerId = deps.ownerId ?? (() => currentOwnerId())
     this.uuid = deps.uuid ?? (() => crypto.randomUUID())
     this.online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
-    this.material = new Material({adapter: deps.clipAdapter, clock: this.clock, online: this.online})
+    this.material = new Material({adapter: deps.clipAdapter, audioAdapter: deps.audioAdapter, clock: this.clock, online: this.online})
     const audio = deps.audio ?? new PracticeAudio()
     this.chime = deps.chime ?? new Chime({audio})
     this.metronome = deps.metronome ?? new Metronome({audio})
@@ -236,8 +238,8 @@ export class Engine {
     this.muteVideo = readMuteVideo(this.ownerId())
     this.unsubscribeMetronome.push(
       this.material.onPlayback(playing => {
-        this.videoPlaying = playing
-        this.applyVideoMute()
+        this.mediaPlaying = playing
+        this.applyMediaMute()
       }),
     )
     this.root.dataset.metronome = "off"
@@ -1167,8 +1169,8 @@ export class Engine {
     if (id === this.metroFocus) return
     this.metroFocus = id
     this.selectedTool = "metronome"
-    this.videoPlaying = false
-    this.applyVideoMute()
+    this.mediaPlaying = false
+    this.applyMediaMute()
     if (block && this.hasMetronome(block)) {
       const opening = openingTempo(
         {exercise_id: block.exerciseId, start_bpm: block.startBpm!, target_bpm: block.targetBpm!},
@@ -1183,16 +1185,16 @@ export class Engine {
     }
   }
 
-  /** Silences the clicks only while a clip really plays and the option is on (FR-013). */
-  private applyVideoMute(): void {
-    this.metronome.setMuted("video", this.muteVideo && this.videoPlaying)
+  /** Silences the clicks only while a clip or an audio item really plays and the option is on (FR-013). */
+  private applyMediaMute(): void {
+    this.metronome.setMuted("media", this.muteVideo && this.mediaPlaying)
     this.root.dataset.metronomeMuted = String(this.metronome.muted)
   }
 
   private toggleMuteVideo(): void {
     this.muteVideo = !this.muteVideo
     writeMuteVideo(this.ownerId(), this.muteVideo)
-    this.applyVideoMute()
+    this.applyMediaMute()
     this.refreshMetronome()
   }
 

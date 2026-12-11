@@ -130,6 +130,28 @@ describe("locale files", () => {
     }
   })
 
+  it("exercise.material.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = [
+      "exercise.material.part.videos",
+      "exercise.material.part.audio",
+      "exercise.material.part.tablature",
+      "exercise.material.part.fretboard",
+      "exercise.material.separator",
+      "exercise.material.instructions_only",
+    ]
+    for (const key of keys) {
+      expect(pt, key).toHaveProperty(key)
+      expect(en, key).toHaveProperty(key)
+      expect(typeof pt[key], key).toBe(typeof en[key])
+    }
+    for (const key of ["exercise.material.part.videos", "exercise.material.part.audio"]) {
+      expect(Object.keys(pt[key] as object).sort(), key).toEqual(["one", "other"])
+      expect(Object.keys(en[key] as object).sort(), key).toEqual(["one", "other"])
+    }
+  })
+
   it("practice texts follow the screen contract", () => {
     const pt = load("pt-BR.json")
     const en = load("en.json")

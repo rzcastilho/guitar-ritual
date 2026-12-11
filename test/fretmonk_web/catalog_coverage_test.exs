@@ -513,15 +513,14 @@ defmodule FretmonkWeb.CatalogCoverageTest do
 
       for key <-
             ~w(fretboard.heading fretboard.hint fretboard.summary fretboard.summary.blank
-               fretboard.error.invalid exercise.material.fretboard
-               exercise.material.tablature_and_fretboard) do
+               fretboard.error.invalid exercise.material.part.fretboard
+               exercise.material.part.tablature exercise.material.separator) do
         assert %Expo.Message.Singular{msgstr: msgstr} = Map.fetch!(messages, key)
         assert filled?(msgstr), "empty pt-BR text: #{key}"
       end
 
       for key <-
-            ~w(exercise.material.videos_and_fretboard.one
-               exercise.material.videos_tablature_and_fretboard.one) do
+            ~w(exercise.material.part.videos.one exercise.material.part.audio.one) do
         assert %Expo.Message.Plural{msgstr: %{0 => one, 1 => other}} = Map.fetch!(messages, key)
         assert filled?(one) and filled?(other), "empty pt-BR text: #{key}"
       end
@@ -650,5 +649,25 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       for {name, value} <- attrs, name in @text_attributes, String.trim(value) != "", do: value
 
     collect(children, attr_texts ++ acc)
+  end
+
+  describe "exercise editor with audio" do
+    test "the summary material rows are fully translated", %{conn: conn} do
+      Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
+      user = user_fixture()
+      scope = Fretmonk.ExercisesFixtures.scope_fixture(user)
+
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          Fretmonk.ExercisesFixtures.exercise_attrs_with_audio(2, %{name: "Com áudio"})
+        )
+
+      {:ok, view, html} = live(log_in_user(conn, user), "/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#summary-audio tr")
+      assert has_element?(view, "#summary-material-line", "2 áudios")
+      assert_translated(html)
+    end
   end
 end

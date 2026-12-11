@@ -299,9 +299,13 @@ The video platform's embedded player brings its own controls. The controls above
 List rows with:
 
 - **Video clip:** 112 × 64 thumbnail with `radius.sm`; name; range in display with the duration beside it; address as a link in 13; "Loop clip" chip; remove.
-- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); "Open link"; remove.
+- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); remove.
 
-In the session, audio appears as a list row with a music note icon, name, type and range, and the button "Open" or "Open at 0:30".
+In the session, audio appears as a list row with a music note icon, name, type and range. Choosing a row plays it in an embedded player below the list (selected row on `bg.selected` with `accent.default`).
+
+Built audio states: editor row (default, type toggled, removed, inline add form with validation errors, limit reached); session list (nothing selected, selected and playing, "Audio that does not play" with the metadata line replaced by a `text.danger` notice and an outline pill link "Open in a new tab").
+
+Two documented deviations from the original drawing: (1) the editor row has no "Open link"; (2) the session row plays in an embedded player instead of an "Open" / "Open at 0:30" button.
 
 ## 16. Exercise row
 

@@ -12,16 +12,6 @@ defmodule FretmonkWeb.FretboardCatalog do
       gettext_noop("fretboard.summary"),
       gettext_noop("fretboard.summary.blank"),
       gettext_noop("plan.block.fretboard"),
-      gettext_noop("exercise.material.fretboard"),
-      gettext_noop("exercise.material.tablature_and_fretboard"),
-      ngettext_noop(
-        "exercise.material.videos_and_fretboard.one",
-        "exercise.material.videos_and_fretboard.other"
-      ),
-      ngettext_noop(
-        "exercise.material.videos_tablature_and_fretboard.one",
-        "exercise.material.videos_tablature_and_fretboard.other"
-      ),
       dgettext_noop("errors", "fretboard.error.invalid")
     ]
   end

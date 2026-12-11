@@ -12,6 +12,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     alias Fretmonk.Accounts.{SignInMonitor, User, UserSession}
 
     alias Fretmonk.Exercises.{
+      AudioItem,
       Exercise,
       FaultInjection,
       Fretboard,
@@ -476,7 +477,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
     active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
-    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`) `"tablature"` (exercise; the editor's compact JSON string, with an optional `"tuning"`) and `"fretboard"` (exercise; the editor's JSON string). No `blocks` → empty plan.
+    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`), `"audio"` (exercise; `url`, `start`, `end`, `name`, `kind`) `"tablature"` (exercise; the editor's compact JSON string, with an optional `"tuning"`) and `"fretboard"` (exercise; the editor's JSON string). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -537,6 +538,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
           Repo.insert_all(Block, rows)
           insert_seed_clips(exercise, extras.clips, now)
+          insert_seed_audio(exercise, extras.audio, now)
         end
 
         json(conn, %{plan_id: plan.id})
@@ -638,6 +640,53 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       Repo.insert_all(VideoClip, rows)
     end
 
+    defp insert_seed_audio(_exercise, [], _now), do: :ok
+
+    defp insert_seed_audio(exercise, items, now) do
+      rows =
+        items
+        |> Enum.with_index()
+        |> Enum.map(fn {item, position} ->
+          Map.merge(item, %{
+            id: Ecto.UUID.generate(),
+            exercise_id: exercise.id,
+            position: position,
+            inserted_at: now,
+            updated_at: now
+          })
+        end)
+
+      Repo.insert_all(AudioItem, rows)
+    end
+
+    # `audio[0][url]`, … arrive as a map keyed by index; `start`/`end` are seconds (absent: nil).
+    defp seed_audio(group) do
+      group
+      |> Map.get("audio", [])
+      |> case do
+        items when is_map(items) ->
+          items
+          |> Enum.sort_by(fn {i, _} -> i |> Integer.parse() |> elem(0) end)
+          |> Enum.map(&elem(&1, 1))
+
+        items when is_list(items) ->
+          items
+      end
+      |> Enum.filter(&(is_map(&1) and is_binary(&1["url"])))
+      |> Enum.map(fn item ->
+        %{
+          url: item["url"],
+          start_seconds: seed_seconds(item["start"]),
+          end_seconds: seed_seconds(item["end"]),
+          name: if(item["name"] in [nil, ""], do: nil, else: to_string(item["name"])),
+          kind: if(item["kind"] == "reference", do: :reference, else: :backing)
+        }
+      end)
+    end
+
+    defp seed_seconds(value) when value in [nil, ""], do: nil
+    defp seed_seconds(value), do: value |> to_string() |> String.to_integer()
+
     # `clips[0][video_id]`, … arrive as a map keyed by index.
     defp seed_clips(group) do
       group
@@ -728,6 +777,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
         instructions: group |> Map.get("instructions", "") |> to_string(),
         notes: group |> Map.get("notes", "") |> to_string(),
         clips: seed_clips(group),
+        audio: seed_audio(group),
         tablature: seed_tablature_param(group),
         fretboard: Map.get(group, "fretboard"),
         tools:

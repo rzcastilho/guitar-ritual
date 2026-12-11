@@ -372,7 +372,7 @@ defmodule FretmonkWeb.CatalogTest do
      exercise.editor.new_heading exercise.field.category exercise.field.duration
      exercise.field.instructions exercise.field.name
      exercise.field.start_bpm exercise.field.target_bpm exercise.material.instructions_only
-     exercise.material.videos.one exercise.origin.own exercise.origin.template exercise.save
+     exercise.material.part.videos.one exercise.origin.own exercise.origin.template exercise.save
      exercise.save_as_new exercise.saving exercise.stale.body exercise.stale.overwrite
      exercise.stale.reload exercise.stale.title 
      exercise.summary.untitled exercise.tempo_range exercise.unit.bpm exercise.unit.minutes
@@ -459,7 +459,11 @@ defmodule FretmonkWeb.CatalogTest do
       assert texts(en["exercise.save"]) == ["Save exercise"]
       assert texts(en["exercise.back_to_list"]) == ["← Back to exercises"]
       assert texts(en["clip.add"]) == ["Add clip"]
-      assert texts(en["exercise.material.videos.one"]) == ["%{count} video", "%{count} videos"]
+
+      assert texts(en["exercise.material.part.videos.one"]) == [
+               "%{count} video",
+               "%{count} videos"
+             ]
     end
 
     test "design copy wins for the revalued ids (pt_BR)" do

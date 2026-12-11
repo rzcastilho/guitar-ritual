@@ -449,4 +449,32 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert count(doc, "#summary-instructions-only:not([hidden])") == 1
     end
   end
+
+  describe "material_text/1" do
+    @material %{clips: 0, audio: 0, tablature?: false, fretboard?: false}
+
+    test "orders videos, audio, tablature, fretboard and pluralises in pt-BR" do
+      Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
+      text = &ExerciseComponents.material_text(Map.merge(@material, &1))
+
+      assert text.(%{clips: 2, audio: 1, tablature?: true, fretboard?: true}) ==
+               "2 vídeos · 1 áudio · tablatura · braço"
+
+      assert text.(%{audio: 3}) == "3 áudios"
+      assert text.(%{audio: 1}) == "1 áudio"
+      assert text.(%{tablature?: true}) == "tablatura"
+      assert text.(%{}) == "Só instruções"
+    end
+
+    test "English reads '1 audio' and '3 audio', a lone part is lowercase" do
+      Gettext.put_locale(FretmonkWeb.Gettext, "en")
+      text = &ExerciseComponents.material_text(Map.merge(@material, &1))
+
+      assert text.(%{audio: 1}) == "1 audio"
+      assert text.(%{audio: 3}) == "3 audio"
+      assert text.(%{clips: 1, audio: 2}) == "1 video · 2 audio"
+      assert text.(%{fretboard?: true}) == "fretboard"
+      assert text.(%{}) == "Instructions only"
+    end
+  end
 end

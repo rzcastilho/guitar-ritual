@@ -28,6 +28,8 @@ function page() {
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
       <table id="summary-material" hidden><caption>Attached material</caption><tbody id="summary-clips"></tbody></table>
+      <table id="summary-audio" hidden><caption>Audio</caption><tbody id="summary-audio-items"></tbody></table>
+      <p id="summary-material-line" hidden></p>
       <p id="summary-instructions-only" hidden>Instructions only</p>
     </aside>`
   return {
@@ -361,6 +363,71 @@ describe("dirty tracking and leave guard", () => {
     })
   })
 
+  describe("audio", () => {
+    const row = (kind: string) => `
+      <li class="audio-row" id="audio-row-a-1">
+        <input type="hidden" name="exercise[audio_items][0][key]" value="a-1">
+        <input type="hidden" name="exercise[audio_items][0][url]" value="https://site.com/a.mp3">
+        <input type="hidden" name="exercise[audio_items][0][start_seconds]" value="30">
+        <input type="hidden" name="exercise[audio_items][0][end_seconds]" value="">
+        <input type="hidden" name="exercise[audio_items][0][name]" value="">
+        <input type="hidden" name="exercise[audio_items][0][kind]" value="${kind}">
+      </li>`
+    const stored = (kind: string) => [["https://site.com/a.mp3", 30, null, null, kind]]
+
+    it("is clean when the audio matches the stored list", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("toggling the type makes it dirty and toggling back makes it clean", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+
+      const kind = form.querySelector<HTMLInputElement>('input[name$="[kind]"]') as HTMLInputElement
+      kind.value = "reference"
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+
+      kind.value = "backing"
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("adding an item makes it dirty", () => {
+      const {form, hook} = editor()
+      expect(isDirty(form)).toBe(false)
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("removing a stored item makes it dirty", () => {
+      const {form, hook} = editor()
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("text typed in the add-audio fields alone does not make it dirty", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML(
+        "beforeend",
+        `<fieldset id="audio-fields"><input id="audio_url" name="audio[url]" form="audio-form"></fieldset>`,
+      )
+      const url = document.getElementById("audio_url") as HTMLInputElement
+      url.value = "https://site.com/a.mp3"
+      url.dispatchEvent(new Event("input", {bubbles: true}))
+      expect(hook.dirty).toBe(false)
+    })
+  })
+
   it("prevents beforeunload only when dirty", () => {
     const {hook} = editor()
     const clean = new Event("beforeunload", {cancelable: true})
@@ -585,6 +652,50 @@ describe("summary material", () => {
     hook.mounted()
     expect(rows()).toEqual(["Intro0:10–0:40"])
     hook.cleanup?.()
+  })
+})
+
+describe("summary material line and audio rows", () => {
+  const addAudio = (form: HTMLFormElement, name = "Backing", interval = "whole audio") => {
+    const row = document.createElement("li")
+    row.className = "audio-row"
+    row.innerHTML = `<p class="audio-name">${name}</p><span class="audio-interval">${interval}</span>`
+    form.appendChild(row)
+  }
+  const addClipRow = (form: HTMLFormElement) => {
+    const row = document.createElement("li")
+    row.className = "clip-row"
+    row.innerHTML = `<p class="clip-name">Intro</p><span class="clip-interval">0:10–0:40</span>`
+    form.appendChild(row)
+  }
+  const line = () => document.getElementById("summary-material-line") as HTMLElement
+  const audioRows = () => Array.from(document.querySelectorAll("#summary-audio-items tr")).map((tr) => tr.textContent)
+
+  it("recomputes the line and audio rows from the row counts before Save", () => {
+    const {form, panel} = page()
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(true)
+    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(true)
+    expect(text("summary-instructions-only")).toBe("Instructions only")
+
+    addAudio(form)
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(false)
+    expect(line().textContent).toMatch(/^1 /)
+    expect(audioRows()).toEqual(["Backingwhole audio"])
+    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(false)
+    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(true)
+
+    addAudio(form, "Second", "0:10–0:20")
+    addClipRow(form)
+    renderSummary(form, panel)
+    expect(audioRows()).toEqual(["Backingwhole audio", "Second0:10–0:20"])
+    expect(line().textContent).toMatch(/^1 .* · 2 /)
+
+    form.querySelectorAll(".audio-row, .clip-row").forEach((row) => row.remove())
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(true)
+    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(false)
   })
 })
 

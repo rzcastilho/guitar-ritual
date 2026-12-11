@@ -2,6 +2,7 @@
 // of each. Pure functions over an immutable value; status, totals and progress are derived,
 // never stored (R-12).
 
+import type {AudioItem, AudioKind} from "../audio_player/audio_model"
 import type {Clip} from "../clip_player/clip_model"
 import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
@@ -17,6 +18,8 @@ export type PracticeBlock = {
   category: string
   instructions: string | null
   clips: Clip[]
+  /** The exercise's audio links in order; `[]` when it has none. */
+  audio: AudioItem[]
   /** The exercise's saved tablature; `null` when it has none. */
   tablature: Tablature | null
   /** The exercise's fretboard diagram with its tuning; `null` for Blank. */
@@ -37,6 +40,17 @@ export type ServerClip = {
   loop: boolean
 }
 
+/** An audio item as sent by the `load` reply (data-model § 7). */
+export type ServerAudio = {
+  id: string
+  url: string
+  start_seconds: number | null
+  end_seconds: number | null
+  name: string | null
+  kind: AudioKind
+  domain: string
+}
+
 /** A block as sent by the `load` reply. */
 export type ServerBlock = {
   id: string
@@ -49,6 +63,7 @@ export type ServerBlock = {
   instructions?: string | null
   exercise_id?: string
   clips?: ServerClip[] | null
+  audio?: ServerAudio[] | null
   tablature?: Tablature | null
   fretboard?: FretboardPayload | null
   start_bpm?: number | null
@@ -101,11 +116,24 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     category: block.category,
     instructions: block.instructions ?? null,
     clips: (block.clips ?? []).map(toClip),
+    audio: (block.audio ?? []).map(toAudio),
     tablature: block.tablature ?? null,
     fretboard: block.fretboard ?? null,
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,
     targetBpm: block.target_bpm ?? null,
+  }
+}
+
+function toAudio(item: ServerAudio): AudioItem {
+  return {
+    key: item.id,
+    url: item.url,
+    start: item.start_seconds,
+    end: item.end_seconds,
+    name: item.name,
+    kind: item.kind,
+    domain: item.domain,
   }
 }
 

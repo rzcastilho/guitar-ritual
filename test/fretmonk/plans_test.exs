@@ -820,6 +820,47 @@ defmodule Fretmonk.PlansTest do
              } = Plans.day_blocks(scope, 1)
     end
 
+    test "carries each block's audio ordered by position with its domain", ctx do
+      %{scope: scope, plan: plan} = ctx
+
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(scope, exercise_attrs_with_audio(3))
+
+      block_fixture(scope, plan, exercise, %{day: 1})
+      plain = exercise_fixture(scope)
+      block_fixture(scope, plan, plain, %{day: 1})
+
+      assert %{blocks: [with_audio, without]} = Plans.day_blocks(scope, 1)
+      assert without.audio == []
+
+      assert [
+               %{url: "https://audio.fretmonk.test/track-1.mp3", name: "Audio 1"},
+               %{name: "Audio 2"},
+               %{name: "Audio 3"}
+             ] = with_audio.audio
+
+      for item <- with_audio.audio do
+        assert item |> Map.keys() |> Enum.sort() ==
+                 [:domain, :end_seconds, :id, :kind, :name, :start_seconds, :url]
+
+        assert %{domain: "audio.fretmonk.test", kind: :backing} = item
+      end
+    end
+
+    test "never carries another user's audio", ctx do
+      %{scope: scope, plan: plan} = ctx
+      other = scope_fixture()
+
+      {:ok, theirs, _} =
+        Fretmonk.Exercises.create_exercise(other, exercise_attrs_with_audio(2))
+
+      assert theirs.id
+      mine = exercise_fixture(scope)
+      block_fixture(scope, plan, mine, %{day: 1})
+
+      assert %{blocks: [%{audio: []}]} = Plans.day_blocks(scope, 1)
+    end
+
     test "counts per weekday", ctx do
       %{scope: scope, plan: plan} = ctx
       seed_blocks(scope, plan, 1, 3)
