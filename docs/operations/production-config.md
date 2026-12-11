@@ -20,6 +20,7 @@ git-ignored.
 | `GOOGLE_CLIENT_SECRET` | no | – | OAuth client secret of the same client; never commit it |
 | `PHX_SERVER` | no | set by `bin/server` | Starts the HTTP server inside the release |
 | `ECTO_IPV6` | no | `false` | Connect to the database over IPv6 |
+| `CANONICAL_HOST_REDIRECT` | no | `false` | Redirect requests for any other host to `PHX_HOST` (301 for GET/HEAD, 307 otherwise); `/health` is exempt. Use it when several domains point at the app |
 
 ## Fly.io
 

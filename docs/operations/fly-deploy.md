@@ -25,6 +25,25 @@ The app and database **must** stay in the same region. Variables are documented 
   happens to be awake. This was accepted: they are housekeeping only. For reliable crons and no cold
   starts, set `min_machines_running = 1` (about $3/month more).
 
+## Custom domains
+
+`fretmonk.app` is the canonical host (`PHX_HOST`). `fretmonk.com`, `www.fretmonk.com`,
+`www.fretmonk.app` and `fretmonk.fly.dev` redirect to it (`CANONICAL_HOST_REDIRECT=true`,
+`FretmonkWeb.Plugs.CanonicalHost`). The app works on one host only: the LiveView socket
+accepts that origin alone and Google sign-in returns to it.
+
+Each hostname has a Fly certificate (`fly certs list --app fretmonk`). DNS (GoDaddy) for
+each of the four hostnames:
+
+| Type | Value |
+|---|---|
+| `A` | `66.241.124.177` (shared IPv4 of the app) |
+| `AAAA` | `2a09:8280:1::24c:8dc0:0` (dedicated IPv6 of the app) |
+
+`www` hosts may stay a `CNAME` to their apex instead. Check issuance with
+`fly certs check <host> --app fretmonk`. The Google OAuth client must list
+`https://fretmonk.app/auth/google/callback`.
+
 ## First-time setup
 
 Prerequisites: `flyctl` authenticated (`fly auth login`), a clean committed tree,
