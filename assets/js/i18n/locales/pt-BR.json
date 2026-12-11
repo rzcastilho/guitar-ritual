@@ -85,6 +85,7 @@
   "practice.summary.heading": "Sessão concluída",
   "practice.summary.line": "{blocks} · {minutes}",
   "practice.summary.plan_link": "Voltar ao plano",
+  "practice.summary.progress_link": "Ver progresso",
   "practice.metronome.heading": "Metrônomo",
   "practice.metronome.origin_last": "Do seu último andamento limpo ({date})",
   "practice.metronome.origin_start": "Andamento inicial do bloco",

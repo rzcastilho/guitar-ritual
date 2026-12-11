@@ -21,6 +21,7 @@ import {initSessionOwner} from "./session_owner"
 import {initLanding} from "./landing"
 import {initSignIn} from "./sign_in"
 import {initTheme, ThemeControl} from "./theme"
+import {connectZoneParams} from "./time_zone"
 import {WelcomeIntro} from "./welcome_intro"
 import {SessionEndAnimationControl} from "./session_end_animation"
 import {ClipPreview} from "./clip_preview"
@@ -37,7 +38,7 @@ const ClipEditor = {
 const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: {_csrf_token: csrfToken},
+  params: () => ({_csrf_token: csrfToken, ...connectZoneParams()}),
   hooks: {...colocatedHooks, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
 })
 

@@ -316,5 +316,6 @@ describe("renderSummary", () => {
       expect(card.querySelector(`#${id}`)).not.toBeNull()
     }
     expect(card.querySelector("#practice-summary-plan-link")!.getAttribute("href")).toBe("/plan")
+    expect(card.querySelector("#practice-summary-progress-link")!.getAttribute("href")).toBe("/progress")
   })
 })

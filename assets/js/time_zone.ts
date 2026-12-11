@@ -89,3 +89,17 @@ export function isoWithOffset(
   }
   return now.toISOString()
 }
+
+/**
+ * LiveSocket connect params of the progress screen: the device zone (`""` when unavailable) and
+ * today's date in it, so the server can resolve the user's calendar week.
+ */
+export function connectZoneParams(now: Date = new Date()): {time_zone: string; today: string} {
+  let timeZone = ""
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+  }
+  return {time_zone: timeZone, today: localDateFor(now, timeZone || undefined).date}
+}

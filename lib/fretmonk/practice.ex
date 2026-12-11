@@ -400,13 +400,20 @@ defmodule Fretmonk.Practice do
 
   ## Reads
 
-  defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
+  @doc """
+  Whether `date` is within the date window (`practice_date_window_days`) of the server UTC date.
+  """
+  def date_in_window?(%Date{} = date) do
     today = Date.utc_today()
 
-    if Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
-         Date.compare(date, Date.add(today, @date_window_days)) != :gt,
-       do: :ok,
-       else: {:invalid, :date}
+    Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
+      Date.compare(date, Date.add(today, @date_window_days)) != :gt
+  end
+
+  def date_in_window?(_date), do: false
+
+  defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
+    if date_in_window?(date), do: :ok, else: {:invalid, :date}
   end
 
   defp check_window(%Date{}, _weekday), do: {:invalid, :weekday}

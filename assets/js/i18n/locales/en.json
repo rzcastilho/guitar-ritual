@@ -85,6 +85,7 @@
   "practice.summary.heading": "Session complete",
   "practice.summary.line": "{blocks} · {minutes}",
   "practice.summary.plan_link": "Back to the plan",
+  "practice.summary.progress_link": "View progress",
   "practice.metronome.heading": "Metronome",
   "practice.metronome.origin_last": "From your last clean tempo ({date})",
   "practice.metronome.origin_start": "Block's starting tempo",

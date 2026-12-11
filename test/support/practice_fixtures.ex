@@ -3,6 +3,8 @@ defmodule Fretmonk.PracticeFixtures do
 
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Practice
+  alias Fretmonk.Practice.{CompletedSession, TempoEntry}
+  alias Fretmonk.Repo
 
   import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1]
   import Fretmonk.PlansFixtures, only: [block_fixture: 4, plan_fixture: 1]
@@ -124,4 +126,48 @@ defmodule Fretmonk.PracticeFixtures do
 
     id
   end
+
+  @doc """
+  Inserts a completed session for `scope` on an explicit `date` with `minutes`; `opts` are
+  `:weekday` (default from the date), `:block_count` (default 1), `:plan_id` and `:inserted_at`.
+  """
+  def completed_session_fixture(%Scope{user: user}, %Date{} = date, minutes, opts \\ []) do
+    %CompletedSession{
+      id: Ecto.UUID.generate(),
+      user_id: user.id,
+      plan_id: Keyword.get(opts, :plan_id),
+      date: date,
+      weekday: Keyword.get(opts, :weekday, Date.day_of_week(date)),
+      minutes: minutes,
+      block_count: Keyword.get(opts, :block_count, 1)
+    }
+    |> maybe_put(:inserted_at, opts[:inserted_at])
+    |> Repo.insert!()
+  end
+
+  @doc """
+  Inserts a tempo entry directly with explicit `:logged_at`, `:inserted_at`, `:deleted_at`,
+  `:bpm`, `:exercise` (nil for an entry of a since-deleted exercise, which keeps the frozen
+  `:exercise_name`). Returns the entry.
+  """
+  def tempo_entry_row_fixture(%Scope{user: user}, opts \\ []) do
+    exercise = Keyword.get(opts, :exercise)
+
+    %TempoEntry{
+      id: Ecto.UUID.generate(),
+      user_id: user.id,
+      exercise_id: exercise && exercise.id,
+      exercise_name:
+        Keyword.get(opts, :exercise_name) || (exercise && exercise.name) || "Deleted exercise",
+      bpm: Keyword.get(opts, :bpm, 88),
+      logged_at: Keyword.get(opts, :logged_at, DateTime.utc_now()),
+      deleted_at: Keyword.get(opts, :deleted_at)
+    }
+    |> maybe_put(:inserted_at, opts[:inserted_at])
+    |> maybe_put(:updated_at, opts[:inserted_at])
+    |> Repo.insert!()
+  end
+
+  defp maybe_put(struct, _key, nil), do: struct
+  defp maybe_put(struct, key, value), do: Map.put(struct, key, value)
 end

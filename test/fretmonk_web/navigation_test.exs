@@ -3,19 +3,21 @@ defmodule FretmonkWeb.NavigationTest do
 
   alias FretmonkWeb.Navigation
 
-  test "destinations are plan, practice, exercises, gallery in order" do
+  test "destinations are plan, practice, exercises, gallery, progress in order" do
     assert Enum.map(Navigation.destinations(), & &1.id) == [
              :plan,
              :practice,
              :exercises,
-             :gallery
+             :gallery,
+             :progress
            ]
 
     assert Enum.map(Navigation.destinations(), & &1.path) == [
              "/plan",
              "/practice",
              "/exercises",
-             "/gallery"
+             "/gallery",
+             "/progress"
            ]
   end
 
@@ -34,6 +36,15 @@ defmodule FretmonkWeb.NavigationTest do
   test "the gallery list and plan views highlight Galeria" do
     assert Navigation.for_live_view(FretmonkWeb.GalleryLive).id == :gallery
     assert Navigation.for_live_view(FretmonkWeb.GalleryPlanLive).id == :gallery
+  end
+
+  test "Progress comes after Gallery and highlights on /progress" do
+    ids = Enum.map(Navigation.destinations(), & &1.id)
+    assert Enum.find_index(ids, &(&1 == :progress)) == Enum.find_index(ids, &(&1 == :gallery)) + 1
+
+    progress = Enum.find(Navigation.destinations(), &(&1.id == :progress))
+    assert progress.path == "/progress"
+    assert Navigation.for_live_view(FretmonkWeb.ProgressLive) == progress
   end
 
   test "the plan is in its own live session so entering and leaving are document navigations" do

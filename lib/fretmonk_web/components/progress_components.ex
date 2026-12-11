@@ -1,0 +1,181 @@
+defmodule FretmonkWeb.ProgressComponents do
+  @moduledoc """
+  Building blocks of the weekly progress screen (contracts/ui-progress-screen.md § 2): the
+  stat tile, the seven-day chart and the per-exercise tempo row. Exercise names are user
+  content and are only ever rendered through HEEx escaping.
+  """
+  use FretmonkWeb, :html
+
+  alias Fretmonk.Plans.Day
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :value, :integer, required: true
+  attr :note, :string, required: true
+
+  @doc "One weekly total: label, big value and a short note."
+  def stat_tile(assigns) do
+    ~H"""
+    <div id={@id} class="progress-stat">
+      <p class="progress-stat-label">{@label}</p>
+      <p id={"#{@id}-value"} class="progress-stat-value">{@value}</p>
+      <p class="progress-stat-note">{@note}</p>
+    </div>
+    """
+  end
+
+  attr :days, :list, required: true, doc: "the seven day maps of `Progress.week_summary/2`"
+  attr :today_weekday, :integer, required: true
+
+  @doc """
+  The seven-day bar chart. Each day is a keyboard focus stop whose accessible name carries its
+  minutes; hovering or focusing it shows the same text. Today is marked in text, not color alone.
+  """
+  def day_chart(assigns) do
+    ~H"""
+    <div
+      id="progress-chart"
+      class="progress-chart"
+      role="list"
+      aria-label={gettext("progress.chart.title")}
+    >
+      <div
+        :for={day <- @days}
+        id={"progress-day-#{day.weekday}"}
+        class="progress-day"
+        role="listitem"
+        tabindex="0"
+        aria-label={day_text(day)}
+        data-today={day.today? && "true"}
+      >
+        <span class="progress-day-tooltip" aria-hidden="true">{day_text(day)}</span>
+        <span class="progress-day-value" aria-hidden="true">
+          {if day.show_value?, do: day.minutes}
+        </span>
+        <span
+          class="progress-day-bar"
+          aria-hidden="true"
+          style={"block-size: calc(var(--progress-chart-height) * #{day.bar_height} / 140)"}
+        ></span>
+        <span class="progress-day-label" aria-hidden="true">{weekday_short(day.weekday)}</span>
+      </div>
+    </div>
+    <p id="progress-chart-alt" class="progress-sr-only">
+      {gettext("progress.chart.alt", values: Enum.map_join(@days, ", ", &day_text/1))}
+    </p>
+    <p id="progress-today-caption" class="progress-today-caption">
+      {gettext("progress.chart.today", weekday: Day.label(@today_weekday))}
+    </p>
+    """
+  end
+
+  attr :id, :string, required: true, doc: "the stream DOM id of the row"
+  attr :row, :map, required: true, doc: "a row of `Progress.exercise_rows/1`"
+
+  @doc """
+  One exercise: headline, accessible progress bar and a note sentence. Deleted exercises keep
+  their history but have no target, so they show no bar and carry a text mark.
+  """
+  def tempo_row(assigns) do
+    ~H"""
+    <li
+      id={@id}
+      class="progress-row"
+      data-deleted={@row.deleted? && "true"}
+      data-regressed={regressed?(@row) && "true"}
+    >
+      <div class="progress-row-head">
+        <p class="progress-row-name">
+          {@row.name}
+          <span :if={@row.deleted?} id={"#{@id}-deleted"} class="progress-row-deleted">
+            {gettext("progress.row.deleted")}
+          </span>
+        </p>
+        <p class="progress-row-headline">{headline(@row)}</p>
+      </div>
+      <div
+        :if={!@row.deleted?}
+        id={"#{@id}-bar"}
+        class="progress-row-bar"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={@row.fill}
+        aria-label={bar_label(@row)}
+      >
+        <span class="progress-bar-fill" style={"inline-size: #{@row.fill}%"}></span>
+      </div>
+      <p id={"#{@id}-note"} class="progress-row-note">{note(@row)}</p>
+    </li>
+    """
+  end
+
+  defp regressed?(%{deleted?: true}), do: false
+  defp regressed?(row), do: row.last < row.first
+
+  defp headline(%{deleted?: true} = row),
+    do: gettext("progress.row.headline_deleted", last: row.last)
+
+  defp headline(row), do: gettext("progress.row.headline", last: row.last, target: row.target)
+
+  defp bar_label(%{reached?: true} = row) do
+    gettext("progress.row.bar_label_reached",
+      name: row.name,
+      last: row.last,
+      first: row.first,
+      target: row.target
+    )
+  end
+
+  defp bar_label(row) do
+    gettext("progress.row.bar_label_to_go",
+      name: row.name,
+      last: row.last,
+      first: row.first,
+      target: row.target,
+      remaining: row.remaining
+    )
+  end
+
+  defp note(%{deleted?: true} = row) do
+    ngettext(
+      "progress.row.note_deleted.one",
+      "progress.row.note_deleted.other",
+      row.entries,
+      first: row.first,
+      count: row.entries
+    )
+  end
+
+  defp note(%{reached?: true} = row) do
+    ngettext(
+      "progress.row.note_reached.one",
+      "progress.row.note_reached.other",
+      row.entries,
+      first: row.first,
+      count: row.entries
+    )
+  end
+
+  defp note(row) do
+    ngettext(
+      "progress.row.note_to_go.one",
+      "progress.row.note_to_go.other",
+      row.entries,
+      first: row.first,
+      count: row.entries,
+      remaining: row.remaining
+    )
+  end
+
+  defp day_text(day),
+    do: gettext("progress.chart.day", day: Day.label(day.weekday), minutes: day.minutes)
+
+  defp weekday_short(1), do: gettext("progress.weekday.short.1")
+  defp weekday_short(2), do: gettext("progress.weekday.short.2")
+  defp weekday_short(3), do: gettext("progress.weekday.short.3")
+  defp weekday_short(4), do: gettext("progress.weekday.short.4")
+  defp weekday_short(5), do: gettext("progress.weekday.short.5")
+  defp weekday_short(6), do: gettext("progress.weekday.short.6")
+  defp weekday_short(7), do: gettext("progress.weekday.short.7")
+end

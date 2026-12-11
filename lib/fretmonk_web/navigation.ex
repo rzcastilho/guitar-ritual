@@ -34,6 +34,13 @@ defmodule FretmonkWeb.Navigation do
       label_key: "menu.gallery",
       title_key: "page_title.gallery",
       live_views: [FretmonkWeb.GalleryLive, FretmonkWeb.GalleryPlanLive]
+    },
+    %{
+      id: :progress,
+      path: "/progress",
+      label_key: "menu.progress",
+      title_key: "page_title.progress",
+      live_views: [FretmonkWeb.ProgressLive]
     }
   ]
 

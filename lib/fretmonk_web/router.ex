@@ -88,6 +88,7 @@ defmodule FretmonkWeb.Router do
       live "/gallery", GalleryLive, :index
       live "/gallery/plans/:key", GalleryPlanLive, :show
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
+      live "/progress", ProgressLive
     end
   end
 

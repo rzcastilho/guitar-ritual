@@ -3,11 +3,11 @@ defmodule FretmonkWeb.FrameTest do
 
   import Phoenix.LiveViewTest
 
-  @paths ["/plan", "/practice", "/exercises", "/gallery"]
+  @paths ["/plan", "/practice", "/exercises", "/gallery", "/progress"]
 
   setup :register_and_sign_in
 
-  test "menu has exactly four links in order", %{conn: conn} do
+  test "menu has exactly five links in order", %{conn: conn} do
     {:ok, view, _} = live(conn, "/plan")
 
     hrefs =
@@ -44,6 +44,13 @@ defmodule FretmonkWeb.FrameTest do
     assert has_element?(view, "#nav-exercises[aria-current=page].nav-item-current")
     refute has_element?(view, "#nav-plan[aria-current]")
     refute has_element?(view, "#nav-practice[aria-current]")
+  end
+
+  test "the progress screen marks Progress as current", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/progress")
+
+    assert has_element?(view, "#nav-progress[aria-current=page].nav-item-current")
+    refute has_element?(view, "#nav-gallery[aria-current]")
   end
 
   test "the public layout has a text lockup and no navigation", %{conn: _} do
