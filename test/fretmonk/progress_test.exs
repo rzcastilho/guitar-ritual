@@ -230,6 +230,37 @@ defmodule Fretmonk.ProgressTest do
     end
   end
 
+  describe "exercise_rows/1 across weeks" do
+    test "rows are identical regardless of week and ignore the week's tempo total", %{
+      scope: scope
+    } do
+      exercise = exercise_fixture(scope, %{name: "Old only", default_target_bpm: 120})
+      old = DateTime.add(DateTime.utc_now(), -60 * 24 * 21, :minute)
+      tempo_entry_row_fixture(scope, exercise: exercise, bpm: 80, logged_at: old)
+
+      tempo_entry_row_fixture(scope,
+        exercise: exercise,
+        bpm: 100,
+        logged_at: DateTime.add(old, 10, :minute)
+      )
+
+      rows = Progress.exercise_rows(scope)
+
+      assert [%{name: "Old only", first: 80, last: 100, entries: 2, remaining: 20}] = rows
+
+      for zone_date <- [Date.utc_today(), Date.add(Date.utc_today(), -7), DateTime.to_date(old)] do
+        base = Progress.resolve_week(scope, "UTC", Date.to_iso8601(Date.utc_today()))
+        week = Progress.week_for(base, Date.beginning_of_week(zone_date, :monday))
+        summary = Progress.week_summary(scope, week)
+
+        if Date.compare(week.monday, DateTime.to_date(old)) == :gt,
+          do: assert(summary.tempos == 0)
+
+        assert Progress.exercise_rows(scope) == rows
+      end
+    end
+  end
+
   describe "exercise_rows/1" do
     defp entry(scope, exercise, bpm, minutes_ago, opts \\ []) do
       logged_at = DateTime.add(DateTime.utc_now(), -minutes_ago, :minute)
@@ -410,6 +441,114 @@ defmodule Fretmonk.ProgressTest do
 
       assert Progress.exercise_rows(scope) == []
       assert [_] = Progress.exercise_rows(other)
+    end
+  end
+
+  describe "browsing weeks" do
+    defp base_week(scope, zone \\ "UTC") do
+      Progress.resolve_week(scope, zone, Date.to_iso8601(Date.utc_today()))
+    end
+
+    test "three seeded weeks return their own totals and seven per-day values", %{scope: scope} do
+      base = base_week(scope)
+      [w0, w1, w2] = for n <- 0..2, do: Date.add(base.monday, -7 * n)
+
+      completed_session_fixture(scope, w0, 10)
+      completed_session_fixture(scope, Date.add(w1, 2), 20)
+      completed_session_fixture(scope, Date.add(w1, 3), 5)
+      completed_session_fixture(scope, Date.add(w2, 6), 40)
+
+      tempo_entry_row_fixture(scope,
+        logged_at: DateTime.new!(Date.add(w1, 1), ~T[12:00:00.000000])
+      )
+
+      s0 = Progress.week_summary(scope, Progress.week_for(base, w0))
+      s1 = Progress.week_summary(scope, Progress.week_for(base, w1))
+      s2 = Progress.week_summary(scope, Progress.week_for(base, w2))
+
+      assert {s0.minutes, s0.sessions, s0.tempos} == {10, 1, 0}
+      assert {s1.minutes, s1.sessions, s1.tempos} == {25, 2, 1}
+      assert {s2.minutes, s2.sessions, s2.tempos} == {40, 1, 0}
+
+      for summary <- [s0, s1, s2], do: assert(length(summary.days) == 7)
+      assert Enum.map(s1.days, & &1.minutes) == [0, 0, 20, 5, 0, 0, 0]
+      assert Enum.at(s2.days, 6).minutes == 40
+    end
+
+    test "past weeks mark no day as today", %{scope: scope} do
+      base = base_week(scope)
+      past = Progress.week_for(base, Date.add(base.monday, -7))
+      completed_session_fixture(scope, past.monday, 10)
+
+      summary = Progress.week_summary(scope, past)
+
+      refute summary.current?
+      assert summary.today_weekday == nil
+      assert Enum.all?(summary.days, &(&1.today? == false))
+      assert Progress.week_summary(scope, base).current?
+    end
+
+    test "a Sunday 23:30 local tempo entry counts only in its own week" do
+      for zone <- ["Asia/Tokyo", "America/Sao_Paulo"] do
+        scope = scope_fixture()
+        base = base_week(scope, zone)
+        sunday = Date.add(base.monday, -1)
+        previous = Progress.week_for(base, Date.add(base.monday, -7))
+
+        %{rows: [[logged_at]]} =
+          Fretmonk.Repo.query!(
+            "SELECT ($1::date + time '23:30')::timestamp AT TIME ZONE $2::text",
+            [sunday, zone]
+          )
+
+        tempo_entry_row_fixture(scope, logged_at: logged_at)
+
+        assert Progress.week_summary(scope, previous).tempos == 1
+        assert Progress.week_summary(scope, base).tempos == 0
+      end
+    end
+
+    test "another user's data never appears", %{scope: scope} do
+      other = scope_fixture()
+      base = base_week(scope)
+      last = Date.add(base.monday, -7)
+      completed_session_fixture(other, last, 60)
+      tempo_entry_row_fixture(other, logged_at: DateTime.new!(last, ~T[12:00:00.000000]))
+      completed_session_fixture(scope, last, 5)
+
+      summary = Progress.week_summary(scope, Progress.week_for(base, last))
+
+      assert {summary.minutes, summary.sessions, summary.tempos} == {5, 1, 0}
+    end
+
+    test "empty? is true without sessions or tempos, false with a tempo-only week", %{
+      scope: scope
+    } do
+      base = base_week(scope)
+      empty = Progress.week_for(base, Date.add(base.monday, -7))
+      tempo_only = Progress.week_for(base, Date.add(base.monday, -14))
+      completed_session_fixture(scope, base.monday, 10)
+
+      tempo_entry_row_fixture(scope,
+        logged_at: DateTime.new!(Date.add(tempo_only.monday, 2), ~T[12:00:00.000000])
+      )
+
+      assert Progress.week_summary(scope, empty).empty?
+      refute Progress.week_summary(scope, tempo_only).empty?
+      refute Progress.week_summary(scope, base).empty?
+    end
+
+    test "a week emptied by deleting its entries is empty again", %{scope: scope} do
+      base = base_week(scope)
+      past = Progress.week_for(base, Date.add(base.monday, -7))
+      at = DateTime.new!(Date.add(past.monday, 1), ~T[12:00:00.000000], "Etc/UTC")
+      completed_session_fixture(scope, base.monday, 10)
+      tempo_entry_row_fixture(scope, logged_at: at, deleted_at: at)
+
+      summary = Progress.week_summary(scope, past)
+
+      assert summary.empty?
+      assert summary.tempos == 0
     end
   end
 end

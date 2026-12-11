@@ -6,7 +6,9 @@ import {
   completeSession,
   openProgress,
   seedProgressTempos,
+  seedThreeWeeks,
   signInFresh,
+  weekLabel,
 } from "../support/progress";
 
 // 027: the weekly progress screen, end to end.
@@ -78,4 +80,40 @@ test.describe("a near-midnight entry follows the device's day", () => {
       await context.close();
     });
   }
+});
+
+// 028: browsing earlier weeks with the keyboard, history and reload.
+test.describe("week navigation", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: WEDNESDAY_NOON_UTC });
+    await signInFresh(page);
+    await seedThreeWeeks(page);
+    await openProgress(page);
+  });
+
+  test("keyboard, browser history and reload restore the week", async ({ page }) => {
+    const current = await weekLabel(page).textContent();
+    await expect(page.locator("#progress-week-next")).toHaveAttribute("aria-disabled", "true");
+
+    await page.locator("#progress-week-previous").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/progress\?week=2026-11-30$/);
+    await expect(page.locator("#progress-stat-tempos-value")).toHaveText("1");
+    await expect(page.locator("#progress-chart [data-today]")).toHaveCount(0);
+    const previous = await weekLabel(page).textContent();
+    expect(previous).not.toBe(current);
+
+    await page.reload();
+    await expect(page.locator("#progress-stats")).toBeVisible();
+    await expect(weekLabel(page)).toHaveText(previous!);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/progress$/);
+    await expect(weekLabel(page)).toHaveText(current!);
+
+    await page.goForward();
+    await expect(weekLabel(page)).toHaveText(previous!);
+  });
 });

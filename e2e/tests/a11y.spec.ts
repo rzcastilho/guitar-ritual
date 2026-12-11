@@ -285,3 +285,41 @@ for (const scheme of ["dark", "light"] as const) {
     });
   }
 }
+
+// 028: zero axe violations on the week bar in current, past, empty, earliest and failed states, in both themes at 1440 and 320.
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [1440, 320]) {
+    test.describe(`progress weeks in ${scheme} at ${width}`, () => {
+      test.use({ timezoneId: "America/Sao_Paulo", colorScheme: scheme });
+
+      test("current, empty, earliest and failed states", async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.install({ time: TUESDAY_NOON });
+        await signInFresh(page);
+        await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, start_bpm: 80, target_bpm: 120 }]);
+        await seedTempoEntries(page, [{ exercise_name: "Seeded exercise 2", bpm: 80, logged_at: "2026-11-25T15:00:00Z" }]);
+
+        await page.goto("/progress");
+        await expect(page.locator("#progress-week-empty")).toBeVisible();
+        await expectNoViolations(page);
+
+        await page.locator("#progress-week-previous").click();
+        await expect(page.locator("#progress-week-empty")).toBeVisible();
+        await expect(page).toHaveURL(/week=2026-11-30/);
+        await expectNoViolations(page);
+
+        await page.locator("#progress-week-previous").click();
+        await expect(page).toHaveURL(/week=2026-11-23/);
+        await expect(page.locator("#progress-week-empty")).toHaveCount(0);
+        await expect(page.locator("#progress-week-previous")).toHaveAttribute("aria-disabled", "true");
+        await expectNoViolations(page);
+
+        await failNextLoad(page, "progress");
+        await page.locator("#progress-week-next").click();
+        await expect(page.locator("#progress-load-failed")).toBeVisible();
+        await expect(page.locator("#progress-stats")).toHaveCount(0);
+        await expectNoViolations(page);
+      });
+    });
+  }
+}

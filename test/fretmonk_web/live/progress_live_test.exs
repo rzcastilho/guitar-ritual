@@ -208,4 +208,269 @@ defmodule FretmonkWeb.ProgressLiveTest do
       assert html =~ "&lt;script&gt;alert(1)&lt;/script&gt;"
     end
   end
+
+  defp monday, do: Date.beginning_of_week(Date.utc_today(), :monday)
+  defp week_param(date), do: Date.to_iso8601(date)
+
+  describe "week navigation" do
+    defp seed_three_weeks(scope) do
+      completed_session_fixture(scope, monday(), 10)
+      completed_session_fixture(scope, Date.add(monday(), -7), 20)
+      completed_session_fixture(scope, Date.add(monday(), -14), 30)
+      completed_session_fixture(scope, Date.add(monday(), -13), 5)
+
+      tempo_entry_row_fixture(scope,
+        exercise_name: "Scales",
+        logged_at: DateTime.new!(Date.add(monday(), -7), ~T[12:00:00.000000])
+      )
+    end
+
+    test "previous and next week change the label, the totals and the chart", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_three_weeks(scope)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      current_label = view |> element("#progress-week-label") |> render()
+      assert has_element?(view, "#progress-stat-minutes-value", "10")
+      assert has_element?(view, "#progress-week-next[aria-disabled='true']")
+      refute has_element?(view, "#progress-week-previous[aria-disabled='true']")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert_patch(view, ~p"/progress?week=#{week_param(Date.add(monday(), -7))}")
+      assert has_element?(view, "#progress-stat-minutes-value", "20")
+      assert has_element?(view, "#progress-stat-sessions-value", "1")
+      assert has_element?(view, "#progress-stat-tempos-value", "1")
+      assert has_element?(view, "#progress-day-1[aria-label*='20 min']")
+      refute view |> element("#progress-week-label") |> render() == current_label
+      refute has_element?(view, "#progress-week-next[aria-disabled='true']")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert has_element?(view, "#progress-stat-minutes-value", "35")
+      assert has_element?(view, "#progress-stat-sessions-value", "2")
+
+      view |> element("#progress-week-next") |> render_click()
+      view |> element("#progress-week-next") |> render_click()
+      assert_patch(view, ~p"/progress")
+      assert has_element?(view, "#progress-stat-minutes-value", "10")
+      assert has_element?(view, "#progress-week-next[aria-disabled='true']")
+    end
+
+    test "?week= values select a week and rewrite the address", %{conn: conn, scope: scope} do
+      seed_three_weeks(scope)
+      last = Date.add(monday(), -7)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{week_param(last)}")
+      assert has_element?(view, "#progress-stat-minutes-value", "20")
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      render_patch(view, ~p"/progress?week=#{week_param(Date.add(last, 3))}")
+      assert_patch(view, ~p"/progress?week=#{week_param(last)}")
+      assert has_element?(view, "#progress-stat-minutes-value", "20")
+
+      for param <- [week_param(Date.add(monday(), 14)), week_param(monday()), "garbage"] do
+        render_patch(view, ~p"/progress?week=#{param}")
+        assert_patch(view, ~p"/progress")
+        assert has_element?(view, "#progress-stat-minutes-value", "10")
+        render_patch(view, ~p"/progress?week=#{week_param(last)}")
+      end
+    end
+
+    test "two quick events step one week each from the last requested week", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_three_weeks(scope)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      render_click(view, "previous_week", %{})
+      render_click(view, "previous_week", %{})
+
+      assert_patch(view, ~p"/progress?week=#{week_param(Date.add(monday(), -14))}")
+      assert has_element?(view, "#progress-stat-minutes-value", "35")
+    end
+
+    test "past weeks have no today and use past-week wording", %{conn: conn, scope: scope} do
+      seed_three_weeks(scope)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      assert has_element?(view, "#progress-chart [data-today]")
+
+      current_caption = view |> element("#progress-today-caption") |> render()
+      current_subtitle = view |> element("#progress-chart-subtitle") |> render()
+      current_label = view |> element("#progress-stat-minutes") |> render()
+      current_note = view |> element("#progress-stat-sessions") |> render()
+
+      view |> element("#progress-week-previous") |> render_click()
+
+      refute has_element?(view, "#progress-chart [data-today]")
+      refute view |> element("#progress-today-caption") |> render() == current_caption
+      refute view |> element("#progress-chart-subtitle") |> render() == current_subtitle
+      refute view |> element("#progress-stat-minutes") |> render() == current_label
+      refute view |> element("#progress-stat-sessions") |> render() == current_note
+    end
+  end
+
+  describe "empty, boundary and failed weeks" do
+    alias Fretmonk.Exercises.FaultInjection
+
+    test "an empty past week and an empty current week show the neutral message", %{
+      conn: conn,
+      scope: scope
+    } do
+      completed_session_fixture(scope, Date.add(monday(), -14), 30)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-week-empty")
+      assert has_element?(view, "#progress-stat-minutes-value", "0")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert has_element?(view, "#progress-week-empty")
+      assert has_element?(view, "#progress-chart")
+
+      view |> element("#progress-week-previous") |> render_click()
+      refute has_element?(view, "#progress-week-empty")
+    end
+
+    test "a tempo-only week is not empty", %{conn: conn, scope: scope} do
+      tempo_entry_row_fixture(scope,
+        logged_at: DateTime.new!(Date.add(monday(), -7), ~T[12:00:00.000000])
+      )
+
+      {:ok, view, _html} =
+        live(connect_params(conn), ~p"/progress?week=#{week_param(Date.add(monday(), -7))}")
+
+      assert has_element?(view, "#progress-stat-tempos-value", "1")
+      refute has_element?(view, "#progress-week-empty")
+    end
+
+    test "previous week is unavailable at the earliest week and does nothing", %{
+      conn: conn,
+      scope: scope
+    } do
+      completed_session_fixture(scope, Date.add(monday(), -7), 20)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+      assert has_element?(view, "#progress-stat-minutes-value", "20")
+
+      render_click(view, "previous_week", %{})
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+      assert has_element?(view, "#progress-stat-minutes-value", "20")
+      refute has_element?(view, "#progress-week-next[aria-disabled='true']")
+    end
+
+    test "the sign-up week shows zeros before sign-up", %{conn: conn, scope: scope} do
+      completed_session_fixture(scope, monday(), 10)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+      assert has_element?(view, "#progress-stat-minutes-value", "10")
+      assert has_element?(view, "#progress-chart")
+    end
+
+    test "a user with no data sees the sample week, no bar, and ?week= is ignored", %{conn: conn} do
+      {:ok, view, _html} =
+        live(connect_params(conn), ~p"/progress?week=#{week_param(Date.add(monday(), -7))}")
+
+      assert has_element?(view, "#progress-sample-tag")
+      refute has_element?(view, "#progress-week-nav")
+      refute has_element?(view, "#progress-week-empty")
+      assert render(view) =~ "progress-sample-tag"
+    end
+
+    test "a failed week load keeps the bar, offers a retry to the same week", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      completed_session_fixture(scope, Date.add(monday(), -7), 20)
+      last = week_param(Date.add(monday(), -7))
+      FaultInjection.fail_next!({:load, "progress"}, user.id)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{last}")
+
+      assert has_element?(view, "#progress-load-failed")
+      assert has_element?(view, "#progress-retry[href='/progress?week=#{last}']")
+      assert has_element?(view, "#progress-week-nav #progress-week-label")
+      assert has_element?(view, "#progress-week-previous")
+      refute has_element?(view, "#progress-stats")
+      refute has_element?(view, "#progress-week")
+      refute has_element?(view, "#progress-week-empty")
+
+      view |> element("#progress-week-next") |> render_click()
+      assert has_element?(view, "#progress-stats")
+      refute has_element?(view, "#progress-load-failed")
+    end
+
+    test "a failure after a successful week hides the previous numbers", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      completed_session_fixture(scope, Date.add(monday(), -7), 20)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      assert has_element?(view, "#progress-stats")
+
+      FaultInjection.fail_next!({:load, "progress"}, user.id)
+      view |> element("#progress-week-previous") |> render_click()
+
+      assert has_element?(view, "#progress-load-failed")
+      refute has_element?(view, "#progress-stats")
+      refute has_element?(view, "#progress-chart")
+    end
+  end
+
+  describe "exercise section across weeks" do
+    import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 2]
+
+    defp rows_html(view), do: view |> element("#progress-rows") |> render()
+
+    test "rows are identical across three selected weeks and keep the same DOM", %{
+      conn: conn,
+      scope: scope
+    } do
+      exercise = exercise_fixture(scope, %{name: "Alt picking", default_target_bpm: 140})
+
+      for {bpm, days} <- [{90, 20}, {110, 3}] do
+        tempo_entry_row_fixture(scope,
+          exercise: exercise,
+          bpm: bpm,
+          logged_at: DateTime.add(DateTime.utc_now(), -days * 24 * 60, :minute)
+        )
+      end
+
+      completed_session_fixture(scope, Date.add(monday(), -14), 10)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      current = rows_html(view)
+      assert has_element?(view, "#progress-rows li", "Alt picking")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert rows_html(view) == current
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert rows_html(view) == current
+
+      view |> element("#progress-week-next") |> render_click()
+      assert rows_html(view) == current
+    end
+
+    test "week changes do not reload the exercise rows", %{conn: conn, scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Legato", default_target_bpm: 120})
+      tempo_entry_row_fixture(scope, exercise: exercise, bpm: 80)
+      completed_session_fixture(scope, Date.add(monday(), -7), 10)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      before = rows_html(view)
+
+      # A row logged after mount would appear on a reload of the rows; it must not.
+      tempo_entry_row_fixture(scope, exercise: exercise, bpm: 99)
+      view |> element("#progress-week-previous") |> render_click()
+
+      assert rows_html(view) == before
+    end
+  end
 end

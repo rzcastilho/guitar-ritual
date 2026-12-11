@@ -7210,6 +7210,38 @@ button.clip-thumb:hover .clip-thumb-play {
   padding: 0;
 }
 
+.progress-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-8);
+  margin: 0 0 var(--fm-space-8);
+}
+
+.progress-week-nav .icon-button-circular-outline {
+  flex: none;
+  min-block-size: var(--fm-size-target-min);
+  min-inline-size: var(--fm-size-target-min);
+}
+
+.progress-week-nav .icon-button-circular-outline[aria-disabled="true"] {
+  opacity: var(--fm-opacity-disabled);
+  cursor: default;
+}
+
+.progress-week-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.progress-week-empty {
+  margin: 0 0 var(--fm-space-8);
+  color: var(--fm-color-text-secondary);
+}
+
 .progress-sections {
   display: flex;
   flex-wrap: wrap;

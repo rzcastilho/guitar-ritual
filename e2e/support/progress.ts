@@ -39,3 +39,18 @@ export async function completeSession(page: Page, blocks: number, date: string) 
 export function dayLabel(page: Page, weekday: number) {
   return page.locator(`#progress-day-${weekday}`).getAttribute("aria-label");
 }
+
+/** Tempo entries logged at noon UTC on each of the given ISO dates (e.g. one per earlier week). */
+export function entriesOn(dates: string[]): SeedTempoEntry[] {
+  return dates.map((date) => ({ exercise_name: "Seeded exercise 1", bpm: 90, logged_at: `${date}T12:00:00Z` }));
+}
+
+/** Seeds one tempo entry in each of the three weeks ending with the pinned Wednesday's week. */
+export async function seedThreeWeeks(page: Page) {
+  await seedProgressTempos(page, entriesOn(["2026-12-09", "2026-12-02", "2026-11-25"]));
+}
+
+/** The visible text of the week label (the accessible duplicate is excluded). */
+export function weekLabel(page: Page) {
+  return page.locator("#progress-week-label > span[aria-hidden='true']");
+}

@@ -7,6 +7,43 @@ defmodule FretmonkWeb.ProgressComponents do
   use FretmonkWeb, :html
 
   alias Fretmonk.Plans.Day
+  alias FretmonkWeb.WeekLabel
+
+  attr :week, :map, required: true, doc: "the shown `Progress.week()`"
+  attr :earliest_monday, :any, required: true
+  attr :requested_monday, :any, required: true
+
+  @doc "The week bar: previous and next buttons around the date-range label (live region)."
+  def week_nav(assigns) do
+    ~H"""
+    <nav id="progress-week-nav" class="progress-week-nav" aria-label={gettext("progress.week.nav")}>
+      <button
+        id="progress-week-previous"
+        type="button"
+        class="icon-button-circular-outline"
+        phx-click="previous_week"
+        aria-label={gettext("progress.week.previous")}
+        aria-disabled={if(Date.compare(@requested_monday, @earliest_monday) != :gt, do: "true")}
+      >
+        <.icon name="hero-chevron-left" />
+      </button>
+      <p id="progress-week-label" class="progress-week-label" aria-live="polite" aria-atomic="true">
+        <span aria-hidden="true">{WeekLabel.visible(@week.monday, @week.today)}</span>
+        <span class="progress-sr-only">{WeekLabel.accessible(@week.monday, @week.today)}</span>
+      </p>
+      <button
+        id="progress-week-next"
+        type="button"
+        class="icon-button-circular-outline"
+        phx-click="next_week"
+        aria-label={gettext("progress.week.next")}
+        aria-disabled={if(@week.current?, do: "true")}
+      >
+        <.icon name="hero-chevron-right" />
+      </button>
+    </nav>
+    """
+  end
 
   attr :id, :string, required: true
   attr :label, :string, required: true
@@ -25,7 +62,7 @@ defmodule FretmonkWeb.ProgressComponents do
   end
 
   attr :days, :list, required: true, doc: "the seven day maps of `Progress.week_summary/2`"
-  attr :today_weekday, :integer, required: true
+  attr :today_weekday, :integer, default: nil, doc: "nil on past weeks"
 
   @doc """
   The seven-day bar chart. Each day is a keyboard focus stop whose accessible name carries its
@@ -64,7 +101,11 @@ defmodule FretmonkWeb.ProgressComponents do
       {gettext("progress.chart.alt", values: Enum.map_join(@days, ", ", &day_text/1))}
     </p>
     <p id="progress-today-caption" class="progress-today-caption">
-      {gettext("progress.chart.today", weekday: Day.label(@today_weekday))}
+      <%= if @today_weekday do %>
+        {gettext("progress.chart.today", weekday: Day.label(@today_weekday))}
+      <% else %>
+        {gettext("progress.chart.hint")}
+      <% end %>
     </p>
     """
   end

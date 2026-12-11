@@ -35,7 +35,9 @@ defmodule Fretmonk.Progress do
           sessions: non_neg_integer(),
           tempos: non_neg_integer(),
           days: [day()],
-          today_weekday: 1..7
+          today_weekday: 1..7 | nil,
+          current?: boolean(),
+          empty?: boolean()
         }
 
   @type row :: %{
@@ -57,7 +59,8 @@ defmodule Fretmonk.Progress do
           today: Date.t(),
           monday: Date.t(),
           sunday: Date.t(),
-          today_weekday: 1..7
+          today_weekday: 1..7 | nil,
+          current?: boolean()
         }
 
   @doc """
@@ -78,8 +81,81 @@ defmodule Fretmonk.Progress do
       today: today,
       monday: monday,
       sunday: Date.add(monday, 6),
-      today_weekday: weekday
+      today_weekday: weekday,
+      current?: true
     }
+  end
+
+  @doc """
+  The week whose Monday is the given date, keeping the base week's `zone` and `today`.
+
+  The caller guarantees the date is a Monday within bounds (see `normalize_week/3`).
+  """
+  @spec week_for(week(), Date.t()) :: week()
+  def week_for(base, %Date{} = monday) do
+    current? = monday == base.monday
+
+    %{
+      zone: base.zone,
+      today: base.today,
+      monday: monday,
+      sunday: Date.add(monday, 6),
+      today_weekday: if(current?, do: base.today_weekday),
+      current?: current?
+    }
+  end
+
+  @doc """
+  Maps the `week` URL parameter to a Monday within `[earliest, base.monday]`.
+
+  Returns `{monday, canonical?}`; `canonical?` is false when the address should be rewritten
+  (the current week's address is `/progress`, so its ISO string is not canonical).
+  """
+  @spec normalize_week(String.t() | nil, week(), Date.t()) :: {Date.t(), boolean()}
+  def normalize_week(nil, base, _earliest), do: {base.monday, true}
+
+  def normalize_week(param, base, earliest) when is_binary(param) do
+    case Date.from_iso8601(param) do
+      {:ok, date} ->
+        monday = Date.beginning_of_week(date, :monday)
+
+        cond do
+          Date.compare(monday, base.monday) != :lt -> {base.monday, false}
+          Date.compare(monday, earliest) == :lt -> {earliest, false}
+          true -> {monday, monday == date}
+        end
+
+      {:error, _} ->
+        {base.monday, false}
+    end
+  end
+
+  def normalize_week(_param, base, _earliest), do: {base.monday, false}
+
+  @doc """
+  Monday (in the week's zone) of the earliest of sign-up, first completed session and first
+  non-deleted tempo entry, never later than the base week's Monday.
+  """
+  @spec earliest_monday(Scope.t(), week()) :: Date.t()
+  def earliest_monday(%Scope{user: user}, base) do
+    %{rows: [[date]]} =
+      Repo.query!(
+        """
+        SELECT least(
+          (SELECT ((u.inserted_at AT TIME ZONE 'UTC') AT TIME ZONE $2::text)::date
+             FROM users u WHERE u.id = $1),
+          (SELECT min(s.date) FROM practice_sessions s WHERE s.user_id = $1),
+          (SELECT min(((t.logged_at AT TIME ZONE 'UTC') AT TIME ZONE $2::text)::date)
+             FROM practice_tempo_entries t
+            WHERE t.user_id = $1 AND t.deleted_at IS NULL)
+        )
+        """,
+        [Ecto.UUID.dump!(user.id), base.zone],
+        @repo_opts
+      )
+
+    earliest = if date, do: Date.beginning_of_week(date, :monday), else: base.monday
+    Enum.min([earliest, base.monday], Date)
   end
 
   @doc """
@@ -130,7 +206,9 @@ defmodule Fretmonk.Progress do
       sessions: Sample.sessions(),
       tempos: Sample.tempos(),
       days: build_days(Sample.minutes(), week.today_weekday),
-      today_weekday: week.today_weekday
+      today_weekday: week.today_weekday,
+      current?: true,
+      empty?: false
     }
   end
 
@@ -147,11 +225,17 @@ defmodule Fretmonk.Progress do
 
     minutes_by_date = Map.new(per_day, fn {date, minutes, _count} -> {date, minutes} end)
 
+    minutes = per_day |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    sessions = per_day |> Enum.map(&elem(&1, 2)) |> Enum.sum()
+    tempos = count_tempos(user.id, week)
+
     %{
       mode: :real,
-      minutes: per_day |> Enum.map(&elem(&1, 1)) |> Enum.sum(),
-      sessions: per_day |> Enum.map(&elem(&1, 2)) |> Enum.sum(),
-      tempos: count_tempos(user.id, week),
+      minutes: minutes,
+      sessions: sessions,
+      tempos: tempos,
+      current?: week.current?,
+      empty?: sessions == 0 and tempos == 0,
       days:
         build_days(
           for offset <- 0..6 do
@@ -279,11 +363,13 @@ defmodule Fretmonk.Progress do
         where:
           t.user_id == ^user_id and is_nil(t.deleted_at) and
             fragment(
-              "((? AT TIME ZONE 'UTC') AT TIME ZONE ?::text)::date BETWEEN ? AND ?",
+              "? >= (?::date::timestamp AT TIME ZONE ?::text) AND ? < ((?::date + 1)::timestamp AT TIME ZONE ?::text)",
               t.logged_at,
-              ^week.zone,
               type(^week.monday, :date),
-              type(^week.sunday, :date)
+              ^week.zone,
+              t.logged_at,
+              type(^week.sunday, :date),
+              ^week.zone
             ),
         select: count(t.id)
       ),

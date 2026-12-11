@@ -10,6 +10,7 @@ defmodule FretmonkWeb.ProgressLive do
 
   import FretmonkWeb.ProgressComponents
 
+  alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Progress
 
   @impl true
@@ -17,38 +18,131 @@ defmodule FretmonkWeb.ProgressLive do
     socket =
       assign(socket,
         page_title: gettext("page_title.progress"),
+        base_week: nil,
         week: nil,
         summary: nil,
+        earliest_monday: nil,
+        requested_monday: nil,
+        has_data?: false,
         rows?: false,
+        rows_loaded?: false,
         load_failed?: false
       )
       |> stream_configure(:rows, dom_id: &"progress-row-#{&1.key}")
       |> stream(:rows, [])
 
-    socket =
-      if connected?(socket) do
-        params = get_connect_params(socket) || %{}
-
-        week =
-          Progress.resolve_week(
-            socket.assigns.current_scope,
-            params["time_zone"],
-            params["today"]
-          )
-
-        load(socket, week)
-      else
-        socket
-      end
-
     {:ok, socket}
+  end
+
+  # The device zone and date arrive as connect params, so nothing is resolved on the dead render.
+  @impl true
+  def handle_params(params, _uri, socket) do
+    if connected?(socket) do
+      {:noreply, socket |> ensure_base() |> select_week(params["week"])}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("previous_week", _params, socket) do
+    {:noreply, step_week(socket, -7)}
+  end
+
+  def handle_event("next_week", _params, socket) do
+    {:noreply, step_week(socket, 7)}
+  end
+
+  defp ensure_base(%{assigns: %{base_week: %{}}} = socket), do: socket
+
+  defp ensure_base(socket) do
+    scope = socket.assigns.current_scope
+    params = get_connect_params(socket) || %{}
+    base = Progress.resolve_week(scope, params["time_zone"], params["today"])
+
+    try do
+      has_data? = Progress.has_data?(scope)
+      earliest = if has_data?, do: Progress.earliest_monday(scope, base), else: base.monday
+
+      assign(socket,
+        base_week: base,
+        has_data?: has_data?,
+        earliest_monday: earliest,
+        requested_monday: base.monday
+      )
+    rescue
+      _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+        assign(socket,
+          base_week: base,
+          has_data?: true,
+          earliest_monday: base.monday,
+          requested_monday: base.monday
+        )
+    end
+  end
+
+  # Users with no data ever see the sample week; `?week=` is ignored and the address is kept.
+  defp select_week(%{assigns: %{has_data?: false, base_week: base}} = socket, _param) do
+    load(socket, base)
+  end
+
+  defp select_week(socket, param) do
+    %{base_week: base, earliest_monday: earliest} = socket.assigns
+    {monday, canonical?} = Progress.normalize_week(param, base, earliest)
+
+    if canonical? do
+      socket
+      |> assign(requested_monday: monday)
+      |> load(Progress.week_for(base, monday))
+    else
+      push_patch(socket, to: week_path(base, monday), replace: true)
+    end
+  end
+
+  defp step_week(%{assigns: %{base_week: nil}} = socket, _days), do: socket
+  defp step_week(%{assigns: %{has_data?: false}} = socket, _days), do: socket
+
+  defp step_week(socket, days) do
+    %{base_week: base, earliest_monday: earliest, requested_monday: current} = socket.assigns
+    target = Date.add(current, days)
+
+    if Date.compare(target, earliest) != :lt and Date.compare(target, base.monday) != :gt do
+      socket
+      |> assign(requested_monday: target)
+      |> push_patch(to: week_path(base, target))
+    else
+      socket
+    end
+  end
+
+  defp retry_path(nil, _monday), do: ~p"/progress"
+  defp retry_path(base, monday), do: week_path(base, monday)
+
+  defp week_path(base, monday) do
+    if monday == base.monday,
+      do: ~p"/progress",
+      else: ~p"/progress?#{[week: Date.to_iso8601(monday)]}"
   end
 
   # A database error shows the failed state with a retry link instead of crashing the screen.
   defp load(socket, week) do
     scope = socket.assigns.current_scope
+    FaultInjection.maybe_fail!({:load, "progress"}, scope.user.id)
     summary = Progress.week_summary(scope, week)
 
+    socket
+    |> assign(week: week, summary: summary, load_failed?: false)
+    |> load_rows(scope, summary)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      assign(socket, week: week, summary: nil, load_failed?: true)
+  end
+
+  # The exercise rows are all-time, so they are streamed once per mount (R-09); week changes
+  # reload only the summary.
+  defp load_rows(%{assigns: %{rows_loaded?: true}} = socket, _scope, _summary), do: socket
+
+  defp load_rows(socket, scope, summary) do
     rows =
       case summary.mode do
         :sample -> Progress.sample_rows()
@@ -56,19 +150,18 @@ defmodule FretmonkWeb.ProgressLive do
       end
 
     socket
-    |> assign(week: week, summary: summary, rows?: rows != [])
+    |> assign(rows_loaded?: true, rows?: rows != [])
     |> stream(:rows, rows, reset: true)
-  rescue
-    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
-      assign(socket, week: week, load_failed?: true)
   end
 
-  defp stat_note(:real, :minutes), do: gettext("progress.stat.minutes.note")
-  defp stat_note(:real, :sessions), do: gettext("progress.stat.sessions.note")
-  defp stat_note(:real, :tempos), do: gettext("progress.stat.tempos.note")
-  defp stat_note(:sample, :minutes), do: gettext("progress.stat.minutes.note_sample")
-  defp stat_note(:sample, :sessions), do: gettext("progress.stat.sessions.note_sample")
-  defp stat_note(:sample, :tempos), do: gettext("progress.stat.tempos.note_sample")
+  defp stat_note(:real, :minutes, _current?), do: gettext("progress.stat.minutes.note")
+  defp stat_note(:real, :sessions, true), do: gettext("progress.stat.sessions.note")
+  defp stat_note(:real, :sessions, false), do: gettext("progress.stat.sessions.note_past")
+  defp stat_note(:real, :tempos, true), do: gettext("progress.stat.tempos.note")
+  defp stat_note(:real, :tempos, false), do: gettext("progress.stat.tempos.note_past")
+  defp stat_note(:sample, :minutes, _), do: gettext("progress.stat.minutes.note_sample")
+  defp stat_note(:sample, :sessions, _), do: gettext("progress.stat.sessions.note_sample")
+  defp stat_note(:sample, :tempos, _), do: gettext("progress.stat.tempos.note_sample")
 
   @impl true
   def render(assigns) do
@@ -98,7 +191,11 @@ defmodule FretmonkWeb.ProgressLive do
 
       <p :if={@load_failed?} id="progress-load-failed" class="progress-load-failed" role="alert">
         {gettext("progress.load_failed")}
-        <.link id="progress-retry" navigate={~p"/progress"} class="action-link progress-retry">
+        <.link
+          id="progress-retry"
+          navigate={retry_path(@base_week, @requested_monday)}
+          class="action-link progress-retry"
+        >
           {gettext("progress.load_failed.retry")}
         </.link>
       </p>
@@ -115,31 +212,56 @@ defmodule FretmonkWeb.ProgressLive do
         {gettext("progress.sample_tag")}
       </p>
 
+      <.week_nav
+        :if={@week && @has_data?}
+        week={@week}
+        earliest_monday={@earliest_monday}
+        requested_monday={@requested_monday}
+      />
+
+      <p
+        :if={@summary && @summary.mode == :real && @summary.empty?}
+        id="progress-week-empty"
+        class="progress-week-empty"
+      >
+        {if @summary.current?,
+          do: gettext("progress.empty.current"),
+          else: gettext("progress.empty.past")}
+      </p>
+
       <div :if={@summary} id="progress-stats" class="progress-stats">
         <.stat_tile
           id="progress-stat-minutes"
-          label={gettext("progress.stat.minutes.label")}
+          label={
+            if @summary.current?,
+              do: gettext("progress.stat.minutes.label"),
+              else: gettext("progress.stat.minutes.label_past")
+          }
           value={@summary.minutes}
-          note={stat_note(@summary.mode, :minutes)}
+          note={stat_note(@summary.mode, :minutes, @summary.current?)}
         />
         <.stat_tile
           id="progress-stat-sessions"
           label={gettext("progress.stat.sessions.label")}
           value={@summary.sessions}
-          note={stat_note(@summary.mode, :sessions)}
+          note={stat_note(@summary.mode, :sessions, @summary.current?)}
         />
         <.stat_tile
           id="progress-stat-tempos"
           label={gettext("progress.stat.tempos.label")}
           value={@summary.tempos}
-          note={stat_note(@summary.mode, :tempos)}
+          note={stat_note(@summary.mode, :tempos, @summary.current?)}
         />
       </div>
 
       <div :if={@summary} class="progress-sections">
         <section id="progress-week" class="progress-week" aria-labelledby="progress-week-heading">
           <h2 id="progress-week-heading">{gettext("progress.chart.title")}</h2>
-          <p class="progress-section-subtitle">{gettext("progress.chart.subtitle")}</p>
+          <p id="progress-chart-subtitle" class="progress-section-subtitle">
+            {if @summary.current?,
+              do: gettext("progress.chart.subtitle"),
+              else: gettext("progress.chart.subtitle_past")}
+          </p>
           <.day_chart days={@summary.days} today_weekday={@summary.today_weekday} />
         </section>
 
