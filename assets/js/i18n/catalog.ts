@@ -50,12 +50,16 @@ export function t(key: string, bindings: Bindings = {}): string {
   return interpolate(entry, bindings)
 }
 
-/** Plural message: picks the form via Intl.PluralRules(locale).select(count); `{count}` is bound automatically. */
+/**
+ * Plural message: picks the form via Intl.PluralRules(locale).select(count); `{count}` is bound
+ * automatically. Zero uses the entry's `zero` form, else `other`: CLDR files 0 under `one` for
+ * Portuguese, but pt-BR copy reads "0 registros" (#52).
+ */
 export function tn(key: string, count: number, bindings: Bindings = {}): string {
   const entry = messages()[key]
   if (entry === undefined) return missing(key, "unknown key")
   if (typeof entry === "string") return missing(key, "singular entry used as plural")
-  const category = new Intl.PluralRules(currentLocale()).select(count)
+  const category = count === 0 ? "zero" : new Intl.PluralRules(currentLocale()).select(count)
   const text = entry[category] ?? entry.other
   return interpolate(text, {count, ...bindings})
 }

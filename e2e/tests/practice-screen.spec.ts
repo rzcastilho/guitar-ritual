@@ -127,8 +127,10 @@ test("US2-1: items show number, name and 'category · duration · state'", async
   const items = practiceItems(page);
   await expect(items).toHaveCount(3);
   await expect(items.nth(0).locator(".practice-block-number")).toHaveText("1");
-  await expect(items.nth(0).locator(".practice-block-meta")).toContainText("10 min · Próximo");
-  await expect(items.nth(1).locator(".practice-block-meta")).toContainText("Pendente");
+  // The selected block is in progress, only the one after it is next (#52).
+  await expect(items.nth(0).locator(".practice-block-meta")).toContainText("10 min · Em andamento");
+  await expect(items.nth(1).locator(".practice-block-meta")).toContainText("Próximo");
+  await expect(items.nth(2).locator(".practice-block-meta")).toContainText("Pendente");
   await expect(page.locator("#practice-progress")).toHaveAttribute("aria-valuetext", "0 de 30 min");
 });
 
@@ -180,34 +182,38 @@ test("US4-2: tool tabs have tab semantics and arrow, Home and End keys keep the 
   }
 });
 
-test("US4-5: at 1440 the clip player sits in the middle column, the tools in their own column", async ({ page }) => {
+// #52: the tools sit under the timer in the main column, which takes all the width to the right.
+test("US4-5: at 1440 the tools card sits under the timer, in the main column, apart from the material", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["metronome"] }]);
   await openPractice(page);
   const { main, tools } = columns(page);
   const mainBox = (await main.boundingBox())!;
   const toolsBox = (await tools.boundingBox())!;
-  expect(toolsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+  const timerBox = (await page.locator("#practice-focus").boundingBox())!;
+  expect(toolsBox.y).toBeGreaterThanOrEqual(timerBox.y + timerBox.height - 1);
+  expect(Math.abs(toolsBox.x - mainBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(toolsBox.width - mainBox.width)).toBeLessThanOrEqual(1);
   await expect(tools.locator("#practice-material")).toHaveCount(0);
 });
 
-test("US6-1: at 1440 the three columns share a row, list about 260, tools about 340", async ({ page }) => {
+test("US6-1: at 1440 the list and the main column share a row, list about 260, main the rest", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { list, main, tools } = await practiceColumnRects(page);
   expect(Math.abs(list.y - main.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(tools.y - main.y)).toBeLessThanOrEqual(1);
   expect(list.width).toBeGreaterThanOrEqual(255);
   expect(list.width).toBeLessThanOrEqual(300);
-  expect(tools.width).toBeGreaterThanOrEqual(335);
-  expect(tools.width).toBeLessThanOrEqual(400);
-  expect(main.width).toBeGreaterThan(list.width);
+  expect(main.width).toBeGreaterThan(list.width * 3);
+  expect(tools.y).toBeGreaterThan(main.y);
 });
 
-test("US6-2: at 320 the columns stack list, main, tools", async ({ page }) => {
+test("US6-2: at 320 the list comes first, then the main column with the tools under the timer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const { list, main, tools } = await practiceColumnRects(page);
   expect(main.y).toBeGreaterThanOrEqual(list.y + list.height - 1);
-  expect(tools.y).toBeGreaterThanOrEqual(main.y + main.height - 1);
+  const timer = (await page.locator("#practice-focus").boundingBox())!;
+  expect(tools.y).toBeGreaterThanOrEqual(timer.y + timer.height - 1);
+  expect(tools.y + tools.height).toBeLessThanOrEqual(main.y + main.height + 1);
 });
 
 for (const width of PRACTICE_WIDTHS) {

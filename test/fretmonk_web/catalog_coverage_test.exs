@@ -665,8 +665,8 @@ defmodule FretmonkWeb.CatalogCoverageTest do
 
       {:ok, view, html} = live(log_in_user(conn, user), "/exercises/#{exercise.id}")
 
-      assert has_element?(view, "#summary-audio tr")
-      assert has_element?(view, "#summary-material-line", "2 áudios")
+      assert has_element?(view, "#summary-audio-count", "2")
+      assert has_element?(view, "#summary-audio-row th", "Áudios (links)")
       assert_translated(html)
     end
   end

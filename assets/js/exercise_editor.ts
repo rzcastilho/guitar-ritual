@@ -46,65 +46,17 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
     if (name) name.textContent = info.label
   }
 
-  // One table row per clip row of the form: its name and its interval (R-19).
-  const clipRows = Array.from(form.querySelectorAll<HTMLElement>(".clip-row"))
-  const body = panel.querySelector<HTMLElement>("#summary-clips")
-  if (body) {
-    body.replaceChildren(
-      ...clipRows.map((row) => {
-        const tr = document.createElement("tr")
-        const name = document.createElement("th")
-        name.scope = "row"
-        name.dataset.userData = ""
-        name.textContent = row.querySelector(".clip-name")?.textContent ?? ""
-        const range = document.createElement("td")
-        range.className = "fm-numeral"
-        range.textContent = row.querySelector(".clip-interval")?.textContent ?? ""
-        tr.append(name, range)
-        return tr
-      }),
-    )
-  }
-  // The same rows for the audio items: name and interval, read from the row's own text.
-  const audioRows = Array.from(form.querySelectorAll<HTMLElement>(".audio-row"))
-  const audioBody = panel.querySelector<HTMLElement>("#summary-audio-items")
-  if (audioBody) {
-    audioBody.replaceChildren(
-      ...audioRows.map((row) => {
-        const tr = document.createElement("tr")
-        const name = document.createElement("th")
-        name.scope = "row"
-        name.dataset.userData = ""
-        name.textContent = row.querySelector(".audio-name")?.textContent ?? ""
-        const range = document.createElement("td")
-        range.className = "fm-numeral"
-        range.textContent = row.querySelector(".audio-interval")?.textContent ?? ""
-        tr.append(name, range)
-        return tr
-      }),
-    )
-  }
-  const list = panel.querySelector<HTMLElement>("#summary-material")
-  if (list) list.hidden = clipRows.length === 0
-  const audioList = panel.querySelector<HTMLElement>("#summary-audio")
-  if (audioList) audioList.hidden = audioRows.length === 0
+  // One row per kind of material (#52): counts, the tablature state and the fretboard name.
+  const clipRows = form.querySelectorAll(".clip-row").length
+  const audioRows = form.querySelectorAll(".audio-row").length
+  set("summary-clips-count", String(clipRows))
+  set("summary-audio-count", String(audioRows))
 
   const tablature = parseTablature(form)
   const tablatureWritten = !!tablature && tablature.notes.length > 0
   set("summary-tablature-state", t(tablatureWritten ? "tablature.summary.written" : "tablature.summary.blank"))
 
   const fretboard = parseFretboard(form)
-
-  // The material line: videos · audio · tablature · fretboard, or "Instructions only" (R-05).
-  const parts = materialParts(clipRows.length, audioRows.length, tablatureWritten, fretboard !== null)
-  const line = panel.querySelector<HTMLElement>("#summary-material-line")
-  if (line) {
-    line.textContent = parts.join(t("exercise.material.separator"))
-    line.hidden = parts.length === 0
-  }
-  const instructionsOnly = panel.querySelector<HTMLElement>("#summary-instructions-only")
-  if (instructionsOnly) instructionsOnly.hidden = parts.length > 0
-
   set(
     "summary-fretboard-state",
     fretboard ? diagramName(fretboard, t) : (panel.dataset.fretboardBlank ?? ""),

@@ -11,6 +11,7 @@ const row = (key: string, name: string, loop = false, index = 0) => `
     <input type="hidden" name="exercise[clips][${index}][end_seconds]" value="165">
     <input type="hidden" name="exercise[clips][${index}][name]" value="${name}">
     <input type="hidden" name="exercise[clips][${index}][loop]" value="${loop}">
+    <button type="button" id="clip-preview-open-${key}" class="clip-thumb" data-preview-key="${key}" aria-expanded="false">Preview</button>
     <button type="button" id="clip-loop-${key}" class="chip" aria-pressed="${loop}">Loop</button>
   </li>`
 
@@ -44,7 +45,8 @@ async function settle() {
   vi.useFakeTimers()
 }
 const tick = () => vi.advanceTimersByTimeAsync(200)
-const pick = (key: string) => document.getElementById(`clip-preview-pick-${key}`)!
+const thumb = (key: string) => document.getElementById(`clip-preview-open-${key}`)!
+const title = () => document.getElementById("clip-preview-player-title")?.textContent
 
 describe("clip preview", () => {
   it("reads the draft values including the loop flag", () => {
@@ -55,77 +57,66 @@ describe("clip preview", () => {
     expect(readClip(el).loop).toBe(true)
   })
 
-  it("renders no selector with a single clip, and cues it without a platform request", async () => {
+  it("stays closed on mount and makes no platform request (#52)", async () => {
     const {container} = page()
     const factory = vi.fn(fakeFactory().factory)
     bindClipPreview(container, {adapter: factory})
     await vi.advanceTimersByTimeAsync(500)
     expect(factory).not.toHaveBeenCalled()
-    expect(container.hidden).toBe(false)
-    expect(document.getElementById("clip-preview-selector")).toBeNull()
-    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
+    expect(container.hidden).toBe(true)
+    expect(thumb("k1").getAttribute("aria-expanded")).toBe("false")
   })
 
-  it("shows a selector with the first clip pressed once there are two clips", async () => {
-    const {container} = page()
-    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
-    bindClipPreview(container, {adapter: fakeFactory().factory})
-    await vi.advanceTimersByTimeAsync(500)
-    expect(document.getElementById("clip-preview-selector")).not.toBeNull()
-    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
-    expect(pick("k1").textContent).toContain("2:15 – 2:45")
-  })
-
-  it("loads the platform only on the first play", async () => {
+  it("opens on the thumbnail and plays that clip", async () => {
     const {container} = page()
     const factory = vi.fn(fakeFactory().factory)
     bindClipPreview(container, {adapter: factory})
-    document.getElementById("clip-preview-player-play")!.click()
+    thumb("k1").click()
     await tick()
+    expect(container.hidden).toBe(false)
     expect(factory).toHaveBeenCalledTimes(1)
+    expect(title()).toBe("Solo")
+    expect(thumb("k1").getAttribute("aria-expanded")).toBe("true")
   })
 
-  it("loads the picked clip at once, from the draft (unsaved clip, loop on)", async () => {
+  it("shows no loop button: the clip row holds that setting", async () => {
+    const {container} = page()
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    thumb("k1").click()
+    await tick()
+    expect(document.getElementById("clip-preview-player-loop")).toBeNull()
+  })
+
+  it("switches to another clip from its thumbnail, from the draft", async () => {
     const {container} = page()
     document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", true, 1))
-    const fake = fakeFactory()
-    bindClipPreview(container, {adapter: fake.factory})
-    pick("k2").click()
+    bindClipPreview(container, {adapter: fakeFactory().factory})
+    thumb("k1").click()
     await tick()
-    expect(pick("k2").getAttribute("aria-pressed")).toBe("true")
-    expect(pick("k1").getAttribute("aria-pressed")).toBe("false")
-    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Fresh")
-    expect(document.getElementById("clip-preview-player-loop")?.getAttribute("aria-pressed")).toBe("true")
+    thumb("k2").click()
+    await tick()
+    expect(title()).toBe("Fresh")
+    expect(thumb("k2").getAttribute("aria-expanded")).toBe("true")
+    expect(thumb("k1").getAttribute("aria-expanded")).toBe("false")
   })
 
-  it("adds a newly added clip to the selector", async () => {
+  it("closes on a second press of the open thumbnail", async () => {
     const {container} = page()
     bindClipPreview(container, {adapter: fakeFactory().factory})
-    expect(document.getElementById("clip-preview-selector")).toBeNull()
-    document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
-    await settle()
-    expect(pick("k2")).not.toBeNull()
-    expect(pick("k1").getAttribute("aria-pressed")).toBe("true")
+    thumb("k1").click()
+    await tick()
+    thumb("k1").click()
+    expect(container.hidden).toBe(true)
+    expect(thumb("k1").getAttribute("aria-expanded")).toBe("false")
   })
 
-  it("selects the first remaining clip when the selected one is removed", async () => {
+  it("closes when the open clip is removed", async () => {
     const {container} = page()
     document.getElementById("clip-list")!.insertAdjacentHTML("beforeend", row("k2", "Fresh", false, 1))
     bindClipPreview(container, {adapter: fakeFactory().factory})
-    pick("k2").click()
+    thumb("k2").click()
     await tick()
     document.getElementById("clip-row-k2")!.remove()
-    await settle()
-    expect(container.hidden).toBe(false)
-    expect(document.getElementById("clip-preview-selector")).toBeNull()
-    expect(document.getElementById("clip-preview-pick-k2")).toBeNull()
-    expect(document.getElementById("clip-preview-player-title")?.textContent).toBe("Solo")
-  })
-
-  it("hides when the last clip is removed", async () => {
-    const {container} = page()
-    bindClipPreview(container, {adapter: fakeFactory().factory})
-    document.getElementById("clip-row-k1")!.remove()
     await settle()
     expect(container.hidden).toBe(true)
   })
@@ -133,8 +124,8 @@ describe("clip preview", () => {
   it("never dirties the form and leaves the draft loop alone", async () => {
     const {container, form} = page()
     bindClipPreview(container, {adapter: fakeFactory().factory})
+    thumb("k1").click()
     await tick()
-    document.getElementById("clip-preview-player-loop")!.click()
     document.getElementById("clip-preview-player-speed-0.5")!.click()
     expect(isDirty(form)).toBe(false)
     expect(readClip(document.getElementById("clip-row-k1")!).loop).toBe(false)

@@ -48,6 +48,22 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+/**
+ * Sets `text` on `node`, each ♯ / ♭ in its own `.accidental` span (#52): the font glyphs are
+ * small and low, so CSS draws them at cap height. The text content stays the same.
+ */
+export function setMusicText(node: HTMLElement, text: string): HTMLElement {
+  const parts = text.split(/([♯♭])/u).filter((part) => part !== "")
+  node.replaceChildren(
+    ...parts.map((part) =>
+      part === "♯" || part === "♭"
+        ? el("span", {class: "accidental", "data-glyph": part === "♯" ? "sharp" : "flat"}, part)
+        : document.createTextNode(part),
+    ),
+  )
+  return node
+}
+
 /** Text inside a note: the interval label or the note name. */
 export function positionText(config: FretboardConfig, p: Position): string {
   return config.label === "note" ? t(noteKey(p.pitch)) : p.label
@@ -137,7 +153,7 @@ function buildBoard(config: FretboardConfig, tuning: Tuning, options: BoardOptio
         cell.dataset.family = p.family
         cell.dataset.highlighted = String(p.highlighted)
         if (p.mark) cell.dataset.mark = p.mark
-        cell.append(el("span", {class: "fb-note"}, positionText(config, p)))
+        cell.append(setMusicText(el("span", {class: "fb-note"}), positionText(config, p)))
       }
       return cell
     })
@@ -220,6 +236,10 @@ export function renderSession(config: FretboardConfig, tuning: Tuning): HTMLElem
   return wrap
 }
 
+/** The short word inside an included cell: "acorde", "escala" or "incluído". */
+const cellKey = (kind: string): string =>
+  kind === "chord" ? "fretboard.degrees.cell_chord" : kind === "scale" ? "fretboard.degrees.cell_scale" : "fretboard.degrees.state_extra"
+
 /** Reason names a disabled grid button carries, so no state is told by color alone. */
 const stateKey = (kind: string): string =>
   kind === "chord" ? "fretboard.degrees.state_chord" : kind === "scale" ? "fretboard.degrees.state_scale" : "fretboard.degrees.state_extra"
@@ -234,7 +254,7 @@ function gridButton(id: string, action: string, interval: number, text: string):
  * The twelve-interval grid (rows Degree / Show / Highlight). Base intervals are always shown,
  * the root is always highlighted and hidden intervals cannot be highlighted.
  */
-export function renderDegrees(config: FretboardConfig): HTMLElement {
+export function renderDegrees(config: FretboardConfig, quick?: HTMLElement): HTMLElement {
   const kinds = base(config)
   const shown = new Set(shownIntervals(config))
   const highlights = new Set([0, ...config.highlights])
@@ -254,9 +274,10 @@ export function renderDegrees(config: FretboardConfig): HTMLElement {
   for (const i of intervals) {
     const label = intervalLabel(config, i)
     const kind = kinds.get(i) ?? (shown.has(i) ? "extra" : null)
-    degreeRow.append(el("span", {class: "degree-label", "data-interval": String(i)}, label))
+    degreeRow.append(setMusicText(el("span", {class: "degree-label", "data-interval": String(i)}), label))
 
-    const show = gridButton(`degree-show-${i}`, "show", i, kind === null ? "+" : t(stateKey(kind)))
+    // Included degrees read as a filled cell with a short word; addable ones as a quiet "+" (#52).
+    const show = gridButton(`degree-show-${i}`, "show", i, kind === null ? "+" : t(cellKey(kind)))
     show.dataset.state = kind ?? "off"
     if (kinds.has(i)) {
       show.disabled = true
@@ -288,7 +309,10 @@ export function renderDegrees(config: FretboardConfig): HTMLElement {
   const box = el("div", {class: "degree-scroll"})
   box.append(grid)
   const well = el("div", {id: "fretboard-degrees", class: "degree-well"})
-  well.append(el("p", {class: "degree-title"}, t("fretboard.degrees.title")), el("p", {class: "degree-intro"}, t("fretboard.degrees.intro")), box)
+  well.append(el("p", {class: "degree-title"}, t("fretboard.degrees.title")), el("p", {class: "degree-intro"}, t("fretboard.degrees.intro")))
+  // The shortcut chips sit inside the box, above the grid (#52).
+  if (quick) well.append(quick)
+  well.append(box)
   return well
 }
 
@@ -315,10 +339,11 @@ function fretStepper(which: "from" | "to", config: FretboardConfig): HTMLElement
   const id = `fretboard-fret-${which}`
   const value = config.region[which]
   const label = t(`fretboard.region.${which}`)
-  const well = el("div", {id, class: "fb-stepper"})
+  // The same large stepper as Duração and Andamento (#52): a well, round − / + and a big value.
+  const well = el("div", {id, class: "fb-stepper stepper well"})
   const inputId = `${id}-input`
   const step = (suffix: "dec" | "inc", symbol: string, atBound: boolean, boundKey: string) => {
-    const b = el("button", {type: "button", id: `${id}-${suffix}`, class: "fb-step", "data-action": suffix}, symbol)
+    const b = el("button", {type: "button", id: `${id}-${suffix}`, class: "fb-step icon-button-circular", "data-action": suffix}, symbol)
     b.setAttribute("aria-label", atBound ? t(boundKey, {which: label}) : t(`fretboard.region.${suffix}`, {which: label}))
     b.disabled = atBound
     return b
@@ -326,19 +351,16 @@ function fretStepper(which: "from" | "to", config: FretboardConfig): HTMLElement
   const input = el("input", {
     type: "number",
     id: inputId,
-    class: "fb-step-input",
+    class: "fb-step-input stepper-input",
     inputmode: "numeric",
     min: "0",
     max: String(MAX_FRET),
     step: "1",
   })
   input.value = String(value)
-  well.append(
-    el("label", {for: inputId, class: "fb-field-label"}, label),
-    step("dec", "−", value <= 0, "fretboard.region.at_min"),
-    input,
-    step("inc", "+", value >= MAX_FRET, "fretboard.region.at_max"),
-  )
+  const row = el("div", {class: "stepper-row"})
+  row.append(step("dec", "−", value <= 0, "fretboard.region.at_min"), input, step("inc", "+", value >= MAX_FRET, "fretboard.region.at_max"))
+  well.append(el("label", {for: inputId, class: "field-label"}, label), row)
   return well
 }
 
@@ -365,9 +387,11 @@ function positionStepper(config: FretboardConfig): HTMLElement {
 /** The region controls: the kind group and, for Fret range, the two fret steppers. */
 export function renderRegion(config: FretboardConfig): HTMLElement {
   const box = el("div", {id: "fretboard-region-controls", class: "fb-region"})
-  const group = el("div", {id: "fretboard-region", class: "fb-segmented", role: "group", "aria-label": t("fretboard.region.title")})
+  const title = el("span", {id: "fretboard-region-label", class: "fb-field-label"}, t("fretboard.region.title"))
+  const group = el("div", {id: "fretboard-region", class: "segmented fb-segmented", role: "group", "aria-labelledby": title.id})
+  let unavailable: string | null = null
   for (const kind of REGION_KINDS) {
-    const b = el("button", {type: "button", id: `fretboard-region-${kind}`, class: "fb-chip", "data-value": kind}, t(`fretboard.region.kind.${kind}`))
+    const b = el("button", {type: "button", id: `fretboard-region-${kind}`, class: "segmented-option", "data-value": kind}, t(`fretboard.region.kind.${kind}`))
     b.setAttribute("aria-pressed", String(config.region.kind === kind))
     if (kind === "nps") {
       if (npsAvailable(config)) b.textContent = tn("fretboard.region.nps_count", npsPerString(config))
@@ -375,11 +399,14 @@ export function renderRegion(config: FretboardConfig): HTMLElement {
         const reason = config.mode === "scale" ? "blues" : config.mode
         b.setAttribute("aria-disabled", "true")
         b.setAttribute("aria-label", t(`fretboard.region.unavailable.${reason}`))
+        unavailable = t(`fretboard.region.unavailable.${reason}`)
       }
     }
     group.append(b)
   }
-  box.append(group)
+  box.append(title, group)
+  // The disabled option says why, in words beside the control (#52).
+  if (unavailable) box.append(el("p", {id: "fretboard-region-unavailable", class: "field-hint fb-region-unavailable"}, `${unavailable}.`))
   if (config.region.kind === "caged") {
     const chips = el("div", {id: "fretboard-shape", class: "fb-chips", role: "group", "aria-label": t("fretboard.region.shape_title")})
     for (const shape of SHAPES) {

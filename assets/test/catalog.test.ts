@@ -53,8 +53,8 @@ describe("t", () => {
 })
 
 describe("tn plural categories", () => {
-  it("pt-BR: 0 and 1 are `one`, 2 is `other`", () => {
-    expect(tn("stub.items", 0)).toBe("0 item")
+  it("pt-BR: 1 is `one`; 0 and 2 read as `other` (\"0 itens\", #52)", () => {
+    expect(tn("stub.items", 0)).toBe("0 itens")
     expect(tn("stub.items", 1)).toBe("1 item")
     expect(tn("stub.items", 2)).toBe("2 itens")
   })

@@ -15,7 +15,9 @@ if Application.compile_env(:fretmonk, :simulated_google, false) do
       "sub" => "sim-0001",
       "name" => "Ana Simulada",
       "email" => "ana@example.test",
-      "picture" => "https://example.test/ana.png"
+      # No default picture (#52): an unresolvable URL logged a console error on every page.
+      # The avatar falls back to initials; a spec that needs a picture fills one in.
+      "picture" => ""
     }
 
     def authorize(conn, params) do

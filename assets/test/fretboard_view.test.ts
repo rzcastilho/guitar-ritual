@@ -140,7 +140,7 @@ describe("renderDegrees", () => {
 
   it("tells the Show state of each interval", () => {
     grid(config({scale: "minor_pentatonic", extras: [2]}))
-    expect(show(3).textContent).toBe("in the scale")
+    expect(show(3).textContent).toBe("scale")
     expect(show(3).disabled).toBe(true)
     expect(show(3).getAttribute("aria-label")).toContain("♭3")
     expect(show(2).textContent).toBe("added")
@@ -152,7 +152,7 @@ describe("renderDegrees", () => {
 
   it("says chord for chord intervals", () => {
     grid({...defaultConfig("chord")})
-    expect(show(4).textContent).toBe("in the chord")
+    expect(show(4).textContent).toBe("chord")
   })
 
   it("keeps the root highlighted and disables hidden intervals", () => {

@@ -205,7 +205,8 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
   const actions = el("div", {class: "practice-timer-actions"})
   actions.append(el("button", {type: "button", id: "practice-restart", class: "outline-button"}, t("practice.timer.restart")))
   if (!entry.completed) {
-    actions.append(el("button", {type: "button", id: "practice-complete", class: "secondary-button"}, t("practice.timer.complete")))
+    // Both timer actions are secondary and share one variant (#52).
+    actions.append(el("button", {type: "button", id: "practice-complete", class: "outline-button"}, t("practice.timer.complete")))
   }
   card.append(actions)
   return card
@@ -322,7 +323,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
       {
         type: "button",
         id: `metronome-step-${id}`,
-        class: "outline-button metronome-step",
+        class: "outline-button button-compact metronome-step",
         "aria-label": t(delta < 0 ? "practice.metronome.step_down" : "practice.metronome.step_up", {n: Math.abs(delta)}),
       },
       label,
@@ -338,30 +339,37 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
       {type: "button", id: "metronome-toggle", class: "primary-button metronome-toggle", "aria-describedby": "metronome-beat-text"},
       t(state.on ? "practice.metronome.turn_off" : "practice.metronome.turn_on"),
     ),
-    el("button", {type: "button", id: "metronome-tap", class: "outline-button metronome-tap"}, t("practice.metronome.tap")),
+    el(
+      "button",
+      {type: "button", id: "metronome-tap", class: "outline-button metronome-tap", "aria-label": t("practice.metronome.tap_label")},
+      t("practice.metronome.tap"),
+    ),
   )
 
   const signature = el("fieldset", {id: "metronome-signature", class: "metronome-signature"})
   signature.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.signature_legend")))
+  const options = el("div", {class: "metronome-signature-options"})
+  signature.append(options)
   for (const sig of SIGNATURES) {
     const id = `metronome-signature-${sig.replace("/", "-")}`
     const input = el("input", {type: "radio", id, name: "metronome-signature", value: sig})
     input.checked = state.signature === sig
     const label = el("label", {for: id, class: "metronome-signature-option"})
     label.append(input, el("span", {}, sig))
-    signature.append(label)
+    options.append(label)
   }
 
-  const mute = el(
-    "button",
-    {
-      type: "button",
-      id: "metronome-mute-video",
-      class: "outline-button metronome-mute",
-      role: "switch",
-      "aria-checked": String(state.muteVideo),
-    },
-    t("practice.metronome.mute_video"),
+  // A toggle row (#52): the label wraps inside the card and the track shows the state.
+  const mute = el("button", {
+    type: "button",
+    id: "metronome-mute-video",
+    class: "toggle-row metronome-mute",
+    role: "switch",
+    "aria-checked": String(state.muteVideo),
+  })
+  mute.append(
+    el("span", {class: "toggle-row-label"}, t("practice.metronome.mute_video")),
+    el("span", {class: "toggle-row-track", "aria-hidden": "true"}),
   )
   const beatText = el(
     "span",

@@ -2420,3 +2420,30 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr ""
+
+msgid "exercise.field.instructions_placeholder"
+msgstr ""
+
+msgid "exercise.editor.intro"
+msgstr ""
+
+msgid "audio.description"
+msgstr ""
+
+msgid "audio.field.url_placeholder"
+msgstr ""
+
+msgid "editor.video.description"
+msgstr ""
+
+msgid "editor.preview.open"
+msgstr ""
+
+msgid "editor.summary.clips"
+msgstr ""
+
+msgid "editor.summary.audio_links"
+msgstr ""
+
+msgid "editor.summary.note"
+msgstr ""

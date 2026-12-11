@@ -355,7 +355,7 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
 
         assert count(
                  doc,
-                 "span.clip-thumb img[alt=''][loading='lazy'][referrerpolicy='no-referrer']"
+                 "button.clip-thumb[data-preview-key='k1'] img[alt=''][loading='lazy'][referrerpolicy='no-referrer']"
                ) == 1
       end
     end
@@ -408,7 +408,7 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
   end
 
   describe "summary_panel/1" do
-    test "shows a mini block card and a material table with one row per clip" do
+    test "shows a mini block card and a material table with one count row per kind" do
       clips = [
         %{name: "Intro", start_seconds: 10, end_seconds: 40},
         %{name: "Solo", start_seconds: 60, end_seconds: 90}
@@ -428,13 +428,14 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert count(doc, "#summary-block #summary-category .category-marker") == 1
       assert doc |> LazyHTML.query("#summary-name") |> LazyHTML.text() =~ "Legato"
       assert count(doc, "table#summary-material caption") == 1
-      assert count(doc, "table#summary-material #summary-clips tr") == 2
+      assert doc |> LazyHTML.query("#summary-clips-count") |> LazyHTML.text() == "2"
+      assert count(doc, "table#summary-material #summary-tablature") == 1
+      assert count(doc, "table#summary-material #summary-fretboard") == 1
       assert count(doc, "table#summary-material[hidden]") == 0
-      assert count(doc, "#summary-instructions-only[hidden]") == 1
-      assert count(doc, "dl#summary-material") == 0
+      assert count(doc, "#summary-note") == 1
     end
 
-    test "hides the table and shows the empty text without clips" do
+    test "keeps the table with zero counts without material" do
       doc =
         render(&ExerciseComponents.summary_panel/1,
           clips: [],
@@ -445,8 +446,9 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
           target_bpm: 120
         )
 
-      assert count(doc, "table#summary-material[hidden]") == 1
-      assert count(doc, "#summary-instructions-only:not([hidden])") == 1
+      assert count(doc, "table#summary-material[hidden]") == 0
+      assert doc |> LazyHTML.query("#summary-clips-count") |> LazyHTML.text() == "0"
+      assert doc |> LazyHTML.query("#summary-audio-count") |> LazyHTML.text() == "0"
     end
   end
 

@@ -39,6 +39,16 @@ export async function expectLayoutSound(page: Page) {
       return { left, top, right, bottom };
     };
 
+    // A sticky or fixed bar (the editor's Save bar, #52) layers over the content scrolled under it
+    // by design, so a pair with exactly one box inside such a bar is not an overlap.
+    const layered = (e: Element) => {
+      for (let p: Element | null = e; p && p !== document.body; p = p.parentElement) {
+        const position = getComputedStyle(p).position;
+        if (position === "sticky" || position === "fixed") return p;
+      }
+      return null;
+    };
+
     const overlaps: string[] = [];
     const boxes = leaves
       .filter((e) => !leaves.some((o) => o !== e && e.contains(o)))
@@ -50,6 +60,7 @@ export async function expectLayoutSound(page: Page) {
         const b = boxes[j].r;
         const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (layered(boxes[i].e) !== layered(boxes[j].e)) continue;
         if (w > 1 && h > 1) overlaps.push(`${boxes[i].e.outerHTML.slice(0, 60)} x ${boxes[j].e.outerHTML.slice(0, 60)}`);
       }
     }

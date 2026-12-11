@@ -969,7 +969,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <.link navigate={back_path(@from, @list_query)} id="back-to-list" class="secondary-link">
+      <.link
+        navigate={back_path(@from, @list_query)}
+        id="back-to-list"
+        class="secondary-link exercise-back-link"
+      >
         {gettext("exercise.back_to_list")}
       </.link>
 
@@ -981,8 +985,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
               else: gettext("exercise.editor.edit_heading")}
           </h1>
         </:title>
-        <:subtitle :if={@exercise && Exercise.from_team?(@exercise)}>
-          <p id="exercise-team-origin">{gettext("exercise.origin.from_team")}</p>
+        <:subtitle>
+          <p id="exercise-editor-intro">{gettext("exercise.editor.intro")}</p>
+          <p :if={@exercise && Exercise.from_team?(@exercise)} id="exercise-team-origin">
+            {gettext("exercise.origin.from_team")}
+          </p>
         </:subtitle>
         <:aside>
           <.link
@@ -1076,25 +1083,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
                 id={@form[:instructions].id}
                 name={@form[:instructions].name}
                 rows="3"
+                placeholder={gettext("exercise.field.instructions_placeholder")}
                 aria-describedby={describedby(@form[:instructions])}
                 aria-invalid={@form[:instructions].errors != [] && "true"}
               >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
               <.field_errors field={@form[:instructions]} />
             </div>
           </section>
-
-          <.tablature_section
-            form={@form}
-            initial={
-              @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
-            }
-          />
-
-          <.fretboard_section
-            form={@form}
-            initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
-            tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
-          />
 
           <.clip_section
             clips={@clips}
@@ -1110,7 +1105,22 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             alert={@audio_alert}
           />
 
-          <div class="form-actions">
+          <.tablature_section
+            form={@form}
+            initial={
+              @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
+            }
+          />
+
+          <.fretboard_section
+            form={@form}
+            initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
+            tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
+          />
+
+          <%!-- Sticky at the bottom of the viewport while the form is on screen (#52), so
+               Save is in reach on a long page. --%>
+          <div id="exercise-editor-actions" class="form-actions exercise-editor-actions">
             <div
               id="exercise-save-indicator"
               class="save-indicator"
@@ -1124,6 +1134,23 @@ defmodule FretmonkWeb.ExerciseEditorLive do
               id="delete-exercise"
               exercise={@exercise}
             />
+            <div class="exercise-editor-actions-main">
+              <.link
+                navigate={back_path(@from, @list_query)}
+                id="cancel-exercise-bottom"
+                class="outline-button"
+              >
+                {gettext("common.cancel")}
+              </.link>
+              <button
+                type="submit"
+                id="save-exercise-bottom"
+                class="primary-button"
+                phx-disable-with={gettext("exercise.saving")}
+              >
+                {gettext("exercise.save")}
+              </button>
+            </div>
           </div>
 
           <div id="exercise-alert" role="alert" class="exercise-alert">

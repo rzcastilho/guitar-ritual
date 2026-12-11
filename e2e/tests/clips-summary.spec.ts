@@ -2,30 +2,28 @@ import { test, expect } from "@playwright/test";
 import { fillExercise, openNewExercise, saveExercise, signInFresh } from "../support/exercises";
 import { addClip, LINK_FORMS } from "../support/clips";
 
-// US5: clip rows in the summary table and the library (quickstart § 5).
+// US5: the clip count in the summary table and the library (quickstart § 5); the summary is one
+// count row per kind of material since #52.
 
 test("summary follows add and remove before save, and the library shows the count", async ({ page }) => {
   await signInFresh(page);
   await openNewExercise(page);
   await fillExercise(page, { name: "Counted" });
 
-  const rows = page.locator("#summary-clips tr");
-  await expect(page.locator("#summary-videos")).toHaveCount(0);
-  await expect(page.locator("#summary-instructions-only")).toBeVisible();
+  const count = page.locator("#summary-clips-count");
+  await expect(page.locator("#summary-material")).toBeVisible();
+  await expect(count).toHaveText("0");
 
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
-  await expect(page.locator("#summary-material")).toBeVisible();
-  await expect(rows).toHaveCount(1);
+  await expect(count).toHaveText("1");
   await addClip(page, { url: LINK_FORMS[0], end: "0:30" });
-  await expect(rows).toHaveCount(2);
-  await expect(rows.first().locator("td")).not.toBeEmpty();
+  await expect(count).toHaveText("2");
 
   await page.locator(".clip-row").first().locator(".clip-remove").click();
-  await expect(rows).toHaveCount(1);
+  await expect(count).toHaveText("1");
 
   await page.locator(".clip-row").first().locator(".clip-remove").click();
-  await expect(page.locator("#summary-material")).toBeHidden();
-  await expect(page.locator("#summary-instructions-only")).toBeVisible();
+  await expect(count).toHaveText("0");
 
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
   await addClip(page, { url: LINK_FORMS[0], end: "0:30" });
@@ -42,9 +40,8 @@ test.describe("pt-BR", () => {
     await signInFresh(page);
     await openNewExercise(page);
     await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
-    await expect(page.locator("#summary-clips tr")).toHaveCount(1);
+    await expect(page.locator("#summary-clips-count")).toHaveText("1");
     await expect(page.locator("#summary-material caption")).toHaveText("Material anexado");
-    await addClip(page, { url: LINK_FORMS[0], end: "0:30" });
-    await expect(page.locator("#summary-clips tr")).toHaveCount(2);
+    await expect(page.locator("#summary-clips-row th")).toHaveText("Trechos de vídeo");
   });
 });

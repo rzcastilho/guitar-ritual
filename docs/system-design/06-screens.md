@@ -93,3 +93,22 @@ Known and not fixed:
 
 - In the plan week at 1440, long exercise names wrap to three lines inside a day column.
 - In the tablature, a technique mark sits tight against the next note when notes are on adjacent positions.
+
+## 6. Where the app departs from the pictures (issue #52)
+
+The audit of the practice session and the exercise editor (issue #52) settled these points. The app follows them where they differ from `session.png` and `exercise-editor.png`.
+
+Practice session:
+
+- Two columns: the block list, then the main column. The tools card sits directly under the timer card in the main column and uses its full width. There is no third tools column at any width, so on a phone the metronome is right under the timer.
+- The selected block reads "Em andamento". Only the first unfinished block after it reads "Próximo". The others read "Pendente".
+- One material card, "Material do exercício", has the subheads "Tablatura" and "Trechos de vídeo" when it holds more than one kind of material.
+- The clip seek bar is a thin track with an accent fill. It has no thumb, because the bar shows progress and cannot be dragged.
+
+Exercise editor:
+
+- The sections come in this order: Informações, Trechos de vídeo, Áudios, Tablatura, Braço da guitarra. The Save bar stays at the bottom of the window, and the "Como aparece no plano" card stays in view from 1024 px.
+- The editor has no embedded player. Pressing a clip's thumbnail opens the player under the list, and pressing it again closes it. The loop setting is on the clip row only.
+- The summary card has one row per kind of material: video clip count, audio link count, tablature and fretboard state.
+- Below 640 px the fretboard degree grid has one row per degree, and the tonic picker is a single row that scrolls sideways.
+- The ♯ and ♭ signs in the fretboard editor are drawn at cap height (`.accidental`). The text stays ♯ and ♭ for screen readers and copying.

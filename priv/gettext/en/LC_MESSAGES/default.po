@@ -241,7 +241,7 @@ msgstr "Default duration"
 #: lib/fretmonk_web/live/exercise_editor_live.ex:1073
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions"
-msgstr "Instructions"
+msgstr "Instructions and points to watch"
 
 #: lib/fretmonk_web/live/exercise_editor_live.ex:1025
 #, elixir-autogen, elixir-format
@@ -1034,7 +1034,7 @@ msgstr "0:00"
 #: lib/fretmonk_web/components/exercise_components.ex:1051
 #, elixir-autogen, elixir-format
 msgid "clip.field.url_placeholder"
-msgstr "https://…"
+msgstr "https://www.youtube.com/watch?v=…"
 
 #: lib/fretmonk_web/components/plan_components.ex:31
 #, elixir-autogen
@@ -2207,7 +2207,7 @@ msgstr "Standard"
 #: lib/fretmonk_web/components/exercise_components.ex:680
 #, elixir-autogen, elixir-format
 msgid "fretboard.heading"
-msgstr "Fretboard"
+msgstr "Guitar fretboard"
 
 #: lib/fretmonk_web/components/exercise_components.ex:681
 #, elixir-autogen, elixir-format
@@ -2415,3 +2415,30 @@ msgstr "Continue"
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Skip"
+
+msgid "exercise.field.instructions_placeholder"
+msgstr "What this exercise builds, what to listen for, common mistakes"
+
+msgid "exercise.editor.intro"
+msgstr "Gather everything you need while you practise: video clips, audio, tablature and the fretboard drawing."
+
+msgid "audio.description"
+msgstr "Backing tracks, the original recording or a reference take. Add links to audio files."
+
+msgid "audio.field.url_placeholder"
+msgstr "https://…"
+
+msgid "editor.video.description"
+msgstr "Paste the link and mark where the clip starts and ends. In practice, the video opens right at that point."
+
+msgid "editor.preview.open"
+msgstr "Preview the clip %{name}"
+
+msgid "editor.summary.clips"
+msgstr "Video clips"
+
+msgid "editor.summary.audio_links"
+msgstr "Audio (links)"
+
+msgid "editor.summary.note"
+msgstr "In the session, instructions, tablature, videos and audio appear next to the block timer."

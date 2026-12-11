@@ -187,14 +187,20 @@ export function blockStatus(session: Session, id: string): BlockStatus {
   return session.focusBlockId === id ? "in_progress" : "pending"
 }
 
-/** What the block list says: the facts plus "up next" for a focused block that was not started. */
+/** What the block list says: the facts plus "up next" for the block after the focused one. */
 export type DisplayStatus = BlockStatus | "up_next"
 
-export type TimerFacts = {running: boolean; remainingMs: number; durationMs: number}
-
-/** Display only: `in_progress` for a focused block with a stopped, full timer reads "Próximo" (R-12). */
-export function displayStatus(status: BlockStatus, timer: TimerFacts): DisplayStatus {
-  return status === "in_progress" && !timer.running && timer.remainingMs >= timer.durationMs ? "up_next" : status
+/**
+ * Display only (#52): the focused block reads "Em andamento"; "Próximo" marks the first
+ * uncompleted block after it; the others stay "Pendente" or "Concluído".
+ */
+export function displayStatus(session: Session, id: string): DisplayStatus {
+  const status = blockStatus(session, id)
+  if (status !== "pending") return status
+  const index = session.blocks.findIndex(block => block.id === session.focusBlockId)
+  if (index < 0) return status
+  const next = session.blocks.slice(index + 1).find(block => !entryOf(session, block.id).completed)
+  return next?.id === id ? "up_next" : status
 }
 
 /** Moves the focus to `id` (unknown ids change nothing). */

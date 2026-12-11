@@ -4,7 +4,8 @@ import { activate, openNewWithFretboard, pickMode, pickRegion } from "../support
 import { expectNoPageHScroll } from "../support/layout";
 import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
 
-// US6: narrow screens scroll the board and grid inside their own boxes; touch targets (quickstart § 3 step 6).
+// US6: narrow screens scroll the board inside its own box and stack the degree grid one row per
+// degree (#52); touch targets (quickstart § 3 step 6).
 
 for (const width of [320, 1440]) {
   test(`at ${width} the page does not overflow and targets are 44 or more`, async ({ page }) => {
@@ -24,7 +25,7 @@ for (const width of [320, 1440]) {
         fits: el.getBoundingClientRect().right <= window.innerWidth + 1,
       }));
       expect(fits, "the box stays inside the viewport").toBe(true);
-      if (width === 320) expect(scrolls, "the box scrolls on its own").toBe(true);
+      if (width === 320) expect(scrolls, "the box scrolls on its own").toBe(box === board);
     }
 
     // Every control reaches 44 px, except the board positions (they are not controls).

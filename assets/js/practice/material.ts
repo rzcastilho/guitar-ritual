@@ -45,6 +45,8 @@ export class Material {
   private readonly tablatureHost: HTMLElement
   private readonly player: HTMLElement
   private readonly heading: HTMLElement
+  private readonly tablatureHeading: HTMLElement
+  private readonly clipsHeading: HTMLElement
   private block: PracticeBlock | null = null
   private buttons = new Map<string, HTMLButtonElement>()
   private readonly playbackListeners = new Set<(playing: boolean) => void>()
@@ -62,9 +64,22 @@ export class Material {
     this.picker = el("ol", {id: "practice-clips", class: "clip-picker"})
     this.heading = el("h2", {id: "practice-material-heading"}, t("clip_player.material.heading"))
     this.tablatureHost = el("div", {id: "practice-tablature-host", hidden: ""})
+    // Subheads when the card holds more than one kind of material (#52).
+    this.tablatureHeading = el(
+      "h3",
+      {id: "practice-material-tablature-heading", class: "practice-material-subhead", hidden: ""},
+      t("practice.material.tablature"),
+    )
+    this.clipsHeading = el(
+      "h3",
+      {id: "practice-material-clips-heading", class: "practice-material-subhead", hidden: ""},
+      t("practice.material.clips"),
+    )
     this.el.append(
       this.heading,
+      this.tablatureHeading,
       this.tablatureHost,
+      this.clipsHeading,
       this.picker,
     )
 
@@ -152,14 +167,21 @@ export class Material {
     const hasAudio = audio.length > 0
     this.picker.hidden = !hasClips
     this.player.hidden = !hasClips
+    const hasTablature = tablature !== null
+    // One kind of material names the card; several share "Material do exercício" with a subhead each.
+    const several = [hasClips, hasAudio, hasTablature].filter(Boolean).length > 1
     this.heading.textContent = t(
-      hasClips
-        ? "clip_player.material.heading"
-        : tablature === null
-          ? "audio_player.heading"
-          : "tablature.caption",
+      several
+        ? "practice.material.heading"
+        : hasClips
+          ? "clip_player.material.heading"
+          : hasTablature
+            ? "tablature.caption"
+            : "audio_player.heading",
     )
-    this.showAudio(audio, hasAudio && (hasClips || tablature !== null))
+    this.tablatureHeading.hidden = !(several && hasTablature)
+    this.clipsHeading.hidden = !(several && hasClips)
+    this.showAudio(audio, several && hasAudio)
     this.el.hidden = false
     if (hasClips) {
       this.buildPicker(block.clips)

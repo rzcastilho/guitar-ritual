@@ -27,10 +27,10 @@ function page() {
       <p id="summary-name"></p>
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
-      <table id="summary-material" hidden><caption>Attached material</caption><tbody id="summary-clips"></tbody></table>
-      <table id="summary-audio" hidden><caption>Audio</caption><tbody id="summary-audio-items"></tbody></table>
-      <p id="summary-material-line" hidden></p>
-      <p id="summary-instructions-only" hidden>Instructions only</p>
+      <table id="summary-material"><caption>Attached material</caption><tbody>
+        <tr id="summary-clips-row"><th scope="row">Video clips</th><td id="summary-clips-count">0</td></tr>
+        <tr id="summary-audio-row"><th scope="row">Audio (links)</th><td id="summary-audio-count">0</td></tr>
+      </tbody></table>
     </aside>`
   return {
     form: document.getElementById("exercise-form") as HTMLFormElement,
@@ -600,102 +600,39 @@ describe("dirty tracking and leave guard", () => {
   })
 })
 
-describe("summary material", () => {
-  beforeEach(() => page())
-
-  const addRow = (form: HTMLFormElement, name = "Intro", interval = "0:10–0:40") => {
+describe("summary material (#52)", () => {
+  const addRow = (form: HTMLFormElement, className: "clip-row" | "audio-row") => {
     const row = document.createElement("li")
-    row.className = "clip-row"
-    row.innerHTML = `<p class="clip-name">${name}</p><span class="clip-interval">${interval}</span>`
+    row.className = className
     form.appendChild(row)
   }
 
-  const hidden = (id: string) => (document.getElementById(id) as HTMLElement).hidden
-  const rows = () => Array.from(document.querySelectorAll("#summary-clips tr")).map((tr) => tr.textContent)
-
-  it("lists one table row per clip row on mount and updated()", () => {
+  it("counts the clip and audio rows on mount and on updated()", () => {
     const {form, panel} = page()
     renderSummary(form, panel)
-    expect(hidden("summary-material")).toBe(true)
-    expect(hidden("summary-instructions-only")).toBe(false)
-    expect(rows()).toEqual([])
+    expect(text("summary-clips-count")).toBe("0")
+    expect(text("summary-audio-count")).toBe("0")
 
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
-    addRow(form)
+    addRow(form, "clip-row")
+    addRow(form, "audio-row")
+    addRow(form, "audio-row")
     hook.updated()
-    expect(rows()).toEqual(["Intro0:10–0:40"])
-    expect(hidden("summary-material")).toBe(false)
-    expect(hidden("summary-instructions-only")).toBe(true)
+    expect(text("summary-clips-count")).toBe("1")
+    expect(text("summary-audio-count")).toBe("2")
 
-    addRow(form, "Solo", "1:00–1:30")
+    form.querySelectorAll(".audio-row").forEach((row) => row.remove())
     hook.updated()
-    expect(rows()).toEqual(["Intro0:10–0:40", "Solo1:00–1:30"])
-
-    form.querySelector(".clip-row")?.remove()
-    hook.updated()
-    expect(rows()).toEqual(["Solo1:00–1:30"])
+    expect(text("summary-audio-count")).toBe("0")
   })
 
-  it("puts the clip name in a row header and the interval in a cell", () => {
-    const {form, panel} = page()
-    addRow(form, "Intro", "0:10–0:40")
-    renderSummary(form, panel)
-    const tr = document.querySelector("#summary-clips tr")!
-    expect(tr.querySelector("th[scope='row']")!.textContent).toBe("Intro")
-    expect(tr.querySelector("td")!.textContent).toBe("0:10–0:40")
-  })
-
-  it("writes the rows on mount", () => {
+  it("writes the counts on mount", () => {
     const {form} = page()
-    addRow(form)
+    addRow(form, "clip-row")
     const hook = Object.assign(Object.create(ExerciseEditor), {el: form})
     hook.mounted()
-    expect(rows()).toEqual(["Intro0:10–0:40"])
+    expect(text("summary-clips-count")).toBe("1")
     hook.cleanup?.()
-  })
-})
-
-describe("summary material line and audio rows", () => {
-  const addAudio = (form: HTMLFormElement, name = "Backing", interval = "whole audio") => {
-    const row = document.createElement("li")
-    row.className = "audio-row"
-    row.innerHTML = `<p class="audio-name">${name}</p><span class="audio-interval">${interval}</span>`
-    form.appendChild(row)
-  }
-  const addClipRow = (form: HTMLFormElement) => {
-    const row = document.createElement("li")
-    row.className = "clip-row"
-    row.innerHTML = `<p class="clip-name">Intro</p><span class="clip-interval">0:10–0:40</span>`
-    form.appendChild(row)
-  }
-  const line = () => document.getElementById("summary-material-line") as HTMLElement
-  const audioRows = () => Array.from(document.querySelectorAll("#summary-audio-items tr")).map((tr) => tr.textContent)
-
-  it("recomputes the line and audio rows from the row counts before Save", () => {
-    const {form, panel} = page()
-    renderSummary(form, panel)
-    expect(line().hidden).toBe(true)
-    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(true)
-    expect(text("summary-instructions-only")).toBe("Instructions only")
-
-    addAudio(form)
-    renderSummary(form, panel)
-    expect(line().hidden).toBe(false)
-    expect(line().textContent).toMatch(/^1 /)
-    expect(audioRows()).toEqual(["Backingwhole audio"])
-    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(false)
-    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(true)
-
-    addAudio(form, "Second", "0:10–0:20")
-    addClipRow(form)
-    renderSummary(form, panel)
-    expect(audioRows()).toEqual(["Backingwhole audio", "Second0:10–0:20"])
-    expect(line().textContent).toMatch(/^1 .* · 2 /)
-
-    form.querySelectorAll(".audio-row, .clip-row").forEach((row) => row.remove())
-    renderSummary(form, panel)
-    expect(line().hidden).toBe(true)
-    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(false)
   })
 })
 

@@ -59,14 +59,15 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#exercise-form #exercise-info.card #exercise-info-heading")
       assert has_element?(view, "#exercise-form #clips-section.card")
       refute has_element?(view, "div.form-actions button#save-exercise")
-      assert has_element?(view, "#summary-instructions-only:not([hidden])")
+      assert has_element?(view, "#summary-clips-count", "0")
 
       assert has_element?(
                view,
                "#exercise-summary #summary-block.plan-block-preview #summary-duration"
              )
 
-      assert has_element?(view, "table#summary-material[hidden] caption")
+      assert has_element?(view, "table#summary-material caption")
+      refute has_element?(view, "table#summary-material[hidden]")
     end
 
     test "has one instructions label, no separate hint, and a short minutes unit", %{conn: conn} do
@@ -85,10 +86,10 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       document = LazyHTML.from_fragment(html)
 
       assert document
-             |> LazyHTML.query("fieldset.clip-fields > p#clip_url_hint.muted")
+             |> LazyHTML.query("fieldset.clip-fields > p#clip_url_hint.field-hint")
              |> Enum.count() == 1
 
-      assert document |> LazyHTML.query(".clip-fields .field > p.muted") |> Enum.count() == 0
+      assert document |> LazyHTML.query(".clip-fields .field > p.field-hint") |> Enum.count() == 0
       assert has_element?(view, "#clip_url[aria-describedby~='clip_url_hint']")
     end
 
@@ -348,10 +349,11 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       refute has_element?(view, "#confirm-delete")
     end
 
-    test "the delete button is destructive and sits last in the actions row", %{
-      conn: conn,
-      exercise: exercise
-    } do
+    test "the delete button is destructive and sits first in the actions row, apart from save (#52)",
+         %{
+           conn: conn,
+           exercise: exercise
+         } do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
 
       assert has_element?(view, "#delete-exercise.block-action-danger")
@@ -365,7 +367,8 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
         |> LazyHTML.query("button")
         |> LazyHTML.attribute("id")
 
-      assert List.last(buttons) == "delete-exercise"
+      assert List.first(buttons) == "delete-exercise"
+      assert List.last(buttons) == "save-exercise-bottom"
     end
 
     test "the alert and status regions stay in the DOM with their roles", %{

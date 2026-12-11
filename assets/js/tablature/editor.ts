@@ -93,6 +93,20 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   meta.id = "tablature-meta"
   meta.className = "tab-meta"
 
+  /** A visible label over a control group, the group named by it (#52). */
+  const labelled = (id: string, label: string, group: HTMLElement): HTMLElement => {
+    const wrap = document.createElement("div")
+    wrap.className = "tab-control"
+    const caption = document.createElement("span")
+    caption.id = `${id}-label`
+    caption.className = "field-label"
+    caption.textContent = label
+    group.removeAttribute("aria-label")
+    group.setAttribute("aria-labelledby", caption.id)
+    wrap.append(caption, group)
+    return wrap
+  }
+
   const segmented = <V extends string>(
     id: string,
     label: string,
@@ -101,11 +115,11 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   ) => {
     const group = document.createElement("div")
     group.id = `tablature-${id}`
-    group.className = "tab-pad tab-segmented"
+    group.className = "segmented tab-segmented"
     group.setAttribute("role", "group")
     group.setAttribute("aria-label", label)
     const buttons = values.map((value) => {
-      const b = button(`tablature-${id}-${value.replace("/", "-")}`, "tab-key tab-chip", text(value))
+      const b = button(`tablature-${id}-${value.replace("/", "-")}`, "segmented-option", text(value))
       b.dataset.value = value
       b.setAttribute("aria-pressed", "false")
       return b
@@ -118,9 +132,10 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     t(`tablature.tuning.${v}`),
   )
 
-  const addButton = button("tablature-add-measure", "secondary-button", t("tablature.button.add_measure"))
-  const removeButton = button("tablature-remove-measure", "secondary-button", t("tablature.button.remove_measure"))
-  const clearButton = button("tablature-clear", "outline-button", t("tablature.button.clear"))
+  // Measure actions share the standard outline button (#52).
+  const addButton = button("tablature-add-measure", "outline-button button-compact", t("tablature.button.add_measure"))
+  const removeButton = button("tablature-remove-measure", "outline-button button-compact", t("tablature.button.remove_measure"))
+  const clearButton = button("tablature-clear", "outline-button button-compact", t("tablature.button.clear"))
   const limit = document.createElement("p")
   limit.id = "tablature-limit"
   limit.className = "tab-limit"
@@ -138,6 +153,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   status.className = "tab-status"
   status.setAttribute("role", "status")
 
+  // Keypad (#52): the digits and a worded "Apagar" key, and the position arrows as their own group.
   const pad = document.createElement("div")
   pad.id = "tablature-pad"
   pad.className = "tab-pad"
@@ -145,27 +161,65 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   pad.setAttribute("aria-label", t("tablature.pad.label"))
   const prev = button("tablature-prev", "tab-key", "←", t("tablature.nav.prev"))
   const next = button("tablature-next", "tab-key", "→", t("tablature.nav.next"))
-  const erase_ = button("tablature-erase", "tab-key tab-key--erase", "⌫", t("tablature.pad.erase"))
-  pad.append(prev)
+  const erase_ = button("tablature-erase", "tab-key tab-key--erase", t("tablature.pad.erase"))
   for (let d = 0; d <= 9; d += 1) pad.append(button(`tablature-digit-${d}`, "tab-key", String(d)))
-  pad.append(erase_, next)
+  pad.append(erase_)
+  const nav = document.createElement("div")
+  nav.id = "tablature-nav"
+  nav.className = "tab-pad"
+  nav.setAttribute("role", "group")
+  nav.setAttribute("aria-label", t("tablature.nav.label"))
+  nav.append(prev, next)
+  const keypad = document.createElement("div")
+  keypad.className = "tab-keypad"
+  keypad.append(labelled("tablature-pad", t("tablature.pad.label"), pad), labelled("tablature-nav", t("tablature.nav.label"), nav))
 
+  // Techniques: worded chips (no letter prefixes) and a hint while no note is selected (#52).
   const techniques = document.createElement("div")
   techniques.id = "tablature-techniques"
   techniques.className = "tab-pad tab-techniques"
   techniques.setAttribute("role", "group")
   techniques.setAttribute("aria-label", t("tablature.techniques.label"))
   const techniqueButtons = TECHNIQUES.map(({id, mark, key}) => {
-    const chip = button(`tablature-technique-${id}`, "tab-key tab-chip", `${mark} ${t(key)}`)
+    const chip = button(`tablature-technique-${id}`, "tab-key tab-chip", t(key))
     chip.dataset.mark = mark
     chip.setAttribute("aria-pressed", "false")
     return chip
   })
-  const mutedButton = button("tablature-muted", "tab-key tab-chip", `x ${t("tablature.muted")}`)
+  const mutedButton = button("tablature-muted", "tab-key tab-chip", t("tablature.muted"))
   mutedButton.setAttribute("aria-pressed", "false")
   techniques.append(...techniqueButtons, mutedButton)
+  const techniquesHint = document.createElement("p")
+  techniquesHint.id = "tablature-techniques-hint"
+  techniquesHint.className = "field-hint tab-techniques-hint"
+  techniquesHint.textContent = t("tablature.techniques.hint")
+  techniques.setAttribute("aria-describedby", techniquesHint.id)
+  const techniquesControl = labelled("tablature-techniques", t("tablature.techniques.label"), techniques)
+  techniquesControl.append(techniquesHint)
 
-  el.append(meta, signatureGroup.group, tuningGroup.group, toolbar, limit, well, status, pad, techniques)
+  const controls = document.createElement("div")
+  controls.className = "tab-controls"
+  controls.append(
+    labelled("tablature-signature", t("tablature.signature.label"), signatureGroup.group),
+    labelled("tablature-tuning", t("tablature.tuning.label"), tuningGroup.group),
+  )
+
+  // The meta line and the measure actions go to the section header when the page has slots for
+  // them (title row, as in the design); otherwise they stay at the top of the editor.
+  const metaSlot = document.getElementById("tablature-meta-slot")
+  const actionsSlot = document.getElementById("tablature-actions")
+  if (metaSlot) metaSlot.replaceChildren(meta)
+  if (actionsSlot) actionsSlot.replaceChildren(toolbar)
+  el.append(
+    ...(metaSlot ? [] : [meta]),
+    controls,
+    ...(actionsSlot ? [] : [toolbar]),
+    limit,
+    well,
+    status,
+    keypad,
+    techniquesControl,
+  )
 
   let staff: HTMLElement | null = null
 
@@ -203,6 +257,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     }
     mutedButton.disabled = !sel
     mutedButton.setAttribute("aria-pressed", String(Boolean(note?.muted)))
+    techniquesHint.hidden = enabled
   }
 
   const redraw = () => {
@@ -215,7 +270,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   const announceSelection = () => {
     status.textContent = state.selection
       ? t("tablature.status.selected", {description: describe(state)})
-      : ""
+      : t("tablature.status.none")
   }
 
   const notify = () => {
@@ -377,7 +432,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
 
   const onControl = (event: Event) => {
     const target = event.target instanceof Element ? event.target.closest("button") : null
-    if (!target || !el.contains(target)) return
+    if (!target || !(el.contains(target) || actionsSlot?.contains(target))) return
     const digitMatch = /^tablature-digit-(\d)$/.exec(target.id)
     if (digitMatch) typeDigit(Number(digitMatch[1]))
     else if (target.id === "tablature-muted") {
@@ -405,12 +460,14 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   syncControls()
   redraw()
   syncTechniques()
+  announceSelection()
   writeInputs()
 
   well.addEventListener("keydown", onStaffKey)
   well.addEventListener("click", onClick)
   well.addEventListener("focusin", onFocusIn)
   el.addEventListener("click", onControl)
+  actionsSlot?.addEventListener("click", onControl)
   document.addEventListener("click", dialogClick)
 
   return {
@@ -429,6 +486,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
       well.removeEventListener("click", onClick)
       well.removeEventListener("focusin", onFocusIn)
       el.removeEventListener("click", onControl)
+      actionsSlot?.removeEventListener("click", onControl)
       document.removeEventListener("click", dialogClick)
     },
   }
