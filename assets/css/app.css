@@ -6642,7 +6642,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* Landing first visit: the stage covers the hero's own box, which keeps its final height
-   because the content is only made invisible, never removed. */
+   because the content is only made transparent, never removed. */
 .landing .landing-intro {
   position: absolute;
   inset: 0;
@@ -6666,9 +6666,11 @@ body:has(.phx-server-error) #server-error {
   transition: opacity calc(var(--fm-motion-duration-fast) * 4) var(--fm-motion-easing-standard);
 }
 
+/* Only made transparent: the content stays in the accessibility tree during the intro, and
+   keyboard focus entering it ends the intro (landing.ts). */
 .landing .landing-hero.is-intro .landing-hero-inner > :not(.landing-intro, .landing-intro-skip) {
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
 }
 
 /* First sign-in welcome: covers the page content inside <main>; the top bar stays usable. The

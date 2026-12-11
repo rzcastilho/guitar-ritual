@@ -110,8 +110,8 @@ These three, and no others:
 
 | Use | Variant | Once per | Skip | Reduced motion |
 |---|---|---|---|---|
-| Landing page, first visit (`/`) | `full`, over the hero; the headline, paragraph and buttons come in when it ends. | Browser. A browser that cannot store this counts as a return visit. | "Skip" button from the first frame, and Escape. Both move focus to the hero heading. | Not shown: the top bar already shows the still lockup. |
-| First sign-in | `full`, over the content of the first signed-in page (whichever it is), below the top bar. | Account (stored on the server), so a second device does not replay it. | "Skip" button and Escape. Skip, Escape or the end moves focus to the page's main heading. | The still final lockup with a "Continue" button. |
+| Landing page, first visit (`/`) | `full`, over the hero; the headline, paragraph and buttons come in when it ends. | Browser. A browser that cannot store this counts as a return visit. | "Skip" button from the first frame, and Escape. Both move focus to the hero heading. Keyboard focus reaching the hero's content also ends it; the content stays readable by assistive technology throughout. | Not shown: the top bar already shows the still lockup. |
+| First sign-in | `full`, over the content of the first signed-in page (whichever it is), below the top bar. | Account (stored on the server), so a second device does not replay it. | "Skip" button, focused when it starts, and Escape. Skip, Escape or the end moves focus to the page's main heading. | The still final lockup with a "Continue" button. |
 | Session complete | `short`, above the summary heading. | Practice day and plan, per browser session. | None: it is short and never delays the summary, which is usable at once. | Not shown. |
 
 The session-end use has an account preference, "Session-end animation" (On by default), in the account menu (02 §6.3), because it would otherwise repeat every day.

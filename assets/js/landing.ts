@@ -138,8 +138,9 @@ function initStartFree(doc: Document) {
 
 // First-visit intro (026, 05-brand.md § 3). Remembered per browser; a browser whose storage
 // cannot be read or written counts as a return visit, and so does one asking for reduced motion
-// (the top bar already shows the still lockup). The hero's content is in the document from the
-// start and keeps its box while hidden, so nothing shifts when the intro ends.
+// (the top bar already shows the still lockup). The hero's content is in the document and the
+// accessibility tree from the start and keeps its box while transparent, so nothing shifts when
+// the intro ends.
 export const INTRO_SEEN_KEY = "fretmonk:landing-intro-seen"
 
 function firstVisit(win: Window): boolean {
@@ -167,6 +168,7 @@ export function initIntro(doc: Document) {
     if (ended) return
     ended = true
     doc.removeEventListener("keydown", onKey)
+    hero.removeEventListener("focusin", onFocusIn)
     const focusOnSkip = doc.activeElement === skipButton
     hero.classList.remove("is-intro")
     stage.hidden = true
@@ -181,12 +183,19 @@ export function initIntro(doc: Document) {
   function onKey(event: KeyboardEvent) {
     if (event.key === "Escape") end(true)
   }
+  // The hero's content stays readable by assistive technology while the intro plays; keyboard
+  // focus reaching any of it ends the intro, so nothing focused is ever invisible.
+  const onFocusIn = (event: FocusEvent) => {
+    const target = event.target as Node | null
+    if (target && target !== skipButton && !stage.contains(target)) end(false)
+  }
 
   hero.classList.add("is-intro")
   stage.hidden = false
   skipButton.hidden = false
   skipButton.addEventListener("click", () => end(true))
   doc.addEventListener("keydown", onKey)
+  hero.addEventListener("focusin", onFocusIn)
   // The name is never translated (05-brand.md § 1.3).
   const handle = mountLogoAnimation(stage, {variant: "full", label: "Fretmonk", onDone: () => end(false)})
 }

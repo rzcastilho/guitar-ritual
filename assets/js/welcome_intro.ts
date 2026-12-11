@@ -69,6 +69,9 @@ export const WelcomeIntro = {
     }
 
     hook.handle = mountLogoAnimation(stage, {variant: "full", label: "Fretmonk", onDone: () => end(true)})
+    // Focus starts on Skip, so a screen reader announces the welcome and how to leave it; the
+    // end, Skip or Escape then moves focus to the page's heading.
+    button?.focus()
   },
 
   destroyed(this: WelcomeHook) {

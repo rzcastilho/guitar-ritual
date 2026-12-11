@@ -270,6 +270,21 @@ describe("landing first-visit intro (026)", () => {
     expect(document.activeElement?.id).toBe("landing-hero-title")
   })
 
+  it("ends when keyboard focus reaches the hero's content, leaving focus there", () => {
+    initIntro(document)
+    const cta = document.getElementById("landing-hero-cta")!
+    cta.focus()
+    expect(hero().classList.contains("is-intro")).toBe(false)
+    expect(skip().hidden).toBe(true)
+    expect(document.activeElement?.id).toBe("landing-hero-cta")
+  })
+
+  it("focus on Skip does not end it", () => {
+    initIntro(document)
+    skip().focus()
+    expect(hero().classList.contains("is-intro")).toBe(true)
+  })
+
   it("reveals the hero when the animation finishes", async () => {
     initIntro(document)
     await settle()

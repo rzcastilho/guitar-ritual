@@ -50,6 +50,11 @@ describe("WelcomeIntro hook (026)", () => {
     expect(welcome().querySelector(".sr-only")!.textContent).toBe("Fretmonk")
   })
 
+  it("starts with focus on Skip, so it is announced", () => {
+    mount()
+    expect(document.activeElement?.id).toBe("welcome-intro-skip")
+  })
+
   it("Skip hides it and focuses the page's main heading", () => {
     mount()
     ;(document.getElementById("welcome-intro-skip") as HTMLButtonElement).click()

@@ -67,6 +67,24 @@ test.describe("landing first visit", () => {
     await expect(page.locator("#landing-hero-title")).toBeFocused();
   });
 
+  test("the hero's heading and calls to action stay readable by assistive technology while it plays", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#landing-hero")).toHaveClass(/is-intro/);
+    const tree = await page.locator("#landing-hero").ariaSnapshot();
+    expect(tree).toContain("heading");
+    expect(tree).toContain('link "');
+    expect(tree.match(/Fretmonk/g)?.length).toBe(1);
+  });
+
+  test("keyboard focus reaching the hero's content ends it", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#landing-hero")).toHaveClass(/is-intro/);
+    await page.locator("#landing-hero-cta").focus();
+    await expect(page.locator("#landing-hero")).not.toHaveClass(/is-intro/);
+    await expect(page.locator("#landing-hero-cta")).toBeFocused();
+    await expect(page.locator("#landing-hero-cta")).toBeVisible();
+  });
+
   test("the top bar stays usable while it plays", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#landing-hero")).toHaveClass(/is-intro/);
@@ -99,6 +117,8 @@ test.describe("first sign-in welcome", () => {
     const persona = await signInKeepingWelcome(page);
     await expect(page.locator("#welcome-intro")).toBeVisible();
     await expect(page.locator("#welcome-intro svg")).toBeVisible();
+    // Focus starts on Skip, so a screen reader announces the welcome.
+    await expect(page.locator("#welcome-intro-skip")).toBeFocused();
     // The top bar stays usable while it plays.
     await expect(page.locator("#account-menu-trigger")).toBeEnabled();
 
