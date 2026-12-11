@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { PRACTICE_WIDTHS, expectNoPageHScroll, practiceColumnRects } from "../support/layout";
 import { installFakePlayer } from "../support/clip_player";
-import { TUESDAY_NOON, columns, openPractice, practiceItems, seedPlan, signInFresh, toolTab, transport } from "../support/practice";
+import { TUESDAY_NOON, columns, openPractice, practiceItems, seedPlan, signInFresh, transport } from "../support/practice";
 
 // 016 US1: the timer card, prev/next and the single uppercase element.
 
@@ -165,21 +165,12 @@ test("US4-1: a block without tools shows one sentence with a plan link, no tabs 
   await expect(page.locator("#practice-tools")).not.toContainText(/em breve/i);
 });
 
-test("US4-2: tool tabs have tab semantics and arrow, Home and End keys keep the single tab selected", async ({ page }) => {
+test("US4-2: a lone tool shows its heading, with no tab set (#59 H)", async ({ page }) => {
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["metronome", "tuner"] }]);
   await openPractice(page);
-  await expect(page.locator("#practice-tool-tabs")).toHaveAttribute("role", "tablist");
-  const tab = toolTab(page, "metronome");
-  await expect(page.locator("#practice-tool-tabs [role=tab]")).toHaveCount(1);
-  await expect(tab).toHaveAttribute("aria-selected", "true");
-  await expect(tab).toHaveAttribute("aria-controls", "practice-tool-panel-metronome");
-  await expect(page.locator("#practice-tool-panel-metronome")).toHaveAttribute("role", "tabpanel");
-  await tab.focus();
-  for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) {
-    await page.keyboard.press(key);
-    await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(tab).toBeFocused();
-  }
+  await expect(page.locator("#practice-tool-tabs")).toHaveCount(0);
+  await expect(page.locator("#practice-tool-single")).toHaveAttribute("data-tool", "metronome");
+  await expect(page.locator("#practice-tool-panel-metronome #metronome")).toBeVisible();
 });
 
 // #52: the tools sit under the timer in the main column, which takes all the width to the right.

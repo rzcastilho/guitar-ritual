@@ -1,4 +1,4 @@
-import {t, tn} from "../i18n/catalog"
+import {t} from "../i18n/catalog"
 import {todayFor} from "../time_zone"
 
 export {todayFor}
@@ -122,15 +122,6 @@ export function studyDays(state: PlanState): number {
 
 export function isOverLimit(minutes: number): boolean {
   return minutes > OVER_LIMIT_MINUTES
-}
-
-/** "45 min" below an hour, "4h 05" from an hour on (data-model § 3). */
-export function formatDuration(minutes: number): string {
-  if (minutes < 60) return tn("plan.duration.minutes", minutes)
-  return t("plan.duration.hours", {
-    hours: String(Math.floor(minutes / 60)),
-    minutes: String(minutes % 60).padStart(2, "0"),
-  })
 }
 
 /** The day holding `blockId`, or undefined. */

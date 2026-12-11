@@ -21,12 +21,14 @@ async function served(page: Page, path: string) {
 
 test.describe("signed out", () => {
   for (const path of SIGNED_OUT) {
-    test(`${path} at 1440: brand at 40, content 1360, no overflow, targets`, async ({ page }) => {
+    test(`${path} at 1440: brand at 40, content width, no overflow, targets`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await served(page, path);
+      // The landing has its own 1240 container (03 § 25.1); the other pages use 1360.
+      const expected = path === "/" ? 1240 : 1360;
       expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
       const box = await mainContentBox(page);
-      expect(Math.abs(box.width - 1360)).toBeLessThanOrEqual(2);
+      expect(Math.abs(box.width - expected)).toBeLessThanOrEqual(2);
       await expectNoPageHScroll(page);
       await expectTargetsLargeEnough(page);
     });
@@ -132,7 +134,8 @@ test.describe("signed in", () => {
           probe.remove();
           return value;
         };
-        const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true'], .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .practice-tool-tab[aria-selected='true'], .clip-pick[aria-current='true']";
+        // The pill segmented control selects with bg.selected-on-raised inside raised areas (02 § 2.3).
+        const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true']:not(.segmented-pill *), .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .practice-tool-tab[aria-selected='true'], .clip-pick[aria-current='true']";
         const bg = token("--fm-color-bg-selected", "backgroundColor");
         const border = token("--fm-color-accent-default", "borderTopColor");
         const accent = token("--fm-color-accent-default", "backgroundColor");

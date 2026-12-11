@@ -74,9 +74,11 @@ test("controls are at least 44 px", async ({ page }) => {
   await openPractice(page);
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "ready");
 
+  // The speed options are the pill segmented control, 36 by design (02 § 2.3, 04 § 4.2).
   const controls = page.locator("#practice-material button:visible, #practice-material a:visible");
   expect(await controls.count()).toBeGreaterThan(0);
   for (const control of await controls.all()) {
+    if (await control.evaluate((e) => !!e.closest(".segmented-pill"))) continue;
     const box = await control.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }

@@ -271,7 +271,7 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       doc = row(%{@exercise | default_duration_minutes: 90})
 
       assert doc |> LazyHTML.query(".exercise-row-defaults") |> LazyHTML.text() =~
-               FretmonkWeb.Duration.format_minutes(90)
+               FretmonkWeb.Duration.format_block(90)
     end
 
     test "defaults are shown as stored, so a descending range is possible" do

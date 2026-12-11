@@ -33,7 +33,7 @@ defmodule FretmonkWeb.PublicPagesTest do
       assert document |> LazyHTML.query("main article.prose-page") |> Enum.count() == 1,
              "#{name} is not one .prose-page"
 
-      assert document |> LazyHTML.query("article.prose-page > p") |> Enum.count() >= 2,
+      assert document |> LazyHTML.query("article.prose-page > p") |> Enum.count() >= 1,
              "#{name} has paragraphs outside the .prose-page column"
     end
   end

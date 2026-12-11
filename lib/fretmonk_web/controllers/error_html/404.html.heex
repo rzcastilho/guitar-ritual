@@ -15,12 +15,14 @@
         <FretmonkWeb.ShellComponents.brand_lockup mode={:text} />
       </div>
     </header>
-    <main id="main" tabindex="-1" class="fm-container page-main">
-      <article class="prose-page">
+    <main id="main" tabindex="-1" class="fm-container page-main system-page">
+      <article class="system-page-body">
         <h1>{dgettext("errors", "errors.not_found.heading")}</h1>
         <p>{dgettext("errors", "errors.not_found.body")}</p>
         <p>
-          <.link id="back-link" href={~p"/"}>{dgettext("errors", "errors.back_to_start")}</.link>
+          <.link id="back-link" href={~p"/"} class="primary-button">
+            {dgettext("errors", "errors.back_to_start")}
+          </.link>
         </p>
       </article>
     </main>

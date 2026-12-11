@@ -12,7 +12,7 @@ defmodule FretmonkWeb.ErrorHTMLTest do
       assert LazyHTML.attribute(LazyHTML.query(document, "html"), "lang") == ["pt-BR"]
       assert LazyHTML.query(document, "main h1") |> Enum.count() == 1
       assert LazyHTML.query(document, "title") |> Enum.count() == 1
-      assert LazyHTML.query(document, "main article.prose-page h1") |> Enum.count() == 1
+      assert LazyHTML.query(document, "main article.system-page-body h1") |> Enum.count() == 1
     end
   end
 

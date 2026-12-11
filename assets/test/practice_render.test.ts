@@ -211,7 +211,7 @@ describe("renderMetronomePanel", () => {
     expect(panel.querySelectorAll(".metronome-steps button")).toHaveLength(4)
     expect(panel.querySelectorAll("#metronome-signature input[type=radio]")).toHaveLength(4)
     expect(panel.querySelector("#metronome-origin")).toBeNull()
-    expect(panel.querySelector("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("false")
+    expect(panel.querySelector("#metronome-mute-video")!.getAttribute("aria-pressed")).toBe("false")
     expect(Array.from(panel.children).map(node => node.id || node.className)).toEqual([
       "metronome-heading",
       "metronome-indicator",
@@ -266,22 +266,18 @@ describe("renderTempoLog", () => {
 })
 
 describe("renderToolsColumn", () => {
-  it("renders one tab with roving tabindex and its panel", () => {
+  it("renders a lone tool as a heading over its panel, with no tab set", () => {
     const panel = document.createElement("section")
     const card = renderToolsColumn({tools: ["metronome"], selected: "metronome", panels: {metronome: panel}})
     document.body.replaceChildren(card)
-    const tablist = card.querySelector("#practice-tool-tabs")!
-    expect(tablist.getAttribute("role")).toBe("tablist")
-    expect(tablist.querySelectorAll("[role=tab]")).toHaveLength(1)
-    const tab = card.querySelector("#practice-tool-tab-metronome")!
-    expect(tab.getAttribute("aria-selected")).toBe("true")
-    expect(tab.classList.contains("practice-tool-tab")).toBe(true)
-    expect(tab.getAttribute("aria-controls")).toBe("practice-tool-panel-metronome")
-    expect(tab.getAttribute("tabindex")).toBe("0")
+    expect(card.querySelector("#practice-tool-tabs")).toBeNull()
+    expect(card.querySelector("[role=tab]")).toBeNull()
+    const heading = card.querySelector("#practice-tool-single")!
+    expect(heading.tagName).toBe("H3")
+    expect(heading.textContent).toContain("Metrônomo")
     const body = card.querySelector("#practice-tool-panel-metronome")!
-    expect(body.getAttribute("role")).toBe("tabpanel")
-    expect(body.getAttribute("aria-labelledby")).toBe("practice-tool-tab-metronome")
-    expect(body.getAttribute("tabindex")).toBe("0")
+    expect(body.getAttribute("role")).toBeNull()
+    expect(body.getAttribute("aria-labelledby")).toBe("practice-tool-single")
     expect(body.contains(panel)).toBe(true)
   })
 

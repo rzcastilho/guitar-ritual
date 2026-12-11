@@ -21,6 +21,8 @@ export async function expectTargetsLargeEnough(page: Page, min = 44) {
       // Staff cells of the tablature editor are exempt: dense by nature, with the number pad and arrow
       // buttons as the 44-pt way to do the same things (Principle V, 021 FR-015).
       .filter(({ e }) => !e.classList.contains("tab-cell"))
+      // Pill segmented items are 36 by design, a documented exception (04 § 4.2).
+      .filter(({ e }) => !e.closest(".segmented-pill"))
       .filter(({ r }) => r.width < min - 0.5 || r.height < min - 0.5)
       .map(({ e, r }) => `${e.outerHTML.slice(0, 60)} ${Math.round(r.width)}x${Math.round(r.height)}`);
   }, min);

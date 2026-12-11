@@ -30,12 +30,13 @@ test("starter plans show as cards, newest first, with their fields", async ({ pa
   expect(titles[0].trim()).toBe("Improviso por todo o braço");
   expect(titles[5].trim()).toBe("Pentatônica para iniciantes");
 
-  const card = page.locator("#gallery-plan-link-pentatonic-starter");
+  // The card is a list item; "Ver plano" is its link (#59 A).
+  const card = page.locator("#gallery_plans > li").filter({ has: page.locator("#gallery-plan-link-pentatonic-starter") });
   await expect(card.locator("[data-role=title]")).toHaveText("Pentatônica para iniciantes");
   await expect(card.locator("[data-role=author]")).toHaveText("Do time");
   await expect(card.locator("[data-role=level]")).not.toBeEmpty();
   await expect(card.locator("[data-role=topics] li").first()).toBeVisible();
-  await expect(card.locator("[data-role=totals]")).toHaveText("4 dias por semana · 80 min por semana");
+  await expect(card.locator("[data-role=totals]")).toHaveText("4 dias · 1h 20 por semana");
 });
 
 test("signed out visitors are sent to sign in", async ({ page }) => {

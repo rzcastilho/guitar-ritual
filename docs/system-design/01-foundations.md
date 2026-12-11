@@ -123,6 +123,7 @@ Sizes in points.
 | `font.size.hero` | 44 | display 700 | 1.1 | Sign-in screen headline. |
 | `font.size.h1` | 36 | display 700 | 1.15 | Page title; stat number (weight 600). |
 | `font.size.title` | 26 | display 600 | default | Focused block name; adjustment value; sign-in card title. |
+| `font.size.stat-inline` | 24 | display 600 | 1 | Inline stat value in the plan header (02 §10). |
 | `font.size.h2-large` | 22 | display 600 | default | Selected block title in the plan; session summary. |
 | `font.size.h2` | 20 | display 600 | default | Section heading in a card. |
 | `font.size.h3` | 18 | display 600 or 700 | default | Brand; side panel heading; list value. |

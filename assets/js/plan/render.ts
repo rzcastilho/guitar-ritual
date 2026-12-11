@@ -1,3 +1,4 @@
+import {formatTotal, formatBlock} from "../i18n/format"
 import {t} from "../i18n/catalog"
 import {renderStepper} from "../stepper"
 import {
@@ -7,7 +8,6 @@ import {
   dayTotal,
   fieldValue,
   findBlock,
-  formatDuration,
   isOverLimit,
   type BlockView,
   type DayNumber,
@@ -88,43 +88,33 @@ export function notesField(): HTMLElement {
   return wrap
 }
 
-export const BLOCK_MOVES: {id: string; direction: Direction; label: string; icon: string}[] = [
-  {id: "block-move-up", direction: "up", label: "plan.block.move_up", icon: "hero-arrow-up"},
-  {id: "block-move-down", direction: "down", label: "plan.block.move_down", icon: "hero-arrow-down"},
-  {id: "block-move-prev-day", direction: "prev_day", label: "plan.block.move_prev_day", icon: "hero-chevron-left"},
-  {id: "block-move-next-day", direction: "next_day", label: "plan.block.move_next_day", icon: "hero-chevron-right"},
+export const BLOCK_MOVES: {id: string; direction: Direction; label: string}[] = [
+  {id: "block-move-up", direction: "up", label: "plan.block.move_up"},
+  {id: "block-move-down", direction: "down", label: "plan.block.move_down"},
+  {id: "block-move-prev-day", direction: "prev_day", label: "plan.block.move_prev_day"},
+  {id: "block-move-next-day", direction: "next_day", label: "plan.block.move_next_day"},
 ]
 
-/** Four icon moves, "More actions" (duplicate), then remove last with the danger look (R-11). */
+/** Six outline text buttons under the title (plan.png, 02 § 1.1): four moves, Duplicate, Remove. */
 export function actions(): HTMLElement {
   const group = el("div", {id: "block-actions", class: "block-actions", role: "group", "aria-label": t("plan.block.actions")})
   for (const move of BLOCK_MOVES) {
-    const button = el("button", {
-      type: "button",
-      id: move.id,
-      class: "icon-button block-icon-action",
-      "data-action": move.direction,
-      "aria-label": t(move.label),
-      title: t(move.label),
-      "aria-describedby": `${move.id}-reason`,
-    })
-    button.append(el("span", {class: move.icon, "aria-hidden": "true"}))
+    const button = el(
+      "button",
+      {
+        type: "button",
+        id: move.id,
+        class: "block-action",
+        "data-action": move.direction,
+        "aria-describedby": `${move.id}-reason`,
+      },
+      t(move.label),
+    )
     group.append(button, el("span", {id: `${move.id}-reason`, class: "sr-only"}))
   }
-  const more = el("button", {
-    type: "button",
-    id: "block-more",
-    class: "outline-button button-compact",
-    "aria-expanded": "false",
-    "aria-controls": "block-more-menu",
-  })
-  more.append(el("span", {class: "hero-ellipsis-horizontal", "aria-hidden": "true"}), document.createTextNode(t("plan.block.more_actions")))
-  const menu = el("div", {id: "block-more-menu", class: "block-more-menu", hidden: ""})
-  menu.append(el("button", {type: "button", id: "block-duplicate", class: "secondary-button button-compact", "data-action": "duplicate"}, t("plan.block.duplicate")))
   group.append(
-    more,
-    menu,
-    el("button", {type: "button", id: "block-remove", class: "block-action-danger button-compact", "data-action": "remove"}, t("plan.block.remove")),
+    el("button", {type: "button", id: "block-duplicate", class: "block-action", "data-action": "duplicate"}, t("plan.block.duplicate")),
+    el("button", {type: "button", id: "block-remove", class: "block-action", "data-action": "remove"}, t("plan.block.remove")),
   )
   return group
 }
@@ -159,7 +149,7 @@ export function renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>
     "data-day": String(day),
   })
   // An empty day is "Livre" (free); its body keeps the "Descanso" rest label.
-  const label = blocks.length === 0 ? t("plan.week.free") : formatDuration(minutes)
+  const label = blocks.length === 0 ? t("plan.week.free") : formatTotal(minutes)
   const total = el(
     "span",
     {id: `day-${day}-total`, class: "plan-day-total"},
@@ -207,7 +197,7 @@ export function renderBlock(state: PlanState, block: BlockView, unsaved: Set<str
   const meta = el(
     "span",
     {class: "plan-block-meta fm-numeral"},
-    t("plan.block.meta", {duration: block.duration, start: block.startBpm, target: block.targetBpm}),
+    t("plan.block.meta", {duration: formatBlock(block.duration), start: block.startBpm, target: block.targetBpm}),
   )
   if (unsaved.has(block.id)) {
     item.dataset.pending = "true"

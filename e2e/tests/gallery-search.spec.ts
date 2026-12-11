@@ -34,9 +34,9 @@ test("search as typed, combine with filters, clear, and keep state across reload
 
   // Combine with level and topic.
   await page.locator("#gallery-q").fill("penta");
-  await page.locator("#gallery-level").selectOption("beginner");
+  await page.locator("label:has(#gallery-level-beginner)").click();
   await expect(page).toHaveURL(/level=beginner/);
-  await page.locator("#gallery-topic").selectOption("scales");
+  await page.locator("label:has(#gallery-topic-scales)").click();
   await expect(page).toHaveURL(/topic=scales/);
   await expect(page).toHaveURL(/q=penta/);
 
@@ -45,8 +45,8 @@ test("search as typed, combine with filters, clear, and keep state across reload
   await page.reload();
   await expect(page).toHaveURL(url);
   await expect(page.locator("#gallery-q")).toHaveValue("penta");
-  await expect(page.locator("#gallery-level")).toHaveValue("beginner");
-  await expect(page.locator("#gallery-topic")).toHaveValue("scales");
+  await expect(page.locator("#gallery-level-beginner")).toBeChecked();
+  await expect(page.locator("#gallery-topic-scales")).toBeChecked();
 
   // Clear filters from the no-results state.
   await page.locator("#gallery-q").fill("zzzz");

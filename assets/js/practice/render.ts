@@ -242,6 +242,16 @@ export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
     return section
   }
 
+  // With one tool there is nothing to switch: its heading stands alone, with no tab set (#59 H).
+  if (state.tools.length === 1) {
+    const tool = state.tools[0]!
+    const panel = el("div", {id: `practice-tool-panel-${tool}`, class: "practice-tool-panel", "aria-labelledby": "practice-tool-single"})
+    const content = state.panels[tool]
+    if (content) panel.append(content)
+    section.append(el("h3", {id: "practice-tool-single", class: "practice-tool-single", "data-tool": tool}, t(`practice.tool.${tool}`)), panel)
+    return section
+  }
+
   const tablist = el("div", {id: "practice-tool-tabs", class: "practice-tool-tabs", role: "tablist", "aria-labelledby": "practice-tools-heading"})
   for (const tool of state.tools) {
     const selected = tool === state.selected
@@ -336,7 +346,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
   actions.append(
     el(
       "button",
-      {type: "button", id: "metronome-toggle", class: "primary-button metronome-toggle", "aria-describedby": "metronome-beat-text"},
+      {type: "button", id: "metronome-toggle", class: "secondary-button metronome-toggle", "aria-describedby": "metronome-beat-text"},
       t(state.on ? "practice.metronome.turn_off" : "practice.metronome.turn_on"),
     ),
     el(
@@ -359,17 +369,16 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     options.append(label)
   }
 
-  // A toggle row (#52): the label wraps inside the card and the track shows the state.
+  // An on/off option is a toggle chip (02 § 2.1); the label wraps inside the card.
   const mute = el("button", {
     type: "button",
     id: "metronome-mute-video",
-    class: "toggle-row metronome-mute",
-    role: "switch",
-    "aria-checked": String(state.muteVideo),
+    class: "chip metronome-mute",
+    "aria-pressed": String(state.muteVideo),
   })
   mute.append(
-    el("span", {class: "toggle-row-label"}, t("practice.metronome.mute_video")),
-    el("span", {class: "toggle-row-track", "aria-hidden": "true"}),
+    el("span", {class: "hero-check tool-toggle-check", "aria-hidden": "true"}),
+    el("span", {class: "metronome-mute-label"}, t("practice.metronome.mute_video")),
   )
   const beatText = el(
     "span",

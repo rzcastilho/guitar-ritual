@@ -7,15 +7,20 @@ defmodule FretmonkWeb.GalleryComponents do
 
   import FretmonkWeb.ExerciseComponents, only: [category_badge: 1, confirm_dialog: 1]
 
+  alias Fretmonk.Exercises.Category
   alias Fretmonk.Gallery.{Level, Topic}
   alias Fretmonk.Plans.Day
-  alias FretmonkWeb.Duration
+  alias FretmonkWeb.{Duration, ExerciseComponents}
 
   attr :q, :string, default: ""
   attr :level, :string, default: nil
   attr :topic, :string, default: nil
 
-  @doc "The level and topic filter controls (the form events are handled by the LiveView)."
+  @doc """
+  The filter row (03 § 20): the search field, then the level and topic groups of toggle chips.
+  Each chip is a radio inside a label, so the form's change event carries `q`, `level` and
+  `topic` as before.
+  """
   def filters(assigns) do
     ~H"""
     <.form
@@ -27,7 +32,7 @@ defmodule FretmonkWeb.GalleryComponents do
       phx-change="filter"
       phx-submit="filter"
     >
-      <div class="field">
+      <div class="field gallery-search">
         <label for="gallery-q">{gettext("gallery.search.label")}</label>
         <input
           id="gallery-q"
@@ -40,25 +45,58 @@ defmodule FretmonkWeb.GalleryComponents do
           phx-debounce="300"
         />
       </div>
-      <div class="field">
-        <label for="gallery-level">{gettext("gallery.filter.level")}</label>
-        <select id="gallery-level" name="level">
-          <option value="" selected={is_nil(@level)}>{gettext("gallery.filter.all")}</option>
-          <option :for={level <- Level.values()} value={level} selected={@level == level}>
-            {Level.label(level)}
-          </option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="gallery-topic">{gettext("gallery.filter.topic")}</label>
-        <select id="gallery-topic" name="topic">
-          <option value="" selected={is_nil(@topic)}>{gettext("gallery.filter.all")}</option>
-          <option :for={topic <- Topic.values()} value={topic} selected={@topic == topic}>
-            {Topic.label(topic)}
-          </option>
-        </select>
-      </div>
+      <.chip_group
+        id="gallery-level"
+        name="level"
+        legend={gettext("gallery.filter.level")}
+        value={@level}
+        options={Enum.map(Level.values(), &{&1, Level.label(&1)})}
+      />
+      <.chip_group
+        id="gallery-topic"
+        name="topic"
+        legend={gettext("gallery.filter.topic")}
+        value={@topic}
+        options={Enum.map(Topic.values(), &{&1, Topic.label(&1)})}
+      />
     </.form>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :legend, :string, required: true
+  attr :value, :string, default: nil
+  attr :options, :list, required: true
+
+  # One group of single-choice toggle chips with "All" first (02 § 2.1).
+  defp chip_group(assigns) do
+    ~H"""
+    <fieldset id={@id} class="gallery-chip-group">
+      <legend class="field-label">{@legend}</legend>
+      <div class="gallery-chips">
+        <label class="chip">
+          <input
+            type="radio"
+            id={"#{@id}-all"}
+            name={@name}
+            value=""
+            checked={is_nil(@value)}
+          />
+          {gettext("gallery.filter.all")}
+        </label>
+        <label :for={{value, label} <- @options} class="chip">
+          <input
+            type="radio"
+            id={"#{@id}-#{value}"}
+            name={@name}
+            value={value}
+            checked={@value == value}
+          />
+          {label}
+        </label>
+      </div>
+    </fieldset>
     """
   end
 
@@ -66,42 +104,61 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :card, :map, required: true
   attr :href, :string, required: true
 
-  @doc "One plan card: a single link whose accessible name is its visible content (label in name)."
+  @doc """
+  One plan card (03 § 20): title, author, description, tags, and a footer with the load and the
+  "View plan" link. Only the link is a target; the card itself is not.
+  """
   def plan_card(assigns) do
     ~H"""
     <li id={@id} class="gallery-card">
-      <a
-        id={"gallery-plan-link-#{@card.key}"}
-        href={@href}
-        class="gallery-card-link"
+      <h3 data-role="title" data-user-data class="gallery-card-title">{@card.title}</h3>
+      <p data-role="author" class="gallery-card-author">{gettext("gallery.author.team")}</p>
+      <p
+        :if={String.trim(@card.description || "") != ""}
+        data-role="description"
+        data-user-data
+        class="gallery-card-description"
       >
-        <h3 data-role="title" data-user-data class="gallery-card-title">{@card.title}</h3>
-        <p data-role="author" class="gallery-card-author">{gettext("gallery.author.team")}</p>
-        <p data-role="level" class="gallery-card-level">{Level.label(@card.level)}</p>
-        <ul data-role="topics" class="gallery-card-topics">
-          <li :for={topic <- @card.topics}>{Topic.label(topic)}</li>
-        </ul>
-        <p data-role="totals" class="gallery-card-totals">
-          {gettext("gallery.card.totals",
-            days:
-              ngettext(
-                "gallery.card.days_per_week.one",
-                "gallery.card.days_per_week.other",
-                @card.study_days,
-                count: @card.study_days
-              ),
-            minutes:
-              ngettext(
-                "gallery.card.minutes_per_week.one",
-                "gallery.card.minutes_per_week.other",
-                @card.weekly_minutes,
-                count: @card.weekly_minutes
-              )
-          )}
+        {@card.description}
+      </p>
+      <.plan_tags level={@card.level} topics={@card.topics} />
+      <div class="gallery-card-footer">
+        <p data-role="totals" class="gallery-card-totals fm-numeral">
+          {load(@card.study_days, @card.weekly_minutes)}
         </p>
-      </a>
+        <.link
+          id={"gallery-plan-link-#{@card.key}"}
+          navigate={@href}
+          class="outline-button"
+          aria-label={gettext("gallery.card.view_named", title: @card.title)}
+        >
+          {gettext("gallery.card.view")}
+        </.link>
+      </div>
     </li>
     """
+  end
+
+  attr :id, :string, default: nil
+  attr :level, :string, required: true
+  attr :topics, :list, required: true
+
+  # Level first, then topics, each an outline tag (02 § 8).
+  defp plan_tags(assigns) do
+    ~H"""
+    <ul id={@id} data-role="topics" class="gallery-tags">
+      <li data-role="level" class="tag">{Level.label(@level)}</li>
+      <li :for={topic <- @topics} class="tag">{Topic.label(topic)}</li>
+    </ul>
+    """
+  end
+
+  @doc "A plan's load: \"5 days · 1h 40 a week\" (04 § 5.3)."
+  def load(days, minutes) do
+    ngettext("gallery.card.load.one", "gallery.card.load.other", days,
+      count: days,
+      duration: Duration.format_total(minutes)
+    )
   end
 
   @doc "Shown when the team has not published any plan yet."
@@ -143,89 +200,195 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
 
-  @doc "A whole plan, read-only: header, totals and the week from Monday to Sunday (§ 3)."
+  @doc """
+  A whole plan, read-only (03 § 21): the page header with the back link, title, load, description,
+  tags and the copy action; the week card; the plan's exercises and what the copy includes.
+  """
   def week(assigns) do
     ~H"""
-    <nav aria-label={gettext("gallery.back")}>
-      <a id="gallery-back" href={@back_href} class="gallery-back action-link">
-        {gettext("gallery.back")}
-      </a>
-    </nav>
+    <article id="gallery-plan" class="gallery-plan" aria-labelledby="gallery-plan-title">
+      <.page_header id="gallery-plan-header">
+        <:back>
+          <.back_link id="gallery-back" navigate={@back_href}>{gettext("gallery.back")}</.back_link>
+        </:back>
+        <:title>
+          <h1 id="gallery-plan-title" data-user-data class="gallery-plan-title">{@plan.title}</h1>
+        </:title>
+        <:subtitle>
+          <p id="gallery-plan-totals" class="gallery-plan-meta fm-numeral">
+            {gettext("gallery.plan.meta",
+              author: gettext("gallery.author.team"),
+              load: load(@plan.totals.study_days, @plan.totals.week_minutes)
+            )}
+          </p>
+          <p
+            :if={String.trim(@plan.description) != ""}
+            id="gallery-plan-description"
+            data-user-data
+            class="gallery-plan-description"
+            phx-no-format
+          >{@plan.description}</p>
+          <.plan_tags id="gallery-plan-topics" level={@plan.level} topics={@plan.topics} />
+        </:subtitle>
+        <:aside>
+          <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
+        </:aside>
+      </.page_header>
 
-    <article id="gallery-plan" class="gallery-plan">
-      <h1 id="gallery-plan-title" data-user-data class="gallery-plan-title">{@plan.title}</h1>
-      <p id="gallery-plan-author" class="gallery-card-author">{gettext("gallery.author.team")}</p>
-      <p id="gallery-plan-level" class="gallery-card-level">{Level.label(@plan.level)}</p>
-      <ul id="gallery-plan-topics" class="gallery-card-topics">
-        <li :for={topic <- @plan.topics}>{Topic.label(topic)}</li>
-      </ul>
-      <p
-        :if={String.trim(@plan.description) != ""}
-        id="gallery-plan-description"
-        data-user-data
-        class="gallery-plan-description"
+      <section
+        id="gallery-week-card"
+        class="card gallery-week-card"
+        aria-labelledby="gallery-week-heading"
       >
-        {@plan.description}
-      </p>
-      <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
-      <p id="gallery-plan-totals" class="gallery-plan-totals">
-        {ngettext(
-          "gallery.plan.study_days.one",
-          "gallery.plan.study_days.other",
-          @plan.totals.study_days,
-          count: @plan.totals.study_days
-        )}
-        <span aria-hidden="true">·</span>
-        {gettext("gallery.plan.week_total", total: Duration.format_minutes(@plan.totals.week_minutes))}
-      </p>
-
-      <ol id="gallery-week" class="gallery-week">
-        <li
-          :for={day <- Day.all()}
-          id={"gallery-day-#{day}"}
-          class="gallery-day"
-          aria-labelledby={"gallery-day-#{day}-heading"}
+        <div class="card-header">
+          <h2 id="gallery-week-heading">{gettext("gallery.plan.week_title")}</h2>
+          <p class="card-description">{gettext("gallery.plan.week_note")}</p>
+        </div>
+        <div
+          class="gallery-week-scroll"
+          role="region"
+          tabindex="0"
+          aria-labelledby="gallery-week-heading"
         >
-          <h2 id={"gallery-day-#{day}-heading"} class="gallery-day-heading">{Day.label(day)}</h2>
-          <% blocks = Enum.filter(@plan.blocks, &(&1.day == day)) %>
-          <%= if blocks == [] do %>
-            <p id={"gallery-day-#{day}-rest"} class="gallery-day-rest">
-              {gettext("gallery.plan.rest")}
-            </p>
-          <% else %>
-            <p id={"gallery-day-#{day}-total"} class="gallery-day-total">
-              {Duration.format_minutes(@plan.totals.days[day])}
-            </p>
-            <ol class="gallery-blocks">
-              <li
-                :for={block <- blocks}
-                id={"gallery-block-#{day}-#{block.position}"}
-                class="gallery-block"
-              >
-                <a
-                  id={"gallery-block-#{day}-#{block.position}-open"}
-                  href={@open_href.(block.template.key)}
-                  class="gallery-block-link"
+          <ol id="gallery-week" class="plan-week gallery-week">
+            <li
+              :for={day <- Day.all()}
+              id={"gallery-day-#{day}"}
+              class="plan-day"
+              aria-labelledby={"gallery-day-#{day}-heading"}
+            >
+              <% blocks = Enum.filter(@plan.blocks, &(&1.day == day)) %>
+              <h3 id={"gallery-day-#{day}-heading"} class="plan-day-heading gallery-day-heading">
+                <span class="plan-day-name">{Day.label(day)}</span>
+                <span id={"gallery-day-#{day}-total"} class="plan-day-total fm-numeral">
+                  {if blocks == [],
+                    do: gettext("gallery.plan.free"),
+                    else: Duration.format_total(@plan.totals.days[day])}
+                </span>
+              </h3>
+              <%= if blocks == [] do %>
+                <p id={"gallery-day-#{day}-rest"} class="plan-rest-label">
+                  {gettext("gallery.plan.rest")}
+                </p>
+              <% else %>
+                <ol class="plan-blocks">
+                  <li
+                    :for={block <- blocks}
+                    id={"gallery-block-#{day}-#{block.position}"}
+                    class="plan-block"
+                  >
+                    <.link
+                      id={"gallery-block-#{day}-#{block.position}-open"}
+                      navigate={@open_href.(block.template.key)}
+                      class="plan-block-select gallery-block-link"
+                    >
+                      <span class="plan-block-category">
+                        <span
+                          class="category-marker"
+                          aria-hidden="true"
+                          style={"background: var(#{Category.css_token(block.template.category)})"}
+                        ></span>
+                        <span>{Category.label(block.template.category)}</span>
+                      </span>
+                      <span data-user-data class="plan-block-name gallery-block-name">
+                        {block.template.name}
+                      </span>
+                      <span class="plan-block-meta fm-numeral">
+                        {gettext("gallery.plan.block_meta",
+                          duration: Duration.format_block(block.duration_minutes),
+                          start: block.start_bpm,
+                          target: block.target_bpm
+                        )}
+                      </span>
+                    </.link>
+                  </li>
+                </ol>
+              <% end %>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <div class="gallery-plan-columns">
+        <section
+          id="gallery-exercises"
+          class="card gallery-exercises"
+          aria-labelledby="gallery-exercises-heading"
+        >
+          <h2 id="gallery-exercises-heading">{gettext("gallery.plan.exercises_title")}</h2>
+          <ul class="gallery-exercise-list">
+            <li
+              :for={exercise <- @plan.exercises}
+              id={"gallery-exercise-#{exercise.key}"}
+              class="gallery-exercise-row"
+            >
+              <span
+                class="category-marker"
+                aria-hidden="true"
+                style={"background: var(#{Category.css_token(exercise.category)})"}
+              ></span>
+              <div class="gallery-exercise-row-main">
+                <.link
+                  id={"gallery-exercise-#{exercise.key}-open"}
+                  navigate={@open_href.(exercise.key)}
+                  data-user-data
+                  class="gallery-exercise-row-name"
                 >
-                  <span data-user-data class="gallery-block-name">{block.template.name}</span>
-                  <.category_badge category={block.template.category} />
-                  <span class="gallery-block-meta">
-                    {Duration.format_minutes(block.duration_minutes)}
-                  </span>
-                  <span class="gallery-block-meta">
-                    {gettext("exercise.tempo_range", start: block.start_bpm, target: block.target_bpm)}
-                  </span>
-                  <span :if={"metronome" in block.tools} class="gallery-block-meta">
-                    {gettext("gallery.plan.metronome")}
-                  </span>
-                </a>
-              </li>
-            </ol>
-          <% end %>
-        </li>
-      </ol>
+                  {exercise.name}
+                </.link>
+                <p class="gallery-exercise-row-meta">
+                  {exercise_meta(exercise)}
+                </p>
+              </div>
+              <p class="gallery-exercise-row-material">
+                {ExerciseComponents.material_text(exercise.material)}
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <aside
+          id="gallery-included"
+          class="card gallery-included"
+          aria-labelledby="gallery-included-heading"
+        >
+          <h2 id="gallery-included-heading">{gettext("gallery.plan.included_title")}</h2>
+          <ul class="gallery-included-list">
+            <li>{gettext("gallery.plan.included_week")}</li>
+            <li>{gettext("gallery.plan.included_exercises")}</li>
+            <li>{gettext("gallery.plan.included_links")}</li>
+          </ul>
+          <p class="gallery-included-note">{gettext("gallery.plan.included_note")}</p>
+        </aside>
+      </div>
     </article>
     """
+  end
+
+  defp instructions_text(text) do
+    if String.trim(text || "") == "",
+      do: gettext("exercise.template.no_instructions"),
+      else: String.trim(text)
+  end
+
+  # "Category · first line of the instructions", or the category alone.
+  defp exercise_meta(exercise) do
+    case first_line(exercise.instructions) do
+      "" ->
+        Category.label(exercise.category)
+
+      line ->
+        gettext("gallery.plan.exercise_meta",
+          category: Category.label(exercise.category),
+          line: line
+        )
+    end
+  end
+
+  defp first_line(nil), do: ""
+
+  defp first_line(text) do
+    text |> String.split("\n") |> Enum.map(&String.trim/1) |> Enum.find("", &(&1 != ""))
   end
 
   attr :plan, :map, required: true
@@ -352,44 +515,84 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :view, :map, required: true
   attr :back_href, :string, required: true
 
-  @doc "One block's exercise, read-only: no clips, no customize, no editing (§ 4)."
+  @doc """
+  One block's exercise, read-only: no clips, no customize, no editing (§ 4). Composition
+  recorded in `06-screens.md`: page header with the back link to the plan, a summary card with
+  an inline definition list, and an instructions card.
+  """
   def exercise_view(assigns) do
     ~H"""
     <article id="gallery-exercise" class="gallery-exercise" aria-labelledby="gallery-exercise-name">
-      <h1 id="gallery-exercise-name" data-user-data>{@view.template.name}</h1>
-      <p id="gallery-exercise-category">
-        <.category_badge category={@view.template.category} />
-      </p>
-      <p id="gallery-exercise-duration">
-        {gettext("exercise.duration_minutes", count: @view.template.default_duration_minutes)}
-      </p>
-      <p id="gallery-exercise-tempos">
-        {gettext("exercise.tempo_range",
-          start: @view.template.default_start_bpm,
-          target: @view.template.default_target_bpm
-        )}
-      </p>
-      <p id="gallery-exercise-material">{gettext("exercise.material.instructions_only")}</p>
-      <h2 id="gallery-exercise-instructions-heading">
-        {gettext("exercise.template.instructions_heading")}
-      </h2>
-      <div
-        id="gallery-exercise-instructions"
-        class="whitespace-pre-line"
-        data-user-data
-        aria-labelledby="gallery-exercise-instructions-heading"
-      >
-        <%= if String.trim(@view.template.instructions || "") == "" do %>
-          {gettext("exercise.template.no_instructions")}
-        <% else %>
-          {@view.template.instructions}
-        <% end %>
+      <.page_header id="gallery-exercise-header">
+        <:back>
+          <.back_link id="gallery-exercise-back" navigate={@back_href}>
+            {gettext("gallery.exercise.back")}
+          </.back_link>
+        </:back>
+        <:title>
+          <h1 id="gallery-exercise-name" data-user-data>{@view.template.name}</h1>
+        </:title>
+        <:subtitle>
+          <p id="gallery-exercise-plan" data-user-data>
+            {gettext("gallery.exercise.in_plan", title: @view.plan.title)}
+          </p>
+        </:subtitle>
+      </.page_header>
+
+      <div class="gallery-exercise-columns">
+        <section
+          id="gallery-exercise-summary"
+          class="card"
+          aria-labelledby="gallery-exercise-summary-heading"
+        >
+          <h2 id="gallery-exercise-summary-heading">{gettext("gallery.exercise.summary")}</h2>
+          <dl class="definition-list">
+            <div>
+              <dt>{gettext("gallery.exercise.category")}</dt>
+              <dd id="gallery-exercise-category">
+                <.category_badge category={@view.template.category} />
+              </dd>
+            </div>
+            <div>
+              <dt>{gettext("gallery.exercise.duration")}</dt>
+              <dd id="gallery-exercise-duration" class="fm-numeral">
+                {Duration.format_block(@view.template.default_duration_minutes)}
+              </dd>
+            </div>
+            <div>
+              <dt>{gettext("gallery.exercise.tempo")}</dt>
+              <dd id="gallery-exercise-tempos" class="fm-numeral">
+                {gettext("exercise.tempo_range",
+                  start: @view.template.default_start_bpm,
+                  target: @view.template.default_target_bpm
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{gettext("gallery.exercise.material")}</dt>
+              <dd id="gallery-exercise-material">
+                {ExerciseComponents.material_text(@view.template.material)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          id="gallery-exercise-instructions-card"
+          class="card"
+          aria-labelledby="gallery-exercise-instructions-heading"
+        >
+          <h2 id="gallery-exercise-instructions-heading">
+            {gettext("exercise.template.instructions_heading")}
+          </h2>
+          <div
+            id="gallery-exercise-instructions"
+            data-user-data
+            aria-labelledby="gallery-exercise-instructions-heading"
+            phx-no-format
+          >{instructions_text(@view.template.instructions)}</div>
+        </section>
       </div>
-      <p>
-        <a id="gallery-exercise-back" href={@back_href} class="gallery-back action-link">
-          {gettext("gallery.exercise.back")}
-        </a>
-      </p>
     </article>
     """
   end

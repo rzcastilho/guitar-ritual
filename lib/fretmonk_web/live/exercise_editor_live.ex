@@ -977,15 +977,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <.link
-        navigate={back_path(@from, @list_query)}
-        id="back-to-list"
-        class="secondary-link exercise-back-link"
-      >
-        {gettext("exercise.back_to_list")}
-      </.link>
-
       <.page_header id="exercise-editor-header">
+        <:back>
+          <.back_link id="back-to-list" navigate={back_path(@from, @list_query)}>
+            {gettext("exercise.back_to_list")}
+          </.back_link>
+        </:back>
         <:title>
           <h1 id="exercise-editor-heading">
             {if @live_action == :new,
@@ -1126,9 +1123,14 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
           />
 
-          <%!-- Sticky at the bottom of the viewport while the form is on screen (#52), so
-               Save is in reach on a long page. --%>
-          <div id="exercise-editor-actions" class="form-actions exercise-editor-actions">
+          <%!-- Sticky at the bottom of the viewport once the header's Save has scrolled out of
+               view (#52, #59 G), so Save is in reach on a long page and the two Save buttons are
+               never in view together. The client sets `data-sticky`. --%>
+          <div
+            id="exercise-editor-actions"
+            class="form-actions exercise-editor-actions"
+            phx-mounted={JS.ignore_attributes(["data-sticky"])}
+          >
             <div
               id="exercise-save-indicator"
               class="save-indicator"

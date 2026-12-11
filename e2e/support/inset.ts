@@ -54,8 +54,10 @@ export async function labelInsetViolations(
         const box = el.getBoundingClientRect();
         const left = Math.min(...rects.map((r) => r.left)) - box.left;
         const right = box.right - Math.max(...rects.map((r) => r.right));
-        const tops = new Set(rects.map((r) => Math.round(r.top)));
-        const singleLine = tops.size === 1;
+        // One line: every text box overlaps the first vertically (a smaller count pill beside the
+        // label sits on the same line with a different top).
+        const first = rects[0];
+        const singleLine = rects.every((r) => r.top < first.bottom - 1 && r.bottom > first.top + 1);
         if (left < min || right < min || !singleLine) found.push({ control: describe(el), left, right, singleLine });
       }
       return found;

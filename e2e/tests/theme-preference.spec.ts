@@ -91,10 +91,10 @@ test("US2-1: the control fits the panel at 320 wide in Portuguese", async ({ pag
     expect(b.fits).toBe(true);
   }
   const pressed = boxes.find((b) => b.pressed)!;
-  // Segmented control (018 R-04): the selected option is filled and heavier, not only recoloured.
+  // Segmented control (02 § 2.3): the selected option is filled; the weight stays 500.
   for (const b of boxes.filter((x) => !x.pressed)) {
     expect(pressed.fill).not.toBe(b.fill);
-    expect(pressed.weight).toBeGreaterThan(b.weight);
+    expect(pressed.weight).toBe(b.weight);
   }
 
   const inside = await page.evaluate(() => {

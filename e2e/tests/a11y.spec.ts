@@ -249,8 +249,13 @@ test("targets: 44px tall on the public pages", async ({ page }) => {
   for (const { path, ids } of targets) {
     await page.goto(path);
     for (const id of ids) {
-      const box = await page.locator(id).boundingBox();
-      expect(box!.height, `${path} ${id}`).toBeGreaterThanOrEqual(44);
+      // The back link's target extends above and below its text through `::before` (02 § 6.4).
+      const height = await page.locator(id).evaluate((e) => {
+        const before = getComputedStyle(e, "::before");
+        const grow = (side: string) => (before.position === "absolute" ? Math.max(0, -parseFloat(before.getPropertyValue(side)) || 0) : 0);
+        return e.getBoundingClientRect().height + grow("top") + grow("bottom");
+      });
+      expect(height, `${path} ${id}`).toBeGreaterThanOrEqual(44);
     }
   }
 });

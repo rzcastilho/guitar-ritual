@@ -42,7 +42,7 @@ test("hover moves one surface step; primary lightens", async ({ page }) => {
   expect(hover).not.toBe(rest);
 });
 
-test("selection is marked by weight 600 as well as color", async ({ page }) => {
+test("navigation marks the current item by weight 600; chips keep their text (02 § 2)", async ({ page }) => {
   await signIn(page, { sub: "e2e-states-selected" });
   await page.goto("/plan");
   const current = await style(page, "#nav-plan", ["font-weight"]);
@@ -55,7 +55,10 @@ test("selection is marked by weight 600 as well as color", async ({ page }) => {
   const unselected = (await chip.evaluate((el) => getComputedStyle(el).fontWeight));
   expect(unselected).toBe("500");
   await (await chip.$("input"))!.check();
-  expect(await chip.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
+  expect(await chip.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("500");
+  expect(await chip.evaluate((el) => getComputedStyle(el).borderTopColor)).not.toBe(
+    await page.locator(".category-option:not(:has(input:checked))").first().evaluate((el) => getComputedStyle(el).borderTopColor),
+  );
 });
 
 test("disabled controls are dimmed with a default cursor and no hover change", async ({ page }) => {

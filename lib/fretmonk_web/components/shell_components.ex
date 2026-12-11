@@ -201,10 +201,11 @@ defmodule FretmonkWeb.ShellComponents do
   end
 
   @doc """
-  The page header shared by the five screens: title (and optional subtitle) on
-  the left, an optional aside on the right.
+  The page header shared by the screens (02 § 7): an optional back link directly above the
+  title, the title and an optional subtitle on the left, an optional aside on the right.
   """
   attr :id, :string, required: true
+  slot :back, doc: "a `back_link/1`, rendered directly above the title"
   slot :title, required: true
   slot :subtitle
   slot :aside
@@ -213,11 +214,31 @@ defmodule FretmonkWeb.ShellComponents do
     ~H"""
     <div id={@id} class="page-header">
       <div class="page-header-main">
+        {render_slot(@back)}
         {render_slot(@title)}
         <div :if={@subtitle != []} class="page-header-subtitle">{render_slot(@subtitle)}</div>
       </div>
       <div class="page-header-aside">{render_slot(@aside)}</div>
     </div>
+    """
+  end
+
+  @doc """
+  The back link (02 § 6.4): 13, no underline, an arrow before the text, left-aligned. Put it in
+  the `:back` slot of `page_header/1` so it sits directly above the title. Its 44-point target
+  extends above and below the text without adding space (04 § 4.2).
+  """
+  attr :id, :string, required: true
+  attr :navigate, :string, default: nil
+  attr :href, :string, default: nil
+  slot :inner_block, required: true
+
+  def back_link(assigns) do
+    ~H"""
+    <.link id={@id} navigate={@navigate} href={@href} class="back-link">
+      <.icon name="hero-arrow-left" class="back-link-arrow" />
+      <span>{render_slot(@inner_block)}</span>
+    </.link>
     """
   end
 end

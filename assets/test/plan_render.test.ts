@@ -149,7 +149,7 @@ describe("renderEditor", () => {
     expect(document.getElementById("block-heading")?.tagName).toBe("H2")
   })
 
-  it("orders the actions as icon moves, More actions and a danger Remove, with a reason span per move", () => {
+  it("orders the actions as six outline text buttons, with a reason span per move", () => {
     editor("a")
     const buttons = [...document.querySelectorAll("#block-actions > button")].map(b => b.id)
     expect(buttons).toEqual([
@@ -157,24 +157,18 @@ describe("renderEditor", () => {
       "block-move-down",
       "block-move-prev-day",
       "block-move-next-day",
-      "block-more",
+      "block-duplicate",
       "block-remove",
     ])
-    for (const id of ["block-move-up", "block-move-down", "block-move-prev-day", "block-move-next-day"]) {
-      const move = document.getElementById(id)!
-      expect(move.classList.contains("block-icon-action")).toBe(true)
-      expect(move.getAttribute("aria-label")).toBe(move.getAttribute("title"))
-      expect(move.getAttribute("aria-label")).not.toBe("")
-      expect(move.querySelector("[class*='hero-']")?.getAttribute("aria-hidden")).toBe("true")
-      expect(move.getAttribute("aria-describedby")).toBe(`${id}-reason`)
+    for (const id of buttons) {
+      const button = document.getElementById(id)!
+      expect(button.classList.contains("block-action")).toBe(true)
+      expect(button.textContent?.trim()).not.toBe("")
     }
-    const more = document.getElementById("block-more")!
-    expect(more.getAttribute("aria-expanded")).toBe("false")
-    expect(more.getAttribute("aria-controls")).toBe("block-more-menu")
-    const menu = document.getElementById("block-more-menu")!
-    expect(menu.hidden).toBe(true)
-    expect(menu.contains(document.getElementById("block-duplicate"))).toBe(true)
-    expect(document.getElementById("block-remove")?.classList.contains("block-action-danger")).toBe(true)
+    for (const id of ["block-move-up", "block-move-down", "block-move-prev-day", "block-move-next-day"]) {
+      expect(document.getElementById(id)!.getAttribute("aria-describedby")).toBe(`${id}-reason`)
+    }
+    expect(document.getElementById("block-remove")?.classList.contains("block-action-danger")).toBe(false)
     expect(document.getElementById("block-move-up-reason")?.classList.contains("sr-only")).toBe(true)
   })
 

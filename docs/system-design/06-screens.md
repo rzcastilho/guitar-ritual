@@ -12,28 +12,36 @@ The documents `01` to `05` define the parts. This one shows how the parts are pu
 
 ## 2. Screens
 
-Routes marked "Exists" or "Built" were read from the application router on December 10, 2026. The others are suggestions.
+This table is the registry of screens (constitution, Principle VIII, rule 1). Every page route of the router has a row; `test/fretmonk_web/screen_registry_test.exs` fails when one is missing, and the runtime conformance audit (`e2e/tests/conformance-audit.spec.ts`) visits every route listed here. A status is one of three values:
 
-| Screen | Picture | Source | Route | Status in the app | Documented in |
-|---|---|---|---|---|---|
-| Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` when signed out | Built at `/`; signed-in visitors go to `/plan`. Adds landing-only tokens `color.bg.band` and `color.bg.surface-tint`. | 03 §25 |
-| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Exists. | 03 §19 |
-| Sign in, not completed | [`sign-in-error.png`](screens/sign-in-error.png) | [`LoginErro.dc.html`](screens/source/LoginErro.dc.html) | `/sign-in` after a failed or cancelled sign-in | Exists as a state of sign-in. | 03 §19; 02 §8 |
-| Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan` | Exists. | 03 §1–4 |
-| Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Exists. | 03 §5–15 |
-| Exercise editor | [`exercise-editor.png`](screens/exercise-editor.png) | [`Exercicio.dc.html`](screens/source/Exercicio.dc.html) | `/exercises/new`, `/exercises/:id` | Exists. | 03 §11–15 |
-| Exercise list | [`exercise-list.png`](screens/exercise-list.png) | [`Exercicios.dc.html`](screens/source/Exercicios.dc.html) | `/exercises` | Built to section 16 (#64), deviations recorded in section 7. States: origin filter on "All", "My exercises" or "Templates" (kept in the address as `origin`); both groups; one group with no result (`exercises.group.*.emptyFiltered`); no exercises of your own yet (`exercises.group.mine.empty`); empty library (no exercises and no templates); armed delete; load failed. | 03 §16 |
-| Progress | [`progress.png`](screens/progress.png) | [`Progresso.dc.html`](screens/source/Progresso.dc.html) | `/progress` | Built. States: loading (dead render), sample data (tagged, shown until the first completed session or tempo entry), no tempo entries, populated, deleted exercise row (no bar, "deleted" mark), reached target, load failed (retry link). Deviations: the sample week uses fixed minutes (45, 50, 40 on Monday to Wednesday) regardless of the weekday it is opened on; the empty-state wording ("No tempo logged yet…") differs from the control label it points to ("Log clean tempo"). The week bar (previous week, week label, next week) is a deviation from the design: it is not in `progress.png`. Its states: current (next disabled, today marked, "Minutes today" caption), past (no today mark, weekday-free caption, "that week" empty message), empty (week with no sessions or tempo entries), earliest (previous disabled, address unchanged on click), loading (dead render), error ("load failed" with a retry link to that week's address). | 03 §17–18 |
-| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Built. Copy adaptation: the intro mentions team plans only, since publishing is not built. | 03 §20 |
-| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` (and `/gallery/plans/:key/exercises/:template_key`) | Built for team plans. The copied and report panels are not built. | 03 §21–22 |
-| My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Built, with three deviations: Delete is offered on the active plan; the publication actions and tags are omitted (publishing is not built); Rename is added. States: populated list; empty state; notice when no plan is active after deleting the active one; armed delete ("Confirmar exclusão"); in-row rename, including right after Duplicate; not-found message with the list refreshed; message at the 100-plan limit. | 03 §23–24 |
-| Terms | none | none | `/terms` | Exists. Text page, no design source. | none |
-| Privacy | none | none | `/privacy` | Exists. Text page, no design source. | none |
-| Offline | none | none | `/offline` | Exists. Shown by the service worker when a page is not cached. | 03 §26 |
-| Error pages | none | none | 404 and 500 responses | Exist. | 03 §26 |
-| States (specification board) | [`states.png`](screens/states.png) | [`Estados.dc.html`](screens/source/Estados.dc.html) | none | Not a page: states of the tuner, recorder, loading and offline. | 03 §9–10; 04 §3.1–3.2 |
-| Brand (specification board) | [`brand.png`](screens/brand.png) | [`Marca.dc.html`](screens/source/Marca.dc.html) | none | Not a page. | 05 |
-| Themes (specification board) | [`themes.png`](screens/themes.png) | [`Temas.dc.html`](screens/source/Temas.dc.html) | none | Not a page: the same components in dark and light. | 01 §8 |
+- **Conformant**: compared with its picture at 1440 and checked at 320, with no departure.
+- **Deviations recorded**: compared at 1440 and checked at 320; every departure is listed in this document (the section is named in the row).
+- **Not built to design**: with the number of the issue that tracks it.
+
+Statuses were set on December 11, 2026, after the conformance work of issue #59. Rows with no picture were compared with the documented components and the composition recorded in section 8.
+
+| Screen | Picture | Source | Route | Status | Deviations | Documented in |
+|---|---|---|---|---|---|---|
+| Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` | Deviations recorded | Landing scope cuts; section 8. Signed-in visitors go to `/plan`. Adds landing-only tokens `color.bg.band` and `color.bg.surface-tint`. | 03 §25 |
+| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Deviations recorded | Recorded deviations (Google button, layout). States: normal, restricted area, cancelled, failed (`sign-in-error.png`, `LoginErro.dc.html`). | 03 §19; 02 §8 |
+| Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan`, `/plan/:id` | Deviations recorded | Section 8. | 03 §1–4 |
+| My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Deviations recorded | Delete is offered on the active plan; the publication actions and tags are omitted (publishing is not built); Rename is added. States: populated list; empty state; notice when no plan is active after deleting the active one; armed delete ("Confirmar exclusão"); in-row rename, including right after Duplicate; not-found message with the list refreshed; message at the 100-plan limit. | 03 §23–24 |
+| Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Deviations recorded | Sections 6 and 8. | 03 §5–15 |
+| Exercise list | [`exercise-list.png`](screens/exercise-list.png) | [`Exercicios.dc.html`](screens/source/Exercicios.dc.html) | `/exercises` | Deviations recorded | Section 7. States: origin filter on "All", "My exercises" or "Templates" (kept in the address as `origin`); both groups; one group with no result (`exercises.group.*.emptyFiltered`); no exercises of your own yet (`exercises.group.mine.empty`); empty library (no exercises and no templates); armed delete; load failed. | 03 §16 |
+| Exercise editor | [`exercise-editor.png`](screens/exercise-editor.png) | [`Exercicio.dc.html`](screens/source/Exercicio.dc.html) | `/exercises/new`, `/exercises/:id` | Deviations recorded | Sections 6 and 8. `/exercises/:id` of a team template is the read-only template view. | 03 §11–15 |
+| Progress | [`progress.png`](screens/progress.png) | [`Progresso.dc.html`](screens/source/Progresso.dc.html) | `/progress` | Deviations recorded | The sample week uses fixed minutes (45, 50, 40 on Monday to Wednesday) regardless of the weekday it is opened on; the empty-state wording ("No tempo logged yet…") differs from the control label it points to ("Log clean tempo"); the week bar (previous week, week label, next week) is not in `progress.png`. States: loading (dead render), sample data (tagged, shown until the first completed session or tempo entry), no tempo entries, populated, deleted exercise row (no bar, "deleted" mark), reached target, load failed (retry link); week bar: current (next disabled, today marked, "Minutes today" caption), past (no today mark, weekday-free caption, "that week" empty message), empty, earliest (previous disabled), loading, error (retry link to that week's address). | 03 §17–18 |
+| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Deviations recorded | Section 8. | 03 §20 |
+| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` | Deviations recorded | Section 8. | 03 §21–22 |
+| Gallery exercise | none | none | `/gallery/plans/:key/exercises/:template_key` | Deviations recorded | No picture; composition in section 8. | 03 §21; this document §8 |
+| Terms | none | none | `/terms` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
+| Privacy | none | none | `/privacy` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
+| Offline | none | none | `/offline` | Deviations recorded | No picture; system page layout in section 8. Shown by the service worker when a page is not cached. | 03 §26; 04 §3.1 |
+| Error pages | none | none | 404 and 500 responses | Deviations recorded | No picture; system page layout in section 8. | 03 §26; 04 §3.1 |
+| States (specification board) | [`states.png`](screens/states.png) | [`Estados.dc.html`](screens/source/Estados.dc.html) | none | Not a page | States of the tuner, recorder, loading and offline. | 03 §9–10; 04 §3.1–3.2 |
+| Brand (specification board) | [`brand.png`](screens/brand.png) | [`Marca.dc.html`](screens/source/Marca.dc.html) | none | Not a page | | 05 |
+| Themes (specification board) | [`themes.png`](screens/themes.png) | [`Temas.dc.html`](screens/source/Temas.dc.html) | none | Not a page | The same components in dark and light. | 01 §8 |
+
+Routes that are not screens and so have no row: `/auth/google` and `/auth/google/callback` (the sign-in popup's redirect and its closing page), `/sign-out`, the JSON endpoints and the development-only routes.
 
 ### Landing scope cuts
 
@@ -52,7 +60,7 @@ The landing page does not build parts of the design that describe unbuilt featur
 
 - **Google button.** Neutral theme, 52 px (`size.button-provider`), official "G". See 03 §19.
 - **Sign-in layout.** Content is top-aligned with the brand, not vertically centered.
-- **Copy adaptations.** The gallery intro, the exercises intro, the landing "Planos prontos" text and the sign-in practice item name only what is built (no audio, tablature, tuner or publishing).
+- **Copy adaptations.** The gallery intro, the exercises intro and the landing "Planos prontos" text name only what is built (no tuner or publishing). The sign-in "Progresso" item stays: the Progress screen is built (027).
 - **Practice video poster.** A surface-coloured poster covers the embedded player before the first play, to hide its own play button.
 - **Overlay play button.** The video overlay's play button has an accent fill, not the primary-only accent fill of the rest of the app. It is the only action over the video and an outline would lose contrast.
 
@@ -110,13 +118,68 @@ Exercise editor:
 - The sections come in this order: Informações, Trechos de vídeo, Áudios, Tablatura, Braço da guitarra. The Save bar stays at the bottom of the window, and the "Como aparece no plano" card stays in view from 1024 px.
 - The editor has no embedded player. Pressing a clip's thumbnail opens the player under the list, and pressing it again closes it. The loop setting is on the clip row only.
 - The summary card has one row per kind of material: video clip count, audio link count, tablature and fretboard state.
+- The Save bar sticks to the bottom of the window only once the page header's Save has scrolled out of view, so the two "Salvar exercício" buttons are never in view together (02 §1.4, #59 G).
 - Below 640 px the fretboard degree grid has one row per degree, and the tonic picker is a single row that scrolls sideways.
 - The ♯ and ♭ signs in the fretboard editor are drawn at cap height (`.accidental`). The text stays ♯ and ♭ for screen readers and copying.
 
 ## 7. Where the exercise list departs from its picture (issue #64)
 
 - "Clear filters" (`exercises.clear_filters`) is an outline button beside the status line, shown only while a search text, a category or an origin other than "All" is chosen. The picture shows no filter, so it has no place for the button; the empty-group cards hold only their sentence.
-- The origin control is the rectangular segmented control of 02 §2.3 with one change: the track is `bg.surface` with a `border.subtle` border, as in the source, instead of `bg.page`, so the count pills on `bg.page` stay visible on the page background.
+- The origin control is the rectangular segmented control of 02 §2.3 with one change: the track is `bg.surface`, as in the source, instead of `bg.page`, so the count pills on `bg.page` stay visible on the page background.
 - The defaults and material columns start at the same position on every row. The picture shows them about 16 to 25 points further left on own rows than on template rows; that is a leftover of the design canvas (#59, section F).
 - The search field has no magnifier icon, as in the picture, and its label "Buscar exercício" is visible above it.
-- The row's default duration uses the shared duration formatter (04 §5.3), so 60 minutes or more read "1 h", "1 h 30 min".
+- The row's default duration goes through the shared formatter as a block duration (04 §5.3): "15 min", "90 min".
+
+## 8. Conformance decisions of issue #59
+
+The production audit of December 11, 2026 (issue #59) brought every screen to its picture or to the documented components. Where the app still departs, the departure is listed here.
+
+Shared:
+
+- The back link (02 §6.4) is the `back_link/1` component, placed in the page header's `:back` slot, so it sits directly above the `h1`, left-aligned. Its 44-point target extends above and below the 13-point text without adding space.
+- Durations go through one formatter on each side (`FretmonkWeb.Duration`, `assets/js/i18n/format.ts`): block durations read "15 min", totals "45 min" or "3h 05" (04 §5.3).
+- Destructive buttons are outline at rest; the danger look is the armed second step only (02 §1.4).
+- Chips keep their text when selected: only the background and the border change (02 §2).
+- `.segmented` is the rectangular variant of 02 §2.3 (bg.page track, radius.sm items with no border); `.segmented-pill` is the pill variant. The account menu, the tablature and the fretboard controls use the rectangular one, the clip speed the pill one.
+- The page header aligns its two sides on the last baseline, so the primary action lines up with the last line of the title block.
+
+Plan:
+
+- The block editor shows six outline text buttons under the title: Mover para cima, Mover para baixo, Dia anterior, Dia seguinte, Duplicar, Remover bloco. The icon buttons and the "Mais ações" disclosure are gone.
+- The library's category chips draw a 36-point pill inside a 44-point box; rows have no gap of their own, so the pills sit 8 apart.
+- The inline stat value uses `font.size.stat-inline` (24), added to the tokens for this.
+
+Practice:
+
+- With one tool on the block, the tool's name is a heading over its panel; the tab set appears from two tools on.
+- "Silenciar o metrônomo enquanto uma mídia toca" is a toggle chip (02 §2.1), not a switch.
+- "Iniciar" is the page's primary action; "Ligar metrônomo" is a secondary button.
+
+Gallery:
+
+- The source control ("Planos da equipe", "Planos de usuários") and "Publicar um plano" are not built, because publishing is not built.
+- The topic group has nine chips (the team's topics) and wraps onto a second row below the search field at 1440.
+- The author line reads the existing "Do time" text.
+
+Published plan:
+
+- "Denunciar" and the report panel are not built (no user plans to report).
+- After copying, the "make it active?" question is a dialog, not the copied panel of 03 §21.
+- The exercises list shows each template's first line of instructions as its description.
+
+Gallery exercise (no picture):
+
+- Page header with the back link "Voltar ao plano", the exercise name as `h1` and "Do plano [title]" as subtitle; then a "Resumo" card with an inline definition list (category, duration, tempo, material) and an instructions card, side by side from 1024.
+
+Landing:
+
+- The content container is 1240 (`--landing-container-measure`) and the questions column 880. The top bar keeps the app container, so the brand sits at the same place as on every other page.
+- Headline and section headings keep the token bounds of 019 R-03: the headline from `font.size.h1` (36) to `font.size.numeral` (72) and section headings from `font.size.title` (26) to `font.size.hero` (44). 03 §25.3 gives 40 to 84 and 30 to 48; those values have no token, and the nearest tokens were chosen.
+- The three built feature cards sit on two columns, the plan card across the first row.
+- Only the eyebrow is uppercase; the demo labels are in sentence case.
+
+Text and system pages:
+
+- Terms and privacy: back link above the `h1`, then the provisional notice with its weight-600 lead phrase ("Texto provisório.").
+- 404, 500 and offline share one layout: a centred 640 column with the heading, a sentence and the action as a primary button.
+

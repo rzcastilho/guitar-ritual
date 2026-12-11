@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 const engine = (page: import("@playwright/test").Page) => page.locator("#practice-engine");
 
 test("with the option off a playing clip does not mute", async ({ page }) => {
-  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-pressed", "false");
   await page.locator("#metronome-toggle").click();
   await expect(engine(page)).toHaveAttribute("data-metronome-sound", "running");
   await page.locator("#practice-player-play").click();
@@ -32,7 +32,7 @@ test("with the option off a playing clip does not mute", async ({ page }) => {
 
 test("with the option on, playing mutes within 1 s, the indicator continues and pausing resumes", async ({ page }) => {
   await page.locator("#metronome-mute-video").click();
-  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#metronome-toggle").click();
   await expect(engine(page)).toHaveAttribute("data-metronome-sound", "running");
 
@@ -57,5 +57,5 @@ test("with the option on, playing mutes within 1 s, the indicator continues and 
 test("the preference survives a reload", async ({ page }) => {
   await page.locator("#metronome-mute-video").click();
   await page.reload();
-  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-pressed", "true");
 });

@@ -30,7 +30,7 @@ test.describe("US1 — the week at a glance", () => {
     await openPlanBoard(page);
 
     await expect(page.locator("#plan-intro")).toBeVisible();
-    await expect(page.locator("#week-total")).toHaveText("4h 05min");
+    await expect(page.locator("#week-total")).toHaveText("4h 05");
     await expect(page.locator("#study-days")).toHaveText("5 de 7");
     await expect(page.locator("#practice-today")).toBeVisible();
 
@@ -103,7 +103,8 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#day-4-total")).not.toHaveAttribute("data-over-limit", "true");
   });
 
-  test("a 60-character name clamps to two lines and keeps its full accessible name", async ({ page }) => {
+  // #59 D: the block name wraps in full, as in the picture, so different blocks never read the same.
+  test("a 60-character name wraps in full and keeps its full accessible name", async ({ page }) => {
     const name = "Arpejos em terças paralelas com troca de corda e palhetada a";
     expect(name.length).toBe(60);
     await createExercise(page, { name, duration: "15" });
@@ -117,13 +118,9 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#plan-week .plan-block .pending-meta")).toHaveCount(0);
     const nameLine = page.locator("#plan-week .plan-block-name").first();
     await expect
-      .poll(() =>
-        nameLine.evaluate((e) => {
-          const lineHeight = parseFloat(getComputedStyle(e).lineHeight);
-          return Math.round(e.getBoundingClientRect().height / lineHeight);
-        }),
-      )
-      .toBeLessThanOrEqual(2);
+      .poll(() => nameLine.evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && getComputedStyle(e).webkitLineClamp === "none"))
+      .toBe(true);
+    await expect(nameLine).toHaveText(name);
     await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
   });
 

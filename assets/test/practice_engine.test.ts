@@ -717,7 +717,8 @@ describe("metronome area (008)", () => {
     expect($("#metronome-state")).toBeNull()
     expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
-    expect(text("#practice-tool-tab-metronome")).toContain("Metrônomo")
+    expect(text("#practice-tool-single")).toContain("Metrônomo")
+    expect($("#practice-tool-tabs")).toBeNull()
     expect($("#practice-tool-panel-metronome #metronome")).not.toBeNull()
     expect($("#practice-tools-column #practice-material")).toBeNull()
     expect($("#practice-log-slot #tempo-log")).not.toBeNull()
@@ -739,28 +740,14 @@ describe("metronome area (008)", () => {
     expect($("#practice-tools-none")).not.toBeNull()
   })
 
-  it("shows only built tools as tabs", async () => {
+  it("shows only built tools; a single tool is a heading, not a tab set", async () => {
     await setup(metro())
     click("#practice-block-m2")
     expect($("#metronome")).not.toBeNull()
-    expect($("#practice-tool-tabs [role=tab]")).not.toBeNull()
-    expect(document.querySelectorAll("#practice-tool-tabs [role=tab]")).toHaveLength(1)
+    expect($("#practice-tool-tabs")).toBeNull()
+    expect($("#practice-tool-single")!.dataset.tool).toBe("metronome")
     expect(document.body.textContent).not.toMatch(/em breve/i)
     expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
-  })
-
-  it("moves between tabs with the arrow keys, Home and End; a single tab stays selected and focused", async () => {
-    await setup(metro())
-    const tab = $("#practice-tool-tab-metronome")!
-    tab.focus()
-    for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) {
-      tab.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}))
-      const current = $("#practice-tool-tab-metronome")!
-      expect(current.getAttribute("aria-selected")).toBe("true")
-      expect(current.tabIndex).toBe(0)
-      expect(document.activeElement).toBe(current)
-    }
-    expect($("#practice-tool-panel-metronome")!.getAttribute("aria-labelledby")).toBe("practice-tool-tab-metronome")
   })
 
   it("steps the tempo, disabling a step at the limit", async () => {
@@ -1104,8 +1091,8 @@ describe("mute while a clip plays (008)", () => {
 
   it("shows the switch off by default and never mutes", async () => {
     const {metronome} = await open(false)
-    expect($("#metronome-mute-video")!.getAttribute("role")).toBe("switch")
-    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("false")
+    expect($("#metronome-mute-video")!.classList.contains("chip")).toBe(true)
+    expect($("#metronome-mute-video")!.getAttribute("aria-pressed")).toBe("false")
     click("#practice-player-play")
     expect($("#practice-player")!.dataset.status).toBe("playing")
     expect(metronome.muted).toBe(false)
@@ -1113,7 +1100,7 @@ describe("mute while a clip plays (008)", () => {
 
   it("mutes while the clip plays and clears on pause", async () => {
     const {metronome} = await open(true)
-    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("true")
+    expect($("#metronome-mute-video")!.getAttribute("aria-pressed")).toBe("true")
     click("#practice-player-play")
     expect(metronome.muted).toBe(true)
     click("#practice-player-play")
@@ -1125,7 +1112,7 @@ describe("mute while a clip plays (008)", () => {
     const {metronome} = await open(false)
     click("#metronome-mute-video")
     expect(localStorage.getItem(MutePreference.key("owner-1"))).toBe("1")
-    expect($("#metronome-mute-video")!.getAttribute("aria-checked")).toBe("true")
+    expect($("#metronome-mute-video")!.getAttribute("aria-pressed")).toBe("true")
     click("#practice-player-play")
     expect(metronome.muted).toBe(true)
     click("#metronome-mute-video")
@@ -1253,7 +1240,7 @@ describe("fretboard tool panel (022)", () => {
 
   it("draws the whole-neck diagram with legend and frets caption from memory", async () => {
     const {pushes} = await setup(reply(cfg()))
-    expect($("#practice-tool-tab-fretboard_scales")).not.toBeNull()
+    expect($("#practice-tool-single")!.dataset.tool).toBe("fretboard_scales")
     expect($("#practice-tool-panel-fretboard_scales #practice-fretboard")!.getAttribute("role")).toBe("img")
     expect($("#practice-fretboard-legend")).not.toBeNull()
     expect(text("#practice-fretboard-frets")).toContain("0–17")

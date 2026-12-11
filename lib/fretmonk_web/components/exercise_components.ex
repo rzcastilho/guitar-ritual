@@ -182,7 +182,7 @@ defmodule FretmonkWeb.ExerciseComponents do
       <div class="exercise-row-col exercise-row-col-defaults">
         <p class="exercise-row-defaults fm-numeral">
           {gettext("exercises.row.defaults",
-            duration: Duration.format_minutes(@exercise.default_duration_minutes),
+            duration: Duration.format_block(@exercise.default_duration_minutes),
             start: @exercise.default_start_bpm,
             target: @exercise.default_target_bpm
           )}
@@ -344,7 +344,7 @@ defmodule FretmonkWeb.ExerciseComponents do
       <h1 id="template-name" data-user-data>{@template.name}</h1>
       <p id="template-category"><.category_badge category={@template.category} /></p>
       <p id="template-duration" class="fm-numeral">
-        {gettext("exercise.duration_minutes", count: @template.default_duration_minutes)}
+        {Duration.format_block(@template.default_duration_minutes)}
       </p>
       <p id="template-tempos" class="fm-numeral">
         {gettext("exercise.tempo_range",
@@ -441,7 +441,6 @@ defmodule FretmonkWeb.ExerciseComponents do
       data-categories={Jason.encode!(@categories)}
       data-untitled={gettext("exercise.summary.untitled")}
       data-fretboard-blank={gettext("fretboard.summary.blank")}
-      data-duration-template={gettext("exercise.duration_minutes", count: "{count}")}
       data-tempo-template={gettext("exercise.tempo_range", start: "{start}", target: "{target}")}
     >
       <h2 id="exercise-summary-heading">{gettext("editor.summary.in_plan")}</h2>
@@ -454,7 +453,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         </p>
         <p class="plan-block-preview-meta fm-numeral">
           <span id="summary-duration">
-            {gettext("exercise.duration_minutes", count: @duration)}
+            {Duration.format_block(@duration)}
           </span>
           <span id="summary-tempo">
             {gettext("exercise.tempo_range", start: @start_bpm, target: @target_bpm)}
