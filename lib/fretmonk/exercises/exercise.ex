@@ -51,6 +51,10 @@ defmodule Fretmonk.Exercises.Exercise do
     field :has_tablature, :boolean, virtual: true
     field :fretboard, :map
     field :has_fretboard, :boolean, virtual: true
+    # The team template an own exercise was copied from; never cast (set by the context).
+    field :template_id, :binary_id
+    # On a template row of the library: whether the user has an exercise copied from it.
+    field :has_own_version, :boolean, virtual: true, default: false
 
     embeds_many :tab_notes, TabNote, on_replace: :delete
 
@@ -154,6 +158,15 @@ defmodule Fretmonk.Exercises.Exercise do
   @doc "Whether the exercise was copied from a ready-made plan by the team."
   @spec from_team?(t()) :: boolean()
   def from_team?(%__MODULE__{source_author: author}), do: author == "team"
+
+  @doc """
+  Whether an own exercise was copied from a team template: customized in the editor or copied
+  with a ready-made plan. Copies made before the source was recorded still count through
+  `from_team?/1`.
+  """
+  @spec customized?(t()) :: boolean()
+  def customized?(%__MODULE__{template_id: id} = exercise),
+    do: not is_nil(id) or from_team?(exercise)
 
   @doc """
   Changeset used only by `Fretmonk.Templates`: `attrs` come from validated team input

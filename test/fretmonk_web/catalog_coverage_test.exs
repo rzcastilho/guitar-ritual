@@ -153,7 +153,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
     test "with items is fully translated", %{conn: conn, scope: scope} do
       Fretmonk.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises")
-      assert has_element?(view, "#exercises .exercise-row")
+      assert has_element?(view, "#exercises-mine .exercise-row")
       assert has_element?(view, "#exercises-count")
       assert_translated(render(view))
     end
@@ -161,7 +161,9 @@ defmodule FretmonkWeb.CatalogCoverageTest do
     test "no results is fully translated", %{conn: conn, scope: scope} do
       Fretmonk.ExercisesFixtures.exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, "/exercises?q=zzz")
-      assert has_element?(view, "#exercises-no-results")
+      assert has_element?(view, "#exercises-mine-empty")
+      assert has_element?(view, "#exercises-templates-empty")
+      assert has_element?(view, "#clear-filters")
       assert_translated(render(view))
     end
   end

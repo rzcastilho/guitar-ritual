@@ -796,6 +796,64 @@ defmodule Fretmonk.ExercisesTest do
       assert Exercises.library_counts(scope) == %{own: 1, templates: 2}
     end
 
+    test "library_counts/2 follows search and category", %{scope: scope} do
+      template_fixture(%{
+        category: "theory",
+        texts: %{"pt" => %{"name" => "Escala maior", "instructions" => ""}}
+      })
+
+      template_fixture(%{texts: %{"pt" => %{"name" => "Arpejo", "instructions" => ""}}})
+      exercise_fixture(scope, %{name: "Escala menor", category: :technique})
+
+      assert Exercises.library_counts(scope, q: "escala") == %{own: 1, templates: 1}
+      assert Exercises.library_counts(scope, category: :theory) == %{own: 0, templates: 1}
+      assert Exercises.library_counts(scope, q: "zzz") == %{own: 0, templates: 0}
+    end
+
+    test "list_library/2 keeps one origin with :origin", %{scope: scope} do
+      t = template_fixture()
+      own = exercise_fixture(scope)
+
+      assert Enum.map(Exercises.list_library(scope, origin: :mine), & &1.id) == [own.id]
+      assert Enum.map(Exercises.list_library(scope, origin: :templates), & &1.id) == [t.id]
+      assert length(Exercises.list_library(scope, origin: :all)) == 2
+    end
+
+    test "a template row says whether the user has a copy of it", %{scope: scope} do
+      t = template_fixture()
+      other = template_fixture()
+
+      {:ok, copy, _} = Exercises.create_exercise(scope, valid_exercise_attrs(), template_id: t.id)
+      assert copy.template_id == t.id
+
+      {:ok, _, _} =
+        Exercises.create_exercise(scope_fixture(), valid_exercise_attrs(), template_id: other.id)
+
+      rows = Map.new(Exercises.list_library(scope), &{&1.id, &1.has_own_version})
+      assert rows[t.id] == true
+      assert rows[other.id] == false
+      assert rows[copy.id] == false
+    end
+
+    test "create_exercise/3 ignores a template id that is not a visible template", %{scope: scope} do
+      hidden = hidden_template_fixture()
+      own = exercise_fixture(scope)
+
+      for id <- [hidden.id, own.id, Ecto.UUID.generate(), "not-a-uuid"] do
+        {:ok, exercise, _} =
+          Exercises.create_exercise(scope, valid_exercise_attrs(), template_id: id)
+
+        assert is_nil(exercise.template_id)
+      end
+    end
+
+    test "a template stays listed after the user customizes it", %{scope: scope} do
+      t = template_fixture()
+      {:ok, _, _} = Exercises.create_exercise(scope, valid_exercise_attrs(), template_id: t.id)
+
+      assert t.id in Enum.map(Exercises.list_library(scope), & &1.id)
+    end
+
     test "usable_exercise_ids/2", %{scope: scope} do
       mine = exercise_fixture(scope)
       theirs = exercise_fixture(scope_fixture())

@@ -579,6 +579,7 @@ defmodule Fretmonk.Plans do
         Map.merge(origin, %{
           id: Map.fetch!(copies, template.id),
           user_id: user_id,
+          template_id: template.id,
           name: name,
           name_key: NameKey.normalize(name),
           category: template.category,

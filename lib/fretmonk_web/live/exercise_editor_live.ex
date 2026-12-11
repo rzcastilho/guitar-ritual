@@ -37,6 +37,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        exercise: nil,
        template: nil,
        prefill: nil,
+       source_template_id: nil,
        lock_version: nil,
        list_query: %{},
        from: nil,
@@ -84,11 +85,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # `?template=<id>` opens an unsaved copy of a visible template; nothing is stored until
   # Save (FR-011), and an unknown or hidden id is not found.
   defp load_new(socket, template_id) do
-    {prefill, exercise} = new_draft(socket.assigns.current_scope, template_id)
+    {prefill, exercise, source_template_id} = new_draft(socket.assigns.current_scope, template_id)
 
     socket
     |> assign(page_title: gettext("page_title.exercise_new"))
     |> assign(template: nil, exercise: nil, prefill: prefill, lock_version: nil)
+    |> assign(source_template_id: source_template_id)
     |> assign(attempted?: false, saved?: false, warnings: [])
     |> assign(
       confirm: nil,
@@ -102,13 +104,14 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> assign_form(Exercises.change_exercise(exercise))
   end
 
-  defp new_draft(_scope, nil), do: {nil, struct(Exercise, Exercises.new_exercise_defaults())}
+  defp new_draft(_scope, nil),
+    do: {nil, struct(Exercise, Exercises.new_exercise_defaults()), nil}
 
   defp new_draft(scope, id) do
     case Exercises.get_visible_template(scope, id) do
       %Exercise{} = template ->
         prefill = struct(Exercise, template_values(template))
-        {prefill, prefill}
+        {prefill, prefill, template.id}
 
       nil ->
         raise Ecto.NoResultsError, queryable: Exercise
@@ -479,8 +482,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
     try do
       case socket.assigns.exercise do
-        nil -> Exercises.create_exercise(scope, params)
-        exercise -> Exercises.update_exercise(scope, exercise.id, version, params)
+        nil ->
+          Exercises.create_exercise(scope, params, template_id: socket.assigns.source_template_id)
+
+        exercise ->
+          Exercises.update_exercise(scope, exercise.id, version, params)
       end
     rescue
       exception ->
@@ -939,10 +945,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp list_query(params) do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, 200)
     category = params |> Map.get("category") |> Category.parse()
+    origin = Map.get(params, "origin")
 
     %{}
     |> then(&if(String.trim(q) == "", do: &1, else: Map.put(&1, "q", q)))
     |> then(&if(category, do: Map.put(&1, "category", Atom.to_string(category)), else: &1))
+    |> then(&if(origin in ~w(mine templates), do: Map.put(&1, "origin", origin), else: &1))
   end
 
   @impl true

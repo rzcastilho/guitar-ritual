@@ -244,6 +244,26 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
 
       assert has_element?(view, "#back-to-list[href='/exercises?category=theory&q=scale']")
     end
+
+    test "keeps the origin filter on the back link, and drops an unknown one (#64)", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?origin=mine")
+      assert has_element?(view, "#back-to-list[href='/exercises?origin=mine']")
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new?origin=bogus")
+      assert has_element?(view, "#back-to-list[href='/exercises']")
+    end
+
+    test "the list's links carry the origin filter", %{conn: conn, scope: scope} do
+      exercise = exercise_fixture(scope)
+      {:ok, list, _} = live(conn, ~p"/exercises?origin=mine")
+
+      assert has_element?(
+               list,
+               "#edit-#{exercise.id}[href='/exercises/#{exercise.id}?origin=mine']"
+             )
+
+      assert has_element?(list, "#new-exercise[href='/exercises/new?origin=mine']")
+    end
   end
 
   describe "from the plan library" do
@@ -349,15 +369,15 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       refute has_element?(view, "#confirm-delete")
     end
 
-    test "the delete button is destructive and sits first in the actions row, apart from save (#52)",
+    test "the delete button is an outline at rest and sits first in the actions row, apart from save (#52)",
          %{
            conn: conn,
            exercise: exercise
          } do
       {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
 
-      assert has_element?(view, "#delete-exercise.block-action-danger")
-      refute has_element?(view, "#delete-exercise.outline-button")
+      assert has_element?(view, "#delete-exercise.outline-button")
+      refute has_element?(view, "#delete-exercise.block-action-danger")
 
       buttons =
         view
@@ -1400,6 +1420,42 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert baseline(view)["default_duration_minutes"] == "20"
 
       assert Repo.get!(Exercises.Exercise, t.id) == t
+    end
+
+    test "the saved copy records its template, and the list shows both (#64)", %{
+      conn: conn,
+      scope: scope,
+      template: t
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{t.id}")
+      view |> form("#exercise-form") |> render_submit()
+
+      [own] = Exercises.list_exercises(scope)
+      assert own.template_id == t.id
+
+      {:ok, list, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(
+               list,
+               "#exercises-mine #exercises-#{own.id} .exercise-row-meta",
+               "personalizado a partir de um modelo"
+             )
+
+      assert has_element?(
+               list,
+               "#exercises-templates #exercises-#{t.id} .exercise-row-meta",
+               "você tem uma versão sua"
+             )
+    end
+
+    test "a new exercise without a template records none", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> form("#exercise-form", exercise: %{name: "Do zero"})
+      |> render_submit()
+
+      assert [%{template_id: nil}] = Exercises.list_exercises(scope)
     end
 
     test "unknown, malformed and hidden templates are not found", %{conn: conn} do

@@ -459,6 +459,25 @@ defmodule FretmonkWeb.PlanLiveTest do
       refute has_element?(view, "#library-empty")
     end
 
+    test "keeps a template listed when the user has a copy with the same name (#64)", %{
+      conn: conn,
+      scope: scope
+    } do
+      template = template_fixture()
+
+      {:ok, copy, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          valid_exercise_attrs(%{name: template.name}),
+          template_id: template.id
+        )
+
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#library-exercise-#{template.id}")
+      assert has_element?(view, "#library-exercise-#{copy.id}")
+    end
+
     test "filters by search and category like the Exercises screen", %{conn: conn, scope: scope} do
       scales = exercise_fixture(scope, %{name: "Escalas maiores", category: :technique})
       chords = exercise_fixture(scope, %{name: "Acordes", category: :theory})

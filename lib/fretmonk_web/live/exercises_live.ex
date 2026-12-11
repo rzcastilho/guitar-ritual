@@ -1,10 +1,11 @@
 defmodule FretmonkWeb.ExercisesLive do
   @moduledoc """
-  The user's exercise library: ordered, searchable and filterable (contracts/ui-screens.md § 1).
+  The user's exercise library: ordered, searchable and filterable (contracts/ui-screens.md § 1),
+  in two groups, "My exercises" and "Team templates" (03-domain-components.md § 16, #64).
 
-  The search and the category live in the address (`q`, `category`), so a reload, a link or the
-  browser's back button restores the same view. Links to the editor are plain `href`s and carry
-  the same query, so "Back to list" returns to it.
+  The search, the category and the origin live in the address (`q`, `category`, `origin`), so a
+  reload, a link or the browser's back button restores the same view. Links to the editor are
+  plain `href`s and carry the same query, so "Back to list" returns to it.
   """
   use FretmonkWeb, :live_view
 
@@ -17,43 +18,58 @@ defmodule FretmonkWeb.ExercisesLive do
   alias Fretmonk.Exercises.{Category, FaultInjection}
 
   @max_query_length 200
+  @origins [:all, :mine, :templates]
+  @empty_counts %{own: 0, templates: 0}
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
      |> assign(page_title: gettext("page_title.exercises"))
-     |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
+     |> assign(q: "", category: nil, origin: :all)
+     |> assign(counts: @empty_counts, totals: @empty_counts)
      |> assign(load_failed?: false)
-     |> stream(:exercises, [])}
+     |> stream_configure(:mine, dom_id: &"exercises-#{&1.id}")
+     |> stream_configure(:templates, dom_id: &"exercises-#{&1.id}")
+     |> stream(:mine, [])
+     |> stream(:templates, [])}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
     q = params |> Map.get("q", "") |> to_string() |> String.slice(0, @max_query_length)
     category = params |> Map.get("category") |> Category.parse()
+    origin = params |> Map.get("origin") |> parse_origin()
 
-    {:noreply, socket |> assign(q: q, category: category) |> load_exercises() |> push_loaded()}
+    {:noreply,
+     socket
+     |> assign(q: q, category: category, origin: origin)
+     |> load_exercises()
+     |> push_loaded()}
   end
 
-  # Reruns the query for the current `q` and `category`; the client's "Try again" lands here.
+  # Reruns the query for the current filters; the client's "Try again" lands here.
   @impl true
   def handle_event("retry_load", _params, socket),
     do: {:noreply, socket |> load_exercises() |> push_loaded()}
 
-  # The search field keeps the chosen category: only `q` comes from the form.
+  # The search field keeps the chosen category and origin: only `q` comes from the form.
   def handle_event("filter", params, socket) do
-    patch_list(socket, Map.get(params, "q", ""), socket.assigns.category)
+    patch_list(socket, Map.get(params, "q", ""), socket.assigns.category, socket.assigns.origin)
   end
 
   # Pressing the selected chip, or "All" (an empty category), leaves no category.
   def handle_event("filter_category", %{"category" => value}, socket) do
     category = Category.parse(value)
     category = if category == socket.assigns.category, do: nil, else: category
-    patch_list(socket, socket.assigns.q, category)
+    patch_list(socket, socket.assigns.q, category, socket.assigns.origin)
   end
 
-  def handle_event("clear_filters", _params, socket), do: patch_list(socket, "", nil)
+  def handle_event("filter_origin", %{"origin" => value}, socket) do
+    patch_list(socket, socket.assigns.q, socket.assigns.category, parse_origin(value))
+  end
+
+  def handle_event("clear_filters", _params, socket), do: patch_list(socket, "", nil, :all)
 
   # The block count is read when the button is armed, so it reflects the plan as it is now. An
   # exercise the user does not own (or that no block uses) has no impact to show.
@@ -74,14 +90,18 @@ defmodule FretmonkWeb.ExercisesLive do
   end
 
   # An exercise that is already gone counts as deleted: the row must leave the list either way.
+  # Deleting a copy of a template refreshes that template's row, whose "own version" note may go.
   def handle_event("delete_exercise", %{"id" => id}, socket) do
-    FaultInjection.maybe_fail!(:exercise_delete, socket.assigns.current_scope.user.id)
+    scope = socket.assigns.current_scope
+    FaultInjection.maybe_fail!(:exercise_delete, scope.user.id)
+    exercise = Exercises.get_exercise(scope, id)
 
-    case Exercises.delete_exercise(socket.assigns.current_scope, id) do
+    case Exercises.delete_exercise(scope, id) do
       result when result in [:ok, {:error, :not_found}] ->
         socket =
           socket
-          |> stream_delete_by_dom_id(:exercises, "exercises-#{id}")
+          |> stream_delete_by_dom_id(:mine, "exercises-#{id}")
+          |> refresh_template(exercise && exercise.template_id)
           |> recount()
 
         {:reply, %{status: "deleted", message: gettext("exercise.deleted")}, socket}
@@ -95,19 +115,38 @@ defmodule FretmonkWeb.ExercisesLive do
       {:reply, %{status: "failed", message: gettext("exercises.delete_failed")}, socket}
   end
 
+  defp refresh_template(socket, nil), do: socket
+
+  defp refresh_template(socket, template_id) do
+    if show_templates?(socket.assigns.origin) do
+      rows =
+        Exercises.list_library(socket.assigns.current_scope,
+          q: socket.assigns.q,
+          category: socket.assigns.category,
+          origin: :templates,
+          ids: [template_id]
+        )
+
+      Enum.reduce(rows, socket, &stream_insert(&2, :templates, &1))
+    else
+      socket
+    end
+  end
+
   defp recount(socket) do
-    %{own: own, templates: templates} = Exercises.library_counts(socket.assigns.current_scope)
+    scope = socket.assigns.current_scope
 
     assign(socket,
-      own_count: own,
-      total_count: own + templates,
-      shown_count: max(socket.assigns.shown_count - 1, 0)
+      counts:
+        Exercises.library_counts(scope, q: socket.assigns.q, category: socket.assigns.category),
+      totals: Exercises.library_counts(scope)
     )
   end
 
-  defp patch_list(socket, q, category),
+  defp patch_list(socket, q, category, origin),
     do:
-      {:noreply, push_patch(socket, to: ~p"/exercises?#{list_query(q, category)}", replace: true)}
+      {:noreply,
+       push_patch(socket, to: ~p"/exercises?#{list_query(q, category, origin)}", replace: true)}
 
   # A database failure keeps the last counts and rows and shows the failure block instead (R-04).
   # The load seams apply only to the connected load, so the first paint never consumes them.
@@ -119,15 +158,18 @@ defmodule FretmonkWeb.ExercisesLive do
       FaultInjection.maybe_fail!({:load, "exercises"}, scope.user.id)
     end
 
-    exercises =
-      Exercises.list_library(scope, q: socket.assigns.q, category: socket.assigns.category)
+    %{q: q, category: category, origin: origin} = socket.assigns
 
-    %{own: own, templates: templates} = Exercises.library_counts(scope)
+    {mine, templates} =
+      scope
+      |> Exercises.list_library(q: q, category: category, origin: origin)
+      |> Enum.split_with(&(not is_nil(&1.user_id)))
 
     socket
     |> assign(load_failed?: false)
-    |> assign(shown_count: length(exercises), total_count: own + templates, own_count: own)
-    |> stream(:exercises, exercises, reset: true)
+    |> stream(:mine, mine, reset: true)
+    |> stream(:templates, templates, reset: true)
+    |> recount()
   rescue
     _error in [DBConnection.ConnectionError, Postgrex.Error] ->
       assign(socket, load_failed?: true)
@@ -142,22 +184,74 @@ defmodule FretmonkWeb.ExercisesLive do
     end
   end
 
+  defp parse_origin("mine"), do: :mine
+  defp parse_origin("templates"), do: :templates
+  defp parse_origin(origin) when origin in @origins, do: origin
+  defp parse_origin(_), do: :all
+
+  defp show_mine?(origin), do: origin in [:all, :mine]
+  defp show_templates?(origin), do: origin in [:all, :templates]
+
   # Only the non-default parts go into the address.
-  defp list_query(q, category) do
+  defp list_query(q, category, origin) do
     q = q |> to_string() |> String.slice(0, @max_query_length)
     category = Category.parse(category)
 
     %{}
     |> then(&if(String.trim(q) == "", do: &1, else: Map.put(&1, "q", q)))
     |> then(&if(category, do: Map.put(&1, "category", Atom.to_string(category)), else: &1))
+    |> then(&if(origin == :all, do: &1, else: Map.put(&1, "origin", Atom.to_string(origin))))
   end
+
+  defp filtered?(assigns),
+    do: String.trim(assigns.q) != "" or not is_nil(assigns.category) or assigns.origin != :all
+
+  # "13 exercises: 2 yours, 11 templates"; with one origin chosen, only that one.
+  defp count_text(%{own: own, templates: templates}, origin) do
+    mine_part = ngettext("exercises.count_mine.one", "exercises.count_mine.other", own)
+
+    templates_part =
+      ngettext("exercises.count_templates.one", "exercises.count_templates.other", templates)
+
+    case origin do
+      :all ->
+        gettext("exercises.count_split",
+          total: total_text(own + templates),
+          mine: mine_part,
+          templates: templates_part
+        )
+
+      :mine ->
+        gettext("exercises.count_single", total: total_text(own), part: mine_part)
+
+      :templates ->
+        gettext("exercises.count_single", total: total_text(templates), part: templates_part)
+    end
+  end
+
+  defp total_text(count),
+    do: ngettext("exercises.count_total.one", "exercises.count_total.other", count)
+
+  defp origin_label(:all), do: gettext("exercises.filter.origin.all")
+  defp origin_label(:mine), do: gettext("exercises.filter.origin.mine")
+  defp origin_label(:templates), do: gettext("exercises.filter.origin.templates")
+
+  defp origin_count(%{own: own, templates: templates}, :all), do: own + templates
+  defp origin_count(%{own: own}, :mine), do: own
+  defp origin_count(%{templates: templates}, :templates), do: templates
 
   @impl true
   def render(assigns) do
-    list_query = list_query(assigns.q, assigns.category)
+    list_query = list_query(assigns.q, assigns.category, assigns.origin)
 
     assigns =
-      assign(assigns, new_path: ~p"/exercises/new?#{list_query}", list_query: list_query)
+      assign(assigns,
+        new_path: ~p"/exercises/new?#{list_query}",
+        list_query: list_query,
+        library_empty?: assigns.totals.own + assigns.totals.templates == 0,
+        filtered?: filtered?(assigns),
+        origins: @origins
+      )
 
     ~H"""
     <Layouts.frame
@@ -180,8 +274,33 @@ defmodule FretmonkWeb.ExercisesLive do
         </:aside>
       </.page_header>
 
-      <%= if @total_count > 0 do %>
+      <%= if not @library_empty? do %>
         <div id="exercise-toolbar" class="exercise-toolbar">
+          <div class="exercise-origin">
+            <p id="exercise-origin-label" class="field-label">
+              {gettext("exercises.filter.origin.label")}
+            </p>
+            <div
+              id="exercise-origin-filter"
+              class="segmented segmented-rect"
+              role="group"
+              aria-labelledby="exercise-origin-label"
+            >
+              <button
+                :for={origin <- @origins}
+                type="button"
+                id={"origin-option-#{origin}"}
+                class="segmented-option"
+                aria-pressed={to_string(@origin == origin)}
+                phx-click="filter_origin"
+                phx-value-origin={origin}
+              >
+                {origin_label(origin)}
+                <span class="segmented-count fm-numeral">{origin_count(@counts, origin)}</span>
+              </button>
+            </div>
+          </div>
+
           <.form
             for={%{}}
             as={:filter}
@@ -192,19 +311,18 @@ defmodule FretmonkWeb.ExercisesLive do
             phx-submit="filter"
           >
             <div class="field">
-              <label for="exercise-search" class="sr-only">{gettext("exercises.search.label")}</label>
-              <div class="search-field">
-                <.icon name="hero-magnifying-glass" class="search-field-icon" />
-                <input
-                  type="search"
-                  id="exercise-search"
-                  name="q"
-                  value={@q}
-                  placeholder={gettext("exercises.search.placeholder")}
-                  autocomplete="off"
-                  phx-debounce="200"
-                />
-              </div>
+              <label for="exercise-search" class="field-label">
+                {gettext("exercises.search.label")}
+              </label>
+              <input
+                type="search"
+                id="exercise-search"
+                name="q"
+                value={@q}
+                placeholder={gettext("exercises.search.placeholder")}
+                autocomplete="off"
+                phx-debounce="200"
+              />
             </div>
             <div class="field">
               <div
@@ -232,11 +350,20 @@ defmodule FretmonkWeb.ExercisesLive do
             </div>
           </.form>
 
-          <p id="exercises-count" role="status" aria-live="polite" class="exercise-count">
-            {ngettext("exercises.count.one", "exercises.count.other", @total_count,
-              shown: @shown_count
-            )}
-          </p>
+          <div class="exercise-status">
+            <p id="exercises-count" role="status" aria-live="polite" class="exercise-count">
+              {count_text(@counts, @origin)}
+            </p>
+            <button
+              :if={@filtered?}
+              type="button"
+              id="clear-filters"
+              class="outline-button button-compact"
+              phx-click="clear_filters"
+            >
+              {gettext("exercises.clear_filters")}
+            </button>
+          </div>
         </div>
       <% end %>
 
@@ -253,27 +380,55 @@ defmodule FretmonkWeb.ExercisesLive do
           title={gettext("state.load_failed.exercises.title")}
           retry="retry_load"
         />
-        <ul
+        <div
           id="exercises"
-          phx-update="stream"
-          class={["exercise-list", @load_failed? && "hidden"]}
+          class={["exercise-groups", (@load_failed? or @library_empty?) && "hidden"]}
         >
-          <.exercise_row
-            :for={{id, exercise} <- @streams.exercises}
-            id={id}
-            exercise={exercise}
-            list_query={@list_query}
-          />
-        </ul>
+          <.exercise_group
+            :if={show_mine?(@origin)}
+            id="exercises-mine"
+            title={gettext("exercises.group.mine.title")}
+            text={gettext("exercises.group.mine.text")}
+            empty={
+              if(@totals.own == 0,
+                do: gettext("exercises.group.mine.empty"),
+                else: gettext("exercises.group.mine.empty_filtered")
+              )
+            }
+            empty?={@counts.own == 0}
+          >
+            <ul id="exercises-mine-list" phx-update="stream" class="exercise-list">
+              <.exercise_row
+                :for={{id, exercise} <- @streams.mine}
+                id={id}
+                exercise={exercise}
+                list_query={@list_query}
+              />
+            </ul>
+          </.exercise_group>
+
+          <.exercise_group
+            :if={show_templates?(@origin)}
+            id="exercises-templates"
+            title={gettext("exercises.group.templates.title")}
+            text={gettext("exercises.group.templates.text")}
+            empty={gettext("exercises.group.templates.empty_filtered")}
+            empty?={@counts.templates == 0}
+          >
+            <ul id="exercises-templates-list" phx-update="stream" class="exercise-list">
+              <.exercise_row
+                :for={{id, exercise} <- @streams.templates}
+                id={id}
+                exercise={exercise}
+                list_query={@list_query}
+              />
+            </ul>
+          </.exercise_group>
+        </div>
       </div>
 
-      <.invitation
-        :if={@own_count == 0 and @total_count > 0 and not @load_failed?}
-        new_path={@new_path}
-      />
-
       <section
-        :if={@total_count == 0 and not @load_failed?}
+        :if={@library_empty? and not @load_failed?}
         id="exercises-empty"
         class="exercise-panel"
       >
@@ -282,22 +437,6 @@ defmodule FretmonkWeb.ExercisesLive do
         <a id="empty-new-exercise" href={@new_path} class="outline-button">
           {gettext("exercises.new")}
         </a>
-      </section>
-
-      <section
-        :if={@total_count > 0 and @shown_count == 0 and not @load_failed?}
-        id="exercises-no-results"
-        class="exercise-panel"
-      >
-        <p>{gettext("exercises.empty")}</p>
-        <button
-          type="button"
-          id="clear-filters"
-          class="outline-button"
-          phx-click="clear_filters"
-        >
-          {gettext("common.clear")}
-        </button>
       </section>
     </Layouts.frame>
     """
