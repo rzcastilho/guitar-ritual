@@ -18,6 +18,9 @@ export async function expectTargetsLargeEnough(page: Page, min = 44) {
       .filter(({ r, s }) => r.width > 0 && r.height > 0 && s.visibility !== "hidden")
       // The skip link is off-screen until focused; it is measured while focused in keyboard.spec.ts.
       .filter(({ e }) => !e.classList.contains("skip-link"))
+      // Staff cells of the tablature editor are exempt: dense by nature, with the number pad and arrow
+      // buttons as the 44-pt way to do the same things (Principle V, 021 FR-015).
+      .filter(({ e }) => !e.classList.contains("tab-cell"))
       .filter(({ r }) => r.width < min - 0.5 || r.height < min - 0.5)
       .map(({ e, r }) => `${e.outerHTML.slice(0, 60)} ${Math.round(r.width)}x${Math.round(r.height)}`);
   }, min);

@@ -266,7 +266,7 @@ describe("toolTabs", () => {
   })
 
   it("lists the metronome when the block has it and both tempos", () => {
-    expect(BUILT_TOOLS).toEqual(["metronome"])
+    expect(BUILT_TOOLS).toEqual(["metronome", "fretboard_scales"])
     expect(toolTabs(withTools(["metronome"], 80))).toEqual(["metronome"])
   })
 
@@ -275,12 +275,25 @@ describe("toolTabs", () => {
   })
 
   it("omits tools that are not built yet", () => {
-    expect(toolTabs(withTools(["tuner", "recorder", "fretboard_scales"], 80))).toEqual([])
+    expect(toolTabs(withTools(["tuner", "recorder"], 80))).toEqual([])
     expect(toolTabs(withTools(["tuner", "metronome"], 80))).toEqual(["metronome"])
   })
 
   it("is empty for a block with no tools", () => {
     expect(toolTabs(withTools([], 80))).toEqual([])
+  })
+
+  it("offers fretboard_scales whenever the block has it on, after the metronome", () => {
+    expect(toolTabs(withTools(["fretboard_scales"], null))).toEqual(["fretboard_scales"])
+    expect(toolTabs(withTools(["fretboard_scales", "recorder", "tuner", "metronome"], 80))).toEqual(["metronome", "fretboard_scales"])
+  })
+
+  it("maps the fretboard of the load reply, absent as null", () => {
+    const base = {id: "x", position: 0, duration_minutes: 10, exercise_name: "E", category: "technique"}
+    expect(toPracticeBlock(base).fretboard).toBeNull()
+    expect(toPracticeBlock({...base, fretboard: null}).fretboard).toBeNull()
+    const fretboard = {mode: "scale" as const, root: 0, scale: "major" as const, chord: "major" as const, chord_root: 0, extras: [], highlights: [0], strings: [true, true, true, true, true, true], label: "interval" as const, mirrored: false, tuning: "standard" as const}
+    expect(toPracticeBlock({...base, fretboard}).fretboard).toEqual(fretboard)
   })
 })
 

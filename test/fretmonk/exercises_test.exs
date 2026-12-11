@@ -869,4 +869,326 @@ defmodule Fretmonk.ExercisesTest do
       assert Repo.get!(Exercise, hidden.id) == hidden
     end
   end
+
+  describe "tablature" do
+    alias Fretmonk.Exercises.Tablature
+
+    test "a create without tablature gives a blank 2 x 4/4 Standard staff", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert %{tuning: :standard, tab_signature: "4/4", tab_measures: 2, tab_notes: []} = exercise
+      assert Tablature.to_payload(exercise).notes == []
+    end
+
+    test "an update with a tablature normalizes the order and bumps the version", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [notes: [[6, 2, "x", nil], [3, 17, 12, "h"], [1, 2, 0, nil]], tuning: "drop_d"],
+          %{name: exercise.name}
+        )
+
+      assert {:ok, updated, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert updated.lock_version == 2
+      assert updated.tuning == :drop_d
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Tablature.to_payload(stored).notes == [
+               [1, 2, 0, nil],
+               [6, 2, "x", nil],
+               [3, 17, 12, "h"]
+             ]
+    end
+
+    test "a tablature-only change makes a save from a second tab stale", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 1,
+                 exercise_attrs_with_tablature([notes: [[1, 1, 3, nil]]], %{name: exercise.name})
+               )
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "From the other tab"})
+
+      assert latest.lock_version == 2
+      assert [%{fret: 3}] = latest.tab_notes
+    end
+
+    test "an invalid tablature stores nothing, other fields included", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+
+      attrs =
+        exercise_attrs_with_tablature([notes: [[1, 1, 25, nil]]], %{name: "After"})
+
+      assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert {"tablature.error.invalid", _} = changeset.errors[:tablature]
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.lock_version == 1
+      assert stored.tab_notes == []
+    end
+
+    test "an unknown tuning stores nothing", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      attrs = exercise_attrs_with_tablature([tuning: "open_g"], %{name: "After"})
+
+      assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert {"tablature.error.tuning_invalid", _} = changeset.errors[:tuning]
+      assert Exercises.get_exercise(scope, exercise.id).name == "Before"
+    end
+
+    test "another user's exercise is not found", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      other = scope_fixture()
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(
+                 other,
+                 exercise.id,
+                 1,
+                 exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]])
+               )
+
+      assert Exercises.get_exercise(scope, exercise.id).tab_notes == []
+    end
+
+    test "has_tablature in the lists", %{scope: scope} do
+      blank = exercise_fixture(scope, %{name: "A blank"})
+
+      {:ok, written, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_tablature(notes: [[2, 3, 5, nil]]))
+
+      for rows <- [Exercises.list_exercises(scope), Exercises.list_library(scope)] do
+        flags = Map.new(rows, &{&1.id, &1.has_tablature})
+        assert flags[blank.id] == false
+        assert flags[written.id] == true
+      end
+    end
+  end
+
+  describe "fretboard" do
+    test "create stores the normalized map", %{scope: scope} do
+      attrs = exercise_attrs_with_fretboard(%{"extras" => [3, 6], "highlights" => [0, 4, 6]})
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      assert exercise.fretboard["extras"] == [3, 6]
+      assert exercise.fretboard["highlights"] == [0, 4, 6]
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == exercise.fretboard
+    end
+
+    test "update normalizes extras that are already in the base", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs = exercise_attrs_with_fretboard(%{"extras" => [4], "highlights" => []})
+      assert {:ok, updated, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert updated.fretboard["extras"] == []
+      assert updated.fretboard["highlights"] == [0]
+    end
+
+    test "blank stores NULL and absent leaves it untouched", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      assert exercise.fretboard
+
+      assert {:ok, same, _} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "Renamed"})
+
+      assert same.fretboard == exercise.fretboard
+
+      blank = exercise_attrs_with_fretboard(%{}, value: "blank")
+      assert {:ok, cleared, _} = Exercises.update_exercise(scope, exercise.id, 2, blank)
+      assert cleared.fretboard == nil
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+    end
+
+    test "an invalid value saves nothing else", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      attrs = exercise_attrs_with_fretboard(%{}, [value: "{nope"], %{name: "After"})
+
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               Exercises.update_exercise(scope, exercise.id, 1, attrs)
+
+      assert %{fretboard: ["fretboard.error.invalid"]} = errors_on(changeset)
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.fretboard == nil
+      assert stored.lock_version == 1
+    end
+
+    test "a diagram-only change bumps lock_version and the old copy goes stale", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert {:ok, %{lock_version: 2}, _} =
+               Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 1,
+                 %{"fretboard" => Jason.encode!(fretboard_config())}
+               )
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, 1, %{name: "Late"})
+
+      assert latest.fretboard["mode"] == "scale"
+    end
+
+    test "a foreign exercise is not found", %{scope: scope} do
+      foreign = exercise_fixture(scope_fixture())
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(scope, foreign.id, 1, exercise_attrs_with_fretboard())
+    end
+
+    test "list rows carry has_fretboard", %{scope: scope} do
+      {:ok, with, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_fretboard(%{}, [], %{name: "With"}))
+
+      without = exercise_fixture(scope, %{name: "Without"})
+
+      flags = Map.new(Exercises.list_exercises(scope), &{&1.id, &1.has_fretboard})
+      assert flags[with.id] == true
+      assert flags[without.id] == false
+
+      library = Map.new(Exercises.list_library(scope), &{&1.id, &1.has_fretboard})
+      assert library[with.id] == true
+    end
+  end
+
+  describe "audio items" do
+    test "url, times, name, kind and order equal after reopen", %{scope: scope} do
+      items = %{
+        "0" => %{
+          "url" => "https://site.com/a.mp3",
+          "start_seconds" => 30,
+          "end_seconds" => nil,
+          "name" => "First",
+          "kind" => "backing"
+        },
+        "1" => %{
+          "url" => "https://other.org/b.ogg",
+          "start_seconds" => 0,
+          "end_seconds" => 90,
+          "name" => nil,
+          "kind" => "reference"
+        }
+      }
+
+      attrs = Map.put(exercise_attrs_with_audio(0), "audio_items", items)
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Enum.map(
+               stored.audio_items,
+               &{&1.position, &1.url, &1.start_seconds, &1.end_seconds, &1.name, &1.kind}
+             ) == [
+               {0, "https://site.com/a.mp3", 30, nil, "First", :backing},
+               {1, "https://other.org/b.ogg", 0, 90, nil, :reference}
+             ]
+    end
+
+    test "another user's exercise is not found", %{scope: scope} do
+      other = scope_fixture()
+      {:ok, theirs, _} = Exercises.create_exercise(other, exercise_attrs_with_audio(2))
+
+      assert Exercises.get_exercise(scope, theirs.id) == nil
+
+      assert {:error, :not_found} =
+               Exercises.update_exercise(scope, theirs.id, theirs.lock_version, %{
+                 "audio_items" => audio_attrs(1)
+               })
+
+      assert length(Exercises.get_exercise(other, theirs.id).audio_items) == 2
+    end
+
+    test "a forged hidden item with an http link is refused and nothing is stored", %{
+      scope: scope
+    } do
+      attrs =
+        Map.put(exercise_attrs_with_audio(0), "audio_items", %{
+          "0" => %{"url" => "http://site.com/a.mp3", "kind" => "backing"}
+        })
+
+      assert {:error, %Ecto.Changeset{} = changeset} = Exercises.create_exercise(scope, attrs)
+      refute changeset.valid?
+
+      assert Exercises.list_exercises(scope) |> Enum.filter(&(&1.name == attrs["name"])) == []
+    end
+
+    test "20 items are accepted and 21 refused with the limit message", %{scope: scope} do
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(20))
+      assert length(exercise.audio_items) == 20
+
+      assert {:error, changeset} = Exercises.create_exercise(scope, exercise_attrs_with_audio(21))
+      refute changeset.valid?
+
+      assert [%{position: ["audio.error.limit"]}] =
+               errors_on(changeset).audio_items |> Enum.reject(&(&1 == %{}))
+
+      assert Exercises.count_exercises(scope) == 1
+    end
+
+    test "an audio-only change bumps lock_version and a second tab goes stale", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(2))
+      version = Exercises.get_exercise(scope, exercise.id).lock_version
+
+      assert {:ok, %{lock_version: bumped}, _} =
+               Exercises.update_exercise(scope, exercise.id, version, %{
+                 "audio_items" => audio_attrs(1)
+               })
+
+      assert bumped == version + 1
+
+      assert {:error, :stale, latest} =
+               Exercises.update_exercise(scope, exercise.id, version, %{name: "Late"})
+
+      assert [%{name: "Audio 1"}] = latest.audio_items
+    end
+
+    test "overwrite replaces the stored list", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(2))
+      version = Exercises.get_exercise(scope, exercise.id).lock_version
+
+      {:ok, _, _} =
+        Exercises.update_exercise(scope, exercise.id, version, %{"audio_items" => audio_attrs(1)})
+
+      latest = Exercises.get_exercise(scope, exercise.id)
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(scope, exercise.id, latest.lock_version, %{
+                 "audio_items" => audio_attrs(3)
+               })
+
+      assert Enum.map(Exercises.get_exercise(scope, exercise.id).audio_items, & &1.name) ==
+               ["Audio 1", "Audio 2", "Audio 3"]
+    end
+  end
+
+  describe "audio_count" do
+    setup do
+      %{scope: scope_fixture()}
+    end
+
+    test "list_exercises/2 and list_library/2 count audio without loading rows", %{scope: scope} do
+      {:ok, with_audio, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_audio(2, %{name: "A"}))
+
+      without = exercise_fixture(scope, %{name: "B"})
+
+      expected = %{with_audio.id => 2, without.id => 0}
+      assert Map.new(Exercises.list_exercises(scope), &{&1.id, &1.audio_count}) == expected
+
+      library = Map.new(Exercises.list_library(scope), &{&1.id, &1.audio_count})
+      assert library == expected
+
+      refute Enum.any?(Exercises.list_exercises(scope), &Ecto.assoc_loaded?(&1.audio_items))
+    end
+  end
 end

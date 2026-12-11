@@ -130,6 +130,28 @@ describe("locale files", () => {
     }
   })
 
+  it("exercise.material.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = [
+      "exercise.material.part.videos",
+      "exercise.material.part.audio",
+      "exercise.material.part.tablature",
+      "exercise.material.part.fretboard",
+      "exercise.material.separator",
+      "exercise.material.instructions_only",
+    ]
+    for (const key of keys) {
+      expect(pt, key).toHaveProperty(key)
+      expect(en, key).toHaveProperty(key)
+      expect(typeof pt[key], key).toBe(typeof en[key])
+    }
+    for (const key of ["exercise.material.part.videos", "exercise.material.part.audio"]) {
+      expect(Object.keys(pt[key] as object).sort(), key).toEqual(["one", "other"])
+      expect(Object.keys(en[key] as object).sort(), key).toEqual(["one", "other"])
+    }
+  })
+
   it("practice texts follow the screen contract", () => {
     const pt = load("pt-BR.json")
     const en = load("en.json")
@@ -164,6 +186,74 @@ describe("locale files", () => {
       expect(catalog, "practice.header.blocks").toHaveProperty("practice.header.blocks")
       expect(catalog, "practice.header.total").toHaveProperty("practice.header.total")
     }
+  })
+
+  it("tablature.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = Object.keys(pt).filter(k => k.startsWith("tablature."))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(k => k.startsWith("tablature.")).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+      for (const catalog of [pt, en]) {
+        const value = catalog[key]
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          expect(text.trim(), key).not.toBe("")
+        }
+      }
+    }
+  })
+
+  it("fretboard.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const keys = Object.keys(pt).filter(k => k.startsWith("fretboard."))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(k => k.startsWith("fretboard.")).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(pt[key]))
+      for (const catalog of [pt, en]) {
+        const value = catalog[key]
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          expect(text.trim(), key).not.toBe("")
+        }
+      }
+    }
+  })
+
+  it("manual drawing keys exist in both locales with the same plural forms", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const isManualKey = (k: string) =>
+      k === "fretboard.mode.manual" || k === "fretboard.session_name" || k.startsWith("fretboard.manual.")
+    const keys = Object.keys(pt).filter(isManualKey)
+    expect(keys.length).toBeGreaterThanOrEqual(32)
+    expect(Object.keys(en).filter(isManualKey).sort()).toEqual(keys.slice().sort())
+    for (const key of ["fretboard.manual.announce.started", "fretboard.manual.confirm_start", "fretboard.session_name"]) {
+      for (const catalog of [pt, en]) {
+        expect(Object.keys(catalog[key] as Record<string, string>).sort(), key).toEqual(["one", "other"])
+      }
+    }
+    expect(shape(en)).toEqual(shape(pt))
+  })
+
+  it("fretboard.region.* and region preview keys exist in both locales", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en.json")
+    const isRegionKey = (k: string) =>
+      k.startsWith("fretboard.region.") || ["fretboard.position_outside", "fretboard.preview_frets", "fretboard.preview_empty_frets"].includes(k)
+    const keys = Object.keys(pt).filter(isRegionKey)
+    expect(keys.length).toBeGreaterThan(0)
+    expect(Object.keys(en).filter(isRegionKey).sort()).toEqual(keys.slice().sort())
   })
 
   it("no practice value is written in capitals", () => {

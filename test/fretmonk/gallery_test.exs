@@ -6,6 +6,8 @@ defmodule Fretmonk.GalleryTest do
   import Fretmonk.GalleryFixtures
   import Fretmonk.TemplatesFixtures
 
+  import Ecto.Query
+
   alias Fretmonk.Gallery
   alias Fretmonk.Repo
 
@@ -368,6 +370,23 @@ defmodule Fretmonk.GalleryTest do
 
       assert {:error, :not_found} =
                Gallery.get_plan_exercise(scope, "hidden", "chromatic-1-2-3-4")
+    end
+  end
+
+  describe "fetch_for_copy/1 fretboard" do
+    test "templates carry their stored fretboard value, Blank as nil" do
+      load(plan_input(%{key: "diagram-plan"}))
+      assert {:ok, %{templates: [blank]}} = Gallery.fetch_for_copy("diagram-plan")
+      assert blank.fretboard == nil
+
+      config = Fretmonk.ExercisesFixtures.fretboard_config(%{"mode" => "both"})
+
+      Repo.one!(from(e in Fretmonk.Exercises.Exercise, where: is_nil(e.user_id)))
+      |> Ecto.Changeset.change(fretboard: config)
+      |> Repo.update!()
+
+      assert {:ok, %{templates: [drawn]}} = Gallery.fetch_for_copy("diagram-plan")
+      assert drawn.fretboard == config
     end
   end
 end

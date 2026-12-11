@@ -156,3 +156,58 @@ msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"
 msgstr[0] "You can have at most %{limit} plan."
 msgstr[1] "You can have at most %{limit} plans."
+
+#: lib/fretmonk_web/tablature_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "tablature.error.tuning_invalid"
+msgstr "Choose one of the available tunings."
+
+#: lib/fretmonk_web/tablature_catalog.ex:17
+#, elixir-autogen, elixir-format, fuzzy
+msgid "tablature.error.invalid"
+msgstr "Choose one of the available tunings."
+
+#: lib/fretmonk_web/fretboard_catalog.ex:15
+#, elixir-autogen, elixir-format
+msgid "fretboard.error.invalid"
+msgstr "This fretboard diagram is not valid. Choose the options again."
+
+#, elixir-format
+msgid "audio.error.link_required"
+msgstr "link is required"
+
+#, elixir-format
+msgid "audio.error.link_invalid"
+msgstr "enter a complete, secure link"
+
+#, elixir-format
+msgid "audio.error.link_too_long"
+msgstr "link cannot exceed 2,048 characters"
+
+#, elixir-format
+msgid "audio.error.time_format"
+msgstr "the expected format is minutes:seconds"
+
+#, elixir-format
+msgid "audio.error.time_too_long"
+msgstr "time cannot exceed 720:00"
+
+#, elixir-format
+msgid "audio.error.end_after_start"
+msgstr "the end must come after the start"
+
+#, elixir-format
+msgid "audio.error.kind_invalid"
+msgstr "choose Backing track or Reference"
+
+#, elixir-format
+msgid "audio.error.name_too_long"
+msgid_plural "audio.error.name_too_long"
+msgstr[0] "name cannot exceed %{count} character"
+msgstr[1] "name cannot exceed %{count} characters"
+
+#, elixir-format
+msgid "audio.error.limit"
+msgid_plural "audio.error.limit"
+msgstr[0] "limit of %{count} audio item reached; remove one first"
+msgstr[1] "limit of %{count} audio items reached; remove one first"

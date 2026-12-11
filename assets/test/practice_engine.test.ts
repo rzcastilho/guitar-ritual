@@ -6,6 +6,7 @@ import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
 import {fakeFactory} from "./support/fake_video"
+import {fakeAudioFactory} from "./support/fake_audio"
 import {MemoryStore, type DayStateRecord, type Fact} from "../js/practice/store"
 
 const BLOCKS = [
@@ -25,6 +26,7 @@ type SetupOptions = {
   dayReply?: DayReply
   online?: boolean
   clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
+  audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
 }
 
@@ -50,6 +52,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       ownerId: () => "owner-1",
       online: () => options.online ?? true,
       clipAdapter: options.clipAdapter,
+      audioAdapter: options.audioAdapter,
       metronome: options.metronome,
       uuid: () => `uuid-${++n}`,
     },
@@ -1132,5 +1135,204 @@ describe("mute while a clip plays (008)", () => {
     expect(metronome.muted).toBe(true)
     click("#practice-block-m2")
     expect(metronome.muted).toBe(false)
+  })
+})
+
+describe("mute while audio plays (025)", () => {
+  const CLIP = {id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: false}
+  const AUDIO = {
+    id: "a1", url: "https://site.com/track.mp3", start_seconds: 10, end_seconds: 20,
+    name: "Backing A", kind: "backing", domain: "site.com",
+  }
+  const blocks = () =>
+    okReply({
+      blocks: [
+        {...BLOCKS[0]!, id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, clips: [CLIP], audio: [AUDIO]},
+        {...BLOCKS[0]!, id: "m2", exercise_id: "ex-2", start_bpm: 60, target_bpm: 80, audio: [{...AUDIO, id: "a2"}]},
+        BLOCKS[2]!,
+      ],
+    } as never)
+
+  async function open(preference: boolean, audioOptions = {}) {
+    localStorage.clear()
+    if (preference) localStorage.setItem(MutePreference.key("owner-1"), "1")
+    const metronome = new Metronome({audio: new PracticeAudio({createContext: () => null})})
+    const fake = fakeFactory()
+    const audioFake = fakeAudioFactory(audioOptions)
+    const env = await setup(blocks(), {clipAdapter: fake.factory, audioAdapter: audioFake.factory, metronome})
+    await vi.advanceTimersByTimeAsync(100)
+    return {...env, metronome, fake, audioFake}
+  }
+
+  const playAudio = async () => {
+    click("#practice-audio-play")
+    await vi.advanceTimersByTimeAsync(500)
+  }
+
+  it("lists the block's audio with the first item selected and nothing requested", async () => {
+    const {audioFake} = await open(true)
+    expect($("#practice-audio-item-a1")).not.toBeNull()
+    expect($("#practice-audio-select-a1")!.getAttribute("aria-current")).toBe("true")
+    expect(audioFake.instances).toHaveLength(0)
+  })
+
+  it("never mutes with the preference off", async () => {
+    const {metronome} = await open(false)
+    await playAudio()
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("mutes while audio plays and clears within 1 s of a pause", async () => {
+    const {metronome} = await open(true)
+    await playAudio()
+    expect(metronome.muted).toBe(true)
+    expect($("#practice-root, #practice-engine")!.dataset.metronomeMuted).toBe("true")
+    click("#practice-audio-play")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute within 1 s of the interval ending", async () => {
+    const {metronome} = await open(true)
+    await playAudio()
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect($("#practice-audio-player")!.dataset.status).toBe("finished")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute when the audio fails", async () => {
+    const {metronome} = await open(true, {playingAfterMs: Infinity})
+    click("#practice-audio-play")
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect($("#practice-audio-player")!.dataset.status).toBe("failed")
+    expect(metronome.muted).toBe(false)
+  })
+
+  it("clears the mute when the block changes and stops the audio", async () => {
+    const {metronome, audioFake} = await open(true)
+    await playAudio()
+    expect(metronome.muted).toBe(true)
+    click("#practice-block-m2")
+    expect(metronome.muted).toBe(false)
+    expect(audioFake.instances[0]!.destroyed).toBe(true)
+  })
+
+  it("stays muted while either medium plays (video + audio combined)", async () => {
+    const {metronome} = await open(true)
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(true)
+    await playAudio()
+    // Starting the audio paused the clip; the metronome stays muted by the audio.
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    expect(metronome.muted).toBe(true)
+    click("#practice-player-play")
+    expect($("#practice-audio-player")!.dataset.status).toBe("paused")
+    expect(metronome.muted).toBe(true)
+    click("#practice-player-play")
+    expect(metronome.muted).toBe(false)
+  })
+})
+
+describe("fretboard tool panel (022)", () => {
+  const cfg = (change: Record<string, unknown> = {}) => ({
+    mode: "scale", root: 0, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
+    strings: [true, true, true, true, true, true], label: "interval", mirrored: false, tuning: "standard", ...change,
+  })
+  const reply = (fretboard: unknown, extra: Record<string, unknown> = {}) =>
+    okReply({
+      blocks: [
+        {...BLOCKS[0], id: "f1", tools: ["fretboard_scales"], exercise_id: "ex-1", fretboard},
+        {...BLOCKS[1], id: "f2", tools: ["fretboard_scales"], exercise_id: "ex-2", fretboard: null, ...extra},
+        {...BLOCKS[2], id: "f3", tools: []},
+      ],
+    } as never)
+
+  it("draws the whole-neck diagram with legend and frets caption from memory", async () => {
+    const {pushes} = await setup(reply(cfg()))
+    expect($("#practice-tool-tab-fretboard_scales")).not.toBeNull()
+    expect($("#practice-tool-panel-fretboard_scales #practice-fretboard")!.getAttribute("role")).toBe("img")
+    expect($("#practice-fretboard-legend")).not.toBeNull()
+    expect(text("#practice-fretboard-frets")).toContain("0–17")
+    expect($("#practice-fretboard-empty")).toBeNull()
+
+    click("#practice-block-f2")
+    click("#practice-block-f1")
+    expect(pushes.filter(p => p.event !== "load")).toEqual([])
+  })
+
+  it("crops to the marked frets for chord C major on string 1 only", async () => {
+    await setup(reply(cfg({mode: "chord", strings: [true, false, false, false, false, false]})))
+    expect(text("#practice-fretboard-frets")).toContain("0–15")
+  })
+
+  const region = (kind: string, from: number, to: number, extra: Record<string, unknown> = {}) => ({
+    kind, from, to, shape: "E", position: 1, ...extra,
+  })
+
+  it("crops the session to the stored fret range", async () => {
+    await setup(reply(cfg({region: region("frets", 5, 8)})))
+    expect(text("#practice-fretboard-frets")).toContain("5–9")
+  })
+
+  it("keeps the window inside the neck for a range at the far end", async () => {
+    await setup(reply(cfg({region: region("frets", 15, 16)})))
+    expect(text("#practice-fretboard-frets")).toContain("13–17")
+  })
+
+  it("widens a range at the nut to five frets", async () => {
+    await setup(reply(cfg({region: region("frets", 0, 0)})))
+    expect(text("#practice-fretboard-frets")).toContain("0–4")
+  })
+
+  it("shows the notice when the region holds no notes", async () => {
+    await setup(reply(cfg({mode: "chord", strings: [true, false, false, false, false, false], region: region("frets", 1, 1)})))
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
+  it("draws the whole neck when the payload has no region", async () => {
+    await setup(reply(cfg()))
+    expect(text("#practice-fretboard-frets")).toContain("0–17")
+  })
+
+  it("shows the notice with the edit link for Blank and for zero notes", async () => {
+    await setup(reply(cfg()))
+    click("#practice-block-f2")
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+    expect($("#practice-fretboard-edit")!.getAttribute("href")).toBe("/exercises/ex-2")
+  })
+
+  it("draws a manual drawing with its name caption, and shows the notice when it has no marks", async () => {
+    const manual = (marks: unknown[]) => cfg({mode: "manual", name: "My lick", marks, region: undefined})
+    await setup(reply(manual([{string: 1, fret: 5, type: "root"}, {string: 2, fret: 7, type: "note"}])))
+    expect(text("#practice-fretboard-name")).toMatch(/^My lick · 2 not/)
+    expect($("#practice-fretboard-empty")).toBeNull()
+  })
+
+  it("shows the notice for a manual drawing without marks", async () => {
+    await setup(reply(cfg({mode: "manual", name: "Empty", marks: []})))
+    expect($("#practice-fretboard")).toBeNull()
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
+  it("shows the notice when every string is off", async () => {
+    await setup(reply(cfg({strings: [false, false, false, false, false, false]})))
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+  })
+
+  it("shows no tab or panel when the tool is off", async () => {
+    await setup(reply(cfg()))
+    click("#practice-block-f3")
+    expect($("#practice-tool-tab-fretboard_scales")).toBeNull()
+    expect($("#practice-fretboard")).toBeNull()
+  })
+
+  it("a render error falls back to the notice and the timer keeps working", async () => {
+    await setup(reply({mode: "bogus", scale: "nope"}))
+    expect($("#practice-fretboard-empty")).not.toBeNull()
+    click("#practice-start")
+    vi.advanceTimersByTime(5_000)
+    expect(text("#practice-timer")).toBe("09:55")
   })
 })

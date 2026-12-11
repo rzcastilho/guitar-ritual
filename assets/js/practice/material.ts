@@ -4,15 +4,21 @@
 // Nothing here reaches the server (FR-017) and no failure here may reach the timer (FR-010).
 
 import {t} from "../i18n/catalog"
+import type {AudioItem} from "../audio_player/audio_model"
+import {AudioController, type AudioAdapterFactory} from "../audio_player/controller"
+import {htmlAudioAdapter} from "../audio_player/html_audio_adapter"
+import {createAudioView, type AudioView} from "../audio_player/view"
 import {ClipController, type AdapterFactory} from "../clip_player/controller"
 import {formatClipTime, type Clip} from "../clip_player/clip_model"
 import {youtubeAdapter} from "../clip_player/youtube_adapter"
 import {createClipPlayerView} from "../clip_player/view"
+import {renderReadOnly} from "../tablature/staff"
 import type {Clock} from "./timer"
 import type {PracticeBlock} from "./session"
 
 export type MaterialDeps = {
   adapter?: AdapterFactory
+  audioAdapter?: AudioAdapterFactory
   clock?: Clock
   online?: () => boolean
 }
@@ -33,10 +39,17 @@ const interval = (clip: Clip) => `${formatClipTime(clip.start)}–${formatClipTi
 export class Material {
   readonly el: HTMLElement
   private readonly controller: ClipController
+  private readonly audioController: AudioController
+  private readonly audioView: AudioView
   private readonly picker: HTMLElement
+  private readonly tablatureHost: HTMLElement
+  private readonly player: HTMLElement
+  private readonly heading: HTMLElement
   private block: PracticeBlock | null = null
   private buttons = new Map<string, HTMLButtonElement>()
   private readonly playbackListeners = new Set<(playing: boolean) => void>()
+  private clipPlaying = false
+  private audioPlaying = false
   private playing = false
 
   constructor(deps: MaterialDeps = {}) {
@@ -47,7 +60,13 @@ export class Material {
       hidden: "",
     })
     this.picker = el("ol", {id: "practice-clips", class: "clip-picker"})
-    this.el.append(el("h2", {id: "practice-material-heading"}, t("clip_player.material.heading")), this.picker)
+    this.heading = el("h2", {id: "practice-material-heading"}, t("clip_player.material.heading"))
+    this.tablatureHost = el("div", {id: "practice-tablature-host", hidden: ""})
+    this.el.append(
+      this.heading,
+      this.tablatureHost,
+      this.picker,
+    )
 
     const host = el("div")
     this.controller = new ClipController(host, {
@@ -58,16 +77,39 @@ export class Material {
     })
     const view = createClipPlayerView("practice-player", this.controller, this.el, {layout: "design"})
     view.frame.append(host)
+    this.player = view.el
 
     const render = this.controller.onChange
     this.controller.onChange = state => {
       render?.(state)
       this.markSelected(state.clip?.key ?? null)
-      this.setPlaying(state.status === "playing")
+      this.clipPlaying = state.status === "playing"
+      // One medium at a time (P9): a clip that starts pauses the audio.
+      if (this.clipPlaying) this.guard(() => this.audioController.pause())
+      this.syncPlaying()
+    }
+
+    this.audioController = new AudioController({
+      adapter: deps.audioAdapter ?? htmlAudioAdapter,
+      clock: deps.clock,
+      online: deps.online,
+    })
+    this.audioView = createAudioView(this.audioController, this.el)
+    const renderAudio = this.audioController.onChange
+    this.audioController.onChange = state => {
+      renderAudio?.(state)
+      this.audioPlaying = state.status === "playing"
+      // ...and the audio that starts pauses the clip.
+      if (this.audioPlaying) this.guard(() => this.controller.pause())
+      this.syncPlaying()
     }
   }
 
-  /** Reports whether a clip is really playing (never `cued`, loading or failed); returns the unsubscribe. */
+  private syncPlaying(): void {
+    this.setPlaying(this.clipPlaying || this.audioPlaying)
+  }
+
+  /** Reports whether a clip or an audio item is really playing (never cued, loading or failed); returns the unsubscribe. */
   onPlayback(cb: (playing: boolean) => void): () => void {
     this.playbackListeners.add(cb)
     return () => void this.playbackListeners.delete(cb)
@@ -85,33 +127,89 @@ export class Material {
     }
   }
 
-  /** Shows the block's clips with the first cued, or hides the section when it has none. */
+  /** Shows the block's tablature, clips and audio (first of each cued), or hides the section when it has none. */
   focus(block: PracticeBlock | undefined): void {
     this.guard(() => this.show(block))
   }
 
   private show(block: PracticeBlock | undefined): void {
-    if (!block || block.clips.length === 0) return this.hide()
-    // A re-render with the same block must not touch the player.
+    const tablature = block?.tablature ?? null
+    // A block cached before audio existed has no `audio` key: read as `[]`.
+    const audio = block?.audio ?? []
+    if (!block || (block.clips.length === 0 && audio.length === 0 && tablature === null)) {
+      return this.hide()
+    }
+    // A re-render with the same block must not touch the player or the staff.
     if (this.block?.id === block.id && !this.el.hidden) return
     this.block = block
 
     this.controller.stop()
     this.controller.resetForBlock()
-    this.buildPicker(block.clips)
+    this.guard(() => this.audioController.stop())
+    this.showTablature(tablature)
+
+    const hasClips = block.clips.length > 0
+    const hasAudio = audio.length > 0
+    this.picker.hidden = !hasClips
+    this.player.hidden = !hasClips
+    this.heading.textContent = t(
+      hasClips
+        ? "clip_player.material.heading"
+        : tablature === null
+          ? "audio_player.heading"
+          : "tablature.caption",
+    )
+    this.showAudio(audio, hasAudio && (hasClips || tablature !== null))
     this.el.hidden = false
-    this.start(block.clips[0]!, false)
+    if (hasClips) {
+      this.buildPicker(block.clips)
+      this.start(block.clips[0]!, false)
+    } else {
+      this.buildPicker([])
+    }
+  }
+
+  // Audio is cued apart from the clips: a failure of one cannot stop the other (FR-010).
+  private showAudio(audio: AudioItem[], headed: boolean): void {
+    this.guard(() => {
+      this.audioView.setItems(audio)
+      this.audioView.heading.hidden = !headed
+      const first = audio[0]
+      if (first) this.audioController.cue(first)
+    })
+  }
+
+  // The staff is drawn apart from the player so a failure here cannot stop a clip (and vice versa).
+  private showTablature(tablature: PracticeBlock["tablature"]): void {
+    if (tablature === null) {
+      this.tablatureHost.hidden = true
+      this.tablatureHost.replaceChildren()
+      return
+    }
+    try {
+      this.tablatureHost.replaceChildren(renderReadOnly(tablature, "session"))
+      this.tablatureHost.hidden = false
+    } catch {
+      this.tablatureHost.hidden = true
+      this.tablatureHost.replaceChildren()
+    }
   }
 
   hide(): void {
     this.block = null
     this.el.hidden = true
+    this.tablatureHost.replaceChildren()
     this.guard(() => this.controller.stop())
+    this.guard(() => this.audioController.stop())
+    this.audioView.setItems([])
+    this.clipPlaying = false
+    this.audioPlaying = false
     this.setPlaying(false)
   }
 
   pause(): void {
     this.guard(() => this.controller.pause())
+    this.guard(() => this.audioController.pause())
   }
 
   destroy(): void {

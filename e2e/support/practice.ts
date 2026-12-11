@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export { seedPlan, signInFresh, type SeedClip, type SeedGroup } from "./plans";
+export { seedPlan, signInFresh, type SeedAudio, type SeedClip, type SeedGroup } from "./plans";
 
 /** The instant the practice specs pretend it is: Tuesday 12:00 in São Paulo. */
 export const TUESDAY_NOON = new Date("2026-12-08T15:00:00Z");

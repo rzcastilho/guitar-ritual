@@ -84,7 +84,7 @@ export class Metronome {
   private raf: number | null = null
   private run = 0
   private bus: GainLike | null = null
-  private readonly muteReasons = new Set<"video">()
+  private readonly muteReasons = new Set<"media">()
   private scheduled: Scheduled[] = []
   private queue: Beat[] = []
   private anchor = 0
@@ -153,7 +153,7 @@ export class Metronome {
    * Silences or restores the clicks without touching the grid (R-09): only the gain of the click
    * bus changes, so no `start(when)` moves and the indicator keeps running.
    */
-  setMuted(reason: "video", muted: boolean): void {
+  setMuted(reason: "media", muted: boolean): void {
     if (muted) this.muteReasons.add(reason)
     else this.muteReasons.delete(reason)
     const ctx = this.audio.context

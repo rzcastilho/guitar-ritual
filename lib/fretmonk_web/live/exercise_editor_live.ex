@@ -12,11 +12,23 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   import FretmonkWeb.ExerciseComponents
 
   alias Fretmonk.Exercises
-  alias Fretmonk.Exercises.{Category, ClipInput, Exercise, FaultInjection}
+
+  alias Fretmonk.Exercises.{
+    AudioInput,
+    AudioLink,
+    Category,
+    ClipInput,
+    Exercise,
+    FaultInjection,
+    Fretboard,
+    Tablature
+  }
+
   alias Fretmonk.Plans
   alias Fretmonk.YouTube
 
   @max_clips 20
+  @max_audio 20
 
   @impl true
   def mount(_params, _session, socket) do
@@ -33,14 +45,22 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        confirm: nil,
        save_state: nil,
        last_params: nil,
+       tablature_draft: nil,
+       fretboard_draft: :stored,
        warnings: [],
        clips: [],
        clip_seq: 0,
        clip_attempted?: false,
        clip_announcement: nil,
-       clip_alert: nil
+       clip_alert: nil,
+       audio_items: [],
+       audio_seq: 0,
+       audio_attempted?: false,
+       audio_announcement: nil,
+       audio_alert: nil
      )
-     |> assign_clip_form(%{})}
+     |> assign_clip_form(%{})
+     |> assign_audio_form(%{})}
   end
 
   @impl true
@@ -70,8 +90,15 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> assign(page_title: gettext("page_title.exercise_new"))
     |> assign(template: nil, exercise: nil, prefill: prefill, lock_version: nil)
     |> assign(attempted?: false, saved?: false, warnings: [])
-    |> assign(confirm: nil, save_state: nil, last_params: nil)
+    |> assign(
+      confirm: nil,
+      save_state: nil,
+      last_params: nil,
+      tablature_draft: nil,
+      fretboard_draft: :stored
+    )
     |> assign_clips([])
+    |> assign_audio([])
     |> assign_form(Exercises.change_exercise(exercise))
   end
 
@@ -123,8 +150,15 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         |> assign(page_title: gettext("page_title.exercise_edit"))
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
         |> assign(attempted?: false, saved?: false, warnings: [])
-        |> assign(confirm: nil, save_state: nil, last_params: nil)
+        |> assign(
+          confirm: nil,
+          save_state: nil,
+          last_params: nil,
+          tablature_draft: nil,
+          fretboard_draft: :stored
+        )
         |> assign_clips(draft_clips(exercise))
+        |> assign_audio(draft_audio(exercise))
         |> assign_form(Exercises.change_exercise(exercise))
     end
   end
@@ -135,7 +169,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     do: {:noreply, put_flash(socket, :info, gettext("exercise.template.read_only"))}
 
   def handle_event("validate", %{"exercise" => params}, socket) do
-    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
+    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
 
     {:noreply,
      socket
@@ -148,13 +182,16 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # (not part of the form) start again.
   def handle_event("recover", params, socket) do
     params = Map.get(params, "exercise", %{})
-    changeset = Exercises.change_exercise(base(socket), Map.delete(params, "clips"))
+    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
     clips = recovered_clips(params)
 
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
+     |> assign(:tablature_draft, recovered_tablature(base(socket), params))
+     |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign_clips(clips)
+     |> assign_audio(recovered_audio(params))
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
 
@@ -215,6 +252,77 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     end
   end
 
+  def handle_event("validate_audio", %{"audio" => params}, socket),
+    do:
+      {:noreply,
+       socket
+       |> assign(:audio_alert, nil)
+       |> assign_audio_form(params, socket.assigns.audio_attempted?)}
+
+  # The 20-item limit is also enforced here, since the disabled button can be bypassed.
+  def handle_event("add_audio", %{"audio" => params}, %{assigns: %{audio_items: items}} = socket)
+      when length(items) >= @max_audio do
+    {:noreply,
+     socket
+     |> assign(audio_announcement: nil)
+     |> assign(:audio_alert, translate_error({"audio.error.limit", count: @max_audio}))
+     |> assign_audio_form(params, socket.assigns.audio_attempted?)}
+  end
+
+  def handle_event("add_audio", %{"audio" => params}, socket) do
+    case params |> AudioInput.changeset() |> AudioInput.apply() do
+      {:ok, values} ->
+        {:noreply, append_audio(socket, values)}
+
+      {:error, changeset} ->
+        {:noreply,
+         socket
+         |> assign(audio_attempted?: true, audio_announcement: nil)
+         |> assign(:audio_alert, clip_alert(changeset))
+         |> assign_audio_form(params, true)
+         |> push_event("audio:focus_invalid", %{})}
+    end
+  end
+
+  # Only the type of an item already in the list flips; an unknown key is ignored.
+  def handle_event("toggle_audio_kind", %{"key" => key}, socket) do
+    items = socket.assigns.audio_items
+
+    case Enum.find(items, &(&1.key == key)) do
+      nil ->
+        {:noreply, socket}
+
+      %{kind: kind} ->
+        flipped = if kind == :backing, do: :reference, else: :backing
+
+        {:noreply,
+         assign(socket,
+           audio_items:
+             for(item <- items, do: if(item.key == key, do: %{item | kind: flipped}, else: item)),
+           audio_announcement: {:kind, flipped}
+         )}
+    end
+  end
+
+  def handle_event("remove_audio", %{"key" => key}, socket) do
+    items = socket.assigns.audio_items
+
+    case Enum.find_index(items, &(&1.key == key)) do
+      nil ->
+        {:noreply, socket}
+
+      index ->
+        removed = Enum.at(items, index)
+        remaining = List.delete_at(items, index)
+
+        {:noreply,
+         socket
+         |> assign(audio_items: remaining)
+         |> assign(audio_announcement: {:removed, audio_display_name(removed)})
+         |> push_event("audio:focus", %{id: audio_focus_after_remove(remaining, index)})}
+    end
+  end
+
   def handle_event("reload", _params, %{assigns: %{exercise: %Exercise{} = exercise}} = socket) do
     case Exercises.get_exercise(socket.assigns.current_scope, exercise.id) do
       nil ->
@@ -225,9 +333,18 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          socket
          |> assign(exercise: latest, lock_version: latest.lock_version)
          |> assign(attempted?: false, saved?: false, warnings: [])
-         |> assign(confirm: nil, save_state: nil, last_params: nil)
+         |> assign(
+           confirm: nil,
+           save_state: nil,
+           last_params: nil,
+           tablature_draft: nil,
+           fretboard_draft: :stored
+         )
          |> assign_clips(draft_clips(latest))
-         |> assign_form(Exercises.change_exercise(latest))}
+         |> assign_audio(draft_audio(latest))
+         |> assign_form(Exercises.change_exercise(latest))
+         |> push_event("tablature:stored", Tablature.to_payload(latest))
+         |> push_event("fretboard:stored", fretboard_event(latest))}
     end
   end
 
@@ -305,19 +422,22 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   # A missing `clips` key would leave the stored list untouched; an empty form means none.
   defp attempt_save(socket, params, version) do
-    params = Map.put_new(params, "clips", %{})
+    params = params |> Map.put_new("clips", %{}) |> Map.put_new("audio_items", %{})
     socket = assign(socket, last_params: params, save_state: nil)
 
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
         socket
-        |> assign(confirm: nil)
+        |> assign(confirm: nil, tablature_draft: nil, fretboard_draft: :stored)
         |> saved(exercise, warnings)
+        |> push_event("tablature:stored", Tablature.to_payload(exercise))
+        |> push_event("fretboard:stored", fretboard_event(exercise))
         |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
         socket
         |> assign(attempted?: true, saved?: false, warnings: [], confirm: nil)
+        |> assign(:audio_alert, audio_save_alert(changeset))
         |> assign_form(changeset, true)
         |> save_result("invalid")
         |> push_event("exercise:focus_invalid", %{})
@@ -383,6 +503,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       |> assign(exercise: exercise, lock_version: exercise.lock_version)
       |> assign(attempted?: false, saved?: true, warnings: warnings)
       |> assign(:clips, stored_clips(socket.assigns.clips, exercise))
+      |> assign(:audio_items, stored_audio(socket.assigns.audio_items, exercise))
       |> assign_form(Exercises.change_exercise(exercise))
 
     cond do
@@ -400,12 +521,73 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     end
   end
 
+  # Clips, tablature and tuning are written by their own hooks: typing in another field never
+  # validates them, and the clips have their own list (editor-form.md § 4).
+  defp without_hook_fields(params),
+    do: Map.drop(params, ["clips", "audio_items", "tablature", "tuning", "fretboard"])
+
+  # The draft of the tablature section from a recovered form: decoded with the same rules as
+  # `Tablature.decode/1`, keeping the stored value when it is not valid (editor-form.md § 4).
+  defp recovered_tablature(base, params) do
+    tuning = recovered_tuning(params["tuning"], base.tuning)
+
+    case Tablature.decode(params["tablature"]) do
+      {:ok, %{signature: signature, measures: measures, notes: notes}} ->
+        Tablature.to_payload(%{
+          tuning: tuning,
+          tab_signature: signature,
+          tab_measures: measures,
+          tab_notes: notes
+        })
+
+      :error ->
+        if tuning == base.tuning, do: nil, else: Tablature.to_payload(%{base | tuning: tuning})
+    end
+  end
+
+  # A valid recovered diagram becomes the hook's initial value; anything else keeps the stored
+  # one (editor-form.md § 2). `:stored` means "use the exercise's own".
+  defp recovered_fretboard(params) do
+    case Fretboard.decode(params["fretboard"]) do
+      {:ok, nil} -> nil
+      {:ok, config} -> Fretboard.normalize(config)
+      :error -> :stored
+    end
+  end
+
+  defp fretboard_event(%Exercise{fretboard: fretboard}),
+    do: %{value: serialize_fretboard(fretboard)}
+
+  defp serialize_fretboard(nil), do: "blank"
+  defp serialize_fretboard(config), do: Jason.encode!(config)
+
+  defp recovered_tuning(value, fallback) do
+    Enum.find([:standard, :drop_d, :half_step_down], fallback, &(Atom.to_string(&1) == value))
+  end
+
   # The messages of a failed add, once each, for the live region (R-12).
   defp clip_alert(changeset) do
     changeset.errors
     |> Enum.map(fn {_field, error} -> translate_error(error) end)
     |> Enum.uniq()
     |> Enum.join(" ")
+  end
+
+  # The audio errors of a refused Save: the list's own error plus those of each stored item.
+  defp audio_save_alert(changeset) do
+    nested =
+      case Ecto.Changeset.get_change(changeset, :audio_items) do
+        items when is_list(items) -> Enum.flat_map(items, & &1.errors)
+        _ -> []
+      end
+
+    errors =
+      Keyword.get_values(changeset.errors, :audio_items) ++ Keyword.values(nested)
+
+    case Enum.reject(errors, fn {message, _opts} -> message == "is invalid" end) do
+      [] -> nil
+      errors -> errors |> Enum.map(&translate_error/1) |> Enum.uniq() |> Enum.join(" ")
+    end
   end
 
   # The next row's Remove button, else the previous one, else the link field.
@@ -572,12 +754,152 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp new_key, do: "c-" <> Ecto.UUID.generate()
 
+  defp append_audio(socket, values) do
+    item = Map.merge(values, %{key: "a-" <> Ecto.UUID.generate(), kind: :backing})
+
+    socket
+    |> assign(
+      audio_items: socket.assigns.audio_items ++ [item],
+      audio_attempted?: false,
+      audio_announcement: :added,
+      audio_alert: nil
+    )
+    |> update(:audio_seq, &(&1 + 1))
+    |> then(&assign_audio_form(&1, %{}))
+    |> push_event("audio:focus", %{id: "audio_url"})
+  end
+
+  # The next row's Remove button, else the previous one, else the link field.
+  defp audio_focus_after_remove(remaining, index) do
+    case Enum.at(remaining, index) || List.last(remaining) do
+      nil -> "audio_url"
+      item -> "audio-remove-#{item.key}"
+    end
+  end
+
+  defp draft_audio(%Exercise{audio_items: items}) when is_list(items) do
+    for item <- items do
+      %{
+        key: "a-" <> Ecto.UUID.generate(),
+        url: item.url,
+        start_seconds: item.start_seconds,
+        end_seconds: item.end_seconds,
+        name: item.name,
+        kind: item.kind
+      }
+    end
+  end
+
+  defp draft_audio(_), do: []
+
+  # After a save the draft keeps its keys; only the values come from storage.
+  defp stored_audio(draft, %Exercise{audio_items: stored}) when length(draft) == length(stored) do
+    for {item, row} <- Enum.zip(draft, stored) do
+      %{
+        item
+        | url: row.url,
+          start_seconds: row.start_seconds,
+          end_seconds: row.end_seconds,
+          name: row.name,
+          kind: row.kind
+      }
+    end
+  end
+
+  defp stored_audio(_draft, exercise), do: draft_audio(exercise)
+
+  # Rows with a missing or malformed value are dropped; a missing `audio_items` means none.
+  defp recovered_audio(%{"audio_items" => rows}) when is_map(rows) do
+    rows
+    |> Enum.flat_map(fn {index, row} ->
+      with {position, ""} <- Integer.parse(to_string(index)),
+           {:ok, item} <- recovered_audio_item(row) do
+        [{position, item}]
+      else
+        _ -> []
+      end
+    end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
+    |> Enum.uniq_by(& &1.key)
+    |> Enum.take(@max_audio)
+  end
+
+  defp recovered_audio(_params), do: []
+
+  defp recovered_audio_item(%{"key" => key, "url" => url} = row)
+       when is_binary(key) and is_binary(url) do
+    with {:ok, url} <- AudioLink.validate(url),
+         {:ok, start} <- recovered_seconds(row["start_seconds"]),
+         {:ok, stop} <- recovered_seconds(row["end_seconds"]),
+         true <- is_nil(stop) or stop > (start || 0),
+         {:ok, kind} <- recovered_kind(row["kind"]) do
+      {:ok,
+       %{
+         key: key,
+         url: url,
+         start_seconds: start,
+         end_seconds: stop,
+         name: recovered_name(row["name"]),
+         kind: kind
+       }}
+    else
+      _ -> :error
+    end
+  end
+
+  defp recovered_audio_item(_row), do: :error
+
+  defp recovered_seconds(value) when value in [nil, ""], do: {:ok, nil}
+
+  defp recovered_seconds(value) do
+    case Integer.parse(to_string(value)) do
+      {seconds, ""} when seconds >= 0 and seconds <= 43_200 -> {:ok, seconds}
+      _ -> :error
+    end
+  end
+
+  defp recovered_kind("reference"), do: {:ok, :reference}
+  defp recovered_kind(_kind), do: {:ok, :backing}
+
+  defp recovered_name(name) when is_binary(name) do
+    case name |> String.trim() |> String.slice(0, 100) do
+      "" -> nil
+      name -> name
+    end
+  end
+
+  defp recovered_name(_name), do: nil
+
+  defp assign_audio(socket, items) do
+    socket
+    |> assign(
+      audio_items: items,
+      audio_attempted?: false,
+      audio_announcement: nil,
+      audio_alert: nil
+    )
+    |> assign_audio_form(%{})
+  end
+
+  defp assign_audio_form(socket, params, show_errors? \\ false) do
+    changeset = AudioInput.changeset(params)
+    changeset = if show_errors?, do: %{changeset | action: :validate}, else: changeset
+    form = to_form(changeset, as: :audio, id: "audio-#{socket.assigns.audio_seq}")
+    assign(socket, :audio_form, form)
+  end
+
+  defp fretboard_initial(:stored, exercise), do: exercise.fretboard
+  defp fretboard_initial(draft, _exercise), do: draft
+
   defp base(%{assigns: %{exercise: nil, prefill: %Exercise{} = prefill}}), do: prefill
 
   defp base(%{assigns: %{exercise: nil}}),
     do: struct(Exercise, Exercises.new_exercise_defaults())
 
   defp base(%{assigns: %{exercise: exercise}}), do: exercise
+
+  defp base_defaults, do: struct(Exercise, Exercises.new_exercise_defaults())
 
   # The last stored values (or the new-exercise defaults), compared by the hook to find
   # unsaved changes. Rebuilt on every render, so each stored change moves the baseline.
@@ -591,7 +913,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "default_start_bpm" => to_string(exercise.default_start_bpm),
       "default_target_bpm" => to_string(exercise.default_target_bpm),
       "instructions" => exercise.instructions || "",
-      "clips" => baseline_clips(exercise)
+      "clips" => baseline_clips(exercise),
+      "audio_items" => baseline_audio(exercise),
+      "tuning" => to_string(exercise.tuning),
+      "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning),
+      "fretboard" => serialize_fretboard(exercise.fretboard)
     })
   end
 
@@ -599,6 +925,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     do: Enum.map(clips, &[&1.video_id, &1.start_seconds, &1.end_seconds, &1.name, &1.loop])
 
   defp baseline_clips(_), do: []
+
+  defp baseline_audio(%Exercise{audio_items: items}) when is_list(items),
+    do: Enum.map(items, &[&1.url, &1.start_seconds, &1.end_seconds, &1.name, to_string(&1.kind)])
+
+  defp baseline_audio(_), do: []
 
   defp assign_form(socket, changeset, show_errors? \\ false) do
     changeset = if show_errors?, do: %{changeset | action: :validate}, else: changeset
@@ -752,11 +1083,31 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             </div>
           </section>
 
+          <.tablature_section
+            form={@form}
+            initial={
+              @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
+            }
+          />
+
+          <.fretboard_section
+            form={@form}
+            initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
+            tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
+          />
+
           <.clip_section
             clips={@clips}
             clip_form={@clip_form}
             announcement={@clip_announcement}
             alert={@clip_alert}
+          />
+
+          <.audio_section
+            items={@audio_items}
+            audio_form={@audio_form}
+            announcement={@audio_announcement}
+            alert={@audio_alert}
           />
 
           <div class="form-actions">
@@ -813,6 +1164,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           </div>
         </.form>
         <form id="clip-form" phx-change="validate_clip" phx-submit="add_clip" novalidate></form>
+        <form id="audio-form" phx-change="validate_audio" phx-submit="add_audio" novalidate></form>
+
+        <.tablature_dialogs />
 
         <.confirm_dialog
           id="unsaved-changes-dialog"
@@ -862,11 +1216,16 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
         <.summary_panel
           clips={@clips}
+          audio={@audio_items}
           category={summary_category(@form)}
           name={to_string(@form[:name].value)}
           duration={summary_number(@form[:default_duration_minutes])}
           start_bpm={summary_number(@form[:default_start_bpm])}
           target_bpm={summary_number(@form[:default_target_bpm])}
+          tablature_written?={
+            Tablature.has_notes?(@exercise || @prefill || base_defaults()) or
+              match?(%{notes: [_ | _]}, @tablature_draft)
+          }
         />
       </div>
     </Layouts.frame>

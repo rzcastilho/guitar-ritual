@@ -1444,4 +1444,816 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       refute has_element?(view, "#exercise-team-origin")
     end
   end
+
+  describe "fretboard section" do
+    setup :register_and_sign_in
+
+    test "renders the section, the hook container and the hidden input", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#exercise-form #exercise-fretboard")
+      assert has_element?(view, "#exercise-fretboard #fretboard-heading")
+
+      assert has_element?(
+               view,
+               "#fretboard-editor[phx-hook='FretboardEditor'][phx-update='ignore'][data-initial='blank'][data-tuning='standard']"
+             )
+
+      assert has_element?(view, "#fretboard-editor #exercise_fretboard[value='blank']")
+      refute has_element?(view, "#fretboard-error")
+    end
+
+    test "save persists the diagram and pushes fretboard:stored", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Scales"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      value = Jason.encode!(fretboard_config(%{"root" => 9, "scale" => "minor_pentatonic"}))
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["root"] == 9
+      assert_push_event(view, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["scale"] == "minor_pentatonic"
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      assert has_element?(view, "#exercise-form[data-baseline*='minor_pentatonic']")
+    end
+
+    test "a manual drawing is saved and reopens with mode, marks, name and shared fields",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Licks"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      marks = [
+        %{"string" => 6, "fret" => 5, "type" => "root"},
+        %{"string" => 5, "fret" => 4, "type" => "third"}
+      ]
+
+      value =
+        Jason.encode!(
+          fretboard_config(%{
+            "mode" => "manual",
+            "marks" => marks,
+            "name" => "Box 1",
+            "label" => "note",
+            "mirrored" => true,
+            "strings" => [true, true, true, true, false, true]
+          })
+        )
+
+      view |> element("#exercise-form") |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      stored = Exercises.get_exercise(scope, exercise.id).fretboard
+
+      assert %{"mode" => "manual", "name" => "Box 1", "label" => "note", "mirrored" => true} =
+               stored
+
+      assert stored["marks"] == Enum.sort_by(marks, &{&1["string"], &1["fret"]})
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(view, "#fretboard-editor[data-initial*='\"mode\":\"manual\"']")
+      assert has_element?(view, "#fretboard-editor[data-initial*='Box 1']")
+      assert has_element?(view, "#fretboard-editor[data-initial*='\"type\":\"third\"']")
+    end
+
+    test "forged marks are refused and the editor state is kept", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      for marks <- [
+            [%{"string" => 1, "fret" => 18, "type" => "note"}],
+            [%{"string" => 1, "fret" => 3, "type" => "bogus"}],
+            [
+              %{"string" => 1, "fret" => 3, "type" => "note"},
+              %{"string" => 1, "fret" => 3, "type" => "root"}
+            ]
+          ] do
+        value = Jason.encode!(fretboard_config(%{"mode" => "manual", "marks" => marks}))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => value}})
+
+        assert has_element?(view, "#fretboard-error[role='alert']")
+        assert has_element?(view, "#fretboard-editor[data-initial='blank']")
+        assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+      end
+    end
+
+    test "a forged value shows the error and saves nothing", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => ~s({"mode":"x"})}})
+
+      assert has_element?(view, "#fretboard-error[role='alert']")
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.fretboard == nil
+    end
+
+    test "validate drops the fretboard value", %{conn: conn, user: user} do
+      exercise = exercise_fixture(scope_fixture(user), %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_change(%{"exercise" => %{"fretboard" => "garbage"}})
+
+      refute has_element?(view, "#fretboard-error")
+    end
+
+    test "recover turns a valid value into data-initial, an invalid one keeps the stored", %{
+      conn: conn,
+      user: user
+    } do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      recovered = fretboard_config(%{"root" => 7, "scale" => "dorian"})
+
+      render_hook(view, "recover", %{
+        "exercise" => %{"name" => "N", "fretboard" => Jason.encode!(recovered)}
+      })
+
+      assert has_element?(view, "#fretboard-editor[data-initial*='dorian']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N", "fretboard" => "{"}})
+      assert has_element?(view, "#fretboard-editor[data-initial*='major']")
+      refute has_element?(view, "#fretboard-editor[data-initial*='dorian']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N", "fretboard" => "blank"}})
+      assert has_element?(view, "#fretboard-editor[data-initial='blank']")
+    end
+
+    test "overwrite pushes fretboard:stored", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Shared"})
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+      value = Jason.encode!(fretboard_config(%{"scale" => "blues"}))
+
+      b
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "From B", "fretboard" => value}})
+
+      b |> element("#stale-overwrite") |> render_click()
+
+      assert_push_event(b, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["scale"] == "blues"
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["scale"] == "blues"
+    end
+
+    test "a Blank save removes the diagram", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_fretboard())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => "blank"}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard == nil
+      assert_push_event(view, "fretboard:stored", %{value: "blank"})
+    end
+
+    test "a saved region is restored on reopen", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Regions"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      region = %{"kind" => "caged", "from" => 2, "to" => 9, "shape" => "A", "position" => 3}
+
+      value =
+        Jason.encode!(fretboard_config(%{"root" => 9, "scale" => "minor", "region" => region}))
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => value}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["region"] == region
+      assert_push_event(view, "fretboard:stored", %{value: stored})
+      assert Jason.decode!(stored)["region"] == region
+
+      {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      [initial] =
+        reopened
+        |> element("#fretboard-editor")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.attribute("data-initial")
+
+      assert Jason.decode!(initial)["region"] == region
+    end
+
+    test "a forged region shows the error and stores nothing", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      forged = [
+        {%{"mode" => "scale"},
+         %{"kind" => "caged", "from" => 0, "to" => 17, "shape" => "B", "position" => 1}},
+        {%{"mode" => "scale", "scale" => "blues"},
+         %{"kind" => "nps", "from" => 0, "to" => 17, "shape" => "E", "position" => 1}}
+      ]
+
+      for {overrides, region} <- forged do
+        value = Jason.encode!(fretboard_config(Map.put(overrides, "region", region)))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"name" => "After", "fretboard" => value}})
+
+        assert has_element?(view, "#fretboard-error[role='alert']")
+        stored = Exercises.get_exercise(scope, exercise.id)
+        assert stored.name == "Before"
+        assert stored.fretboard == nil
+      end
+    end
+
+    test "a legacy payload without a region saves with the default", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Legacy"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"fretboard" => Jason.encode!(fretboard_config())}})
+
+      assert Exercises.get_exercise(scope, exercise.id).fretboard["region"] ==
+               Fretmonk.Exercises.Fretboard.default_region()
+    end
+
+    test "the summary has a fretboard row", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      assert has_element?(view, "#exercise-summary #summary-fretboard")
+    end
+  end
+
+  describe "tablature" do
+    setup :register_and_sign_in
+
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    @written ~s({"signature":"4/4","measures":2,"notes":[[3,1,12,null],[1,17,7,"h"]]})
+
+    test "renders the section, the hidden inputs and the summary row", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#exercise-form #exercise-tablature")
+
+      assert has_element?(
+               view,
+               "#tablature-editor[phx-hook='TablatureEditor'][phx-update='ignore']"
+             )
+
+      assert has_element?(view, "#tablature-editor #exercise_tuning[value='standard']")
+      assert has_element?(view, "#tablature-editor #exercise_tablature")
+      assert has_element?(view, "#summary-tablature-state", "Em branco")
+      assert has_element?(view, "#tablature-clear-dialog")
+      assert has_element?(view, "#tablature-signature-dialog #tablature-signature-continue")
+      assert has_element?(view, "#tablature-tuning-dialog #tablature-tuning-cancel")
+      refute has_element?(view, "#tablature-error")
+    end
+
+    test "saving a valid value stores it and pushes tablature:stored", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{
+        "exercise" => %{name: "With tab", tablature: @written, tuning: "drop_d"}
+      })
+
+      assert_push_event(view, "tablature:stored", %{
+        tuning: "drop_d",
+        signature: "4/4",
+        measures: 2,
+        notes: [[3, 1, 12, nil], [1, 17, 7, "h"]]
+      })
+
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      [exercise] = Exercises.list_exercises(scope)
+      assert exercise.tuning == :drop_d
+      assert length(Exercises.get_exercise(scope, exercise.id).tab_notes) == 2
+    end
+
+    test "a save after a signature change stores only the visible notes", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{
+        "exercise" => %{
+          name: "Three four",
+          tablature: ~s({"signature":"3/4","measures":2,"notes":[[3,14,5,null]]})
+        }
+      })
+
+      assert_push_event(view, "tablature:stored", %{signature: "3/4", notes: [[3, 14, 5, nil]]})
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+    end
+
+    test "a note past the last measure refuses the whole save", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{
+        "exercise" => %{
+          name: "Too far",
+          tablature: ~s({"signature":"3/4","measures":2,"notes":[[3,1,5,null],[3,25,5,null]]})
+        }
+      })
+
+      assert has_element?(view, "#tablature-error")
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+      assert Exercises.list_exercises(scope) == []
+    end
+
+    test "an edit page opens with the stored tablature", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_tablature(notes: [[3, 1, 12, nil]]))
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#tablature-editor[data-initial*='[3,1,12,null]']")
+      assert has_element?(view, "#summary-tablature-state", "Escrita")
+      assert has_element?(view, "#exercise-form[data-baseline*='[3,1,12,null]']")
+    end
+
+    test "a forged invalid value shows the error and stores nothing", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{
+        "exercise" => %{
+          name: "Forged",
+          tablature: ~s({"signature":"4/4","measures":2,"notes":[[7,1,3,null]]})
+        }
+      })
+
+      assert has_element?(view, "#tablature-error")
+      assert has_element?(view, "#tablature-staff-anchor[aria-invalid='true']")
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+      assert_push_event(view, "exercise:focus_invalid", %{})
+      assert Exercises.list_exercises(scope) == []
+    end
+
+    test "validate ignores the tablature keys", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_change(%{"exercise" => %{name: "Typing", tablature: "not json", tuning: "nope"}})
+
+      refute has_element?(view, "#tablature-error")
+    end
+
+    test "recover keeps the draft", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      render_hook(view, "recover", %{
+        "exercise" => %{"name" => "Recovered", "tablature" => @written, "tuning" => "drop_d"}
+      })
+
+      assert has_element?(view, "#tablature-editor[data-initial*='drop_d']")
+      assert has_element?(view, "#tablature-editor[data-initial*='[1,17,7,\"h\"]']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Garbage", "tablature" => "{"}})
+      refute has_element?(view, "#tablature-editor[data-initial*='drop_d']")
+    end
+
+    test "another user's exercise is not found", %{conn: conn} do
+      other = scope_fixture()
+
+      {:ok, exercise, _} =
+        Exercises.create_exercise(other, exercise_attrs_with_tablature(notes: [[3, 1, 12, nil]]))
+
+      assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/exercises/#{exercise.id}") end
+    end
+  end
+
+  describe "adding audio" do
+    setup :register_and_sign_in
+
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    defp add_audio(view, attrs) do
+      audio = Map.merge(%{"url" => "", "start" => "", "end" => "", "name" => ""}, attrs)
+      view |> element("#audio-form") |> render_submit(%{"audio" => audio})
+    end
+
+    defp audio_text(key, bindings \\ []),
+      do: Gettext.dgettext(FretmonkWeb.Gettext, "default", key, bindings)
+
+    defp audio_keys(view) do
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("li.audio-row")
+      |> Enum.flat_map(&LazyHTML.attribute(&1, "id"))
+      |> Enum.map(&String.replace_prefix(&1, "audio-row-", ""))
+    end
+
+    test "starts empty with the form outside the exercise form", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#audio-section")
+      assert has_element?(view, "#audio-empty")
+      assert has_element?(view, "#audio-form")
+      assert has_element?(view, "#audio_url[form='audio-form']")
+      assert has_element?(view, "#add-audio")
+      refute has_element?(view, "#exercise-form #audio-form")
+      refute has_element?(view, ".audio-row")
+    end
+
+    test "a valid add appends a row, clears the form and announces", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_audio(view, %{"url" => "https://site.com/track.mp3", "start" => "0:30"})
+
+      assert [key] = audio_keys(view)
+      assert has_element?(view, "#audio-name-#{key}", "site.com")
+      assert has_element?(view, "#audio-source-#{key}", "site.com")
+
+      assert has_element?(
+               view,
+               "#audio-interval-#{key}",
+               audio_text("audio.interval.from", start: "0:30")
+             )
+
+      assert has_element?(view, "#audio-kind-#{key}", audio_text("audio.kind.backing"))
+      refute has_element?(view, "#audio-empty")
+      assert has_element?(view, "#audio_url[value='']")
+      assert has_element?(view, "#audio-status p")
+      assert_push_event(view, "audio:focus", %{id: "audio_url"})
+    end
+
+    test "name and a full interval are shown", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_audio(view, %{
+        "url" => "https://site.com/a.mp3",
+        "start" => "1:00",
+        "end" => "2:30",
+        "name" => "Slow groove"
+      })
+
+      assert [key] = audio_keys(view)
+      assert has_element?(view, "#audio-name-#{key}", "Slow groove")
+      assert has_element?(view, "#audio-interval-#{key}", "1:00–2:30")
+    end
+
+    test "a script-like name is rendered as text", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_audio(view, %{"url" => "https://site.com/a.mp3", "name" => "<script>alert(1)</script>"})
+
+      assert [key] = audio_keys(view)
+      assert has_element?(view, "#audio-name-#{key}", "<script>alert(1)</script>")
+      refute has_element?(view, "#audio-section script")
+    end
+
+    test "Save then reopen shows the rows in order", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_audio(view, %{"url" => "https://site.com/track.mp3", "start" => "0:30"})
+      add_audio(view, %{"url" => "https://other.org/b.ogg", "end" => "1:00", "name" => "Second"})
+
+      view |> form("#exercise-form", exercise: %{name: "With audio"}) |> render_submit()
+
+      [exercise] = Enum.filter(Exercises.list_exercises(scope), &(&1.name == "With audio"))
+      stored = Exercises.get_exercise(scope, exercise.id)
+
+      assert Enum.map(stored.audio_items, &{&1.url, &1.start_seconds, &1.end_seconds, &1.name}) ==
+               [
+                 {"https://site.com/track.mp3", 30, nil, nil},
+                 {"https://other.org/b.ogg", nil, 60, "Second"}
+               ]
+
+      {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert [first, second] = audio_keys(reopened)
+      assert has_element?(reopened, "#audio-name-#{first}", "site.com")
+
+      assert has_element?(
+               reopened,
+               "#audio-interval-#{first}",
+               audio_text("audio.interval.from", start: "0:30")
+             )
+
+      assert has_element?(reopened, "#audio-name-#{second}", "Second")
+
+      assert has_element?(
+               reopened,
+               "#audio-interval-#{second}",
+               audio_text("audio.interval.until", end: "1:00")
+             )
+    end
+  end
+
+  describe "refused audio" do
+    setup :register_and_sign_in
+
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    defp submit_audio(view, attrs) do
+      audio = Map.merge(%{"url" => "", "start" => "", "end" => "", "name" => ""}, attrs)
+      view |> element("#audio-form") |> render_submit(%{"audio" => audio})
+    end
+
+    test "an insecure link shows its message and adds nothing", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "http://site.com/a.mp3", "end" => "1:00"})
+
+      refute has_element?(view, ".audio-row")
+      assert has_element?(view, "#audio_url_error.field-error")
+
+      assert has_element?(
+               view,
+               "#audio_url[aria-invalid='true'][aria-describedby~='audio_url_error']"
+             )
+
+      assert has_element?(view, "#audio_url[value='http://site.com/a.mp3']")
+      assert has_element?(view, "#audio_end[value='1:00']")
+      assert has_element?(view, "#audio-alert", ~r/\S/)
+      assert_push_event(view, "audio:focus_invalid", %{})
+    end
+
+    test "a link without a scheme is refused", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "www.site.com/track.mp3"})
+
+      refute has_element?(view, ".audio-row")
+      assert has_element?(view, "#audio_url_error")
+    end
+
+    test "an end before the start is refused beside the end field", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "https://site.com/a.mp3", "start" => "1:30", "end" => "0:45"})
+
+      refute has_element?(view, ".audio-row")
+      assert has_element?(view, "#audio_end_error")
+      refute has_element?(view, "#audio_start_error")
+      refute has_element?(view, "#audio_url_error")
+    end
+
+    test "several problems are shown at once and typed values are kept", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "nope", "start" => "2:7x", "name" => "My loop"})
+
+      assert has_element?(view, "#audio_url_error")
+      assert has_element?(view, "#audio_start_error")
+      assert has_element?(view, "#audio_start[value='2:7x']")
+      assert has_element?(view, "#audio_name[value='My loop']")
+      refute has_element?(view, ".audio-row")
+    end
+
+    test "the list is unchanged by a refused add", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "https://site.com/a.mp3"})
+      submit_audio(view, %{"url" => "http://site.com/b.mp3"})
+
+      assert view
+             |> render()
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query("li.audio-row")
+             |> Enum.count() == 1
+    end
+
+    test "errors appear on change only after the first failed add", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view |> element("#audio-form") |> render_change(%{"audio" => %{"url" => "nope"}})
+      refute has_element?(view, "#audio_url_error")
+
+      submit_audio(view, %{"url" => "nope"})
+      assert has_element?(view, "#audio_url_error")
+
+      view |> element("#audio-form") |> render_change(%{"audio" => %{"url" => "still nope"}})
+      assert has_element?(view, "#audio_url_error")
+    end
+
+    test "a successful add after a refusal clears the errors", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_audio(view, %{"url" => "nope"})
+      submit_audio(view, %{"url" => "https://site.com/a.mp3"})
+
+      refute has_element?(view, "#audio_url_error")
+      assert has_element?(view, ".audio-row")
+    end
+
+    test "a bypassed form is refused on Save and nothing is stored", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      html =
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{
+          "exercise" => %{
+            "name" => "Forged",
+            "audio_items" => %{
+              "0" => %{"key" => "a-1", "url" => "http://site.com/a.mp3", "kind" => "backing"}
+            }
+          }
+        })
+
+      assert html =~ "audio-alert"
+
+      assert has_element?(
+               view,
+               "#audio-alert",
+               Gettext.dgettext(FretmonkWeb.Gettext, "errors", "audio.error.link_invalid")
+             )
+
+      refute Enum.any?(Exercises.list_exercises(scope), &(&1.name == "Forged"))
+    end
+  end
+
+  describe "managing audio" do
+    setup :register_and_sign_in
+
+    setup %{user: user}, do: %{scope: scope_fixture(user)}
+
+    defp manage_keys(view) do
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("li.audio-row")
+      |> Enum.flat_map(&LazyHTML.attribute(&1, "id"))
+      |> Enum.map(&String.replace_prefix(&1, "audio-row-", ""))
+    end
+
+    defp manage_text(key, bindings \\ []),
+      do: Gettext.dgettext(FretmonkWeb.Gettext, "default", key, bindings)
+
+    defp open_with_audio(conn, scope, count) do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_audio(count))
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {exercise, view}
+    end
+
+    test "the toggle flips the type, announces it, and Save keeps it", %{
+      conn: conn,
+      scope: scope
+    } do
+      {exercise, view} = open_with_audio(conn, scope, 2)
+      [first, second] = manage_keys(view)
+
+      assert has_element?(view, "#audio-kind-#{first}", manage_text("audio.kind.backing"))
+      view |> element("#audio-kind-#{first}") |> render_click()
+
+      assert has_element?(view, "#audio-kind-#{first}", manage_text("audio.kind.reference"))
+      assert has_element?(view, "#audio-kind-#{second}", manage_text("audio.kind.backing"))
+
+      assert has_element?(
+               view,
+               "#audio-status",
+               manage_text("audio.kind_changed", type: manage_text("audio.kind.reference"))
+             )
+
+      view |> form("#exercise-form") |> render_submit()
+
+      kinds = Enum.map(Exercises.get_exercise(scope, exercise.id).audio_items, & &1.kind)
+      assert kinds == [:reference, :backing]
+
+      view |> element("#audio-kind-#{first}") |> render_click()
+      assert has_element?(view, "#audio-kind-#{first}", manage_text("audio.kind.backing"))
+    end
+
+    test "an unknown key is ignored by toggle and remove", %{conn: conn, scope: scope} do
+      {_exercise, view} = open_with_audio(conn, scope, 1)
+      keys = manage_keys(view)
+
+      render_hook(view, "toggle_audio_kind", %{"key" => "nope"})
+      render_hook(view, "remove_audio", %{"key" => "nope"})
+
+      assert manage_keys(view) == keys
+      assert has_element?(view, "#audio-kind-#{hd(keys)}", manage_text("audio.kind.backing"))
+    end
+
+    test "remove keeps the order and moves focus to the next, previous, then the link field", %{
+      conn: conn,
+      scope: scope
+    } do
+      {_exercise, view} = open_with_audio(conn, scope, 3)
+      [a, b, c] = manage_keys(view)
+
+      view |> element("#audio-remove-#{b}") |> render_click()
+      assert manage_keys(view) == [a, c]
+      assert_push_event(view, "audio:focus", %{id: id})
+      assert id == "audio-remove-#{c}"
+
+      view |> element("#audio-remove-#{c}") |> render_click()
+      assert manage_keys(view) == [a]
+      assert_push_event(view, "audio:focus", %{id: id})
+      assert id == "audio-remove-#{a}"
+
+      view |> element("#audio-remove-#{a}") |> render_click()
+      assert manage_keys(view) == []
+      assert_push_event(view, "audio:focus", %{id: "audio_url"})
+      assert has_element?(view, "#audio-empty")
+      assert has_element?(view, "#audio-status", manage_text("audio.removed", name: "Audio 1"))
+    end
+
+    test "the 20th item disables Add and shows the note; removing re-enables it", %{
+      conn: conn,
+      scope: scope
+    } do
+      {_exercise, view} = open_with_audio(conn, scope, 19)
+      refute has_element?(view, "#audio-limit")
+      refute has_element?(view, "#add-audio[disabled]")
+
+      add_audio(view, %{"url" => "https://site.com/last.mp3"})
+
+      assert has_element?(view, "#audio-limit")
+      assert has_element?(view, "#add-audio[disabled]")
+
+      add_audio(view, %{"url" => "https://site.com/extra.mp3"})
+      assert length(manage_keys(view)) == 20
+      assert has_element?(view, "#audio-alert", ~r/20/)
+
+      view |> element("#audio-remove-#{hd(manage_keys(view))}") |> render_click()
+      refute has_element?(view, "#audio-limit")
+      refute has_element?(view, "#add-audio[disabled]")
+    end
+
+    test "overwrite replaces the stored list with this tab's", %{conn: conn, scope: scope} do
+      {exercise, first} = open_with_audio(conn, scope, 2)
+      {:ok, second, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      [gone | _] = manage_keys(second)
+      second |> element("#audio-remove-#{gone}") |> render_click()
+      second |> form("#exercise-form") |> render_submit()
+      assert length(Exercises.get_exercise(scope, exercise.id).audio_items) == 1
+
+      first |> form("#exercise-form", exercise: %{instructions: "Mine"}) |> render_submit()
+      assert has_element?(first, "#stale-exercise-dialog")
+
+      first |> element("#stale-overwrite") |> render_click()
+      assert length(Exercises.get_exercise(scope, exercise.id).audio_items) == 2
+    end
+
+    test "reload shows the latest audio list", %{conn: conn, scope: scope} do
+      {exercise, first} = open_with_audio(conn, scope, 2)
+      {:ok, second, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      [gone | _] = manage_keys(second)
+      second |> element("#audio-remove-#{gone}") |> render_click()
+      second |> form("#exercise-form") |> render_submit()
+
+      first |> form("#exercise-form", exercise: %{instructions: "Mine"}) |> render_submit()
+      first |> element("#stale-reload") |> render_click()
+
+      assert length(manage_keys(first)) == 1
+    end
+
+    test "recover rebuilds the audio list from the draft", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      render_hook(view, "recover", %{
+        "exercise" => %{
+          "name" => "Recovered",
+          "audio_items" => %{
+            "0" => %{
+              "key" => "a-rec-1",
+              "url" => "https://site.com/a.mp3",
+              "start_seconds" => "5",
+              "end_seconds" => "",
+              "name" => "",
+              "kind" => "reference"
+            }
+          }
+        }
+      })
+
+      assert manage_keys(view) == ["a-rec-1"]
+      assert has_element?(view, "#audio-kind-a-rec-1", manage_text("audio.kind.reference"))
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Recovered"}})
+      assert manage_keys(view) == []
+    end
+  end
 end

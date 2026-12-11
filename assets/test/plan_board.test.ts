@@ -746,6 +746,21 @@ describe("block panel", () => {
     expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("false")
   })
 
+  it("the fretboard chip sits next to the metronome, toggles and sends set_tool", () => {
+    const {changes} = open()
+    const chip = document.getElementById("block-fretboard") as HTMLElement
+    expect(chip.parentElement?.id).toBe("block-tools")
+    expect(chip.previousElementSibling?.id).toBe("block-metronome")
+    expect(chip.getAttribute("aria-pressed")).toBe("false")
+
+    chip.click()
+    expect(document.getElementById("block-fretboard")?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("false")
+    expect(changes().at(-1)?.payload).toMatchObject({op: "set_tool", tool: "fretboard_scales", on: true})
+    document.getElementById("block-fretboard")?.click()
+    expect(document.getElementById("block-fretboard")?.getAttribute("aria-pressed")).toBe("false")
+  })
+
   it("values belong to the selected block only", () => {
     open()
     commit("block-duration", "60")

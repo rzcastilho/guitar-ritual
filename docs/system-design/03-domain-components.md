@@ -169,7 +169,7 @@ The most product-specific component. It exists in two densities: editor and sess
 | Layer note diameter | 18 | 20 |
 | Note text | mono 500, 10 | mono 500, 9 (see the note in `01-foundations.md`, 2.2) |
 | Minimum width | 780, with horizontal scroll | the panel's width |
-| Fret is clickable | yes, in manual mode | no |
+| Fret is clickable | yes, in Manual mode (each click applies the chosen mark) | no |
 
 ### 11.2 Notes
 
@@ -178,9 +178,9 @@ A circle with a 2-point border, centered in the fret, covering the string line.
 | Type | Background | Border | Text |
 |---|---|---|---|
 | Root | `degree.root` | same as background | `text.on-accent` |
-| Highlighted third | `degree.third` | same as background | `text.on-accent` |
-| Highlighted fifth | `degree.fifth` | same as background | `text.on-accent` |
-| Highlighted seventh | `degree.seventh` | same as background | `text.on-accent` |
+| Highlighted third (legend: Third) | `degree.third` | same as background | `text.on-accent` |
+| Highlighted fifth (legend: Fifth) | `degree.fifth` | same as background | `text.on-accent` |
+| Highlighted seventh (legend: Seventh) | `degree.seventh` | same as background | `text.on-accent` |
 | Other highlighted degree | `degree.other` | same as background | `text.on-accent` |
 | Plain note | `degree.note-fill` | `degree.note-border` | `text.primary` |
 | Layer note (scale under a chord) | `degree.note-fill` | `degree.layer-border` | `degree.layer-text` |
@@ -189,16 +189,32 @@ The text inside a note is the interval (1, ♭3, 5...), the note letter, or noth
 
 A highlighted note is filled; a plain note is hollow. The difference does not depend on hue.
 
+**Manual marks.** In Manual mode each mark type also has its own silhouette, so no type depends on hue. The colors reuse the tokens above; the ring width is `border-width.mark-ring` (4 px). The legend swatch has the same shape as the mark.
+
+| Mark | Shape | Fill / border |
+|---|---|---|
+| Note | hollow circle, 2-point border | `degree.note-fill` / `degree.note-border` |
+| Root | filled square (radius `radius.xs`) | `degree.root` |
+| Third | filled circle | `degree.third` |
+| Fifth | filled circle with an outer ring (gap ring) | `degree.fifth` |
+| Seventh | filled circle with a dashed outer ring | `degree.seventh` |
+| Highlight | hollow circle with a double border | `degree.other` |
+
 ### 11.3 Variations
 
 - **Disabled string:** the whole row takes `opacity.string-off` (0.35) and has no notes.
 - **Left-handed:** the fret order is reversed; fret 0 is on the right. The numbering follows.
 - **Legend:** an inline list below the fretboard, with only the types present. Each item: a note swatch (12 to 14) and a name. Text 13 `text.secondary`.
-- **Status line** (editor): "Shown in the session as: **drawing name** · N notes marked".
+- **Status line** (editor): "Shown in the session as: **drawing name** · N notes marked · Frets A–B" (the frets are stated whenever the region is not the whole neck).
+- **Region** (editor and session): the exercise keeps one region: whole neck (frets 0 to 17), a fret range, a CAGED shape or a notes-per-string position. The region only crops which notes are marked; out-of-region frets stay on the board, dimmed, in the editor, and the session shows only the region, at least five frets, and states the frets shown.
+  - **Fret range:** two typeable steppers (from, to) clamped to 0–17; each bound pushes the other so from never exceeds to.
+  - **CAGED:** the shape (C, A, G, E, D) follows the root and the tuning, and the window it covers is stated ("Frets 3–7"). Available in scale and chord modes.
+  - **Notes per string:** a position stepper (1 to 7, or 1 to 5 for pentatonics) marking two or three notes per string. Not available for blues or chords; the option is shown unavailable, and a scale change that makes it unavailable falls back to the whole neck with a visible notice.
+  - **Rules over the picture:** the CAGED and notes-per-string rules are specified by the feature spec (computed from root, scale and tuning), not by the reference picture; the picture only fixes the look of the block.
 
 ### 11.4 Accessibility
 
-- In the editor, each fret is a button with a full name: string, fret, note and mark type ("String B, fret 13, C, third").
+- In the editor, the fretboard is one tab stop: a focusable group whose arrow keys move a visible focus between positions (Up toward string 1, Down toward string 6, Left and Right by fret, swapped when mirrored). Each position has a full name: string, fret, note and mark type ("String B, fret 13, C, third"). In Manual mode, activating a position (click, or Enter or Space on the focused board) applies the current mark type there, and applying the same mark again removes it; in the automatic modes activating a position does nothing. The last action is announced in a status region (`#fretboard-manual-announce`), and every fret stays reachable by keyboard.
 - In the session, the whole fretboard is an image with a text description that includes the drawing name.
 - The legend is required whenever more than one note type is present.
 
@@ -212,8 +228,8 @@ A twelve-column table for showing, adding and highlighting intervals.
 - Above the grid, shortcut chips: "Highlight 3rds", "Highlight 5ths", "Highlight 7ths" (or "Add and highlight 7th"), "Highlight all", "Clear extras and highlights".
 - Grid: an 84-point label column and twelve equal columns, spaced `space.3` (6), minimum width 720 with horizontal scroll.
 - **"Degree" row:** the interval in mono 13.
-- **"Show" row:** a button of height 40, `radius.sm`, text 12. States: "scale" or "chord" (part of the base; `bg.selected` background, `border.control` border, not toggleable), "extra" (added; `bg.selected` background, `accent.default` border), "+" (not shown; transparent).
-- **"Highlight" row:** a button of height 40, `radius.sm`, with a 16-point circular swatch. On: `accent.default` border and the swatch filled with the degree's color. Off: hollow swatch. Unavailable when the degree is not shown, and on the root, which is always highlighted.
+- **"Show" row:** a button of height 44 (Principle V), `radius.sm`, text 12. States: "scale" or "chord" (part of the base; `bg.selected` background, `border.control` border, not toggleable), "extra" (added; `bg.selected` background, `accent.default` border), "+" (not shown; transparent).
+- **"Highlight" row:** a button of height 44 (Principle V), `radius.sm`, with a 16-point circular swatch. On: `accent.default` border and the swatch filled with the degree's color. Off: hollow swatch. Unavailable when the degree is not shown, and on the root, which is always highlighted.
 
 ## 13. Tablature
 
@@ -253,7 +269,16 @@ A graphic six-string staff. It exists in two densities.
 - **Position:** arrows for the previous and next position.
 - **Technique on the note:** toggle chips with the full name.
 
-### 13.5 Accessibility
+### 13.5 States built
+
+- **Ids.** Editor: `#exercise-tablature` section, `#tablature-editor` (hook container), `#tablature-well` (the only horizontal scroll), `#tablature-staff`, cells `#tab-cell-{string}-{position}`, `#tablature-status`, `#tablature-pad` with `#tablature-digit-0`…`-9` and `#tablature-erase`, `#tablature-prev` / `#tablature-next`, `#tablature-techniques` and `#tablature-muted`. Session: `#practice-tablature`.
+- **Roving focus.** Exactly one cell has `tabindex="0"` (the selected one, else the first); the others are `-1`. Tab leaves the staff; arrows, digits and Backspace work on the focused cell. The selected cell has `aria-pressed`.
+- **Three warnings,** each a confirmation dialog with "Continue" and "Cancel": changing the time signature when notes would fall past the last measure (count of hidden notes, discarded on save); changing the tuning (fret numbers stay, sounding notes change); "Clear" when there are notes (no dialog on an empty staff).
+- **Limit message.** At 16 measures "New measure" is disabled and `#tablature-limit` shows "You've reached the limit of 16 measures." in text. "Remove measure" is disabled at 1.
+- **Empty-selection hint.** With no cell selected, `#tablature-status` reads "Select a position on the staff first." and the keypad and technique chips do nothing. Techniques are disabled on an empty or muted position.
+- **Summary row and library line.** The editor summary shows "Tablature: Written" or "Blank"; the exercise list shows "Tablature" or "N videos · tablature".
+
+### 13.6 Accessibility
 
 - Each editor position is a button with a name: string, bar, position and content.
 - Cells are 32 high, below the minimum target. The compensation is full keyboard entry (arrows, digits, Backspace) and the on-screen numeric keypad.
@@ -274,9 +299,13 @@ The video platform's embedded player brings its own controls. The controls above
 List rows with:
 
 - **Video clip:** 112 × 64 thumbnail with `radius.sm`; name; range in display with the duration beside it; address as a link in 13; "Loop clip" chip; remove.
-- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); "Open link"; remove.
+- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); remove.
 
-In the session, audio appears as a list row with a music note icon, name, type and range, and the button "Open" or "Open at 0:30".
+In the session, audio appears as a list row with a music note icon, name, type and range. Choosing a row plays it in an embedded player below the list (selected row on `bg.selected` with `accent.default`).
+
+Built audio states: editor row (default, type toggled, removed, inline add form with validation errors, limit reached); session list (nothing selected, selected and playing, "Audio that does not play" with the metadata line replaced by a `text.danger` notice and an outline pill link "Open in a new tab").
+
+Two documented deviations from the original drawing: (1) the editor row has no "Open link"; (2) the session row plays in an embedded player instead of an "Open" / "Open at 0:30" button.
 
 ## 16. Exercise row
 

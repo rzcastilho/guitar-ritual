@@ -448,6 +448,84 @@ defmodule FretmonkWeb.CatalogCoverageTest do
           do: assert(one != "" and other != "")
     end
 
+    @tablature_key ~r/["']((?:tablature)\.[a-z_]+(?:\.[a-z_]+)*)["']/
+
+    test "every tablature key used in lib/ and assets/js has a pt-BR and en text" do
+      files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
+      server = server_messages()
+      pt = client_catalog()
+      en = client_catalog("en")
+
+      keys =
+        for path <- files,
+            not String.contains?(path, "/locales/"),
+            [_, key] <- Regex.scan(@tablature_key, File.read!(path)),
+            uniq: true,
+            do: key
+
+      assert keys != []
+
+      for key <- keys do
+        in_server? = Map.has_key?(server, key)
+
+        assert in_server? or (Map.has_key?(pt, key) and Map.has_key?(en, key)),
+               "tablature key missing from a catalog: #{key}"
+      end
+
+      # keys built at run time (`tablature.technique.${id}`, `tablature.tuning.${id}`)
+      for key <-
+            ~w(tablature.technique.h tablature.technique.p tablature.technique.slide
+               tablature.technique.b tablature.technique.vibrato tablature.tuning.standard
+               tablature.tuning.drop_d tablature.tuning.half_step_down) do
+        assert Map.has_key?(pt, key) and Map.has_key?(en, key), "missing client text: #{key}"
+      end
+    end
+
+    @fretboard_key ~r/["']((?:fretboard)\.[a-z_]+(?:\.[a-z_]+)*)["']/
+
+    test "every fretboard key used in lib/ and assets/js has a pt-BR and en text" do
+      files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
+      server = server_messages()
+      pt = client_catalog()
+      en = client_catalog("en")
+
+      keys =
+        for path <- files,
+            not String.contains?(path, "/locales/"),
+            [_, key] <- Regex.scan(@fretboard_key, File.read!(path)),
+            # prefixes of keys built at run time (`fretboard.scale.${id}`) are not keys
+            not Enum.any?(Map.keys(pt), &String.starts_with?(&1, key <> ".")),
+            uniq: true,
+            do: key
+
+      assert keys != []
+
+      for key <- keys do
+        in_server? = Map.has_key?(server, key)
+
+        assert in_server? or (Map.has_key?(pt, key) and Map.has_key?(en, key)),
+               "fretboard key missing from a catalog: #{key}"
+      end
+    end
+
+    test "the fretboard server texts are translated" do
+      messages = server_messages()
+
+      for key <-
+            ~w(fretboard.heading fretboard.hint fretboard.summary fretboard.summary.blank
+               fretboard.error.invalid exercise.material.part.fretboard
+               exercise.material.part.tablature exercise.material.separator) do
+        assert %Expo.Message.Singular{msgstr: msgstr} = Map.fetch!(messages, key)
+        assert filled?(msgstr), "empty pt-BR text: #{key}"
+      end
+
+      for key <-
+            ~w(exercise.material.part.videos.one exercise.material.part.audio.one) do
+        assert %Expo.Message.Plural{msgstr: %{0 => one, 1 => other}} = Map.fetch!(messages, key)
+        assert filled?(one) and filled?(other), "empty pt-BR text: #{key}"
+      end
+    end
+
     @removed_practice_keys ~w(practice.tools.soon practice.tools.plan_link
                               practice.metronome.state_on practice.metronome.state_off)
 
@@ -571,5 +649,25 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       for {name, value} <- attrs, name in @text_attributes, String.trim(value) != "", do: value
 
     collect(children, attr_texts ++ acc)
+  end
+
+  describe "exercise editor with audio" do
+    test "the summary material rows are fully translated", %{conn: conn} do
+      Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
+      user = user_fixture()
+      scope = Fretmonk.ExercisesFixtures.scope_fixture(user)
+
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          Fretmonk.ExercisesFixtures.exercise_attrs_with_audio(2, %{name: "Com áudio"})
+        )
+
+      {:ok, view, html} = live(log_in_user(conn, user), "/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#summary-audio tr")
+      assert has_element?(view, "#summary-material-line", "2 áudios")
+      assert_translated(html)
+    end
   end
 end

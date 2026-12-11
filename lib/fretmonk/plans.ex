@@ -11,7 +11,18 @@ defmodule Fretmonk.Plans do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{Exercise, FaultInjection, NameKey, VideoClip}
+
+  alias Fretmonk.Exercises.{
+    AudioItem,
+    AudioLink,
+    Exercise,
+    FaultInjection,
+    Fretboard,
+    NameKey,
+    Tablature,
+    VideoClip
+  }
+
   alias Fretmonk.Clock
   alias Fretmonk.Gallery
   alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
@@ -198,13 +209,31 @@ defmodule Fretmonk.Plans do
               exercise_name: e.name,
               category: e.category,
               origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
-              instructions: e.instructions
+              instructions: e.instructions,
+              tuning: e.tuning,
+              tab_signature: e.tab_signature,
+              tab_measures: e.tab_measures,
+              tab_notes: e.tab_notes,
+              fretboard: e.fretboard
             }
           )
           |> Repo.all(@repo_opts)
+          |> Enum.map(&with_fretboard/1)
+          |> Enum.map(&with_tablature/1)
 
-        %{plan_id: plan.id, blocks: with_clips(blocks)}
+        %{plan_id: plan.id, blocks: blocks |> with_clips() |> with_audio()}
     end
+  end
+
+  # The stored tablature rides on the block's own query row; `nil` when there are no notes.
+  defp with_tablature(row) do
+    {tab, row} = Map.split(row, [:tuning, :tab_signature, :tab_measures, :tab_notes])
+    Map.put(row, :tablature, if(Tablature.has_notes?(tab), do: Tablature.to_payload(tab)))
+  end
+
+  # The stored diagram plus the exercise tuning (contracts/practice-payload.md § 1); `nil` for Blank.
+  defp with_fretboard(row) do
+    Map.put(row, :fretboard, Fretboard.to_payload(row.fretboard, row.tuning))
   end
 
   # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
@@ -233,6 +262,35 @@ defmodule Fretmonk.Plans do
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
     Enum.map(blocks, &Map.put(&1, :clips, Map.get(by_exercise, &1.exercise_id, [])))
+  end
+
+  # Same shape as `with_clips/1`: one grouped query over the scope's own blocks' exercises.
+  defp with_audio([]), do: []
+
+  defp with_audio(blocks) do
+    ids = blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
+
+    by_exercise =
+      from(a in AudioItem,
+        where: a.exercise_id in ^ids,
+        order_by: [asc: a.exercise_id, asc: a.position],
+        select:
+          {a.exercise_id,
+           %{
+             id: a.id,
+             url: a.url,
+             start_seconds: a.start_seconds,
+             end_seconds: a.end_seconds,
+             name: a.name,
+             kind: a.kind
+           }}
+      )
+      |> Repo.all(@repo_opts)
+      |> Enum.group_by(&elem(&1, 0), fn {_id, item} ->
+        Map.put(item, :domain, AudioLink.domain(item.url))
+      end)
+
+    Enum.map(blocks, &Map.put(&1, :audio, Map.get(by_exercise, &1.exercise_id, [])))
   end
 
   @doc "Number of blocks of each weekday `1..7`; of the active plan; all zeros without one."
@@ -515,6 +573,11 @@ defmodule Fretmonk.Plans do
           default_start_bpm: template.default_start_bpm,
           default_target_bpm: template.default_target_bpm,
           instructions: template.instructions,
+          tuning: template.tuning,
+          fretboard: template.fretboard,
+          tab_signature: template.tab_signature,
+          tab_measures: template.tab_measures,
+          tab_notes: template.tab_notes,
           lock_version: 1,
           listed: false,
           inserted_at: now,
@@ -524,6 +587,7 @@ defmodule Fretmonk.Plans do
 
     Repo.insert_all(Exercise, exercise_rows, @repo_opts)
     copy_clips(copies, now)
+    copy_audio(copies, now)
     FaultInjection.maybe_fail!(:plan_copy_exercises, user_id)
 
     plan =
@@ -580,6 +644,30 @@ defmodule Fretmonk.Plans do
       end)
 
     if rows != [], do: Repo.insert_all(VideoClip, rows, @repo_opts)
+  end
+
+  defp copy_audio(copies, now) do
+    template_ids = Map.keys(copies)
+
+    rows =
+      from(a in AudioItem, where: a.exercise_id in ^template_ids)
+      |> Repo.all(@repo_opts)
+      |> Enum.map(fn item ->
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: Map.fetch!(copies, item.exercise_id),
+          position: item.position,
+          url: item.url,
+          start_seconds: item.start_seconds,
+          end_seconds: item.end_seconds,
+          name: item.name,
+          kind: item.kind,
+          inserted_at: now,
+          updated_at: now
+        }
+      end)
+
+    if rows != [], do: Repo.insert_all(AudioItem, rows, @repo_opts)
   end
 
   @doc """

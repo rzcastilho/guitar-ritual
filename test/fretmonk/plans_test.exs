@@ -410,7 +410,7 @@ defmodule Fretmonk.PlansTest do
       assert {:ok, _} = set_tool(scope, block, "metronome", true)
       assert stored(block).tools == [:metronome]
 
-      for tool <- ["tuner", "recorder", "fretboard_scales", "bogus", nil] do
+      for tool <- ["tuner", "recorder", "bogus", nil] do
         assert {:invalid, %{tool: "plan.error.tool_unavailable"}} =
                  set_tool(scope, block, tool, true)
       end
@@ -419,6 +419,13 @@ defmodule Fretmonk.PlansTest do
       assert stored(block).tools == [:metronome]
 
       assert {:ok, _} = set_tool(scope, block, "metronome", false)
+      assert stored(block).tools == []
+    end
+
+    test "fretboard_scales toggles on and off", %{scope: scope, block: block} do
+      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", true)
+      assert stored(block).tools == [:fretboard_scales]
+      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", false)
       assert stored(block).tools == []
     end
 
@@ -624,6 +631,102 @@ defmodule Fretmonk.PlansTest do
       assert id == block.id
     end
 
+    test "carries the exercise tablature, nil without notes", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain"})
+
+      {:ok, tabbed, _warnings} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            [
+              signature: "3/4",
+              measures: 2,
+              tuning: "drop_d",
+              notes: [[1, 5, 7, "h"], [6, 1, "x", nil]]
+            ],
+            %{name: "Tabbed"}
+          )
+        )
+
+      block_fixture(scope, plan, plain, %{day: 6})
+      block_fixture(scope, plan, tabbed, %{day: 6})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert a.tablature == nil
+
+      assert b.tablature == %{
+               tuning: "drop_d",
+               signature: "3/4",
+               measures: 2,
+               notes: [[6, 1, "x", nil], [1, 5, 7, "h"]]
+             }
+
+      refute Map.has_key?(b, :tab_notes)
+    end
+
+    test "carries the exercise fretboard with its tuning, nil for Blank", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain"})
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{"extras" => [3]}, [tuning: "drop_d"], %{name: "Drawn"})
+        )
+
+      block_fixture(scope, plan, plain, %{day: 5})
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 5)
+      assert a.fretboard == nil
+      assert b.fretboard == Fretmonk.Exercises.Fretboard.to_payload(drawn.fretboard, "drop_d")
+      assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
+    end
+
+    test "the practice payload carries the manual marks and name", ctx do
+      %{scope: scope, plan: plan} = ctx
+      marks = [%{"string" => 6, "fret" => 5, "type" => "root"}]
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(
+            %{"mode" => "manual", "marks" => marks, "name" => "Lick"},
+            [],
+            %{name: "Manual"}
+          )
+        )
+
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert %{"mode" => "manual", "marks" => ^marks, "name" => "Lick"} = block.fretboard
+    end
+
+    test "the practice payload carries the exercise region", ctx do
+      %{scope: scope, plan: plan} = ctx
+      region = %{"kind" => "frets", "from" => 5, "to" => 8, "shape" => "E", "position" => 1}
+
+      {:ok, drawn, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_fretboard(%{"region" => region}, [], %{name: "Cropped"})
+        )
+
+      block_fixture(scope, plan, drawn, %{day: 5})
+
+      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert block.fretboard["region"] == region
+    end
+
+    test "tablature is not exposed across owners", ctx do
+      %{plan: plan} = ctx
+      other = scope_fixture()
+      assert Plans.day_blocks(other, 6) == nil
+      assert plan.id
+    end
+
     test "returns the weekday's blocks in position order with exercise data", ctx do
       %{scope: scope, plan: plan} = ctx
       one = exercise_fixture(scope, %{name: "One", instructions: "Do one"})
@@ -715,6 +818,47 @@ defmodule Fretmonk.PlansTest do
                  %{clips: [%{name: "Edited", start_seconds: 5, end_seconds: 20, loop: true}]}
                ]
              } = Plans.day_blocks(scope, 1)
+    end
+
+    test "carries each block's audio ordered by position with its domain", ctx do
+      %{scope: scope, plan: plan} = ctx
+
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(scope, exercise_attrs_with_audio(3))
+
+      block_fixture(scope, plan, exercise, %{day: 1})
+      plain = exercise_fixture(scope)
+      block_fixture(scope, plan, plain, %{day: 1})
+
+      assert %{blocks: [with_audio, without]} = Plans.day_blocks(scope, 1)
+      assert without.audio == []
+
+      assert [
+               %{url: "https://audio.fretmonk.test/track-1.mp3", name: "Audio 1"},
+               %{name: "Audio 2"},
+               %{name: "Audio 3"}
+             ] = with_audio.audio
+
+      for item <- with_audio.audio do
+        assert item |> Map.keys() |> Enum.sort() ==
+                 [:domain, :end_seconds, :id, :kind, :name, :start_seconds, :url]
+
+        assert %{domain: "audio.fretmonk.test", kind: :backing} = item
+      end
+    end
+
+    test "never carries another user's audio", ctx do
+      %{scope: scope, plan: plan} = ctx
+      other = scope_fixture()
+
+      {:ok, theirs, _} =
+        Fretmonk.Exercises.create_exercise(other, exercise_attrs_with_audio(2))
+
+      assert theirs.id
+      mine = exercise_fixture(scope)
+      block_fixture(scope, plan, mine, %{day: 1})
+
+      assert %{blocks: [%{audio: []}]} = Plans.day_blocks(scope, 1)
     end
 
     test "counts per weekday", ctx do
@@ -840,10 +984,87 @@ defmodule Fretmonk.PlansTest do
       assert %{blocks: [day]} = Plans.day_blocks(scope, 3)
       assert day.instructions == "Texto novo"
 
-      kept = Repo.get!(Exercises.Exercise, copy.id)
+      kept = Repo.get!(Fretmonk.Exercises.Exercise, copy.id)
       assert kept.name == template.name
       assert kept.instructions == template.instructions
       assert kept.default_duration_minutes == 20
+    end
+  end
+
+  describe "region in a team copy" do
+    test "the copy carries the region and later edits stay independent", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      region = %{"kind" => "caged", "from" => 0, "to" => 17, "shape" => "A", "position" => 1}
+      config = fretboard_config(%{"region" => region})
+
+      template =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where: is_nil(e.user_id) and e.team_key == ^source.shared_key
+          )
+        )
+
+      template |> Ecto.Changeset.change(fretboard: config) |> Repo.update!()
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      copy =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^scope.user.id and e.source_key == ^source.key and
+                not is_nil(e.fretboard)
+          )
+        )
+
+      assert copy.fretboard["region"] == region
+
+      other = Map.put(region, "shape", "G")
+
+      template
+      |> Ecto.Changeset.change(fretboard: %{config | "region" => other})
+      |> Repo.update!()
+
+      assert Repo.get!(Fretmonk.Exercises.Exercise, copy.id).fretboard["region"] == region
+    end
+  end
+
+  describe "manual drawing in a team copy" do
+    test "the copy carries marks and name and later edits stay independent", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      marks = [%{"string" => 6, "fret" => 5, "type" => "root"}]
+      config = fretboard_config(%{"mode" => "manual", "marks" => marks, "name" => "Lick"})
+
+      template =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where: is_nil(e.user_id) and e.team_key == ^source.shared_key
+          )
+        )
+
+      template |> Ecto.Changeset.change(fretboard: config) |> Repo.update!()
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      copy =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^scope.user.id and e.source_key == ^source.key and
+                not is_nil(e.fretboard)
+          )
+        )
+
+      assert copy.fretboard["marks"] == marks
+      assert copy.fretboard["name"] == "Lick"
+
+      template
+      |> Ecto.Changeset.change(fretboard: %{config | "marks" => [], "name" => "Other"})
+      |> Repo.update!()
+
+      kept = Repo.get!(Fretmonk.Exercises.Exercise, copy.id)
+      assert kept.fretboard["marks"] == marks
+      assert kept.fretboard["name"] == "Lick"
     end
   end
 end

@@ -257,7 +257,8 @@ defmodule FretmonkWeb.StylesheetTokensTest do
     assert rules != []
 
     for rule <- rules do
-      assert rule =~ ~s([data-pending="true"]),
+      # The pending form, and the manual "seventh" mark ring (a dashed silhouette, 024 R-07).
+      assert rule =~ ~s([data-pending="true"]) or rule =~ ~s([data-mark="seventh"]),
              "dashed outside the pending form: #{String.trim(rule)}"
     end
   end

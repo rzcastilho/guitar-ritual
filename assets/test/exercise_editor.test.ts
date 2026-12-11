@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ExerciseEditor, isDirty, renderSummary, syncSteppers} from "../js/exercise_editor"
+import {defaultConfig} from "../js/fretboard/model"
 
 const CATEGORIES = {
   technique: {label: "Technique", token: "--color-category-technique"},
@@ -27,6 +28,8 @@ function page() {
       <p id="summary-duration"></p>
       <p id="summary-tempo"></p>
       <table id="summary-material" hidden><caption>Attached material</caption><tbody id="summary-clips"></tbody></table>
+      <table id="summary-audio" hidden><caption>Audio</caption><tbody id="summary-audio-items"></tbody></table>
+      <p id="summary-material-line" hidden></p>
       <p id="summary-instructions-only" hidden>Instructions only</p>
     </aside>`
   return {
@@ -172,6 +175,119 @@ describe("dirty tracking and leave guard", () => {
     hook.cleanup?.()
   })
 
+  describe("tablature", () => {
+    const STORED = {signature: "4/4", measures: 2, notes: [[3, 1, 12, null], [1, 5, 7, "h"]]}
+    const setup = (value: string) => {
+      const ctx = editor()
+      ctx.form.insertAdjacentHTML(
+        "beforeend",
+        `<div id="tablature-editor">
+           <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value="standard">
+           <input type="hidden" id="exercise_tablature" name="exercise[tablature]" value='${value}'>
+         </div>`,
+      )
+      document
+        .getElementById("exercise-summary")
+        ?.insertAdjacentHTML("beforeend", `<p id="summary-tablature"><span id="summary-tablature-state"></span></p>`)
+      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, tuning: "standard", tablature: STORED})
+      ctx.hook.updated()
+      return ctx
+    }
+    const input = () => document.getElementById("exercise_tablature") as HTMLInputElement
+
+    it("compares by value, not by string", () => {
+      // other key order and note order than the baseline
+      const {hook} = setup(
+        JSON.stringify({notes: [[1, 5, 7, "h"], [3, 1, 12, null]], measures: 2, signature: "4/4"}),
+      )
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty after a tablature change and runs the check on fm:tablature-change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      expect(hook.dirty).toBe(false)
+      input().value = JSON.stringify({...STORED, notes: [[3, 1, 12, null]]})
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("is dirty after a tuning change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      ;(document.getElementById("exercise_tuning") as HTMLInputElement).value = "drop_d"
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("updates the summary row", () => {
+      document.documentElement.lang = "en"
+      const {form} = setup(JSON.stringify(STORED))
+      const state = () => document.getElementById("summary-tablature-state")?.textContent
+      expect(state()).toBe("Written")
+      input().value = JSON.stringify({...STORED, notes: []})
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      expect(state()).toBe("Blank")
+    })
+  })
+
+  describe("fretboard", () => {
+    const STORED = {...defaultConfig("scale"), root: 9, scale: "minor_pentatonic" as const}
+    const setup = (value: string, stored: string = JSON.stringify(STORED)) => {
+      const ctx = editor()
+      ctx.form.insertAdjacentHTML(
+        "beforeend",
+        `<div id="fretboard-editor">
+           <input type="hidden" id="exercise_fretboard" name="exercise[fretboard]" value='${value}'>
+         </div>`,
+      )
+      const panel = document.getElementById("exercise-summary") as HTMLElement
+      panel.dataset.fretboardBlank = "Blank"
+      panel.insertAdjacentHTML("beforeend", `<p id="summary-fretboard"><span id="summary-fretboard-state"></span></p>`)
+      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, fretboard: stored})
+      ctx.hook.updated()
+      return ctx
+    }
+    const input = () => document.getElementById("exercise_fretboard") as HTMLInputElement
+    const change = (form: HTMLFormElement) =>
+      form.dispatchEvent(new CustomEvent("fm:fretboard-change", {bubbles: true}))
+
+    it("compares by value, not by string", () => {
+      const reordered = {mirrored: false, ...STORED, highlights: [0], extras: []}
+      const {hook} = setup(JSON.stringify(reordered))
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty after a change and runs the check on fm:fretboard-change", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      expect(hook.dirty).toBe(false)
+      input().value = JSON.stringify({...STORED, scale: "dorian"})
+      change(form)
+      expect(hook.dirty).toBe(true)
+      input().value = JSON.stringify(STORED)
+      change(form)
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("is dirty when the diagram becomes Blank, and clean when Blank matches a Blank baseline", () => {
+      const {hook, form} = setup(JSON.stringify(STORED))
+      input().value = "blank"
+      change(form)
+      expect(hook.dirty).toBe(true)
+      form.dataset.baseline = JSON.stringify({...BASELINE, fretboard: "blank"})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("updates #summary-fretboard with the diagram name or Blank", () => {
+      document.documentElement.lang = "en"
+      const {form} = setup(JSON.stringify(STORED))
+      const state = () => document.getElementById("summary-fretboard-state")?.textContent
+      expect(state()).toContain("Minor pentatonic")
+      input().value = "blank"
+      change(form)
+      expect(state()).toBe("Blank")
+    })
+  })
+
   describe("clips", () => {
     const row = (key: string, name: string) => `
       <li class="clip-row" id="clip-row-${key}">
@@ -242,6 +358,71 @@ describe("dirty tracking and leave guard", () => {
       )
       const url = document.getElementById("clip_url") as HTMLInputElement
       url.value = "https://youtu.be/dQw4w9WgXcQ"
+      url.dispatchEvent(new Event("input", {bubbles: true}))
+      expect(hook.dirty).toBe(false)
+    })
+  })
+
+  describe("audio", () => {
+    const row = (kind: string) => `
+      <li class="audio-row" id="audio-row-a-1">
+        <input type="hidden" name="exercise[audio_items][0][key]" value="a-1">
+        <input type="hidden" name="exercise[audio_items][0][url]" value="https://site.com/a.mp3">
+        <input type="hidden" name="exercise[audio_items][0][start_seconds]" value="30">
+        <input type="hidden" name="exercise[audio_items][0][end_seconds]" value="">
+        <input type="hidden" name="exercise[audio_items][0][name]" value="">
+        <input type="hidden" name="exercise[audio_items][0][kind]" value="${kind}">
+      </li>`
+    const stored = (kind: string) => [["https://site.com/a.mp3", 30, null, null, kind]]
+
+    it("is clean when the audio matches the stored list", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("toggling the type makes it dirty and toggling back makes it clean", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+
+      const kind = form.querySelector<HTMLInputElement>('input[name$="[kind]"]') as HTMLInputElement
+      kind.value = "reference"
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+
+      kind.value = "backing"
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
+    it("adding an item makes it dirty", () => {
+      const {form, hook} = editor()
+      expect(isDirty(form)).toBe(false)
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("removing a stored item makes it dirty", () => {
+      const {form, hook} = editor()
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+    })
+
+    it("text typed in the add-audio fields alone does not make it dirty", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML(
+        "beforeend",
+        `<fieldset id="audio-fields"><input id="audio_url" name="audio[url]" form="audio-form"></fieldset>`,
+      )
+      const url = document.getElementById("audio_url") as HTMLInputElement
+      url.value = "https://site.com/a.mp3"
       url.dispatchEvent(new Event("input", {bubbles: true}))
       expect(hook.dirty).toBe(false)
     })
@@ -471,6 +652,50 @@ describe("summary material", () => {
     hook.mounted()
     expect(rows()).toEqual(["Intro0:10–0:40"])
     hook.cleanup?.()
+  })
+})
+
+describe("summary material line and audio rows", () => {
+  const addAudio = (form: HTMLFormElement, name = "Backing", interval = "whole audio") => {
+    const row = document.createElement("li")
+    row.className = "audio-row"
+    row.innerHTML = `<p class="audio-name">${name}</p><span class="audio-interval">${interval}</span>`
+    form.appendChild(row)
+  }
+  const addClipRow = (form: HTMLFormElement) => {
+    const row = document.createElement("li")
+    row.className = "clip-row"
+    row.innerHTML = `<p class="clip-name">Intro</p><span class="clip-interval">0:10–0:40</span>`
+    form.appendChild(row)
+  }
+  const line = () => document.getElementById("summary-material-line") as HTMLElement
+  const audioRows = () => Array.from(document.querySelectorAll("#summary-audio-items tr")).map((tr) => tr.textContent)
+
+  it("recomputes the line and audio rows from the row counts before Save", () => {
+    const {form, panel} = page()
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(true)
+    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(true)
+    expect(text("summary-instructions-only")).toBe("Instructions only")
+
+    addAudio(form)
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(false)
+    expect(line().textContent).toMatch(/^1 /)
+    expect(audioRows()).toEqual(["Backingwhole audio"])
+    expect((document.getElementById("summary-audio") as HTMLElement).hidden).toBe(false)
+    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(true)
+
+    addAudio(form, "Second", "0:10–0:20")
+    addClipRow(form)
+    renderSummary(form, panel)
+    expect(audioRows()).toEqual(["Backingwhole audio", "Second0:10–0:20"])
+    expect(line().textContent).toMatch(/^1 .* · 2 /)
+
+    form.querySelectorAll(".audio-row, .clip-row").forEach((row) => row.remove())
+    renderSummary(form, panel)
+    expect(line().hidden).toBe(true)
+    expect((document.getElementById("summary-instructions-only") as HTMLElement).hidden).toBe(false)
   })
 })
 

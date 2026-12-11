@@ -10,7 +10,17 @@ defmodule Fretmonk.Exercises.Exercise do
   import Ecto.Changeset
 
   alias Fretmonk.Accounts.User
-  alias Fretmonk.Exercises.{Category, NameKey, VideoClip}
+
+  alias Fretmonk.Exercises.{
+    AudioItem,
+    Category,
+    Fretboard,
+    NameKey,
+    TabNote,
+    Tablature,
+    VideoClip
+  }
+
   alias Fretmonk.Templates.TemplateText
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -34,8 +44,18 @@ defmodule Fretmonk.Exercises.Exercise do
     field :source_title, :string
     field :source_author, :string
     field :clip_count, :integer, virtual: true
+    field :audio_count, :integer, virtual: true
+    field :tuning, Ecto.Enum, values: [:standard, :drop_d, :half_step_down], default: :standard
+    field :tab_signature, :string, default: "4/4"
+    field :tab_measures, :integer, default: 2
+    field :has_tablature, :boolean, virtual: true
+    field :fretboard, :map
+    field :has_fretboard, :boolean, virtual: true
+
+    embeds_many :tab_notes, TabNote, on_replace: :delete
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
+    has_many :audio_items, AudioItem, preload_order: [asc: :position], on_replace: :delete
     has_many :texts, TemplateText
 
     timestamps(type: :utc_datetime_usec)
@@ -53,6 +73,8 @@ defmodule Fretmonk.Exercises.Exercise do
     |> cast(attrs, [:default_start_bpm, :default_target_bpm],
       message: fn _, _ -> "exercise.error.tempo_whole_number" end
     )
+    |> cast(attrs, [:tuning], message: fn _, _ -> "tablature.error.tuning_invalid" end)
+    |> validate_required([:tuning], message: "tablature.error.tuning_invalid")
     |> update_change(:name, &String.trim/1)
     |> update_change(:instructions, &(&1 || ""))
     |> validate_required([:name], message: "exercise.error.name_required")
@@ -92,6 +114,9 @@ defmodule Fretmonk.Exercises.Exercise do
     )
     |> put_name_key()
     |> put_clips(attrs)
+    |> put_audio_items(attrs)
+    |> put_tablature(attrs)
+    |> put_fretboard(attrs)
     |> check_constraint(:name,
       name: :exercises_name_length,
       message: "exercise.error.name_too_long"
@@ -169,6 +194,45 @@ defmodule Fretmonk.Exercises.Exercise do
       |> validate_length(:clips, max: 20, message: "clip.error.limit")
     else
       changeset
+    end
+  end
+
+  # Absent `audio_items` leaves the stored list untouched; present replaces it.
+  defp put_audio_items(changeset, attrs) do
+    if Map.has_key?(attrs, "audio_items") or Map.has_key?(attrs, :audio_items) do
+      changeset
+      |> cast_assoc(:audio_items, with: &AudioItem.changeset/3, sort_param: nil)
+      |> validate_length(:audio_items, max: 20, message: "audio.error.limit")
+    else
+      changeset
+    end
+  end
+
+  # Absent `tablature` leaves the stored value untouched; present is validated whole (R-02).
+  defp put_tablature(changeset, attrs) do
+    case Map.fetch(attrs, "tablature") do
+      {:ok, raw} ->
+        Tablature.put_changes(changeset, raw)
+
+      :error ->
+        case Map.fetch(attrs, :tablature) do
+          {:ok, raw} -> Tablature.put_changes(changeset, raw)
+          :error -> changeset
+        end
+    end
+  end
+
+  # Absent `fretboard` leaves the stored value untouched; present is validated whole (R-02).
+  defp put_fretboard(changeset, attrs) do
+    case Map.fetch(attrs, "fretboard") do
+      {:ok, raw} ->
+        Fretboard.put_change(changeset, raw)
+
+      :error ->
+        case Map.fetch(attrs, :fretboard) do
+          {:ok, raw} -> Fretboard.put_change(changeset, raw)
+          :error -> changeset
+        end
     end
   end
 

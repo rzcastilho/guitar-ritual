@@ -138,7 +138,7 @@ Drawn on the "States" board.
 ### 4.2 Targets
 
 - A minimum of 44 on any standalone control.
-- Exceptions with an alternative: pill segmented items (36), degree grid buttons (40), category filter in the side library (36), tablature cells (32) and fretboard cells (36). Tablature has full keyboard entry and the on-screen numeric keypad.
+- Exceptions with an alternative: pill segmented items (36), category filter in the side library (36), tablature cells (32) and fretboard cells (36). Tablature has full keyboard entry and the on-screen numeric keypad.
 
 ### 4.3 Semantics
 

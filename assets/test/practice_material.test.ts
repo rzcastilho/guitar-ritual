@@ -5,7 +5,9 @@ import {registerLocale} from "../js/i18n/catalog"
 import type {Clip} from "../js/clip_player/clip_model"
 import {Material} from "../js/practice/material"
 import type {PracticeBlock} from "../js/practice/session"
+import type {AudioItem} from "../js/audio_player/audio_model"
 import {fakeFactory, type FakeVideoOptions} from "./support/fake_video"
+import {fakeAudioFactory, type FakeAudioOptions} from "./support/fake_audio"
 
 const CLIPS: Clip[] = [
   {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo intro", loop: true},
@@ -13,8 +15,14 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, exerciseId: null, startBpm: null, targetBpm: null}
 }
+
+const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}
+const withTab = (id: string, clips: Clip[] = [], tablature: PracticeBlock["tablature"] = TAB): PracticeBlock => ({
+  ...block(id, clips),
+  tablature,
+})
 
 const $ = (selector: string) =>
   (selector.startsWith("#") && !selector.includes(" ")
@@ -341,5 +349,207 @@ describe("failures (US5)", () => {
     material.focus(block("a", CLIPS))
     expect($("#practice-player")!.dataset.status).toBe("failed")
     expect($("#practice-player-retry")!.hidden).toBe(true)
+  })
+})
+
+describe("tablature", () => {
+  it("shows the section with the staff when the block has tablature and no clips", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-tablature")).not.toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(true)
+    expect($("#practice-player")!.hidden).toBe(true)
+  })
+
+  it("shows the staff and the clips together", () => {
+    const {material} = setup()
+    material.focus(withTab("a", CLIPS))
+    expect($("#practice-tablature")).not.toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(false)
+    expect($("#practice-player")!.hidden).toBe(false)
+  })
+
+  it("hides the staff when tablature is null or the key is missing", () => {
+    const {material} = setup()
+    material.focus(withTab("a", CLIPS, null))
+    expect($("#practice-tablature")).toBeNull()
+    const legacy = block("b", CLIPS) as Partial<PracticeBlock>
+    delete legacy.tablature
+    material.focus(legacy as PracticeBlock)
+    expect($("#practice-tablature")).toBeNull()
+    expect($("#practice-material")!.hidden).toBe(false)
+  })
+
+  it("hides the section with neither clips nor tablature", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    material.focus(block("b", []))
+    expect($("#practice-material")!.hidden).toBe(true)
+  })
+
+  it("does not rebuild when the focused block is unchanged", () => {
+    const {material} = setup()
+    material.focus(withTab("a"))
+    const first = $("#practice-tablature")
+    material.focus(withTab("a"))
+    expect($("#practice-tablature")).toBe(first)
+    material.focus(withTab("b"))
+    expect($("#practice-tablature")).not.toBe(first)
+  })
+
+  it("a malformed tablature never throws out of focus", () => {
+    const {material} = setup()
+    const broken = {signature: "4/4", measures: 1, notes: null} as unknown as PracticeBlock["tablature"]
+    expect(() => material.focus(withTab("a", CLIPS, broken))).not.toThrow()
+    expect($("#practice-tablature")).toBeNull()
+    expect($("#practice-clips")!.hidden).toBe(false)
+  })
+})
+
+describe("audio (025)", () => {
+  const AUDIO: AudioItem[] = [
+    {key: "a1", url: "https://site.com/one.mp3", start: 10, end: 40, name: "Backing A", kind: "backing", domain: "site.com"},
+    {key: "a2", url: "https://other.com/two.mp3", start: null, end: null, name: null, kind: "reference", domain: "other.com"},
+  ]
+  const withAudio = (id: string, audio: AudioItem[] = AUDIO, clips: Clip[] = []): PracticeBlock => ({...block(id, clips), audio})
+
+  function setupAudio(audioOptions: FakeAudioOptions = {}, videoOptions: FakeVideoOptions = {}) {
+    const fake = fakeFactory(videoOptions)
+    const audio = fakeAudioFactory(audioOptions)
+    const material = new Material({adapter: fake.factory, audioAdapter: audio.factory})
+    document.body.append(material.el)
+    const playing: boolean[] = []
+    material.onPlayback(p => playing.push(p))
+    return {material, fake, audio, playing}
+  }
+
+  it("is shown for a block with audio only, without the clips or the tablature", () => {
+    const {material} = setupAudio()
+    material.focus(withAudio("a"))
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-audio")!.hidden).toBe(false)
+    expect($("#practice-clips")!.hidden).toBe(true)
+    expect($("#practice-material-heading")!.textContent).toBe("Áudio")
+    expect($("#practice-audio-heading")!.hidden).toBe(true)
+  })
+
+  it("lists a row per item with the name or domain, and marks the first as current", () => {
+    const {material} = setupAudio()
+    material.focus(withAudio("a"))
+    const rows = document.querySelectorAll("#practice-audio-list > li")
+    expect(rows).toHaveLength(2)
+    expect($("#practice-audio-item-a1")!.textContent).toContain("Backing A")
+    expect($("#practice-audio-item-a2")!.textContent).toContain("other.com")
+    expect($("#practice-audio-select-a1")!.getAttribute("aria-current")).toBe("true")
+    expect($("#practice-audio-select-a2")!.hasAttribute("aria-current")).toBe(false)
+    expect($("#practice-audio-title")!.textContent).toBe("Backing A")
+  })
+
+  it("is hidden again for a block with neither, and a missing audio key is read as []", () => {
+    const {material} = setupAudio()
+    material.focus(withAudio("a"))
+    material.focus(block("b", []))
+    expect($("#practice-material")!.hidden).toBe(true)
+    expect($("#practice-audio")!.hidden).toBe(true)
+  })
+
+  it("shows its own heading next to the clips and the tablature", () => {
+    const {material} = setupAudio()
+    material.focus(withAudio("a", AUDIO, CLIPS))
+    expect($("#practice-audio-heading")!.hidden).toBe(false)
+    expect($("#practice-material-heading")!.textContent).toBe("Vídeos")
+  })
+
+  it("requests nothing before play, then plays the selected item", async () => {
+    const {material, audio} = setupAudio()
+    material.focus(withAudio("a"))
+    expect(audio.instances).toHaveLength(0)
+    expect($("#practice-audio-player")!.dataset.status).toBe("cued")
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(audio.last().sources).toEqual(["https://site.com/one.mp3"])
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    expect($("#practice-audio-play")!.getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("selecting another row plays it", async () => {
+    const {material, audio} = setupAudio()
+    material.focus(withAudio("a"))
+    $("#practice-audio-select-a2")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect($("#practice-audio-select-a2")!.getAttribute("aria-current")).toBe("true")
+    expect(audio.last().sources).toEqual(["https://other.com/two.mp3"])
+  })
+
+  it("shows the failure notice with the stored link when it cannot play", async () => {
+    const {material} = setupAudio({error: true})
+    material.focus(withAudio("a"))
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect($("#practice-audio-failure")!.hidden).toBe(false)
+    expect($("#practice-audio-failure")!.getAttribute("role")).toBe("status")
+    const open = $("#practice-audio-open") as HTMLAnchorElement
+    expect(open.getAttribute("href")).toBe("https://site.com/one.mp3")
+    expect(open.getAttribute("target")).toBe("_blank")
+    expect(open.getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("never offers a non-https link (P12)", () => {
+    const {material} = setupAudio()
+    material.focus(withAudio("a", [{...AUDIO[0]!, url: "http://site.com/one.mp3"}]))
+    $("#practice-audio-play")!.click()
+    expect($("#practice-audio-failure")!.hidden).toBe(false)
+    expect($("#practice-audio-open")!.hasAttribute("href")).toBe(false)
+    expect($("#practice-audio-open")!.hidden).toBe(true)
+  })
+
+  it("P9: a clip that starts pauses the audio, and the audio that starts pauses the clip", async () => {
+    const {material, playing} = setupAudio()
+    material.focus(withAudio("a", AUDIO, CLIPS))
+    await flush()
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    $("#practice-player-play")!.click()
+    await flush()
+    expect($("#practice-player")!.dataset.status).toBe("playing")
+    expect($("#practice-audio-player")!.dataset.status).toBe("paused")
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    expect(playing.at(-1)).toBe(true)
+  })
+
+  it("P10: a block change stops the audio and cues the first item of the next", async () => {
+    const {material, audio, playing} = setupAudio()
+    material.focus(withAudio("a"))
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    material.focus(withAudio("b"))
+    expect(audio.instances[0]!.destroyed).toBe(true)
+    expect(playing.at(-1)).toBe(false)
+    expect($("#practice-audio-player")!.dataset.status).toBe("cued")
+  })
+
+  it("hide() releases the source", async () => {
+    const {material, audio} = setupAudio()
+    material.focus(withAudio("a"))
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    material.hide()
+    expect(audio.instances[0]!.destroyed).toBe(true)
+  })
+
+  it("keeps the player when the same block is focused again", async () => {
+    const {material, audio} = setupAudio()
+    const b = withAudio("a")
+    material.focus(b)
+    $("#practice-audio-play")!.click()
+    await vi.advanceTimersByTimeAsync(500)
+    material.focus(b)
+    expect(audio.instances[0]!.destroyed).toBe(false)
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
   })
 })

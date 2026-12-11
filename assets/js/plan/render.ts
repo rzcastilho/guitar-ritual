@@ -129,11 +129,15 @@ export function actions(): HTMLElement {
   return group
 }
 
-export function metronomeButton(): HTMLElement {
-  const button = el("button", {type: "button", id: "block-metronome", class: "chip tool-toggle", "aria-pressed": "false"})
-  button.append(el("span", {class: "hero-check tool-toggle-check", "aria-hidden": "true"}), document.createTextNode(t("plan.block.metronome")))
+function toolButton(id: string, labelKey: string): HTMLElement {
+  const button = el("button", {type: "button", id, class: "chip tool-toggle", "aria-pressed": "false"})
+  button.append(el("span", {class: "hero-check tool-toggle-check", "aria-hidden": "true"}), document.createTextNode(t(labelKey)))
   return button
 }
+
+export const metronomeButton = (): HTMLElement => toolButton("block-metronome", "plan.block.metronome")
+
+export const fretboardButton = (): HTMLElement => toolButton("block-fretboard", "plan.block.fretboard")
 
 export function renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>): HTMLElement {
   const blocks = state.days[day]
@@ -250,7 +254,7 @@ export function renderEditor(state: PlanState): HTMLElement[] {
   for (const spec of STEPPERS) steppers.append(blockStepper(spec, fieldValue(selected, spec.field) as number))
 
   const tools = el("div", {id: "block-tools", class: "block-tools", role: "group", "aria-labelledby": "block-tools-label"})
-  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), metronomeButton())
+  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), metronomeButton(), fretboardButton())
   const columns = el("div", {class: "block-editor-columns"})
   columns.append(tools, notesField())
 

@@ -36,6 +36,30 @@ defmodule FretmonkWeb.ExercisesLoggingTest do
         |> form("#exercise-form", exercise: %{name: sentinel <> "-2", instructions: sentinel})
         |> render_submit()
 
+        # tablature, stored and refused (the sentinel rides in a forged signature)
+        valid = ~s({"signature":"4/4","measures":2,"notes":[[3,1,12,null]]})
+        forged = ~s({"signature":"#{sentinel}","measures":2,"notes":[[3,1,12,"#{sentinel}"]]})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"tablature" => valid}})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"tablature" => forged}})
+
+        # fretboard, stored and refused (the sentinel rides in a forged scale id)
+        stored = Jason.encode!(fretboard_config())
+        forged = Jason.encode!(fretboard_config(%{"scale" => sentinel}))
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"fretboard" => stored}})
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{"exercise" => %{"fretboard" => forged}})
+
         # refused save
         view |> form("#exercise-form", exercise: %{name: "  "}) |> render_submit()
 
@@ -138,5 +162,33 @@ defmodule FretmonkWeb.ExercisesLoggingTest do
 
     refute log =~ name
     refute log =~ id
+  end
+
+  test "audio links and names never reach the logs", %{conn: conn, user: user} do
+    url = "https://sentinel-audio.example/SENTINEL-AUDIO-URL.mp3"
+    name = "SENTINEL-AUDIO-NAME"
+    scope = scope_fixture(user)
+
+    log =
+      capture_log([level: :debug], fn ->
+        {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+        view
+        |> element("#audio-form")
+        |> render_submit(%{
+          "audio" => %{"url" => url, "start" => "", "end" => "", "name" => name}
+        })
+
+        view |> form("#exercise-form", exercise: %{name: "Con audio"}) |> render_submit()
+
+        [exercise] = Exercises.list_exercises(scope)
+        {:ok, list, _} = live(conn, ~p"/exercises")
+        list |> form("#exercise-filter-form", %{"q" => name}) |> render_change()
+
+        render_hook(view, "delete_impact", %{})
+        render_hook(view, "delete_exercise", %{exercise: exercise.id})
+      end)
+
+    refute log =~ "SENTINEL-AUDIO"
   end
 end

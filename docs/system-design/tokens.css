@@ -100,6 +100,8 @@
   --fm-space-12: 32px;
   --fm-space-13: 48px;
   --fm-space-14: 64px;
+  --fm-space-tab-line-editor: 28px;
+  --fm-space-tab-line-session: 22px;
   /* radius */
   --fm-radius-xs: 4px;
   --fm-radius-sm: 8px;
@@ -111,6 +113,7 @@
   /* border-width */
   --fm-border-width-default: 1px;
   --fm-border-width-emphasis: 2px;
+  --fm-border-width-mark-ring: 4px;
   /* size */
   --fm-size-target-min: 44px;
   --fm-size-target-compact: 36px;
@@ -121,6 +124,20 @@
   --fm-size-container-narrow: 1120px;
   --fm-size-text-measure: 640px;
   --fm-size-menu-width: 280px;
+  --fm-size-tab-cell: 32px;
+  --fm-size-tab-cell-session: 26px;
+  --fm-size-tab-min-editor: 860px;
+  --fm-size-tab-min-session: 600px;
+  --fm-size-fretboard-fret-height: 36px;
+  --fm-size-fretboard-fret-height-session: 26px;
+  --fm-size-fretboard-note: 24px;
+  --fm-size-fretboard-note-session: 20px;
+  --fm-size-fretboard-layer-note: 18px;
+  --fm-size-fretboard-min-width: 780px;
+  --fm-size-fretboard-string-label: 28px;
+  --fm-size-degree-grid-label: 84px;
+  --fm-size-degree-grid-min-width: 720px;
+  --fm-size-degree-swatch: 16px;
   /* shadow */
   --fm-shadow-overlay: 0px 12px 32px 0px #00000073;
   /* focus */
@@ -133,6 +150,7 @@
   /* opacity */
   --fm-opacity-disabled: 0.45;  /* proposed */
   --fm-opacity-string-off: 0.35;
+  --fm-opacity-fret-outside: 0.35;
 }
 
 :root[data-theme="light"] {

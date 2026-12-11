@@ -56,11 +56,131 @@ defmodule Fretmonk.ExercisesFixtures do
     end
   end
 
+  @doc """
+  Params for `count` audio items (string keys, index → item map as a form would send),
+  with deterministic links `https://audio.fretmonk.test/track-1.mp3`, …
+  """
+  def audio_attrs(count, overrides \\ %{}) when is_integer(count) and count >= 0 do
+    for n <- 1..count//1, into: %{} do
+      item =
+        Map.merge(
+          %{
+            "url" => "https://audio.fretmonk.test/track-#{n}.mp3",
+            "start_seconds" => 0,
+            "end_seconds" => 60,
+            "name" => "Audio #{n}",
+            "kind" => "backing"
+          },
+          overrides
+        )
+
+      {Integer.to_string(n - 1), item}
+    end
+  end
+
+  @doc "Exercise attrs (string keys) carrying `count` audio items."
+  def exercise_attrs_with_audio(count, attrs \\ %{}) do
+    attrs
+    |> valid_exercise_attrs()
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.put("audio_items", audio_attrs(count))
+  end
+
   @doc "Exercise attrs (string keys) carrying `count` clips."
   def exercise_attrs_with_clips(count, attrs \\ %{}) do
     attrs
     |> valid_exercise_attrs()
     |> Map.new(fn {key, value} -> {to_string(key), value} end)
     |> Map.put("clips", clip_attrs(count))
+  end
+
+  @doc """
+  Exercise attrs (string keys) carrying a tablature and optional tuning.
+
+  Options: `:signature` (default `"4/4"`), `:measures` (default `2`), `:notes`
+  (compact `[string, position, fret | "x", technique | nil]` rows, default none),
+  `:tuning` (omitted when not given) and `:form` (`true` gives the compact JSON string the
+  editor sends, `false` the equivalent map).
+  """
+  def exercise_attrs_with_tablature(opts \\ [], attrs \\ %{}) do
+    tablature = %{
+      "signature" => Keyword.get(opts, :signature, "4/4"),
+      "measures" => Keyword.get(opts, :measures, 2),
+      "notes" => Keyword.get(opts, :notes, [])
+    }
+
+    tablature = if Keyword.get(opts, :form, true), do: Jason.encode!(tablature), else: tablature
+
+    base =
+      attrs
+      |> valid_exercise_attrs()
+      |> Map.new(fn {key, value} -> {to_string(key), value} end)
+      |> Map.put("tablature", tablature)
+
+    case Keyword.fetch(opts, :tuning) do
+      {:ok, tuning} -> Map.put(base, "tuning", tuning)
+      :error -> base
+    end
+  end
+
+  @doc "The default fretboard region (string keys, every sub-key present); `overrides` replace sub-keys."
+  def default_region(overrides \\ %{}) do
+    Map.merge(
+      %{"kind" => "whole", "from" => 0, "to" => 17, "shape" => "E", "position" => 1},
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
+
+  @doc """
+  A fretboard configuration (string keys); `overrides` replace keys. It carries no `region` until
+  the server requires one; pass `%{"region" => default_region(...)}` to include it. `marks` and
+  `name` default to `[]` and `""`; override them like any other key.
+  """
+  def fretboard_config(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "mode" => "scale",
+        "root" => 0,
+        "scale" => "major",
+        "chord" => "major",
+        "chord_root" => 0,
+        "extras" => [],
+        "highlights" => [0],
+        "strings" => List.duplicate(true, 6),
+        "label" => "interval",
+        "mirrored" => false,
+        "marks" => [],
+        "name" => ""
+      },
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
+
+  @doc """
+  Exercise attrs (string keys) carrying a fretboard diagram. `overrides` replace config keys;
+  options: `:form` (`true` gives the compact JSON string the editor sends, `false` the map),
+  `:value` (a raw value such as `"blank"` used instead of the config) and `:tuning`.
+  """
+  def exercise_attrs_with_fretboard(overrides \\ %{}, opts \\ [], attrs \\ %{}) do
+    value =
+      case Keyword.fetch(opts, :value) do
+        {:ok, raw} ->
+          raw
+
+        :error ->
+          config = fretboard_config(overrides)
+          if Keyword.get(opts, :form, true), do: Jason.encode!(config), else: config
+      end
+
+    base =
+      attrs
+      |> valid_exercise_attrs()
+      |> Map.new(fn {key, value} -> {to_string(key), value} end)
+      |> Map.put("fretboard", value)
+
+    case Keyword.fetch(opts, :tuning) do
+      {:ok, tuning} -> Map.put(base, "tuning", tuning)
+      :error -> base
+    end
   end
 end
