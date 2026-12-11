@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  HEALTH_URL: https://fretmonk.fly.dev/health
+  HEALTH_URL: https://fretmonk.app/health
 
 jobs:
   uptime:
