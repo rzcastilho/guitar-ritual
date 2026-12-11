@@ -24,11 +24,11 @@ test("a single press deletes nothing, the second press deletes and updates the c
   await armDelete(page, "#exercises li:has-text('Bravo') [data-two-press-delete]");
   await expect(button).toHaveAccessibleName(/Confirmar exclusão de Bravo/);
   await expect(page.locator("#exercises li")).toHaveCount(3);
-  await expect(page.locator("#exercises-count")).toContainText("3 de 3");
+  await expect(page.locator("#exercises-count")).toContainText("3 exercícios: 3 seus, 0 modelos");
 
   await button.click();
   await expect(rowOf(page, "Bravo")).toHaveCount(0);
-  await expect(page.locator("#exercises-count")).toContainText("2 de 2");
+  await expect(page.locator("#exercises-count")).toContainText("2 exercícios: 2 seus, 0 modelos");
   await expect(page.locator("#exercises-announcer")).toContainText("Exercício excluído");
 });
 

@@ -15,7 +15,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
     view
     |> render()
     |> LazyHTML.from_fragment()
-    |> LazyHTML.query("#exercises > li")
+    |> LazyHTML.query("#exercises-region li.exercise-row")
     |> Enum.count()
   end
 
@@ -23,7 +23,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
     view
     |> render()
     |> LazyHTML.from_fragment()
-    |> LazyHTML.query("#exercises .exercise-row-name")
+    |> LazyHTML.query("#exercises-region .exercise-row-name")
     |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
   end
 
@@ -86,13 +86,13 @@ defmodule FretmonkWeb.ExercisesLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/exercises")
       assert names(view) == ["Mine"]
-      assert has_element?(view, "#exercises-count", "1")
+      assert has_element?(view, "#exercises-count", "1 exercício: 1 seu, 0 modelos")
     end
 
     test "render names literally", %{conn: conn, scope: scope} do
       exercise_fixture(scope, %{name: "<img src=x onerror=alert(1)>"})
       {:ok, view, _} = live(conn, ~p"/exercises")
-      refute has_element?(view, "#exercises img")
+      refute has_element?(view, "#exercises-region img")
       assert names(view) == ["<img src=x onerror=alert(1)>"]
     end
   end
@@ -118,11 +118,13 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       :ok
     end
 
-    test "renders the intro and one label-free filter row of dotless chips", %{conn: conn} do
+    test "renders the intro, a labelled search and a filter row of dotless chips", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises")
 
       assert has_element?(view, "#exercises-header p#exercises-intro")
-      assert has_element?(view, "#exercise-filter-form label.sr-only[for='exercise-search']")
+      assert has_element?(view, "#exercise-filter-form label.field-label[for='exercise-search']")
+      refute has_element?(view, "#exercise-filter-form label.sr-only")
+      refute has_element?(view, "#exercise-filter-form .search-field-icon")
       refute has_element?(view, "#exercise-category-label")
       assert has_element?(view, "#exercise-category-chips[role='group'][aria-label]")
       assert has_element?(view, "#exercise-category-chips #category-chip-theory .category-name")
@@ -130,9 +132,9 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       refute has_element?(view, "#exercise-filter-form .category-marker")
     end
 
-    test "shows N of M and updates it", %{conn: conn} do
+    test "states the split and updates it", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises")
-      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "11 exercícios: 11 seus, 0 modelos")
       assert item_ids(view) == 11
 
       assert has_element?(view, "#category-chip-all[aria-pressed=true]")
@@ -140,14 +142,14 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       view |> element("#category-chip-theory") |> render_click()
 
       assert_patch(view, ~p"/exercises?#{%{category: "theory"}}")
-      assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "3 exercícios: 3 seus, 0 modelos")
       assert has_element?(view, "#category-chip-theory[aria-pressed=true]")
       assert has_element?(view, "#category-chip-all[aria-pressed=false]")
       assert item_ids(view) == 3
 
       view |> element("#category-chip-all") |> render_click()
       assert_patch(view, ~p"/exercises")
-      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "11 exercícios: 11 seus, 0 modelos")
     end
 
     test "pressing the selected chip clears the category", %{conn: conn} do
@@ -156,7 +158,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       view |> element("#category-chip-theory") |> render_click()
 
       assert_patch(view, ~p"/exercises")
-      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "11 exercícios: 11 seus, 0 modelos")
     end
 
     test "search keeps q in the address", %{conn: conn} do
@@ -167,41 +169,49 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       |> render_change()
 
       assert_patch(view, ~p"/exercises?#{%{q: "pick"}}")
-      assert has_element?(view, "#exercises-count", "8 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "8 exercícios: 8 seus, 0 modelos")
       assert has_element?(view, "#exercise-search[value='pick']")
     end
 
     test "search and category combine and are carried by item links", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises?category=theory&q=scale")
 
-      assert has_element?(view, "#exercises-count", "3 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "3 exercícios: 3 seus, 0 modelos")
       assert has_element?(view, "#category-chip-theory[aria-pressed=true]")
       refute has_element?(view, "#exercise-category-filter")
-      assert has_element?(view, "#exercises a[id^=edit-][href$='?category=theory&q=scale']")
+      assert has_element?(view, "#exercises-mine a[id^=edit-][href$='?category=theory&q=scale']")
       assert has_element?(view, "#new-exercise[href='/exercises/new?category=theory&q=scale']")
     end
 
     test "an invalid category falls back to all", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises?category=bogus")
-      assert has_element?(view, "#exercises-count", "11 de 11 exercícios")
+      assert has_element?(view, "#exercises-count", "11 exercícios: 11 seus, 0 modelos")
       assert has_element?(view, "#category-chip-all[aria-pressed=true]")
     end
 
-    test "no results offers to clear, with the header button as the only primary", %{conn: conn} do
-      {:ok, view, _} = live(conn, ~p"/exercises?q=zzz")
+    test "no results shows the group's sentence and offers to clear, with one primary button",
+         %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises?q=zzz&origin=mine")
 
-      assert has_element?(view, "#exercises-no-results")
-      assert has_element?(view, "#exercises-count", "0 de 11 exercícios")
+      assert has_element?(view, "#exercises-mine-empty", "Nenhum exercício seu com esse filtro.")
+      refute has_element?(view, "#exercises-templates")
+      assert has_element?(view, "#exercises-count", "0 exercícios: 0 seus")
       assert has_element?(view, "#clear-filters.outline-button")
-      refute has_element?(view, "#no-results-new-exercise")
       assert primary_count(view) == 1
       refute has_element?(view, "#exercises-empty")
       assert item_ids(view) == 0
 
       view |> element("#clear-filters") |> render_click()
       assert_patch(view, ~p"/exercises")
-      refute has_element?(view, "#exercises-no-results")
+      refute has_element?(view, "#exercises-mine-empty")
+      refute has_element?(view, "#clear-filters")
+      assert has_element?(view, "#origin-option-all[aria-pressed=true]")
       assert item_ids(view) == 11
+    end
+
+    test "with no filter there is no clear button", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      refute has_element?(view, "#clear-filters")
     end
   end
 
@@ -357,7 +367,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
   test "the count uses the singular for one exercise", %{conn: conn, scope: scope} do
     exercise_fixture(scope, %{name: "Only"})
     {:ok, view, _} = live(conn, ~p"/exercises")
-    assert has_element?(view, "#exercises-count", "1 de 1 exercício")
+    assert has_element?(view, "#exercises-count", "1 exercício: 1 seu, 0 modelos")
     refute has_element?(view, "#exercises-count", "exercícios")
   end
 
@@ -367,26 +377,17 @@ defmodule FretmonkWeb.ExercisesLiveTest do
 
     Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
 
-    assert Gettext.ngettext(
-             FretmonkWeb.Gettext,
-             "exercises.count.one",
-             "exercises.count.other",
-             1,
-             shown: 1
-           ) ==
-             "1 de 1 exercício"
-
-    assert Gettext.ngettext(
-             FretmonkWeb.Gettext,
-             "exercises.count.one",
-             "exercises.count.other",
-             11,
-             shown: 3
-           ) ==
-             "3 de 11 exercícios"
+    for {key, one, other} <- [
+          {"exercises.count_total", "1 exercício", "11 exercícios"},
+          {"exercises.count_mine", "1 seu", "11 seus"},
+          {"exercises.count_templates", "1 modelo", "11 modelos"}
+        ] do
+      assert Gettext.ngettext(FretmonkWeb.Gettext, "#{key}.one", "#{key}.other", 1) == one
+      assert Gettext.ngettext(FretmonkWeb.Gettext, "#{key}.one", "#{key}.other", 11) == other
+    end
 
     {:ok, view, _} = live(conn, ~p"/exercises")
-    assert has_element?(view, "#exercises-count")
+    assert has_element?(view, "#exercises-count", "2 exercícios: 2 seus, 0 modelos")
   end
 
   test "signed-out visitors are redirected" do
@@ -395,36 +396,49 @@ defmodule FretmonkWeb.ExercisesLiveTest do
   end
 
   describe "templates" do
-    test "a new user sees templates with the label and the invitation", %{conn: conn} do
+    test "a new user sees the templates group and the empty own group", %{conn: conn} do
       t = template_fixture(%{texts: %{"pt" => %{"name" => "Cromático", "instructions" => "x"}}})
 
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(view, "#exercises-#{t.id}[data-origin=template]")
-      assert has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "modelo")
+      assert has_element?(view, "#exercises-templates #exercises-#{t.id}[data-origin=template]")
+      assert has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "Equipe Fretmonk")
+      assert has_element?(view, "#exercises-#{t.id} .origin-tag", "Modelo")
       assert has_element?(view, "#exercises-#{t.id} .exercise-row-material", "Só instruções")
       assert has_element?(view, "#customize-#{t.id}[href^='/exercises/new?template=#{t.id}']")
       refute has_element?(view, "#edit-#{t.id}")
       refute has_element?(view, "#delete-#{t.id}")
-      assert has_element?(view, "#exercises-invitation")
-      assert has_element?(view, "#invitation-new-exercise.outline-button[href^='/exercises/new']")
+
+      assert has_element?(
+               view,
+               "#exercises-mine-empty",
+               "Você ainda não tem exercícios seus. Crie um novo ou personalize um modelo."
+             )
+
+      refute has_element?(view, "#exercises-invitation")
       assert primary_count(view) == 1
-      assert has_element?(view, "#exercises-count", "1 de 1")
+      assert has_element?(view, "#exercises-count", "1 exercício: 0 seus, 1 modelo")
       refute has_element?(view, "#exercises-empty")
     end
 
-    test "own rows get the own badge and no invitation", %{conn: conn, scope: scope} do
+    test "own rows get the own tag in the first group", %{conn: conn, scope: scope} do
       t = template_fixture()
       own = exercise_fixture(scope)
 
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(view, "#exercises-#{own.id}[data-origin=own]")
+      assert has_element?(view, "#exercises-mine #exercises-#{own.id}[data-origin=own]")
+      assert has_element?(view, "#exercises-#{own.id} .origin-tag", "Seu")
+      assert has_element?(view, "#exercises-#{own.id} .exercise-row-meta", "criado por você")
       assert has_element?(view, "#edit-#{own.id}")
-      assert has_element?(view, "#exercises-#{t.id}[data-origin=template]")
+      assert has_element?(view, "#exercises-templates #exercises-#{t.id}[data-origin=template]")
+      refute has_element?(view, "#exercises-mine-empty")
+      assert has_element?(view, "#exercises-count", "2 exercícios: 1 seu, 1 modelo")
 
-      refute has_element?(view, "#exercises-invitation")
-      assert has_element?(view, "#exercises-count", "2 de 2")
+      html = render(view)
+      {mine, _} = :binary.match(html, "exercises-mine-heading")
+      {templates, _} = :binary.match(html, "exercises-templates-heading")
+      assert mine < templates
     end
 
     test "the count is own plus templates and follows search", %{conn: conn, scope: scope} do
@@ -433,11 +447,16 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       exercise_fixture(scope, %{name: "Escala minha"})
 
       {:ok, view, _} = live(conn, ~p"/exercises")
-      assert has_element?(view, "#exercises-count", "3 de 3")
+      assert has_element?(view, "#exercises-count", "3 exercícios: 1 seu, 2 modelos")
+      assert has_element?(view, "#origin-option-all .segmented-count", "3")
+      assert has_element?(view, "#origin-option-mine .segmented-count", "1")
+      assert has_element?(view, "#origin-option-templates .segmented-count", "2")
 
       view |> form("#exercise-filter-form", %{"q" => "escala"}) |> render_change()
-      assert has_element?(view, "#exercises-count", "2 de 3")
-      assert names(view) == ["Escala A", "Escala minha"]
+      assert has_element?(view, "#exercises-count", "2 exercícios: 1 seu, 1 modelo")
+      assert has_element?(view, "#origin-option-all .segmented-count", "2")
+      assert has_element?(view, "#origin-option-templates .segmented-count", "1")
+      assert names(view) == ["Escala minha", "Escala A"]
     end
 
     test "the empty state shows only when there are no exercises and no templates", %{conn: conn} do
@@ -459,7 +478,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
     test "a failed load shows the failure block in the frame and retry loads again", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises")
       assert_push_event(view, "exercises:loaded", %{status: "ok"})
-      assert has_element?(view, "#exercises-region #exercises")
+      assert has_element?(view, "#exercises-region #exercises-mine-list")
 
       FaultInjection.fail_next!({:load, "exercises"})
       view |> form("#exercise-filter-form", %{q: "esc"}) |> render_change()
@@ -469,13 +488,12 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-load-failed")
       assert has_element?(view, "#exercises-load-retry")
       assert has_element?(view, "#top-bar")
-      refute has_element?(view, "#exercises-no-results")
 
       view |> element("#exercises-load-retry") |> render_click()
 
       assert_push_event(view, "exercises:loaded", %{status: "ok"})
       refute has_element?(view, "#exercises-load-failed")
-      assert has_element?(view, "#exercises .exercise-row-name", "Escalas")
+      assert has_element?(view, "#exercises-mine .exercise-row-name", "Escalas")
     end
 
     test "the retry_load event reruns the query", %{conn: conn} do
@@ -512,15 +530,15 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert has_element?(view, "#delete-error-#{e.id}[role=alert]")
     end
 
-    test "row buttons are compact pills and the delete one is destructive", %{
+    test "row buttons are compact outline pills; delete is danger only when armed", %{
       conn: conn,
       scope: scope
     } do
       e = exercise_fixture(scope, %{name: "Escalas"})
       {:ok, view, _} = live(conn, ~p"/exercises")
 
-      assert has_element?(view, "#delete-#{e.id}.block-action-danger.button-compact")
-      refute has_element?(view, "#delete-#{e.id}.outline-button")
+      assert has_element?(view, "#delete-#{e.id}.outline-button.button-compact")
+      refute has_element?(view, "#delete-#{e.id}.block-action-danger")
       assert has_element?(view, "#edit-#{e.id}.outline-button.button-compact")
     end
 
@@ -564,7 +582,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       plan = plan_fixture(scope)
       block_fixture(scope, plan, doomed, %{day: 1})
       {:ok, view, _} = live(conn, ~p"/exercises")
-      assert has_element?(view, "#exercises-count", "2 de 2")
+      assert has_element?(view, "#exercises-count", "2 exercícios: 2 seus, 0 modelos")
 
       render_hook(view, "delete_exercise", %{"id" => doomed.id})
       assert_reply(view, %{status: "deleted", message: message})
@@ -572,20 +590,42 @@ defmodule FretmonkWeb.ExercisesLiveTest do
 
       refute has_element?(view, "#exercises-#{doomed.id}")
       assert has_element?(view, "#exercises-#{keep.id}")
-      assert has_element?(view, "#exercises-count", "1 de 1")
+      assert has_element?(view, "#exercises-count", "1 exercício: 1 seu, 0 modelos")
+      assert has_element?(view, "#origin-option-mine .segmented-count", "1")
       assert Exercises.get_exercise(scope, doomed.id) == nil
       assert Fretmonk.Plans.count_blocks_using_exercise(scope, doomed.id) == 0
     end
 
-    test "deleting the last own exercise shows the invitation", %{conn: conn, scope: scope} do
+    test "deleting the last own exercise shows the empty own group", %{conn: conn, scope: scope} do
       template_fixture()
       e = exercise_fixture(scope)
       {:ok, view, _} = live(conn, ~p"/exercises")
-      refute has_element?(view, "#exercises-invitation")
+      refute has_element?(view, "#exercises-mine-empty")
 
       render_hook(view, "delete_exercise", %{"id" => e.id})
       assert_reply(view, %{status: "deleted"})
-      assert has_element?(view, "#exercises-invitation")
+      assert has_element?(view, "#exercises-mine-empty", "Você ainda não tem exercícios seus")
+    end
+
+    test "deleting the copy of a template drops the template's own-version note", %{
+      conn: conn,
+      scope: scope
+    } do
+      t = template_fixture()
+      {:ok, copy, _} = Exercises.create_exercise(scope, valid_exercise_attrs(), template_id: t.id)
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      assert has_element?(
+               view,
+               "#exercises-#{t.id} .exercise-row-meta",
+               "você tem uma versão sua"
+             )
+
+      render_hook(view, "delete_exercise", %{"id" => copy.id})
+      assert_reply(view, %{status: "deleted"})
+      refute has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "versão sua")
+      assert has_element?(view, "#exercises-#{t.id}")
     end
 
     test "an exercise already deleted elsewhere also replies deleted", %{
@@ -634,14 +674,14 @@ defmodule FretmonkWeb.ExercisesLiveTest do
   end
 
   describe "toolbar (018)" do
-    test "groups the filter form and the count, with an icon and a placeholder on the search",
+    test "groups the origin filter, the filter form and the count, with a placeholder on the search",
          %{conn: conn, scope: scope} do
       exercise_fixture(scope, %{name: "Spider walk"})
       {:ok, view, _} = live(conn, ~p"/exercises")
 
+      assert has_element?(view, "#exercise-toolbar #exercise-origin-filter")
       assert has_element?(view, "#exercise-toolbar #exercise-filter-form")
       assert has_element?(view, "#exercise-toolbar #exercises-count")
-      assert has_element?(view, "#exercise-filter-form .search-field .search-field-icon")
       assert has_element?(view, "#exercise-search[placeholder='Nome do exercício']")
     end
   end
@@ -656,21 +696,24 @@ defmodule FretmonkWeb.ExercisesLiveTest do
   end
 
   describe "origin of copied exercises" do
-    test "marks copied exercises as from the team, and own ones not", %{conn: conn, scope: scope} do
+    test "says copied exercises were customized from a template, and own ones created", %{
+      conn: conn,
+      scope: scope
+    } do
       copied_plan!(scope)
       exercise_fixture(scope, %{name: "Meu exercício"})
 
       {:ok, view, _} = live(conn, ~p"/exercises")
-      assert has_element?(view, "#exercises [data-role=team-origin]")
 
-      marks =
+      metas =
         view
         |> render()
         |> LazyHTML.from_fragment()
-        |> LazyHTML.query("#exercises [data-role=team-origin]")
-        |> Enum.count()
+        |> LazyHTML.query("#exercises-mine .exercise-row-meta")
+        |> Enum.map(&LazyHTML.text/1)
 
-      assert marks == 2
+      assert Enum.count(metas, &(&1 =~ "personalizado a partir de um modelo")) == 2
+      assert Enum.count(metas, &(&1 =~ "criado por você")) == 1
     end
   end
 

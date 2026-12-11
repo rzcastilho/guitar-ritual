@@ -27,5 +27,5 @@ test("an existing exercise with a template's name keeps its name; the copy is ma
   // The user's own exercise keeps its original name.
   // Team templates are global, so a template of that name may be listed too: check the own row.
   await expect(list.locator("li[data-origin=own]").getByText("Cromático 1-2-3-4", { exact: true })).toBeVisible();
-  await expect(list.locator("[data-role=team-origin]").first()).toBeVisible();
+  await expect(list.locator("li[data-origin=own] .exercise-row-meta", { hasText: "personalizado a partir de um modelo" }).first()).toBeVisible();
 });

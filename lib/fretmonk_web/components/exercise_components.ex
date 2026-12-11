@@ -11,6 +11,7 @@ defmodule FretmonkWeb.ExerciseComponents do
 
   alias Fretmonk.Exercises.{AudioLink, Category, ClipTime, Exercise, YouTubeLink}
   alias Fretmonk.YouTube
+  alias FretmonkWeb.Duration
   alias Phoenix.LiveView.JS
 
   @doc """
@@ -113,10 +114,35 @@ defmodule FretmonkWeb.ExerciseComponents do
   end
 
   @doc """
-  One row of the exercise list (contracts/ui-exercise-list.md § 2): identity, defaults, material
-  and actions as four wrapping columns. An own exercise offers Edit; a team template offers only
-  Customize and never a delete control. `list_query` is the list's `q`/`category`, carried by the
-  links so the editor's "Back to list" restores the view.
+  A group of the exercise list (03 § 16.2): an `h2`, one sentence, the rows, and a card with
+  `empty` when `empty?`. `id` names the section; the heading is `{id}-heading`.
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :text, :string, required: true
+  attr :empty, :string, required: true
+  attr :empty?, :boolean, default: false
+  slot :inner_block, required: true
+
+  def exercise_group(assigns) do
+    ~H"""
+    <section id={@id} class="exercise-group" aria-labelledby={"#{@id}-heading"}>
+      <div class="exercise-group-header">
+        <h2 id={"#{@id}-heading"} class="exercise-group-title">{@title}</h2>
+        <p class="exercise-group-text">{@text}</p>
+      </div>
+      {render_slot(@inner_block)}
+      <p :if={@empty?} id={"#{@id}-empty"} class="exercise-group-empty">{@empty}</p>
+    </section>
+    """
+  end
+
+  @doc """
+  One row of the exercise list (03 § 16.3): the category dot as a leading column, then identity,
+  defaults, material and actions as wrapping columns. An own exercise is tagged "Yours" and offers
+  Edit and Delete; a team template is tagged "Template", sits on the page background and offers
+  only Customize, never a delete control. `list_query` is the list's filters, carried by the links
+  so the editor's "Back to list" restores the view.
   """
   attr :id, :string, required: true
   attr :exercise, :map, required: true
@@ -134,29 +160,29 @@ defmodule FretmonkWeb.ExerciseComponents do
 
     ~H"""
     <li id={@id} class="exercise-row" data-origin={@origin}>
+      <span
+        class="category-marker exercise-row-dot"
+        aria-hidden="true"
+        style={"background: var(#{Category.css_token(@exercise.category)})"}
+      ></span>
       <div class="exercise-row-col exercise-row-col-identity">
         <div class="exercise-row-title">
-          <span
-            class="category-marker"
-            aria-hidden="true"
-            style={"background: var(#{Category.css_token(@exercise.category)})"}
-          ></span>
-          <h2 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
+          <h3 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
             {@exercise.name}
-          </h2>
-          <.team_origin exercise={@exercise} class="exercise-row-team-origin" />
+          </h3>
+          <.origin_tag origin={@origin} id={"exercise-tag-#{@exercise.id}"} />
         </div>
-        <p class="exercise-row-meta">
+        <p id={"exercise-meta-#{@exercise.id}"} class="exercise-row-meta">
           {gettext("exercises.row.meta",
             category: Category.label(@exercise.category),
-            origin: row_origin_label(@origin)
+            origin: row_origin_text(@exercise, @origin)
           )}
         </p>
       </div>
       <div class="exercise-row-col exercise-row-col-defaults">
         <p class="exercise-row-defaults fm-numeral">
           {gettext("exercises.row.defaults",
-            minutes: @exercise.default_duration_minutes,
+            duration: Duration.format_minutes(@exercise.default_duration_minutes),
             start: @exercise.default_start_bpm,
             target: @exercise.default_target_bpm
           )}
@@ -201,6 +227,40 @@ defmodule FretmonkWeb.ExerciseComponents do
   end
 
   @doc """
+  The origin tag after an exercise name (03 § 16.3): "Yours" on an own exercise, "Template" with
+  a copy icon on a team template. The word carries the meaning; the border colour only repeats it.
+  """
+  attr :origin, :atom, values: [:own, :template], required: true
+  attr :rest, :global
+
+  def origin_tag(assigns) do
+    ~H"""
+    <span class="origin-tag" data-origin={@origin} {@rest}>
+      <.icon :if={@origin == :template} name="hero-square-2-stack" class="origin-tag-icon" />
+      {if @origin == :own, do: gettext("exercises.tag.own"), else: gettext("exercises.tag.template")}
+    </span>
+    """
+  end
+
+  # "created by you" / "customized from a template"; "Fretmonk team", plus
+  # "you have your own version" when the user has a copy of the template.
+  defp row_origin_text(exercise, :own) do
+    if Exercise.customized?(exercise),
+      do: gettext("exercises.origin.customized"),
+      else: gettext("exercises.origin.created")
+  end
+
+  defp row_origin_text(exercise, :template) do
+    if exercise.has_own_version,
+      do:
+        gettext("exercises.origin.team_with_own_version",
+          team: gettext("exercises.origin.team"),
+          note: gettext("exercises.origin.has_own_version")
+        ),
+      else: gettext("exercises.origin.team")
+  end
+
+  @doc """
   The two-press delete button (contracts/ui-exercise-list.md § 4) with its impact and alert slots.
   `assets/js/two_press_delete.ts` owns `data-state`, `data-ready`, the labels and `aria-describedby` once the
   page is live, so LiveView patches ignore those attributes. `id` is the button's id; the slots
@@ -214,7 +274,7 @@ defmodule FretmonkWeb.ExerciseComponents do
     <button
       type="button"
       id={@id}
-      class="delete-button block-action-danger button-compact"
+      class="delete-button outline-button button-compact"
       data-two-press-delete
       data-exercise-id={@exercise.id}
       data-state="idle"
@@ -253,9 +313,6 @@ defmodule FretmonkWeb.ExerciseComponents do
     </span>
     """
   end
-
-  defp row_origin_label(:template), do: gettext("exercises.origin.template")
-  defp row_origin_label(:own), do: gettext("exercise.origin.own")
 
   @doc "The \"From the team\" label of an exercise copied from a ready-made plan (text, not colour)."
   attr :exercise, :map, required: true

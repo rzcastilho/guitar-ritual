@@ -11,8 +11,8 @@ import {LoadState} from "./states/load_state"
 import {listSkeleton, loadFailed} from "./states/skeleton"
 
 const FILTER_FORM = "exercise-filter-form"
-// The category chips and the no-result "Clear" button change the filter by click.
-const FILTER_BUTTONS = "#exercise-category-chips button, #clear-filters"
+// The origin options, the category chips and the "Clear filters" button change the filter by click.
+const FILTER_BUTTONS = "#exercise-origin-filter button, #exercise-category-chips button, #clear-filters"
 // The search field's `phx-debounce`: the request leaves this long after the last keystroke, so the
 // 300 ms skeleton delay is counted from then, not from the keystroke.
 const SEARCH_DEBOUNCE_MS = 200

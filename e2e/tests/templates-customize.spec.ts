@@ -27,11 +27,16 @@ test("customize, change the duration, save: own copy at 10 min, template untouch
   const rows = page.locator("#exercises li", { hasText: id });
   await expect(rows).toHaveCount(2);
   await expect(page.locator("#exercises li[data-origin=own]", { hasText: id })).toHaveCount(1);
-  await expect(page.locator("#exercises-count")).toContainText(/^\s*2 de \d+/);
+  await expect(page.locator("#exercises-count")).toContainText(/^\s*2 exercícios: 1 seu, 1 modelo/);
+  // The copy is listed under "My exercises"; the template stays and notes the copy (#64).
+  await expect(page.locator("#exercises-mine li", { hasText: id }).locator(".exercise-row-meta")).toContainText(
+    "personalizado a partir de um modelo",
+  );
 
   // A template row offers only Customize, which opens the editor with a copy (no delete control).
   const templateRow = page.locator("#exercises li[data-origin=template]", { hasText: id });
   await expect(templateRow.locator("a[id^=edit-], button[id^=delete-]")).toHaveCount(0);
+  await expect(templateRow.locator(".exercise-row-meta")).toContainText("você tem uma versão sua");
   await templateRow.locator("a[id^=customize-]").click();
   await expect(page.locator("#exercise-form")).toBeVisible();
   await expect(page.locator("#exercise_default_duration_minutes")).toHaveValue("20");

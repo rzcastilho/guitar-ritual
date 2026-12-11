@@ -110,8 +110,9 @@ test.describe("signed in", () => {
   test("/exercises at 1440: the filters sit on one row", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/exercises");
+    // The search label sits above its field (#64), so the row is read at the bottom edge.
     const tops = await page.locator("#exercise-filter-form > *, #exercise-filter-form select, #exercise-filter-form input").evaluateAll(
-      (nodes) => Array.from(new Set(nodes.filter((n) => n.getBoundingClientRect().height > 0).map((n) => Math.round(n.getBoundingClientRect().top / 8)))),
+      (nodes) => Array.from(new Set(nodes.filter((n) => n.getBoundingClientRect().height > 0).map((n) => Math.round(n.getBoundingClientRect().bottom / 8)))),
     );
     test.skip(tops.length === 0, "no filter row found");
     expect(tops.length).toBe(1);

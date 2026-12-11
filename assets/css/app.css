@@ -595,6 +595,7 @@ body:has(.phx-server-error) #server-error {
   --exercise-row-identity-basis: 240px;
   --exercise-row-defaults-basis: 180px;
   --exercise-row-material-basis: 160px;
+  --exercise-row-actions-basis: 200px;
   --exercise-editor-form-basis: 600px;
   --exercise-editor-summary-basis: 300px;
   --exercise-clip-thumb-width: 112px;
@@ -609,22 +610,73 @@ body:has(.phx-server-error) #server-error {
 .exercise-list {
   display: flex;
   flex-direction: column;
-  gap: var(--fm-space-4);
+  gap: var(--fm-space-5);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Groups "My exercises" and "Team templates" (03 § 16.2). */
+.exercise-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-12);
+}
+
+.exercise-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-6);
+}
+
+.exercise-group-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-1);
+}
+
+.exercise-group-title {
+  margin: 0;
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-h2);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.exercise-group-text {
+  margin: 0;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.exercise-group-empty {
+  margin: 0;
+  padding: var(--fm-space-9);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-xl);
+  background: var(--fm-color-bg-surface);
+  color: var(--fm-color-text-secondary);
 }
 
 .exercise-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--fm-space-8);
+  gap: var(--fm-space-6) var(--fm-space-9);
   box-sizing: border-box;
   padding: var(--fm-space-8) var(--fm-space-9);
   border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
   border-radius: var(--fm-radius-xl);
   background: var(--fm-color-bg-surface);
+}
+
+/* A template sits on the page background; the tag, origin words and actions repeat the cue. */
+.exercise-row[data-origin="template"] {
+  background: var(--fm-color-bg-page);
+}
+
+/* Category dot as a leading column, centred on the row's two lines (#59 F). */
+.exercise-row-dot {
+  align-self: center;
 }
 
 .exercise-row-col {
@@ -643,20 +695,50 @@ body:has(.phx-server-error) #server-error {
   flex: 1 1 var(--exercise-row-material-basis);
 }
 
+/* A common minimum width, so the defaults and material columns start at the same place on every
+   row, whether the actions are Edit and Delete or Customize alone (#59 F). An armed Delete may
+   widen its own row's column; it never wraps the row. */
 .exercise-row-col-actions {
   display: flex;
   flex: 0 1 auto;
+  min-inline-size: min(var(--exercise-row-actions-basis), 100%);
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--fm-space-4);
   margin-inline-start: auto;
 }
 
 .exercise-row-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--fm-space-4);
+  gap: var(--fm-space-3) var(--fm-space-5);
   min-inline-size: 0;
+}
+
+/* Origin tag after the name (03 § 16.3): "Yours" or "Template" with a copy icon. */
+.origin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-3);
+  padding: var(--fm-space-1) var(--fm-space-5);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-strong);
+  border-radius: var(--fm-radius-pill);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-micro);
+  font-weight: var(--fm-font-weight-medium);
+  white-space: nowrap;
+}
+
+.origin-tag[data-origin="own"] {
+  border-color: var(--fm-color-accent-default);
+  color: var(--fm-color-text-primary);
+}
+
+.origin-tag-icon {
+  inline-size: var(--fm-font-size-micro);
+  block-size: var(--fm-font-size-micro);
 }
 
 .exercise-row-name {
@@ -707,10 +789,11 @@ body:has(.phx-server-error) #server-error {
 }
 
 /* Filter row of the list and the plan library: search field, category chips, count. */
+/* Bottom-aligned (02 § 3, inline form): the chips line up with the search field under its label. */
 .exercise-filter {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--fm-space-6) var(--fm-space-8);
   margin-block: var(--fm-space-8) 0;
 }
@@ -722,23 +805,40 @@ body:has(.phx-server-error) #server-error {
   gap: var(--fm-space-6);
 }
 
-.search-field {
-  position: relative;
+/* Origin filter (03 § 16.1): a "Show" label above a rectangular segmented control. */
+.exercise-origin {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-4);
+}
+
+.exercise-origin .field-label {
+  margin: 0;
+}
+
+/* Count beside each origin option: tabular figures in a small pill. */
+.segmented-count {
+  box-sizing: border-box;
+  min-inline-size: var(--fm-space-11);
+  padding: var(--fm-space-1) var(--fm-space-3);
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-page);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-micro);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.exercise-status {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--fm-space-4) var(--fm-space-8);
 }
 
-.search-field-icon {
-  position: absolute;
-  inset-inline-start: var(--fm-space-6);
-  inline-size: var(--fm-font-size-body-large);
-  block-size: var(--fm-font-size-body-large);
-  color: var(--fm-color-text-tertiary);
-  pointer-events: none;
-}
-
-.exercise-filter .search-field input[type="search"] {
-  padding-inline-start: calc(var(--fm-space-6) + var(--fm-font-size-body-large) + var(--fm-space-4));
+#new-exercise {
+  gap: var(--fm-space-4);
 }
 
 .exercise-filter .field {
@@ -780,7 +880,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .exercise-count {
-  margin-block: var(--fm-space-4);
+  margin-block: 0;
   color: var(--fm-color-text-secondary);
   font-size: var(--fm-font-size-body-small);
 }
@@ -4016,6 +4116,31 @@ button.clip-thumb:hover .clip-thumb-play {
 .segmented-option[aria-disabled="true"],
 .segmented-option:disabled {
   opacity: 0.5;
+}
+
+/* Rectangular segmented control (02 § 2.3), on the page: a surface track so the count pills on
+   `bg.page` stay visible. Selected = `bg.selected` with `text.on-selected`. */
+.segmented.segmented-rect {
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2);
+  border-color: var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+  background: var(--fm-color-bg-surface);
+}
+
+.segmented-rect .segmented-option {
+  gap: var(--fm-space-4);
+  padding: var(--fm-space-3) var(--fm-space-8);
+  border: 0;
+  border-radius: var(--fm-radius-sm);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-medium);
+}
+
+.segmented-rect .segmented-option[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  color: var(--fm-color-text-on-selected);
 }
 
 /* Inline text link (018 R-16): keeps the 44 px hit area through vertical padding on an inline box,

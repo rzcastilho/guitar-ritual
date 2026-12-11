@@ -15,20 +15,20 @@ test("filtering 11 exercises to 3 and clearing", async ({ page }) => {
   for (let n = 1; n <= 3; n++) await createExercise(page, { name: `Scale ${n}`, category: "theory" });
 
   await openList(page);
-  await expect(page.locator("#exercises-count")).toContainText("11 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("11 exercícios: 11 seus, 0 modelos");
 
   await page.locator("#category-chip-theory").click();
   await expect(page.locator("#category-chip-theory")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#exercises-count")).toContainText("3 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("3 exercícios: 3 seus, 0 modelos");
   await expect(page).toHaveURL(/category=theory/);
   await expect(page.locator("#exercises li")).toHaveCount(3);
 
   await page.locator("#category-chip-all").click();
-  await expect(page.locator("#exercises-count")).toContainText("11 de 11");
+  await expect(page.locator("#exercises-count")).toContainText("11 exercícios: 11 seus, 0 modelos");
   await expect(page).not.toHaveURL(/category=/);
 });
 
-test("the filter is one row without chip dots, under an intro and a Novo exercício with a plus", async ({ page }) => {
+test("the search and chips share one row without chip dots, under an intro and a Novo exercício with a plus", async ({ page }) => {
   await signInFresh(page);
   await createExercise(page, { name: "Spider walk" });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -45,11 +45,12 @@ test("the filter is one row without chip dots, under an intro and a Novo exercí
   await expect(chips.locator(".category-marker")).toHaveCount(0);
   await expect(page.locator("#exercises li.exercise-row .category-marker").first()).toBeVisible();
 
+  await expect(page.locator("label[for=exercise-search]")).toBeVisible();
   const tops = await page
     .locator("#exercise-filter-form")
     .evaluate((form) =>
       [form.querySelector("#exercise-search"), ...Array.from(form.querySelectorAll("#exercise-category-chips > *"))].map(
-        (el) => el!.getBoundingClientRect().top,
+        (el) => el!.getBoundingClientRect().bottom,
       ),
     );
   expect(tops.length).toBeGreaterThan(2);
@@ -59,19 +60,20 @@ test("the filter is one row without chip dots, under an intro and a Novo exercí
   expect(border).toBe("1px");
 });
 
-test("nothing found offers to clear and to create", async ({ page }) => {
+test("nothing found shows each group's sentence and offers to clear", async ({ page }) => {
   await signInFresh(page);
   await createExercise(page, { name: "Spider walk" });
   await openList(page);
 
   await page.locator("#exercise-search").fill("zzzz");
-  await expect(page.locator("#exercises-no-results")).toBeVisible();
-  await expect(page.locator("#exercises-count")).toContainText("0 de 1");
-  await expect(page.locator("#no-results-new-exercise")).toHaveCount(0);
+  await expect(page.locator("#exercises-mine-empty")).toBeVisible();
+  await expect(page.locator("#exercises-templates-empty")).toBeVisible();
+  await expect(page.locator("#exercises-count")).toContainText("0 exercícios: 0 seus, 0 modelos");
   await expect(page.locator("main .primary-button")).toHaveCount(1);
 
   await page.locator("#clear-filters").click();
-  await expect(page.locator("#exercises-no-results")).toHaveCount(0);
+  await expect(page.locator("#exercises-mine-empty")).toHaveCount(0);
+  await expect(page.locator("#clear-filters")).toHaveCount(0);
   await expect(page.locator("#exercise-search")).toHaveValue("");
   await expect(page.locator("#exercises li")).toHaveCount(1);
 });
@@ -99,7 +101,7 @@ test("search and category survive opening an exercise and returning", async ({ p
   await createExercise(page, { name: "Picking", category: "technique" });
 
   await openList(page, "?q=scale&category=theory");
-  await expect(page.locator("#exercises-count")).toContainText("2 de 3");
+  await expect(page.locator("#exercises-count")).toContainText("2 exercícios: 2 seus, 0 modelos");
 
   await page.locator("#exercises a[id^=edit-]").first().click();
   await expect(page.locator("#exercise-form")).toBeVisible();
@@ -117,7 +119,7 @@ test("search and category survive opening an exercise and returning", async ({ p
   await page.goBack();
   await expect(page.locator("#exercise-search")).toHaveValue("scale");
   await expect(page.locator("#category-chip-theory")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#exercises-count")).toContainText("2 de 3");
+  await expect(page.locator("#exercises-count")).toContainText("2 exercícios: 2 seus, 0 modelos");
 });
 
 test("two browser contexts see only their own exercises", async ({ browser }) => {
@@ -131,7 +133,7 @@ test("two browser contexts see only their own exercises", async ({ browser }) =>
   for (const [index, page] of pages.entries()) {
     await openList(page);
     expect(await names(page)).toEqual([`Only user ${index}`]);
-    await expect(page.locator("#exercises-count")).toContainText("1 de 1");
+    await expect(page.locator("#exercises-count")).toContainText("1 exercício: 1 seu, 0 modelos");
   }
   await Promise.all(contexts.map((context) => context.close()));
 });

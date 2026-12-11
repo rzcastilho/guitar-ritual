@@ -69,6 +69,20 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
       assert first.exercise_id == third.exercise_id
     end
 
+    test "each copied exercise records the template it came from (#64)", %{
+      scope: scope,
+      source: source
+    } do
+      copy!(scope, source.key)
+
+      template_ids =
+        Repo.all(from(e in Exercise, where: is_nil(e.user_id), select: e.id)) |> MapSet.new()
+
+      copies = Repo.all(from(e in Exercise, where: e.user_id == ^scope.user.id))
+      assert Enum.all?(copies, &MapSet.member?(template_ids, &1.template_id))
+      assert copies |> Enum.map(& &1.template_id) |> Enum.uniq() |> length() == 2
+    end
+
     test "copies instructions, category, defaults and the Portuguese-only text verbatim",
          %{scope: scope, source: source} do
       %{plan: plan} = copy!(scope, source.key)

@@ -35,7 +35,7 @@ test("open plan, Copy, Yes: the copy is active and Practice opens", async ({ pag
   await expect(page.locator("#plans-list > li[data-active] [id^='plans-name-']")).toHaveText("Pentatônica para iniciantes");
 
   await page.goto("/exercises");
-  await expect(page.locator("#exercises [data-role=team-origin]").first()).toBeVisible();
+  await expect(page.locator("#exercises-mine .exercise-row-meta", { hasText: "personalizado a partir de um modelo" }).first()).toBeVisible();
 });
 
 // US2: declining leaves the copy inactive and the active plan unchanged.

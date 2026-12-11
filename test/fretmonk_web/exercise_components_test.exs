@@ -214,17 +214,64 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       )
     end
 
-    test "an own row has four columns, Edit and the escaped name" do
+    test "an own row has a leading dot, four columns, Edit and the escaped name" do
       doc = row(@exercise)
 
       assert attrs(doc, "li#exercises-7", "data-origin") == ["own"]
       assert count(doc, ".exercise-row-col") == 4
-      assert attrs(doc, "h2.exercise-row-name", "data-user-data") == [""]
-      assert doc |> LazyHTML.query("h2.exercise-row-name") |> LazyHTML.text() =~ "<b>Spider</b>"
-      assert count(doc, "h2 b") == 0
+      assert attrs(doc, "h3.exercise-row-name", "data-user-data") == [""]
+      assert doc |> LazyHTML.query("h3.exercise-row-name") |> LazyHTML.text() =~ "<b>Spider</b>"
+      assert count(doc, "h3 b") == 0
       assert attrs(doc, "a#edit-7.outline-button", "href") == ["/exercises/7"]
       assert count(doc, "#customize-7") == 0
-      assert attrs(doc, ".category-marker", "aria-hidden") == ["true"]
+
+      assert attrs(doc, "li#exercises-7 > .category-marker.exercise-row-dot", "aria-hidden") == [
+               "true"
+             ]
+    end
+
+    test "an own row is tagged Yours and says it was created by the user" do
+      doc = row(@exercise)
+
+      assert attrs(doc, ".origin-tag#exercise-tag-7", "data-origin") == ["own"]
+      assert doc |> LazyHTML.query("#exercise-tag-7") |> LazyHTML.text() =~ "Seu"
+      assert count(doc, "#exercise-tag-7 .origin-tag-icon") == 0
+
+      assert doc |> LazyHTML.query("#exercise-meta-7") |> LazyHTML.text() =~
+               "Técnica · criado por você"
+    end
+
+    test "an own copy of a template says it was customized from a template" do
+      for copy <- [
+            %{@exercise | template_id: Ecto.UUID.generate()},
+            %{@exercise | source_author: "team"}
+          ] do
+        assert row(copy) |> LazyHTML.query("#exercise-meta-7") |> LazyHTML.text() =~
+                 "personalizado a partir de um modelo"
+      end
+    end
+
+    test "a template row is tagged Template with an icon and notes an own version" do
+      template = %{@exercise | team_key: "spider"}
+      doc = row(template)
+
+      assert attrs(doc, ".origin-tag#exercise-tag-7", "data-origin") == ["template"]
+      assert doc |> LazyHTML.query("#exercise-tag-7") |> LazyHTML.text() =~ "Modelo"
+      assert count(doc, "#exercise-tag-7 .origin-tag-icon") == 1
+      meta = doc |> LazyHTML.query("#exercise-meta-7") |> LazyHTML.text()
+      assert meta =~ "Técnica · Equipe Fretmonk"
+      refute meta =~ "versão sua"
+
+      assert row(%{template | has_own_version: true})
+             |> LazyHTML.query("#exercise-meta-7")
+             |> LazyHTML.text() =~ "Equipe Fretmonk · você tem uma versão sua"
+    end
+
+    test "the default duration goes through the single duration formatter" do
+      doc = row(%{@exercise | default_duration_minutes: 90})
+
+      assert doc |> LazyHTML.query(".exercise-row-defaults") |> LazyHTML.text() =~
+               FretmonkWeb.Duration.format_minutes(90)
     end
 
     test "defaults are shown as stored, so a descending range is possible" do
@@ -395,15 +442,15 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
   end
 
   describe "two_press_delete_button/1" do
-    test "uses the destructive pill style, never the neutral outline" do
+    test "is an outline pill at rest; the danger look belongs to the armed state" do
       doc =
         render(&ExerciseComponents.two_press_delete_button/1,
           id: "delete-1",
           exercise: %{id: 1, name: "Escalas"}
         )
 
-      assert attrs(doc, "button#delete-1.delete-button.block-action-danger", "type") == ["button"]
-      assert count(doc, "button#delete-1.outline-button") == 0
+      assert attrs(doc, "button#delete-1.delete-button.outline-button", "type") == ["button"]
+      assert count(doc, "button#delete-1.block-action-danger") == 0
     end
   end
 

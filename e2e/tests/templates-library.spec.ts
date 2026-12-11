@@ -16,11 +16,11 @@ test("a brand-new user sees the templates, the label and the invitation", async 
 
   const rows = page.locator("#exercises li", { hasText: id });
   await expect(rows).toHaveCount(2);
-  await expect(rows.first().locator(".exercise-row-meta")).toHaveText(/modelo/i);
-  await expect(page.locator("#exercises-invitation")).toBeVisible();
-  await expect(page.locator("#invitation-new-exercise")).toBeVisible();
+  await expect(rows.first().locator(".exercise-row-meta")).toHaveText(/Equipe Fretmonk/);
+  await expect(rows.first().locator(".origin-tag")).toHaveText(/Modelo/);
+  await expect(page.locator("#exercises-mine-empty")).toBeVisible();
   await expect(page.locator("#exercises-empty")).toHaveCount(0);
-  await expect(page.locator("#exercises-count")).toContainText(/\d+ de \d+/);
+  await expect(page.locator("#exercises-count")).toContainText(/\d+ exercícios?: 0 seus, \d+ modelos?/);
 });
 
 test("search and filter count include templates", async ({ page, request }) => {
@@ -35,9 +35,9 @@ test("search and filter count include templates", async ({ page, request }) => {
 
   await page.locator("#exercise-search").fill(`zzcount ${id}`);
   await expect(page.locator("#exercises li")).toHaveCount(2);
-  await expect(page.locator("#exercises-count")).toContainText(/^\s*2 de \d+/);
+  await expect(page.locator("#exercises-count")).toContainText(/^\s*2 exercícios: 0 seus, 2 modelos/);
 
   await page.locator("#category-chip-theory").click();
   await expect(page.locator("#exercises li")).toHaveCount(1);
-  await expect(page.locator("#exercises-count")).toContainText(/^\s*1 de \d+/);
+  await expect(page.locator("#exercises-count")).toContainText(/^\s*1 exercício: 0 seus, 1 modelo/);
 });

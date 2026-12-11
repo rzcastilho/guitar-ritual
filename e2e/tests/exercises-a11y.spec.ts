@@ -46,7 +46,7 @@ for (const viewport of VIEWPORTS) {
         await page.locator("#exercise-search").fill("zzzz");
         // The request leaves after the debounce; the busy marking is only over once it was answered.
         await expect(page).toHaveURL(/q=zzzz/);
-        await expect(page.locator("#exercises-no-results")).toBeVisible();
+        await expect(page.locator("#exercises-mine-empty")).toBeVisible();
         await expect(page.locator("#clear-filters")).toBeVisible();
         await expectNoViolations(page);
       });
@@ -127,7 +127,7 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   // The category chips are buttons: keyboard activation.
   await page.locator("#category-chip-theory").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#exercises-count")).toContainText("1 de 2");
+  await expect(page.locator("#exercises-count")).toContainText("1 exercício: 1 seu, 0 modelos");
 
   await page.locator("#exercises a[id^=edit-]").first().focus();
   await page.keyboard.press("Enter");
@@ -150,7 +150,7 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/exercises(\?.*)?$/);
   // The search and category filter are kept in the address, so only the other exercise remains.
-  await expect(page.locator("#exercises-count")).toContainText("0 de 1");
+  await expect(page.locator("#exercises-count")).toContainText("0 exercícios: 0 seus, 0 modelos");
 });
 
 for (const scheme of ["dark", "light"] as const) {

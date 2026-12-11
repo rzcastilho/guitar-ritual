@@ -150,7 +150,7 @@ defmodule FretmonkWeb.CatalogTest do
         "plans.title" => "Meus planos",
         "plans.empty.title" => "Você ainda não tem um plano",
         "exercises.intro" =>
-          "Sua biblioteca. Cada exercício guarda instruções e trechos de vídeo, e pode virar um bloco em qualquer dia do plano.",
+          "Sua biblioteca: os exercícios que você criou e os modelos prontos da equipe. Qualquer um deles pode virar um bloco em qualquer dia do plano.",
         "editor.info.title" => "Informações",
         "editor.summary.material" => "Material anexado",
         "gallery.intro" =>
@@ -360,7 +360,7 @@ defmodule FretmonkWeb.CatalogTest do
      clip.field.url clip.field.url_hint clip.form.legend clip.interval_label clip.limit_reached
       clip.new_tab_hint clip.offline clip.open_on_youtube clip.open_on_youtube_named
        clip.removed  clip.unavailable
-     common.clear common.confirm_delete common.decrease common.delete common.edit
+     common.confirm_delete common.decrease common.delete common.edit
      common.increase editor.error.name editor.summary.in_plan editor.summary.material editor.info.title common.cancel exercises.intro
      editor.video.length editor.video.loop editor.video.name_placeholder editor.video.remove
      editor.video.title exercise.already_deleted exercise.back_to_list 
@@ -378,10 +378,17 @@ defmodule FretmonkWeb.CatalogTest do
      exercise.summary.untitled exercise.tempo_range exercise.unit.bpm exercise.unit.minutes
      exercise.unsaved.body exercise.unsaved.discard exercise.unsaved.stay
      exercise.unsaved.title exercises.category.label 
-     exercises.confirm_delete_named exercises.count.one exercises.defaults
-     exercises.delete_failed exercises.delete_named exercises.edit_named exercises.empty
+     exercises.confirm_delete_named exercises.count_total.one exercises.count_mine.one
+     exercises.count_templates.one exercises.count_split exercises.count_single exercises.defaults
+     exercises.delete_failed exercises.delete_named exercises.edit_named exercises.clear_filters
      exercises.empty.body exercises.empty.title exercises.filter.all exercises.heading
-     exercises.material exercises.new  exercises.origin.template
+     exercises.material exercises.new exercises.filter.origin.label exercises.filter.origin.all
+     exercises.filter.origin.mine exercises.filter.origin.templates exercises.group.mine.title
+     exercises.group.mine.text exercises.group.mine.empty exercises.group.mine.empty_filtered
+     exercises.group.templates.title exercises.group.templates.text
+     exercises.group.templates.empty_filtered exercises.tag.own exercises.tag.template
+     exercises.origin.created exercises.origin.customized exercises.origin.has_own_version
+     exercises.origin.team exercises.origin.team_with_own_version
      exercises.row.defaults exercises.row.meta exercises.search.label menu.exercises
      page_title.exercise_edit page_title.exercise_new page_title.exercises
      plan.used_in_blocks.one clip.field.time_placeholder clip.field.url_placeholder
@@ -434,9 +441,10 @@ defmodule FretmonkWeb.CatalogTest do
 
       for key <-
             ~w(exercises.row.meta exercises.row.defaults exercises.defaults exercises.material
-               exercises.origin.template exercises.edit_named exercises.delete_named
-               exercises.confirm_delete_named common.delete common.confirm_delete common.clear
-               common.edit common.decrease common.increase exercises.empty exercises.delete_failed
+               exercises.origin.customized exercises.edit_named exercises.delete_named
+               exercises.confirm_delete_named common.delete common.confirm_delete
+               exercises.clear_filters common.edit common.decrease common.increase
+               exercises.group.mine.empty exercises.delete_failed
                editor.summary.in_plan editor.summary.material editor.info.title common.cancel exercises.intro editor.video.title editor.video.length
                editor.video.loop editor.video.remove editor.video.name_placeholder
                editor.error.name) do
@@ -472,7 +480,7 @@ defmodule FretmonkWeb.CatalogTest do
       assert texts(pt["exercise.origin.own"]) == ["seu exercício"]
       assert texts(pt["exercise.material.instructions_only"]) == ["Só instruções"]
       assert texts(pt["exercise.save"]) == ["Salvar exercício"]
-      assert texts(pt["exercises.row.defaults"]) == ["%{minutes} min · %{start}→%{target} bpm"]
+      assert texts(pt["exercises.row.defaults"]) == ["%{duration} · %{start}→%{target} bpm"]
     end
   end
 
