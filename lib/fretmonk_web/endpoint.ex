@@ -21,6 +21,9 @@ defmodule FretmonkWeb.Endpoint do
   # First, so every address (assets and /sw.js included) is covered.
   plug FretmonkWeb.Plugs.ForceSSL
 
+  # Then alternate domains go to the single host the app works on.
+  plug FretmonkWeb.Plugs.CanonicalHost
+
   # The service worker script is undigested, so browsers must revalidate it.
   plug :no_cache_service_worker
 

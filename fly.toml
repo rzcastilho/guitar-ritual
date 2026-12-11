@@ -9,7 +9,9 @@ primary_region = 'gru'
   release_command = '/app/bin/migrate'
 
 [env]
-  PHX_HOST = 'fretmonk.fly.dev'
+  # Canonical host; fretmonk.com, the www hosts and fretmonk.fly.dev redirect here.
+  PHX_HOST = 'fretmonk.app'
+  CANONICAL_HOST_REDIRECT = 'true'
   PORT = '4000'
   # Fly's proxy terminates TLS and always sets X-Forwarded-Proto.
   TRUST_FORWARDED_PROTO = 'true'

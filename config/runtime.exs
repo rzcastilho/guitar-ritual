@@ -116,6 +116,11 @@ if config_env() in [:prod, :e2e] do
            secret_key_base: secret_key_base
          ] ++ endpoint_https
 
+  # Opt-in: requests for any other host (alternate domains) get a redirect to PHX_HOST.
+  config :fretmonk,
+         :canonical_host,
+         if(truthy?.("CANONICAL_HOST_REDIRECT", "false"), do: host, else: nil)
+
   # X-Forwarded-Proto is spoofable, so it is trusted only when a proxy in front
   # terminates TLS and the operator says so.
   config :fretmonk, :force_ssl,
