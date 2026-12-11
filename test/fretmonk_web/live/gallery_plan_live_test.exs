@@ -66,16 +66,19 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       for day <- 1..7, do: assert(has_element?(view, "#gallery-day-#{day}"))
 
-      # Study days carry a total, the others are marked as rest.
-      for day <- [1, 3], do: assert(has_element?(view, "#gallery-day-#{day}-total"))
+      # Study days carry a total, the others read "Livre" and are marked as rest.
+      for day <- [1, 3] do
+        assert has_element?(view, "#gallery-day-#{day}-total")
+        refute has_element?(view, "#gallery-day-#{day}-rest")
+      end
 
       for day <- [2, 4, 5, 6, 7] do
         assert has_element?(view, "#gallery-day-#{day}-rest")
-        refute has_element?(view, "#gallery-day-#{day}-total")
+        assert has_element?(view, "#gallery-day-#{day}-total", "Livre")
       end
 
-      assert render(element(view, "#gallery-day-1-total")) =~ "1 h"
-      assert render(element(view, "#gallery-plan-totals")) =~ "1 h 20 min"
+      assert render(element(view, "#gallery-day-1-total")) =~ "1h 00"
+      assert render(element(view, "#gallery-plan-totals")) =~ "1h 20"
 
       assert has_element?(view, "#gallery-block-1-1")
       assert has_element?(view, "#gallery-block-1-2")
@@ -91,7 +94,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
         view
         |> render()
         |> LazyHTML.from_fragment()
-        |> LazyHTML.query("li.gallery-block")
+        |> LazyHTML.query("#gallery-week li.plan-block")
         |> Enum.flat_map(&LazyHTML.attribute(&1, "id"))
 
       assert ids == ["gallery-block-1-1", "gallery-block-1-2", "gallery-block-3-1"]

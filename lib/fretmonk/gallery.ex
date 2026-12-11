@@ -9,7 +9,7 @@ defmodule Fretmonk.Gallery do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{Exercise, NameKey}
+  alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, VideoClip}
 
   alias Fretmonk.Gallery.{
     Level,
@@ -142,7 +142,9 @@ defmodule Fretmonk.Gallery do
 
   @doc """
   A listed plan by team key, with its blocks ordered by `(day, position)` joined to their
-  templates (current name and category, R-05) and the totals of each day and of the week.
+  templates (current name and category, R-05), the totals of each day and of the week, and
+  `:exercises`: each template once, in first-use order, with its instructions and what material
+  it carries (clip and audio counts, tablature, fretboard).
   An unknown or malformed key and an unlisted plan are all `{:error, :not_found}`.
   """
   @spec get_plan(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
@@ -154,6 +156,7 @@ defmodule Fretmonk.Gallery do
       {:ok,
        plan
        |> Map.put(:blocks, blocks)
+       |> Map.put(:exercises, plan_exercises(blocks))
        |> Map.put(:totals, Plans.totals(%{blocks: blocks}))}
     else
       _ -> {:error, :not_found}
@@ -297,11 +300,48 @@ defmodule Fretmonk.Gallery do
     |> Repo.all(@repo_opts)
   end
 
+  defp plan_exercises([]), do: []
+
+  defp plan_exercises(blocks) do
+    keys = blocks |> Enum.map(& &1.template.key) |> Enum.uniq()
+
+    by_key =
+      from(e in Exercise,
+        as: :exercise,
+        where: is_nil(e.user_id) and e.team_key in ^keys,
+        select: %{
+          key: e.team_key,
+          name: e.name,
+          category: e.category,
+          instructions: e.instructions,
+          material: %{
+            clips: subquery(clip_count_query()),
+            audio: subquery(audio_count_query()),
+            tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+            fretboard?: not is_nil(e.fretboard)
+          }
+        }
+      )
+      |> Repo.all(@repo_opts)
+      |> Map.new(&{&1.key, &1})
+
+    keys |> Enum.map(&Map.get(by_key, &1)) |> Enum.reject(&is_nil/1)
+  end
+
+  defp clip_count_query do
+    from(c in VideoClip, where: c.exercise_id == parent_as(:exercise).id, select: count())
+  end
+
+  defp audio_count_query do
+    from(a in AudioItem, where: a.exercise_id == parent_as(:exercise).id, select: count())
+  end
+
   defp fetch_plan_template(plan_key, template_key) do
     from(p in ReadyPlan,
       join: b in ReadyBlock,
       on: b.gallery_plan_id == p.id,
       join: e in Exercise,
+      as: :exercise,
       on: e.id == b.exercise_id,
       where: p.team_key == ^plan_key and p.listed and e.team_key == ^template_key,
       limit: 1,
@@ -315,7 +355,13 @@ defmodule Fretmonk.Gallery do
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
           default_target_bpm: e.default_target_bpm,
-          instructions: e.instructions
+          instructions: e.instructions,
+          material: %{
+            clips: subquery(clip_count_query()),
+            audio: subquery(audio_count_query()),
+            tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+            fretboard?: not is_nil(e.fretboard)
+          }
         }
       }
     )

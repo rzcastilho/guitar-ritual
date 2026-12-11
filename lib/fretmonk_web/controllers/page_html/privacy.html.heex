@@ -1,13 +1,14 @@
 <Layouts.public>
   <article class="prose-page">
+    <.back_link id="back-link" href={~p"/"}>{gettext("legal.back_to_start")}</.back_link>
     <h1>{gettext("privacy.heading")}</h1>
     <div role="note">
       <.notice kind={:info} id="provisional-notice">
+        <:title>{gettext("legal.provisional_title")}</:title>
         {gettext("privacy.provisional_notice")}
       </.notice>
     </div>
     <p>{gettext("privacy.body")}</p>
     <p id="privacy-usage-measurement">{gettext("privacy.usage_measurement")}</p>
-    <p><.link id="back-link" href={~p"/"}>{gettext("legal.back_to_start")}</.link></p>
   </article>
 </Layouts.public>

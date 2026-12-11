@@ -24,11 +24,11 @@ test("search and filter changes show within 2 s at 5,000 plans", async ({ page }
   await expect(page.locator("#gallery-count")).toContainText("1 plano", { timeout: 2000 });
 
   await page.locator("#gallery-q").fill("");
-  await page.locator("#gallery-level").selectOption("advanced");
+  await page.locator("label:has(#gallery-level-advanced)").click();
   await expect(page).toHaveURL(/level=advanced/, { timeout: 2000 });
   await expect(page.locator("#gallery_plans > li")).toHaveCount(20, { timeout: 2000 });
 
-  await page.locator("#gallery-topic").selectOption("rhythm");
+  await page.locator("label:has(#gallery-topic-rhythm)").click();
   await expect(page).toHaveURL(/topic=rhythm/, { timeout: 2000 });
   await expect(page.locator("#gallery-count")).not.toContainText("5000", { timeout: 2000 });
 });

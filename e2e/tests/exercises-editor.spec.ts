@@ -39,9 +39,12 @@ test("the editor has its actions in the header and its fields in section cards",
   await expect(page.locator("#exercise-form #save-exercise")).toHaveCount(0);
   await expect(page.locator("#exercise-form .form-actions #exercise-save-indicator")).toHaveCount(1);
 
+  // The back link is the first item of the page header, directly above the title (02 § 6.4).
+  await expect(header.locator("#back-to-list.back-link")).toBeVisible();
   const back = await page.locator("#back-to-list").boundingBox();
-  const head = await header.boundingBox();
-  expect(back!.y + back!.height).toBeLessThanOrEqual(head!.y + 1);
+  const title = await header.locator("h1").boundingBox();
+  expect(back!.y + back!.height).toBeLessThanOrEqual(title!.y + 1);
+  expect(Math.abs(back!.x - title!.x)).toBeLessThanOrEqual(2);
 
   await expect(page.locator("section#exercise-info.card #exercise-info-heading")).toBeVisible();
   await expect(page.locator("#exercise-info #exercise_name")).toBeVisible();

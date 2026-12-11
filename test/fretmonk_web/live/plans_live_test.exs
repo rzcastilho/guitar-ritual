@@ -58,7 +58,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       {:ok, view, _} = live(conn, ~p"/plans")
 
       assert has_element?(view, "#plans-summary-#{first.id}", "2")
-      assert has_element?(view, "#plans-summary-#{first.id}", "1 h")
+      assert has_element?(view, "#plans-summary-#{first.id}", "1h 00")
       assert has_element?(view, "#plans-summary-#{second.id}", "Ainda sem blocos")
     end
 

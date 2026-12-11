@@ -129,7 +129,7 @@ export function createClipPlayerView(
     class: "clip-player-speeds",
     "aria-labelledby": id("speeds-label"),
   })
-  const speedOptions = el("div", {class: "segmented"})
+  const speedOptions = el("div", {class: "segmented segmented-pill"})
   speeds.append(el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label")), speedOptions)
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {

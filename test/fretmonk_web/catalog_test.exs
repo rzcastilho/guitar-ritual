@@ -368,7 +368,7 @@ defmodule FretmonkWeb.CatalogTest do
      exercise.category.repertoire exercise.category.technique exercise.category.theory
      exercise.category.warm_up  
       exercise.deleted exercise.deleted_elsewhere.body
-     exercise.duplicate_name_warning exercise.duration_minutes exercise.editor.edit_heading
+     exercise.duplicate_name_warning duration.hours exercise.editor.edit_heading
      exercise.editor.new_heading exercise.field.category exercise.field.duration
      exercise.field.instructions exercise.field.name
      exercise.field.start_bpm exercise.field.target_bpm exercise.material.instructions_only
@@ -465,7 +465,7 @@ defmodule FretmonkWeb.CatalogTest do
       assert texts(en["exercise.origin.own"]) == ["your exercise"]
       assert texts(en["exercise.material.instructions_only"]) == ["Instructions only"]
       assert texts(en["exercise.save"]) == ["Save exercise"]
-      assert texts(en["exercise.back_to_list"]) == ["← Back to exercises"]
+      assert texts(en["exercise.back_to_list"]) == ["Back to exercises"]
       assert texts(en["clip.add"]) == ["Add clip"]
 
       assert texts(en["exercise.material.part.videos.one"]) == [

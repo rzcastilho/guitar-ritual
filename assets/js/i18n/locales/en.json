@@ -209,16 +209,16 @@
   "editor.preview.clips": "Clips",
   "editor.preview.elapsed_label": "Time in clip",
   "editor.preview.length_label": "Clip length",
-  "plan.duration.minutes": {
+  "duration.minutes": {
     "one": "{count} min",
     "other": "{count} min"
   },
-  "plan.duration.hours": "{hours}h {minutes}min",
+  "duration.hours": "{hours}h {minutes}",
   "plan.week.today_note": "{total} · today",
   "plan.week.label": "Week",
   "plan.week.free": "Free",
   "plan.study_days_value": "{count} of 7",
-  "plan.block.meta": "{duration} min · {start}→{target} bpm",
+  "plan.block.meta": "{duration} · {start}→{target} bpm",
   "plan.block.context": "{category} · {day}",
   "plan.block.tools": "Tools while practicing",
   "plan.block.notes_placeholder": "E.g. keep the picking hand relaxed, go up 4 bpm a day",

@@ -3,23 +3,37 @@ defmodule FretmonkWeb.DurationTest do
 
   alias FretmonkWeb.Duration
 
-  test "minutes under an hour" do
-    assert Duration.format_minutes(5) == "5 min"
-    assert Duration.format_minutes(45) == "45 min"
-    assert Duration.format_minutes(59) == "59 min"
+  describe "format_block/1" do
+    test "is always a number of minutes" do
+      assert Duration.format_block(5) == "5 min"
+      assert Duration.format_block(15) == "15 min"
+      assert Duration.format_block(90) == "90 min"
+    end
   end
 
-  test "whole hours" do
-    assert Duration.format_minutes(60) == "1 h"
-    assert Duration.format_minutes(240) == "4 h"
-  end
+  describe "format_total/1" do
+    test "minutes under an hour" do
+      assert Duration.format_total(0) == "0 min"
+      assert Duration.format_total(45) == "45 min"
+      assert Duration.format_total(59) == "59 min"
+    end
 
-  test "hours and minutes" do
-    assert Duration.format_minutes(245) == "4 h 5 min"
-    assert Duration.format_minutes(65) == "1 h 5 min"
-  end
+    test "hours with two-digit minutes" do
+      assert Duration.format_total(60) == "1h 00"
+      assert Duration.format_total(65) == "1h 05"
+      assert Duration.format_total(170) == "2h 50"
+      assert Duration.format_total(195) == "3h 15"
+    end
 
-  test "the longest plan week (25200 min) is 420 h" do
-    assert Duration.format_minutes(25_200) == "420 h"
+    test "the longest plan week (25200 min) is 420h 00" do
+      assert Duration.format_total(25_200) == "420h 00"
+    end
+
+    test "is the same text in Portuguese" do
+      Gettext.with_locale(FretmonkWeb.Gettext, "pt_BR", fn ->
+        assert Duration.format_total(195) == "3h 15"
+        assert Duration.format_block(15) == "15 min"
+      end)
+    end
   end
 end

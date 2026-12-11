@@ -20,7 +20,7 @@ defmodule FretmonkWeb.PageControllerTest do
         assert has_selector?(doc, "main article.prose-page > h1")
         assert has_selector?(doc, "article.prose-page > div[role='note']")
         assert has_selector?(doc, "article.prose-page > p")
-        assert has_selector?(doc, "article.prose-page > p > a#back-link")
+        assert has_selector?(doc, "article.prose-page > a#back-link")
       end
     end
   end

@@ -1,4 +1,5 @@
 import {t, tn} from "./i18n/catalog"
+import {formatBlock} from "./i18n/format"
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
@@ -65,7 +66,7 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
     "summary-duration",
-    fill(panel.dataset.durationTemplate ?? "", {count: field(form, "default_duration_minutes")}),
+    formatBlock(Number(field(form, "default_duration_minutes")) || 0),
   )
   set(
     "summary-tempo",
@@ -222,6 +223,22 @@ export function showClipOfflineMessage(): void {
   alert.replaceChildren(message)
 }
 
+/**
+ * One primary button per visible area (02 § 1.4): while the page header's Save is on screen, the
+ * bottom action bar stays in the flow; it sticks (`data-sticky`) only once that Save has scrolled out
+ * of view, so the two "Save exercise" buttons are never in view together.
+ */
+export function watchHeaderActions(): () => void {
+  const header = document.querySelector("#exercise-editor-header .page-header-aside")
+  const bar = document.getElementById("exercise-editor-actions")
+  if (!header || !bar || typeof IntersectionObserver === "undefined") return () => {}
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) bar.toggleAttribute("data-sticky", !entry.isIntersecting)
+  })
+  observer.observe(header)
+  return () => observer.disconnect()
+}
+
 /** LiveView hook of the exercise form (contracts/ui-screens.md § 2). */
 export const ExerciseEditor = {
   mounted(this: HookContext & {updated(): void}) {
@@ -348,7 +365,10 @@ export const ExerciseEditor = {
       navigate: href => this.js?.().navigate(href),
     })
 
+    const stopBarWatch = watchHeaderActions()
+
     this.cleanup = () => {
+      stopBarWatch()
       unbindDelete()
       this.el.removeEventListener("input", edited)
       this.el.removeEventListener("click", onStep)

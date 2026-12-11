@@ -51,7 +51,7 @@ test("the session tab shows the whole-neck diagram, offline block switching chan
   ]);
   await openPractice(page);
 
-  await expect(page.locator("#practice-tool-tab-fretboard_scales")).toBeVisible();
+  await expect(page.locator("#practice-tool-single")).toHaveAttribute("data-tool", "fretboard_scales");
   const board = page.locator("#practice-fretboard");
   await expect(board).toHaveAttribute("role", "img");
   await expect(page.locator("#practice-fretboard-legend")).toBeVisible();
@@ -84,7 +84,7 @@ test("with the tool off there is no tab", async ({ page }) => {
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, fretboard: SCALE }]);
   await openPractice(page);
 
-  await expect(page.locator("#practice-tool-tab-fretboard_scales")).toHaveCount(0);
+  await expect(page.locator("[data-tool=fretboard_scales]")).toHaveCount(0);
   await expect(page.locator("#practice-fretboard")).toHaveCount(0);
 });
 

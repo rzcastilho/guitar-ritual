@@ -418,7 +418,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
     test "the plan screen client keys of 015 exist and the removed ones are gone" do
       catalog = client_catalog()
 
-      for key <- ~w(plan.duration.minutes plan.duration.hours plan.week.today_note
+      for key <- ~w(duration.minutes duration.hours plan.week.today_note
                     plan.week.label plan.study_days_value plan.block.meta plan.block.context
                     plan.block.tools plan.block.notes_placeholder plan.block.unit_minutes
                     plan.block.unit_bpm plan.library.add_to common.decrease common.increase

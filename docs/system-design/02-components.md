@@ -104,6 +104,8 @@ Uses: what to show on the fretboard, fretboard region, note text, tablature time
 
 Uses: video speed, metronome time signature.
 
+In the app the rectangular control is the class `.segmented` and the pill control is `.segmented .segmented-pill`. The theme choice in the account menu uses the rectangular control, with its three items sharing the menu's width on one row.
+
 When a segmented control switches a content panel, it is exposed as a tab set to assistive technology. When it only picks a value, each item is a button that reports whether it is pressed.
 
 ## 3. Text field
@@ -180,6 +182,14 @@ For integer values with a fixed step: duration, tempos, frets, position.
 ### 6.4 Back link
 
 Above the page title, in 13, no underline, with an arrow: "← Back to exercises" (← Voltar aos exercícios).
+
+- It is the first item of the page header's left side, directly above the `h1` and aligned with its left edge. In the app it is the `back_link` component in the page header's `back` slot.
+- Colour `text.link`; the arrow is an icon hidden from assistive technology, so the catalog text has no arrow.
+- The 44-point target extends above and below the text with an absolutely positioned `::before` (inset `space.7`), so the link adds no space of its own between the header and the title.
+
+### 6.5 Text link
+
+A link that navigates to another screen from inside a header or a card, such as "Meus planos" on the Plan screen: `text.link`, weight 500, no underline, underline on hover, 44-point target. It is not a button: it has no border and no fill (`.text-link`).
 
 ## 7. Page header
 

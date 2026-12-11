@@ -136,8 +136,8 @@ defmodule FretmonkWeb.GalleryLiveTest do
 
       assert has_element?(view, "#gallery-filters")
       assert has_element?(view, "#gallery-q[value=penta]")
-      assert has_element?(view, "#gallery-level option[value=beginner][selected]")
-      assert has_element?(view, "#gallery-topic option[value=technique][selected]")
+      assert has_element?(view, "#gallery-level-beginner[checked]")
+      assert has_element?(view, "#gallery-topic-technique[checked]")
       assert card_titles(view) == ["Pentatônica"]
     end
 
@@ -193,8 +193,8 @@ defmodule FretmonkWeb.GalleryLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/gallery?level=expert&topic=nope")
       assert card_titles(view) == ["Alfa"]
-      assert has_element?(view, "#gallery-level option[value=''][selected]")
-      assert has_element?(view, "#gallery-topic option[value=''][selected]")
+      assert has_element?(view, "#gallery-level-all[checked]")
+      assert has_element?(view, "#gallery-topic-all[checked]")
     end
 
     test "clear filters resets search, level and topic", %{conn: conn} do

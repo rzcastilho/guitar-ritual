@@ -65,7 +65,7 @@ test("with the option on, a playing item mutes the metronome and the end resumes
   await openPractice(page);
 
   await page.locator("#metronome-mute-video").click();
-  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#metronome-mute-video")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#metronome-toggle").click();
   await expect(engine(page)).toHaveAttribute("data-metronome-sound", "running");
 

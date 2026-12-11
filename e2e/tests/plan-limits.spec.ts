@@ -40,8 +40,7 @@ test("a full day refuses add and duplicate, and moving into it is unavailable", 
 
   // Duplicate in the full day
   await page.locator("#day-2 .plan-block button").first().click();
-  await page.locator("#block-more").click();
-  await page.locator("#block-duplicate").click({ force: true });
+  await page.locator("#block-duplicate").click();
   await expect(page.locator("#day-2 .plan-block")).toHaveCount(30);
   await expect(page.locator("#plan-alert")).toContainText("30 blocos");
 

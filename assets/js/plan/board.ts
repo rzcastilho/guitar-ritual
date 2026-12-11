@@ -1,3 +1,4 @@
+import {formatTotal} from "../i18n/format"
 import {installLeaveGuard} from "../leave_guard"
 import {t} from "../i18n/catalog"
 import {
@@ -16,7 +17,6 @@ import {
   applySnapshot,
   dayOfBlock,
   findBlock,
-  formatDuration,
   isDay,
   removeBlock,
   selectBlock,
@@ -130,8 +130,6 @@ export class Board {
     this.root.addEventListener("change", this.onChange)
     this.root.addEventListener("focusout", this.onFocusOut)
     this.root.addEventListener(ADD_EVENT, this.onAdd)
-    this.root.addEventListener("keydown", this.onKeyDown)
-    document.addEventListener("pointerdown", this.onPointerDown)
   }
 
   destroy(): void {
@@ -140,8 +138,6 @@ export class Board {
     this.root.removeEventListener("change", this.onChange)
     this.root.removeEventListener("focusout", this.onFocusOut)
     this.root.removeEventListener(ADD_EVENT, this.onAdd)
-    this.root.removeEventListener("keydown", this.onKeyDown)
-    document.removeEventListener("pointerdown", this.onPointerDown)
     this.sync.destroy()
     this.unregisterPending()
     this.indicator.destroy()
@@ -273,10 +269,6 @@ export class Board {
       this.toggleTool(state, "fretboard_scales")
       return
     }
-    if (target?.closest("#block-more")) {
-      this.setMoreOpen(document.getElementById("block-more-menu")?.hidden ?? false)
-      return
-    }
     const stepper = target?.closest("button[data-stepper-step]")
     if (state && stepper instanceof HTMLButtonElement && this.panel?.contains(stepper)) {
       this.onStep(stepper)
@@ -301,29 +293,6 @@ export class Board {
   }
 
   // Block panel -----------------------------------------------------------------------
-
-  // "More actions" is a disclosure, not a menu: the trigger and its list share `aria-expanded`/`hidden` (R-11).
-  private setMoreOpen(open: boolean): void {
-    const trigger = document.getElementById("block-more")
-    const menu = document.getElementById("block-more-menu")
-    if (!trigger || !menu) return
-    menu.hidden = !open
-    trigger.setAttribute("aria-expanded", String(open))
-  }
-
-  private readonly onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return
-    const menu = document.getElementById("block-more-menu")
-    if (!menu || menu.hidden || !this.panel?.contains(event.target as Node | null)) return
-    this.setMoreOpen(false)
-    document.getElementById("block-more")?.focus()
-  }
-
-  private readonly onPointerDown = (event: PointerEvent) => {
-    const target = event.target instanceof Element ? event.target : null
-    if (target?.closest("#block-more, #block-more-menu")) return
-    this.setMoreOpen(false)
-  }
 
   private selectedBlock(): BlockView | undefined {
     const state = this.state
@@ -369,7 +338,6 @@ export class Board {
     if (!block) return
     const action = button.dataset.action
     if (action === "duplicate") {
-      this.setMoreOpen(false)
       return this.duplicate(state, block)
     }
     if (action === "remove") return this.remove(state, block)
@@ -714,7 +682,6 @@ export class Board {
     this.renderNotesCount(selected.notes)
     syncSteppers(panel)
     this.refreshActions(state, selected)
-    this.setMoreOpen(false)
     const metronome = document.getElementById("block-metronome")
     metronome?.setAttribute("aria-pressed", String(selected.tools.includes("metronome")))
     const fretboard = document.getElementById("block-fretboard")
@@ -737,7 +704,7 @@ export class Board {
   private renderSummary(state: PlanState): void {
     const total = document.getElementById("week-total")
     const days = document.getElementById("study-days")
-    if (total) total.textContent = formatDuration(weekTotal(state))
+    if (total) total.textContent = formatTotal(weekTotal(state))
     if (days) days.textContent = t("plan.study_days_value", {count: studyDays(state)})
   }
 }

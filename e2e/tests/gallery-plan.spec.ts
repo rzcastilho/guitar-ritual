@@ -28,7 +28,7 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   // Monday to Sunday, in order.
   const days = page.locator("#gallery-week > li");
   await expect(days).toHaveCount(7);
-  const headings = await page.locator("#gallery-week > li > h2").allTextContents();
+  const headings = await page.locator("#gallery-week > li > h3 .plan-day-name").allTextContents();
   expect(headings.map((h) => h.trim())).toEqual([
     "Segunda",
     "Terça",
@@ -42,12 +42,11 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   // Study days carry a total; rest days say so.
   await expect(page.locator("#gallery-day-1-total")).toHaveText("20 min");
   await expect(page.locator("#gallery-day-3-rest")).toBeVisible();
-  await expect(page.locator("#gallery-day-3-total")).toHaveCount(0);
+  await expect(page.locator("#gallery-day-3-total")).toHaveText("Livre");
   for (const day of [3, 6, 7]) await expect(page.locator(`#gallery-day-${day}-rest`)).toBeVisible();
-  await expect(page.locator("#gallery-day-1 li.gallery-block")).toHaveCount(2);
+  await expect(page.locator("#gallery-day-1 li.plan-block")).toHaveCount(2);
 
-  await expect(page.locator("#gallery-plan-totals")).toContainText("4 dias com estudo");
-  await expect(page.locator("#gallery-plan-totals")).toContainText("1 h 20 min");
+  await expect(page.locator("#gallery-plan-totals")).toContainText("4 dias · 1h 20 por semana");
 
   // No editing controls anywhere on the plan (the filter form is not part of this screen): the
   // only control is Copy, which makes the user's own copy and leaves this plan untouched.

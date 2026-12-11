@@ -207,7 +207,7 @@ defmodule FretmonkWeb.PlansLive do
   defp summary(%{week_minutes: minutes, study_days: days}) do
     ngettext("plans.summary.one", "plans.summary.other", days,
       count: days,
-      duration: Duration.format_minutes(minutes)
+      duration: Duration.format_total(minutes)
     )
   end
 
@@ -222,11 +222,10 @@ defmodule FretmonkWeb.PlansLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <.link navigate={~p"/plan"} id="plans-back" class="secondary-link">
-        {gettext("plans.back")}
-      </.link>
-
       <.page_header id="plans-header">
+        <:back>
+          <.back_link id="plans-back" navigate={~p"/plan"}>{gettext("plans.back")}</.back_link>
+        </:back>
         <:title>
           <h1 id="plans-heading" tabindex="-1">{gettext("plans.title")}</h1>
         </:title>
@@ -383,7 +382,7 @@ defmodule FretmonkWeb.PlansLive do
       <button
         type="button"
         id={"plans-delete-#{@row.id}"}
-        class="delete-button block-action-danger"
+        class="delete-button outline-button"
         data-two-press-delete
         data-delete-event="delete_plan"
         data-plan-id={@row.id}

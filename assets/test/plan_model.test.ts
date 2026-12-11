@@ -1,3 +1,4 @@
+import {formatTotal} from "../js/i18n/format"
 import {describe, expect, it} from "vitest"
 import {
   applySnapshot,
@@ -5,7 +6,6 @@ import {
   duplicateBlock,
   moveBlock,
   moveUnavailableKey,
-  formatDuration,
   isOverLimit,
   selectBlock,
   selectDay,
@@ -72,14 +72,14 @@ describe("totals", () => {
   })
 
   it("formats durations below and above an hour", () => {
-    expect(formatDuration(0)).toBe("0 min")
-    expect(formatDuration(45)).toBe("45 min")
-    expect(formatDuration(59)).toBe("59 min")
-    expect(formatDuration(60)).toBe("1h 00min")
-    expect(formatDuration(65)).toBe("1h 05min")
-    expect(formatDuration(70)).toBe("1h 10min")
-    expect(formatDuration(120)).toBe("2h 00min")
-    expect(formatDuration(245)).toBe("4h 05min")
+    expect(formatTotal(0)).toBe("0 min")
+    expect(formatTotal(45)).toBe("45 min")
+    expect(formatTotal(59)).toBe("59 min")
+    expect(formatTotal(60)).toBe("1h 00")
+    expect(formatTotal(65)).toBe("1h 05")
+    expect(formatTotal(70)).toBe("1h 10")
+    expect(formatTotal(120)).toBe("2h 00")
+    expect(formatTotal(245)).toBe("4h 05")
   })
 
   it("counts the days with at least one block", () => {

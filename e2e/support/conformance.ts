@@ -1,0 +1,210 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, type Page } from "@playwright/test";
+
+// The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
+// checks on the stylesheet cannot see how components are put together; this audit reads the
+// rendered page instead. Every route of the `06-screens.md` registry runs it, in both themes, at
+// 1440 and 320 (`gallery-conformance-audit.spec.ts`).
+
+/** The routes of the registry table in `docs/system-design/06-screens.md` § 2. */
+export function registryRoutes(): string[] {
+  const doc = readFileSync(resolve(__dirname, "../../docs/system-design/06-screens.md"), "utf8");
+  const table = doc.split("## 2. Screens")[1].split("### Landing scope cuts")[0];
+  return table
+    .split("\n")
+    .filter((line) => line.startsWith("| "))
+    .slice(1)
+    .flatMap((line) => {
+      const route = line.split("|")[4] ?? "";
+      const paths = Array.from(route.matchAll(/`([^`]+)`/g), (match) => match[1]);
+      // The error pages have no route of their own; the row names the status codes.
+      if (/404 and 500/.test(route)) paths.push("404", "500");
+      return paths;
+    });
+}
+
+// Text that may be uppercase (04 § 5.2): overlines, eyebrows and the avatar initials.
+const UPPERCASE_ALLOWED = ["#practice-overline", ".landing-eyebrow", ".avatar-initials", ".overline"];
+
+// Where the danger colour is allowed: an armed destructive control, a field or region in error,
+// and the error notice (02 § 1.4, § 3, § 8).
+const DANGER_ALLOWED = [
+  "[data-armed]",
+  "[data-armed='true']",
+  "[aria-invalid='true']",
+  ".field-error",
+  ".notice-error",
+  "[role='alert']",
+  "[data-state='error']",
+];
+
+// Text sized with a clamp between two tokens (019 R-03), so its computed size lies between them.
+const FLUID_TEXT = [".landing-hero-title", ".landing-section-title", ".landing-stat-value", ".landing-closing-title", ".avatar-initials"];
+
+// Third-party brand constraints documented in the design system: the Google button keeps Google's
+// own neutral colours (02 § 8, 03 § 19).
+const BRAND_EXEMPT = [".google-button"];
+
+// Pages that may show more than one accent fill in one viewport, each recorded in `06-screens.md`.
+const ACCENT_EXCEPTIONS: Record<string, number> = {};
+
+export type AuditFindings = {
+  untokenedColors: string[];
+  untokenedSizes: string[];
+  accentFills: string[];
+  dangerAtRest: string[];
+  headings: number;
+  unlabelled: string[];
+  uppercase: string[];
+  backLink: string[];
+};
+
+/** Reads the page as rendered and returns every departure from the four rules. */
+export async function readConformance(page: Page): Promise<AuditFindings> {
+  return page.evaluate(
+    ({ uppercaseAllowed, dangerAllowed, fluidText, brandExempt }) => {
+      const root = getComputedStyle(document.documentElement);
+      const tokenNames: string[] = [];
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const rule of Array.from(rules)) {
+          const style = (rule as CSSStyleRule).style;
+          if (!style) continue;
+          for (const name of Array.from(style)) if (name.startsWith("--fm-")) tokenNames.push(name);
+        }
+      }
+
+      // A computed colour as its red, green and blue channels (0-255) and its alpha. A token mixed
+      // with transparent (a translucent bar, a tint) keeps the token's channels, so it still counts.
+      const channels = (value: string) => {
+        const numbers = (value.match(/[\d.]+/g) ?? []).map(Number);
+        const srgb = value.startsWith("color(srgb");
+        const [r, g, b] = srgb ? numbers.slice(0, 3).map((n) => n * 255) : numbers.slice(0, 3);
+        const alpha = numbers.length > 3 ? numbers[3] : 1;
+        return { key: [r, g, b].map((n) => Math.round(n)).join(","), alpha };
+      };
+
+      // Resolve each colour token the way the browser computes it, so the comparison is exact.
+      const probe = document.createElement("span");
+      document.body.appendChild(probe);
+      const tokenChannels = new Set<string>();
+      for (const name of new Set(tokenNames.filter((n) => n.startsWith("--fm-color-")))) {
+        probe.style.color = `var(${name})`;
+        tokenChannels.add(channels(getComputedStyle(probe).color).key);
+      }
+      const colors = {
+        has(value: string) {
+          const { key, alpha } = channels(value);
+          return alpha === 0 || tokenChannels.has(key);
+        },
+      };
+      probe.style.color = "var(--fm-color-accent-default)";
+      const accent = getComputedStyle(probe).color;
+      probe.style.color = "var(--fm-color-text-danger)";
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
+
+      const sizes = new Set(
+        Array.from(new Set(tokenNames.filter((n) => n.startsWith("--fm-font-size-"))))
+          .map((n) => parseFloat(root.getPropertyValue(n)))
+          .filter((n) => !Number.isNaN(n)),
+      );
+
+      const visible = (e: Element) => {
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && e.checkVisibility();
+      };
+      const name = (e: Element) => e.outerHTML.slice(0, 80);
+      const decorative = (e: Element) =>
+        !!e.closest("[aria-hidden='true'], svg, .sr-only, .skip-link, iframe") || brandExempt.some((sel) => e.closest(sel));
+
+      const elements = Array.from(document.body.querySelectorAll("*")).filter((e) => visible(e) && !decorative(e));
+      const hasText = (e: Element) =>
+        Array.from(e.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+
+      const untokenedColors: string[] = [];
+      const untokenedSizes: string[] = [];
+      const uppercase: string[] = [];
+      const dangerAtRest: string[] = [];
+      for (const e of elements) {
+        const s = getComputedStyle(e);
+        if (hasText(e) && !colors.has(s.color)) untokenedColors.push(`${name(e)} color ${s.color}`);
+        if (!colors.has(s.backgroundColor)) untokenedColors.push(`${name(e)} background ${s.backgroundColor}`);
+        if (parseFloat(s.borderTopWidth) > 0 && !colors.has(s.borderTopColor) && s.borderTopStyle !== "none")
+          untokenedColors.push(`${name(e)} border ${s.borderTopColor}`);
+        if (hasText(e) && !sizes.has(parseFloat(s.fontSize)) && !fluidText.some((sel) => e.closest(sel)))
+          untokenedSizes.push(`${name(e)} ${s.fontSize}`);
+        if (hasText(e) && s.textTransform === "uppercase" && !uppercaseAllowed.some((sel) => e.closest(sel)))
+          uppercase.push(name(e));
+        const usesDanger = (hasText(e) && s.color === danger) || s.backgroundColor === danger || (parseFloat(s.borderTopWidth) > 0 && s.borderTopColor === danger);
+        if (usesDanger && !dangerAllowed.some((sel) => e.closest(sel))) dangerAtRest.push(name(e));
+      }
+
+      const accentFills = Array.from(document.querySelectorAll("a, button, input[type='submit']"))
+        .filter(visible)
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.bottom > 0 && r.top < window.innerHeight && getComputedStyle(e).backgroundColor === accent;
+        })
+        .map(name);
+
+      const unlabelled = Array.from(document.querySelectorAll("input, select, textarea"))
+        .filter((e) => (e as HTMLInputElement).type !== "hidden" && visible(e) && !decorative(e))
+        .filter((e) => {
+          const field = e as HTMLInputElement;
+          const labels = Array.from(field.labels ?? []).filter(visible);
+          const labelledBy = (field.getAttribute("aria-labelledby") ?? "")
+            .split(" ")
+            .map((id) => document.getElementById(id))
+            .filter((l): l is HTMLElement => !!l && visible(l));
+          // A radio or checkbox inside a visible fieldset whose legend names the group is labelled by
+          // its own wrapping label (a chip), so `labels` covers it.
+          return labels.length === 0 && labelledBy.length === 0;
+        })
+        .map(name);
+
+      const backLink: string[] = [];
+      const h1 = document.querySelector("h1");
+      for (const link of Array.from(document.querySelectorAll(".back-link")).filter(visible)) {
+        if (!h1 || !visible(h1)) break;
+        const l = link.getBoundingClientRect();
+        const h = h1.getBoundingClientRect();
+        if (l.bottom > h.top + 1) backLink.push(`${name(link)} is not above the h1`);
+        if (h.top - l.bottom > 32) backLink.push(`${name(link)} is ${Math.round(h.top - l.bottom)} above the h1`);
+        if (Math.abs(l.left - h.left) > 2) backLink.push(`${name(link)} starts at ${Math.round(l.left)}, the h1 at ${Math.round(h.left)}`);
+      }
+
+      return {
+        untokenedColors,
+        untokenedSizes,
+        accentFills,
+        dangerAtRest,
+        headings: document.querySelectorAll("h1").length,
+        unlabelled,
+        uppercase,
+        backLink,
+      };
+    },
+    { uppercaseAllowed: UPPERCASE_ALLOWED, dangerAllowed: DANGER_ALLOWED, fluidText: FLUID_TEXT, brandExempt: BRAND_EXEMPT },
+  );
+}
+
+/** Fails on any departure from the four rules on the page as it is now. */
+export async function expectConformant(page: Page, route: string) {
+  const findings = await readConformance(page);
+  expect.soft(findings.untokenedColors, "colours that resolve to no token").toEqual([]);
+  expect.soft(findings.untokenedSizes, "font sizes that resolve to no token").toEqual([]);
+  expect.soft(findings.accentFills.length, `accent fills in view: ${findings.accentFills.join(" | ")}`).toBeLessThanOrEqual(ACCENT_EXCEPTIONS[route] ?? 1);
+  expect.soft(findings.dangerAtRest, "danger colour at rest").toEqual([]);
+  expect.soft(findings.headings, "h1 count").toBe(1);
+  expect.soft(findings.unlabelled, "fields with no visible label").toEqual([]);
+  expect.soft(findings.uppercase, "uppercase text not documented").toEqual([]);
+  expect.soft(findings.backLink, "back link placement").toEqual([]);
+}

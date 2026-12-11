@@ -29,13 +29,15 @@ defmodule FretmonkWeb.PlanComponents do
       </:title>
       <:subtitle>
         <p id="plan-intro">{gettext("plan.intro")}</p>
-        <p :if={@plan.origin == :gallery} id="plan-origin" class="plan-origin" data-user-data>
-          {gettext("plan.origin.copied_from",
-            title: @plan.source_title,
-            author: gettext("gallery.author.team")
-          )}
+        <p :if={@plan.origin == :gallery} class="plan-origin">
+          <span id="plan-origin" class="tag" data-user-data>
+            {gettext("plan.origin.copied_from",
+              title: @plan.source_title,
+              author: gettext("gallery.author.team")
+            )}
+          </span>
         </p>
-        <.link navigate="/plans" id="plan-my-plans" class="secondary-link">
+        <.link navigate="/plans" id="plan-my-plans" class="text-link">
           {gettext("plan.my_plans")}
         </.link>
       </:subtitle>

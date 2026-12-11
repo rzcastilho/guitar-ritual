@@ -54,7 +54,6 @@ test("duplicate adds a copy below and selects it", async ({ page }) => {
   await select(page, "Escalas");
   await page.locator("#block-duration").fill("30");
   await page.locator("#block-duration").blur();
-  await page.locator("#block-more").click();
   await page.locator("#block-duplicate").click();
 
   await expect(names(page, 3)).toHaveText(["Escalas", "Escalas", "Arpejos", "Acordes"]);

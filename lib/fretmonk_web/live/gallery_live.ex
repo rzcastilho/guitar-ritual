@@ -101,7 +101,7 @@ defmodule FretmonkWeb.GalleryLive do
       </.page_header>
 
       <section id="gallery-team" aria-labelledby="gallery-team-heading" class="gallery-section">
-        <h2 id="gallery-team-heading">{gettext("gallery.team.heading")}</h2>
+        <h2 id="gallery-team-heading" class="sr-only">{gettext("gallery.team.heading")}</h2>
 
         <%= cond do %>
           <% @load_error -> %>

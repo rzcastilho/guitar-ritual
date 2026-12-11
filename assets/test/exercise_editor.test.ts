@@ -20,7 +20,6 @@ function page() {
     <aside id="exercise-summary"
       data-categories='${JSON.stringify(CATEGORIES)}'
       data-untitled="Untitled exercise"
-      data-duration-template="{count} min"
       data-tempo-template="{start} → {target} bpm">
       <p id="summary-category"><span class="category-badge">
         <span class="category-marker"></span><span class="category-name"></span></span></p>
