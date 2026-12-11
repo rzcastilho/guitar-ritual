@@ -1,0 +1,112 @@
+name: Restore Rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_key:
+        description: "Object key to restore, e.g. fretmonk/2026-12-12T04-37Z.dump (blank = newest)"
+        required: false
+
+env:
+  PG_MAJOR: ${{ vars.PG_MAJOR }} # repository variable: Postgres major of fretmonk-db
+  AWS_DEFAULT_REGION: auto
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:${{ vars.PG_MAJOR }} # must match the production server major
+        env:
+          POSTGRES_PASSWORD: rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-retries 5
+    steps:
+      - name: Start timer
+        run: echo "START=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Resolve backup key (blank input = newest)
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.backup_key }}" ]; then
+            KEY="${{ inputs.backup_key }}"
+          else
+            KEY=$(aws s3 ls "s3://${R2_BUCKET}/fretmonk/" \
+              --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+              | grep '\.dump$' | sort | tail -1 | awk '{print "fretmonk/"$4}')
+          fi
+          [ -n "$KEY" ] || { echo "FAIL: no backup key resolved"; exit 1; }
+          echo "KEY=${KEY}" >> "$GITHUB_ENV"
+          echo "Restoring ${KEY}"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_READ_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+
+      - name: Download dump + checksum
+        run: |
+          set -euo pipefail
+          aws s3 cp "s3://${R2_BUCKET}/${KEY}" backup.dump \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 cp "s3://${R2_BUCKET}/${KEY}.sha256" backup.dump.sha256 \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_READ_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+
+      - name: Verify checksum
+        run: sha256sum -c backup.dump.sha256
+
+      - name: Install version-matched pg_restore/psql
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+            https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
+          echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+
+      - name: Restore into ephemeral Postgres
+        run: |
+          # --no-owner is required here too, not just at dump time: a custom-format
+          # archive stores ownership as TOC metadata, and pg_restore re-emits
+          # ALTER ... OWNER TO from that metadata unless told not to. The target
+          # cluster has no fretmonk role, so those statements would fail.
+          pg_restore --clean --if-exists --no-owner -d "$TARGET_URL" backup.dump
+        env:
+          TARGET_URL: postgres://postgres:rehearsal@localhost:5432/postgres
+
+      - name: Assert data integrity
+        run: |
+          set -euo pipefail
+          q() { psql "$TARGET_URL" -v ON_ERROR_STOP=1 -Atc "$1"; }
+          MIGRATIONS=$(q "SELECT count(*) FROM schema_migrations")
+          USERS=$(q "SELECT count(*) FROM users")
+          JOBS=$(q "SELECT count(*) FROM oban_jobs")
+          echo "schema_migrations=$MIGRATIONS users=$USERS oban_jobs=$JOBS"
+          # Users may be 0 on a young database; the schema itself must be complete.
+          [ "$MIGRATIONS" -gt 0 ] || { echo "FAIL: schema_migrations empty"; exit 1; }
+
+          # Every user-owned row must point at an existing user.
+          for t in user_sessions plans exercises practice_sessions; do
+            ORPHANS=$(q "SELECT count(*) FROM $t x LEFT JOIN users u ON u.id = x.user_id WHERE u.id IS NULL")
+            [ "$ORPHANS" -eq 0 ] || { echo "FAIL: $ORPHANS $t rows reference a missing user"; exit 1; }
+          done
+        env:
+          TARGET_URL: postgres://postgres:rehearsal@localhost:5432/postgres
+
+      - name: Record elapsed time
+        run: |
+          END=$(date -u +%s)
+          ELAPSED=$(( END - START ))
+          echo "Restore rehearsal completed in ${ELAPSED}s ($(( ELAPSED / 60 ))m $(( ELAPSED % 60 ))s)" >> "$GITHUB_STEP_SUMMARY"

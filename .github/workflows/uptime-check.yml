@@ -1,0 +1,42 @@
+name: Uptime Check
+
+# Fails (triggering GitHub's failure email) when the check does not pass.
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+env:
+  HEALTH_URL: https://fretmonk.fly.dev/health
+
+jobs:
+  uptime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check /health (two attempts, 60s apart)
+        run: |
+          set -euo pipefail
+
+          check() {
+            curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$HEALTH_URL" || echo "000"
+          }
+
+          CODE1=$(check)
+          if [ "$CODE1" = "200" ]; then
+            echo "OK: first attempt returned 200"
+            exit 0
+          fi
+
+          echo "First attempt returned ${CODE1}, retrying in 60s (cold-start grace)..."
+          sleep 60
+
+          CODE2=$(check)
+          if [ "$CODE2" = "200" ]; then
+            echo "OK: second attempt returned 200 (first was a cold start, not an outage)"
+            exit 0
+          fi
+
+          echo "FAIL: two consecutive checks failed (${CODE1}, then ${CODE2})"
+          exit 1
