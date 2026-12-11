@@ -39,17 +39,24 @@ defmodule FretmonkWeb.ShellComponentsTest do
     test "lists the destinations in order" do
       doc = doc(render_component(&ShellComponents.main_nav/1, current: :plan))
 
-      assert attrs(doc, "#main-nav a", "href") == ["/plan", "/practice", "/exercises", "/gallery"]
+      assert attrs(doc, "#main-nav a", "href") == [
+               "/plan",
+               "/practice",
+               "/exercises",
+               "/gallery",
+               "/progress"
+             ]
 
       assert attrs(doc, "#main-nav a", "id") == [
                "nav-plan",
                "nav-practice",
                "nav-exercises",
-               "nav-gallery"
+               "nav-gallery",
+               "nav-progress"
              ]
     end
 
-    for current <- [:plan, :practice, :exercises, :gallery] do
+    for current <- [:plan, :practice, :exercises, :gallery, :progress] do
       test "marks only #{current} as current" do
         doc = doc(render_component(&ShellComponents.main_nav/1, current: unquote(current)))
 

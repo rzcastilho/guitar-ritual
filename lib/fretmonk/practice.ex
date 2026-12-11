@@ -13,6 +13,7 @@ defmodule Fretmonk.Practice do
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Exercises
   alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Metrics
   alias Fretmonk.Plans
   alias Fretmonk.Practice.{CompletedSession, DayState, Fact, TempoEntry}
   alias Fretmonk.Repo
@@ -42,7 +43,15 @@ defmodule Fretmonk.Practice do
       {:ok, result} =
         Repo.transaction(fn -> apply_fact(scope.user.id, plan_id, fact, scope) end, @repo_opts)
 
-      {:ok, result}
+      # Measured only after the commit, and only for a record this call created (feature 029).
+      case result do
+        {:applied, {type, date}} ->
+          Metrics.record(user.id, type, date)
+          {:ok, :applied}
+
+        other ->
+          {:ok, other}
+      end
     end
   end
 
@@ -209,7 +218,7 @@ defmodule Fretmonk.Practice do
            [row],
            [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
          ) do
-      {1, _} -> :applied
+      {1, _} -> {:applied, {:tempo_logged, DateTime.to_date(now)}}
       {0, _} -> :duplicate
     end
   end
@@ -321,7 +330,7 @@ defmodule Fretmonk.Practice do
           @repo_opts
         )
 
-        :applied
+        {:applied, {:session_completed, fact.date}}
 
       {0, _} ->
         :duplicate
@@ -400,13 +409,20 @@ defmodule Fretmonk.Practice do
 
   ## Reads
 
-  defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
+  @doc """
+  Whether `date` is within the date window (`practice_date_window_days`) of the server UTC date.
+  """
+  def date_in_window?(%Date{} = date) do
     today = Date.utc_today()
 
-    if Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
-         Date.compare(date, Date.add(today, @date_window_days)) != :gt,
-       do: :ok,
-       else: {:invalid, :date}
+    Date.compare(date, Date.add(today, -@date_window_days)) != :lt and
+      Date.compare(date, Date.add(today, @date_window_days)) != :gt
+  end
+
+  def date_in_window?(_date), do: false
+
+  defp check_window(%Date{} = date, weekday) when is_integer(weekday) and weekday in 1..7 do
+    if date_in_window?(date), do: :ok, else: {:invalid, :date}
   end
 
   defp check_window(%Date{}, _weekday), do: {:invalid, :weekday}

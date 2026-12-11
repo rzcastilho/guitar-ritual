@@ -202,7 +202,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
-    @load_screens ~w(exercises plan practice)
+    @load_screens ~w(exercises plan practice progress)
     @max_delay_ms 15_000
 
     @doc "`POST /__test__/loads/fail-next`: the next load of `screen` fails once."

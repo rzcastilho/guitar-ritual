@@ -25,6 +25,7 @@ defmodule Fretmonk.Plans do
 
   alias Fretmonk.Clock
   alias Fretmonk.Gallery
+  alias Fretmonk.Metrics
   alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
   alias Fretmonk.Repo
 
@@ -485,18 +486,30 @@ defmodule Fretmonk.Plans do
   def copy_ready_plan(%Scope{user: user}, request_id, key, opts \\ []) do
     again? = Keyword.get(opts, :again, false)
 
-    with_request(user.id, request_id, "copy", fn ->
-      with :ok <- check_copy_rate(user.id, request_id),
-           :ok <- check_plan_limit(user.id),
-           {:ok, source} <- Gallery.fetch_for_copy(key) do
-        if not again? and already_copied?(user.id, source.key) do
-          {:already_copied, %{title: source.title}}
-        else
-          payload = insert_copy(user.id, source)
-          {:ok, payload, %{plan_id: payload.plan.id}}
+    result =
+      with_request(user.id, request_id, "copy", fn ->
+        with :ok <- check_copy_rate(user.id, request_id),
+             :ok <- check_plan_limit(user.id),
+             {:ok, source} <- Gallery.fetch_for_copy(key) do
+          if not again? and already_copied?(user.id, source.key) do
+            {:already_copied, %{title: source.title}}
+          else
+            payload = insert_copy(user.id, source)
+            {:ok, payload, %{plan_id: payload.plan.id}}
+          end
         end
-      end
-    end)
+      end)
+
+    # Measured only after the commit, and only for a copy this call created (feature 029).
+    case result do
+      {:ok, %{duplicate: false}} ->
+        Metrics.record(user.id, :plan_copied, DateTime.to_date(DateTime.utc_now()))
+
+      _ ->
+        :ok
+    end
+
+    result
   rescue
     # The transaction has rolled back: nothing was added, and the same request id may be retried.
     _error -> :failed

@@ -89,4 +89,22 @@ defmodule FretmonkWeb.PublicPagesTest do
 
     assert document |> LazyHTML.query("#account-menu") |> Enum.count() == 0
   end
+
+  # FR-011: the privacy page states what usage measurement records, in both languages.
+  test "the privacy page renders the usage-measurement paragraph", %{conn: conn} do
+    document = conn |> get(~p"/privacy") |> html_response(200) |> LazyHTML.from_document()
+
+    assert document
+           |> LazyHTML.query("article.prose-page p#privacy-usage-measurement")
+           |> Enum.count() == 1
+
+    for locale <- ~w(en pt_BR) do
+      text =
+        Gettext.with_locale(FretmonkWeb.Gettext, locale, fn ->
+          Gettext.gettext(FretmonkWeb.Gettext, "privacy.usage_measurement")
+        end)
+
+      assert text != "" and text != "privacy.usage_measurement"
+    end
+  end
 end

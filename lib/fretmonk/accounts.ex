@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Repo}
+  alias Fretmonk.{Clock, Metrics, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -29,6 +29,11 @@ defmodule Fretmonk.Accounts do
     with sub when is_binary(sub) <- clean(identity[:sub]),
          email when is_binary(email) <- clean(identity[:email]),
          {:ok, user} <- upsert_user(sub, email, identity, now) do
+      # A row inserted by this call carries exactly `now` (set in `upsert_user/4`); an existing
+      # row keeps its older `inserted_at`. Measured outside any transaction (feature 029).
+      if user.inserted_at == now,
+        do: Metrics.record(user.id, :account_created, DateTime.to_date(now))
+
       {:ok, user}
     else
       _ -> {:error, :account_error}
@@ -43,7 +48,7 @@ defmodule Fretmonk.Accounts do
     }
 
     changeset =
-      %User{provider: :google, provider_uid: sub, last_access_at: now}
+      %User{provider: :google, provider_uid: sub, last_access_at: now, inserted_at: now}
       |> User.identity_changeset(attrs)
 
     Repo.insert(changeset,
@@ -77,6 +82,15 @@ defmodule Fretmonk.Accounts do
       _ -> nil
     end
   end
+
+  @doc """
+  Deletes `user`. The `usage_events_anonymize` database trigger replaces the account id of
+  their usage events with one shared random id in the same transaction (feature 029, R-07).
+
+  No UI yet; entry point for the future account-deletion flow.
+  """
+  @spec delete_account(User.t()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+  def delete_account(%User{} = user), do: Repo.delete(user)
 
   @doc """
   The name to show for `user`: the provider name, or the catalog default

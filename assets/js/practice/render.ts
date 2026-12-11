@@ -480,6 +480,11 @@ export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLE
     ),
     tempos,
     el("a", {id: "practice-summary-plan-link", href: "/plan", class: "practice-link"}, t("practice.summary.plan_link")),
+    el(
+      "a",
+      {id: "practice-summary-progress-link", href: "/progress", class: "practice-link"},
+      t("practice.summary.progress_link"),
+    ),
   )
   return section
 }

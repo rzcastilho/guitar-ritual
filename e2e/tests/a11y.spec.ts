@@ -3,7 +3,7 @@ import { signIn } from "../support/auth";
 import AxeBuilder from "@axe-core/playwright";
 import { createExercise, openList, signInFresh } from "../support/exercises";
 import { addFromLibrary, failNextChange, openPlan } from "../support/plans";
-import { TUESDAY_NOON, openPractice, seedPlan } from "../support/practice";
+import { TUESDAY_NOON, openPractice, seedPlan, seedTempoEntries } from "../support/practice";
 import { installFakePlayer } from "../support/clip_player";
 import { delayNextLoad, expectIndicator, failNextLoad } from "../support/states";
 import { SCREENS, FOUNDATION_SCREENS, SIGNED_OUT_SCREENS, isGated, isServed } from "../support/screens";
@@ -254,3 +254,72 @@ test("targets: 44px tall on the public pages", async ({ page }) => {
     }
   }
 });
+
+// 027: zero axe violations, including color-contrast, on /progress with sample and with real data, in both themes at 1440 and 320.
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [1440, 320]) {
+    test.describe(`progress in ${scheme} at ${width}`, () => {
+      test.use({ timezoneId: "America/Sao_Paulo", colorScheme: scheme });
+
+      test("sample and populated states", async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.install({ time: TUESDAY_NOON });
+        await signInFresh(page);
+
+        await page.goto("/progress");
+        await expect(page.locator("#progress-sample-tag")).toBeVisible();
+        await expectNoViolations(page);
+
+        await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, start_bpm: 80, target_bpm: 120 }]);
+        await seedTempoEntries(page, [
+          { exercise_name: "Seeded exercise 2", bpm: 80, logged_at: "2026-12-07T15:00:00Z" },
+          { exercise_name: "Seeded exercise 2", bpm: 104, logged_at: "2026-12-08T14:00:00Z" },
+          { exercise_name: "Removed exercise", bpm: 70, logged_at: "2026-12-08T13:00:00Z" },
+        ]);
+        await page.goto("/progress");
+        await expect(page.locator("#progress-stats")).toBeVisible();
+        await expect(page.locator("#progress-sample-tag")).toHaveCount(0);
+        await expect(page.locator("#progress-rows > li").first()).toBeVisible();
+        await expectNoViolations(page);
+      });
+    });
+  }
+}
+
+// 028: zero axe violations on the week bar in current, past, empty, earliest and failed states, in both themes at 1440 and 320.
+for (const scheme of ["dark", "light"] as const) {
+  for (const width of [1440, 320]) {
+    test.describe(`progress weeks in ${scheme} at ${width}`, () => {
+      test.use({ timezoneId: "America/Sao_Paulo", colorScheme: scheme });
+
+      test("current, empty, earliest and failed states", async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.install({ time: TUESDAY_NOON });
+        await signInFresh(page);
+        await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, start_bpm: 80, target_bpm: 120 }]);
+        await seedTempoEntries(page, [{ exercise_name: "Seeded exercise 2", bpm: 80, logged_at: "2026-11-25T15:00:00Z" }]);
+
+        await page.goto("/progress");
+        await expect(page.locator("#progress-week-empty")).toBeVisible();
+        await expectNoViolations(page);
+
+        await page.locator("#progress-week-previous").click();
+        await expect(page.locator("#progress-week-empty")).toBeVisible();
+        await expect(page).toHaveURL(/week=2026-11-30/);
+        await expectNoViolations(page);
+
+        await page.locator("#progress-week-previous").click();
+        await expect(page).toHaveURL(/week=2026-11-23/);
+        await expect(page.locator("#progress-week-empty")).toHaveCount(0);
+        await expect(page.locator("#progress-week-previous")).toHaveAttribute("aria-disabled", "true");
+        await expectNoViolations(page);
+
+        await failNextLoad(page, "progress");
+        await page.locator("#progress-week-next").click();
+        await expect(page.locator("#progress-load-failed")).toBeVisible();
+        await expect(page.locator("#progress-stats")).toHaveCount(0);
+        await expectNoViolations(page);
+      });
+    });
+  }
+}

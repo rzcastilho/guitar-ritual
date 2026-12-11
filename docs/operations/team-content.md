@@ -69,7 +69,30 @@ Newest first, at most 500 records of `{identity, action: load|update, key, at}`.
 `200 {"changes": []}`; malformed key → `422`. Templates have the equivalent
 `GET /team/templates/changes`. Records never contain user data and are permanent.
 
-## 4. Operating notes
+## 4. Usage signals: `GET /team/metrics`
+
+Read-only; same token as above. Reading changes nothing and leaves no audit record.
+
+```bash
+curl -s -H "authorization: Bearer $FRETMONK_TEAM_TOKEN" https://$HOST/team/metrics
+```
+
+`200` returns `as_of` (UTC date) and four signals, each a list of exactly 12 entries newest
+first (tempo progress is a single object):
+
+- `consistency.weeks`: `week_start`, `sessions`, `active_users`, `sessions_per_active_user`
+  (`null` with no active users).
+- `tempo_progress`: `pairs`, `mean_percent`, `median_percent` (progress toward each exercise
+  target; `null` with no pairs; may be negative).
+- `retention.cohorts`: `month`, `cohort_size`, `matured`, `retained`, `retention_percent`
+  (a session 30 to 37 days after sign-up; `null` until a member matured).
+- `growth.months`: `month`, `accounts`.
+
+No account, event or exercise identifier ever appears. Refusals: `401 {"error":"unauthorized"}`
+(missing, unknown, revoked or expired token); `503 {"error":"unavailable"}` when the database
+cannot answer. Full contract: `specs/029-usage-metrics/contracts/team-metrics-api.md`.
+
+## 5. Operating notes
 
 - Routes are not logged (`log: false`) and answer `cache-control: no-store`.
 - A request cannot half-apply: fix every reported error and send the whole batch again.

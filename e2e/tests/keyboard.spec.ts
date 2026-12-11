@@ -33,7 +33,7 @@ test("sign-in: Tab reaches the Google button, terms, then privacy with a visible
   await expect(page).toHaveURL(/\/privacy$/);
 });
 
-test("frame: skip link, lockup, Plan, Practice, Exercises, Gallery, account pill, each with a focus ring", async ({ page }) => {
+test("frame: skip link, lockup, Plan, Practice, Exercises, Gallery, Progress, account pill, each with a focus ring", async ({ page }) => {
   await signIn(page);
   await page.goto("/plan");
   await page.keyboard.press("Tab");
@@ -45,7 +45,7 @@ test("frame: skip link, lockup, Plan, Practice, Exercises, Gallery, account pill
   await expect(page.locator("#brand-lockup")).toBeFocused();
   expect((await focusRing(page)).width).toBeGreaterThanOrEqual(2);
 
-  for (const id of ["plan", "practice", "exercises", "gallery"]) {
+  for (const id of ["plan", "practice", "exercises", "gallery", "progress"]) {
     await page.keyboard.press("Tab");
     const item = page.locator(`nav a[href='/${id}']`);
     await expect(item).toBeFocused();

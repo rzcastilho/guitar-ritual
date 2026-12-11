@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 
-export type LoadScreen = "exercises" | "plan" | "practice";
+export type LoadScreen = "exercises" | "plan" | "practice" | "progress";
 export type IndicatorState = "saving" | "saved" | "not_saved";
 
 async function csrf(page: Page) {
