@@ -28,7 +28,14 @@ export type SeedTablature = {
   tuning?: "standard" | "drop_d" | "half_step_down";
 };
 
-export type SeedAudio = { url: string; start?: number; end?: number; name?: string; kind?: "backing" | "reference" };
+export type SeedAudio = {
+  url: string;
+  start?: number;
+  end?: number;
+  name?: string;
+  kind?: "backing" | "reference";
+  loop?: boolean;
+};
 
 export type SeedClip = { video_id: string; start?: number; end: number; name?: string; loop?: boolean };
 
@@ -90,6 +97,7 @@ export async function seedPlan(
       if (item.end !== undefined) fields.push([`${prefix}[end]`, String(item.end)]);
       if (item.name) fields.push([`${prefix}[name]`, item.name]);
       if (item.kind) fields.push([`${prefix}[kind]`, item.kind]);
+      if (item.loop) fields.push([`${prefix}[loop]`, "true"]);
     });
     (group.clips ?? []).forEach((clip, n) => {
       const prefix = `blocks[${index}][clips][${n}]`;

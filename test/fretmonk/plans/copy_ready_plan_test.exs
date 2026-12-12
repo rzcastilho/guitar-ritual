@@ -723,7 +723,8 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
         name: nil,
         kind: :reference,
         start_seconds: nil,
-        end_seconds: 90
+        end_seconds: 90,
+        loop: true
       })
 
       %{plan: plan} = copy!(scope, source.key)
@@ -736,11 +737,11 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
       assert Enum.map(
                items,
-               &{&1.position, &1.url, &1.start_seconds, &1.end_seconds, &1.name, &1.kind}
+               &{&1.position, &1.url, &1.start_seconds, &1.end_seconds, &1.name, &1.kind, &1.loop}
              ) ==
                [
-                 {0, "https://audio.fretmonk.test/t0.mp3", 5, nil, "Track 0", :backing},
-                 {1, "https://audio.fretmonk.test/t1.mp3", nil, 90, nil, :reference}
+                 {0, "https://audio.fretmonk.test/t0.mp3", 5, nil, "Track 0", :backing, false},
+                 {1, "https://audio.fretmonk.test/t1.mp3", nil, 90, nil, :reference, true}
                ]
 
       source_ids =

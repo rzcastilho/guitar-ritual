@@ -7,6 +7,7 @@ import {
   decide,
   effectiveEnd,
   failureOf,
+  startOf,
   type Clip,
   type Failure,
   type Speed,
@@ -15,7 +16,8 @@ import {
 import {resetYouTubeApi} from "./youtube_api"
 
 export interface VideoAdapter {
-  load(videoId: string, start: number, end: number, autoplay: boolean): void
+  /** `end` undefined plays to the end of the video. */
+  load(videoId: string, start: number, end: number | undefined, autoplay: boolean): void
   play(): void
   pause(): void
   seek(seconds: number): void
@@ -123,7 +125,7 @@ export class ClipController {
       clip,
       status: "loading",
       loop: clip.loop,
-      position: clip.start,
+      position: startOf(clip),
       duration: null,
       failure: null,
     })
@@ -135,7 +137,7 @@ export class ClipController {
     void this.ensureAdapter().then(adapter => {
       if (!adapter || epoch !== this.epoch) return
       try {
-        adapter.load(clip.videoId, clip.start, effectiveEnd(clip, null), opts.play)
+        adapter.load(clip.videoId, startOf(clip), effectiveEnd(clip, null) ?? undefined, opts.play)
       } catch {
         this.failLoad()
       }
@@ -152,7 +154,7 @@ export class ClipController {
       clip,
       status: "idle",
       loop: clip.loop,
-      position: clip.start,
+      position: startOf(clip),
       duration: null,
       failure: null,
     })
@@ -187,8 +189,8 @@ export class ClipController {
   backToStart(): void {
     const {clip, status} = this.current
     if (!clip || !this.adapter || !["ready", "playing", "paused", "finished"].includes(status)) return
-    this.adapter.seek(clip.start)
-    this.update({position: clip.start, status: status === "finished" ? "paused" : status})
+    this.adapter.seek(startOf(clip))
+    this.update({position: startOf(clip), status: status === "finished" ? "paused" : status})
   }
 
   setLoop(on: boolean): void {
@@ -235,8 +237,8 @@ export class ClipController {
     const {clip} = this.current
     if (!clip || !this.adapter) return
     if (fromStart) {
-      this.adapter.seek(clip.start)
-      this.update({position: clip.start})
+      this.adapter.seek(startOf(clip))
+      this.update({position: startOf(clip)})
     }
     this.sampleStart = true
     this.adapter.play()
@@ -291,7 +293,7 @@ export class ClipController {
       availableRates,
       rate,
       duration: adapter?.duration() ?? null,
-      position: clip.start,
+      position: startOf(clip),
     })
     if (this.autoplay) {
       this.sampleStart = true
@@ -326,13 +328,14 @@ export class ClipController {
     const {clip, loop, duration} = this.current
     if (!clip || !this.adapter) return
     if (loop) {
-      this.adapter.seek(clip.start)
+      this.adapter.seek(startOf(clip))
       this.adapter.play()
-      this.sample("loop", clip.start)
-      this.update({status: "playing", position: clip.start})
+      this.sample("loop", startOf(clip))
+      this.update({status: "playing", position: startOf(clip)})
       this.startPolling()
     } else {
-      this.finish(effectiveEnd(clip, duration))
+      // Without a known end the video ended where it is: that is the end.
+      this.finish(effectiveEnd(clip, duration ?? this.adapter.duration()) ?? this.readPosition())
     }
   }
 
@@ -354,16 +357,16 @@ export class ClipController {
     }
     switch (decide(status, position, clip, duration, loop)) {
       case "loop":
-        this.adapter.seek(clip.start)
+        this.adapter.seek(startOf(clip))
         this.sample("loop", position)
-        this.update({position: clip.start})
+        this.update({position: startOf(clip)})
         break
       case "finish":
-        this.finish(effectiveEnd(clip, duration), position)
+        this.finish(effectiveEnd(clip, duration) ?? position, position)
         break
       case "to_start":
-        this.adapter.seek(clip.start)
-        this.update({position: clip.start})
+        this.adapter.seek(startOf(clip))
+        this.update({position: startOf(clip)})
         break
       default:
         this.update({position})

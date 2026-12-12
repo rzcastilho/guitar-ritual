@@ -3,6 +3,7 @@ import {
   AUDIO_HOST,
   installAbortedHost,
   installHtmlHost,
+  installNoCorsHost,
   installNotFoundHost,
   installPlayableHost,
 } from "../support/audio";
@@ -123,4 +124,61 @@ test("starting a video clip pauses the audio", async ({ page }) => {
   await page.locator("#practice-player-play").click();
   await expect(page.locator("#practice-player")).toHaveAttribute("data-status", "playing");
   await expect(player(page)).toHaveAttribute("data-status", "paused");
+});
+
+test("Loop restarts the interval at its end instead of finishing (#70)", async ({ page }) => {
+  await installPlayableHost(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, audio: [ITEM] }]);
+  await openPractice(page);
+
+  await expect(page.locator("#practice-audio-loop")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#practice-audio-loop").click();
+  await expect(page.locator("#practice-audio-loop")).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#practice-audio-play").click();
+  await expect(player(page)).toHaveAttribute("data-status", "playing");
+  await page.waitForTimeout(2_500);
+  await expect(player(page)).toHaveAttribute("data-status", "playing");
+});
+
+test("a stored loop flag starts the player looping (#70)", async ({ page }) => {
+  await installPlayableHost(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, audio: [{ ...ITEM, loop: true }] }]);
+  await openPractice(page);
+  await expect(page.locator("#practice-audio-loop")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("speed buttons set the playback rate of the audio element (#70)", async ({ page }) => {
+  await installPlayableHost(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, audio: [ITEM] }]);
+  await openPractice(page);
+
+  await expect(page.locator("#practice-audio-speed-1")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#practice-audio-speed-0_5").click();
+  await expect(page.locator("#practice-audio-speed-0_5")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#practice-audio-play").click();
+  await expect(player(page)).toHaveAttribute("data-status", "playing");
+});
+
+test("a host without CORS still plays, with the progress bar instead of a waveform (#70)", async ({ page }) => {
+  await installNoCorsHost(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, audio: [{ url: `${AUDIO_HOST}/track.wav` }] }]);
+  await openPractice(page);
+
+  await page.locator("#practice-audio-play").click();
+  await expect(player(page)).toHaveAttribute("data-status", /playing|finished/);
+  await page.waitForTimeout(500);
+  await expect(page.locator("#practice-audio-progress")).toBeVisible();
+  await expect(page.locator("#practice-audio-waveform")).toBeHidden();
+});
+
+test("a host with CORS shows the waveform once played (#70)", async ({ page }) => {
+  await installPlayableHost(page, 2, { cors: true });
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, audio: [{ url: `${AUDIO_HOST}/track.wav` }] }]);
+  await openPractice(page);
+
+  await expect(page.locator("#practice-audio-waveform")).toBeHidden();
+  await page.locator("#practice-audio-play").click();
+  await expect(page.locator("#practice-audio-waveform")).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator("#practice-audio-progress")).toBeHidden();
 });

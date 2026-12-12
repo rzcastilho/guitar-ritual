@@ -269,16 +269,6 @@ defmodule Fretmonk.Exercises do
     |> MapSet.new()
   end
 
-  @doc """
-  The smallest `Clip n` name (`n ≥ 1`, rendered by `namer`) not already in `names`.
-  """
-  def next_default_clip_name(names, namer) when is_list(names) and is_function(namer, 1) do
-    1
-    |> Stream.iterate(&(&1 + 1))
-    |> Stream.map(namer)
-    |> Enum.find(&(&1 not in names))
-  end
-
   @doc "Whether another exercise of the user (not `except_id`) has the same normalised name."
   def duplicate_name?(%Scope{} = scope, name, except_id) do
     key = NameKey.normalize(name)

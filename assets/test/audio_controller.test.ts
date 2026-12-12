@@ -11,6 +11,7 @@ const ITEM: AudioItem = {
   name: "Backing A",
   kind: "backing",
   domain: "site.com",
+  loop: false,
 }
 const OTHER: AudioItem = {...ITEM, key: "a2", url: "https://other.com/b.mp3", start: null, end: null, name: null, domain: "other.com"}
 
@@ -264,5 +265,67 @@ describe("pause and restart", () => {
     controller.backToStart()
     expect(controller.state.position).toBe(10)
     expect(fake.last().currentTime()).toBeLessThan(11)
+  })
+})
+
+describe("loop and speed (#70)", () => {
+  it("starts with the stored loop flag and setLoop flips it for this play", () => {
+    const {controller} = setup()
+    controller.cue({...ITEM, loop: true})
+    expect(controller.state.loop).toBe(true)
+    controller.setLoop(false)
+    expect(controller.state.loop).toBe(false)
+    controller.cue(ITEM)
+    expect(controller.state.loop).toBe(false)
+  })
+
+  it("at the interval end a looping item goes back to its start and keeps playing", async () => {
+    const ctx = setup()
+    ctx.controller.select({...ITEM, loop: true}, {play: true})
+    await advance(500)
+    expect(ctx.controller.state.status).toBe("playing")
+
+    await advance(31_000)
+    expect(ctx.controller.state.status).toBe("playing")
+    expect(ctx.fake.last().calls.filter(c => c === "seek:10").length).toBeGreaterThanOrEqual(2)
+    expect(ctx.controller.state.position).toBeLessThan(40)
+  })
+
+  it("the file end of a looping item without an end restarts it too", async () => {
+    const ctx = setup({duration: 20})
+    ctx.controller.select({...OTHER, loop: true}, {play: true})
+    await advance(500)
+    ctx.fake.last().events.onEnded()
+    expect(ctx.controller.state.status).toBe("playing")
+    expect(ctx.controller.state.position).toBe(0)
+    expect(ctx.fake.last().calls.at(-1)).toBe("play")
+  })
+
+  it("without loop the end still finishes", async () => {
+    const ctx = await playing()
+    await advance(31_000)
+    expect(ctx.controller.state.status).toBe("finished")
+  })
+
+  it("setRate accepts only the clip player speeds and reaches the element", async () => {
+    const ctx = await playing()
+    ctx.controller.setRate(0.5)
+    expect(ctx.controller.state.rate).toBe(0.5)
+    expect(ctx.fake.last().rates.at(-1)).toBe(0.5)
+
+    ctx.controller.setRate(2)
+    expect(ctx.controller.state.rate).toBe(0.5)
+  })
+
+  it("the speed carries to the next element and resetForBlock brings it back to 1", async () => {
+    const ctx = await playing()
+    ctx.controller.setRate(0.75)
+    ctx.controller.select(OTHER, {play: true})
+    await advance(500)
+    expect(ctx.fake.last().rates).toContain(0.75)
+
+    ctx.controller.resetForBlock()
+    expect(ctx.controller.state.rate).toBe(1)
+    expect(ctx.fake.last().rates.at(-1)).toBe(1)
   })
 })

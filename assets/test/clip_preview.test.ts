@@ -132,3 +132,19 @@ describe("clip preview", () => {
     expect(container.querySelectorAll("[name]").length).toBe(0)
   })
 })
+
+describe("clip preview without start, end or name (#70)", () => {
+  it("reads empty times as null and takes the name the row shows", () => {
+    document.body.innerHTML = `
+      <li id="clip-row-k2" class="clip-row">
+        <input type="hidden" name="exercise[clips][0][video_id]" value="dQw4w9WgXcQ">
+        <input type="hidden" name="exercise[clips][0][start_seconds]" value="">
+        <input type="hidden" name="exercise[clips][0][end_seconds]" value="">
+        <input type="hidden" name="exercise[clips][0][name]" value="">
+        <input type="hidden" name="exercise[clips][0][loop]" value="false">
+        <p class="clip-name">Clip 1</p>
+      </li>`
+    const el = document.getElementById("clip-row-k2") as HTMLElement
+    expect(readClip(el)).toEqual({key: "k2", videoId: "dQw4w9WgXcQ", start: null, end: null, name: "Clip 1", loop: false})
+  })
+})

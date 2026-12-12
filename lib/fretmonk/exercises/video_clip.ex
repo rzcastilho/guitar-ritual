@@ -4,6 +4,9 @@ defmodule Fretmonk.Exercises.VideoClip do
 
   `exercise_id` and `position` are never cast: the association sets the owner and the
   list index sets the position. Only the video id is stored, never the typed link.
+
+  Start, end and name are optional (issue #70): no start plays from 0, no end plays to the
+  end of the video, and no name shows the video title or "Clip n".
   """
   use Ecto.Schema
 
@@ -23,7 +26,7 @@ defmodule Fretmonk.Exercises.VideoClip do
     belongs_to :exercise, Exercise
     field :position, :integer
     field :video_id, :string
-    field :start_seconds, :integer, default: 0
+    field :start_seconds, :integer
     field :end_seconds, :integer
     field :name, :string
     field :loop, :boolean, default: false
@@ -35,11 +38,9 @@ defmodule Fretmonk.Exercises.VideoClip do
   def changeset(%__MODULE__{} = clip, attrs, position) do
     clip
     |> cast(attrs, [:video_id, :start_seconds, :end_seconds, :name, :loop])
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &normalize_name/1)
     |> put_change(:position, position)
     |> validate_required([:video_id], message: "clip.error.link_not_recognized")
-    |> validate_required([:end_seconds], message: "clip.error.end_required")
-    |> validate_required([:name])
     |> validate_format(:video_id, @id_format, message: "clip.error.link_not_recognized")
     |> validate_number(:start_seconds,
       greater_than_or_equal_to: 0,
@@ -76,11 +77,21 @@ defmodule Fretmonk.Exercises.VideoClip do
     )
   end
 
+  defp normalize_name(nil), do: nil
+
+  defp normalize_name(name) do
+    case String.trim(name) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  # A missing start counts as 0, as for an audio item.
   defp validate_end_after_start(changeset) do
-    start = get_field(changeset, :start_seconds)
+    start = get_field(changeset, :start_seconds) || 0
     finish = get_field(changeset, :end_seconds)
 
-    if is_integer(start) and is_integer(finish) and finish <= start and
+    if is_integer(finish) and finish <= start and
          not Keyword.has_key?(changeset.errors, :end_seconds) do
       add_error(changeset, :end_seconds, "clip.error.end_after_start")
     else

@@ -841,9 +841,9 @@ defmodule Fretmonk.PlansTest do
 
       for item <- with_audio.audio do
         assert item |> Map.keys() |> Enum.sort() ==
-                 [:domain, :end_seconds, :id, :kind, :name, :start_seconds, :url]
+                 [:domain, :end_seconds, :id, :kind, :loop, :name, :start_seconds, :url]
 
-        assert %{domain: "audio.fretmonk.test", kind: :backing} = item
+        assert %{domain: "audio.fretmonk.test", kind: :backing, loop: false} = item
       end
     end
 

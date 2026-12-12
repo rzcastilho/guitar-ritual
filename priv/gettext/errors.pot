@@ -85,9 +85,6 @@ msgstr ""
 msgid "clip.error.time_too_long"
 msgstr ""
 
-msgid "clip.error.end_required"
-msgstr ""
-
 msgid "clip.error.end_after_start"
 msgstr ""
 

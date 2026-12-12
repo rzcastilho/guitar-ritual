@@ -31,11 +31,6 @@ defmodule Fretmonk.Exercises.ClipTime do
     "#{div(seconds, 60)}:#{seconds |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
   end
 
-  @doc "The interval `start–end` (U+2013)."
-  @spec interval(non_neg_integer(), non_neg_integer()) :: String.t()
-  def interval(start_seconds, end_seconds),
-    do: format(start_seconds) <> "–" <> format(end_seconds)
-
   @doc "The duration `end - start` as `m:ss`."
   @spec duration(non_neg_integer(), non_neg_integer()) :: String.t()
   def duration(start_seconds, end_seconds), do: format(end_seconds - start_seconds)

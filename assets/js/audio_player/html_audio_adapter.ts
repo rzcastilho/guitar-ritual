@@ -30,6 +30,11 @@ export function htmlAudioAdapter(events: AudioAdapterEvents): AudioAdapter {
     },
     currentTime: () => audio.currentTime,
     duration: () => (Number.isFinite(audio.duration) ? audio.duration : null),
+    // `load()` resets `playbackRate` to the default, so both are set; pitch is kept (default).
+    setRate(rate: number): void {
+      audio.defaultPlaybackRate = rate
+      audio.playbackRate = rate
+    },
     destroy(): void {
       audio.pause()
       audio.removeAttribute("src")

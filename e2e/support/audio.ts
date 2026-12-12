@@ -29,15 +29,17 @@ export function silentWav(seconds = 2): Buffer {
  * honored like a real host does: without them the browser cannot seek, so a start time would
  * never be reached.
  */
-export async function installPlayableHost(page: Page, seconds = 2) {
+export async function installPlayableHost(page: Page, seconds = 2, options: { cors?: boolean } = {}) {
   const wav = silentWav(seconds);
+  // With `cors`, the host lets the page read the file, so the player can draw its waveform (#70).
+  const cors: Record<string, string> = options.cors ? { "access-control-allow-origin": "*" } : {};
   await page.route(`${AUDIO_HOST}/**`, (route) => {
     const range = /^bytes=(\d*)-(\d*)$/.exec(route.request().headers()["range"] ?? "");
     if (!range) {
       return route.fulfill({
         status: 200,
         contentType: "audio/wav",
-        headers: { "accept-ranges": "bytes" },
+        headers: { "accept-ranges": "bytes", ...cors },
         body: wav,
       });
     }
@@ -49,6 +51,7 @@ export async function installPlayableHost(page: Page, seconds = 2) {
       headers: {
         "accept-ranges": "bytes",
         "content-range": `bytes ${first}-${last}/${wav.length}`,
+        ...cors,
       },
       body: wav.subarray(first, last + 1),
     });
@@ -70,4 +73,15 @@ export async function installNotFoundHost(page: Page) {
 /** The connection is aborted. */
 export async function installAbortedHost(page: Page) {
   await page.route(`${AUDIO_HOST}/**`, (route) => route.abort());
+}
+
+/**
+ * Plays like `installPlayableHost`, but a script `fetch` of the file fails, as it does on a host
+ * without CORS headers: the media element plays and the waveform cannot be read (#70).
+ */
+export async function installNoCorsHost(page: Page, seconds = 2) {
+  await installPlayableHost(page, seconds);
+  await page.route(`${AUDIO_HOST}/**`, (route) =>
+    route.request().resourceType() === "fetch" ? route.abort("accessdenied") : route.fallback(),
+  );
 }

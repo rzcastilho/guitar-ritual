@@ -802,6 +802,8 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :index, :integer, required: true
 
   def clip_row(assigns) do
+    assigns = assign(assigns, :display_name, clip_display_name(assigns.clip, assigns.index))
+
     ~H"""
     <li
       id={"clip-row-#{@clip.key}"}
@@ -822,7 +824,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         data-preview-key={@clip.key}
         aria-controls="clip-preview"
         aria-expanded="false"
-        aria-label={gettext("editor.preview.open", name: @clip.name)}
+        aria-label={gettext("editor.preview.open", name: @display_name)}
       >
         <img
           src={YouTube.thumbnail_url(@clip.video_id)}
@@ -835,16 +837,21 @@ defmodule FretmonkWeb.ExerciseComponents do
         </span>
       </button>
       <div class="clip-details">
-        <p class="clip-name" id={"clip-name-#{@clip.key}"} data-user-data>{@clip.name}</p>
+        <p class="clip-name" id={"clip-name-#{@clip.key}"} data-user-data>{@display_name}</p>
         <p class="clip-times">
           <span class="sr-only">{gettext("clip.interval_label")}</span>
-          <span class="clip-interval fm-numeral">{ClipTime.interval(
-            @clip.start_seconds,
-            @clip.end_seconds
-          )}</span>
-          <span class="clip-duration fm-numeral">{gettext("editor.video.length",
-            length: ClipTime.duration(@clip.start_seconds, @clip.end_seconds)
-          )}</span>
+          <span id={"clip-interval-#{@clip.key}"} class="clip-interval fm-numeral">
+            {clip_interval(@clip)}
+          </span>
+          <span
+            :if={is_integer(@clip.end_seconds)}
+            id={"clip-duration-#{@clip.key}"}
+            class="clip-duration fm-numeral"
+          >
+            {gettext("editor.video.length",
+              length: ClipTime.duration(@clip.start_seconds || 0, @clip.end_seconds)
+            )}
+          </span>
         </p>
         <a
           id={"clip-link-#{@clip.key}"}
@@ -890,7 +897,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         class="icon-button-circular-outline clip-remove"
         phx-click="remove_clip"
         phx-value-key={@clip.key}
-        aria-label={gettext("editor.video.remove", name: @clip.name)}
+        aria-label={gettext("editor.video.remove", name: @display_name)}
       >
         <.icon name="hero-x-mark" class="size-5" />
       </button>
@@ -948,7 +955,7 @@ defmodule FretmonkWeb.ExerciseComponents do
           label={gettext("clip.field.end")}
           autocomplete="off"
           inputmode="numeric"
-          placeholder={gettext("clip.field.time_placeholder")}
+          placeholder={gettext("media.field.end_placeholder")}
           class="clip-field-time"
         />
         <.clip_field
@@ -1042,6 +1049,19 @@ defmodule FretmonkWeb.ExerciseComponents do
       <input type="hidden" name={audio_name(@index, :end_seconds)} value={@item.end_seconds} />
       <input type="hidden" name={audio_name(@index, :name)} value={@item.name} />
       <input type="hidden" name={audio_name(@index, :kind)} value={@item.kind} />
+      <input type="hidden" name={audio_name(@index, :loop)} value={to_string(@item.loop)} />
+      <%!-- Plays the draft values in the preview player above the list (#70). --%>
+      <button
+        type="button"
+        id={"audio-preview-open-#{@item.key}"}
+        class="icon-button-circular-outline audio-preview-open"
+        data-audio-preview-key={@item.key}
+        aria-controls="audio-preview"
+        aria-expanded="false"
+        aria-label={gettext("audio.preview.open", name: audio_display_name(@item))}
+      >
+        <.icon name="hero-play-solid" class="size-5" />
+      </button>
       <div class="audio-details">
         <p class="audio-name" id={"audio-name-#{@item.key}"} data-user-data>
           {audio_display_name(@item)}
@@ -1066,6 +1086,17 @@ defmodule FretmonkWeb.ExerciseComponents do
         phx-value-key={@item.key}
       >
         {audio_kind_label(@item.kind)}
+      </button>
+      <button
+        type="button"
+        id={"audio-loop-#{@item.key}"}
+        class="chip"
+        aria-pressed={to_string(@item.loop)}
+        aria-describedby={"audio-name-#{@item.key}"}
+        phx-click="toggle_audio_loop"
+        phx-value-key={@item.key}
+      >
+        {gettext("audio.loop")}
       </button>
       <button
         type="button"
@@ -1099,6 +1130,14 @@ defmodule FretmonkWeb.ExerciseComponents do
         <.audio_row :for={{item, index} <- Enum.with_index(@items)} item={item} index={index} />
       </ol>
       <p :if={@items == []} id="audio-empty" class="muted">{gettext("audio.empty")}</p>
+      <div
+        id="audio-preview"
+        class="audio-preview"
+        phx-hook="AudioPreview"
+        phx-update="ignore"
+        hidden
+      >
+      </div>
 
       <fieldset id="audio-fields" class="audio-fields">
         <legend class="field-label">{gettext("audio.form.legend")}</legend>
@@ -1130,7 +1169,7 @@ defmodule FretmonkWeb.ExerciseComponents do
           label={gettext("audio.field.end")}
           autocomplete="off"
           inputmode="numeric"
-          placeholder={gettext("clip.field.time_placeholder")}
+          placeholder={gettext("media.field.end_placeholder")}
           class="audio-field-time"
         />
         <.clip_field
@@ -1175,16 +1214,33 @@ defmodule FretmonkWeb.ExerciseComponents do
   def audio_display_name(%{name: name}) when is_binary(name) and name != "", do: name
   def audio_display_name(%{url: url}), do: AudioLink.domain(url)
 
-  @doc "The interval wording of an audio item."
-  def audio_interval(%{start_seconds: nil, end_seconds: nil}), do: gettext("audio.interval.whole")
+  @doc """
+  The name of a clip: its own, else the video title, else "Clip n" with `n` its place in the
+  list (`index` counts from 0).
+  """
+  def clip_display_name(%{name: name}, _index) when is_binary(name) and name != "", do: name
 
-  def audio_interval(%{start_seconds: start, end_seconds: nil}),
+  def clip_display_name(%{title: title}, _index) when is_binary(title) and title != "",
+    do: title
+
+  def clip_display_name(_clip, index), do: gettext("clip.default_name", n: index + 1)
+
+  @doc "The interval wording of an audio item."
+  def audio_interval(item), do: media_interval(item, gettext("audio.interval.whole"))
+
+  @doc "The interval wording of a clip; same rules as an audio item."
+  def clip_interval(clip), do: media_interval(clip, gettext("clip.interval.whole"))
+
+  # Start and end are optional on both media (#70): the wording says which bounds are set.
+  defp media_interval(%{start_seconds: nil, end_seconds: nil}, whole), do: whole
+
+  defp media_interval(%{start_seconds: start, end_seconds: nil}, _whole),
     do: gettext("audio.interval.from", start: ClipTime.format(start))
 
-  def audio_interval(%{start_seconds: nil, end_seconds: finish}),
+  defp media_interval(%{start_seconds: nil, end_seconds: finish}, _whole),
     do: gettext("audio.interval.until", end: ClipTime.format(finish))
 
-  def audio_interval(%{start_seconds: start, end_seconds: finish}),
+  defp media_interval(%{start_seconds: start, end_seconds: finish}, _whole),
     do:
       gettext("audio.interval.range", start: ClipTime.format(start), end: ClipTime.format(finish))
 

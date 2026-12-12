@@ -36,8 +36,7 @@ defmodule Fretmonk.Exercises.ClipTimeTest do
     assert ClipTime.format(43_200) == "720:00"
   end
 
-  test "interval/2 and duration/2" do
-    assert ClipTime.interval(135, 180) == "2:15–3:00"
+  test "duration/2" do
     assert ClipTime.duration(135, 180) == "0:45"
   end
 end

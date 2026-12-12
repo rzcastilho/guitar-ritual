@@ -50,7 +50,8 @@ export const youtubeAdapter: AdapterFactory = async (host, events) => {
   const adapter: VideoAdapter = {
     load(videoId, start, end, autoplay) {
       waitingReady = true
-      const options = {videoId, startSeconds: start, endSeconds: end}
+      // No end: YouTube plays to the end of the video (#70).
+      const options = end === undefined ? {videoId, startSeconds: start} : {videoId, startSeconds: start, endSeconds: end}
       if (autoplay) player.loadVideoById(options)
       else player.cueVideoById(options)
     },

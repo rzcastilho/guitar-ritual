@@ -45,7 +45,7 @@ test("an end before the start shows its message beside the end field", async ({ 
 });
 
 test("several problems are shown at once and the typed values are kept", async ({ page }) => {
-  await fillClip(page, { url: "nope", start: "2:7x", end: "", name: "My riff" });
+  await fillClip(page, { url: "nope", start: "2:7x", end: "9:9", name: "My riff" });
   await submit(page);
 
   await expect(page.locator("#clip_url_error")).toBeVisible();
@@ -83,5 +83,13 @@ test("errors disappear once the input is fixed and added", async ({ page }) => {
   await page.locator("#clip_url").fill(LINK_FORMS[0]);
   await expect(page.locator("#clip_url_error")).toHaveCount(0);
   await submit(page);
+  await expect(page.locator(".clip-row")).toHaveCount(1);
+});
+
+test("an empty end is not an error: start, end and name are optional (#70)", async ({ page }) => {
+  await fillClip(page, { url: LINK_FORMS[0], end: "" });
+  await submit(page);
+
+  await expect(page.locator("#clip_end_error")).toHaveCount(0);
   await expect(page.locator(".clip-row")).toHaveCount(1);
 });

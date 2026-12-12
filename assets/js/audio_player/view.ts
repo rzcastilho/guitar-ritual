@@ -2,9 +2,30 @@
 // `AudioState`. Names and links are untrusted: names only through `textContent`, links only
 // through `href` after the `https:` re-check (P12).
 
-import {t} from "../i18n/catalog"
+import {currentLocale, t} from "../i18n/catalog"
+import {SPEEDS} from "../clip_player/clip_model"
 import type {AudioController, AudioState} from "./controller"
-import {displayName, intervalText, positionText, safeUrl, type AudioItem, type AudioStatus} from "./audio_model"
+import {
+  displayName,
+  elapsedIn,
+  intervalLength,
+  intervalText,
+  positionText,
+  safeUrl,
+  startOf,
+  type AudioItem,
+  type AudioStatus,
+} from "./audio_model"
+import {drawWaveform, sharedPeaksLoader, type Peaks, type PeaksLoader} from "./waveform"
+
+export type AudioViewOptions = {
+  /** Prefix of every id (`practice-audio` in the session, another one in the editor preview). */
+  prefix?: string
+  /** `false` leaves the Loop button out (the editor preview: the audio row holds that setting). */
+  loop?: boolean
+  /** Peaks of a file, or `false` for no waveform (progress bar only). */
+  waveform?: PeaksLoader | false
+}
 
 export type AudioView = {
   /** The `#practice-audio` element, ready to be inserted. */
@@ -32,31 +53,87 @@ function setDisabled(node: HTMLElement, disabled: boolean): void {
   else node.removeAttribute("aria-disabled")
 }
 
-export function createAudioView(controller: AudioController, parent?: HTMLElement): AudioView {
-  const root = el("div", {id: "practice-audio", class: "practice-audio", hidden: ""})
-  const heading = el("h3", {id: "practice-audio-heading", class: "practice-audio-heading"}, t("audio_player.heading"))
-  const list = el("ol", {id: "practice-audio-list", class: "practice-audio-list"})
+/** "0,5×" in pt-BR, "0.5×" in en, as in the clip player. */
+const speedOption = (rate: number) =>
+  t("clip_player.speed.option", {speed: rate.toLocaleString(currentLocale())})
 
-  const player = el("div", {id: "practice-audio-player", class: "practice-audio-player", "data-status": "cued"})
-  const title = el("p", {id: "practice-audio-title", class: "practice-audio-title"})
-  player.setAttribute("aria-labelledby", "practice-audio-title")
+const speedKey = (rate: number) => String(rate).replace(".", "_")
 
-  const play = el("button", {type: "button", id: "practice-audio-play", class: "outline-button button-compact practice-audio-play"})
+export function createAudioView(
+  controller: AudioController,
+  parent?: HTMLElement,
+  options: AudioViewOptions = {},
+): AudioView {
+  const prefix = options.prefix ?? "practice-audio"
+  const id = (suffix: string) => `${prefix}-${suffix}`
+  const peaksOf = options.waveform === undefined ? sharedPeaksLoader : options.waveform
+
+  const root = el("div", {id: prefix, class: "practice-audio", hidden: ""})
+  const heading = el("h3", {id: id("heading"), class: "practice-audio-heading"}, t("audio_player.heading"))
+  const list = el("ol", {id: id("list"), class: "practice-audio-list"})
+
+  const player = el("div", {id: id("player"), class: "practice-audio-player", "data-status": "cued"})
+  const title = el("p", {id: id("title"), class: "practice-audio-title"})
+  player.setAttribute("aria-labelledby", id("title"))
+
+  const play = el("button", {type: "button", id: id("play"), class: "outline-button button-compact practice-audio-play"})
   play.setAttribute("aria-pressed", "false")
   const playLabel = el("span")
   const playName = el("span", {class: "sr-only"})
   play.append(playLabel, playName)
   const restart = el("button", {
     type: "button",
-    id: "practice-audio-restart",
+    id: id("restart"),
     class: "outline-button button-compact",
   }, t("audio_player.restart"))
-  const position = el("p", {id: "practice-audio-position", class: "fm-numeral"})
+  const loop = el("button", {
+    type: "button",
+    id: id("loop"),
+    class: "outline-button button-compact",
+    "aria-pressed": "false",
+  }, t("audio_player.loop"))
+  const position = el("p", {id: id("position"), class: "fm-numeral"})
 
-  const failure = el("div", {id: "practice-audio-failure", class: "practice-audio-failure", role: "status", hidden: ""})
+  // Speed: the clip player's group and options (#70).
+  const speeds = el("div", {
+    role: "group",
+    id: id("speeds"),
+    class: "clip-player-speeds",
+    "aria-labelledby": id("speeds-label"),
+  })
+  const speedOptions = el("div", {class: "segmented segmented-pill"})
+  speeds.append(
+    el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label")),
+    speedOptions,
+  )
+  const speedButtons = new Map<number, HTMLButtonElement>()
+  for (const rate of SPEEDS) {
+    const b = el("button", {
+      type: "button",
+      id: id(`speed-${speedKey(rate)}`),
+      class: "segmented-option",
+      "aria-pressed": "false",
+    }, speedOption(rate))
+    speedButtons.set(rate, b)
+    speedOptions.append(b)
+  }
+
+  // The waveform replaces the bar when the host allows reading the file (CORS); else the bar.
+  const track = el("div", {class: "practice-audio-track"})
+  const waveform = el("canvas", {id: id("waveform"), class: "practice-audio-waveform", "aria-hidden": "true", hidden: ""})
+  const progress = el("progress", {
+    id: id("progress"),
+    class: "practice-audio-progress",
+    max: "0",
+    value: "0",
+    "aria-label": t("audio_player.progress_label"),
+  })
+  track.append(waveform, progress)
+
+  const failure = el("div", {id: id("failure"), class: "practice-audio-failure", role: "status", hidden: ""})
   const failureText = el("span", {class: "practice-audio-failure-text"}, t("audio_player.failure"))
   const open = el("a", {
-    id: "practice-audio-open",
+    id: id("open"),
     class: "practice-audio-open outline-button button-compact",
     target: "_blank",
     rel: "noopener noreferrer",
@@ -64,11 +141,11 @@ export function createAudioView(controller: AudioController, parent?: HTMLElemen
   open.append(t("audio_player.open"), el("span", {class: "sr-only"}, t("audio_player.open_new_tab_hint")))
   failure.append(failureText, open)
 
-  const status = el("p", {id: "practice-audio-status", role: "status", "aria-live": "polite", class: "sr-only"})
+  const status = el("p", {id: id("status"), role: "status", "aria-live": "polite", class: "sr-only"})
 
   const controls = el("div", {class: "practice-audio-controls"})
-  controls.append(play, restart, position)
-  player.append(title, controls, failure)
+  controls.append(play, restart, ...(options.loop === false ? [] : [loop]), speeds, position)
+  player.append(title, track, controls, failure)
   root.append(heading, list, player, status)
   parent?.append(root)
 
@@ -82,7 +159,62 @@ export function createAudioView(controller: AudioController, parent?: HTMLElemen
     })
   guarded(play, () => controller.togglePlay())
   guarded(restart, () => controller.backToStart())
+  guarded(loop, () => {
+    controller.setLoop(!controller.state.loop)
+    announce(t(controller.state.loop ? "clip_player.status.loop_on" : "clip_player.status.loop_off"))
+  })
+  for (const [rate, b] of speedButtons) {
+    guarded(b, () => {
+      controller.setRate(rate)
+      announce(t("clip_player.status.speed", {speed: rate}))
+    })
+  }
   open.addEventListener("click", () => controller.pause())
+
+  // Peaks are asked for only once the user plays an item (P1: no request before play).
+  let peaksUrl: string | null = null
+  let peaks: Peaks | null = null
+
+  function wantPeaks(item: AudioItem, status: AudioStatus): void {
+    if (!peaksOf || !["loading", "playing", "paused", "finished"].includes(status)) return
+    const url = safeUrl(item.url)
+    if (url === null || url === peaksUrl) return
+    peaksUrl = url
+    peaks = null
+    peaksOf(url)
+      .then(result => {
+        if (peaksUrl !== url) return
+        peaks = result
+        drawTrack(controller.state)
+      })
+      .catch(() => undefined)
+  }
+
+  function drawTrack(state: AudioState): void {
+    const {item} = state
+    const show = item !== null && peaks !== null && state.duration !== null
+    waveform.hidden = !show
+    progress.hidden = show
+    if (!item) return
+    const length = intervalLength(item, state.duration)
+    progress.setAttribute("max", String(length ?? 0))
+    progress.setAttribute("value", String(elapsedIn(state.position, item, state.duration)))
+    progress.setAttribute("aria-valuetext", positionText(state.position, item, state.duration))
+    if (show) {
+      try {
+        drawWaveform(waveform, peaks!, {
+          start: startOf(item),
+          end: item.end,
+          position: state.position,
+          duration: state.duration,
+        })
+      } catch {
+        /* a drawing failure only hides the waveform */
+        waveform.hidden = true
+        progress.hidden = false
+      }
+    }
+  }
 
   function announce(message: string): void {
     status.textContent = message
@@ -101,7 +233,7 @@ export function createAudioView(controller: AudioController, parent?: HTMLElemen
     const nodes = items.map(item => {
       const button = el("button", {
         type: "button",
-        id: `practice-audio-select-${item.key}`,
+        id: id(`select-${item.key}`),
         class: "practice-audio-pick",
       })
       const meta = el("span", {class: "practice-audio-meta"})
@@ -117,7 +249,7 @@ export function createAudioView(controller: AudioController, parent?: HTMLElemen
         selected,
       )
       button.addEventListener("click", () => select(item))
-      const row = el("li", {id: `practice-audio-item-${item.key}`, class: "practice-audio-item"})
+      const row = el("li", {id: id(`item-${item.key}`), class: "practice-audio-item"})
       row.append(button)
       rows.set(item.key, row)
       return row
@@ -180,6 +312,14 @@ export function createAudioView(controller: AudioController, parent?: HTMLElemen
     play.setAttribute("aria-pressed", String(state.status === "playing"))
     setDisabled(play, !item)
     setDisabled(restart, !item || !["playing", "paused", "finished"].includes(state.status))
+    setDisabled(loop, !item || failed)
+    loop.setAttribute("aria-pressed", String(state.loop))
+    for (const [rate, b] of speedButtons) {
+      b.setAttribute("aria-pressed", String(state.rate === rate))
+      setDisabled(b, !item || failed)
+    }
+    if (item) wantPeaks(item, state.status)
+    drawTrack(state)
 
     announceChange(state)
     previous = state

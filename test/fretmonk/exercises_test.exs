@@ -480,6 +480,45 @@ defmodule Fretmonk.ExercisesTest do
                List.duplicate({0, 60, false}, 3)
     end
 
+    test "a clip without start, end or name is stored as such (#70)", %{scope: scope} do
+      clips = %{
+        "0" => %{
+          "video_id" => "aaaaaaaaaaa",
+          "start_seconds" => "",
+          "end_seconds" => "",
+          "name" => ""
+        },
+        "1" => %{"video_id" => "bbbbbbbbbbb", "start_seconds" => "45", "name" => "  "}
+      }
+
+      assert {:ok, exercise, _} =
+               Exercises.create_exercise(
+                 scope,
+                 Map.put(exercise_attrs_with_clips(0), "clips", clips)
+               )
+
+      assert clip_rows(exercise.id) == [
+               [0, "aaaaaaaaaaa", nil, nil, nil, false],
+               [1, "bbbbbbbbbbb", 45, nil, nil, false]
+             ]
+    end
+
+    test "a clip end must come after its start, a missing start counting as 0", %{scope: scope} do
+      for {start, finish} <- [{"", "0"}, {"30", "30"}] do
+        clips = %{
+          "0" => %{"video_id" => "aaaaaaaaaaa", "start_seconds" => start, "end_seconds" => finish}
+        }
+
+        assert {:error, changeset} =
+                 Exercises.create_exercise(
+                   scope,
+                   Map.put(exercise_attrs_with_clips(0), "clips", clips)
+                 )
+
+        refute changeset.valid?
+      end
+    end
+
     test "the same video twice and another video are all kept", %{scope: scope} do
       clips = %{
         "0" => %{
@@ -669,28 +708,6 @@ defmodule Fretmonk.ExercisesTest do
       assert Exercises.count_exercises(scope) == 0
       assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(2))
       assert length(clip_rows(exercise.id)) == 2
-    end
-  end
-
-  describe "next_default_clip_name/2" do
-    defp english, do: &"Clip #{&1}"
-
-    defp portuguese,
-      do: &Gettext.dgettext(FretmonkWeb.Gettext, "default", "clip.default_name", n: &1)
-
-    test "picks the smallest number not shown" do
-      assert Exercises.next_default_clip_name([], english()) == "Clip 1"
-      assert Exercises.next_default_clip_name(["Clip 2"], english()) == "Clip 1"
-      assert Exercises.next_default_clip_name(["Clip 1"], english()) == "Clip 2"
-      assert Exercises.next_default_clip_name(["Riff", "Clip 1"], english()) == "Clip 2"
-
-      assert Exercises.next_default_clip_name(["Clip 1", "Clip 2", "Clip 3"], english()) ==
-               "Clip 4"
-    end
-
-    test "uses the catalog text of the locale" do
-      assert Exercises.next_default_clip_name([], portuguese()) == "Trecho 1"
-      assert Exercises.next_default_clip_name(["Trecho 1"], portuguese()) == "Trecho 2"
     end
   end
 
@@ -1120,6 +1137,19 @@ defmodule Fretmonk.ExercisesTest do
   end
 
   describe "audio items" do
+    test "the loop flag is stored and read back (#70)", %{scope: scope} do
+      items = %{
+        "0" => %{"url" => "https://site.com/a.mp3", "loop" => "true"},
+        "1" => %{"url" => "https://site.com/b.mp3"}
+      }
+
+      attrs = Map.put(exercise_attrs_with_audio(0), "audio_items", items)
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+
+      assert Enum.map(Exercises.get_exercise(scope, exercise.id).audio_items, & &1.loop) ==
+               [true, false]
+    end
+
     test "url, times, name, kind and order equal after reopen", %{scope: scope} do
       items = %{
         "0" => %{

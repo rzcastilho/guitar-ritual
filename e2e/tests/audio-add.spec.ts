@@ -29,7 +29,7 @@ test("a link with a start becomes a row named after its domain", async ({ page }
   await expect(row.locator(".audio-name")).toHaveText("audio.fretmonk.test");
   await expect(row.locator(".audio-source")).toHaveText("audio.fretmonk.test");
   await expect(row.locator(".audio-interval")).toContainText("0:30");
-  await expect(row.locator("button.chip")).toBeVisible();
+  await expect(row.locator("button[id^='audio-kind-']")).toBeVisible();
   await expect(page.locator("#audio-empty")).toHaveCount(0);
   await expect(page.locator("#audio-status")).not.toBeEmpty();
 });

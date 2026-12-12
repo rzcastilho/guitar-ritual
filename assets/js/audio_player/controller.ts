@@ -1,8 +1,9 @@
-// Device-side audio playback: start/end enforcement over an `AudioAdapter` (R-07).
+// Device-side audio playback: start/end/loop enforcement over an `AudioAdapter` (R-07, #70).
 // Nothing here talks to the server: no `fetch`, no `pushEvent` (FR-012). The link is never
 // logged and nothing is requested before the user presses play (P1).
 
 import {SYSTEM_CLOCK, type Clock} from "../practice/timer"
+import {SPEEDS, type Speed} from "../clip_player/clip_model"
 import {decide, effectiveEnd, safeUrl, startOf, type AudioItem, type AudioStatus} from "./audio_model"
 
 export interface AudioAdapter {
@@ -12,6 +13,7 @@ export interface AudioAdapter {
   pause(): void
   currentTime(): number
   duration(): number | null
+  setRate(rate: number): void
   destroy(): void
 }
 
@@ -30,6 +32,9 @@ export type AudioState = {
   status: AudioStatus
   position: number
   duration: number | null
+  /** Starts as the item's stored flag; the Loop button flips it for this play only. */
+  loop: boolean
+  rate: Speed
 }
 
 export type AudioControllerDeps = {
@@ -40,7 +45,7 @@ export type AudioControllerDeps = {
   pollMs?: number
 }
 
-export type AudioSample = {event: "start" | "finish"; position: number}
+export type AudioSample = {event: "start" | "loop" | "finish"; position: number}
 
 const MEASURE_KEY = "audio-player:measure"
 
@@ -53,7 +58,7 @@ function measuring(): boolean {
 }
 
 function initialState(): AudioState {
-  return {item: null, status: "cued", position: 0, duration: null}
+  return {item: null, status: "cued", position: 0, duration: null, loop: false, rate: 1}
 }
 
 export class AudioController {
@@ -88,7 +93,7 @@ export class AudioController {
   /** Shows `item` ready to play without creating the element or setting a source (P1). */
   cue(item: AudioItem): void {
     this.release()
-    this.update({item, status: "cued", position: startOf(item), duration: null})
+    this.update({item, status: "cued", position: startOf(item), duration: null, loop: item.loop})
   }
 
   /** Selects `item`, cued or playing at once (P8); a failed item is retried. */
@@ -120,6 +125,23 @@ export class AudioController {
     this.update({position: startOf(item), status: status === "finished" ? "paused" : status})
   }
 
+  setLoop(on: boolean): void {
+    this.update({loop: on})
+  }
+
+  /** One of `SPEEDS`; kept across items until `resetForBlock`. */
+  setRate(rate: number): void {
+    const speed = SPEEDS.find(s => s === rate)
+    if (speed === undefined) return
+    this.update({rate: speed})
+    this.applyRate()
+  }
+
+  /** New block focus: the speed goes back to 1× (the loop is reset by the next `cue`). */
+  resetForBlock(): void {
+    this.setRate(1)
+  }
+
   /** Pauses without leaving the item (open in another tab, pagehide, other medium starts). */
   pause(): void {
     this.wantPlay = false
@@ -134,7 +156,7 @@ export class AudioController {
   stop(): void {
     this.release()
     this.unlisten()
-    this.update(initialState())
+    this.update({...initialState(), rate: this.current.rate})
   }
 
   // --- internals ---
@@ -159,6 +181,7 @@ export class AudioController {
       if (fresh) {
         this.adapter = this.deps.adapter(this.events())
         this.adapter.setSource(url)
+        this.applyRate()
       } else if (this.metadataReady) {
         this.startPlayback(status !== "paused")
       }
@@ -210,10 +233,27 @@ export class AudioController {
   }
 
   private handleEnded(): void {
-    const {item, status, duration} = this.current
+    const {item, status, duration, loop} = this.current
     if (!item || (status !== "playing" && status !== "loading")) return
+    if (loop) return this.restart(this.readPosition())
     const end = effectiveEnd(item, duration ?? this.adapter?.duration() ?? null)
     this.finish(end ?? this.readPosition())
+  }
+
+  /** The loop: back to the interval start and on playing (mirrors `ClipController.handleEnd`). */
+  private restart(observed: number): void {
+    const {item} = this.current
+    const adapter = this.adapter
+    if (!item || !adapter) return
+    adapter.seek(startOf(item))
+    this.sample("loop", observed)
+    this.update({status: "playing", position: startOf(item)})
+    const id = this.adapterId
+    // The element pauses itself at the file end; a refused play leaves the item paused.
+    adapter.play().catch(() => {
+      if (id === this.adapterId && this.current.status === "playing") this.pause()
+    })
+    this.startPolling()
   }
 
   private handleError(): void {
@@ -231,7 +271,10 @@ export class AudioController {
       this.sampleStart = false
       this.sample("start", position)
     }
-    switch (decide(position, item, duration)) {
+    switch (decide(position, item, duration, this.current.loop)) {
+      case "loop":
+        this.restart(position)
+        break
       case "finish":
         this.finish(effectiveEnd(item, duration) ?? position, position)
         break
@@ -269,6 +312,14 @@ export class AudioController {
       adapter?.destroy()
     } catch {
       /* releasing must never throw into the session */
+    }
+  }
+
+  private applyRate(): void {
+    try {
+      this.adapter?.setRate(this.current.rate)
+    } catch {
+      /* a refused rate keeps playing at the element's own */
     }
   }
 

@@ -2,6 +2,7 @@
 
 import {t} from "../i18n/catalog"
 import {formatClipTime} from "../clip_player/clip_model"
+import {mediaIntervalText} from "../media_time"
 
 export type AudioKind = "backing" | "reference"
 
@@ -15,11 +16,13 @@ export type AudioItem = {
   name: string | null
   kind: AudioKind
   domain: string
+  /** Stored loop flag (#70): the player starts with it, the user can flip it per play. */
+  loop: boolean
 }
 
 export type AudioStatus = "cued" | "loading" | "playing" | "paused" | "finished" | "failed"
 
-export type AudioDecision = "continue" | "finish" | "to_start"
+export type AudioDecision = "continue" | "finish" | "loop" | "to_start"
 
 export const startOf = (item: AudioItem): number => item.start ?? 0
 
@@ -45,12 +48,7 @@ export function elapsedIn(position: number, item: AudioItem, duration: number | 
 
 /** `"1:00–2:30"`, `"from 1:00"`, `"until 2:30"` or `"whole audio"`. */
 export function intervalText(item: AudioItem): string {
-  const {start, end} = item
-  if (start !== null && end !== null)
-    return t("audio.interval.range", {start: formatClipTime(start), end: formatClipTime(end)})
-  if (start !== null) return t("audio.interval.from", {start: formatClipTime(start)})
-  if (end !== null) return t("audio.interval.until", {end: formatClipTime(end)})
-  return t("audio.interval.whole")
+  return mediaIntervalText(item.start, item.end, "audio.interval.whole")
 }
 
 /** The name, or the domain when there is none. */
@@ -67,10 +65,10 @@ export function safeUrl(url: string): string | null {
   }
 }
 
-/** What to do with the current position of a playing item (P3, P4, P5). */
-export function decide(position: number, item: AudioItem, duration: number | null): AudioDecision {
+/** What to do with the current position of a playing item (P3, P4, P5); `loop` restarts it. */
+export function decide(position: number, item: AudioItem, duration: number | null, loop = false): AudioDecision {
   const end = effectiveEnd(item, duration)
-  if (end !== null && position >= end) return "finish"
+  if (end !== null && position >= end) return loop ? "loop" : "finish"
   if (position < startOf(item)) return "to_start"
   return "continue"
 }

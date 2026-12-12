@@ -177,7 +177,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
-     |> update(:clips, &sync_loops(&1, params))
+     |> update(:clips, &sync_loops(&1, params["clips"]))
+     |> update(:audio_items, &sync_loops(&1, params["audio_items"]))
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
 
@@ -250,7 +251,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
         {:noreply,
          socket
-         |> assign(clips: remaining, clip_announcement: {:removed, removed.name})
+         |> assign(
+           clips: remaining,
+           clip_announcement: {:removed, clip_display_name(removed, index)}
+         )
          |> push_event("clip:focus", %{id: focus_after_remove(remaining, index)})}
     end
   end
@@ -285,6 +289,15 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          |> assign_audio_form(params, true)
          |> push_event("audio:focus_invalid", %{})}
     end
+  end
+
+  # Only the flag of an item already in the list flips; an unknown key is ignored.
+  def handle_event("toggle_audio_loop", %{"key" => key}, socket) do
+    items =
+      for item <- socket.assigns.audio_items,
+          do: if(item.key == key, do: %{item | loop: not item.loop}, else: item)
+
+    {:noreply, assign(socket, :audio_items, items)}
   end
 
   # Only the type of an item already in the list flips; an unknown key is ignored.
@@ -604,29 +617,28 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     end
   end
 
-  # Only the flag of clips already in the list changes; keys unknown to the draft are ignored.
-  defp sync_loops(clips, %{"clips" => submitted}) when is_map(submitted) do
+  # Only the flag of clips or audio items already in the list changes; keys unknown to the
+  # draft are ignored.
+  defp sync_loops(media, submitted) when is_map(submitted) do
     loops =
       for {_index, %{"key" => key} = row} <- submitted,
           into: %{},
           do: {key, row["loop"] == "true"}
 
-    for clip <- clips, do: %{clip | loop: Map.get(loops, clip.key, clip.loop)}
+    for item <- media, do: %{item | loop: Map.get(loops, item.key, item.loop)}
   end
 
-  defp sync_loops(clips, _params), do: clips
+  defp sync_loops(media, _submitted), do: media
 
   defp append_clip(socket, values) do
     clips = socket.assigns.clips
-    namer = &gettext("clip.default_name", n: &1)
-    name = values.name || Exercises.next_default_clip_name(Enum.map(clips, & &1.name), namer)
 
     clip = %{
       key: new_key(),
       video_id: values.video_id,
       start_seconds: values.start_seconds,
       end_seconds: values.end_seconds,
-      name: name,
+      name: values.name,
       loop: false,
       status: :pending,
       title: nil
@@ -674,19 +686,19 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp recovered_clips(_params), do: []
 
-  defp recovered_clip(%{"key" => key, "video_id" => video_id, "name" => name} = row)
-       when is_binary(key) and is_binary(video_id) and is_binary(name) do
+  defp recovered_clip(%{"key" => key, "video_id" => video_id} = row)
+       when is_binary(key) and is_binary(video_id) do
     with true <- String.match?(video_id, ~r/\A[A-Za-z0-9_-]{11}\z/),
-         {start, ""} <- Integer.parse(to_string(row["start_seconds"])),
-         {stop, ""} <- Integer.parse(to_string(row["end_seconds"])),
-         true <- start >= 0 and stop > start do
+         {:ok, start} <- recovered_seconds(row["start_seconds"]),
+         {:ok, stop} <- recovered_seconds(row["end_seconds"]),
+         true <- is_nil(stop) or stop > (start || 0) do
       {:ok,
        %{
          key: key,
          video_id: video_id,
          start_seconds: start,
          end_seconds: stop,
-         name: String.slice(name, 0, 100),
+         name: recovered_name(row["name"]),
          loop: row["loop"] == "true",
          status: :pending,
          title: nil
@@ -718,7 +730,14 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # After a save the draft keeps its keys and lookup results; only the values come from storage.
   defp stored_clips(draft, %Exercise{clips: stored}) when length(draft) == length(stored) do
     for {clip, row} <- Enum.zip(draft, stored) do
-      %{clip | video_id: row.video_id, loop: row.loop, name: row.name}
+      %{
+        clip
+        | video_id: row.video_id,
+          start_seconds: row.start_seconds,
+          end_seconds: row.end_seconds,
+          loop: row.loop,
+          name: row.name
+      }
     end
   end
 
@@ -761,7 +780,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp new_key, do: "c-" <> Ecto.UUID.generate()
 
   defp append_audio(socket, values) do
-    item = Map.merge(values, %{key: "a-" <> Ecto.UUID.generate(), kind: :backing})
+    item = Map.merge(values, %{key: "a-" <> Ecto.UUID.generate(), kind: :backing, loop: false})
 
     socket
     |> assign(
@@ -791,7 +810,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         start_seconds: item.start_seconds,
         end_seconds: item.end_seconds,
         name: item.name,
-        kind: item.kind
+        kind: item.kind,
+        loop: item.loop
       }
     end
   end
@@ -807,7 +827,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           start_seconds: row.start_seconds,
           end_seconds: row.end_seconds,
           name: row.name,
-          kind: row.kind
+          kind: row.kind,
+          loop: row.loop
       }
     end
   end
@@ -847,7 +868,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          start_seconds: start,
          end_seconds: stop,
          name: recovered_name(row["name"]),
-         kind: kind
+         kind: kind,
+         loop: row["loop"] == "true"
        }}
     else
       _ -> :error
@@ -933,7 +955,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp baseline_clips(_), do: []
 
   defp baseline_audio(%Exercise{audio_items: items}) when is_list(items),
-    do: Enum.map(items, &[&1.url, &1.start_seconds, &1.end_seconds, &1.name, to_string(&1.kind)])
+    do:
+      Enum.map(
+        items,
+        &[&1.url, &1.start_seconds, &1.end_seconds, &1.name, to_string(&1.kind), &1.loop]
+      )
 
   defp baseline_audio(_), do: []
 

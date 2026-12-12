@@ -500,5 +500,9 @@
   "audio_player.status.selected": "Áudio selecionado: {name}, {type}",
   "audio_player.status.playing": "Tocando",
   "audio_player.status.paused": "Pausado",
-  "audio_player.status.finished": "Áudio terminado"
+  "audio_player.status.finished": "Áudio terminado",
+  "audio_player.loop": "Repetir áudio",
+  "audio_player.progress_label": "Posição no áudio",
+  "clip.default_name": "Trecho {n}",
+  "clip.interval.whole": "vídeo inteiro"
 }

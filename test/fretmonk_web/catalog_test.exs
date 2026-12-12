@@ -392,9 +392,10 @@ defmodule FretmonkWeb.CatalogTest do
      exercises.row.defaults exercises.row.meta exercises.search.label menu.exercises
      page_title.exercise_edit page_title.exercise_new page_title.exercises
      plan.used_in_blocks.one clip.field.time_placeholder clip.field.url_placeholder
+     clip.interval.whole media.field.end_placeholder audio.preview.open audio.loop
     )
     @exercise_error_keys ~w(
-     clip.error.end_after_start clip.error.end_required clip.error.limit
+     clip.error.end_after_start clip.error.limit
      clip.error.link_not_recognized clip.error.link_required clip.error.name_too_long
      clip.error.time_format clip.error.time_too_long exercise.error.category_invalid
      exercise.error.duration_invalid exercise.error.instructions_too_long
