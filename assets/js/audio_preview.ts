@@ -3,6 +3,7 @@
 // names, so the exercise form never sees the player and `isDirty()` stays false. Opening the
 // editor requests nothing; the player is opened from a row's play button.
 
+import {readOnlyValue} from "./clip_preview"
 import type {AudioItem, AudioKind} from "./audio_player/audio_model"
 import {AudioController, type AudioAdapterFactory} from "./audio_player/controller"
 import {htmlAudioAdapter} from "./audio_player/html_audio_adapter"
@@ -16,7 +17,7 @@ export type AudioPreviewDeps = {adapter?: AudioAdapterFactory; waveform?: PeaksL
 /** The draft item of `row` as it is now, including an unsaved loop toggle. */
 export function readAudio(row: HTMLElement): AudioItem {
   const value = (key: string) =>
-    row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+    row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? readOnlyValue(row, key)
   const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
   return {
     key: row.id.replace(/^audio-row-/, ""),

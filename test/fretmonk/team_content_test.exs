@@ -3,6 +3,7 @@ defmodule Fretmonk.TeamContentTest do
 
   import Fretmonk.GalleryFixtures
   import Fretmonk.PlansFixtures
+  import Fretmonk.TemplateMaterialFixtures
   import Fretmonk.TemplatesFixtures
 
   alias Fretmonk.Exercises.Exercise
@@ -325,6 +326,75 @@ defmodule Fretmonk.TeamContentTest do
         TeamContent.apply(ctx.identity, %{"plans" => [Map.put(item, "level", "advanced")]})
 
       assert snapshot.() == before
+    end
+  end
+
+  describe "template material (033)" do
+    test "a combined push stores material and validates it like the templates endpoint", ctx do
+      item = template_with_material_attrs(%{"key" => "mat-combined"})
+
+      assert {:ok, %{templates: [%{status: :loaded}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [item]})
+
+      exercise =
+        Repo.get_by!(Exercise, team_key: "mat-combined") |> Repo.preload([:clips, :audio_items])
+
+      assert length(exercise.clips) == 2
+      assert length(exercise.audio_items) == 2
+      assert exercise.tuning == :drop_d
+    end
+
+    test "invalid material errors carry section templates and nothing is written", ctx do
+      bad =
+        template_with_material_attrs(%{
+          "key" => "mat-combined-bad",
+          "clips" => [clip_attrs(%{"start_seconds" => "90"})],
+          "tablature" => "blank"
+        })
+
+      plan = plan_input(%{key: "mat-plan", template: ctx.template})
+
+      assert {:error, errors} =
+               TeamContent.apply(ctx.identity, %{"templates" => [bad], "plans" => [plan]})
+
+      assert Enum.all?(errors, &(&1.section == "templates" and &1.key == "mat-combined-bad"))
+
+      assert Enum.sort(Enum.map(errors, & &1.code)) ==
+               ["tablature_invalid", "time_invalid"]
+
+      refute Repo.get_by(Exercise, team_key: "mat-combined-bad")
+      assert plan("mat-plan") == nil
+    end
+  end
+
+  describe "material change detection (033)" do
+    test "material-only change is updated, identical and equivalent resends are unchanged", ctx do
+      item = template_with_material_attrs(%{"key" => "det-combined"})
+
+      assert {:ok, %{templates: [%{status: :loaded}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [item]})
+
+      assert {:ok, %{templates: [%{status: :unchanged}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [item]})
+
+      equivalent =
+        Map.update!(item, "clips", fn [first, second] ->
+          [Map.put(first, "url", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"), second]
+        end)
+
+      assert {:ok, %{templates: [%{status: :unchanged}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [equivalent]})
+
+      changed =
+        Map.update!(item, "clips", fn [first, second] ->
+          [Map.put(first, "end_seconds", 96), second]
+        end)
+
+      assert {:ok, %{templates: [%{status: :updated}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [changed]})
+
+      assert {:ok, %{templates: [%{status: :unchanged}]}} =
+               TeamContent.apply(ctx.identity, %{"templates" => [changed]})
     end
   end
 end

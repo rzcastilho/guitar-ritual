@@ -226,6 +226,11 @@
         "$type": "color",
         "$value": "#6a6d85"
       },
+      "layer-fill": {
+        "$type": "color",
+        "$value": "#b6b7c4",
+        "$description": "Fill of a layer note: the layer border at 45% over the page background."
+      },
       "layer-text": {
         "$type": "color",
         "$value": "#44475a"

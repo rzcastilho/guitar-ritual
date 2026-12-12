@@ -11,6 +11,12 @@ import {youtubeAdapter} from "./clip_player/youtube_adapter"
 
 export const PREVIEW_PREFIX = "clip-preview-player"
 
+/** The value a read-only row (template material) carries in `data-*` instead of hidden inputs. */
+export function readOnlyValue(row: HTMLElement, key: string): string {
+  const camel = key.replace(/_(\w)/g, (_m, c: string) => c.toUpperCase())
+  return row.dataset[camel] ?? ""
+}
+
 export type ClipPreviewDeps = {adapter?: AdapterFactory}
 
 /**
@@ -19,7 +25,7 @@ export type ClipPreviewDeps = {adapter?: AdapterFactory}
  */
 export function readClip(row: HTMLElement): Clip {
   const value = (key: string) =>
-    row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+    row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? readOnlyValue(row, key)
   const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
   const shown = row.querySelector(".clip-name")?.textContent?.trim() ?? ""
   return {

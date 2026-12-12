@@ -262,6 +262,7 @@ Only color changes between themes. Typography, spacing, radii, sizes and motion 
 | Ear training, other degree | `#e0da74` | `#6f6800` |
 | `color.degree.note-fill` / `note-border` | `#14151c` / `#ececf4` | `#ffffff` / `#14151c` |
 | `color.degree.layer-border` / `layer-text` | `#6a6d85` / `#b9bbcc` | `#6a6d85` / `#44475a` |
+| `color.degree.layer-fill` | `#3b3d4b` | `#b6b7c4` |
 | `color.instrument.string` | `#5a5d75` | `#8a8da6` |
 | `color.instrument.fret` | `#3a3d50` | `#c4c6d6` |
 | `color.instrument.nut` | `#ececf4` | `#14151c` |

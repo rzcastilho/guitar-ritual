@@ -636,7 +636,7 @@ defmodule Fretmonk.Plans do
     %{plan: plan, exercises_count: length(exercise_rows)}
   end
 
-  # Templates have no clips today; when they gain some, each is copied for the user's exercise.
+  # Each clip of a template is copied for the user's exercise.
   defp copy_clips(copies, now) do
     template_ids = Map.keys(copies)
 

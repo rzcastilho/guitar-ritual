@@ -7,6 +7,7 @@ defmodule FretmonkWeb.GalleryComponents do
 
   import FretmonkWeb.ExerciseComponents, only: [category_badge: 1, confirm_dialog: 1]
 
+  alias Fretmonk.Exercises
   alias Fretmonk.Exercises.Category
   alias Fretmonk.Gallery.{Level, Topic}
   alias Fretmonk.Plans.Day
@@ -521,6 +522,8 @@ defmodule FretmonkWeb.GalleryComponents do
   an inline definition list, and an instructions card.
   """
   def exercise_view(assigns) do
+    assigns = assign(assigns, :payloads, Exercises.material_payloads(assigns.view.template))
+
     ~H"""
     <article id="gallery-exercise" class="gallery-exercise" aria-labelledby="gallery-exercise-name">
       <.page_header id="gallery-exercise-header">
@@ -593,6 +596,13 @@ defmodule FretmonkWeb.GalleryComponents do
           >{instructions_text(@view.template.instructions)}</div>
         </section>
       </div>
+
+      <ExerciseComponents.material_view
+        clips={@view.template.clips}
+        audio_items={@view.template.audio_items}
+        tablature={@payloads.tablature}
+        fretboard={@payloads.fretboard}
+      />
     </article>
     """
   end

@@ -85,7 +85,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # `?template=<id>` opens an unsaved copy of a visible template; nothing is stored until
   # Save (FR-011), and an unknown or hidden id is not found.
   defp load_new(socket, template_id) do
-    {prefill, exercise, source_template_id} = new_draft(socket.assigns.current_scope, template_id)
+    {prefill, exercise, source_template_id, material} =
+      new_draft(socket.assigns.current_scope, template_id)
+
+    {clips, audio} = {draft_clips(material), draft_audio(material)}
 
     socket
     |> assign(page_title: gettext("page_title.exercise_new"))
@@ -99,19 +102,19 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       tablature_draft: nil,
       fretboard_draft: :stored
     )
-    |> assign_clips([])
-    |> assign_audio([])
+    |> assign_clips(clips)
+    |> assign_audio(audio)
     |> assign_form(Exercises.change_exercise(exercise))
   end
 
   defp new_draft(_scope, nil),
-    do: {nil, struct(Exercise, Exercises.new_exercise_defaults()), nil}
+    do: {nil, struct(Exercise, Exercises.new_exercise_defaults()), nil, nil}
 
   defp new_draft(scope, id) do
-    case Exercises.get_visible_template(scope, id) do
+    case Exercises.get_visible_template_with_material(scope, id) do
       %Exercise{} = template ->
         prefill = struct(Exercise, template_values(template))
-        {prefill, prefill, template.id}
+        {prefill, prefill, template.id, template}
 
       nil ->
         raise Ecto.NoResultsError, queryable: Exercise
@@ -125,7 +128,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :default_duration_minutes,
       :default_start_bpm,
       :default_target_bpm,
-      :instructions
+      :instructions,
+      :tuning,
+      :tab_signature,
+      :tab_measures,
+      :tab_notes,
+      :fretboard
     ])
   end
 
@@ -142,6 +150,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         assign(socket,
           page_title: gettext("page_title.template"),
           template: template,
+          material: Exercises.material_payloads(template),
           prefill: nil,
           exercise: nil,
           confirm: nil
@@ -989,6 +998,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     >
       <.template_view
         template={@template}
+        tablature={@material.tablature}
+        fretboard={@material.fretboard}
         customize_path={~p"/exercises/new?#{Map.put(@list_query, "template", @template.id)}"}
         back_path={~p"/exercises?#{@list_query}"}
       />

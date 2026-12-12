@@ -171,6 +171,12 @@ Gallery exercise (no picture):
 
 - Page header with the back link "Voltar ao plano", the exercise name as `h1` and "Do plano [title]" as subtitle; then a "Resumo" card with an inline definition list (category, duration, tempo, material) and an instructions card, side by side from 1024.
 
+Material of templates (033):
+
+- Library template view (`/exercises/:id` of a template): a "Material" card between the instructions and the actions, with the template's videos, audio, tablature and diagram in that order. The card is absent when the template has none.
+- Gallery exercise: the same card, full width, below the summary and instructions columns; the summary card's material line stays.
+- Both use the read-only rows of 03 § 15: no loop toggle, no remove, no form. "Personalizar" is still the only way to change material.
+
 Landing:
 
 - The content container is 1240 (`--landing-container-measure`) and the questions column 880. The top bar keeps the app container, so the brand sits at the same place as on every other page.

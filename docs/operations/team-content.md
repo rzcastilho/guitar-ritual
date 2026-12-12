@@ -92,7 +92,88 @@ No account, event or exercise identifier ever appears. Refusals: `401 {"error":"
 (missing, unknown, revoked or expired token); `503 {"error":"unavailable"}` when the database
 cannot answer. Full contract: `specs/029-usage-metrics/contracts/team-metrics-api.md`.
 
-## 5. Operating notes
+## 5. Material: tuning, clips, audio, tablature, diagram
+
+A template item may carry the same material as an own exercise. Every field is optional; the
+fields are validated with the same rules as the exercise screens (033). Full contract:
+`specs/033-add-material-support-to-templates/contracts/team-api-material.md`.
+
+| Field | Shape | Limits | Absent / `null` |
+|---|---|---|---|
+| `tuning` | `"standard"` \| `"drop_d"` \| `"half_step_down"` | — | `standard` |
+| `clips` | list of `{url, start_seconds, end_seconds, name, loop}` | ≤ 20; `url` required (YouTube); times whole seconds 0–43,200, end > start; name ≤ 100 characters | none |
+| `audio_items` | list of `{url, start_seconds, end_seconds, name, kind, loop}` | ≤ 20; `url` a complete `https` link ≤ 2,048 characters; `kind` `backing` (default) or `reference` | none |
+| `tablature` | `{signature, measures, notes}` | signature `4/4`, `3/4` or `6/8`; measures 1–16; ≤ 1,536 notes `[string 1–6, position ≥ 1, fret 0–24 or "x", technique "h"\|"p"\|"/"\|"b"\|"~" or null]`, one per (string, position), no technique on `"x"` | blank tablature |
+| `fretboard` | diagram object, exactly the keys the fretboard editor produces (`mode root scale chord chord_root extras highlights strings label mirrored`; `region`, `marks`, `name` may be omitted) | `scale`/`chord` ids and `chord_root` must be valid even in `scale` mode; `strings` is 6 booleans | no diagram |
+
+**Full replacement.** A template is replaced as a whole: material not sent is removed (an absent
+or empty `clips` deletes the stored clips). Resend everything you want to keep. Users' earlier
+copies are never touched. A push that differs only in normalized material (another YouTube link
+form, padded names, notes in another order) is `unchanged`; a real material difference is
+`updated` and writes one `update` record.
+
+**Errors (`422`, nothing applied).** `field` is a path such as `clips.3.end_seconds`.
+
+| Code | Meaning |
+|---|---|
+| `clips_invalid`, `audio_items_invalid` | not a list, or more than 20 entries |
+| `item_invalid` | entry not an object, or name not text |
+| `field_unknown` | key not allowed in the entry |
+| `link_invalid` | missing or unrecognized link (clip: YouTube; audio: complete `https`, ≤ 2,048) |
+| `time_invalid` | not a whole number of seconds 0–43,200 |
+| `end_after_start` | end ≤ start (missing start counts as 0) |
+| `name_too_long` | name over 100 characters |
+| `kind_invalid` | not `backing` or `reference` |
+| `loop_invalid` | not true/false |
+| `tablature_invalid`, `fretboard_invalid`, `tuning_invalid` | the value breaks a rule above |
+
+**Body limit.** A body over 1,000,000 bytes (1 MB) answers `413` and writes nothing. With
+`accept: application/json` the answer is
+`{"error":"body_too_large","limit_bytes":1000000,"message":"…"}`; the Mix tasks send that header
+and print the message. Split the file into smaller requests yourself; nothing splits it for you.
+
+**Example.**
+
+```bash
+curl -s -X PUT https://$HOST/team/templates \
+  -H "authorization: Bearer $FRETMONK_TEAM_TOKEN" \
+  -H "content-type: application/json" \
+  -H "accept: application/json" \
+  --data-binary @- <<'JSON'
+{ "templates": [ {
+  "key": "major-scale-caged-shapes",
+  "category": "theory",
+  "default_duration_minutes": 15,
+  "default_start_bpm": 50,
+  "default_target_bpm": 90,
+  "texts": { "pt": { "name": "Escala maior em 5 formas", "instructions": "…" } },
+  "tuning": "standard",
+  "clips": [
+    { "url": "https://youtu.be/dQw4w9WgXcQ", "start_seconds": 30, "end_seconds": 95,
+      "name": "Shape E", "loop": true }
+  ],
+  "audio_items": [
+    { "url": "https://example.com/backing-a-major-90.mp3", "start_seconds": 0,
+      "end_seconds": 120, "name": "Backing in A", "kind": "backing", "loop": false }
+  ],
+  "tablature": {
+    "signature": "4/4", "measures": 1,
+    "notes": [[6, 1, 5, null], [6, 3, 7, "h"], [5, 5, 4, null], [5, 7, "x", null]]
+  },
+  "fretboard": {
+    "mode": "scale", "root": 0, "scale": "major", "chord": "major", "chord_root": 0,
+    "extras": [], "highlights": [0], "strings": [true, true, true, true, true, true],
+    "label": "interval", "mirrored": false,
+    "region": { "kind": "caged", "from": 0, "to": 17, "shape": "E", "position": 1 }
+  }
+} ] }
+JSON
+```
+
+The starter file `priv/content/templates.json` carries tablature (and, for the major scale, a
+diagram) as a worked example; it has no clip or audio link.
+
+## 6. Operating notes
 
 - Routes are not logged (`log: false`) and answer `cache-control: no-store`.
 - A request cannot half-apply: fix every reported error and send the whole batch again.

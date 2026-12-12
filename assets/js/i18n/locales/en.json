@@ -504,5 +504,6 @@
   "audio_player.loop": "Loop audio",
   "audio_player.progress_label": "Position in audio",
   "clip.default_name": "Clip {n}",
-  "clip.interval.whole": "whole video"
+  "clip.interval.whole": "whole video",
+  "material.unavailable": "This material could not be shown."
 }

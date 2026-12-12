@@ -18,6 +18,14 @@ defmodule Fretmonk.GalleryTest do
 
   defp load(plans), do: load_plans!(List.wrap(plans))
 
+  defp collect_sources(ref, acc) do
+    receive do
+      {^ref, source} -> collect_sources(ref, [source | acc])
+    after
+      0 -> acc
+    end
+  end
+
   defp keys(plans), do: Enum.map(plans, & &1.key)
 
   defp no_filters, do: Gallery.parse_filters(%{})
@@ -347,6 +355,57 @@ defmodule Fretmonk.GalleryTest do
                default_target_bpm: _,
                instructions: _
              } = template
+    end
+
+    test "returns tuning, tablature, diagram, clips and audio of the template" do
+      item =
+        Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{
+          "key" => "chromatic-1-2-3-4"
+        })
+
+      {:ok, _} = Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      load(plan_input(%{key: "mat-plan"}))
+      scope = scope_fixture(user_fixture())
+
+      {:ok, %{template: template}} =
+        Gallery.get_plan_exercise(scope, "mat-plan", "chromatic-1-2-3-4")
+
+      assert template.tuning == :drop_d
+      assert template.tab_measures == 1
+      assert length(template.tab_notes) == 4
+      assert is_map(template.fretboard)
+      assert [%{position: 0}, %{position: 1}] = template.clips
+      assert [%{kind: :backing}, %{kind: :reference}] = template.audio_items
+      refute Map.has_key?(template, :id)
+    end
+
+    test "reads the material with exactly two extra queries (no N+1)" do
+      item =
+        Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{
+          "key" => "chromatic-1-2-3-4"
+        })
+
+      {:ok, _} = Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      load(plan_input(%{key: "n1-plan"}))
+      scope = scope_fixture(user_fixture())
+
+      ref = make_ref()
+      parent = self()
+
+      :telemetry.attach(
+        "gallery-n1-#{inspect(ref)}",
+        [:fretmonk, :repo, :query],
+        fn _, _, meta, _ -> if self() == parent, do: send(parent, {ref, meta.source}) end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach("gallery-n1-#{inspect(ref)}") end)
+
+      {:ok, _} = Gallery.get_plan_exercise(scope, "n1-plan", "chromatic-1-2-3-4")
+
+      sources = collect_sources(ref, [])
+      assert Enum.count(sources, &(&1 == "video_clips")) == 1
+      assert Enum.count(sources, &(&1 == "audio_items")) == 1
     end
 
     test "not found for unknown keys and templates the plan does not use", %{scope: scope} do

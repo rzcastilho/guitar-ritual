@@ -504,5 +504,6 @@
   "audio_player.loop": "Repetir áudio",
   "audio_player.progress_label": "Posição no áudio",
   "clip.default_name": "Trecho {n}",
-  "clip.interval.whole": "vídeo inteiro"
+  "clip.interval.whole": "vídeo inteiro",
+  "material.unavailable": "Este material não pôde ser exibido."
 }

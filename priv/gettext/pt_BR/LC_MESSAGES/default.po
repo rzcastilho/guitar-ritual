@@ -3011,3 +3011,18 @@ msgstr "opcional"
 #, elixir-autogen, elixir-format
 msgid "audio.loop"
 msgstr "Repetir áudio"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "exercise.template.material_heading"
+msgstr "Material"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "material.loop_on"
+msgstr "Repete"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "material.unavailable"
+msgstr "Este material não pôde ser exibido."

@@ -183,8 +183,13 @@ defmodule Fretmonk.Exercises.Exercise do
       :category,
       :default_duration_minutes,
       :default_start_bpm,
-      :default_target_bpm
+      :default_target_bpm,
+      :tuning,
+      :tab_signature,
+      :tab_measures,
+      :fretboard
     ])
+    |> put_template_tab_notes(attrs)
     |> validate_required([
       :team_key,
       :name,
@@ -198,6 +203,21 @@ defmodule Fretmonk.Exercises.Exercise do
     |> check_constraint(:team_key, name: :exercises_team_key_format)
     |> check_constraint(:team_key, name: :exercises_owner_xor_team_key)
   end
+
+  # Absent `tab_notes` leaves the stored notes untouched; present (already validated team
+  # input, maps or `TabNote` structs) replaces them.
+  defp put_template_tab_notes(changeset, attrs) do
+    case Map.fetch(attrs, :tab_notes) do
+      {:ok, notes} when is_list(notes) ->
+        put_embed(changeset, :tab_notes, Enum.map(notes, &to_tab_note/1))
+
+      _ ->
+        changeset
+    end
+  end
+
+  defp to_tab_note(%TabNote{} = note), do: note
+  defp to_tab_note(note), do: struct!(TabNote, note)
 
   # Absent `clips` leaves the stored list untouched; present replaces it (R-03).
   defp put_clips(changeset, attrs) do

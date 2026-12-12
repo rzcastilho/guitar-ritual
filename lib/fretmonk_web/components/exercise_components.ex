@@ -336,6 +336,8 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :template, :map, required: true
   attr :customize_path, :string, required: true
   attr :back_path, :string, required: true
+  attr :tablature, :map, default: nil
+  attr :fretboard, :map, default: nil
 
   def template_view(assigns) do
     ~H"""
@@ -365,6 +367,12 @@ defmodule FretmonkWeb.ExerciseComponents do
           {@template.instructions}
         <% end %>
       </p>
+      <.material_view
+        clips={Map.get(@template, :clips, [])}
+        audio_items={Map.get(@template, :audio_items, [])}
+        tablature={@tablature}
+        fretboard={@fretboard}
+      />
       <div class="template-actions">
         <.link
           id="template-customize"
@@ -385,6 +393,95 @@ defmodule FretmonkWeb.ExerciseComponents do
     </section>
     """
   end
+
+  @doc """
+  The read-only material of a template (contracts/ui-material-views.md § 1): videos, audio,
+  tablature and diagram, each shown only when present. Renders nothing when there is none.
+  """
+  attr :id, :string, default: "template-material"
+  attr :clips, :list, default: []
+  attr :audio_items, :list, default: []
+  attr :tablature, :map, default: nil
+  attr :fretboard, :map, default: nil
+
+  def material_view(assigns) do
+    assigns =
+      assign(assigns,
+        clips: for(c <- assigns.clips, do: material_clip(c)),
+        audio_items: for(a <- assigns.audio_items, do: material_audio(a))
+      )
+
+    ~H"""
+    <section
+      :if={@clips != [] or @audio_items != [] or @tablature != nil or @fretboard != nil}
+      id={@id}
+      class="material-view card"
+      aria-labelledby={"#{@id}-heading"}
+    >
+      <h2 id={"#{@id}-heading"}>{gettext("exercise.template.material_heading")}</h2>
+      <div :if={@clips != []} id={"#{@id}-clips"} class="material-part">
+        <h3>{gettext("editor.video.title")}</h3>
+        <ol id="template-clip-list" class="clip-list">
+          <.clip_row
+            :for={{clip, index} <- Enum.with_index(@clips)}
+            clip={clip}
+            index={index}
+            read_only={true}
+          />
+        </ol>
+        <div id="clip-preview" class="clip-preview" phx-hook="ClipPreview" phx-update="ignore" hidden>
+        </div>
+      </div>
+      <div :if={@audio_items != []} id={"#{@id}-audio"} class="material-part">
+        <h3>{gettext("audio.heading")}</h3>
+        <ol id="template-audio-list" class="audio-list">
+          <.audio_row
+            :for={{item, index} <- Enum.with_index(@audio_items)}
+            item={item}
+            index={index}
+            read_only={true}
+          />
+        </ol>
+        <div
+          id="audio-preview"
+          class="audio-preview"
+          phx-hook="AudioPreview"
+          phx-update="ignore"
+          hidden
+        >
+        </div>
+      </div>
+      <div :if={@tablature} id={"#{@id}-tablature"} class="material-part">
+        <h3>{gettext("tablature.heading")}</h3>
+        <div
+          id="template-tablature"
+          phx-hook="MaterialView"
+          phx-update="ignore"
+          data-tablature={Jason.encode!(@tablature)}
+          data-unavailable={gettext("material.unavailable")}
+        >
+        </div>
+      </div>
+      <div :if={@fretboard} id={"#{@id}-fretboard"} class="material-part">
+        <h3>{gettext("fretboard.heading")}</h3>
+        <div
+          id="template-fretboard"
+          phx-hook="MaterialView"
+          phx-update="ignore"
+          data-fretboard={Jason.encode!(@fretboard)}
+          data-unavailable={gettext("material.unavailable")}
+        >
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  defp material_clip(clip) do
+    clip |> Map.from_struct() |> Map.merge(%{key: clip.id, status: :pending, title: nil})
+  end
+
+  defp material_audio(item), do: item |> Map.from_struct() |> Map.put(:key, item.id)
 
   @doc """
   The invitation shown when the user owns no exercise yet but templates are available:
@@ -800,6 +897,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   """
   attr :clip, :map, required: true
   attr :index, :integer, required: true
+  attr :read_only, :boolean, default: false
 
   def clip_row(assigns) do
     assigns = assign(assigns, :display_name, clip_display_name(assigns.clip, assigns.index))
@@ -807,15 +905,25 @@ defmodule FretmonkWeb.ExerciseComponents do
     ~H"""
     <li
       id={"clip-row-#{@clip.key}"}
-      class="clip-row"
+      class={["clip-row", @read_only && "clip-row--read-only"]}
       data-status={status_name(@clip.status)}
+      data-video-id={@read_only && @clip.video_id}
+      data-start-seconds={@read_only && @clip.start_seconds}
+      data-end-seconds={@read_only && @clip.end_seconds}
+      data-loop={@read_only && to_string(@clip.loop)}
     >
-      <input type="hidden" name={clip_name(@index, :key)} value={@clip.key} />
-      <input type="hidden" name={clip_name(@index, :video_id)} value={@clip.video_id} />
-      <input type="hidden" name={clip_name(@index, :start_seconds)} value={@clip.start_seconds} />
-      <input type="hidden" name={clip_name(@index, :end_seconds)} value={@clip.end_seconds} />
-      <input type="hidden" name={clip_name(@index, :name)} value={@clip.name} />
-      <input type="hidden" name={clip_name(@index, :loop)} value={to_string(@clip.loop)} />
+      <%= unless @read_only do %>
+        <input type="hidden" name={clip_name(@index, :key)} value={@clip.key} />
+        <input type="hidden" name={clip_name(@index, :video_id)} value={@clip.video_id} />
+        <input
+          type="hidden"
+          name={clip_name(@index, :start_seconds)}
+          value={@clip.start_seconds}
+        />
+        <input type="hidden" name={clip_name(@index, :end_seconds)} value={@clip.end_seconds} />
+        <input type="hidden" name={clip_name(@index, :name)} value={@clip.name} />
+        <input type="hidden" name={clip_name(@index, :loop)} value={to_string(@clip.loop)} />
+      <% end %>
       <%!-- The thumbnail opens the preview player on demand (#52). --%>
       <button
         type="button"
@@ -880,7 +988,11 @@ defmodule FretmonkWeb.ExerciseComponents do
           <span class="sr-only">{gettext("clip.new_tab_hint")}</span>
         </a>
       </div>
+      <span :if={@read_only && @clip.loop} id={"clip-loop-#{@clip.key}"} class="material-loop">
+        {gettext("material.loop_on")}
+      </span>
       <button
+        :if={!@read_only}
         type="button"
         id={"clip-loop-#{@clip.key}"}
         class="chip"
@@ -892,6 +1004,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         {gettext("editor.video.loop")}
       </button>
       <button
+        :if={!@read_only}
         type="button"
         id={"clip-remove-#{@clip.key}"}
         class="icon-button-circular-outline clip-remove"
@@ -1039,17 +1152,33 @@ defmodule FretmonkWeb.ExerciseComponents do
   """
   attr :item, :map, required: true
   attr :index, :integer, required: true
+  attr :read_only, :boolean, default: false
 
   def audio_row(assigns) do
     ~H"""
-    <li id={"audio-row-#{@item.key}"} class="audio-row">
-      <input type="hidden" name={audio_name(@index, :key)} value={@item.key} />
-      <input type="hidden" name={audio_name(@index, :url)} value={@item.url} />
-      <input type="hidden" name={audio_name(@index, :start_seconds)} value={@item.start_seconds} />
-      <input type="hidden" name={audio_name(@index, :end_seconds)} value={@item.end_seconds} />
-      <input type="hidden" name={audio_name(@index, :name)} value={@item.name} />
-      <input type="hidden" name={audio_name(@index, :kind)} value={@item.kind} />
-      <input type="hidden" name={audio_name(@index, :loop)} value={to_string(@item.loop)} />
+    <li
+      id={"audio-row-#{@item.key}"}
+      class={["audio-row", @read_only && "audio-row--read-only"]}
+      data-url={@read_only && @item.url}
+      data-start-seconds={@read_only && @item.start_seconds}
+      data-end-seconds={@read_only && @item.end_seconds}
+      data-name={@read_only && @item.name}
+      data-kind={@read_only && @item.kind}
+      data-loop={@read_only && to_string(@item.loop)}
+    >
+      <%= unless @read_only do %>
+        <input type="hidden" name={audio_name(@index, :key)} value={@item.key} />
+        <input type="hidden" name={audio_name(@index, :url)} value={@item.url} />
+        <input
+          type="hidden"
+          name={audio_name(@index, :start_seconds)}
+          value={@item.start_seconds}
+        />
+        <input type="hidden" name={audio_name(@index, :end_seconds)} value={@item.end_seconds} />
+        <input type="hidden" name={audio_name(@index, :name)} value={@item.name} />
+        <input type="hidden" name={audio_name(@index, :kind)} value={@item.kind} />
+        <input type="hidden" name={audio_name(@index, :loop)} value={to_string(@item.loop)} />
+      <% end %>
       <%!-- Plays the draft values in the preview player above the list (#70). --%>
       <button
         type="button"
@@ -1077,7 +1206,14 @@ defmodule FretmonkWeb.ExerciseComponents do
           </span>
         </p>
       </div>
+      <span :if={@read_only} id={"audio-kind-#{@item.key}"} class="material-kind">
+        {audio_kind_label(@item.kind)}
+      </span>
+      <span :if={@read_only && @item.loop} id={"audio-loop-#{@item.key}"} class="material-loop">
+        {gettext("material.loop_on")}
+      </span>
       <button
+        :if={!@read_only}
         type="button"
         id={"audio-kind-#{@item.key}"}
         class="chip"
@@ -1088,6 +1224,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         {audio_kind_label(@item.kind)}
       </button>
       <button
+        :if={!@read_only}
         type="button"
         id={"audio-loop-#{@item.key}"}
         class="chip"
@@ -1099,6 +1236,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         {gettext("audio.loop")}
       </button>
       <button
+        :if={!@read_only}
         type="button"
         id={"audio-remove-#{@item.key}"}
         class="icon-button-circular-outline audio-remove"

@@ -6330,6 +6330,46 @@ button.clip-thumb:hover .clip-thumb-play {
   margin: 0;
 }
 
+/* Read-only material of a template (033): the editor rows without their controls, tokens only. */
+.material-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-8);
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.material-view h2,
+.material-view h3 {
+  margin: 0;
+}
+
+.material-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+}
+
+.material-view .clip-list,
+.material-view .audio-list {
+  margin: 0;
+}
+
+.material-loop,
+.material-kind {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.material-unavailable {
+  margin: 0;
+}
+
+.gallery-exercise .material-view {
+  margin-block-start: var(--fm-space-10);
+}
+
 /* Inline definition list (02 § 11): label left, value right in text.secondary, subtle line below. */
 .definition-list {
   display: flex;
@@ -6935,7 +6975,7 @@ button.clip-thumb:hover .clip-thumb-play {
 /* A scale note under a chord: a tinted fill, so it is told from the hollow "Outra nota" (#52). */
 .fb-cell[data-kind="scale"][data-highlighted="false"] .fb-note {
   border-color: var(--fm-color-degree-layer-border);
-  background: color-mix(in srgb, var(--fm-color-degree-layer-border) 45%, var(--fm-color-bg-page));
+  background: var(--fm-color-degree-layer-fill);
   color: var(--fm-color-degree-layer-text);
 }
 
@@ -7050,7 +7090,7 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .fb-legend-swatch[data-kind="scale"] {
   border-color: var(--fm-color-degree-layer-border);
-  background: color-mix(in srgb, var(--fm-color-degree-layer-border) 45%, var(--fm-color-bg-page));
+  background: var(--fm-color-degree-layer-fill);
 }
 
 .fb-legend-swatch[data-family="root"] {

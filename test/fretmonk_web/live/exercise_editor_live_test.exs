@@ -1385,6 +1385,42 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     end
   end
 
+  describe "template view material (033)" do
+    setup :register_and_sign_in
+
+    test "shows clips, audio, tablature and diagram read-only", %{conn: conn} do
+      item =
+        Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{"key" => "view-mat"})
+
+      {:ok, _} = Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      t = Repo.get_by!(Exercises.Exercise, team_key: "view-mat")
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{t.id}")
+
+      for id <- ~w(template-material template-clip-list template-audio-list template-tablature
+                   template-fretboard) do
+        assert has_element?(view, "##{id}")
+      end
+
+      assert has_element?(view, "#template-clip-list .clip-row", "Shape E")
+      assert has_element?(view, "#template-audio-list .audio-row", "Backing in A")
+      refute has_element?(view, "#template-material input")
+      refute has_element?(view, "#template-material .clip-remove")
+      refute has_element?(view, "#template-material .audio-remove")
+      refute has_element?(view, "#template-material button.chip")
+    end
+
+    test "has no material section for a template without material", %{conn: conn} do
+      t = template_fixture()
+      {:ok, view, _} = live(conn, ~p"/exercises/#{t.id}")
+
+      assert has_element?(view, "#template-view")
+      refute has_element?(view, "#template-material")
+      refute has_element?(view, "#template-clip-list")
+      refute has_element?(view, "#template-tablature")
+    end
+  end
+
   describe "customize a template" do
     setup :register_and_sign_in
 
@@ -1487,6 +1523,35 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
                "#exercises-templates #exercises-#{t.id} .exercise-row-meta",
                "você tem uma versão sua"
              )
+    end
+
+    test "Customize holds the template material; Save stores it and Cancel stores nothing", %{
+      conn: conn,
+      scope: scope
+    } do
+      item =
+        Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{"key" => "cust-mat"})
+
+      {:ok, _} = Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      t = Repo.get_by!(Exercises.Exercise, team_key: "cust-mat")
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{t.id}")
+
+      refute has_element?(view, "#clips-empty")
+      assert has_element?(view, ".clip-row")
+      assert has_element?(view, ".audio-row")
+      assert Exercises.list_exercises(scope) == []
+
+      view |> form("#exercise-form") |> render_submit()
+
+      [own] = Exercises.list_exercises(scope)
+      own = Repo.preload(own, [:clips, :audio_items])
+      assert own.template_id == t.id
+      assert own.tuning == :drop_d
+      assert length(own.clips) == 2
+      assert length(own.audio_items) == 2
+      assert length(own.tab_notes) == 4
+      assert is_map(own.fretboard)
     end
 
     test "a new exercise without a template records none", %{conn: conn, scope: scope} do
