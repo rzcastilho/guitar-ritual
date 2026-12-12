@@ -8,9 +8,9 @@ defmodule Fretmonk.Templates do
   """
   import Ecto.Query
 
-  alias Fretmonk.Exercises.{Exercise, NameKey}
+  alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, VideoClip}
   alias Fretmonk.Repo
-  alias Fretmonk.Templates.{Input, TeamIdentity, TemplateChange, TemplateText}
+  alias Fretmonk.Templates.{Input, Material, TeamIdentity, TemplateChange, TemplateText}
 
   @repo_opts [log: false]
   @display_language "pt"
@@ -166,7 +166,7 @@ defmodule Fretmonk.Templates do
       )
       |> Repo.all(@repo_opts)
 
-    from(e in Exercise, where: e.id in ^ids, preload: :texts)
+    from(e in Exercise, where: e.id in ^ids, preload: [:texts, :clips, :audio_items])
     |> Repo.all(@repo_opts)
     |> Map.new(&{&1.team_key, &1})
   end
@@ -183,6 +183,7 @@ defmodule Fretmonk.Templates do
       end
 
     replace_texts(exercise, item)
+    replace_material(exercise, item)
     record(identity, "load", item.key)
     %{key: item.key, status: :loaded}
   end
@@ -196,8 +197,12 @@ defmodule Fretmonk.Templates do
       |> Ecto.Changeset.put_change(:lock_version, existing.lock_version + 1)
       |> Repo.update(@repo_opts)
       |> case do
-        {:ok, exercise} -> replace_texts(exercise, item)
-        {:error, changeset} -> Repo.rollback(changeset)
+        {:ok, exercise} ->
+          replace_texts(exercise, item)
+          replace_material(exercise, item)
+
+        {:error, changeset} ->
+          Repo.rollback(changeset)
       end
 
       record(identity, "update", item.key)
@@ -233,7 +238,12 @@ defmodule Fretmonk.Templates do
       category: item.category,
       default_duration_minutes: item.default_duration_minutes,
       default_start_bpm: item.default_start_bpm,
-      default_target_bpm: item.default_target_bpm
+      default_target_bpm: item.default_target_bpm,
+      tuning: item.tuning,
+      tab_signature: item.tablature.signature,
+      tab_measures: item.tablature.measures,
+      tab_notes: item.tablature.notes,
+      fretboard: item.fretboard
     }
   end
 
@@ -245,7 +255,36 @@ defmodule Fretmonk.Templates do
       existing.default_duration_minutes == item.default_duration_minutes and
       existing.default_start_bpm == item.default_start_bpm and
       existing.default_target_bpm == item.default_target_bpm and
-      stored == item.texts
+      stored == item.texts and
+      Material.from_exercise(existing) == Material.from_input(item)
+  end
+
+  # Full replacement: clips and audio items not sent are removed; `position` is the list index.
+  defp replace_material(%Exercise{id: id}, item) do
+    from(c in VideoClip, where: c.exercise_id == ^id) |> Repo.delete_all(@repo_opts)
+    from(a in AudioItem, where: a.exercise_id == ^id) |> Repo.delete_all(@repo_opts)
+    now = DateTime.utc_now()
+
+    clips =
+      item.clips
+      |> Enum.with_index()
+      |> Enum.map(fn {clip, position} ->
+        clip
+        |> Map.merge(%{id: Ecto.UUID.generate(), exercise_id: id, position: position})
+        |> Map.merge(%{inserted_at: now, updated_at: now})
+      end)
+
+    audio =
+      item.audio_items
+      |> Enum.with_index()
+      |> Enum.map(fn {audio, position} ->
+        audio
+        |> Map.merge(%{id: Ecto.UUID.generate(), exercise_id: id, position: position})
+        |> Map.merge(%{inserted_at: now, updated_at: now})
+      end)
+
+    if clips != [], do: Repo.insert_all(VideoClip, clips, @repo_opts)
+    if audio != [], do: Repo.insert_all(AudioItem, audio, @repo_opts)
   end
 
   # Full replacement: languages not sent are removed (FR-016).

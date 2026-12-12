@@ -9,12 +9,13 @@ defmodule Fretmonk.Templates.Input do
   use Ecto.Schema
 
   alias Fretmonk.Exercises.Category
+  alias Fretmonk.Templates.MaterialInput
 
   @max_batch 200
   @key_format ~r/\A[a-z0-9][a-z0-9-]{0,63}\z/
   @languages ["pt", "en"]
   @durations Enum.to_list(5..120//5)
-  @item_fields ~w(key category default_duration_minutes default_start_bpm default_target_bpm texts)
+  @item_fields ~w(key category default_duration_minutes default_start_bpm default_target_bpm texts clips audio_items tablature fretboard tuning)
   @categories Map.new(Category.values(), &{Atom.to_string(&1), &1})
 
   @primary_key false
@@ -25,6 +26,11 @@ defmodule Fretmonk.Templates.Input do
     field :default_start_bpm, :integer
     field :default_target_bpm, :integer
     field :texts, :map
+    field :clips, {:array, :map}, default: []
+    field :audio_items, {:array, :map}, default: []
+    field :tablature, :map
+    field :fretboard, :map
+    field :tuning, Ecto.Enum, values: [:standard, :drop_d, :half_step_down], default: :standard
   end
 
   @type error :: %{
@@ -161,13 +167,26 @@ defmodule Fretmonk.Templates.Input do
     {texts, text_errors} = validate_texts(get(item, "texts"), label, index)
     errors = text_errors ++ errors
 
+    {material, material_problems} = MaterialInput.validate(item)
+
+    errors =
+      material_problems
+      |> Enum.map(&error(label, index, &1.field, &1.code, &1.message))
+      |> Enum.reverse()
+      |> Kernel.++(errors)
+
     input = %__MODULE__{
       key: label,
       category: category,
       default_duration_minutes: duration,
       default_start_bpm: get(item, "default_start_bpm"),
       default_target_bpm: get(item, "default_target_bpm"),
-      texts: texts
+      texts: texts,
+      clips: material.clips,
+      audio_items: material.audio_items,
+      tablature: material.tablature,
+      fretboard: material.fretboard,
+      tuning: material.tuning
     }
 
     {input, Enum.reverse(errors)}

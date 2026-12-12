@@ -1,6 +1,7 @@
 defmodule Fretmonk.TemplatesTest do
   use Fretmonk.DataCase, async: true
 
+  import Fretmonk.TemplateMaterialFixtures
   import Fretmonk.TemplatesFixtures
 
   alias Fretmonk.Exercises.Exercise
@@ -378,6 +379,208 @@ defmodule Fretmonk.TemplatesTest do
                Templates.apply_batch(identity, batch([template_attrs(%{"key" => "shape-1"})]))
 
       assert {:error, [%{code: "templates_required"}]} = Templates.apply_batch(identity, %{})
+    end
+  end
+
+  describe "material (033)" do
+    defp stored(key) do
+      Repo.get_by!(Exercise, team_key: key) |> Repo.preload([:clips, :audio_items])
+    end
+
+    test "insert and update write tuning, tablature, diagram, clips and audio" do
+      identity = team_identity_fixture()
+      item = template_with_material_attrs(%{"key" => "mat-1"})
+
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+
+      exercise = stored("mat-1")
+      assert exercise.tuning == :drop_d
+      assert exercise.tab_signature == "4/4"
+      assert exercise.tab_measures == 1
+      assert length(exercise.tab_notes) == 4
+      assert is_map(exercise.fretboard)
+
+      assert Enum.map(exercise.clips, &{&1.position, &1.video_id, &1.start_seconds}) ==
+               [{0, "dQw4w9WgXcQ", 30}, {1, "dQw4w9WgXcQ", 100}]
+
+      assert [%{position: 0, kind: :backing}, %{position: 1, kind: :reference}] =
+               exercise.audio_items
+
+      changed =
+        item
+        |> Map.put("default_start_bpm", 70)
+        |> Map.put("clips", [clip_attrs(%{"name" => "Only"})])
+        |> Map.put("tuning", "half_step_down")
+
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(identity, batch([changed]))
+
+      exercise = stored("mat-1")
+      assert exercise.tuning == :half_step_down
+      assert [%{name: "Only", position: 0}] = exercise.clips
+    end
+
+    test "absent, null and empty lists remove material and absent tuning stores standard" do
+      identity = team_identity_fixture()
+
+      for {removal, n} <- Enum.with_index([%{}, nil, []], 1) do
+        key = "mat-rm-#{n}"
+        item = template_with_material_attrs(%{"key" => key})
+        {:ok, _} = Templates.apply_batch(identity, batch([item]))
+
+        cleared =
+          item
+          |> Map.put("default_start_bpm", 90 + n)
+          |> Map.merge(%{"clips" => removal, "audio_items" => removal})
+          |> Map.merge(%{"tablature" => removal && nil, "fretboard" => nil, "tuning" => nil})
+          |> then(fn map ->
+            if removal == %{},
+              do: Map.drop(map, ~w(clips audio_items tablature fretboard tuning)),
+              else: map
+          end)
+
+        assert {:ok, [%{status: :updated}]} = Templates.apply_batch(identity, batch([cleared]))
+
+        exercise = stored(key)
+        assert exercise.clips == []
+        assert exercise.audio_items == []
+        assert exercise.tab_notes == []
+        assert exercise.fretboard == nil
+        assert exercise.tuning == :standard
+      end
+    end
+
+    test "an invalid batch writes nothing" do
+      identity = team_identity_fixture()
+      good = template_with_material_attrs(%{"key" => "mat-good"})
+      bad = template_with_material_attrs(%{"key" => "mat-bad", "tuning" => "open_g"})
+
+      assert {:error, [%{key: "mat-bad", field: "tuning", code: "tuning_invalid"}]} =
+               Templates.apply_batch(identity, batch([good, bad]))
+
+      refute Repo.get_by(Exercise, team_key: "mat-good")
+      assert Repo.all(TemplateChange) == []
+    end
+
+    test "errors carry key, index, field, code and a fixed message" do
+      identity = team_identity_fixture()
+
+      item =
+        template_with_material_attrs(%{
+          "key" => "mat-err",
+          "clips" => [clip_attrs(%{"url" => "SECRET"})]
+        })
+
+      assert {:error, [error]} = Templates.apply_batch(identity, batch([item]))
+
+      assert %{key: "mat-err", index: 0, field: "clips.0.url", code: "link_invalid"} = error
+      refute error.message =~ "SECRET"
+    end
+
+    test "SC-006: 200 templates with full material encode under 1 000 000 bytes and apply" do
+      identity = team_identity_fixture()
+      items = sc006_batch(200)
+
+      assert byte_size(Jason.encode!(batch(items))) < 1_000_000
+      assert {:ok, results} = Templates.apply_batch(identity, batch(items))
+      assert length(results) == 200
+      assert Enum.all?(results, &(&1.status == :loaded))
+      assert length(stored("sc006-200").tab_notes) == 64
+    end
+  end
+
+  describe "material change detection (033)" do
+    setup do
+      identity = team_identity_fixture()
+      item = template_with_material_attrs(%{"key" => "det-1"})
+      {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+      %{identity: identity, item: item}
+    end
+
+    defp update_count(key), do: key |> changes() |> Enum.count(&(&1.action == "update"))
+
+    test "a material-only difference is updated with one update record", ctx do
+      changed =
+        Map.update!(ctx.item, "clips", fn [first, second] ->
+          [Map.put(first, "end_seconds", 96), second]
+        end)
+
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(ctx.identity, batch([changed]))
+      assert update_count("det-1") == 1
+      assert [%{end_seconds: 96} | _] = stored("det-1").clips |> Enum.sort_by(& &1.position)
+    end
+
+    test "tuning, diagram and audio differences are updates too", ctx do
+      for {field, value} <- [
+            {"tuning", "half_step_down"},
+            {"fretboard", nil},
+            {"audio_items", []}
+          ] do
+        changed = Map.put(ctx.item, field, value)
+
+        assert {:ok, [%{status: :updated}]} =
+                 Templates.apply_batch(ctx.identity, batch([changed]))
+
+        {:ok, _} = Templates.apply_batch(ctx.identity, batch([ctx.item]))
+      end
+    end
+
+    test "an identical push is unchanged and records nothing", ctx do
+      assert {:ok, [%{status: :unchanged}]} =
+               Templates.apply_batch(ctx.identity, batch([ctx.item]))
+
+      assert update_count("det-1") == 0
+      assert length(changes("det-1")) == 1
+    end
+
+    test "reordering clips is an update", ctx do
+      changed = Map.update!(ctx.item, "clips", &Enum.reverse/1)
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(ctx.identity, batch([changed]))
+      assert update_count("det-1") == 1
+    end
+
+    test "another YouTube link form, a padded name and reordered tab notes are unchanged", ctx do
+      resend =
+        ctx.item
+        |> Map.update!("clips", fn [first, second] ->
+          [
+            Map.merge(first, %{
+              "url" => "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+              "name" => "  Shape E  "
+            }),
+            second
+          ]
+        end)
+        |> Map.update!(
+          "tablature",
+          &Map.update!(&1, "notes", fn notes -> Enum.reverse(notes) end)
+        )
+
+      assert {:ok, [%{status: :unchanged}]} = Templates.apply_batch(ctx.identity, batch([resend]))
+      assert update_count("det-1") == 0
+    end
+  end
+
+  describe "starter file material (033)" do
+    @starter Path.expand("../../priv/content/templates.json", __DIR__)
+
+    test "stores at least one template with tablature and diagram and no clip or audio link" do
+      params = @starter |> File.read!() |> Jason.decode!()
+      assert {:ok, results} = Templates.apply_batch(team_identity_fixture(), params)
+      assert Enum.all?(results, &(&1.status == :loaded))
+
+      stored_templates =
+        Repo.all(
+          from e in Exercise, where: not is_nil(e.team_key), preload: [:clips, :audio_items]
+        )
+
+      assert Enum.any?(stored_templates, &(&1.tab_notes != [] and is_map(&1.fretboard)))
+
+      assert Enum.any?(
+               stored_templates,
+               &(&1.team_key == "chromatic-1-2-3-4" and &1.tab_notes != [])
+             )
+
+      assert Enum.all?(stored_templates, &(&1.clips == [] and &1.audio_items == []))
     end
   end
 end

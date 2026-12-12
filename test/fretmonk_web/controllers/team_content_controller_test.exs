@@ -2,8 +2,10 @@ defmodule FretmonkWeb.TeamContentControllerTest do
   use FretmonkWeb.ConnCase, async: true
 
   import Fretmonk.GalleryFixtures, only: [plan_input: 1]
+  import Fretmonk.TemplateMaterialFixtures
   import Fretmonk.TemplatesFixtures
 
+  alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Gallery.{PlanChange, ReadyPlan}
   alias Fretmonk.Repo
   alias Fretmonk.Templates
@@ -266,6 +268,64 @@ defmodule FretmonkWeb.TeamContentControllerTest do
 
       assert [%{"code" => "duration_invalid"} = error] = body["errors"]
       refute Map.has_key?(error, "section")
+    end
+  end
+
+  describe "material (033)" do
+    test "422 lists every material error with key, field and code", %{conn: conn, token: token} do
+      item =
+        template_with_material_attrs(%{
+          "key" => "mat-c422",
+          "clips" => [clip_attrs(%{"start_seconds" => 50, "end_seconds" => 40})],
+          "tuning" => "open_g"
+        })
+
+      conn = conn |> authed(token) |> put_content(%{"templates" => [item]})
+
+      assert %{"errors" => errors} = json_response(conn, 422)
+
+      assert Enum.sort_by(errors, & &1["field"]) == [
+               %{
+                 "section" => "templates",
+                 "key" => "mat-c422",
+                 "field" => "clips.0.end_seconds",
+                 "code" => "end_after_start",
+                 "message" => "end must be after start"
+               },
+               %{
+                 "section" => "templates",
+                 "key" => "mat-c422",
+                 "field" => "tuning",
+                 "code" => "tuning_invalid",
+                 "message" => "must be one of standard, drop_d, half_step_down"
+               }
+             ]
+
+      assert Repo.get_by(Exercise, team_key: "mat-c422") == nil
+    end
+
+    test "413 names the limit as JSON", %{conn: conn, token: token} do
+      body =
+        Jason.encode!(%{
+          "templates" => [],
+          "plans" => [],
+          "padding" => String.duplicate("a", 1_000_100)
+        })
+
+      {413, _headers, response} =
+        assert_error_sent 413, fn ->
+          conn
+          |> authed(token)
+          |> put_req_header("content-type", "application/json")
+          |> put("/team/content", body)
+        end
+
+      assert Jason.decode!(response) == %{
+               "error" => "body_too_large",
+               "limit_bytes" => 1_000_000,
+               "message" =>
+                 "request body exceeds 1,000,000 bytes; split the file into smaller requests"
+             }
     end
   end
 end

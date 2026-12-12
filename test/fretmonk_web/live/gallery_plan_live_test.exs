@@ -418,4 +418,39 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
   end
 
   defp socket_scope, do: %Fretmonk.Accounts.Scope{}
+
+  describe "exercise material (033)" do
+    setup :register_and_sign_in
+
+    defp apply_material(key) do
+      item = Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{"key" => key})
+
+      {:ok, _} =
+        Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+    end
+
+    test "shows the material of a template that has it", %{conn: conn} do
+      apply_material("spider-walk")
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week/exercises/spider-walk")
+
+      for id <- ~w(template-material template-clip-list template-audio-list template-tablature
+                   template-fretboard) do
+        assert has_element?(view, "##{id}")
+      end
+
+      refute has_element?(view, "#template-material input")
+      refute has_element?(view, "#template-material .clip-remove")
+      refute has_element?(view, "#template-material .audio-remove")
+      refute has_element?(view, "#template-material button.chip")
+    end
+
+    test "has no material section for a template without material", %{conn: conn} do
+      load_week()
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week/exercises/chromatic-1-2-3-4")
+
+      assert has_element?(view, "#gallery-exercise")
+      refute has_element?(view, "#template-material")
+    end
+  end
 end

@@ -172,7 +172,10 @@ defmodule Fretmonk.Gallery do
     with true <- valid_key?(plan_key) and valid_key?(template_key),
          %{} = template <- fetch_plan_template(plan_key, template_key) do
       {:ok,
-       %{plan: %{key: template.plan_key, title: template.plan_title}, template: template.template}}
+       %{
+         plan: %{key: template.plan_key, title: template.plan_title},
+         template: with_material(template.template)
+       }}
     else
       _ -> {:error, :not_found}
     end
@@ -336,6 +339,19 @@ defmodule Fretmonk.Gallery do
     from(a in AudioItem, where: a.exercise_id == parent_as(:exercise).id, select: count())
   end
 
+  # The template's clips and audio, one query each, in position order (no N+1).
+  defp with_material(%{id: id} = template) do
+    clips = from(c in VideoClip, where: c.exercise_id == ^id, order_by: c.position)
+    audio = from(a in AudioItem, where: a.exercise_id == ^id, order_by: a.position)
+
+    template
+    |> Map.delete(:id)
+    |> Map.merge(%{
+      clips: Repo.all(clips, @repo_opts),
+      audio_items: Repo.all(audio, @repo_opts)
+    })
+  end
+
   defp fetch_plan_template(plan_key, template_key) do
     from(p in ReadyPlan,
       join: b in ReadyBlock,
@@ -349,9 +365,15 @@ defmodule Fretmonk.Gallery do
         plan_key: p.team_key,
         plan_title: p.title,
         template: %{
+          id: e.id,
           key: e.team_key,
           name: e.name,
           category: e.category,
+          tuning: e.tuning,
+          tab_signature: e.tab_signature,
+          tab_measures: e.tab_measures,
+          tab_notes: e.tab_notes,
+          fretboard: e.fretboard,
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
           default_target_bpm: e.default_target_bpm,

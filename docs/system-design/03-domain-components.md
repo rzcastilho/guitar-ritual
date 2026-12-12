@@ -322,6 +322,8 @@ Built audio states: editor row (default, type toggled, loop on, preview open, re
 
 Two documented deviations from the original drawing: (1) the editor row has no "Open link"; (2) the session row plays in an embedded player instead of an "Open" / "Open at 0:30" button.
 
+**Read-only variant (033):** the same two rows, used by the template views (`material_view/1`), without the controls. The row carries no hidden inputs, no remove button and no toggles; the thumbnail and the play button still open the preview, which reads the row's `data-*` values. The loop is shown as the static text "Repete" when it is on, and the audio type as static text. Everything else (thumbnail, name, range, duration, source, link) is the editor row's. Below the rows, a template's tablature and diagram appear as the session's read-only renderings (§ 13.6 and the session diagram), each under its own heading; a render error leaves one plain line "Este material não pôde ser exibido." and never an error code.
+
 ## 16. Exercise list and row
 
 The exercise list holds two kinds of item: the user's own exercises and the team's templates. They are told apart in five ways at once, so no single cue carries it.

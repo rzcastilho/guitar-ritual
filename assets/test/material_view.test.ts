@@ -1,0 +1,91 @@
+import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {MaterialView, renderMaterial} from "../js/material_view"
+import {defaultConfig} from "../js/fretboard/model"
+import {readClip} from "../js/clip_preview"
+import {readAudio} from "../js/audio_preview"
+
+const tablature = {
+  tuning: "standard",
+  signature: "4/4",
+  measures: 1,
+  notes: [
+    [6, 1, 5, null],
+    [5, 3, 7, "h"],
+  ],
+}
+
+const fretboard = {...defaultConfig("scale"), tuning: "standard"}
+
+function host(attr: "tablature" | "fretboard", value: unknown): HTMLElement {
+  document.body.innerHTML = `<div id="template-${attr}"></div>`
+  const el = document.getElementById(`template-${attr}`) as HTMLElement
+  el.dataset[attr] = typeof value === "string" ? value : JSON.stringify(value)
+  return el
+}
+
+beforeEach(() => {
+  document.documentElement.lang = "en"
+})
+afterEach(() => {
+  document.body.innerHTML = ""
+})
+
+describe("MaterialView", () => {
+  it("renders the tablature as a read-only staff on mount", () => {
+    const el = host("tablature", tablature)
+    MaterialView.mounted.call({el})
+
+    expect(el.querySelector("figure.tab--session")).not.toBeNull()
+    expect(el.querySelector("[role=img]")).not.toBeNull()
+    expect(el.querySelector("button")).toBeNull()
+  })
+
+  it("renders the diagram session view", () => {
+    const el = host("fretboard", fretboard)
+    renderMaterial(el)
+
+    expect(el.querySelector(".fb-session")).not.toBeNull()
+    expect(el.querySelector("[role=img]")).not.toBeNull()
+  })
+
+  it("shows the catalog line when the payload cannot be drawn", () => {
+    const el = host("tablature", "{not json")
+    renderMaterial(el)
+
+    expect(el.querySelector(".material-unavailable")?.textContent).toBe(
+      "This material could not be shown.",
+    )
+    expect(el.querySelector("figure")).toBeNull()
+  })
+
+  it("shows the same line when the structure is wrong", () => {
+    const el = host("fretboard", {tuning: "standard"})
+    renderMaterial(el)
+
+    expect(el.querySelector(".material-unavailable")).not.toBeNull()
+  })
+})
+
+describe("read-only rows", () => {
+  it("readClip falls back to the row's data attributes", () => {
+    document.body.innerHTML = `
+      <li id="clip-row-c1" data-video-id="dQw4w9WgXcQ" data-start-seconds="30"
+          data-end-seconds="95" data-loop="true">
+        <p class="clip-name">Shape E</p>
+      </li>`
+    const clip = readClip(document.getElementById("clip-row-c1") as HTMLElement)
+
+    expect(clip).toMatchObject({videoId: "dQw4w9WgXcQ", start: 30, end: 95, name: "Shape E", loop: true})
+  })
+
+  it("readAudio falls back to the row's data attributes", () => {
+    document.body.innerHTML = `
+      <li id="audio-row-a1" data-url="https://example.com/a.mp3" data-kind="reference"
+          data-start-seconds="0" data-loop="false">
+        <p class="audio-name">Backing</p><span class="audio-source">example.com</span>
+      </li>`
+    const item = readAudio(document.getElementById("audio-row-a1") as HTMLElement)
+
+    expect(item).toMatchObject({url: "https://example.com/a.mp3", kind: "reference", start: 0, end: null, loop: false})
+  })
+})

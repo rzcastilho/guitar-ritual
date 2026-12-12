@@ -3005,3 +3005,18 @@ msgstr "optional"
 #, elixir-autogen, elixir-format
 msgid "audio.loop"
 msgstr "Loop audio"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "exercise.template.material_heading"
+msgstr "Material"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "material.loop_on"
+msgstr "Loops"
+
+#: lib/fretmonk_web/components/exercise_components.ex
+#, elixir-autogen, elixir-format
+msgid "material.unavailable"
+msgstr "This material could not be shown."

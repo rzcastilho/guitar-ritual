@@ -27,10 +27,14 @@ defmodule Mix.Tasks.Content.Push do
     Application.ensure_all_started(:req)
 
     response =
-      Req.put!(String.trim_trailing(url, "/") <> "/team/content",
-        json: body,
-        auth: {:bearer, token},
-        retry: false
+      Req.put!(
+        String.trim_trailing(url, "/") <> "/team/content",
+        [
+          json: body,
+          auth: {:bearer, token},
+          headers: [accept: "application/json"],
+          retry: false
+        ] ++ Application.get_env(:fretmonk, :team_push_req_options, [])
       )
 
     report(response)
@@ -52,6 +56,11 @@ defmodule Mix.Tasks.Content.Push do
       )
     end
 
+    Mix.raise("push failed (HTTP #{status})")
+  end
+
+  defp report(%Req.Response{status: status, body: %{"message" => message}}) do
+    Mix.shell().error(message)
     Mix.raise("push failed (HTTP #{status})")
   end
 

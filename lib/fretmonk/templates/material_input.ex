@@ -1,0 +1,309 @@
+defmodule Fretmonk.Templates.MaterialInput do
+  @moduledoc """
+  Validation of the material of one template item (data-model.md § 8): `clips`, `audio_items`,
+  `tablature`, `fretboard` and `tuning`.
+
+  The JSON shape is checked here (so `"90"` is not silently cast to a number); the value rules
+  are those of an own exercise, reused from `VideoClip.changeset/3`, `AudioItem.changeset/3`,
+  `YouTubeLink`, `Tablature.decode/1` and `Fretboard.decode/1`. Messages are fixed texts and
+  never echo the submitted values.
+  """
+  alias Fretmonk.Exercises.{AudioItem, Fretboard, Tablature, VideoClip, YouTubeLink}
+
+  @max_entries 20
+  @tunings %{"standard" => :standard, "drop_d" => :drop_d, "half_step_down" => :half_step_down}
+  @kinds %{"backing" => :backing, "reference" => :reference}
+  @clip_keys ~w(url start_seconds end_seconds name loop)
+  @audio_keys ~w(url start_seconds end_seconds name kind loop)
+
+  @type problem :: %{field: String.t(), code: String.t(), message: String.t()}
+  @type material :: %{
+          clips: [map()],
+          audio_items: [map()],
+          tablature: Tablature.t(),
+          fretboard: map() | nil,
+          tuning: :standard | :drop_d | :half_step_down
+        }
+
+  @doc """
+  Validates the material fields of a template item (a map with string keys). Returns the
+  normalized material and every problem found, in field order.
+  """
+  @spec validate(map()) :: {material(), [problem()]}
+  def validate(item) when is_map(item) do
+    {clips, clip_problems} = entries(get(item, "clips"), "clips", &clip/2)
+    {audio, audio_problems} = entries(get(item, "audio_items"), "audio_items", &audio/2)
+    {tablature, tablature_problems} = tablature(get(item, "tablature"))
+    {fretboard, fretboard_problems} = fretboard(get(item, "fretboard"))
+    {tuning, tuning_problems} = tuning(get(item, "tuning"))
+
+    material = %{
+      clips: clips,
+      audio_items: audio,
+      tablature: tablature,
+      fretboard: fretboard,
+      tuning: tuning
+    }
+
+    problems =
+      tuning_problems ++
+        clip_problems ++ audio_problems ++ tablature_problems ++ fretboard_problems
+
+    {material, problems}
+  end
+
+  # --- tuning, tablature, fretboard -----------------------------------------------------
+
+  defp tuning(nil), do: {:standard, []}
+
+  defp tuning(value) when is_binary(value) do
+    case Map.fetch(@tunings, value) do
+      {:ok, tuning} -> {tuning, []}
+      :error -> {:standard, [tuning_problem()]}
+    end
+  end
+
+  defp tuning(_), do: {:standard, [tuning_problem()]}
+
+  defp tuning_problem,
+    do: problem("tuning", "tuning_invalid", "must be one of standard, drop_d, half_step_down")
+
+  defp tablature(nil), do: {Tablature.default(), []}
+
+  defp tablature(%{} = raw) do
+    case Tablature.decode(raw) do
+      {:ok, tablature} -> {tablature, []}
+      :error -> {Tablature.default(), [tablature_problem()]}
+    end
+  end
+
+  defp tablature(_), do: {Tablature.default(), [tablature_problem()]}
+
+  defp tablature_problem,
+    do: problem("tablature", "tablature_invalid", "tablature is not valid")
+
+  defp fretboard(nil), do: {nil, []}
+
+  defp fretboard(%{} = raw) do
+    case Fretboard.decode(raw) do
+      {:ok, config} -> {Fretboard.normalize(config), []}
+      :error -> {nil, [fretboard_problem()]}
+    end
+  end
+
+  defp fretboard(_), do: {nil, [fretboard_problem()]}
+
+  defp fretboard_problem,
+    do: problem("fretboard", "fretboard_invalid", "fretboard diagram is not valid")
+
+  # --- clips and audio items ------------------------------------------------------------
+
+  defp entries(nil, _field, _fun), do: {[], []}
+
+  defp entries(list, field, fun) when is_list(list) do
+    {valid, problems} =
+      list
+      |> Enum.take(@max_entries)
+      |> Enum.with_index()
+      |> Enum.map(fn {entry, index} -> fun.(entry, "#{field}.#{index}") end)
+      |> Enum.unzip()
+
+    limit =
+      if length(list) > @max_entries,
+        do: [list_problem(field)],
+        else: []
+
+    {Enum.reject(valid, &is_nil/1), limit ++ List.flatten(problems)}
+  end
+
+  defp entries(_, field, _fun), do: {[], [list_problem(field)]}
+
+  defp list_problem("clips"),
+    do: problem("clips", "clips_invalid", "send a list of at most 20 clips")
+
+  defp list_problem("audio_items"),
+    do: problem("audio_items", "audio_items_invalid", "send a list of at most 20 audio items")
+
+  defp clip(%{} = entry, path) do
+    {link_id, link_problems} =
+      case YouTubeLink.video_id(get(entry, "url")) do
+        {:ok, id} ->
+          {id, []}
+
+        {:error, _} ->
+          {nil, [problem(path <> ".url", "link_invalid", "not a recognized YouTube link")]}
+      end
+
+    shape = shape_problems(entry, path, @clip_keys)
+
+    attrs =
+      attrs(entry, [:start_seconds, :end_seconds, :name, :loop], shape)
+      |> put_if(:video_id, link_id)
+
+    changeset = VideoClip.changeset(%VideoClip{}, attrs, 0)
+
+    problems = shape ++ link_problems ++ changeset_problems(changeset, path)
+    finish(problems, changeset, [:video_id, :start_seconds, :end_seconds, :name, :loop])
+  end
+
+  defp clip(_entry, path), do: {nil, [entry_problem(path)]}
+
+  defp audio(%{} = entry, path) do
+    {kind, kind_problems} =
+      case get(entry, "kind") do
+        nil ->
+          {:backing, []}
+
+        value when is_binary(value) ->
+          case Map.fetch(@kinds, value) do
+            {:ok, kind} -> {kind, []}
+            :error -> {nil, [kind_problem(path)]}
+          end
+
+        _ ->
+          {nil, [kind_problem(path)]}
+      end
+
+    url = get(entry, "url")
+
+    url_problems =
+      if is_binary(url),
+        do: [],
+        else: [problem(path <> ".url", "link_invalid", audio_link_message())]
+
+    shape = shape_problems(entry, path, @audio_keys)
+
+    attrs =
+      entry
+      |> attrs([:start_seconds, :end_seconds, :name, :loop], shape)
+      |> put_if(:url, if(is_binary(url), do: url))
+      |> put_if(:kind, kind)
+
+    changeset = AudioItem.changeset(%AudioItem{}, attrs, 0)
+
+    problems = shape ++ kind_problems ++ url_problems ++ changeset_problems(changeset, path)
+    finish(problems, changeset, [:url, :start_seconds, :end_seconds, :name, :kind, :loop])
+  end
+
+  defp audio(_entry, path), do: {nil, [entry_problem(path)]}
+
+  defp kind_problem(path),
+    do: problem(path <> ".kind", "kind_invalid", "must be backing or reference")
+
+  defp audio_link_message, do: "must be a complete https link of at most 2,048 characters"
+
+  defp entry_problem(path), do: problem(path, "item_invalid", "must be an object")
+
+  # Unknown keys and the JSON types of `start_seconds`, `end_seconds`, `name` and `loop`.
+  defp shape_problems(entry, path, allowed) do
+    unknown =
+      entry
+      |> Map.keys()
+      |> Enum.map(&to_string/1)
+      |> Enum.reject(&(&1 in allowed))
+      |> Enum.sort()
+      |> Enum.map(&problem("#{path}.#{&1}", "field_unknown", "unknown field"))
+
+    times =
+      for key <- ["start_seconds", "end_seconds"],
+          value = get(entry, key),
+          not is_integer(value) do
+        problem(
+          "#{path}.#{key}",
+          "time_invalid",
+          "must be a whole number of seconds 0–43,200"
+        )
+      end
+
+    name =
+      case get(entry, "name") do
+        nil -> []
+        name when is_binary(name) -> []
+        _ -> [problem(path <> ".name", "item_invalid", "must be text")]
+      end
+
+    loop =
+      case get(entry, "loop") do
+        nil -> []
+        loop when is_boolean(loop) -> []
+        _ -> [problem(path <> ".loop", "loop_invalid", "must be true or false")]
+      end
+
+    unknown ++ times ++ name ++ loop
+  end
+
+  # Only the fields whose JSON shape is already valid reach the changeset.
+  defp attrs(entry, fields, shape_problems) do
+    bad =
+      MapSet.new(shape_problems, fn %{field: field} ->
+        field |> String.split(".") |> List.last()
+      end)
+
+    for field <- fields,
+        key = Atom.to_string(field),
+        not MapSet.member?(bad, key),
+        value = get(entry, key),
+        into: %{} do
+      {field, value}
+    end
+  end
+
+  defp put_if(map, _key, nil), do: map
+  defp put_if(map, key, value), do: Map.put(map, key, value)
+
+  defp changeset_problems(changeset, path) do
+    for {field, {message, _}} <- changeset.errors do
+      case field do
+        :url ->
+          problem_for_link(path, :url)
+
+        :video_id ->
+          problem_for_link(path, :video_id)
+
+        :name ->
+          problem(path <> ".name", "name_too_long", "name exceeds 100 characters")
+
+        :end_seconds ->
+          if String.ends_with?(message, "end_after_start"),
+            do: problem(path <> ".end_seconds", "end_after_start", "end must be after start"),
+            else: time_problem(path, "end_seconds")
+
+        :start_seconds ->
+          time_problem(path, "start_seconds")
+
+        _ ->
+          problem(path <> "." <> to_string(field), "item_invalid", "is not valid")
+      end
+    end
+  end
+
+  defp problem_for_link(path, :url),
+    do: problem(path <> ".url", "link_invalid", audio_link_message())
+
+  defp problem_for_link(path, :video_id),
+    do: problem(path <> ".url", "link_invalid", "not a recognized YouTube link")
+
+  defp time_problem(path, key),
+    do: problem("#{path}.#{key}", "time_invalid", "must be a whole number of seconds 0–43,200")
+
+  # One problem per field path; a changeset error on a field already reported by the shape
+  # or link checks is dropped.
+  defp finish(problems, changeset, fields) do
+    problems = Enum.uniq_by(problems, & &1.field)
+
+    case problems do
+      [] -> {changeset |> Ecto.Changeset.apply_changes() |> Map.take(fields), []}
+      _ -> {nil, problems}
+    end
+  end
+
+  defp problem(field, code, message), do: %{field: field, code: code, message: message}
+
+  defp get(map, key) when is_map(map) do
+    Enum.find_value(map, fn {k, value} -> if to_string(k) == key, do: {value} end)
+    |> case do
+      {value} -> value
+      nil -> nil
+    end
+  end
+end

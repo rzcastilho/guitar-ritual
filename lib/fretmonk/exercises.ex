@@ -9,7 +9,18 @@ defmodule Fretmonk.Exercises do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
-  alias Fretmonk.Exercises.{AudioItem, Category, Exercise, FaultInjection, NameKey, VideoClip}
+
+  alias Fretmonk.Exercises.{
+    AudioItem,
+    Category,
+    Exercise,
+    FaultInjection,
+    Fretboard,
+    NameKey,
+    Tablature,
+    VideoClip
+  }
+
   alias Fretmonk.Practice
   alias Fretmonk.Repo
 
@@ -110,7 +121,7 @@ defmodule Fretmonk.Exercises do
   end
 
   @doc """
-  Resolves a library address: `{:own, exercise_with_clips}`, `{:template, exercise}` or `nil`
+  Resolves a library address: `{:own, exercise_with_clips}`, `{:template, exercise_with_material}` or `nil`
   when the id is missing, malformed, hidden or someone else's.
   """
   def get_library_item(%Scope{} = scope, id) do
@@ -119,11 +130,23 @@ defmodule Fretmonk.Exercises do
         {:own, exercise}
 
       nil ->
-        case get_visible_template(scope, id) do
+        case get_visible_template_with_material(scope, id) do
           %Exercise{} = template -> {:template, template}
           nil -> nil
         end
     end
+  end
+
+  @doc """
+  The tablature and diagram payloads of a template for the read-only views (`nil` when the
+  template has no notes or a Blank diagram).
+  """
+  @spec material_payloads(map()) :: %{tablature: map() | nil, fretboard: map() | nil}
+  def material_payloads(template) when is_map(template) do
+    %{
+      tablature: if(Tablature.has_notes?(template), do: Tablature.to_payload(template)),
+      fretboard: Fretboard.to_payload(template.fretboard, template.tuning)
+    }
   end
 
   @doc "A visible team template, or `nil` when missing, malformed, hidden or not a template."
@@ -135,6 +158,14 @@ defmodule Fretmonk.Exercises do
 
       :error ->
         nil
+    end
+  end
+
+  @doc "A visible team template with its `clips` and `audio_items` preloaded, or `nil`."
+  def get_visible_template_with_material(%Scope{} = scope, id) do
+    case get_visible_template(scope, id) do
+      %Exercise{} = template -> Repo.preload(template, [:clips, :audio_items], @repo_opts)
+      nil -> nil
     end
   end
 

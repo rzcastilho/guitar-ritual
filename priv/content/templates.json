@@ -15,6 +15,37 @@
           "name": "Chromatic 1-2-3-4",
           "instructions": "Play the 1-2-3-4 chromatic sequence on each string, moving up and down the neck, one finger per fret.\nBuilds finger independence and coordination and prepares the hand for the rest of the practice.\nKeep the hand relaxed and start slowly, raising the tempo only when it is clean."
         }
+      },
+      "tuning": "standard",
+      "tablature": {
+        "signature": "4/4",
+        "measures": 1,
+        "notes": [
+          [
+            6,
+            1,
+            1,
+            null
+          ],
+          [
+            6,
+            5,
+            2,
+            null
+          ],
+          [
+            6,
+            9,
+            3,
+            null
+          ],
+          [
+            6,
+            13,
+            4,
+            null
+          ]
+        ]
       }
     },
     {
@@ -32,6 +63,91 @@
           "name": "Major scale in 5 shapes",
           "instructions": "Play the major scale in the five CAGED shapes, linking each shape to the next along the neck.\nBuilds fretboard knowledge and the ability to see the scale in any region.\nSay the note names as you play and repeat in other keys."
         }
+      },
+      "tuning": "standard",
+      "tablature": {
+        "signature": "4/4",
+        "measures": 1,
+        "notes": [
+          [
+            5,
+            1,
+            3,
+            null
+          ],
+          [
+            4,
+            3,
+            2,
+            null
+          ],
+          [
+            4,
+            5,
+            3,
+            null
+          ],
+          [
+            4,
+            7,
+            5,
+            null
+          ],
+          [
+            3,
+            9,
+            2,
+            null
+          ],
+          [
+            3,
+            11,
+            4,
+            null
+          ],
+          [
+            3,
+            13,
+            5,
+            null
+          ],
+          [
+            2,
+            15,
+            3,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 0,
+        "scale": "major",
+        "chord": "major",
+        "chord_root": 0,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "caged",
+          "from": 0,
+          "to": 17,
+          "shape": "E",
+          "position": 1
+        },
+        "marks": [],
+        "name": ""
       }
     },
     {

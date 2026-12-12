@@ -52,6 +52,7 @@
   --fm-color-degree-note-fill: #14151c;
   --fm-color-degree-note-border: #ececf4;
   --fm-color-degree-layer-border: #6a6d85;
+  --fm-color-degree-layer-fill: #3b3d4b;
   --fm-color-degree-layer-text: #b9bbcc;
   --fm-color-instrument-string: #5a5d75;
   --fm-color-instrument-fret: #3a3d50;
@@ -200,6 +201,7 @@
   --fm-color-degree-note-fill: #ffffff;
   --fm-color-degree-note-border: #14151c;
   --fm-color-degree-layer-border: #6a6d85;
+  --fm-color-degree-layer-fill: #b6b7c4;
   --fm-color-degree-layer-text: #44475a;
   --fm-color-instrument-string: #8a8da6;
   --fm-color-instrument-fret: #c4c6d6;
@@ -256,6 +258,7 @@
     --fm-color-degree-note-fill: #ffffff;
     --fm-color-degree-note-border: #14151c;
     --fm-color-degree-layer-border: #6a6d85;
+    --fm-color-degree-layer-fill: #b6b7c4;
     --fm-color-degree-layer-text: #44475a;
     --fm-color-instrument-string: #8a8da6;
     --fm-color-instrument-fret: #c4c6d6;

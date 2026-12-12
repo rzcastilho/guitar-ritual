@@ -1067,4 +1067,78 @@ defmodule Fretmonk.PlansTest do
       assert kept.fretboard["name"] == "Lick"
     end
   end
+
+  describe "template material in copies and blocks (033)" do
+    import Fretmonk.TemplatesFixtures
+    import Fretmonk.TemplateMaterialFixtures
+    alias Fretmonk.Exercises.Exercise
+    alias Fretmonk.Templates
+
+    defp push_material(key, attrs \\ %{}) do
+      item = template_with_material_attrs(Map.put(attrs, "key", key))
+      {:ok, _} = Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      Repo.get_by!(Exercise, team_key: key)
+    end
+
+    test "a plan copy carries the material and later pushes leave it untouched", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      template = push_material(source.shared_key)
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      load = fn ->
+        Exercise
+        |> where([e], e.user_id == ^scope.user.id and e.source_key == ^source.key)
+        |> where([e], e.tuning == :drop_d)
+        |> Repo.one!()
+        |> Repo.preload([:clips, :audio_items])
+      end
+
+      copy = load.()
+      assert length(copy.clips) == 2
+      assert length(copy.audio_items) == 2
+      assert length(copy.tab_notes) == 4
+      assert is_map(copy.fretboard)
+      assert copy.tab_signature == template.tab_signature
+
+      # A later push with different material changes the template but not the copy.
+      push_material(source.shared_key, %{
+        "tuning" => "standard",
+        "clips" => [],
+        "audio_items" => []
+      })
+
+      assert Repo.get!(Exercise, template.id).tuning == :standard
+
+      again = load.()
+      assert again.id == copy.id
+      assert length(again.clips) == 2
+      assert length(again.audio_items) == 2
+    end
+
+    test "a direct template block shows the current material and tab only with notes", %{
+      scope: scope
+    } do
+      plain = template_fixture()
+      {:ok, %{block: plain_block}} = add(scope, plain, 3)
+      assert plain_block.origin == "template"
+
+      template = push_material("direct-#{System.unique_integer([:positive])}")
+      {:ok, _} = add(scope, template, 3)
+
+      assert %{blocks: blocks} = Plans.day_blocks(scope, 3)
+      [plain_row, row] = blocks
+      assert plain_row.tablature == nil
+      assert length(row.clips) == 2
+      assert length(row.audio) == 2
+      assert row.tablature.tuning == "drop_d"
+      assert %{notes: [_ | _]} = row.tablature
+
+      push_material(template.team_key, %{"clips" => [], "tuning" => "standard"})
+
+      assert %{blocks: [_, updated]} = Plans.day_blocks(scope, 3)
+      assert updated.clips == []
+      assert updated.tablature.tuning == "standard"
+    end
+  end
 end

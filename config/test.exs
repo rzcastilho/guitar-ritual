@@ -31,6 +31,9 @@ config :fretmonk,
 config :fretmonk,
   google_req_options: [plug: {Req.Test, Fretmonk.Accounts.Google}]
 
+# The team push Mix tasks talk to Req.Test stubs
+config :fretmonk, team_push_req_options: [plug: {Req.Test, Fretmonk.TeamPush}]
+
 # Oban never runs jobs on its own in tests
 # The daily PruneSessions cron entry is left out until that worker exists (T070),
 # since Oban refuses to start with a crontab worker it cannot load.
