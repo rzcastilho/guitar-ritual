@@ -108,7 +108,7 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("011 US2 / 026: Tab order in the open panel is the language items, the theme items, the session-end animation items, then Sign out", async ({ page }) => {
+test("011 US2 / 026: Tab order in the open panel is the language items, the theme items, the session-end animation items, Export my data, Delete account, then Sign out", async ({ page }) => {
   await signIn(page, { sub: "e2e-theme-tab" });
   await page.locator(trigger).click();
   // Opening the panel focuses its first control, the first language item.
@@ -120,6 +120,8 @@ test("011 US2 / 026: Tab order in the open panel is the language items, the them
     "theme-option-light",
     "session-end-animation-on",
     "session-end-animation-off",
+    "account-export-link",
+    "account-delete-link",
     "sign-out",
   ];
   for (const [index, id] of order.entries()) {
@@ -137,4 +139,17 @@ test("011 US2: the panel with the theme control has no axe violations in both th
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   }
+});
+
+test("036: the account menu lists Export my data, Delete account, then Sign out, in that order", async ({ page }) => {
+  await signIn(page, { sub: "e2e-menu-order" });
+  await page.locator(trigger).click();
+
+  const y = async (id: string) => (await page.locator(`#${id}`).boundingBox())!.y;
+  const exportY = await y("account-export-link");
+  const deleteY = await y("account-delete-link");
+  const signOutY = await y("sign-out");
+  expect(exportY).toBeLessThan(deleteY);
+  expect(deleteY).toBeLessThan(signOutY);
+  await expect(page.locator("#account-delete-link")).toHaveAttribute("href", "/account/delete");
 });

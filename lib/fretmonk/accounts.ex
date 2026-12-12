@@ -103,6 +103,47 @@ defmodule Fretmonk.Accounts do
   def delete_account(%User{} = user), do: Repo.delete(user)
 
   @doc """
+  Erases the scope's own account and everything it owns, all or nothing (feature 036, R-03).
+
+  The id comes from the scope only. The user row is locked first, so two concurrent calls are
+  serialised and the second finds no row. FK cascades remove the owned rows and the
+  `usage_events_anonymize` trigger re-keys the usage events. The `:account_delete` fault seam
+  runs *after* the delete, so an injected failure proves the rollback.
+
+  Returns `{:ok, %{locale: locale, socket_ids: ids}}` (the LiveView socket ids of every
+  session, for the caller to disconnect after commit), `{:error, :not_found}` (already
+  deleted, nothing written) or `{:error, :failed}` (rolled back).
+  """
+  @spec delete_own_account(Scope.t()) ::
+          {:ok, %{locale: String.t(), socket_ids: [String.t()]}}
+          | {:error, :not_found | :failed}
+  def delete_own_account(%Scope{user: %User{id: id}}) do
+    # The single place where wave 006 must withdraw the user's publications, *before* the
+    # `users` delete below. `gallery_plan_blocks.exercise_id` is `on_delete: :restrict`, so a
+    # published plan that points at one of the user's exercises would otherwise block the
+    # cascade (data-model.md § 4). Until then nothing here touches other users or Team content.
+    Repo.transaction(fn ->
+      case Repo.one(from u in User, where: u.id == ^id, select: u.locale, lock: "FOR UPDATE") do
+        nil ->
+          Repo.rollback(:not_found)
+
+        locale ->
+          hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
+          Repo.delete_all(from u in User, where: u.id == ^id)
+          FaultInjection.maybe_fail!(:account_delete, id)
+          FaultInjection.maybe_delay!(:account_delete, id)
+
+          %{
+            locale: locale,
+            socket_ids: Enum.map(hashes, &("user_sessions:" <> Base.url_encode64(&1)))
+          }
+      end
+    end)
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :failed}
+  end
+
+  @doc """
   The name to show for `user`: the provider name, or the catalog default
   when the provider gave none. The email is never a fallback (R-06).
   """

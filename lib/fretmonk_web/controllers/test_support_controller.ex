@@ -202,6 +202,26 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
     def delay_next_export(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
 
+    @doc "`POST /__test__/account/fail-next-delete`: the next account deletion fails once, after the delete."
+    def fail_next_account_delete(conn, _params) do
+      arm(conn, :account_delete)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/account/delay-next-delete?ms=N`: the next account deletion waits `N` ms inside its transaction."
+    def delay_next_account_delete(conn, %{"ms" => ms}) do
+      case Integer.parse(to_string(ms)) do
+        {ms, ""} when ms in 0..@max_delay_ms ->
+          arm_delay(conn, :account_delete, ms)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    def delay_next_account_delete(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
     @doc """
     `POST /__test__/plans/fail-next-copy` `{"step": "exercises" | "plan" | "blocks"}`: the next
     ready-made plan copy fails once after that step.

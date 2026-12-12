@@ -345,3 +345,20 @@ for (const locale of ["pt-BR", "en-US"] as const) {
     });
   }
 }
+
+// 036: zero axe violations, including color-contrast, on /account/delete in both languages and both themes.
+for (const locale of ["pt-BR", "en-US"] as const) {
+  for (const scheme of ["dark", "light"] as const) {
+    test.describe(`delete screen in ${locale}, ${scheme}`, () => {
+      test.use({ locale, colorScheme: scheme });
+
+      test("axe finds no violations on /account/delete", async ({ page }) => {
+        await signInFresh(page);
+        await page.goto("/account/delete");
+        await expect(page.locator("#account-delete-title")).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expectNoViolations(page);
+      });
+    });
+  }
+}

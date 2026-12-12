@@ -174,7 +174,7 @@ For integer values with a fixed step: duration, tempos, frets, position.
 
 - **Trigger:** outline pill, height 44, padding 4 × 14 × 4 × 4, with a 36-point avatar, name in 14 weight 500 and a 14-point chevron down. It reports whether the panel is open.
 - **Panel:** width `size.menu-width` (280), never wider than the screen minus 32; `bg.surface` background, `border.default` border, `radius.xl`, `shadow.overlay`, padding 16, inner spacing 14; right-aligned to the trigger, 8 below it.
-- Content: 48-point avatar with name (weight 600) and email (13, `text.tertiary`, breaking anywhere); provider in 13 `text.secondary`; actions as full-width outline buttons: "Export my data" (opens the export screen) above "Sign out".
+- Content: 48-point avatar with name (weight 600) and email (13, `text.tertiary`, breaking anywhere); provider in 13 `text.secondary`; actions as full-width outline buttons: "Export my data" (opens the export screen), then "Delete account" (opens the delete screen), then "Sign out".
 - Preferences: the language (one option per supported language, each in its own language, first in the list), the theme (System / Dark / Light) and the session-end animation (On / Off, 05 §3), each a full-width segmented control (§2.3) under a 13 `text.secondary` label. A choice applies at once; if it cannot be saved, the previous choice comes back and a status message says so.
 - **Avatar:** a circle with the photo; without a photo, `bg.selected` background with a person icon.
 - It closes with Esc, on an outside click, and when the trigger is activated again. On open, focus moves to the first item; on close, it returns to the trigger.

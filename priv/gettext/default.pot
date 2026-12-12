@@ -45,17 +45,17 @@ msgstr ""
 msgid "menu.gallery"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:26
+#: lib/fretmonk_web/controllers/page_controller.ex:27
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:34
+#: lib/fretmonk_web/controllers/page_controller.ex:41
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:35
+#: lib/fretmonk_web/controllers/page_controller.ex:42
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr ""
@@ -134,7 +134,7 @@ msgstr ""
 msgid "offline.notice.try_again"
 msgstr ""
 
-#: lib/fretmonk/accounts.ex:110
+#: lib/fretmonk/accounts.ex:151
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr ""
@@ -164,17 +164,17 @@ msgstr ""
 msgid "account.provider.google"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:70
+#: lib/fretmonk_web/components/account_menu.ex:77
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:41
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:42
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:55
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.body"
 msgstr ""
@@ -728,22 +728,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:125
+#: lib/fretmonk_web/components/account_menu.ex:132
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:190
+#: lib/fretmonk_web/components/account_menu.ex:197
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:191
+#: lib/fretmonk_web/components/account_menu.ex:198
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:192
+#: lib/fretmonk_web/components/account_menu.ex:199
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -803,76 +803,76 @@ msgstr ""
 msgid "login.feature.progress.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
 #, elixir-autogen, elixir-format
 msgid "login.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:52
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
 #, elixir-autogen, elixir-format
 msgid "login.explain"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:57
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:66
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:70
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:79
 #, elixir-autogen, elixir-format
 msgid "login.with_google"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:58
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:71
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:78
 #, elixir-autogen, elixir-format
 msgid "login.retry_with_google"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:69
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "login.data_use"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html.ex:34
+#: lib/fretmonk_web/controllers/page_html.ex:44
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr ""
 
 #: lib/fretmonk_web/components/layouts.ex:152
-#: lib/fretmonk_web/controllers/page_html.ex:51
+#: lib/fretmonk_web/controllers/page_html.ex:61
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr ""
 
 #: lib/fretmonk_web/components/layouts.ex:153
-#: lib/fretmonk_web/controllers/page_html.ex:57
+#: lib/fretmonk_web/controllers/page_html.ex:67
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:33
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "login.restricted.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:34
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "login.restricted.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:37
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:38
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:47
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:60
 #, elixir-autogen, elixir-format
 msgid "login.failed.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:48
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:61
 #, elixir-autogen, elixir-format
 msgid "login.failed.text"
 msgstr ""
@@ -2305,17 +2305,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:164
+#: lib/fretmonk_web/components/account_menu.ex:171
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:182
+#: lib/fretmonk_web/components/account_menu.ex:189
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:181
+#: lib/fretmonk_web/components/account_menu.ex:188
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -3033,7 +3033,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:96
+#: lib/fretmonk_web/components/account_menu.ex:103
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -3172,4 +3172,156 @@ msgstr ""
 #: lib/fretmonk_web/live/data_export_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "account.export.page_title"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:73
+#, elixir-autogen, elixir-format
+msgid "account.delete.menu"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "account.delete.page_title"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "account.delete.back"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "account.delete.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "account.delete.subtitle"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.heading"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:205
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.exercises"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:206
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.plans"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:207
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.blocks"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.tempo_log"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.sessions"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.publications"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:75
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.heading"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.text"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:84
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.link"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "account.delete.recordings"
+msgstr ""
+
+#: lib/fretmonk_web/account_deletion.ex:19
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_word"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:111
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_label"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:125
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_hint"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:137
+#, elixir-autogen, elixir-format
+msgid "account.delete.cancel"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:148
+#, elixir-autogen, elixir-format
+msgid "account.delete.action"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:157
+#, elixir-autogen, elixir-format
+msgid "account.delete.armed"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:158
+#: lib/fretmonk_web/live/account_delete_live.ex:170
+#, elixir-autogen, elixir-format
+msgid "account.delete.busy"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:182
+#, elixir-autogen, elixir-format
+msgid "account.delete.error.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:183
+#, elixir-autogen, elixir-format
+msgid "account.delete.error.body"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:185
+#, elixir-autogen, elixir-format
+msgid "account.delete.retry"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:159
+#: lib/fretmonk_web/live/account_delete_live.ex:197
+#, elixir-autogen, elixir-format
+msgid "account.delete.offline"
+msgstr ""
+
+#: lib/fretmonk_web/live/account_delete_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.delete.mismatch"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:28
+#, elixir-autogen, elixir-format
+msgid "login.account_deleted.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:29
+#, elixir-autogen, elixir-format
+msgid "login.account_deleted.text"
 msgstr ""

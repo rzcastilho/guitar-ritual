@@ -8054,6 +8054,150 @@ button.clip-thumb:hover .clip-thumb-play {
 }
 /* @tokens-only end progress-screen */
 
+/* Delete-account screen (contracts/ui-delete-screen.md § 6): one column, no accent fill; danger
+   styling only on the armed submit and the failure notice. */
+.account-delete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-8);
+}
+
+.account-delete-card,
+.account-delete > .notice {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--fm-size-text-measure);
+}
+
+.account-delete-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-5);
+}
+
+.account-delete-heading,
+.account-delete-text,
+.account-delete-hint {
+  margin: 0;
+}
+
+.account-delete-hint {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.account-delete-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-delete-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-delete-list-icon {
+  flex: none;
+  inline-size: var(--fm-space-7);
+  block-size: var(--fm-space-7);
+  color: var(--fm-color-text-secondary);
+}
+
+.account-delete-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-6);
+  inline-size: 100%;
+  max-inline-size: var(--fm-size-text-measure);
+}
+
+.account-delete-form .field {
+  inline-size: 100%;
+}
+
+.account-delete-form .block-input {
+  inline-size: 100%;
+}
+
+.account-delete-form .notice {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.account-delete-form .notice-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-3);
+}
+
+.account-delete-form .notice-body p {
+  margin: 0;
+}
+
+.account-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+}
+
+.account-delete-actions {
+  inline-size: 100%;
+}
+
+.account-delete-actions .outline-button,
+.account-delete-card .outline-button {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.account-delete-actions .outline-button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#account-delete-submit[data-armed="true"] {
+  border-color: var(--fm-color-border-danger);
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.account-delete-busy {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-4);
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+}
+
+.account-delete-busy[hidden] {
+  display: none;
+}
+
+/* The status line only carries announcements for assistive technology. */
+.account-delete-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Export screen (contracts/ui-export-screen.md § 5): one column of cards and a single action. */
 .account-action {
   inline-size: 100%;

@@ -79,6 +79,8 @@ export interface PracticeStore {
   listFacts(): Promise<OutboxRecord[]>
   putFact(record: OutboxRecord & {seq: number}): Promise<void>
   removeFact(seq: number): Promise<void>
+  /** Removes every day state and queued fact of `ownerId`; other owners' records stay. */
+  removeOwner(ownerId: string): Promise<void>
 }
 
 // Kept as "guitar-ritual": queued facts and day states written before the Fretmonk rename stay
@@ -129,6 +131,11 @@ export class MemoryStore implements PracticeStore {
 
   async removeFact(seq: number) {
     this.facts.delete(seq)
+  }
+
+  async removeOwner(ownerId: string) {
+    for (const [key, record] of this.states) if (record.owner_id === ownerId) this.states.delete(key)
+    for (const [seq, record] of this.facts) if (record.owner_id === ownerId) this.facts.delete(seq)
   }
 }
 
@@ -217,6 +224,20 @@ export class IdbStore implements PracticeStore {
   async removeFact(seq: number) {
     const tx = this.db.transaction(OUTBOX, "readwrite")
     tx.objectStore(OUTBOX).delete(seq)
+    await done(tx)
+  }
+
+  async removeOwner(ownerId: string) {
+    const tx = this.db.transaction([DAY_STATES, OUTBOX], "readwrite")
+    for (const name of [DAY_STATES, OUTBOX]) {
+      const cursor = tx.objectStore(name).openCursor()
+      cursor.onsuccess = () => {
+        const current = cursor.result
+        if (!current) return
+        if ((current.value as {owner_id?: string}).owner_id === ownerId) current.delete()
+        current.continue()
+      }
+    }
     await done(tx)
   }
 }

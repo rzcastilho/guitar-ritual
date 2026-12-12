@@ -65,6 +65,13 @@ defmodule FretmonkWeb.AccountMenu do
         >
           {gettext("account.export.menu")}
         </.link>
+        <.link
+          id="account-delete-link"
+          navigate={~p"/account/delete"}
+          class="outline-button account-action"
+        >
+          {gettext("account.delete.menu")}
+        </.link>
         <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}

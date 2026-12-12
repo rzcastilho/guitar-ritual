@@ -52,6 +52,17 @@ defmodule FretmonkWeb.Router do
     plug :put_locale
   end
 
+  # Account deletion: session cookie and CSRF token header, JSON in and out; the controller
+  # answers 401 itself when signed out (contracts/http-delete.md § 2).
+  pipeline :account_delete do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :fetch_flash
+    plug :protect_from_forgery
+    plug :fetch_current_scope
+    plug :put_locale
+  end
+
   # Team templates API: Bearer token only; the session is never fetched.
   pipeline :team_api do
     plug :accepts, ["json"]
@@ -103,6 +114,7 @@ defmodule FretmonkWeb.Router do
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
+      live "/account/delete", AccountDeleteLive
     end
   end
 
@@ -129,6 +141,12 @@ defmodule FretmonkWeb.Router do
     pipe_through :export_download
 
     post "/account/export", DataExportController, :create
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :account_delete
+
+    post "/account/delete", AccountDeleteController, :create
   end
 
   scope "/team", FretmonkWeb do
@@ -188,6 +206,8 @@ defmodule FretmonkWeb.Router do
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
       post "/account/fail-next-export", TestSupportController, :fail_next_export
       post "/account/delay-next-export", TestSupportController, :delay_next_export
+      post "/account/fail-next-delete", TestSupportController, :fail_next_account_delete
+      post "/account/delay-next-delete", TestSupportController, :delay_next_account_delete
       post "/locale/pseudo", TestSupportController, :set_pseudo_locale
       post "/account/fail-next-locale-save", TestSupportController, :fail_next_locale_save
       post "/plans/fail-next-copy", TestSupportController, :fail_next_copy

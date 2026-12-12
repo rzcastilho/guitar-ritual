@@ -242,6 +242,7 @@ export const VISITS: Record<string, Visit> = {
   },
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
+  "/account/delete": { signedIn: true, open: async () => "/account/delete" },
   "/gallery": { signedIn: true, open: async () => "/gallery" },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {

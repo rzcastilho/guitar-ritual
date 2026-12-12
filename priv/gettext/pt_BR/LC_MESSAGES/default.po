@@ -46,17 +46,17 @@ msgstr "Exercícios"
 msgid "menu.gallery"
 msgstr "Galeria"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:26
+#: lib/fretmonk_web/controllers/page_controller.ex:27
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:34
+#: lib/fretmonk_web/controllers/page_controller.ex:41
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:35
+#: lib/fretmonk_web/controllers/page_controller.ex:42
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
@@ -135,7 +135,7 @@ msgstr "O Fretmonk não pode ser aberto sem internet. Verifique sua conexão e t
 msgid "offline.notice.try_again"
 msgstr "Tentar novamente"
 
-#: lib/fretmonk/accounts.ex:110
+#: lib/fretmonk/accounts.ex:151
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Pessoa"
@@ -165,17 +165,17 @@ msgstr "Menu da conta de %{name}"
 msgid "account.provider.google"
 msgstr "Conectado com Google"
 
-#: lib/fretmonk_web/components/account_menu.ex:70
+#: lib/fretmonk_web/components/account_menu.ex:77
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr "Sair"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:41
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.title"
 msgstr "A janela de login foi bloqueada"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:42
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:55
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.body"
 msgstr "Permita pop-ups para este site no navegador e pressione o botão novamente."
@@ -729,22 +729,22 @@ msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia
 msgid "page_title.template"
 msgstr "Modelo de exercício"
 
-#: lib/fretmonk_web/components/account_menu.ex:125
+#: lib/fretmonk_web/components/account_menu.ex:132
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Tema"
 
-#: lib/fretmonk_web/components/account_menu.ex:190
+#: lib/fretmonk_web/components/account_menu.ex:197
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "Sistema"
 
-#: lib/fretmonk_web/components/account_menu.ex:191
+#: lib/fretmonk_web/components/account_menu.ex:198
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Escuro"
 
-#: lib/fretmonk_web/components/account_menu.ex:192
+#: lib/fretmonk_web/components/account_menu.ex:199
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Claro"
@@ -804,76 +804,76 @@ msgstr "Progresso"
 msgid "login.feature.progress.text"
 msgstr "Minutos estudados e evolução do andamento até o alvo."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
 #, elixir-autogen, elixir-format
 msgid "login.title"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:52
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
 #, elixir-autogen, elixir-format
 msgid "login.explain"
 msgstr "O acesso ao Fretmonk é feito com a sua conta de rede social. Por enquanto, aceitamos Google."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:57
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:66
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:70
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:79
 #, elixir-autogen, elixir-format
 msgid "login.with_google"
 msgstr "Entrar com Google"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:58
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:71
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:78
 #, elixir-autogen, elixir-format
 msgid "login.retry_with_google"
 msgstr "Tentar de novo com Google"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:69
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "login.data_use"
 msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua conta. Não publicamos nada em seu nome."
 
-#: lib/fretmonk_web/controllers/page_html.ex:34
+#: lib/fretmonk_web/controllers/page_html.ex:44
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
 #: lib/fretmonk_web/components/layouts.ex:152
-#: lib/fretmonk_web/controllers/page_html.ex:51
+#: lib/fretmonk_web/controllers/page_html.ex:61
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
 #: lib/fretmonk_web/components/layouts.ex:153
-#: lib/fretmonk_web/controllers/page_html.ex:57
+#: lib/fretmonk_web/controllers/page_html.ex:67
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr "Política de privacidade"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:33
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "login.restricted.title"
 msgstr "Esta área é só para quem está conectado."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:34
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "login.restricted.text"
 msgstr "Entre para continuar de onde parou."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:37
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.title"
 msgstr "Login cancelado."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:38
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.text"
 msgstr "A janela do Google foi fechada antes de concluir. Nada foi alterado, e você pode tentar de novo quando quiser."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:47
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:60
 #, elixir-autogen, elixir-format
 msgid "login.failed.title"
 msgstr "Não foi possível entrar."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:48
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:61
 #, elixir-autogen, elixir-format
 msgid "login.failed.text"
 msgstr "O Google não confirmou o seu acesso desta vez. Verifique a conexão e tente de novo em instantes."
@@ -2306,17 +2306,17 @@ msgstr[1] "%{count} vídeos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:164
+#: lib/fretmonk_web/components/account_menu.ex:171
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Animação ao fim da sessão"
 
-#: lib/fretmonk_web/components/account_menu.ex:182
+#: lib/fretmonk_web/components/account_menu.ex:189
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Desligada"
 
-#: lib/fretmonk_web/components/account_menu.ex:181
+#: lib/fretmonk_web/components/account_menu.ex:188
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "Ligada"
@@ -3034,7 +3034,7 @@ msgstr "Repete"
 msgid "material.unavailable"
 msgstr "Este material não pôde ser exibido."
 
-#: lib/fretmonk_web/components/account_menu.ex:96
+#: lib/fretmonk_web/components/account_menu.ex:103
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Idioma"
@@ -3174,3 +3174,155 @@ msgstr "Exportar precisa de conexão. Estará disponível de novo quando você v
 #, elixir-autogen, elixir-format
 msgid "account.export.page_title"
 msgstr "Exportar meus dados"
+
+#: lib/fretmonk_web/components/account_menu.ex:73
+#, elixir-autogen, elixir-format
+msgid "account.delete.menu"
+msgstr "Excluir conta"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "account.delete.page_title"
+msgstr "Excluir conta"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "account.delete.back"
+msgstr "Voltar ao plano"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:54
+#, elixir-autogen, elixir-format
+msgid "account.delete.title"
+msgstr "Excluir conta"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "account.delete.subtitle"
+msgstr "Isto apaga para sempre sua conta e tudo o que há nela. Não é possível desfazer."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.heading"
+msgstr "O que será apagado"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:205
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.exercises"
+msgstr "Seus exercícios, com trechos, áudios, tablaturas e braços"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:206
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.plans"
+msgstr "Seus planos"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:207
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.blocks"
+msgstr "Os blocos de todos os planos"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.tempo_log"
+msgstr "Seus registros de andamento"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.sessions"
+msgstr "Suas sessões concluídas"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "account.delete.erased.publications"
+msgstr "Suas publicações na galeria"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:75
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.heading"
+msgstr "Exporte seus dados antes"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.text"
+msgstr "Primeiro passo recomendado: baixe uma cópia dos seus dados antes de excluir."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:84
+#, elixir-autogen, elixir-format
+msgid "account.delete.export.link"
+msgstr "Exportar meus dados"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "account.delete.recordings"
+msgstr "As gravações ficam neste aparelho. Elas estão fora do nosso alcance e continuam aqui até você limpar os dados do navegador."
+
+#: lib/fretmonk_web/account_deletion.ex:19
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_word"
+msgstr "EXCLUIR"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:111
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_label"
+msgstr "Digite %{word} para confirmar"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:125
+#, elixir-autogen, elixir-format
+msgid "account.delete.confirm_hint"
+msgstr "O botão é liberado quando a palavra estiver certa."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:137
+#, elixir-autogen, elixir-format
+msgid "account.delete.cancel"
+msgstr "Cancelar"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:148
+#, elixir-autogen, elixir-format
+msgid "account.delete.action"
+msgstr "Excluir minha conta"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:157
+#, elixir-autogen, elixir-format
+msgid "account.delete.armed"
+msgstr "Pronto para excluir"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:158
+#: lib/fretmonk_web/live/account_delete_live.ex:170
+#, elixir-autogen, elixir-format
+msgid "account.delete.busy"
+msgstr "Excluindo sua conta…"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:182
+#, elixir-autogen, elixir-format
+msgid "account.delete.error.title"
+msgstr "Não foi possível excluir sua conta."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:183
+#, elixir-autogen, elixir-format
+msgid "account.delete.error.body"
+msgstr "Nada foi apagado e você continua conectado. Verifique sua conexão e tente de novo."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:185
+#, elixir-autogen, elixir-format
+msgid "account.delete.retry"
+msgstr "Tentar de novo"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:159
+#: lib/fretmonk_web/live/account_delete_live.ex:197
+#, elixir-autogen, elixir-format
+msgid "account.delete.offline"
+msgstr "Você está sem conexão. Conecte-se à internet para excluir sua conta."
+
+#: lib/fretmonk_web/live/account_delete_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.delete.mismatch"
+msgstr "A palavra não confere. Digite exatamente como aparece."
+
+#: lib/fretmonk_web/controllers/page_html.ex:28
+#, elixir-autogen, elixir-format
+msgid "login.account_deleted.title"
+msgstr "Sua conta foi excluída."
+
+#: lib/fretmonk_web/controllers/page_html.ex:29
+#, elixir-autogen, elixir-format
+msgid "login.account_deleted.text"
+msgstr "Seus dados foram apagados. Você pode entrar de novo quando quiser para começar uma conta nova."
