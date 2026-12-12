@@ -1,8 +1,10 @@
 defmodule FretmonkWeb.GalleryPlanLiveTest do
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Fretmonk.GalleryFixtures
+  import Fretmonk.PublicationsFixtures
   import Fretmonk.TemplatesFixtures
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
 
@@ -451,6 +453,212 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       assert has_element?(view, "#gallery-exercise")
       refute has_element?(view, "#template-material")
+    end
+  end
+
+  describe "publications" do
+    setup :register_and_sign_in
+
+    setup do
+      author =
+        Fretmonk.AccountsFixtures.user_fixture()
+        |> Ecto.Changeset.change(name: "Ana Souza")
+        |> Fretmonk.Repo.update!()
+
+      author_scope = scope_fixture(author)
+      publication = publication_fixture(author_scope, nil, %{"title" => "Plano <b>da Ana</b>"})
+      {:ok, author_scope: author_scope, publication: publication}
+    end
+
+    defp community_copies(user) do
+      Fretmonk.Repo.all(
+        from(p in Fretmonk.Plans.Plan, where: p.user_id == ^user.id and p.origin == :community)
+      )
+    end
+
+    defp first_exercise_ref(publication),
+      do: hd(publication.content["exercises"])["ref"]
+
+    test "shows the week, author and exercises read-only", %{conn: conn, publication: publication} do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      assert has_element?(view, "#gallery-plan")
+      assert has_element?(view, "#gallery-plan-title")
+      assert has_element?(view, "#gallery-week")
+      assert has_element?(view, "#gallery-exercises")
+      assert has_element?(view, "#gallery-plan-totals", "Ana Souza")
+      refute has_element?(view, "#gallery-plan-own")
+      assert has_element?(view, "#gallery-copy")
+      assert has_element?(view, "#gallery-block-1-0")
+      assert has_element?(view, "#gallery-block-2-0")
+
+      html = render(element(view, "#gallery-plan-title"))
+      refute html =~ "<b>"
+      assert html =~ "&lt;b&gt;"
+    end
+
+    test "untrusted text renders literally and media only as https links", %{conn: conn} do
+      author =
+        Fretmonk.AccountsFixtures.user_fixture()
+        |> Ecto.Changeset.change(name: "<i>Eve</i>")
+        |> Fretmonk.Repo.update!()
+
+      scope = scope_fixture(author)
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope, 1)
+      [block] = Fretmonk.Repo.all(from(b in Fretmonk.Plans.Block, where: b.plan_id == ^plan.id))
+      exercise = Fretmonk.Repo.get!(Fretmonk.Exercises.Exercise, block.exercise_id)
+
+      exercise
+      |> Ecto.Changeset.change(
+        name: "<script>alert(1)</script>",
+        instructions: "<img src=x onerror=alert(2)>"
+      )
+      |> Fretmonk.Repo.update!()
+
+      publication =
+        publication_fixture(scope, plan, %{
+          "title" => "<script>alert(3)</script>",
+          "description" => "<img src=x onerror=alert(4)>"
+        })
+
+      ref = first_exercise_ref(publication)
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      html = render(view)
+      refute html =~ "<script>alert"
+      refute html =~ "<img src=x"
+      refute html =~ "<i>Eve"
+      assert html =~ "&lt;script&gt;alert(3)"
+      assert html =~ "&lt;i&gt;Eve"
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}/exercises/#{ref}")
+      html = render(view)
+      refute html =~ "<script>alert"
+      refute html =~ "<img src=x"
+      assert html =~ "&lt;script&gt;alert(1)"
+
+      for href <-
+            view
+            |> render()
+            |> LazyHTML.from_fragment()
+            |> LazyHTML.query("#gallery-exercise a[href]")
+            |> Enum.flat_map(&LazyHTML.attribute(&1, "href")),
+          not String.starts_with?(href, "/") do
+        assert String.starts_with?(href, "https://")
+      end
+    end
+
+    test "the author sees the own mark", %{conn: conn, user: user} do
+      publication = publication_fixture(scope_fixture(user))
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      assert has_element?(view, "#gallery-plan-own")
+    end
+
+    test "never shows an email", %{conn: conn, publication: publication, author_scope: author} do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      refute render(view) =~ author.user.email
+    end
+
+    test "opens an exercise and links back to the publication with the filters", %{
+      conn: conn,
+      publication: publication
+    } do
+      ref = first_exercise_ref(publication)
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}?level=beginner")
+
+      assert has_element?(
+               view,
+               "#gallery-exercise-#{ref}-open[href='/gallery/publications/#{publication.id}/exercises/#{ref}?level=beginner']"
+             )
+
+      {:ok, view, _} =
+        live(conn, ~p"/gallery/publications/#{publication.id}/exercises/#{ref}?level=beginner")
+
+      assert has_element?(view, "#gallery-exercise")
+      assert has_element?(view, "#gallery-exercise-name")
+
+      assert has_element?(
+               view,
+               "#gallery-exercise-back[href='/gallery/publications/#{publication.id}?level=beginner']"
+             )
+    end
+
+    test "malformed, unknown and erased ids show the unavailable state", %{
+      conn: conn,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/nope")
+      assert has_element?(view, "#gallery-unavailable")
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{Ecto.UUID.generate()}")
+      assert has_element?(view, "#gallery-unavailable")
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}/exercises/99")
+      assert has_element?(view, "#gallery-unavailable")
+
+      Fretmonk.Repo.delete!(publication)
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      assert has_element?(view, "#gallery-unavailable")
+    end
+
+    test "signed out is sent to sign in", %{publication: publication} do
+      conn = Phoenix.ConnTest.build_conn()
+
+      assert {:error, {:redirect, %{to: to}}} =
+               live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      assert to =~ "return_to"
+    end
+
+    test "copy creates a community plan and the question follows", %{
+      conn: conn,
+      user: user,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-question")
+
+      render_click(element(view, "#gallery-copy-not-now"))
+
+      assert [copy] = community_copies(user)
+      assert_redirect(view, ~p"/plan/#{copy.id}")
+      assert copy.source_author == "Ana Souza"
+      refute copy.active
+    end
+
+    test "copying again warns and copy_again makes a second plan", %{
+      conn: conn,
+      user: user,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      copy_event(view)
+      render_click(element(view, "#gallery-copy-not-now"))
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-again")
+      refute has_element?(view, "#gallery-copy-question")
+
+      copy_event(view, Ecto.UUID.generate(), "copy_again")
+      assert has_element?(view, "#gallery-copy-question")
+
+      assert length(community_copies(user)) == 2
+    end
+
+    test "copying an erased publication shows the unavailable state", %{
+      conn: conn,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      Fretmonk.Repo.delete!(publication)
+
+      copy_event(view)
+      assert has_element?(view, "#gallery-unavailable")
     end
   end
 end

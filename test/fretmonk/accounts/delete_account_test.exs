@@ -241,4 +241,41 @@ defmodule Fretmonk.Accounts.DeleteAccountTest do
       assert owned_counts(user_b.id).users == 1
     end
   end
+
+  describe "publications (037)" do
+    alias Fretmonk.Publications.Publication
+    import Fretmonk.PublicationsFixtures
+
+    test "deleting the account erases its publications, not others'; copies survive",
+         %{user: user, scope: scope} do
+      mine = publication_fixture(scope)
+      other_scope = ExercisesFixtures.scope_fixture()
+      theirs = publication_fixture(other_scope)
+
+      {:ok, %{plan: copy}} = copy_for(other_scope, mine)
+
+      assert {:ok, _} = Accounts.delete_own_account(scope)
+
+      refute Repo.get(Publication, mine.id)
+      assert Repo.get(Publication, theirs.id)
+      assert {:error, :not_found} = Fretmonk.Gallery.get_publication(other_scope, mine.id)
+      assert Repo.get(Plan, copy.id)
+      assert Repo.get(Plan, copy.id).source_author == Accounts.display_name(user)
+    end
+
+    test "a failed deletion keeps the publications", %{user: user, scope: scope} do
+      pub = publication_fixture(scope)
+
+      FaultInjection.fail_next!(:account_delete, user.id)
+      assert {:error, :failed} = Accounts.delete_own_account(scope)
+      assert Repo.get(Publication, pub.id)
+    end
+
+    defp copy_for(scope, publication) do
+      case Fretmonk.Plans.copy_publication(scope, Ecto.UUID.generate(), publication.id) do
+        {:ok, result} -> {:ok, result}
+        other -> other
+      end
+    end
+  end
 end

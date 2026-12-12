@@ -112,6 +112,8 @@ defmodule FretmonkWeb.Router do
       live "/gallery", GalleryLive, :index
       live "/gallery/plans/:key", GalleryPlanLive, :show
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
+      live "/gallery/publications/:id", GalleryPlanLive, :publication
+      live "/gallery/publications/:id/exercises/:ref", GalleryPlanLive, :publication_exercise
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
       live "/account/delete", AccountDeleteLive
@@ -127,6 +129,7 @@ defmodule FretmonkWeb.Router do
       on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks] do
       live "/plan", PlanLive, :index
       live "/plan/:id", PlanLive, :show
+      live "/plan/:id/publish", PublishPlanLive, :new
       live "/plans", PlansLive, :index
     end
   end

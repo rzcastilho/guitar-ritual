@@ -24,15 +24,16 @@ Statuses were set on December 11, 2026, after the conformance work of issue #59.
 |---|---|---|---|---|---|---|
 | Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` | Deviations recorded | Landing scope cuts; section 8. Signed-in visitors go to `/plan`. Adds landing-only tokens `color.bg.band` and `color.bg.surface-tint`. | 03 §25 |
 | Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Deviations recorded | Recorded deviations (Google button, layout). States: normal, restricted area, cancelled, failed (`sign-in-error.png`, `LoginErro.dc.html`), account deleted (info notice after an account erasure). | 03 §19; 02 §8 |
-| Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan`, `/plan/:id` | Deviations recorded | Section 8. | 03 §1–4 |
+| Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan`, `/plan/:id` | Not built to design (issue #037, publish-plan; pending the 1440/320 comparison) | Section 8. The plan gains a "Publish to gallery" action and, once published, a "Published" line linking to its gallery entry. | 03 §1–4 |
 | My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Deviations recorded | Delete is offered on the active plan; the publication actions and tags are omitted (publishing is not built); Rename is added. States: populated list; empty state; notice when no plan is active after deleting the active one; armed delete ("Confirmar exclusão"); in-row rename, including right after Duplicate; not-found message with the list refreshed; message at the 100-plan limit. | 03 §23–24 |
 | Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Deviations recorded | Sections 6 and 8. | 03 §5–15 |
 | Exercise list | [`exercise-list.png`](screens/exercise-list.png) | [`Exercicios.dc.html`](screens/source/Exercicios.dc.html) | `/exercises` | Deviations recorded | Section 7. States: origin filter on "All", "My exercises" or "Templates" (kept in the address as `origin`); both groups; one group with no result (`exercises.group.*.emptyFiltered`); no exercises of your own yet (`exercises.group.mine.empty`); empty library (no exercises and no templates); armed delete; load failed. | 03 §16 |
 | Exercise editor | [`exercise-editor.png`](screens/exercise-editor.png) | [`Exercicio.dc.html`](screens/source/Exercicio.dc.html) | `/exercises/new`, `/exercises/:id` | Deviations recorded | Sections 6 and 8. `/exercises/:id` of a team template is the read-only template view. | 03 §11–15 |
 | Progress | [`progress.png`](screens/progress.png) | [`Progresso.dc.html`](screens/source/Progresso.dc.html) | `/progress` | Deviations recorded | The sample week uses fixed minutes (45, 50, 40 on Monday to Wednesday) regardless of the weekday it is opened on; the empty-state wording ("No tempo logged yet…") differs from the control label it points to ("Log clean tempo"); the week bar (previous week, week label, next week) is not in `progress.png`. States: loading (dead render), sample data (tagged, shown until the first completed session or tempo entry), no tempo entries, populated, deleted exercise row (no bar, "deleted" mark), reached target, load failed (retry link); week bar: current (next disabled, today marked, "Minutes today" caption), past (no today mark, weekday-free caption, "that week" empty message), empty, earliest (previous disabled), loading, error (retry link to that week's address). | 03 §17–18 |
-| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Deviations recorded | Section 8. | 03 §20 |
-| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` | Deviations recorded | Section 8. | 03 §21–22 |
-| Gallery exercise | none | none | `/gallery/plans/:key/exercises/:template_key` | Deviations recorded | No picture; composition in section 8. | 03 §21; this document §8 |
+| Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Not built to design (issue #037, publish-plan; pending the 1440/320 comparison) | Section 8. Adds a source control with a third "All" option (`?source=community`). | 03 §20 |
+| Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key`, `/gallery/publications/:id` | Not built to design (issue #037, publish-plan; pending the 1440/320 comparison) | Section 8. | 03 §21–22 |
+| Gallery exercise | none | none | `/gallery/plans/:key/exercises/:template_key`, `/gallery/publications/:id/exercises/:ref` | Not built to design (issue #037, publish-plan; pending the 1440/320 comparison) | No picture; composition in section 8. | 03 §21; this document §8 |
+| Publish plan | none | none | `/plan/:id/publish` | Not built to design (issue #037, publish-plan; pending the 1440/320 comparison) | No picture; composition in section 8, derived from the publish panel of `Planos.dc.html` and `published-plan.png`. States: form; form with field errors; preview; preview changed since shown; refusals (no blocks, already published, rate limit, failed). | 03 §24, §21, §1, §15; 02 §2.1, §3, §5, §6.4, §7, §8 |
 | Export my data | none | none | `/account/export` | Deviations recorded (provisional: 1440/320 comparison pending operator pre-merge verification) | No picture; composition in section 8. | 02 §1, §5, §6.3, §6.4, §7, §8 |
 | Delete account | none | none | `/account/delete` | Deviations recorded (provisional: 1440/320 comparison pending operator pre-merge verification) | No picture; composition in section 8. | 02 §1.4, §5, §6.3, §6.4, §7, §8 |
 | Terms | none | none | `/terms` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
@@ -159,19 +160,27 @@ Practice:
 
 Gallery:
 
-- The source control ("Planos da equipe", "Planos de usuários") and "Publicar um plano" are not built, because publishing is not built.
+- The source control is built as a segmented control (02 §2.3) with a third "All" option ("Todos", the community view). "Publicar um plano" in the header is still not built: the entry is the Plan screen.
 - The topic group has nine chips (the team's topics) and wraps onto a second row below the search field at 1440.
 - The author line reads the existing "Do time" text.
 
 Published plan:
 
-- "Denunciar" and the report panel are not built (no user plans to report).
+- "Denunciar" and the report panel are still not built.
+- A user publication shows "by [author]" and a "Yours" tag on the reader's own publication; `/gallery/publications/:id` is the same screen as the team plan.
 - After copying, the "make it active?" question is a dialog, not the copied panel of 03 §21.
 - The exercises list shows each template's first line of instructions as its description.
 
 Gallery exercise (no picture):
 
 - Page header with the back link "Voltar ao plano", the exercise name as `h1` and "Do plano [title]" as subtitle; then a "Resumo" card with an inline definition list (category, duration, tempo, material) and an instructions card, side by side from 1024.
+
+Publish plan (`/plan/:id/publish`, issue 037; no picture):
+
+- Back link to the plan above the `h1`, then the page header and a one-line intro. One column, form first, then the exact preview after "Continue".
+- The form is a card (02 §5): title and description text fields (02 §3), level as a single-choice and topics as a multiple-choice group of toggle chips (02 §2.1), then two wells (02 §5): what becomes public and what stays private. Below them the terms line with its link, "Cancel" as an outline button and "Continue" as the secondary button.
+- The preview shows the title, author, load, topic tags (02 §11) and description as they will appear, the read-only week and exercises (03 §21), a "Not published yet" line, "Back" as an outline button and "Publish" as the page's one accent fill.
+- Errors use the field error under the field and a `role="alert"` message for refusals; a preview that changed since it was shown carries a `role="status"` notice (02 §8). User text is shown literally.
 
 Material of templates (033):
 

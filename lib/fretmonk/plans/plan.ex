@@ -3,7 +3,7 @@ defmodule Fretmonk.Plans.Plan do
   A user's weekly plan (data-model.md § 1). A user holds several; at most one is active.
 
   Nothing is cast from user input: the owner comes from the `Scope`. The `source_*` fields
-  (the ready-made plan a copy came from) are set only by `copy_changeset/3`.
+  (the plan a copy came from) are set only by `copy_changeset/3`.
   """
   use Ecto.Schema
 
@@ -20,7 +20,7 @@ defmodule Fretmonk.Plans.Plan do
   schema "plans" do
     belongs_to :user, User
     field :name, :string
-    field :origin, Ecto.Enum, values: [:own, :gallery], default: :own
+    field :origin, Ecto.Enum, values: [:own, :gallery, :community], default: :own
     field :source_key, :string
     field :source_title, :string
     field :source_author, :string
@@ -56,13 +56,20 @@ defmodule Fretmonk.Plans.Plan do
   end
 
   @doc """
-  A new inactive plan for `user_id` copied from a ready-made plan; `source` holds
-  `:source_key`, `:source_title` and `:source_author`. The name is validated like `name_changeset/2`.
+  A new inactive plan for `user_id` copied from a ready-made plan (`kind` `:gallery`) or a
+  community publication (`:community`); `source` holds `:source_key`, `:source_title` and
+  `:source_author`. The name is validated like `name_changeset/2`.
   """
-  def copy_changeset(user_id, name, %{source_key: key, source_title: title, source_author: author}) do
+  def copy_changeset(
+        user_id,
+        name,
+        %{source_key: key, source_title: title, source_author: author},
+        kind \\ :gallery
+      )
+      when kind in [:gallery, :community] do
     %__MODULE__{
       user_id: user_id,
-      origin: :gallery,
+      origin: kind,
       active: false,
       source_key: key,
       source_title: title,

@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export type PlanText = { title: string; description?: string };
 
@@ -79,4 +79,36 @@ export async function failNextCopy(request: APIRequestContext, step: "exercises"
 export async function seedCopies(request: APIRequestContext, count: number) {
   const response = await request.post("/__test__/plans/seed-copies", { data: { count } });
   expect(response.status()).toBe(204);
+}
+
+export type PublishValues = {
+  title: string;
+  description?: string;
+  level?: "beginner" | "intermediate" | "advanced";
+  topics?: string[];
+};
+
+/** Publishes the signed-in user's plan through the real publish flow (form, preview, confirm). */
+export async function publishPlan(page: Page, planId: string, values: PublishValues) {
+  await page.goto(`/plan/${planId}/publish`);
+  await expect(page.locator("#publish-form")).toBeVisible();
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  await page.locator("#publish-title").fill(values.title);
+  await page.locator("#publish-description").fill(values.description ?? `About ${values.title}`);
+  await page.locator(`label.chip:has(#publish-level-${values.level ?? "beginner"})`).click();
+  for (const topic of values.topics ?? ["technique"]) {
+    await page.locator(`label.chip:has(#publish-topic-${topic})`).click();
+  }
+  await page.locator("#publish-continue").click();
+  await expect(page.locator("#publish-preview")).toBeVisible();
+  await page.locator("#publish-confirm").click();
+  await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
+  await expect(page.locator("#plan-published")).toBeVisible();
+}
+
+/** Opens the gallery and waits until its LiveView is connected. */
+export async function openGallery(page: Page, query = "") {
+  await page.goto(`/gallery${query}`);
+  await expect(page.locator("#gallery-heading")).toBeVisible();
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
 }

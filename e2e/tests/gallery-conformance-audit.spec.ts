@@ -5,7 +5,8 @@ import { emulateScheme, type Scheme } from "../support/theme";
 
 // Constitution Principle VIII, rule 2 (issue #59 § N): every route of the `06-screens.md` registry
 // passes the runtime conformance audit in both themes at 1440 and 320. It runs in the gallery chain
-// because the gallery routes need the starter plans, which are global.
+// because the gallery routes need the starter plans, which are global; the community routes
+// need a publication, which seedVisitIds publishes (037).
 test.describe.configure({ mode: "default" });
 
 
@@ -23,7 +24,15 @@ const WIDTHS = [1440, 320] as const;
 
 for (const signedIn of [false, true]) {
   test.describe(signedIn ? "signed in" : "signed out", () => {
-    let ids: Ids = { planId: "", exerciseId: "", templateKey: "", templateId: "" };
+    let ids: Ids = {
+      planId: "",
+      exerciseId: "",
+      templateKey: "",
+      templateId: "",
+      publishPlanId: "",
+      publicationId: "",
+      publicationRef: "",
+    };
 
     test.beforeEach(async ({ page }) => {
       if (!signedIn) return;

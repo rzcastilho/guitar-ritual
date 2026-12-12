@@ -8,7 +8,7 @@ defmodule Fretmonk.Gallery do
   """
   import Ecto.Query
 
-  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Accounts.{Scope, User}
   alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, VideoClip}
 
   alias Fretmonk.Gallery.{
@@ -21,7 +21,8 @@ defmodule Fretmonk.Gallery do
     Topic
   }
 
-  alias Fretmonk.{Languages, Plans}
+  alias Fretmonk.{Accounts, Languages, Plans}
+  alias Fretmonk.Publications.{Publication, Snapshot}
   alias Fretmonk.Repo
   alias Fretmonk.Templates
   alias Fretmonk.Templates.TeamIdentity
@@ -35,10 +36,20 @@ defmodule Fretmonk.Gallery do
   @max_terms 10
 
   @type result :: %{key: String.t(), status: :loaded | :updated | :unchanged}
-  @type filters :: %{q: String.t(), level: Level.t() | nil, topic: Topic.t() | nil}
+  @sources ["team", "community"]
+
+  @type filters :: %{
+          q: String.t(),
+          level: Level.t() | nil,
+          topic: Topic.t() | nil,
+          source: String.t() | nil
+        }
   @type card :: %{
           id: Ecto.UUID.t(),
-          key: String.t(),
+          key: String.t() | nil,
+          kind: :team | :community,
+          author_name: String.t() | nil,
+          own?: boolean(),
           title: String.t(),
           description: String.t(),
           level: Level.t(),
@@ -61,7 +72,8 @@ defmodule Fretmonk.Gallery do
     %{
       q: params |> Map.get("q") |> normalize_query(),
       level: params |> Map.get("level") |> cast_with(Level),
-      topic: params |> Map.get("topic") |> cast_with(Topic)
+      topic: params |> Map.get("topic") |> cast_with(Topic),
+      source: params |> Map.get("source") |> cast_source()
     }
   end
 
@@ -70,7 +82,12 @@ defmodule Fretmonk.Gallery do
   @doc "The address parameters of `filters`: only the non-default parts, string keys."
   @spec filters_to_params(filters()) :: %{optional(String.t()) => String.t()}
   def filters_to_params(filters) do
-    [{"q", filters.q}, {"level", filters.level}, {"topic", filters.topic}]
+    [
+      {"q", filters.q},
+      {"level", filters.level},
+      {"topic", filters.topic},
+      {"source", Map.get(filters, :source)}
+    ]
     |> Enum.reject(fn {_name, value} -> value in [nil, ""] end)
     |> Map.new()
   end
@@ -79,6 +96,9 @@ defmodule Fretmonk.Gallery do
     do: q |> String.trim() |> String.slice(0, @max_query_length)
 
   defp normalize_query(_q), do: ""
+
+  defp cast_source(value) when value in @sources, do: value
+  defp cast_source(_value), do: nil
 
   defp cast_with(value, module) do
     case module.cast(value) do
@@ -105,36 +125,110 @@ defmodule Fretmonk.Gallery do
   def search_terms(_q), do: ""
 
   @doc """
-  Listed plans matching `filters`, newest first (`published_at` DESC, `title_key`, `id`; an
-  update keeps `published_at`), at most #{@page_size} starting at `offset`.
+  Listed plans and live community publications matching `filters`, newest first
+  (`published_at` DESC, `title_key`, `kind`, `id`; an update keeps `published_at`), at most
+  #{@page_size} starting at `offset`. The `source` filter keeps one side.
   """
   @spec list_plans(Scope.t(), filters(), non_neg_integer()) :: [card()]
   def list_plans(%Scope{} = scope, filters, offset) when is_integer(offset) and offset >= 0 do
     language = language(scope)
 
+    from(c in subquery(cards_query(scope, filters, language)),
+      order_by: [desc: c.published_at, asc: c.title_key, asc: c.kind, asc: c.id],
+      limit: ^@page_size,
+      offset: ^offset,
+      select: c
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&to_card/1)
+    |> localize(language)
+  end
+
+  @doc "How many listed plans and publications match `filters` (no page limit)."
+  @spec count_plans(Scope.t(), filters()) :: non_neg_integer()
+  def count_plans(%Scope{} = scope, filters) do
+    from(c in subquery(cards_query(scope, filters, language(scope))), select: count())
+    |> Repo.one(@repo_opts)
+  end
+
+  defp to_card(row) do
+    {kind, row} = Map.pop(row, :kind)
+    row = Map.delete(row, :title_key)
+
+    case kind do
+      "community" ->
+        Map.merge(row, %{
+          kind: :community,
+          key: nil,
+          author_name: Accounts.display_name(%User{name: row.author_name})
+        })
+
+      _team ->
+        Map.merge(row, %{kind: :team, author_name: nil, own?: false})
+    end
+  end
+
+  # The team side comes first: a union takes its field types from its first query.
+  defp cards_query(scope, filters, language) do
+    team = team_cards(filters, language)
+    community = community_cards(scope, filters)
+
+    case Map.get(filters, :source) do
+      "team" -> team
+      "community" -> community
+      _all -> union_all(team, ^community)
+    end
+  end
+
+  defp team_cards(filters, language) do
     filtered(filters, language)
-    |> order_by([p], desc: p.published_at, asc: p.title_key, asc: p.id)
-    |> limit(^@page_size)
-    |> offset(^offset)
     |> select([p], %{
       id: p.id,
       key: p.team_key,
       title: p.title,
+      title_key: p.title_key,
       description: p.description,
       level: p.level,
       topics: p.topics,
       study_days: p.study_days,
       weekly_minutes: p.weekly_minutes,
-      published_at: p.published_at
+      published_at: p.published_at,
+      kind: fragment("'team'::text"),
+      author_name: fragment("NULL::text"),
+      own?: fragment("false")
     })
-    |> Repo.all(@repo_opts)
-    |> localize(language)
   end
 
-  @doc "How many listed plans match `filters` (no page limit)."
-  @spec count_plans(Scope.t(), filters()) :: non_neg_integer()
-  def count_plans(%Scope{} = scope, filters) do
-    filtered(filters, language(scope)) |> Repo.aggregate(:count, :id, @repo_opts)
+  defp community_cards(%Scope{user: user}, filters) do
+    from(p in Publication, join: u in User, on: u.id == p.user_id)
+    |> filter_community_search(Map.get(filters, :q, ""))
+    |> filter_level(Map.get(filters, :level))
+    |> filter_topic(Map.get(filters, :topic))
+    |> select([p, u], %{
+      id: p.id,
+      key: fragment("NULL::text"),
+      title: p.title,
+      title_key: p.title_key,
+      description: p.description,
+      level: p.level,
+      topics: p.topics,
+      study_days: p.study_days,
+      weekly_minutes: p.weekly_minutes,
+      published_at: p.published_at,
+      kind: fragment("'community'::text"),
+      author_name: u.name,
+      own?: p.user_id == ^user.id
+    })
+  end
+
+  defp filter_community_search(query, q) do
+    case search_terms(q) do
+      "" ->
+        query
+
+      tsquery ->
+        where(query, [p], fragment("? @@ to_tsquery('simple', ?)", p.search_document, ^tsquery))
+    end
   end
 
   defp language(%Scope{user: %{locale: locale}}), do: Languages.content(locale)
@@ -176,10 +270,122 @@ defmodule Fretmonk.Gallery do
     do:
       if(Map.has_key?(row, :description), do: Map.put(row, :description, description), else: row)
 
-  @doc "Whether at least one listed plan exists (tells \"no plans yet\" from \"no match\")."
+  @doc """
+  Whether at least one listed plan or publication exists (tells \"no plans yet\" from \"no
+  match\").
+  """
   @spec any_plans?(Scope.t()) :: boolean()
   def any_plans?(%Scope{}) do
-    from(p in ReadyPlan, where: p.listed) |> Repo.exists?(@repo_opts)
+    from(p in ReadyPlan, where: p.listed) |> Repo.exists?(@repo_opts) or
+      Repo.exists?(Publication, @repo_opts)
+  end
+
+  @doc """
+  A live publication by id, in the shape of `get_plan/2` plus `kind: :community`, `key` (the id,
+  which the views use to address it), `author_name` (the author's current display name) and
+  `own?`. A malformed, unknown or erased id is `{:error, :not_found}`.
+  """
+  @spec get_publication(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
+  def get_publication(%Scope{user: user}, id) do
+    with {:ok, uuid} <- Ecto.UUID.cast(id),
+         {%Publication{} = publication, name} <- fetch_publication(uuid) do
+      {:ok,
+       publication.content
+       |> Snapshot.detail()
+       |> Map.merge(%{
+         id: publication.id,
+         key: publication.id,
+         kind: :community,
+         title: publication.title,
+         description: publication.description,
+         level: publication.level,
+         topics: publication.topics,
+         published_at: publication.published_at,
+         author_name: Accounts.display_name(%User{name: name}),
+         own?: publication.user_id == user.id
+       })}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  One frozen exercise of a publication, read-only, in the shape `exercise_view/1` consumes.
+  `{:error, :not_found}` unless the publication is live and has that exercise `ref`.
+  """
+  @spec get_publication_exercise(Scope.t(), term(), term()) ::
+          {:ok, map()} | {:error, :not_found}
+  def get_publication_exercise(%Scope{}, id, ref) do
+    with {:ok, uuid} <- Ecto.UUID.cast(id),
+         {%Publication{} = publication, _name} <- fetch_publication(uuid),
+         %{} = exercise <- Enum.find(publication.content["exercises"], &(&1["ref"] == ref)) do
+      {:ok,
+       %{
+         plan: %{id: publication.id, title: publication.title},
+         template: Snapshot.template(exercise)
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Reads a publication for copying. Must be called inside a transaction: the row is locked
+  `FOR SHARE`. Blocks reference exercises by `template_id` (the document `ref`) and
+  `templates` are the exercises in first-use order, each with its clips and audio, so the copy
+  code is the one of the team plans. `{:error, :not_found}` for a missing or erased id. Reads
+  only (FR-011).
+  """
+  @spec fetch_publication_for_copy(term()) :: {:ok, map()} | {:error, :not_found}
+  def fetch_publication_for_copy(id) do
+    with {:ok, uuid} <- Ecto.UUID.cast(id),
+         {%Publication{} = publication, name} <- fetch_publication_locked(uuid) do
+      detail = Snapshot.detail(publication.content)
+
+      blocks =
+        Enum.map(detail.blocks, fn block ->
+          block |> Map.delete(:template) |> Map.put(:template_id, block_ref(publication, block))
+        end)
+
+      {:ok,
+       %{
+         id: publication.id,
+         key: publication.id,
+         title: publication.title,
+         author_name: Accounts.display_name(%User{name: name}),
+         blocks: blocks,
+         templates:
+           Enum.map(publication.content["exercises"], fn exercise ->
+             template = Snapshot.template(exercise)
+             Map.put(template, :id, template.key)
+           end)
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp block_ref(publication, block) do
+    publication.content["blocks"]
+    |> Enum.find(&(&1["day"] == block.day and &1["position"] == block.position))
+    |> Map.fetch!("exercise")
+  end
+
+  defp fetch_publication(id) do
+    id |> publication_query() |> Repo.one(@repo_opts)
+  end
+
+  defp fetch_publication_locked(id) do
+    id |> publication_query() |> lock("FOR SHARE OF p0") |> Repo.one(@repo_opts)
+  end
+
+  defp publication_query(id) do
+    from(p in Publication,
+      join: u in User,
+      on: u.id == p.user_id,
+      where: p.id == ^id,
+      select: {p, u.name}
+    )
   end
 
   @doc """

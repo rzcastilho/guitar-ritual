@@ -754,4 +754,53 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert has_element?(view, "#plan-origin")
     end
   end
+
+  describe "publishing" do
+    test "offers the publish page once the plan has blocks", %{conn: conn, scope: scope} do
+      plan = plan_fixture(scope, name: "Fresh")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-publish[disabled][aria-describedby='plan-publish-hint']")
+      assert has_element?(view, "#plan-publish-hint")
+      refute has_element?(view, "#plan-publish[href]")
+      refute has_element?(view, "#plan-published")
+
+      Fretmonk.PlansFixtures.block_fixture(scope, plan, exercise_fixture(scope), %{day: 2})
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-publish[href='/plan/#{plan.id}/publish']")
+      refute has_element?(view, "#plan-publish-hint")
+      refute has_element?(view, "#plan-published")
+    end
+
+    test "marks a published plan and links to its publication", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(view, "#plan-published")
+
+      assert has_element?(
+               view,
+               "#plan-published-link[href='/gallery/publications/#{publication.id}']"
+             )
+
+      refute has_element?(view, "#plan-publish")
+      refute has_element?(view, "#plan-action-status")
+    end
+
+    test "shows the status the publish page leaves behind", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      conn = Phoenix.ConnTest.init_test_session(conn, %{})
+
+      conn =
+        conn
+        |> Phoenix.ConnTest.fetch_flash()
+        |> Phoenix.Controller.put_flash(:publish_status, "Your plan is live in the gallery.")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-action-status", "live in the gallery")
+    end
+  end
 end

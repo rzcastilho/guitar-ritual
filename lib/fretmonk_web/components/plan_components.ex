@@ -21,6 +21,10 @@ defmodule FretmonkWeb.PlanComponents do
   attr :plan, :map, required: true
   attr :active_name, :string, default: nil
 
+  attr :publish, :map,
+    default: nil,
+    doc: "`%{block_count: n, publication_id: id | nil}` from `Publications.publish_state/2`"
+
   def plan_header(assigns) do
     ~H"""
     <.page_header id="plan-header">
@@ -29,11 +33,15 @@ defmodule FretmonkWeb.PlanComponents do
       </:title>
       <:subtitle>
         <p id="plan-intro">{gettext("plan.intro")}</p>
-        <p :if={@plan.origin == :gallery} class="plan-origin">
+        <p :if={@plan.origin in [:gallery, :community]} class="plan-origin">
           <span id="plan-origin" class="tag" data-user-data>
             {gettext("plan.origin.copied_from",
               title: @plan.source_title,
-              author: gettext("gallery.author.team")
+              author:
+                if(@plan.origin == :community,
+                  do: @plan.source_author,
+                  else: gettext("gallery.author.team")
+                )
             )}
           </span>
         </p>
@@ -53,6 +61,42 @@ defmodule FretmonkWeb.PlanComponents do
             <dd id="study-days" class="fm-numeral" phx-update="ignore"></dd>
           </div>
         </dl>
+        <.link
+          :if={@publish && @publish.publication_id}
+          id="plan-published-link"
+          navigate={"/gallery/publications/#{@publish.publication_id}"}
+          class="text-link"
+        >
+          {gettext("plan.published_link")}
+        </.link>
+        <span :if={@publish && @publish.publication_id} id="plan-published" class="tag">
+          {gettext("plan.published")}
+        </span>
+        <.link
+          :if={@publish && is_nil(@publish.publication_id) && @publish.block_count > 0}
+          id="plan-publish"
+          navigate={"/plan/#{@plan.id}/publish"}
+          class="secondary-button action-link"
+        >
+          {gettext("plan.publish")}
+        </.link>
+        <button
+          :if={@publish && is_nil(@publish.publication_id) && @publish.block_count == 0}
+          type="button"
+          id="plan-publish"
+          disabled
+          aria-describedby="plan-publish-hint"
+          class="secondary-button action-link"
+        >
+          {gettext("plan.publish")}
+        </button>
+        <p
+          :if={@publish && is_nil(@publish.publication_id) && @publish.block_count == 0}
+          id="plan-publish-hint"
+          class="muted"
+        >
+          {gettext("plan.publish_hint")}
+        </p>
         <.link navigate="/practice" id="practice-today" class="primary-button action-link">
           <.icon name="hero-play" />
           <span :if={@plan.active}>{gettext("plan.practice_today")}</span>

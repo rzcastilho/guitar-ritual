@@ -45,6 +45,18 @@ defmodule FretmonkWeb.GalleryPlanLive do
           {:ok, view} -> {:noreply, assign(socket, exercise: view)}
           {:error, :not_found} -> {:noreply, socket}
         end
+
+      :publication ->
+        case Gallery.get_publication(scope, params["id"]) do
+          {:ok, plan} -> {:noreply, assign(socket, plan: plan)}
+          {:error, :not_found} -> {:noreply, socket}
+        end
+
+      :publication_exercise ->
+        case Gallery.get_publication_exercise(scope, params["id"], params["ref"]) do
+          {:ok, view} -> {:noreply, assign(socket, exercise: view)}
+          {:error, :not_found} -> {:noreply, socket}
+        end
     end
   end
 
@@ -70,11 +82,16 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
-  defp run_copy(%{assigns: %{plan: %{key: key}}} = socket, request_id, again?) do
+  defp run_copy(%{assigns: %{plan: %{key: key} = plan}} = socket, request_id, again?) do
     scope = socket.assigns.current_scope
     socket = assign(socket, copy_error: nil)
 
-    case Plans.copy_ready_plan(scope, request_id, key, again: again?) do
+    result =
+      if Map.get(plan, :kind) == :community,
+        do: Plans.copy_publication(scope, request_id, key, again: again?),
+        else: Plans.copy_ready_plan(scope, request_id, key, again: again?)
+
+    case result do
       {:ok, %{plan: copy}} ->
         {:reply, %{outcome: "copied"},
          assign(socket, copy: %{id: copy.id, name: copy.name}, warn_again: false)}
@@ -109,6 +126,16 @@ defmodule FretmonkWeb.GalleryPlanLive do
   defp limit_message(limit),
     do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
 
+  defp open_href(%{kind: :community, id: id}, filters),
+    do: &~p"/gallery/publications/#{id}/exercises/#{&1}?#{query(filters)}"
+
+  defp open_href(%{key: key}, filters),
+    do: &~p"/gallery/plans/#{key}/exercises/#{&1}?#{query(filters)}"
+
+  defp exercise_back(%{key: key}, filters), do: ~p"/gallery/plans/#{key}?#{query(filters)}"
+
+  defp exercise_back(%{id: id}, filters), do: ~p"/gallery/publications/#{id}?#{query(filters)}"
+
   defp query(filters), do: Gallery.filters_to_params(filters)
 
   @impl true
@@ -129,12 +156,12 @@ defmodule FretmonkWeb.GalleryPlanLive do
             warn_again={@warn_again}
             copy_error={@copy_error}
             back_href={@list_path}
-            open_href={&~p"/gallery/plans/#{@plan.key}/exercises/#{&1}?#{query(@filters)}"}
+            open_href={open_href(@plan, @filters)}
           />
         <% @exercise -> %>
           <.exercise_view
             view={@exercise}
-            back_href={~p"/gallery/plans/#{@exercise.plan.key}?#{query(@filters)}"}
+            back_href={exercise_back(@exercise.plan, @filters)}
           />
         <% true -> %>
           <.unavailable back_href={@list_path} />

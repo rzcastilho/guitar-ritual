@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createExercise } from "./exercises";
-import { deleteAllPlans, loadStarterPlans } from "./gallery";
+import { deleteAllPlans, loadStarterPlans, publishPlan } from "./gallery";
 import { seedPlan } from "./plans";
 import { audioItem, clip, diagram, loadTemplates, openTemplateView, tablature, template } from "./templates";
 
@@ -217,7 +217,15 @@ export async function expectConformant(page: Page, route: string) {
 export const PLAN_KEY = "pentatonic-starter";
 
 export type Visit = { signedIn: boolean; open: (page: Page, ids: Ids) => Promise<string>; also?: (ids: Ids) => string[] };
-export type Ids = { planId: string; exerciseId: string; templateKey: string; templateId: string };
+export type Ids = {
+  planId: string;
+  exerciseId: string;
+  templateKey: string;
+  templateId: string;
+  publishPlanId: string;
+  publicationId: string;
+  publicationRef: string;
+};
 
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
@@ -243,7 +251,13 @@ export const VISITS: Record<string, Visit> = {
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/account/delete": { signedIn: true, open: async () => "/account/delete" },
-  "/gallery": { signedIn: true, open: async () => "/gallery" },
+  "/gallery": { signedIn: true, open: async () => "/gallery", also: () => ["/gallery?source=community"] },
+  "/plan/:id/publish": { signedIn: true, open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish` },
+  "/gallery/publications/:id": { signedIn: true, open: async (_page, ids) => `/gallery/publications/${ids.publicationId}` },
+  "/gallery/publications/:id/exercises/:ref": {
+    signedIn: true,
+    open: async (_page, ids) => `/gallery/publications/${ids.publicationId}/exercises/${ids.publicationRef}`,
+  },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {
     signedIn: true,
@@ -286,5 +300,15 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   await page.goto("/exercises");
   await openTemplateView(page, "Cromático 1-2-3-4");
   const templateId = page.url().split("/exercises/")[1].split("?")[0];
-  return { planId, exerciseId, templateKey, templateId };
+
+  // One plan stays unpublished for the publish page; a second one is published for the community routes.
+  const publishPlanId = await seedPlan(page, WEEK, { name: "Publish audit" });
+  const publishedPlanId = await seedPlan(page, WEEK, { name: "Published audit" });
+  await publishPlan(page, publishedPlanId, { title: "Audit publication" });
+  const href = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+  const publicationId = href.split("/gallery/publications/")[1];
+  await page.goto(`/gallery/publications/${publicationId}`);
+  const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
+  const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
+  return { planId, exerciseId, templateKey, templateId, publishPlanId, publicationId, publicationRef };
 }
