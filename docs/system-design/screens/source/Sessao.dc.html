@@ -162,7 +162,7 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 <sc-if value="{{hasTools}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
 <sc-if value="{{isMetro}}" hint-placeholder-val="{{ true }}">
-<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<article style="flex: 1 1 300px; min-width: 0; max-width: 520px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
 <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Metrônomo</h3>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
 <div style="display: flex; gap: 12px">
@@ -197,7 +197,7 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </sc-if>
 
 <sc-if value="{{isTuner}}" hint-placeholder-val="{{ false }}">
-<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<article style="flex: 1 1 300px; min-width: 0; max-width: 520px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
 <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Afinador</h3>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
 <div style="position: relative; width: 100%; height: 72px; border-bottom: 1px solid #3a3d50">
@@ -220,7 +220,7 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </sc-if>
 
 <sc-if value="{{isRec}}" hint-placeholder-val="{{ false }}">
-<article style="flex: 1 1 300px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<article style="flex: 1 1 300px; min-width: 0; max-width: 520px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
 <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Gravador</h3>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
 <button type="button" onClick="{{toggleRec}}" aria-pressed="{{recPressed}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 600">
@@ -232,41 +232,6 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </article>
 </sc-if>
 
-<sc-if value="{{isFret}}" hint-placeholder-val="{{ false }}">
-<article style="flex: 3 1 520px; min-width: 0; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
-<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Braço e escalas</h3>
-<div style="display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; flex-direction: column; gap: 2px">
-<span style="font-weight: 600">{{fretLabel}}</span>
-<span style="color: #a3a5b8; font-size: 13px">{{fretRange}}</span>
-</div>
-<div role="img" aria-label="Diagrama do braço: {{fretLabel}}" style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; padding: 10px 6px">
-<sc-for list="{{fretRows}}" as="row" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; height: 26px; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
-<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="13">
-<span style="flex: 1 1 0; height: 26px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{c.fretLine}}">
-<span style="width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
-</span>
-</sc-for>
-</div>
-</sc-for>
-<div style="display: flex; padding-top: 6px">
-<sc-for list="{{fretNums}}" as="n" hint-placeholder-count="13">
-<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
-</sc-for>
-</div>
-</div>
-<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b9bbcc; font-size: 13px">
-<sc-for list="{{fretLegend}}" as="l" hint-placeholder-count="3">
-<li style="display: flex; align-items: center; gap: 6px">
-<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
-{{l.label}}
-</li>
-</sc-for>
-</ul>
-</div>
-</article>
-</sc-if>
 </div>
 </sc-if>
 </section>
@@ -302,6 +267,73 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </div>
 </sc-for>
 </div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isChords}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Acordes</h3>
+<ul style="margin: 0; padding: 20px; list-style: none; display: flex; flex-wrap: wrap; gap: 20px 32px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<sc-for list="{{chords}}" as="c" hint-placeholder-count="3">
+<li>
+<figure role="img" aria-label="{{c.said}}" style="margin: 0; width: {{c.w}}; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<figcaption aria-hidden="true" style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; text-align: center">{{c.name}}</figcaption>
+<div aria-hidden="true" style="width: 100%; display: flex; flex-direction: column">
+<div style="display: flex; height: 20px">
+<sc-for list="{{c.tops}}" as="t" hint-placeholder-count="6">
+<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 20px; color: #b9bbcc">{{t.mark}}</span>
+</sc-for>
+</div>
+<sc-for list="{{c.rows}}" as="r" hint-placeholder-count="5">
+<div style="position: relative; display: flex; height: {{c.cellH}}">
+<span style="position: absolute; left: {{r.barreLeft}}; right: {{r.barreRight}}; top: 50%; height: {{r.barreH}}; transform: translateY(-50%); border-radius: 999px; background: {{r.barreBg}}"></span>
+<sc-for list="{{r.cells}}" as="k" hint-placeholder-count="6">
+<span style="flex: 1 1 0; display: flex; align-items: center; justify-content: center; background: {{k.bg}}"><span style="position: relative; width: {{c.dot}}; height: {{c.dot}}; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{k.dotBg}}; color: {{k.dotFg}}; font-family: 'JetBrains Mono', monospace; font-size: {{c.font}}; font-weight: 500">{{k.text}}</span></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<span aria-hidden="true" style="color: #a3a5b8; font-size: 12px">{{c.baseLabel}}</span>
+</figure>
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+
+<sc-if value="{{isFret}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Braço</h3>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">{{fretLabel}}</span>
+<span style="color: #a3a5b8; font-size: 13px">{{fretRange}}</span>
+</div>
+<div role="img" aria-label="Diagrama do braço: {{fretLabel}}" style="display: flex; flex-direction: column; background: #14151c; border: 1px solid #2c2e3d; border-radius: 10px; padding: 10px 6px">
+<sc-for list="{{fretRows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; height: 26px; background: linear-gradient(#5a5d75, #5a5d75) center / 100% 1px no-repeat">
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="13">
+<span style="flex: 1 1 0; height: 26px; display: flex; align-items: center; justify-content: center; border-right: 1px solid {{c.fretLine}}">
+<span style="width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; background: {{c.bg}}; border: 2px solid {{c.border}}; color: {{c.fg}}">{{c.text}}</span>
+</span>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; padding-top: 6px">
+<sc-for list="{{fretNums}}" as="n" hint-placeholder-count="13">
+<span style="flex: 1 1 0; text-align: center; color: #a3a5b8; font-size: 11px">{{n.label}}</span>
+</sc-for>
+</div>
+</div>
+<ul aria-label="Legenda" style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b9bbcc; font-size: 13px">
+<sc-for list="{{fretLegend}}" as="l" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 6px">
+<span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: {{l.bg}}; border: 2px solid {{l.border}}"></span>
+{{l.label}}
+</li>
+</sc-for>
+</ul>
 </div>
 </div>
 </sc-if>
@@ -408,6 +440,40 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
+chordView(ch, big) {
+// One chord box: six strings left to right (6th to 1st), five frets top to bottom.
+const S = '#6a6d85', N = '#ececf4';
+const ord = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
+const cellH = big === true ? 44 : big ? 38 : 30, dot = big === true ? 28 : big ? 26 : 22;
+const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1) + (ch.fg[i] ? ', dedo ' + ch.fg[i] : ''))).join('; ');
+const rows = [1, 2, 3, 4, 5].map((r) => {
+const b = ch.barre && ch.barre.row === r ? ch.barre : null;
+return {
+barreBg: b ? N : 'transparent',
+barreLeft: b ? ((b.from + 0.5) / 6 * 100) + '%' : '0', barreRight: (0.5 / 6 * 100) + '%',
+barreH: Math.round(dot * 0.62) + 'px',
+cells: ch.s.map((v, i) => {
+const hx = i === 0 ? 'right' : i === 5 ? 'left' : 'center', hw = i === 0 || i === 5 ? '50%' : '100%';
+const on = v === r, underBarre = b && i >= b.from && !on;
+const layers = ['linear-gradient(' + S + ',' + S + ') center / 2px 100% no-repeat', 'linear-gradient(' + S + ',' + S + ') ' + hx + ' bottom / ' + hw + ' 2px no-repeat'];
+if (r === 1) layers.push(ch.base === 1 ? 'linear-gradient(' + N + ',' + N + ') ' + hx + ' top / ' + hw + ' 5px no-repeat' : 'linear-gradient(' + S + ',' + S + ') ' + hx + ' top / ' + hw + ' 2px no-repeat');
+return {
+bg: layers.join(', '), si: i, row: r,
+dotBg: on ? N : 'transparent', dotFg: on || underBarre ? '#14151c' : 'transparent',
+text: on ? (ch.fg[i] || '') : '',
+label: ord[i] + ' corda, casa ' + (ch.base + r - 1) + (on ? ', marcada' : '')
+};
+})
+};
+});
+return {
+name: ch.name || 'Sem nome', said: (ch.name || 'Acorde') + ': ' + said + (ch.barre ? '; pestana na casa ' + (ch.base + ch.barre.row - 1) : ''),
+baseLabel: ch.base > 1 ? 'a partir da casa ' + ch.base : 'primeira posição',
+cellH: cellH + 'px', dot: dot + 'px', font: big ? '14px' : '12px', w: big === true ? '100%' : big ? '190px' : '150px',
+tops: ch.s.map((v, i) => ({ mark: v < 0 ? '×' : v === 0 ? '○' : '', si: i, label: ord[i] + ' corda: ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'pressionada') })),
+rows
+};
+}
 fretSets = {
 pent: { label: 'Pentatônica menor de lá', pcs: [9, 0, 2, 4, 7], root: 9 },
 triad: { label: 'Tríade menor de lá', pcs: [9, 0, 4], root: 9 },
@@ -420,6 +486,7 @@ catalog = {
 'Palhetada alternada': { desc: 'Três notas por corda, movimento curto do punho. Suba o andamento só quando sair limpo.' },
 'Legato': { desc: 'Hammer-ons e pull-offs com volume igual ao da nota palhetada.' },
 'Sweep em arpejos': {
+chords: [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null }],
 desc: 'Um gesto contínuo da palheta, soltando cada nota para nada soar junto.',
 fret: 'sweep',
 videos: [{ vid: '[ID_DO_VIDEO]', start: 135, end: 220, label: 'Trecho de exemplo', loop: true }],
@@ -439,8 +506,8 @@ tab: { measures: 2, notes: {
 seedDay = [
 { title: 'Cromático 1-2-3-4', cat: 'Aquecimento', min: 10, bpm: 60, target: 80, tools: { metro: true } },
 { title: 'Palhetada alternada', cat: 'Técnica', min: 15, bpm: 96, target: 120, tools: { metro: true } },
-{ title: 'Sweep em arpejos', cat: 'Técnica', min: 10, bpm: 70, target: 90, tools: { metro: true, fret: true } },
-{ title: 'Tríades no braço', cat: 'Teoria', min: 10, bpm: 70, target: 90, tools: { fret: true } },
+{ title: 'Sweep em arpejos', cat: 'Técnica', min: 10, bpm: 70, target: 90, tools: { metro: true } },
+{ title: 'Tríades no braço', cat: 'Teoria', min: 10, bpm: 70, target: 90, tools: { tuner: true } },
 { title: 'Improviso sobre backing track', cat: 'Improviso', min: 15, bpm: 90, target: 90, tools: { rec: true } }
 ];
 state = this.initial(this.seedDay, [], true);
@@ -460,11 +527,12 @@ return {
 title: b.title, cat: b.cat, min: b.min, bpm: b.bpm, target: b.target,
 tools: b.tools || {}, notes: b.notes || '',
 desc: own.desc || base.desc || 'Sem instruções cadastradas para este exercício.',
-fret: base.fret || 'pent',
+fret: base.fret || null,
 fretCfg: own.fret || null,
 videos: own.videos || base.videos || [],
 audios: own.audios || [],
-tab: own.tab || base.tab || null
+tab: own.tab || base.tab || null,
+chords: own.chords || base.chords || []
 };
 });
 const cur = demo ? 2 : 0;
@@ -555,10 +623,11 @@ const doneMin = B.reduce((a, b, i) => a + (s.done[i] ? b.min : 0), 0);
 const sumLogs = [];
 s.logs.forEach((l, i) => l.forEach((e) => { if (e.when === 'Hoje') sumLogs.push({ title: B[i].title, bpm: e.bpm }); }));
 const setBpm = (d) => () => this.setState({ bpm: Math.max(40, Math.min(240, s.bpm + d)) });
-const tabDefs = [['metro', 'Metrônomo'], ['tuner', 'Afinador'], ['fret', 'Braço e escalas'], ['rec', 'Gravador']].filter((t) => cur.tools[t[0]]);
+const tabDefs = [['metro', 'Metrônomo'], ['tuner', 'Afinador'], ['rec', 'Gravador']].filter((t) => cur.tools[t[0]]);
 const tool = tabDefs.some((t) => t[0] === s.tool) ? s.tool : (tabDefs[0] ? tabDefs[0][0] : null);
 const stringDefs = [['E', '82.4'], ['A', '110.0'], ['D', '146.8'], ['G', '196.0'], ['B', '246.9'], ['E', '329.6']];
 const open = [4, 11, 7, 2, 9, 4];
+const hasFretMat = !!cur.fret || !!(cur.fretCfg && cur.fretCfg.dots && Object.keys(cur.fretCfg.dots).length);
 const fs = this.fretSets[cur.fret] || this.fretSets.pent;
 const marks = { 3: 1, 5: 1, 7: 1, 9: 1, 12: 1, 15: 1, 17: 1 };
 let dots = {};
@@ -677,7 +746,7 @@ pick: () => this.setState({ sig: g, beat: -1 })
 })),
 doneLabel: doneMin + ' de ' + total + ' min',
 pct: total ? Math.round(doneMin / total * 100) : 0,
-hasMaterial: hasTab || cur.videos.length > 0 || cur.audios.length > 0,
+hasMaterial: hasTab || cur.videos.length > 0 || cur.audios.length > 0 || hasFretMat || (cur.chords || []).length > 0,
 hasTab, systems,
 hasVideos: cur.videos.length > 0,
 videos: cur.videos.map((v, i) => ({
@@ -748,7 +817,9 @@ label: t[1], selected: tool === t[0] ? 'true' : 'false',
 bg: tool === t[0] ? '#2c2e3d' : 'transparent', fg: tool === t[0] ? '#ffffff' : '#b9bbcc',
 pick: () => this.setState({ tool: t[0] })
 })),
-isMetro: tabDefs.some((d) => d[0] === 'metro'), isTuner: tabDefs.some((d) => d[0] === 'tuner'), isFret: tabDefs.some((d) => d[0] === 'fret'), isRec: tabDefs.some((d) => d[0] === 'rec'),
+isMetro: tabDefs.some((d) => d[0] === 'metro'), isTuner: tabDefs.some((d) => d[0] === 'tuner'), isFret: hasFretMat, isRec: tabDefs.some((d) => d[0] === 'rec'),
+isChords: (cur.chords || []).length > 0,
+chords: (cur.chords || []).map((c) => this.chordView(c, 'play')), noChords: !(cur.chords || []).length,
 tuneNote: stringDefs[s.tune][0], tuneHz: stringDefs[s.tune][1],
 strings: stringDefs.map((d, i) => ({
 note: d[0], num: 6 - i, pressed: i === s.tune ? 'true' : 'false',

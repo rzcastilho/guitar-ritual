@@ -309,10 +309,149 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </div>
 </section>
 
+<section aria-labelledby="sec-chords" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="sec-chords" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Diagramas de acorde</h2>
+<p style="margin: 0; color: #b9bbcc">Desenhe os acordes deste exercício. Na prática, eles aparecem lado a lado no material do exercício.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<div style="flex: 1 1 320px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 16px; padding: 20px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">{{cTitle}}</h3>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cpreset" style="color: #a3a5b8; font-size: 13px">Começar de um acorde comum</span>
+<div role="group" aria-labelledby="lbl-cpreset" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{cPresets}}" as="p" hint-placeholder-count="7">
+<button type="button" onClick="{{p.pick}}" style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: transparent; border: 1px solid #767993">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end">
+<div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 8px">
+<label for="c-name" style="color: #a3a5b8; font-size: 13px">Nome do acorde</label>
+<input id="c-name" type="text" value="{{cName}}" onChange="{{cSetName}}" placeholder="Ex.: Am7" style="font: inherit; color: #ececf4; background: #1c1d27; border: 1px solid #767993; border-radius: 10px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; width: 100%">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cbase" style="color: #a3a5b8; font-size: 13px">Casa inicial</span>
+<div role="group" aria-labelledby="lbl-cbase" style="display: flex; align-items: center; gap: 8px">
+<button type="button" onClick="{{cBaseDown}}" aria-label="Diminuir casa inicial" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993">−</button>
+<span style="min-width: 28px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums">{{cBase}}</span>
+<button type="button" onClick="{{cBaseUp}}" aria-label="Aumentar casa inicial" style="width: 44px; height: 44px; border-radius: 50%; background: #232532; border: 1px solid #767993">+</button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: #a3a5b8; font-size: 13px">Toque numa casa para marcar a corda. Toque no topo para alternar entre solta e abafada.</span>
+<div style="align-self: center; width: 100%; max-width: 300px; display: flex; flex-direction: column">
+<div style="display: flex">
+<sc-for list="{{cEd.tops}}" as="t" hint-placeholder-count="6">
+<button type="button" onClick="{{t.toggle}}" aria-label="{{t.label}}" style="flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #ececf4">{{t.mark}}</button>
+</sc-for>
+</div>
+<sc-for list="{{cEd.rows}}" as="r" hint-placeholder-count="5">
+<div style="position: relative; display: flex; height: 44px">
+<span aria-hidden="true" style="position: absolute; left: {{r.barreLeft}}; right: {{r.barreRight}}; top: 50%; height: {{r.barreH}}; transform: translateY(-50%); border-radius: 999px; background: {{r.barreBg}}"></span>
+<sc-for list="{{r.cells}}" as="k" hint-placeholder-count="6">
+<button type="button" onClick="{{k.pick}}" aria-label="{{k.label}}" aria-pressed="{{k.pressed}}" style="flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; background: {{k.bg}}"><span style="position: relative; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{k.dotBg}}; border: 2px solid {{k.ring}}; color: {{k.dotFg}}; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500">{{k.text}}</span></button>
+</sc-for>
+</div>
+</sc-for>
+<span style="margin-top: 6px; text-align: center; color: #a3a5b8; font-size: 12px">{{cEd.baseLabel}} · 6ª corda à esquerda</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cfinger" style="color: #a3a5b8; font-size: 13px">{{cFingerLabel}}</span>
+<div role="group" aria-labelledby="lbl-cfinger" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{cFingers}}" as="f" hint-placeholder-count="5">
+<button type="button" onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" disabled="{{f.disabled}}" style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: {{f.bg}}; border: 1px solid {{f.border}}; opacity: {{f.opacity}}">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" onClick="{{cBarreToggle}}" aria-pressed="{{cBarrePressed}}" style="align-self: flex-start; min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: {{cBarreBg}}; border: 1px solid {{cBarreBorder}}">Pestana</button>
+<sc-if value="{{cHasBarre}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 12px 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cbrow" style="color: #a3a5b8; font-size: 13px">Na casa</span>
+<div role="group" aria-labelledby="lbl-cbrow" style="display: flex; gap: 4px; padding: 4px; background: #1c1d27; border-radius: 12px">
+<sc-for list="{{cBarreRows}}" as="o" hint-placeholder-count="5">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="min-height: 36px; min-width: 36px; padding: 4px 8px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span id="lbl-cbfrom" style="color: #a3a5b8; font-size: 13px">Da corda</span>
+<div role="group" aria-labelledby="lbl-cbfrom" style="display: flex; gap: 4px; padding: 4px; background: #1c1d27; border-radius: 12px">
+<sc-for list="{{cBarreFrom}}" as="o" hint-placeholder-count="5">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="min-height: 36px; min-width: 36px; padding: 4px 8px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{cHasError}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; color: #ffb4a8; font-size: 14px">{{cError}}</p>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{cSave}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: #232532; border: 1px solid #767993; font-weight: 500">{{cSaveLabel}}</button>
+<button type="button" onClick="{{cClear}}" style="min-height: 44px; padding: 8px 18px; border-radius: 999px; background: transparent; border: 1px solid #767993">{{cClearLabel}}</button>
+</div>
+</div>
+
+<div style="flex: 2 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">Acordes deste exercício</h3>
+<sc-if value="{{cNone}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #a3a5b8">Nenhum acorde adicionado ainda.</p>
+</sc-if>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{cList}}" as="c" hint-placeholder-count="3">
+<li style="width: 200px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; background: #14151c; border: 1px solid {{c.border}}; border-radius: 12px">
+<figure role="img" aria-label="{{c.said}}" style="margin: 0; width: {{c.w}}; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<figcaption aria-hidden="true" style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; text-align: center">{{c.name}}</figcaption>
+<div aria-hidden="true" style="width: 100%; display: flex; flex-direction: column">
+<div style="display: flex; height: 20px">
+<sc-for list="{{c.tops}}" as="t" hint-placeholder-count="6">
+<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 20px; color: #b9bbcc">{{t.mark}}</span>
+</sc-for>
+</div>
+<sc-for list="{{c.rows}}" as="r" hint-placeholder-count="5">
+<div style="position: relative; display: flex; height: {{c.cellH}}">
+<span style="position: absolute; left: {{r.barreLeft}}; right: {{r.barreRight}}; top: 50%; height: {{r.barreH}}; transform: translateY(-50%); border-radius: 999px; background: {{r.barreBg}}"></span>
+<sc-for list="{{r.cells}}" as="k" hint-placeholder-count="6">
+<span style="flex: 1 1 0; display: flex; align-items: center; justify-content: center; background: {{k.bg}}"><span style="position: relative; width: {{c.dot}}; height: {{c.dot}}; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{k.dotBg}}; color: {{k.dotFg}}; font-family: 'JetBrains Mono', monospace; font-size: {{c.font}}; font-weight: 500">{{k.text}}</span></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<span aria-hidden="true" style="color: #a3a5b8; font-size: 12px">{{c.baseLabel}}</span>
+</figure>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px">
+<button type="button" onClick="{{c.left}}" aria-label="{{c.leftLabel}}" disabled="{{c.first}}" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; border: 1px solid #767993; opacity: {{c.leftOp}}">←</button>
+<button type="button" onClick="{{c.right}}" aria-label="{{c.rightLabel}}" disabled="{{c.last}}" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; border: 1px solid #767993; opacity: {{c.rightOp}}">→</button>
+<button type="button" onClick="{{c.edit}}" style="min-height: 44px; padding: 8px 12px; border-radius: 999px; background: transparent; border: 1px solid #767993; font-size: 13px">Editar</button>
+<button type="button" onClick="{{c.remove}}" aria-label="{{c.removeLabel}}" style="min-height: 44px; padding: 8px 12px; border-radius: 999px; background: transparent; border: 1px solid #767993; font-size: 13px">Remover</button>
+</div>
+</li>
+</sc-for>
+</ul>
+</div>
+
+</div>
+</section>
+
 <section aria-labelledby="sec-fret" style="background: #1c1d27; border: 1px solid #2c2e3d; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 4px">
 <h2 id="sec-fret" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Braço da guitarra</h2>
-<p style="margin: 0; color: #a3a5b8; font-size: 14px">Define o que a ferramenta "Braço e escalas" mostra quando este exercício é praticado.</p>
+<p style="margin: 0; color: #a3a5b8; font-size: 14px">Desenho que aparece no material do exercício durante a prática.</p>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span id="lbl-fmode" style="color: #a3a5b8; font-size: 13px">O que mostrar</span>
@@ -553,6 +692,40 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
+chordView(ch, big) {
+// One chord box: six strings left to right (6th to 1st), five frets top to bottom.
+const S = '#6a6d85', N = '#ececf4';
+const ord = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
+const cellH = big === true ? 44 : big ? 38 : 30, dot = big === true ? 28 : big ? 26 : 22;
+const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1) + (ch.fg[i] ? ', dedo ' + ch.fg[i] : ''))).join('; ');
+const rows = [1, 2, 3, 4, 5].map((r) => {
+const b = ch.barre && ch.barre.row === r ? ch.barre : null;
+return {
+barreBg: b ? N : 'transparent',
+barreLeft: b ? ((b.from + 0.5) / 6 * 100) + '%' : '0', barreRight: (0.5 / 6 * 100) + '%',
+barreH: Math.round(dot * 0.62) + 'px',
+cells: ch.s.map((v, i) => {
+const hx = i === 0 ? 'right' : i === 5 ? 'left' : 'center', hw = i === 0 || i === 5 ? '50%' : '100%';
+const on = v === r, underBarre = b && i >= b.from && !on;
+const layers = ['linear-gradient(' + S + ',' + S + ') center / 2px 100% no-repeat', 'linear-gradient(' + S + ',' + S + ') ' + hx + ' bottom / ' + hw + ' 2px no-repeat'];
+if (r === 1) layers.push(ch.base === 1 ? 'linear-gradient(' + N + ',' + N + ') ' + hx + ' top / ' + hw + ' 5px no-repeat' : 'linear-gradient(' + S + ',' + S + ') ' + hx + ' top / ' + hw + ' 2px no-repeat');
+return {
+bg: layers.join(', '), si: i, row: r,
+dotBg: on ? N : 'transparent', dotFg: on || underBarre ? '#14151c' : 'transparent',
+text: on ? (ch.fg[i] || '') : '',
+label: ord[i] + ' corda, casa ' + (ch.base + r - 1) + (on ? ', marcada' : '')
+};
+})
+};
+});
+return {
+name: ch.name || 'Sem nome', said: (ch.name || 'Acorde') + ': ' + said + (ch.barre ? '; pestana na casa ' + (ch.base + ch.barre.row - 1) : ''),
+baseLabel: ch.base > 1 ? 'a partir da casa ' + ch.base : 'primeira posição',
+cellH: cellH + 'px', dot: dot + 'px', font: big ? '14px' : '12px', w: big === true ? '100%' : big ? '190px' : '150px',
+tops: ch.s.map((v, i) => ({ mark: v < 0 ? '×' : v === 0 ? '○' : '', si: i, label: ord[i] + ' corda: ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'pressionada') })),
+rows
+};
+}
 componentDidMount() {
 try {
 const raw = localStorage.getItem('fretlab.edit.v1');
@@ -567,6 +740,7 @@ min: x.min || 10, bpm: x.bpm || 80, target: x.target || 100, desc: x.desc || '',
 videos: (x.videos || []).map((v, i) => ({ ...v, id: i + 1 })),
 audios: (x.audios || []).map((a, i) => ({ ...a, id: 1000 + i, kind: a.kind || 'Referência', bytes: 0, url: '' })),
 seq: 2000,
+chords: (x.chords || []).filter((c) => c && c.s && c.s.length === 6), cEdit: null, cSel: null, cError: '',
 measures: (x.tab && x.tab.measures) || 2, notes: (x.tab && x.tab.notes) || {},
 sig: (x.tab && x.tab.sig) || '4/4', tuning: x.tuning || 'std', selS: 0, selC: 0, pending: false,
 ...(x.fretState || {
@@ -590,6 +764,8 @@ fAdd: {}, fHi: { 3: true, 7: true }, fLabel: 'int',
 fRegion: 'range', fFrom: 12, fTo: 17, fShape: 'E', fPos: 0,
 fStrings: [true, true, true, true, true, true], fLefty: false,
 fMarks: {}, fBrush: 'n', fName: '',
+chords: [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null }],
+cDraft: { name: '', base: 1, s: [-1, -1, -1, -1, -1, -1], fg: ['', '', '', '', '', ''], barre: null }, cEdit: null, cSel: null, cError: '',
 cat: 'Técnica',
 min: 10, bpm: 70, target: 90,
 vUrl: '', vStart: '', vEnd: '', vLabel: '', vError: '',
@@ -926,10 +1102,76 @@ Object.keys(s.notes).forEach((k) => { if (Number(k.split('-')[1]) < lim) notes[k
 this.setState({ measures: s.measures - 1, notes, selC: Math.min(s.selC, lim - 1), pending: false, saved: false });
 },
 clearTab: () => this.setState({ notes: {}, pending: false, saved: false }),
+...(() => {
+const d = s.cDraft, ord = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
+const blank = () => ({ name: '', base: 1, s: [-1, -1, -1, -1, -1, -1], fg: ['', '', '', '', '', ''], barre: null });
+const put = (nd, extra) => this.setState({ cDraft: nd, cError: '', saved: false, ...(extra || {}) });
+const copy = () => ({ name: d.name, base: d.base, s: d.s.slice(), fg: d.fg.slice(), barre: d.barre ? { ...d.barre } : null });
+const presets = [
+['C', { name: 'C', base: 1, s: [-1, 3, 2, 0, 1, 0], fg: ['', 3, 2, '', 1, ''], barre: null }],
+['G', { name: 'G', base: 1, s: [3, 2, 0, 0, 0, 3], fg: [2, 1, '', '', '', 3], barre: null }],
+['D', { name: 'D', base: 1, s: [-1, -1, 0, 2, 3, 2], fg: ['', '', '', 1, 3, 2], barre: null }],
+['Am', { name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null }],
+['Em', { name: 'Em', base: 1, s: [0, 2, 2, 0, 0, 0], fg: ['', 2, 3, '', '', ''], barre: null }],
+['F', { name: 'F', base: 1, s: [1, 3, 3, 2, 1, 1], fg: [1, 3, 4, 2, 1, 1], barre: { row: 1, from: 0 } }],
+['Bm', { name: 'Bm', base: 2, s: [-1, 1, 3, 3, 2, 1], fg: ['', 1, 3, 4, 2, 1], barre: { row: 1, from: 1 } }]
+];
+const ed = this.chordView(d, true);
+ed.tops = ed.tops.map((tp, i) => ({ ...tp, mark: tp.mark || '·', toggle: () => { const n = copy(); n.s[i] = d.s[i] === 0 ? -1 : 0; n.fg[i] = ''; put(n, { cSel: null }); } }));
+ed.rows = ed.rows.map((r) => ({ ...r, cells: r.cells.map((k) => {
+const on = d.s[k.si] === k.row;
+return { ...k, pressed: on ? 'true' : 'false', ring: on && s.cSel === k.si ? accent : 'transparent',
+pick: () => { const n = copy(); if (on) { n.s[k.si] = 0; n.fg[k.si] = ''; put(n, { cSel: null }); } else { n.s[k.si] = k.row; n.fg[k.si] = ''; put(n, { cSel: k.si }); } } };
+}) }));
+const selOk = s.cSel != null && d.s[s.cSel] > 0;
+const view = s.chords.map((c, i) => ({
+...this.chordView(c, false),
+border: s.cEdit === i ? accent : '#2c2e3d',
+first: i === 0, last: i === s.chords.length - 1, leftOp: i === 0 ? '0.4' : '1', rightOp: i === s.chords.length - 1 ? '0.4' : '1',
+leftLabel: 'Mover ' + (c.name || 'acorde') + ' para antes', rightLabel: 'Mover ' + (c.name || 'acorde') + ' para depois', removeLabel: 'Remover ' + (c.name || 'acorde'),
+left: () => { if (i === 0) return; const l = s.chords.slice(); l.splice(i - 1, 0, l.splice(i, 1)[0]); this.setState({ chords: l, cEdit: null, saved: false }); },
+right: () => { if (i === s.chords.length - 1) return; const l = s.chords.slice(); l.splice(i + 1, 0, l.splice(i, 1)[0]); this.setState({ chords: l, cEdit: null, saved: false }); },
+edit: () => this.setState({ cDraft: { name: c.name, base: c.base, s: c.s.slice(), fg: c.fg.slice(), barre: c.barre ? { ...c.barre } : null }, cEdit: i, cSel: null, cError: '' }),
+remove: () => this.setState({ chords: s.chords.filter((_, j) => j !== i), cEdit: null, saved: false })
+}));
+return {
+cTitle: s.cEdit != null ? 'Editando ' + (s.chords[s.cEdit] ? s.chords[s.cEdit].name : 'acorde') : 'Novo acorde',
+cPresets: presets.map((p) => ({ label: p[0], pick: () => put({ ...p[1], s: p[1].s.slice(), fg: p[1].fg.slice(), barre: p[1].barre ? { ...p[1].barre } : null }, { cSel: null }) })),
+cName: d.name, cSetName: (e) => put({ ...copy(), name: e.target.value }),
+cBase: d.base, cBaseDown: () => put({ ...copy(), base: Math.max(1, d.base - 1) }), cBaseUp: () => put({ ...copy(), base: Math.min(15, d.base + 1) }),
+cEd: ed,
+cFingerLabel: selOk ? 'Dedo na ' + ord[s.cSel] + ' corda' : 'Dedo: marque uma casa para escolher',
+cFingers: ['', 1, 2, 3, 4].map((f) => ({
+label: f === '' ? 'Sem número' : String(f), disabled: !selOk, opacity: selOk ? '1' : '0.4',
+pressed: selOk && d.fg[s.cSel] === f ? 'true' : 'false',
+bg: selOk && d.fg[s.cSel] === f ? '#2c2e3d' : 'transparent', border: selOk && d.fg[s.cSel] === f ? accent : '#767993',
+pick: () => { if (!selOk) return; const n = copy(); n.fg[s.cSel] = f; put(n); }
+})),
+cHasBarre: !!d.barre, cBarrePressed: d.barre ? 'true' : 'false', cBarreBg: d.barre ? '#2c2e3d' : 'transparent', cBarreBorder: d.barre ? accent : '#767993',
+cBarreToggle: () => put({ ...copy(), barre: d.barre ? null : { row: 1, from: 0 } }),
+cBarreRows: [1, 2, 3, 4, 5].map((r) => ({ label: String(d.base + r - 1), ...seg(!!d.barre && d.barre.row === r), pick: () => put({ ...copy(), barre: { row: r, from: d.barre ? d.barre.from : 0 } }) })),
+cBarreFrom: [0, 1, 2, 3, 4].map((f) => ({ label: ord[f], ...seg(!!d.barre && d.barre.from === f), pick: () => put({ ...copy(), barre: { row: d.barre ? d.barre.row : 1, from: f } }) })),
+cError: s.cError, cHasError: !!s.cError,
+cSaveLabel: s.cEdit != null ? 'Salvar acorde' : 'Adicionar acorde',
+cClearLabel: s.cEdit != null ? 'Cancelar edição' : 'Limpar',
+cSave: () => {
+const name = d.name.trim();
+if (!name) { this.setState({ cError: 'Dê um nome ao acorde, por exemplo Am7.' }); return; }
+if (!d.s.some((v) => v > 0) && !d.barre) { this.setState({ cError: 'Marque ao menos uma casa no diagrama.' }); return; }
+const c = { ...copy(), name };
+const l = s.chords.slice();
+if (s.cEdit != null) l[s.cEdit] = c; else l.push(c);
+this.setState({ chords: l, cDraft: blank(), cEdit: null, cSel: null, cError: '', saved: false });
+},
+cClear: () => this.setState({ cDraft: blank(), cEdit: null, cSel: null, cError: '' }),
+cList: view, cNone: s.chords.length === 0
+};
+})(),
 summary: [
 { label: 'Trechos de vídeo', value: String(s.videos.length) },
 { label: 'Áudios (links)', value: String(s.audios.length) },
 { label: 'Tablatura', value: hasTab ? 'Escrita' : 'Em branco' },
+{ label: 'Acordes', value: s.chords.length ? (s.chords.length === 1 ? '1 diagrama' : s.chords.length + ' diagramas') : 'Nenhum' },
 { label: 'Braço', value: fCountN ? fretLabel : 'Em branco' }
 ],
 fModes: [['scale', 'Escala'], ['chord', 'Acorde ou arpejo'], ['both', 'Escala + acorde'], ['manual', 'Manual']].map((m) => ({
@@ -1056,6 +1298,7 @@ audios: s.audios.map((a) => (a.link
 : { name: a.name, kind: a.kind || 'Backing track' })),
 tab: { measures: s.measures, sig: s.sig, strings: names, notes: s.notes },
 tuning: s.tuning,
+chords: s.chords,
 fret: { label: fretLabel, dots: fDots, lefty: s.fLefty },
 fretState: {
 fMode: s.fMode, fRoot: s.fRoot, fScale: s.fScale, fChord: s.fChord, fChordRoot: s.fChordRoot,
