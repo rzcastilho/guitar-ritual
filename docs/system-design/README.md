@@ -91,6 +91,15 @@ An earlier version of this document listed six points the design did not cover. 
 
 Not renamed by this documentation: the application code, the repository, the macro specification, and the storage keys and CSS prefix (`--fm-`), which are internal names.
 
+## Decisions taken on December 11 and 12, 2026
+
+| Question | Decision | Where |
+|---|---|---|
+| Session layout | Tools sit under the timer; all of a block's tools show at once. | `03-domain-components.md`, section 27 |
+| Exercise list | Own exercises and team templates are grouped, tagged and filterable; customizing copies. | `03-domain-components.md`, section 16 |
+| Chord diagrams | New: one or more chord boxes per exercise, drawn in the editor, shown in the session. | `03-domain-components.md`, section 28 |
+| Material or tool | Content authored in the exercise is material and always shows; metronome, tuner and recorder are the only tools. The fretboard moved from tool to material. | `03-domain-components.md`, section 29 |
+
 ## What is still open
 
 Not designed:

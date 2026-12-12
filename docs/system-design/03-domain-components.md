@@ -43,7 +43,7 @@ A card below the week.
 - Header: category and day in 13 `text.tertiary`; name in `h2-large`. On the right, a group of actions as secondary buttons with 14 text: move up, move down, previous day, next day, duplicate; "Remove block" as outline, last.
 - Explanatory text for the tempo rule, 14 `text.tertiary`.
 - Three steppers: duration, starting tempo, target tempo.
-- Two columns: tool chips; block notes in a text area.
+- Two columns: tool chips; block notes in a text area. The tools are three: metronome, tuner, recorder (section 29).
 - With no block selected, the card shows a single sentence asking the user to select one.
 
 ## 5. Session block list
@@ -150,6 +150,8 @@ Six states, drawn on the "States" board.
 ## 11. Guitar fretboard
 
 The most product-specific component. It exists in two densities: editor and session.
+
+The fretboard diagram is exercise material, not a tool (section 29): it is drawn in the exercise editor and shown in the session's material card whenever the exercise has one. An exercise without a diagram shows no fretboard.
 
 ### 11.1 Structure
 
@@ -532,13 +534,102 @@ The "States" board also defines loading, saving and offline states. They are des
 
 In the practice session, the tools chosen for the current block sit in one card directly under the timer card, in the main column. There is no separate tools column.
 
+- **Three tools:** metronome, tuner and recorder. The fretboard and the chord diagrams are not tools; they are exercise material (section 29).
 - **Card:** `bg.surface`, `border.subtle`, `radius.xl`, padding 24. Header: "Block tools" (`h2`, display 600, 20) on the left and "Set in the plan for this block" in 13 `text.tertiary` on the right.
-- **All tools at once.** Every tool chosen for the block is visible; there are no tabs. Each tool is its own well: `bg.page`, `border.subtle`, `radius.lg`, padding 20, with the tool's name as `h3` (display 600, 16) and the tool content from sections 8 to 11 below it.
-- **Row.** The wells wrap in a row with a 16 gap and stretch to equal height. Metronome, tuner and recorder take a base width of 300 and one share of the remaining space. The fretboard takes a base width of 520 and three shares, so it sits beside one small tool and takes a row of its own when there are two or more.
-- **Order:** metronome, tuner, recorder, fretboard.
+- **All tools at once.** Every tool chosen for the block is visible; there are no tabs. Each tool is its own well: `bg.page`, `border.subtle`, `radius.lg`, padding 20, with the tool's name as `h3` (display 600, 16) and the tool content from sections 8 to 10 below it.
+- **Row.** The wells wrap in a row with a 16 gap and stretch to equal height. Each takes a base width of 300, one share of the remaining space, and a maximum width of 520, so a single tool does not stretch across the card.
+- **Order:** metronome, tuner, recorder.
 - **No tools:** the card keeps its header and shows one sentence in `text.secondary`.
 - **Page order in the main column:** timer, tools, exercise material, tempo log.
 
 On a phone the wells stack one per row in the same order, so the metronome is directly under the timer.
 
-Known and accepted: a block with a single small tool shows that well at full width.
+## 28. Chord diagram
+
+A chord box: one chord as a grid of six strings and five frets, with the name above it. An exercise holds zero or more chords, in an order the author sets.
+
+### 28.1 Data
+
+| Field | Meaning |
+|---|---|
+| Name | Free text, required: "Am7", "F", "Lá menor". |
+| Starting fret | 1 to 15. The fret that the top row of the box stands for. |
+| Per string, 6th to 1st | Muted, open, or fretted on one of the five rows; a fretted string may carry a finger number 1 to 4. One note per string. |
+| Barre | Optional: the row it is on and the string it starts from; it always runs to the 1st string. |
+
+A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
+
+### 28.2 Box
+
+- **Orientation:** strings are vertical, the 6th (low) on the left and the 1st on the right; frets run top to bottom.
+- **Grid:** six equal columns, one per string, with the string line at the center of its column; five equal rows. Lines are 2 points in `color.border.neutral-emphasis`. Fret lines run only between the two outer strings.
+- **Top edge:** when the starting fret is 1, the nut: a 5-point line in `color.text.primary`. Otherwise an ordinary fret line, and the caption states the fret.
+- **Markers above the box:** one per string in the mono typeface, `text.secondary`: `○` open, `×` muted, nothing when fretted.
+- **Note:** a filled circle in `color.text.primary` centered on the string, in the middle of its row; the finger number inside it in the mono typeface, weight 500, `color.bg.page`. No finger number, no text.
+- **Barre:** a pill in `color.text.primary`, as tall as 62% of a note, from the starting string's center to the 1st string's center, drawn under the notes.
+- **Name:** display 600, 17, centered above. **Caption:** 12 `text.tertiary`, centered below: "first position" or "from fret 5".
+- **No data color.** Notes are not colored by degree and the root is not highlighted; the box follows printed chord charts. The accent appears only as the selection ring in the editor.
+
+| Size | Width | Row height | Note | Use |
+|---|---|---|---|---|
+| Small | 150 | 30 | 22 | Chord cards in the editor's list |
+| Session | 190 | 38 | 26 | Exercise material in the session |
+| Editor | up to 300 | 44 | 28 | The box being drawn |
+
+### 28.3 Text alternative
+
+The box is exposed as one image with a sentence that states everything it shows, string by string: "Am: 6th string muted; 5th string open; 4th string at fret 2, finger 2; …; barre at fret 1". The drawing itself is hidden from assistive technology. Keys: `chord.alt.*`.
+
+### 28.4 In the session
+
+A block inside "Exercise material", titled "Chords" (13 `text.tertiary`, like the other material subheads), after the tablature and before the fretboard. The boxes sit in a wrapping row with gaps of 20 by 32, inside a well (`bg.page`, `border.subtle`, `radius.lg`, padding 20), in the author's order. Read-only.
+
+### 28.5 In the editor
+
+A section "Chord diagrams" between the tablature and the fretboard, in two parts side by side that stack when narrow.
+
+**The chord being drawn** (a well, at most 420 wide):
+
+1. Heading: "New chord" or "Editing [name]".
+2. "Start from a common chord": outline chips C, G, D, Am, Em, F, Bm. Choosing one fills name, notes, fingers and barre, and can then be changed.
+3. Name field and a "Starting fret" stepper (two 44-point round buttons around the value).
+4. The box, interactive. Every cell is a 44-point button: pressing an empty cell puts that string's note there; pressing the note removes it and leaves the string open. Every marker above the box is a 44-point button that switches the string between open and muted; an unset string shows a middle dot. The last note placed carries a 2-point accent ring.
+5. Finger: chips "No number", 1, 2, 3, 4 for the ringed note; disabled, with a hint, when no note is ringed.
+6. Barre: a toggle chip. When on, two segmented controls appear: "At fret" (the five frets of the box, by their real numbers) and "From string" (6th to 2nd).
+7. One error message at a time, in `text.danger`, announced immediately: no name, or nothing marked.
+8. Actions: "Add chord" or "Save chord" (secondary); "Clear" or "Cancel editing" (outline).
+
+**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes an accent border. With no chords, one sentence in `text.tertiary`.
+
+Adding, editing, reordering or removing a chord marks the exercise as unsaved; chords are stored when the exercise is saved.
+
+### 28.6 Elsewhere
+
+- Exercise list: the material column counts them ("3 chords").
+- Editor summary card: a row "Chords" with the number of diagrams or "None".
+
+## 29. Material and tools
+
+Everything shown beside the timer is one of two kinds. The kind decides where it lives in the session and who decides whether it shows.
+
+| | Material | Tool |
+|---|---|---|
+| What it is | Content that belongs to the exercise | An instrument that works the same for any exercise |
+| Who makes it | The exercise's author, in the editor | Nobody; it ships with the product |
+| During practice | Read, watched or listened to | Operated |
+| When it shows | Whenever the exercise has it | When switched on for the block in the plan |
+| Where | "Exercise material" card | "Block tools" card |
+
+| Resource | Kind |
+|---|---|
+| Instructions, tablature, chord diagrams, fretboard diagram, video clips, audio | Material |
+| Metronome, tuner, recorder | Tool |
+
+Rules that follow:
+
+- Material never has a switch. If an author draws it, the player sees it.
+- The plan's block editor offers exactly the three tools.
+- Order inside the material card: tablature, chords, fretboard, video clips, audio.
+- A new kind of resource is classified with the three questions in the first table before it is designed.
+
+Until December 12, 2026 the fretboard was a tool, switched on per block, and showed a generic scale for exercises that had no diagram. Blocks saved with that switch on need no migration beyond ignoring it: the diagram now shows on its own. A free fretboard reference, not tied to an exercise, would be a real tool; it does not exist and is not planned here.

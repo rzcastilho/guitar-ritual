@@ -76,7 +76,7 @@ A picture shows one state. The sources hold the others.
 |---|---|
 | Sign in | Four states chosen by the `estado` property: normal, restricted area, cancelled, failed. |
 | Plan | Empty day; no block selected; library filter with no result. First-sign-in welcome (`#welcome-intro`, built in 026, 05 §3): on an account's first signed-in page, whichever it is, the full logo animation covers the page content below the top bar, with Skip, which has focus when it starts; Skip, Escape or the end moves focus to the page's `h1`. With reduced motion, the still lockup with Continue. |
-| Practice session | Timer running and finished; each tool panel (metronome, tuner, fretboard (with the cropped region: at least five frets and the frets stated), recorder); a manual drawing with its name caption (`#practice-fretboard-name`); the Material section with the read-only tablature row (`#practice-tablature`, session density); session summary, with the session-end mark (`#practice-summary-mark`, built in 026, 05 §3) above its heading the first time it appears in a browser session, unless the account turned it off or reduced motion is on; block with no tools; audio list with embedded player and the "Audio that does not play" failure state (embedded player instead of an "Open" button); audio player Loop and speed, waveform when the host allows CORS, else the progress bar (#70, 03 §14.1). |
+| Practice session | Timer running and finished; each tool panel (metronome, tuner, recorder); the material card with chords and with the fretboard (cropped region: at least five frets and the frets stated), and without either; a manual drawing with its name caption (`#practice-fretboard-name`); the Material section with the read-only tablature row (`#practice-tablature`, session density); session summary, with the session-end mark (`#practice-summary-mark`, built in 026, 05 §3) above its heading the first time it appears in a browser session, unless the account turned it off or reduced motion is on; block with no tools; audio list with embedded player and the "Audio that does not play" failure state (embedded player instead of an "Open" button); audio player Loop and speed, waveform when the host allows CORS, else the progress bar (#70, 03 §14.1). |
 | Exercise editor | Tablature section (empty selection hint, 16-measure limit message, time signature, tuning and clear confirmations); validation errors for video and audio links; audio rows (play button opening the audio preview, name, source and range, type toggle, loop chip, remove, no "Open link"; #70, 03 §15), video rows with optional start, end and name ("whole video", title or "Clip n"), inline add form and limit state; fretboard built in this slice: scale, chord and scale plus chord modes with the whole-neck region, degree grid, strings, note text, left-handed mirror, legend and status line; region block with whole neck, fret range (typeable steppers), CAGED shape, notes-per-string position, the unavailable option and the fallback notice and the Manual mode block (six mark types, drawing name, Start from current scale/chord unavailable until a scale or chord is chosen, Clear disabled with no marks, confirmations before replacing or clearing marks, strings on/off applied in Manual); saved confirmation. The spec overrides the picture here: strings on/off apply in Manual, and the button reads "Start from current scale/chord" instead of "Copy from the previous configuration". |
 | Exercise list | Origin filter on "My exercises" or "Templates"; delete confirmation; a group with no result; no exercises of your own yet. The two own exercises in the picture are samples. |
 | Published plan | Copied panel and its two outcomes; report panel, its error and its confirmation. |
@@ -87,7 +87,7 @@ A picture shows one state. The sources hold the others.
 
 - Rendered from the sources in the design tool's viewer at a 1440-point width, then cropped to the content height.
 - Fonts were installed locally from the same families (Inter, Space Grotesk, JetBrains Mono) in the Latin subset. The flat and sharp signs (♭, ♯) fall back to another font in the pictures; in a browser with the web fonts they come from the design's own families.
-- The pictures were captured again on December 10, 2026, after the rename to Fretmonk and the change of symbol. `session.png` and `exercise-list.png` were captured again on December 11, after their redesign.
+- The pictures were captured again on December 10, 2026, after the rename to Fretmonk and the change of symbol. `session.png` and `exercise-list.png` were captured again on December 11, after their redesign. `session.png`, `exercise-editor.png`, `plan.png`, `exercise-list.png` and `landing.png` were captured again on December 12, after chord diagrams were added and the fretboard became material.
 - Dates and "today" markers reflect the day of capture (a Thursday). Sample names in brackets, such as `[Nome]`, are placeholders, not content.
 - The pictures are of the dark theme only. No screen exists in the light theme or in English.
 
@@ -110,7 +110,7 @@ The audit of the practice session and the exercise editor (issue #52) settled th
 
 Practice session:
 
-- Two columns: the block list, then the main column. Since December 11, 2026 the design and `session.png` show this too (`03-domain-components.md`, section 27). The tools card sits directly under the timer card in the main column and uses its full width. There is no third tools column at any width, so on a phone the metronome is right under the timer.
+- Two columns: the block list, then the main column. Since December 11, 2026 the design and `session.png` show this too (`03-domain-components.md`, section 27). Since December 12 the tools are three, and the fretboard and the chord diagrams are in the material card (sections 28 and 29). The tools card sits directly under the timer card in the main column and uses its full width. There is no third tools column at any width, so on a phone the metronome is right under the timer.
 - The selected block reads "Em andamento". Only the first unfinished block after it reads "Próximo". The others read "Pendente".
 - One material card, "Material do exercício", has the subheads "Tablatura" and "Trechos de vídeo" when it holds more than one kind of material.
 - The clip seek bar is a thin track with an accent fill. It has no thumb, because the bar shows progress and cannot be dragged.
@@ -153,7 +153,7 @@ Plan:
 
 Practice:
 
-- With one tool on the block, the tool's name is a heading over its panel; the tab set appears from two tools on.
+- With one tool on the block, the tool's name is a heading over its panel; the tab set appears from two tools on. The design shows every tool at once instead (section 27); with three tools at most, either reading fits.
 - "Silenciar o metrônomo enquanto uma mídia toca" is a toggle chip (02 §2.1), not a switch.
 - "Iniciar" is the page's primary action; "Ligar metrônomo" is a secondary button.
 

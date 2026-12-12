@@ -173,7 +173,7 @@ Praticar hoje
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px">
 <span style="color: #a3a5b8; font-size: 13px">Ferramentas na hora de praticar</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<sc-for list="{{tools}}" as="t" hint-placeholder-count="4">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="3">
 <button type="button" onClick="{{t.toggle}}" aria-pressed="{{t.pressed}}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 500; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
 </sc-for>
 </div>
@@ -205,7 +205,7 @@ days: [
 { name: 'Segunda', blocks: [
 { id: 'b1', title: 'Cromático 1-2-3-4', cat: 'Aquecimento', min: 10, bpm: 60, target: 80, tools: { metro: true } },
 { id: 'b2', title: 'Palhetada alternada', cat: 'Técnica', min: 20, bpm: 92, target: 120, tools: { metro: true } },
-{ id: 'b3', title: 'Escala maior em 5 posições', cat: 'Teoria', min: 15, bpm: 80, target: 100, tools: { metro: true, fret: true } }
+{ id: 'b3', title: 'Escala maior em 5 posições', cat: 'Teoria', min: 15, bpm: 80, target: 100, tools: { metro: true } }
 ] },
 { name: 'Terça', blocks: [
 { id: 'b4', title: 'Cromático 1-2-3-4', cat: 'Aquecimento', min: 10, bpm: 60, target: 80, tools: { metro: true } },
@@ -220,8 +220,8 @@ days: [
 { name: 'Sexta', blocks: [
 { id: 'b9', title: 'Cromático 1-2-3-4', cat: 'Aquecimento', min: 10, bpm: 60, target: 80, tools: { metro: true } },
 { id: 'b10', title: 'Palhetada alternada', cat: 'Técnica', min: 15, bpm: 96, target: 120, tools: { metro: true } },
-{ id: 'b11', title: 'Sweep em arpejos', cat: 'Técnica', min: 10, bpm: 70, target: 90, tools: { metro: true, fret: true } },
-{ id: 'b12', title: 'Tríades no braço', cat: 'Teoria', min: 10, bpm: 70, target: 90, tools: { fret: true } },
+{ id: 'b11', title: 'Sweep em arpejos', cat: 'Técnica', min: 10, bpm: 70, target: 90, tools: { metro: true } },
+{ id: 'b12', title: 'Tríades no braço', cat: 'Teoria', min: 10, bpm: 70, target: 90, tools: { tuner: true } },
 { id: 'b13', title: 'Improviso sobre backing track', cat: 'Improviso', min: 15, bpm: 90, target: 90, tools: { rec: true } }
 ] },
 { name: 'Sábado', blocks: [
@@ -320,7 +320,7 @@ const steppers = sel ? [
 { label: 'Andamento alvo', value: sel.target, unit: 'bpm', dec: step('target', -4, 40, 240), inc: step('target', 4, 40, 240) }
 ] : [];
 
-const toolDefs = [['metro', 'Metrônomo'], ['tuner', 'Afinador'], ['fret', 'Braço e escalas'], ['rec', 'Gravador']];
+const toolDefs = [['metro', 'Metrônomo'], ['tuner', 'Afinador'], ['rec', 'Gravador']];
 const tools = sel ? toolDefs.map((t) => {
 const on = !!sel.tools[t[0]];
 return {
