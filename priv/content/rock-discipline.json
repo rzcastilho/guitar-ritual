@@ -1,0 +1,679 @@
+{
+  "templates": [
+    {
+      "key": "rock-discipline-1-left-hand-warm-up",
+      "category": "warm_up",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 1 — Aquecimento da mão esquerda",
+          "instructions": "Aqueça os dedos da mão esquerda, devagar e relaxado, sem tensão no polegar.\nO que desenvolve: Independência dos dedos, alcance e pressão relaxada na mão que pisa as casas.\nOuça: Todas as notas com a mesma duração e volume, sem trastejar nem abafar.\nErros comuns: Apertar demais o braço, afastar muito os dedos das cordas, acelerar só porque está fácil.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 1 — Left-hand warm-up",
+          "instructions": "Warm up the left-hand fingers, slow and relaxed, no tension in the thumb.\nWhat it builds: Finger independence, reach and relaxed pressure in the fretting hand.\nListen for: Every note the same length and volume, with no buzz and no muted note.\nCommon mistakes: Squeezing the neck, lifting the fingers far from the strings, speeding up just because it feels easy.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 427,
+          "name": "Left-hand warm-up",
+          "loop": false,
+          "end_seconds": 1018
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-2-right-hand-warm-up",
+      "category": "warm_up",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 2 — Aquecimento da mão direita",
+          "instructions": "Aqueça a palhetada, com movimento curto e constante.\nO que desenvolve: Um movimento curto e constante de palhetada, com ataque uniforme em todas as cordas.\nOuça: Volume igual a cada palhetada, sem acento onde a direção muda.\nErros comuns: Tocar com o braço inteiro, afundar a palheta na corda, tensionar o pulso.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 2 — Right-hand warm-up",
+          "instructions": "Warm up the picking hand with a small, steady motion.\nWhat it builds: A small, steady picking motion with an even attack on every string.\nListen for: Equal volume on every pick, with no accent where the direction changes.\nCommon mistakes: Picking from the whole arm, digging the pick into the string, tensing the wrist.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 1018,
+          "name": "Right-hand warm-up",
+          "loop": false,
+          "end_seconds": 1542
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-3-synchronization",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 3 — Sincronização",
+          "instructions": "Una as duas mãos: cada nota da esquerda cai junto com a palhetada.\nO que desenvolve: Mãos que chegam juntas: cada nota pisada encontra a palhetada no mesmo instante.\nOuça: Ataque firme e único; se soar arrastado, as mãos não estão travadas.\nErros comuns: Olhar só para uma das mãos, deixar a esquerda chegar cedo ou tarde, pular o andamento lento.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 3 — Synchronization",
+          "instructions": "Lock the hands together: every fretted note lands with the pick.\nWhat it builds: Hands that land together: each fretted note meets the pick at the same instant.\nListen for: A tight, single attack; if it sounds smeared, the hands are not locked.\nCommon mistakes: Watching only one hand, letting the fretting hand arrive early or late, skipping the slow tempo.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 1542,
+          "name": "Left and right hand",
+          "loop": false,
+          "end_seconds": 1818
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-4-speed-accuracy",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 80,
+      "default_target_bpm": 120,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 4 — Velocidade e precisão",
+          "instructions": "Rajadas de velocidade com precisão: suba o andamento só quando estiver limpo.\nO que desenvolve: Velocidade limpa em rajadas curtas e controle para parar no tempo exato.\nOuça: Clareza no andamento mais alto: se as notas borram, baixe até cada uma soar.\nErros comuns: Subir o andamento antes de o anterior estar limpo, tensionar para ir mais rápido, treinar num só andamento.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 4 — Speed & accuracy",
+          "instructions": "Speed bursts with accuracy: raise the tempo only when it is clean.\nWhat it builds: Clean speed in short bursts and the control to stop on the exact beat.\nListen for: Clarity at the top tempo: if the notes blur, drop down until each one speaks.\nCommon mistakes: Raising the tempo before the last one is clean, tensing up for speed, practising at a single tempo.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 1818,
+          "name": "Speed and accuracy",
+          "loop": false,
+          "end_seconds": 2684
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-5-scale-fragments-sequences",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 70,
+      "default_target_bpm": 110,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 5 — Fragmentos de escala e sequências",
+          "instructions": "Fragmentos de escala e sequências, com ritmo uniforme.\nFragmentos de escala com salto de corda, cuidando da palhetada.\nSequências encadeadas em linhas longas.\nO que desenvolve: Fluência em fragmentos de escala e sequências de notas, movendo-os entre cordas e posições.\nOuça: Ritmo uniforme nos pontos em que um fragmento se liga ao próximo.\nErros comuns: Apressar as notas fáceis, ignorar as trocas de posição, treinar a sequência só em uma posição.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 5 — Scale fragments & sequences",
+          "instructions": "Scale fragments and sequences with an even rhythm.\nScale fragments with string skipping, watching the picking.\nChain sequences into long lines.\nWhat it builds: Fluency with scale fragments and note sequences, moved across strings and positions.\nListen for: Even rhythm at the seams where one fragment joins the next.\nCommon mistakes: Rushing the easy notes, ignoring position shifts, practising a sequence in one position only.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 2684,
+          "name": "Scale fragments and sequences",
+          "loop": false,
+          "end_seconds": 3700
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-6-alternate-picking-arpeggios",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 6 — Arpejos com palhetada alternada",
+          "instructions": "Arpejos com palhetada alternada, movimento econômico.\nO que desenvolve: Palhetada alternada econômica sobre formas de arpejo, com trocas de corda limpas.\nOuça: Cada troca de corda mantendo o mesmo tempo e volume das notas anteriores.\nErros comuns: Abrir demais o movimento da palheta ao trocar de corda, deixar cordas soltas soarem.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 6 — Alternate-picking arpeggios",
+          "instructions": "Alternate-picking arpeggios with an economical motion.\nWhat it builds: Economical alternate picking over arpeggio shapes, with clean string changes.\nListen for: Every string change keeping the same time and volume as the notes before it.\nCommon mistakes: Swinging the pick too wide at string changes, letting open strings ring.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 3700,
+          "name": "Picking arpeggios",
+          "loop": false,
+          "end_seconds": 4260
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-7-legato",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 70,
+      "default_target_bpm": 110,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 7 — Legato",
+          "instructions": "Legato: notas uniformes em volume e duração.\nO que desenvolve: Ligados que soam com o mesmo volume das notas palhetadas.\nOuça: Volume e duração iguais entre as notas ligadas; a última nota da frase soando até o fim.\nErros comuns: Puxar sem força, deixar dedos achatados abafarem as cordas vizinhas, acelerar na descida.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 7 — Legato",
+          "instructions": "Legato: notes even in volume and length.\nWhat it builds: Hammer-ons and pull-offs that speak at the same volume as picked notes.\nListen for: Equal volume and length between legato notes, and the last note of the phrase ringing out.\nCommon mistakes: Weak pull-offs, flat fingers that mute neighbouring strings, speeding up on the way down.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 4260,
+          "name": "Legato",
+          "loop": false,
+          "end_seconds": 4868
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-8-sweep-picking",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 50,
+      "default_target_bpm": 90,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 8 — Sweep picking",
+          "instructions": "Sweep picking: o movimento de palhetada em um gesto contínuo e abafamento limpo.\nO que desenvolve: Um gesto contínuo de palheta pelas cordas, com a mão esquerda soltando cada nota no tempo.\nOuça: Nada ressoando entre as notas: uma sequência limpa e separada, não um acorde batido.\nErros comuns: Deixar as notas soarem juntas, parar a palheta entre cordas, tempo desigual entre as cordas.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 8 — Sweep picking",
+          "instructions": "Sweep picking: the picking motion as one continuous gesture with clean muting.\nWhat it builds: One continuous pick gesture across the strings, with the fretting hand releasing each note on time.\nListen for: Nothing ringing between notes: a clean, separated sequence, not a strummed chord.\nCommon mistakes: Letting notes ring together, stopping the pick between strings, uneven timing from string to string.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 4868,
+          "name": "Sweep picking",
+          "loop": false,
+          "end_seconds": 5511
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-9-building-chords",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline 9 — Construção de acordes",
+          "instructions": "Construção de acordes, com dinâmica.\nO que desenvolve: Acordes montados nota a nota e tocados com dinâmica, ligando técnica e música.\nOuça: Equilíbrio entre as notas do acorde e contraste entre suave e forte.\nErros comuns: Tocar todos os acordes no mesmo volume, perder o ritmo ao trocar de forma, ignorar o fim de cada acorde.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline 9 — Building chords",
+          "instructions": "Building chords, with dynamics.\nWhat it builds: Chords built note by note and played with dynamics, linking technique to music.\nListen for: Balance between the notes of a chord and contrast between soft and loud.\nCommon mistakes: Playing every chord at one volume, losing the rhythm when changing shapes, ignoring where each chord stops.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      },
+      "clips": [
+        {
+          "url": "https://youtu.be/3Ababg5Y8kA",
+          "start_seconds": 5511,
+          "name": "Building chords",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "rock-discipline-speed-check",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline — Teste de velocidade e registro",
+          "instructions": "Rajadas curtas de velocidade nas partes de foco; anote o andamento limpo mais alto.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline — Speed check & log",
+          "instructions": "Short bursts of speed on the focus parts; log the highest clean tempo.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      }
+    },
+    {
+      "key": "rock-discipline-review",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Rock Discipline — Revisão",
+          "instructions": "Revisão: as duas partes com menor progresso até agora.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material."
+        },
+        "en": {
+          "name": "Rock Discipline — Review",
+          "instructions": "Review: the two parts with the least progress so far.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material."
+        }
+      }
+    }
+  ],
+  "plans": [
+    {
+      "key": "rock-discipline",
+      "level": "intermediate",
+      "topics": [
+        "technique",
+        "scales",
+        "chords"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Rock Discipline",
+          "description": "Uma sessão guiada de 1 hora por dia, com rotação semanal sobre as nove partes do método: aquecimento, sincronização, dois focos e teste de velocidade. No domingo, revise as duas partes com menor progresso.\nO livro e o DVD não estão incluídos. Você precisa da sua própria cópia de Rock Discipline para estudar com este material.\nRock Discipline é obra de John Petrucci. Este plano traz apenas textos próprios e referências por parte e tópico."
+        },
+        "en": {
+          "title": "Rock Discipline",
+          "description": "A guided 1-hour session every day, with a weekly rotation over the nine parts of the method: warm-up, synchronization, two focus blocks and a speed check. On Sunday, review your two weakest parts.\nThe book and the DVD are not included. You need your own copy of Rock Discipline to study from this material.\nRock Discipline is the work of John Petrucci. This plan holds original text and references by part and topic only."
+        }
+      },
+      "blocks": [
+        {
+          "template": "rock-discipline-1-left-hand-warm-up",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-4-speed-accuracy",
+          "day": 1,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-5-scale-fragments-sequences",
+          "day": 1,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 1,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-2-right-hand-warm-up",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 2,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-7-legato",
+          "day": 2,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-6-alternate-picking-arpeggios",
+          "day": 2,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 2,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-1-left-hand-warm-up",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-8-sweep-picking",
+          "day": 3,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 50,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-5-scale-fragments-sequences",
+          "day": 3,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 3,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-2-right-hand-warm-up",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 4,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-4-speed-accuracy",
+          "day": 4,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-7-legato",
+          "day": 4,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 4,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 80,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-1-left-hand-warm-up",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-6-alternate-picking-arpeggios",
+          "day": 5,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-8-sweep-picking",
+          "day": 5,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 50,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 5,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-2-right-hand-warm-up",
+          "day": 6,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 6,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-5-scale-fragments-sequences",
+          "day": 6,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-9-building-chords",
+          "day": 6,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 6,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 70,
+          "target_bpm": 110,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-1-left-hand-warm-up",
+          "day": 7,
+          "position": 1,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-3-synchronization",
+          "day": 7,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-review",
+          "day": 7,
+          "position": 3,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-review",
+          "day": 7,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "rock-discipline-speed-check",
+          "day": 7,
+          "position": 5,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    }
+  ]
+}
