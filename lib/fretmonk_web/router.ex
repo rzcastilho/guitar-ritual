@@ -130,6 +130,7 @@ defmodule FretmonkWeb.Router do
       live "/plan", PlanLive, :index
       live "/plan/:id", PlanLive, :show
       live "/plan/:id/publish", PublishPlanLive, :new
+      live "/plan/:id/publish/update", PublishPlanLive, :update
       live "/plans", PlansLive, :index
     end
   end

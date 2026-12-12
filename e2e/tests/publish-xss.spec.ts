@@ -54,6 +54,22 @@ test("script and markup in the title and description stay literal everywhere", a
   await expect(page.locator("#gallery-plan-totals")).toContainText("<i>Eve</i>");
   await expect(page.locator("#gallery-plan-totals i")).toHaveCount(0);
 
+  // 038: the update step shows the stored markup literally in its prefilled form and its preview.
+  await page.goto(`/plan/${planId}/publish/update`);
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  await expect(page.locator("#publish-title")).toHaveValue(title);
+  await expect(page.locator("#publish-description")).toHaveValue(description);
+  await page.locator("#publish-continue").click();
+  await expect(page.locator("#publish-preview-title")).toHaveText(title);
+  await expect(page.locator("#publish-preview img[src='x']")).toHaveCount(0);
+  await page.locator("#publish-confirm").click();
+  await expect(page.locator("#plan-action-status")).toBeVisible();
+  await page.goto(`/plan/${planId}`);
+  await expect(page.locator("#plan-withdraw")).toBeVisible();
+  await page.locator("#plan-withdraw").click();
+  await expect(page.locator("#plan-withdraw-heading")).toBeVisible();
+  await expect(page.locator("#plan-withdraw-heading script, #plan-withdraw-heading img")).toHaveCount(0);
+
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
   expect(dialogs).toEqual([]);
 });

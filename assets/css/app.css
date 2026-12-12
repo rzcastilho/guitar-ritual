@@ -8398,3 +8398,26 @@ button.clip-thumb:hover .clip-thumb-play {
 #publish-preview-description {
   white-space: pre-wrap;
 }
+
+/* Withdraw confirmation on the Plan screen (038): inline notice, danger on the confirm button. */
+#plan-withdraw-panel {
+  margin-block-end: var(--fm-space-4, 1rem);
+}
+
+#plan-withdraw-panel:focus-visible {
+  outline: 2px solid var(--fm-color-border-neutral-emphasis);
+  outline-offset: 2px;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3, 0.75rem);
+  margin-block-start: var(--fm-space-3, 0.75rem);
+}
+
+.withdraw-confirm {
+  border-color: var(--fm-color-border-danger);
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}

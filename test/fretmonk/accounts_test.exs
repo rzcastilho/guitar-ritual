@@ -5,7 +5,44 @@ defmodule Fretmonk.AccountsTest do
   alias Fretmonk.Accounts.{Scope, User}
   alias Fretmonk.Exercises.FaultInjection
 
+  import Ecto.Query
   import Fretmonk.AccountsFixtures
+  import Fretmonk.PlansFixtures, only: []
+
+  describe "account deletion and publications" do
+    alias Fretmonk.Publications.Publication
+    alias Fretmonk.Plans.Plan
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.PublicationsFixtures
+
+    setup do
+      author = scope_fixture(user_fixture())
+      published = publication_fixture(author)
+      withdrawn_plan = publishable_plan_fixture(author)
+      withdrawn = publication_fixture(author, withdrawn_plan)
+      {:ok, _} = Fretmonk.Publications.withdraw(author, Ecto.UUID.generate(), withdrawn_plan.id)
+
+      reader = scope_fixture(user_fixture())
+
+      {:ok, %{plan: copy}} =
+        Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), published.id)
+
+      %{author: author, ids: [published.id, withdrawn.id], copy: copy}
+    end
+
+    test "delete_own_account/1 erases every publication, copies stay", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(ctx.author)
+      assert Repo.all(from p in Publication, where: p.id in ^ctx.ids) == []
+      assert %Plan{origin: :community} = Repo.get!(Plan, ctx.copy.id)
+    end
+
+    test "delete_account/1 erases every publication, copies stay", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.author.user)
+      assert Repo.all(from p in Publication, where: p.id in ^ctx.ids) == []
+      assert %Plan{origin: :community} = Repo.get!(Plan, ctx.copy.id)
+    end
+  end
 
   describe "sign_in_with_identity/2 language" do
     test "a new account gets the detected language" do

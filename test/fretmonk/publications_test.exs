@@ -52,6 +52,126 @@ defmodule Fretmonk.PublicationsTest do
     end
   end
 
+  describe "publish_state/2 changed?" do
+    alias Fretmonk.Plans.Block
+
+    defp unpublished_changes?(scope, plan) do
+      {:ok, %{changed?: changed?}} = Publications.publish_state(scope, plan.id)
+      changed?
+    end
+
+    defp touch_blocks(plan, set),
+      do: Repo.update_all(from(b in Block, where: b.plan_id == ^plan.id), set: set)
+
+    setup %{scope: scope, plan: plan}, do: %{publication: publication_fixture(scope, plan)}
+
+    test "is false right after publishing", %{scope: scope, plan: plan} do
+      assert {:ok, %{status: :published}} = Publications.publish_state(scope, plan.id)
+      refute unpublished_changes?(scope, plan)
+    end
+
+    test "is true after a block, exercise or week change", %{scope: scope, plan: plan} do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      assert unpublished_changes?(scope, plan)
+    end
+
+    test "is true when a block's week content changes", %{scope: scope, plan: plan} do
+      touch_blocks(plan, duration_minutes: 30)
+      assert unpublished_changes?(scope, plan)
+    end
+
+    test "is true when a used exercise changes", %{scope: scope, plan: plan} do
+      Repo.update_all(Fretmonk.Exercises.Exercise,
+        set: [instructions: "Changed instructions"]
+      )
+
+      assert unpublished_changes?(scope, plan)
+    end
+
+    test "is not triggered by notes, plan name or active flag", %{scope: scope, plan: plan} do
+      touch_blocks(plan, notes: "private note")
+
+      Repo.update_all(from(p in Plan, where: p.id == ^plan.id),
+        set: [name: "Renamed", active: true]
+      )
+
+      refute unpublished_changes?(scope, plan)
+    end
+
+    test "a build error counts as changed", %{scope: scope, plan: plan} do
+      Repo.delete_all(from(b in Block, where: b.plan_id == ^plan.id))
+      assert unpublished_changes?(scope, plan)
+    end
+
+    test "is false when not published", %{scope: scope, plan: plan, publication: publication} do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [status: :withdrawn_by_author, withdrawn_at: DateTime.utc_now()]
+      )
+
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+      assert {:ok, %{status: :withdrawn_by_author, changed?: false}} =
+               Publications.publish_state(scope, plan.id)
+    end
+
+    test "a foreign plan is not found", %{plan: plan} do
+      assert Publications.publish_state(scope_fixture(), plan.id) == :not_found
+    end
+  end
+
+  describe "marks/1" do
+    test "reports every plan with a publication, in any state", %{scope: scope, plan: plan} do
+      second = publishable_plan_fixture(scope)
+      publication_fixture(scope, plan)
+      withdrawn = publication_fixture(scope, second)
+
+      Repo.update_all(from(p in Publication, where: p.id == ^withdrawn.id),
+        set: [status: :withdrawn_by_author, withdrawn_at: DateTime.utc_now()]
+      )
+
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      plain = publishable_plan_fixture(scope)
+
+      marks = Publications.marks(scope)
+      assert marks[plan.id] == %{status: :published, changed?: true}
+      assert marks[second.id] == %{status: :withdrawn_by_author, changed?: false}
+      refute Map.has_key?(marks, plain.id)
+    end
+
+    test "ignores other users' publications", %{plan: plan} do
+      other = scope_fixture()
+      publication_fixture(other)
+      assert Publications.marks(scope_fixture()) == %{}
+      assert plan.id
+    end
+
+    test "uses a fixed number of queries", %{scope: scope} do
+      count = fn ->
+        ref = make_ref()
+        me = self()
+
+        handler = fn _, _, _, _ -> if self() == me, do: send(me, {ref, :query}) end
+        :telemetry.attach(inspect(ref), [:fretmonk, :repo, :query], handler, nil)
+        Publications.marks(scope)
+        :telemetry.detach(inspect(ref))
+        drain(ref, 0)
+      end
+
+      for _ <- 1..2, do: publication_fixture(scope)
+      three = count.()
+      for _ <- 1..2, do: publication_fixture(scope)
+      assert count.() == three
+    end
+
+    defp drain(ref, n) do
+      receive do
+        {^ref, :query} -> drain(ref, n + 1)
+      after
+        0 -> n
+      end
+    end
+  end
+
   describe "change_form/3" do
     test "prefills the title with the plan name", %{scope: scope, plan: plan} do
       assert {:ok, changeset} = Publications.change_form(scope, plan.id)
@@ -272,9 +392,10 @@ defmodule Fretmonk.PublicationsTest do
       block_fixture(scope, plan, exercise_fixture(scope), %{day: 5})
       assert Repo.get!(Publication, publication.id).content == before
 
-      Repo.delete!(Repo.get!(Plan, plan.id))
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
       kept = Repo.get!(Publication, publication.id)
       assert kept.content == before
+      assert kept.status == :withdrawn_by_author
       assert kept.source_plan_id == nil
     end
 
@@ -352,6 +473,291 @@ defmodule Fretmonk.PublicationsTest do
     end
   end
 
+  describe "preview_update/3 and update_publication/4" do
+    setup %{scope: scope, plan: plan}, do: %{publication: publication_fixture(scope, plan)}
+
+    defp update_params(overrides \\ %{}),
+      do: publish_params(Map.merge(%{"title" => "Updated week"}, overrides))
+
+    defp update_pub(scope, plan, params \\ update_params(), opts \\ []) do
+      request_id = Keyword.get_lazy(opts, :request_id, &Ecto.UUID.generate/0)
+
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, params)
+      digest = Keyword.get(opts, :digest, digest)
+      Publications.update_publication(scope, request_id, plan.id, %{form: params, digest: digest})
+    end
+
+    defp withdraw_row(publication, status \\ :withdrawn_by_author) do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [status: status, withdrawn_at: DateTime.utc_now()]
+      )
+    end
+
+    test "preview_update writes nothing and matches the publish preview shape",
+         %{scope: scope, plan: plan, publication: publication} do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+      assert {:ok, %{form: %{title: "Updated week"}, detail: %{study_days: 3}, digest: digest}} =
+               Publications.preview_update(scope, plan.id, update_params())
+
+      assert is_binary(digest)
+      assert Repo.get!(Publication, publication.id).study_days == 2
+    end
+
+    test "replaces content and form values and keeps published_at",
+         %{scope: scope, plan: plan, publication: publication} do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+      assert {:ok, %{publication: updated, unchanged?: false, duplicate: false}} =
+               update_pub(
+                 scope,
+                 plan,
+                 update_params(%{"level" => "advanced", "topics" => ["scales"]})
+               )
+
+      assert updated.id == publication.id
+      assert updated.title == "Updated week"
+      assert updated.level == "advanced"
+      assert updated.study_days == 3
+      assert updated.published_at == publication.published_at
+      assert DateTime.compare(updated.updated_at, publication.updated_at) in [:gt, :eq]
+      assert Repo.get!(Publication, publication.id).content == updated.content
+      assert unpublished_changes?(scope, plan) == false
+      assert count_publications() == 1
+
+      assert %Plans.Change{action: "update_publication"} =
+               Repo.one!(
+                 from(c in Plans.Change,
+                   where: c.user_id == ^scope.user.id and c.action == "update_publication"
+                 )
+               )
+    end
+
+    test "an update with nothing new is flagged unchanged and not written",
+         %{scope: scope, plan: plan, publication: publication} do
+      assert {:ok, %{unchanged?: true, publication: same}} =
+               update_pub(scope, plan, publish_params())
+
+      assert same.updated_at == publication.updated_at
+      assert Repo.get!(Publication, publication.id).updated_at == publication.updated_at
+    end
+
+    test "is not counted toward the publish limit", %{scope: scope, plan: plan} do
+      for _ <- 1..3, do: publication_fixture(scope)
+
+      for n <- 1..3,
+          do: assert({:ok, _} = update_pub(scope, plan, update_params(%{"title" => "T#{n}"})))
+
+      assert {:ok, _} = publish(scope, publishable_plan_fixture(scope))
+    end
+
+    test "a plan edited after the preview returns a fresh preview", %{scope: scope, plan: plan} do
+      params = update_params()
+      {:ok, %{digest: stale}} = Publications.preview_update(scope, plan.id, params)
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+      assert {:changed, %{digest: fresh, detail: %{study_days: 3}}} =
+               update_pub(scope, plan, params, digest: stale)
+
+      assert fresh != stale
+
+      assert {:ok, %{publication: %{study_days: 3}}} =
+               update_pub(scope, plan, params, digest: fresh)
+    end
+
+    test "invalid form values are refused with the changeset", %{scope: scope, plan: plan} do
+      assert {:invalid, changeset} =
+               Publications.preview_update(scope, plan.id, update_params(%{"title" => ""}))
+
+      assert Keyword.has_key?(changeset.errors, :title)
+
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, update_params())
+
+      assert {:invalid, changeset} =
+               Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: update_params(%{"topics" => []}),
+                 digest: digest
+               })
+
+      assert Keyword.has_key?(changeset.errors, :topics)
+    end
+
+    test "a plan emptied of blocks is refused", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, update_params())
+      Repo.delete_all(from(b in Plans.Block, where: b.plan_id == ^plan.id))
+
+      assert {:error, :no_blocks} = Publications.preview_update(scope, plan.id, update_params())
+
+      assert {:error, :no_blocks} =
+               Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: update_params(),
+                 digest: digest
+               })
+
+      assert Repo.get!(Publication, publication.id).study_days == 2
+    end
+
+    test "an exercise with invalid media names the exercise", %{scope: scope, plan: plan} do
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, update_params())
+      exercise = exercise_fixture(scope, %{name: "Bad link"})
+      block_fixture(scope, plan, exercise, %{day: 4})
+
+      Repo.insert_all(Fretmonk.Exercises.AudioItem, [
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: exercise.id,
+          position: 0,
+          url: "https://bad_host.example/a.mp3",
+          kind: :backing,
+          loop: false,
+          name: "x",
+          inserted_at: DateTime.utc_now(),
+          updated_at: DateTime.utc_now()
+        }
+      ])
+
+      assert {:error, {:invalid_media, "Bad link"}} =
+               Publications.preview_update(scope, plan.id, update_params())
+
+      assert {:error, {:invalid_media, "Bad link"}} =
+               Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: update_params(),
+                 digest: digest
+               })
+    end
+
+    test "withdrawn states are not published", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, update_params())
+      withdraw_row(publication)
+
+      assert {:error, {:not_published, :withdrawn_by_author}} =
+               Publications.preview_update(scope, plan.id, update_params())
+
+      assert {:not_published, :withdrawn_by_author} =
+               Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: update_params(),
+                 digest: digest
+               })
+
+      withdraw_row(publication, :withdrawn_by_team)
+
+      assert {:error, {:not_published, :withdrawn_by_team}} =
+               Publications.preview_update(scope, plan.id, update_params())
+
+      assert Repo.get!(Publication, publication.id).title == publication.title
+    end
+
+    test "a plan without a publication and foreign plans are not found", %{
+      scope: scope,
+      plan: plan
+    } do
+      other_plan = publishable_plan_fixture(scope)
+
+      assert {:error, :not_found} =
+               Publications.preview_update(scope, other_plan.id, update_params())
+
+      stranger = scope_fixture()
+
+      assert {:error, :not_found} =
+               Publications.preview_update(stranger, plan.id, update_params())
+
+      assert :not_found =
+               Publications.update_publication(stranger, Ecto.UUID.generate(), plan.id, %{
+                 form: update_params(),
+                 digest: ""
+               })
+
+      assert :not_found =
+               Publications.update_publication(scope, Ecto.UUID.generate(), "nope", %{
+                 form: update_params(),
+                 digest: ""
+               })
+    end
+
+    test "a replayed request id updates once", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      request_id = Ecto.UUID.generate()
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, update_params())
+
+      assert {:ok, %{duplicate: false, publication: %{id: id}}} =
+               update_pub(scope, plan, update_params(), request_id: request_id, digest: digest)
+
+      assert id == publication.id
+
+      assert {:ok, %{duplicate: true, publication: %{id: ^id}, unchanged?: false}} =
+               update_pub(scope, plan, update_params(), request_id: request_id, digest: digest)
+
+      assert Repo.aggregate(
+               from(c in Plans.Change, where: c.action == "update_publication"),
+               :count
+             ) == 1
+    end
+
+    test "concurrent confirmations of one request id update once", %{scope: scope, plan: plan} do
+      request_id = Ecto.UUID.generate()
+      params = update_params()
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, params)
+      parent = self()
+
+      results =
+        for _ <- 1..2 do
+          Task.async(fn ->
+            Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+
+            Publications.update_publication(scope, request_id, plan.id, %{
+              form: params,
+              digest: digest
+            })
+          end)
+        end
+        |> Task.await_many()
+
+      assert [{:ok, _}, {:ok, _}] = results
+      assert Enum.count(results, fn {:ok, r} -> r.duplicate end) == 1
+    end
+
+    test "other users' copies are untouched", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      reader = scope_fixture()
+
+      assert {:ok, %{plan: copy}} =
+               Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id, [])
+
+      before = Repo.get!(Plan, copy.id)
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      assert {:ok, %{unchanged?: false}} = update_pub(scope, plan)
+
+      assert Repo.get!(Plan, copy.id).updated_at == before.updated_at
+      assert Repo.aggregate(from(b in Plans.Block, where: b.plan_id == ^copy.id), :count) == 2
+    end
+  end
+
+  describe "change_form/3 prefill" do
+    test "uses the publication's values once the plan has one", %{scope: scope, plan: plan} do
+      publication_fixture(scope, plan, %{"title" => "Mine", "level" => "advanced"})
+
+      assert {:ok, changeset} = Publications.change_form(scope, plan.id)
+      assert get_field(changeset, :title) == "Mine"
+      assert get_field(changeset, :description) == "Four days of scale work."
+      assert get_field(changeset, :level) == "advanced"
+      assert get_field(changeset, :topics) == ["scales"]
+    end
+  end
+
   defp publication_request(scope) do
     Repo.one!(
       from(c in Plans.Change,
@@ -370,6 +776,263 @@ defmodule Fretmonk.PublicationsTest do
       refute Repo.get(Publication, mine.id)
       assert Repo.get(Publication, other.id)
       assert Publications.erase_for_user!(scope.user.id) == 0
+    end
+  end
+
+  describe "withdraw/3" do
+    setup %{scope: scope, plan: plan}, do: %{publication: publication_fixture(scope, plan)}
+
+    defp withdraw(scope, plan, request_id \\ Ecto.UUID.generate()),
+      do: Publications.withdraw(scope, request_id, plan.id)
+
+    test "withdraws, keeps the content and stamps withdrawn_at", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      assert {:ok, %{publication_id: id, already_withdrawn?: false, duplicate: false}} =
+               withdraw(scope, plan)
+
+      assert id == publication.id
+      row = Repo.get!(Publication, id)
+      assert row.status == :withdrawn_by_author
+      assert row.withdrawn_at
+      assert row.content == publication.content
+      assert row.title == publication.title
+    end
+
+    test "withdrawing again is harmless and writes nothing", %{scope: scope, plan: plan} do
+      {:ok, _} = withdraw(scope, plan)
+      before = Repo.one(Publication)
+
+      assert {:ok, %{already_withdrawn?: true, duplicate: false}} = withdraw(scope, plan)
+      assert Repo.one(Publication) == before
+    end
+
+    test "withdrawn by the team, no publication and foreign plans are not found", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      assert withdraw(scope_fixture(), plan) == :not_found
+      assert Publications.withdraw(scope, Ecto.UUID.generate(), "nope") == :not_found
+
+      unpublished = publishable_plan_fixture(scope)
+      assert withdraw(scope, unpublished) == :not_found
+
+      withdraw_row(publication, :withdrawn_by_team)
+      assert withdraw(scope, plan) == :not_found
+      assert Repo.get!(Publication, publication.id).status == :withdrawn_by_team
+    end
+
+    test "a replayed request id answers with the first outcome", %{scope: scope, plan: plan} do
+      request_id = Ecto.UUID.generate()
+      assert {:ok, %{duplicate: false}} = withdraw(scope, plan, request_id)
+
+      assert {:ok, %{duplicate: true, already_withdrawn?: false}} =
+               withdraw(scope, plan, request_id)
+
+      assert Repo.aggregate(
+               from(c in Plans.Change, where: c.action == "withdraw_publication"),
+               :count
+             ) == 1
+    end
+
+    test "a request id of another action is gone", %{scope: scope, plan: plan} do
+      {:ok, _} =
+        Publications.update_publication(scope, request = Ecto.UUID.generate(), plan.id, %{
+          form: publish_params(),
+          digest: elem(Publications.preview_update(scope, plan.id, publish_params()), 1).digest
+        })
+
+      assert withdraw(scope, plan, request) == :gone
+    end
+
+    test "copies other people made are untouched", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      reader = scope_fixture()
+
+      assert {:ok, %{plan: copy}} =
+               Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id, [])
+
+      before = Repo.get!(Plan, copy.id)
+      {:ok, _} = withdraw(scope, plan)
+
+      assert Repo.get!(Plan, copy.id) == before
+      assert Repo.aggregate(from(b in Plans.Block, where: b.plan_id == ^copy.id), :count) == 2
+    end
+
+    test "concurrent withdrawals of one request id withdraw once", %{scope: scope, plan: plan} do
+      request_id = Ecto.UUID.generate()
+      parent = self()
+
+      results =
+        for _ <- 1..2 do
+          Task.async(fn ->
+            Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+            Publications.withdraw(scope, request_id, plan.id)
+          end)
+        end
+        |> Task.await_many()
+
+      assert [{:ok, _}, {:ok, _}] = results
+      assert Enum.count(results, fn {:ok, r} -> r.duplicate end) == 1
+    end
+
+    test "withdraw against a concurrent copy leaves the copy complete", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      reader = scope_fixture()
+      parent = self()
+
+      tasks = [
+        Task.async(fn ->
+          Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+          Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id, [])
+        end),
+        Task.async(fn ->
+          Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+          Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+        end)
+      ]
+
+      [copy_result, withdraw_result] = Task.await_many(tasks)
+      assert {:ok, _} = withdraw_result
+
+      case copy_result do
+        {:ok, %{plan: copy}} ->
+          assert Repo.aggregate(from(b in Plans.Block, where: b.plan_id == ^copy.id), :count) == 2
+
+        {:error, :not_found} ->
+          assert Repo.aggregate(from(p in Plan, where: p.user_id == ^reader.user.id), :count) == 0
+      end
+    end
+
+    test "update against a concurrent withdraw ends in one consistent state", %{
+      scope: scope,
+      plan: plan
+    } do
+      params = update_params()
+      {:ok, %{digest: digest}} = Publications.preview_update(scope, plan.id, params)
+      parent = self()
+
+      tasks = [
+        Task.async(fn ->
+          Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+
+          Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+            form: params,
+            digest: digest
+          })
+        end),
+        Task.async(fn ->
+          Ecto.Adapters.SQL.Sandbox.allow(Repo, parent, self())
+          Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+        end)
+      ]
+
+      [update_result, withdraw_result] = Task.await_many(tasks)
+      assert {:ok, _} = withdraw_result
+      assert match?({:ok, _}, update_result) or match?({:not_published, _}, update_result)
+      assert Repo.one(Publication).status == :withdrawn_by_author
+    end
+  end
+
+  describe "republishing a withdrawn publication" do
+    setup %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      %{publication: publication}
+    end
+
+    test "returns the same row to published with a new published_at", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      params = publish_params(%{"title" => "Back again"})
+
+      assert {:ok, %{publication: %{id: id}, duplicate: false}} = publish(scope, plan, params)
+
+      assert id == publication.id
+      assert count_publications() == 1
+      row = Repo.get!(Publication, id)
+      assert row.status == :published
+      assert row.withdrawn_at == nil
+      assert row.title == "Back again"
+      assert DateTime.compare(row.published_at, publication.published_at) == :gt
+    end
+
+    test "a replayed request id answers with the same publication", %{scope: scope, plan: plan} do
+      request_id = Ecto.UUID.generate()
+      digest = preview!(scope, plan).digest
+
+      assert {:ok, %{publication: %{id: id}, duplicate: false}} =
+               publish(scope, plan, publish_params(), request_id: request_id, digest: digest)
+
+      assert {:ok, %{publication: %{id: ^id}, duplicate: true}} =
+               publish(scope, plan, publish_params(), request_id: request_id, digest: digest)
+    end
+
+    test "counts toward the limit of five per 24 hours", %{scope: scope, plan: plan} do
+      for _ <- 1..3, do: publication_fixture(scope)
+      assert {:ok, _} = publish(scope, plan)
+
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      assert {:rate_limited, _} = publish(scope, plan)
+      assert Repo.get_by!(Publication, source_plan_id: plan.id).status == :withdrawn_by_author
+    end
+
+    test "preview is allowed and prefilled", %{scope: scope, plan: plan} do
+      assert {:ok, %{form: %{title: "Week of scales"}}} =
+               Publications.preview(scope, plan.id, publish_params())
+
+      assert {:ok, changeset} = Publications.change_form(scope, plan.id)
+      assert Ecto.Changeset.get_field(changeset, :title) == "Week of scales"
+    end
+
+    test "invalid form values are refused and nothing changes", %{scope: scope, plan: plan} do
+      digest = preview!(scope, plan).digest
+
+      assert {:invalid, _} =
+               Publications.publish(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: publish_params(%{"title" => ""}),
+                 digest: digest
+               })
+
+      assert Repo.one(Publication).status == :withdrawn_by_author
+    end
+
+    test "a stale digest is answered with the refreshed preview", %{scope: scope, plan: plan} do
+      digest = preview!(scope, plan).digest
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+      assert {:changed, %{digest: fresh}} = publish(scope, plan, publish_params(), digest: digest)
+      assert fresh != digest
+      assert Repo.one(Publication).status == :withdrawn_by_author
+    end
+
+    test "withdrawn by the team cannot be published again", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_row(publication, :withdrawn_by_team)
+
+      assert {:error, :withdrawn_by_team} = Publications.preview(scope, plan.id, publish_params())
+
+      assert {:error, :withdrawn_by_team} =
+               Publications.publish(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: publish_params(),
+                 digest: "x"
+               })
+
+      assert Repo.one(Publication).status == :withdrawn_by_team
     end
   end
 end

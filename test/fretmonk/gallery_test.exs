@@ -733,5 +733,56 @@ defmodule Fretmonk.GalleryTest do
       assert {:error, :not_found} = Gallery.fetch_publication_for_copy("nope")
       assert {:error, :not_found} = Gallery.fetch_publication_for_copy(Ecto.UUID.generate())
     end
+
+    defp withdraw_all! do
+      Repo.update_all("publications",
+        set: [status: "withdrawn_by_author", withdrawn_at: DateTime.utc_now()]
+      )
+    end
+
+    test "withdrawn publications are absent from list, filters, search and count",
+         %{author_scope: author_scope, reader: reader} do
+      publication =
+        publish!(author_scope, %{
+          "title" => "Retirada",
+          "level" => "advanced",
+          "topics" => ["rhythm"]
+        })
+
+      assert Gallery.any_plans?(reader)
+      withdraw_all!()
+
+      refute Gallery.any_plans?(reader)
+      assert Gallery.list_plans(reader, no_filters(), 0) == []
+      assert Gallery.count_plans(reader, no_filters()) == 0
+
+      for params <- [
+            %{"level" => "advanced"},
+            %{"topic" => "rhythm"},
+            %{"q" => "retirada"},
+            %{"source" => "community"}
+          ] do
+        filters = Gallery.parse_filters(params)
+        assert Gallery.list_plans(reader, filters, 0) == []
+        assert Gallery.count_plans(reader, filters) == 0
+      end
+
+      assert Gallery.get_publication(reader, publication.id) == {:error, :not_found}
+      assert Gallery.get_publication(author_scope, publication.id) == {:error, :not_found}
+    end
+
+    test "withdrawn publications have no detail exercise and cannot be read for copy",
+         %{author_scope: author_scope, reader: reader} do
+      publication = publish!(author_scope, %{})
+      {:ok, detail} = Gallery.get_publication(reader, publication.id)
+      [%{key: ref} | _] = detail.exercises
+      withdraw_all!()
+
+      assert Gallery.get_publication_exercise(reader, publication.id, ref) ==
+               {:error, :not_found}
+
+      assert {:ok, {:error, :not_found}} =
+               Repo.transaction(fn -> Gallery.fetch_publication_for_copy(publication.id) end)
+    end
   end
 end

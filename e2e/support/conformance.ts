@@ -216,13 +216,20 @@ export async function expectConformant(page: Page, route: string) {
 /** The starter plan the gallery routes of the registry are visited with. */
 export const PLAN_KEY = "pentatonic-starter";
 
-export type Visit = { signedIn: boolean; open: (page: Page, ids: Ids) => Promise<string>; also?: (ids: Ids) => string[] };
+export type Visit = {
+  signedIn: boolean;
+  open: (page: Page, ids: Ids) => Promise<string>;
+  also?: (ids: Ids) => string[];
+  // Puts the opened page in the state to audit (e.g. a confirmation open); runs after each load.
+  prepare?: (page: Page, path: string, ids: Ids) => Promise<void>;
+};
 export type Ids = {
   planId: string;
   exerciseId: string;
   templateKey: string;
   templateId: string;
   publishPlanId: string;
+  publishedPlanId: string;
   publicationId: string;
   publicationRef: string;
 };
@@ -237,7 +244,18 @@ export const VISITS: Record<string, Visit> = {
   "404": { signedIn: false, open: async () => "/this-path-does-not-exist" },
   "500": { signedIn: false, open: async () => "/__test__/boom" },
   "/plan": { signedIn: true, open: async () => "/plan" },
-  "/plan/:id": { signedIn: true, open: async (_page, ids) => `/plan/${ids.planId}` },
+  // The unpublished plan, then (038) the published one with the withdraw confirmation open.
+  "/plan/:id": {
+    signedIn: true,
+    open: async (_page, ids) => `/plan/${ids.planId}`,
+    also: (ids) => [`/plan/${ids.publishedPlanId}`],
+    prepare: async (page, path, ids) => {
+      if (!path.endsWith(ids.publishedPlanId)) return;
+      await expect(page.locator(".phx-connected").first()).toBeVisible();
+      await page.locator("#plan-withdraw").click();
+      await expect(page.locator("#plan-withdraw-panel")).toBeVisible();
+    },
+  },
   "/plans": { signedIn: true, open: async () => "/plans" },
   "/practice": { signedIn: true, open: async () => "/practice" },
   "/exercises": { signedIn: true, open: async () => "/exercises" },
@@ -252,7 +270,11 @@ export const VISITS: Record<string, Visit> = {
   "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/account/delete": { signedIn: true, open: async () => "/account/delete" },
   "/gallery": { signedIn: true, open: async () => "/gallery", also: () => ["/gallery?source=community"] },
-  "/plan/:id/publish": { signedIn: true, open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish` },
+  "/plan/:id/publish": {
+    signedIn: true,
+    open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish`,
+    also: (ids) => [`/plan/${ids.publishedPlanId}/publish/update`],
+  },
   "/gallery/publications/:id": { signedIn: true, open: async (_page, ids) => `/gallery/publications/${ids.publicationId}` },
   "/gallery/publications/:id/exercises/:ref": {
     signedIn: true,
@@ -310,5 +332,5 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   await page.goto(`/gallery/publications/${publicationId}`);
   const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
   const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
-  return { planId, exerciseId, templateKey, templateId, publishPlanId, publicationId, publicationRef };
+  return { planId, exerciseId, templateKey, templateId, publishPlanId, publishedPlanId, publicationId, publicationRef };
 }

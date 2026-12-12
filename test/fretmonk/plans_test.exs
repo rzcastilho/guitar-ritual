@@ -1235,6 +1235,75 @@ defmodule Fretmonk.PlansTest do
     end
   end
 
+  describe "delete_plan/3 and publications (US4)" do
+    alias Fretmonk.Publications.Publication
+
+    test "withdraws a published publication in the same transaction", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      reloaded = Repo.get!(Publication, publication.id)
+      assert reloaded.status == :withdrawn_by_author
+      assert reloaded.withdrawn_at
+      assert reloaded.source_plan_id == nil
+      refute Repo.get(Plan, plan.id)
+    end
+
+    test "a rolled back deletion leaves plan and publication as they were", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert {:error, :abort} =
+               Repo.transaction(fn ->
+                 {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+                 Repo.rollback(:abort)
+               end)
+
+      assert Repo.get(Plan, plan.id)
+      assert Repo.get!(Publication, publication.id).status == :published
+    end
+
+    test "an already withdrawn publication is left unchanged", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+      {:ok, _} = Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      before = Repo.get!(Publication, publication.id)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert Repo.get!(Publication, publication.id).withdrawn_at == before.withdrawn_at
+      assert Repo.get!(Publication, publication.id).status == :withdrawn_by_author
+    end
+
+    test "other users' copies stay intact with their origin", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+      reader = scope_fixture()
+      {:ok, %{plan: copy}} = Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert %Plan{origin: :community} = Repo.get!(Plan, copy.id)
+    end
+
+    test "publications_published_has_source rejects a published row without a plan", %{
+      scope: scope
+    } do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert_raise Postgrex.Error, ~r/publications_published_has_source/, fn ->
+        Repo.query!("UPDATE publications SET source_plan_id = NULL WHERE id = $1", [
+          Ecto.UUID.dump!(publication.id)
+        ])
+      end
+
+      assert Repo.get!(Plan, plan.id)
+    end
+  end
+
   describe "copy_publication/4" do
     alias Fretmonk.Exercises
     alias Fretmonk.Exercises.{AudioItem, Exercise, VideoClip}
@@ -1330,6 +1399,17 @@ defmodule Fretmonk.PlansTest do
       assert {:already_copied, %{title: "Week of scales"}} = copy_p(reader, publication)
       assert {:ok, %{plan: _}} = copy_p(reader, publication, again: true)
       assert length(user_exercises(reader)) == 4
+    end
+
+    test "a withdrawn publication is refused and nothing is created",
+         %{reader: reader, publication: publication} do
+      Repo.update_all("publications",
+        set: [status: "withdrawn_by_author", withdrawn_at: DateTime.utc_now()]
+      )
+
+      assert {:error, :not_found} = copy_p(reader, publication)
+      assert user_exercises(reader) == []
+      assert Plans.list_plans(reader) == []
     end
 
     test "unknown and malformed ids are not found and write nothing", %{reader: reader} do

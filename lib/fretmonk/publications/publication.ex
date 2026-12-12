@@ -35,6 +35,12 @@ defmodule Fretmonk.Publications.Publication do
     field :content_digest, :binary
     field :published_at, :utc_datetime_usec
 
+    field :status, Ecto.Enum,
+      values: [:published, :withdrawn_by_author, :withdrawn_by_team],
+      default: :published
+
+    field :withdrawn_at, :utc_datetime_usec
+
     timestamps(type: :utc_datetime_usec)
   end
 
@@ -60,6 +66,75 @@ defmodule Fretmonk.Publications.Publication do
       source_plan_id: source_plan_id,
       published_at: DateTime.utc_now()
     }
+    |> validated(attrs)
+    |> unique_constraint(:source_plan_id,
+      name: :publications_source_plan_id_index,
+      message: "publish.error.already_published"
+    )
+    |> assoc_constraint(:user)
+  end
+
+  @doc """
+  Replaces the card values and the snapshot of `publication` with `attrs` (same keys as
+  `create_changeset/3`). `published_at` and `status` are kept.
+  """
+  def update_changeset(%__MODULE__{} = publication, attrs) do
+    publication |> validated(attrs) |> source_constraint()
+  end
+
+  @doc """
+  Publishes a withdrawn `publication` again with `attrs`: same row, `status: :published`,
+  `withdrawn_at` cleared and `published_at` reset to `now`.
+  """
+  def republish_changeset(%__MODULE__{} = publication, attrs, %DateTime{} = now) do
+    publication
+    |> validated(attrs)
+    |> put_change(:status, :published)
+    |> put_change(:withdrawn_at, nil)
+    |> put_change(:published_at, now)
+    |> source_constraint()
+  end
+
+  @doc "Withdraws `publication` by its author at `now`; content is kept."
+  def withdraw_changeset(%__MODULE__{} = publication, %DateTime{} = now) do
+    publication
+    |> change(status: :withdrawn_by_author, withdrawn_at: now)
+    |> check_constraint(:status,
+      name: :publications_status_valid,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:withdrawn_at,
+      name: :publications_withdrawn_at_coherent,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:source_plan_id,
+      name: :publications_published_has_source,
+      message: "publish.error.invalid"
+    )
+  end
+
+  defp source_constraint(changeset) do
+    changeset
+    |> unique_constraint(:source_plan_id,
+      name: :publications_source_plan_id_index,
+      message: "publish.error.already_published"
+    )
+    |> check_constraint(:source_plan_id,
+      name: :publications_published_has_source,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:withdrawn_at,
+      name: :publications_withdrawn_at_coherent,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:status,
+      name: :publications_status_valid,
+      message: "publish.error.invalid"
+    )
+  end
+
+  defp validated(publication, attrs) do
+    publication
     |> cast(attrs, @fields)
     |> update_change(:title, &trim/1)
     |> update_change(:description, &trim/1)
@@ -98,11 +173,6 @@ defmodule Fretmonk.Publications.Publication do
       name: :publications_weekly_minutes_range,
       message: "publish.error.invalid"
     )
-    |> unique_constraint(:source_plan_id,
-      name: :publications_source_plan_id_index,
-      message: "publish.error.already_published"
-    )
-    |> assoc_constraint(:user)
   end
 
   defp trim(nil), do: nil

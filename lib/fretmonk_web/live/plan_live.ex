@@ -22,6 +22,7 @@ defmodule FretmonkWeb.PlanLive do
     {:ok,
      socket
      |> assign(plan: nil, active_name: nil, publish: nil)
+     |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:library, [])
@@ -37,6 +38,7 @@ defmodule FretmonkWeb.PlanLive do
         {:noreply,
          socket
          |> assign(plan: plan, action_status: action_status(socket), next_status: nil)
+         |> assign(withdraw_confirm?: false)
          |> consume_publish_status()
          |> load_plans()
          |> load_publish_state()
@@ -109,6 +111,45 @@ defmodule FretmonkWeb.PlanLive do
 
   def handle_event("clear_filters", _params, socket),
     do: {:noreply, socket |> assign(q: "", category: nil) |> load_library()}
+
+  def handle_event("withdraw", _params, %{assigns: %{publish: %{status: :published}}} = socket),
+    do:
+      {:noreply,
+       assign(socket, withdraw_confirm?: true, withdraw_request_id: Ecto.UUID.generate())}
+
+  def handle_event("withdraw_cancel", _params, socket) do
+    {:noreply, assign(socket, withdraw_confirm?: false)}
+  end
+
+  def handle_event("withdraw_confirm", _params, %{assigns: %{withdraw_confirm?: true}} = socket) do
+    scope = socket.assigns.current_scope
+
+    result =
+      guarded(fn ->
+        Publications.withdraw(scope, socket.assigns.withdraw_request_id, socket.assigns.plan.id)
+      end)
+
+    socket = assign(socket, withdraw_confirm?: false)
+
+    case result do
+      {:ok, %{already_withdrawn?: true}} ->
+        {:noreply, withdrawn(socket, gettext("plan.withdraw.already"))}
+
+      {:ok, _withdrawn} ->
+        {:noreply, withdrawn(socket, gettext("plan.withdraw.done"))}
+
+      :not_found ->
+        {:noreply, socket |> load_publish_state() |> assign(action_status: nil) |> not_found()}
+
+      _gone_or_failed ->
+        {:noreply,
+         socket
+         |> assign(withdraw_confirm?: true)
+         |> put_flash(:error, gettext("plan.withdraw.failed"))}
+    end
+  end
+
+  def handle_event("withdraw_confirm", _params, socket), do: {:noreply, socket}
 
   def handle_event("load", %{"plan_id" => plan_id}, socket),
     do: {:reply, load_reply(socket.assigns.current_scope, plan_id), socket}
@@ -217,6 +258,10 @@ defmodule FretmonkWeb.PlanLive do
     end
   end
 
+  defp withdrawn(socket, status) do
+    socket |> load_publish_state() |> assign(action_status: status)
+  end
+
   defp plan_gone_reply,
     do: %{status: "plan_gone", message: gettext("plan.status.plan_deleted")}
 
@@ -251,6 +296,8 @@ defmodule FretmonkWeb.PlanLive do
         <div class="plan-screen">
           <div class="plan-content">
             <.plan_header plan={@plan} active_name={@active_name} publish={@publish} />
+
+            <.withdraw_panel :if={@withdraw_confirm?} plan={@plan} />
 
             <p
               :if={@action_status}

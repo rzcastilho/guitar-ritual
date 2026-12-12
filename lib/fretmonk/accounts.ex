@@ -100,7 +100,16 @@ defmodule Fretmonk.Accounts do
   No UI yet; entry point for the future account-deletion flow.
   """
   @spec delete_account(User.t()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
-  def delete_account(%User{} = user), do: Repo.delete(user)
+  def delete_account(%User{} = user) do
+    Repo.transaction(fn ->
+      Publications.erase_for_user!(user.id)
+
+      case Repo.delete(user) do
+        {:ok, deleted} -> deleted
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
 
   @doc """
   Erases the scope's own account and everything it owns, all or nothing (feature 036, R-03).

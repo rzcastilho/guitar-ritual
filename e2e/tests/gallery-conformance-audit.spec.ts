@@ -30,6 +30,7 @@ for (const signedIn of [false, true]) {
       templateKey: "",
       templateId: "",
       publishPlanId: "",
+      publishedPlanId: "",
       publicationId: "",
       publicationRef: "",
     };
@@ -50,6 +51,7 @@ for (const signedIn of [false, true]) {
               await page.setViewportSize({ width, height: 900 });
               await page.goto(path);
               await expect(page.locator("h1").first()).toBeVisible();
+              await visit.prepare?.(page, path, ids);
               await test.step(`${path} ${scheme} ${width}`, () => expectConformant(page, route));
             }
           }

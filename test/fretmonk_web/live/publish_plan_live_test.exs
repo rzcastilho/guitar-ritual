@@ -244,4 +244,207 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
     assert has_element?(view, "#publish-form")
     refute Repo.exists?(Publication)
   end
+
+  describe "update page" do
+    defp open_update(conn, plan), do: live(conn, ~p"/plan/#{plan.id}/publish/update")
+
+    defp withdraw_row(publication, status \\ :withdrawn_by_author) do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [status: status, withdrawn_at: DateTime.utc_now()]
+      )
+    end
+
+    setup %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+
+      publication =
+        publication_fixture(scope, plan, %{"title" => "Original", "level" => "advanced"})
+
+      {:ok, plan: plan, publication: publication}
+    end
+
+    test "prefills the form from the publication", %{conn: conn, plan: plan} do
+      {:ok, view, _} = open_update(conn, plan)
+
+      assert has_element?(view, "#publish-form")
+      assert has_element?(view, "#publish-title[value='Original']")
+      assert has_element?(view, "#publish-level-advanced[checked]")
+      assert has_element?(view, "#publish-topic-scales[checked]")
+      assert has_element?(view, "#publish-heading")
+    end
+
+    test "the preview carries the note and the update label", %{conn: conn, plan: plan} do
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+
+      assert has_element?(view, "#publish-preview-title", "Renewed")
+      assert has_element?(view, "#publish-update-note")
+      assert has_element?(view, "#publish-not-published")
+      assert has_element?(view, "#publish-confirm", "Atualizar publicação")
+    end
+
+    test "the publish page has no update note", %{conn: conn, scope: scope} do
+      fresh = publishable_plan_fixture(scope)
+      {:ok, view, _} = open(conn, fresh)
+      view |> fill() |> render_submit()
+
+      refute has_element?(view, "#publish-update-note")
+    end
+
+    test "confirming updates and returns to the plan with the status",
+         %{conn: conn, plan: plan, publication: publication, scope: scope} do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+      result = view |> element("#publish-confirm") |> render_click()
+
+      path = "/plan/#{plan.id}"
+      assert {:error, {:redirect, %{to: ^path}}} = result
+
+      updated = Repo.get!(Publication, publication.id)
+      assert updated.title == "Renewed"
+      assert updated.study_days == 3
+      assert updated.published_at == publication.published_at
+
+      {:ok, conn} = follow_redirect(result, conn)
+      {:ok, plan_view, _} = live(conn)
+      assert has_element?(plan_view, "#plan-action-status")
+      refute has_element?(plan_view, "#plan-unpublished-changes")
+    end
+
+    test "an update with nothing new says so", %{conn: conn, plan: plan} do
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Original", "level" => "advanced"}) |> render_submit()
+      result = view |> element("#publish-confirm") |> render_click()
+
+      {:ok, conn} = follow_redirect(result, conn)
+      {:ok, plan_view, _} = live(conn)
+      assert render(element(plan_view, "#plan-action-status")) =~ "Nada havia mudado"
+    end
+
+    test "a plan edited after the preview shows the refreshed preview",
+         %{conn: conn, plan: plan, scope: scope, publication: publication} do
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 5})
+      view |> element("#publish-confirm") |> render_click()
+
+      assert has_element?(view, "#publish-changed")
+      assert Repo.get!(Publication, publication.id).title == "Original"
+
+      assert {:error, {:redirect, _}} = view |> element("#publish-confirm") |> render_click()
+      assert Repo.get!(Publication, publication.id).title == "Renewed"
+    end
+
+    test "withdrawn meanwhile is refused with a link back to the plan",
+         %{conn: conn, plan: plan, publication: publication} do
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+      withdraw_row(publication)
+      view |> element("#publish-confirm") |> render_click()
+
+      assert has_element?(view, "#publish-not-published")
+      assert has_element?(view, "#publish-error[role=alert]")
+      assert has_element?(view, "#publish-error-link[href='/plan/#{plan.id}']")
+      assert Repo.get!(Publication, publication.id).title == "Original"
+    end
+
+    test "withdrawn plans redirect to the plan", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_row(publication)
+      path = "/plan/#{plan.id}"
+      assert {:error, {:redirect, %{to: ^path}}} = open_update(conn, plan)
+
+      withdraw_row(publication, :withdrawn_by_team)
+      assert {:error, {:redirect, %{to: ^path}}} = open_update(conn, plan)
+    end
+
+    test "an unpublished plan redirects to the plan", %{conn: conn, scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      path = "/plan/#{plan.id}"
+      assert {:error, {:redirect, %{to: ^path}}} = open_update(conn, plan)
+    end
+
+    test "foreign and unknown plans redirect to the plan list", %{conn: conn} do
+      owner = scope_fixture()
+      foreign = publishable_plan_fixture(owner)
+      publication_fixture(owner, foreign)
+
+      assert {:error, {:redirect, %{to: "/plan"}}} = open_update(conn, foreign)
+
+      assert {:error, {:redirect, %{to: "/plan"}}} =
+               live(conn, ~p"/plan/#{Ecto.UUID.generate()}/publish/update")
+    end
+  end
+
+  describe "republishing" do
+    setup %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan, %{"title" => "Original"})
+      %{plan: plan, publication: publication}
+    end
+
+    defp withdraw_publication(publication, status) do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [status: status, withdrawn_at: DateTime.utc_now()]
+      )
+    end
+
+    test "a plan withdrawn by its author opens the form prefilled", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_publication(publication, :withdrawn_by_author)
+      {:ok, view, _} = open(conn, plan)
+
+      assert has_element?(view, "#publish-form")
+      assert has_element?(view, "#publish-title[value='Original']")
+    end
+
+    test "confirming publishes the same row again", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_publication(publication, :withdrawn_by_author)
+      {:ok, view, _} = open(conn, plan)
+      view |> fill(%{"title" => "Again"}) |> render_submit()
+
+      assert {:error, {:redirect, _}} = view |> element("#publish-confirm") |> render_click()
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.status == :published
+      assert row.title == "Again"
+    end
+
+    test "a plan withdrawn by the team redirects to the plan", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_publication(publication, :withdrawn_by_team)
+      path = "/plan/#{plan.id}"
+      assert {:error, {:redirect, %{to: ^path}}} = open(conn, plan)
+    end
+
+    test "withdrawn by the team meanwhile is refused", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      withdraw_publication(publication, :withdrawn_by_author)
+      {:ok, view, _} = open(conn, plan)
+      view |> fill() |> render_submit()
+      withdraw_publication(publication, :withdrawn_by_team)
+      view |> element("#publish-confirm") |> render_click()
+
+      assert has_element?(view, "#publish-error[role=alert]")
+      assert has_element?(view, "#publish-error-link[href='/plan/#{plan.id}']")
+      assert Repo.get!(Publication, publication.id).status == :withdrawn_by_team
+    end
+  end
 end

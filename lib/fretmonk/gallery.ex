@@ -200,7 +200,7 @@ defmodule Fretmonk.Gallery do
   end
 
   defp community_cards(%Scope{user: user}, filters) do
-    from(p in Publication, join: u in User, on: u.id == p.user_id)
+    from(p in Publication, join: u in User, on: u.id == p.user_id, where: p.status == :published)
     |> filter_community_search(Map.get(filters, :q, ""))
     |> filter_level(Map.get(filters, :level))
     |> filter_topic(Map.get(filters, :topic))
@@ -277,7 +277,7 @@ defmodule Fretmonk.Gallery do
   @spec any_plans?(Scope.t()) :: boolean()
   def any_plans?(%Scope{}) do
     from(p in ReadyPlan, where: p.listed) |> Repo.exists?(@repo_opts) or
-      Repo.exists?(Publication, @repo_opts)
+      Repo.exists?(from(p in Publication, where: p.status == :published), @repo_opts)
   end
 
   @doc """
@@ -383,7 +383,7 @@ defmodule Fretmonk.Gallery do
     from(p in Publication,
       join: u in User,
       on: u.id == p.user_id,
-      where: p.id == ^id,
+      where: p.id == ^id and p.status == :published,
       select: {p, u.name}
     )
   end

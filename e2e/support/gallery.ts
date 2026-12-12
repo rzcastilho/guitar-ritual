@@ -112,3 +112,40 @@ export async function openGallery(page: Page, query = "") {
   await expect(page.locator("#gallery-heading")).toBeVisible();
   await expect(page.locator(".phx-connected").first()).toBeVisible();
 }
+
+/** Opens the update page of a published plan, applies `values` to the prefilled form and confirms (038). */
+export async function updatePublication(page: Page, planId: string, values: Partial<PublishValues> = {}) {
+  await page.goto(`/plan/${planId}/publish/update`);
+  await expect(page.locator("#publish-form")).toBeVisible();
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  if (values.title !== undefined) await page.locator("#publish-title").fill(values.title);
+  if (values.description !== undefined) await page.locator("#publish-description").fill(values.description);
+  await page.locator("#publish-continue").click();
+  await expect(page.locator("#publish-preview")).toBeVisible();
+  await page.locator("#publish-confirm").click();
+  await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
+  await expect(page.locator("#plan-action-status")).toBeVisible();
+}
+
+/** Withdraws a published plan through the real confirmation on the Plan screen (038). */
+export async function withdrawPublication(page: Page, planId: string) {
+  await page.goto(`/plan/${planId}`);
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  await page.locator("#plan-withdraw").click();
+  await expect(page.locator("#plan-withdraw-panel")).toBeVisible();
+  await page.locator("#plan-withdraw-confirm").click();
+  await expect(page.locator("#plan-published")).toHaveCount(0);
+  await expect(page.locator("#plan-publish")).toBeVisible();
+}
+
+/** Changes the duration of the first block of `day` on a second tab of the same session (038). */
+export async function editPlanBlock(page: Page, planId: string, day: number) {
+  const other = await page.context().newPage();
+  await other.goto(`/plan/${planId}`);
+  await expect(other.locator(".phx-connected").first()).toBeVisible();
+  await other.locator(`#day-${day} .plan-block-select`).first().click();
+  const before = Number(await other.locator("#block-duration").inputValue());
+  await other.locator("#block-duration-stepper-increase").click();
+  await expect(other.locator("#block-duration")).toHaveValue(String(before + 5));
+  await other.close();
+}

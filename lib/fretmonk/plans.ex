@@ -24,7 +24,7 @@ defmodule Fretmonk.Plans do
   }
 
   alias Fretmonk.Clock
-  alias Fretmonk.{Gallery, Languages, Templates}
+  alias Fretmonk.{Gallery, Languages, Publications, Templates}
   alias Fretmonk.Metrics
   alias Fretmonk.Plans.{Block, Change, Day, Ledger, Plan, ReadyCopy, Tool}
   alias Fretmonk.Repo
@@ -841,6 +841,7 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
+        Publications.withdraw_for_plan_deletion!(plan.id)
         Repo.delete!(plan, @repo_opts)
 
         {:ok, %{plan_id: plan.id, was_active: plan.active},

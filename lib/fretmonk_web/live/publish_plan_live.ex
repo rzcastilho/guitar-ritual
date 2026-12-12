@@ -13,23 +13,24 @@ defmodule FretmonkWeb.PublishPlanLive do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     scope = socket.assigns.current_scope
+    action = socket.assigns.live_action
 
     case {Publications.publish_state(scope, id), Publications.change_form(scope, id)} do
-      {{:ok, %{publication_id: nil, block_count: count}}, {:ok, changeset}} when count > 0 ->
-        {:ok,
-         socket
-         |> assign(page_title: gettext("page_title.publish"))
-         |> assign(plan: Fretmonk.Plans.get_plan(scope, id), step: :form)
-         |> assign(form: to_form(changeset), preview: nil, form_params: %{})
-         |> assign(request_id: Ecto.UUID.generate(), error: nil, error_href: nil, changed?: false)}
+      {{:ok, %{status: :published, block_count: count}}, {:ok, changeset}}
+      when action == :update and count > 0 ->
+        {:ok, init(socket, id, changeset, "page_title.publish_update")}
 
-      {{:ok, %{publication_id: nil}}, {:ok, _}} ->
+      {{:ok, %{status: status, block_count: count}}, {:ok, changeset}}
+      when action == :new and status in [nil, :withdrawn_by_author] and count > 0 ->
+        {:ok, init(socket, id, changeset, "page_title.publish")}
+
+      {{:ok, %{status: nil}}, {:ok, _}} when action == :new ->
         {:ok,
          socket
          |> put_flash(:error, gettext("publish.error.no_blocks"))
          |> redirect(to: ~p"/plan/#{id}")}
 
-      {{:ok, %{publication_id: _}}, _} ->
+      {{:ok, _state}, _} ->
         {:ok, redirect(socket, to: ~p"/plan/#{id}")}
 
       _not_found ->
@@ -38,6 +39,14 @@ defmodule FretmonkWeb.PublishPlanLive do
          |> put_flash(:error, gettext("plan.not_found"))
          |> redirect(to: ~p"/plan")}
     end
+  end
+
+  defp init(socket, id, changeset, title_key) do
+    socket
+    |> assign(page_title: Gettext.gettext(FretmonkWeb.Gettext, title_key))
+    |> assign(plan: Fretmonk.Plans.get_plan(socket.assigns.current_scope, id), step: :form)
+    |> assign(form: to_form(changeset), preview: nil, form_params: %{})
+    |> assign(request_id: Ecto.UUID.generate(), error: nil, error_href: nil, changed?: false)
   end
 
   @impl true
@@ -56,7 +65,7 @@ defmodule FretmonkWeb.PublishPlanLive do
     scope = socket.assigns.current_scope
     plan_id = socket.assigns.plan.id
 
-    case Publications.preview(scope, plan_id, params) do
+    case preview(socket, scope, plan_id, params) do
       {:ok, preview} ->
         {:noreply,
          assign(socket,
@@ -98,15 +107,15 @@ defmodule FretmonkWeb.PublishPlanLive do
     scope = socket.assigns.current_scope
     plan_id = socket.assigns.plan.id
 
-    case Publications.publish(scope, socket.assigns.request_id, plan_id, %{
-           form: socket.assigns.form_params,
-           digest: digest
-         }) do
-      {:ok, _} ->
+    case confirm(socket, scope, plan_id, digest) do
+      {:ok, result} ->
         {:noreply,
          socket
-         |> put_flash(:publish_status, gettext("publish.status.published"))
+         |> put_flash(:publish_status, confirmed_status(result))
          |> redirect(to: ~p"/plan/#{plan_id}")}
+
+      {:not_published, _status} ->
+        {:noreply, refuse(socket, :not_published)}
 
       {:changed, preview} ->
         {:noreply, assign(socket, preview: preview, changed?: true, error: nil, error_href: nil)}
@@ -133,10 +142,44 @@ defmodule FretmonkWeb.PublishPlanLive do
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
+  defp preview(%{assigns: %{live_action: :update}}, scope, plan_id, params),
+    do: Publications.preview_update(scope, plan_id, params)
+
+  defp preview(_socket, scope, plan_id, params), do: Publications.preview(scope, plan_id, params)
+
+  defp confirm(socket, scope, plan_id, digest) do
+    args = %{form: socket.assigns.form_params, digest: digest}
+
+    case socket.assigns.live_action do
+      :update -> Publications.update_publication(scope, socket.assigns.request_id, plan_id, args)
+      _new -> Publications.publish(scope, socket.assigns.request_id, plan_id, args)
+    end
+  end
+
+  defp confirmed_status(%{unchanged?: true}), do: gettext("publish.status.updated_unchanged")
+  defp confirmed_status(%{unchanged?: false}), do: gettext("publish.status.updated")
+  defp confirmed_status(_published), do: gettext("publish.status.published")
+
   defp clear_error(socket), do: assign(socket, error: nil, error_href: nil, changed?: false)
 
   defp refuse(socket, :no_blocks),
     do: assign(socket, error: gettext("publish.error.no_blocks"), error_href: nil)
+
+  defp refuse(socket, :not_published),
+    do:
+      assign(socket,
+        error: gettext("publish.error.not_published"),
+        error_href: ~p"/plan/#{socket.assigns.plan.id}"
+      )
+
+  defp refuse(socket, :withdrawn_by_team),
+    do:
+      assign(socket,
+        error: gettext("publish.error.withdrawn_by_team"),
+        error_href: ~p"/plan/#{socket.assigns.plan.id}"
+      )
+
+  defp refuse(socket, {:not_published, _status}), do: refuse(socket, :not_published)
 
   defp refuse(socket, :not_found),
     do: assign(socket, error: gettext("publish.error.not_found"), error_href: nil)
@@ -183,7 +226,7 @@ defmodule FretmonkWeb.PublishPlanLive do
       current_destination={@current_destination}
       flash={@flash}
     >
-      <.publish_page plan={@plan} step={@step}>
+      <.publish_page plan={@plan} step={@step} action={@live_action}>
         <%= if @step == :form do %>
           <.publish_form form={@form} cancel_href={~p"/plan/#{@plan.id}"} />
         <% else %>
@@ -192,6 +235,7 @@ defmodule FretmonkWeb.PublishPlanLive do
             error={@error}
             error_href={@error_href}
             changed?={@changed?}
+            action={@live_action}
           />
         <% end %>
       </.publish_page>

@@ -555,6 +555,36 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       assert has_element?(view, "#gallery-plan-own")
     end
 
+    test "after an update the detail shows the new content and the gallery order is kept",
+         %{conn: conn, publication: publication, author_scope: author} do
+      older = publication_fixture(scope_fixture(Fretmonk.AccountsFixtures.user_fixture()))
+      plan = Fretmonk.Repo.get!(Fretmonk.Plans.Plan, publication.source_plan_id)
+      before = Fretmonk.Gallery.list_plans(author, %{}, 0) |> ids()
+
+      Fretmonk.PlansFixtures.block_fixture(
+        author,
+        plan,
+        Fretmonk.ExercisesFixtures.exercise_fixture(author),
+        %{day: 6}
+      )
+
+      params = publish_params(%{"title" => "Plano atualizado"})
+      {:ok, %{digest: digest}} = Fretmonk.Publications.preview_update(author, plan.id, params)
+
+      assert {:ok, %{unchanged?: false}} =
+               Fretmonk.Publications.update_publication(author, Ecto.UUID.generate(), plan.id, %{
+                 form: params,
+                 digest: digest
+               })
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      assert has_element?(view, "#gallery-plan-title", "Plano atualizado")
+      assert has_element?(view, "#gallery-week")
+      assert render(view) =~ "6"
+      assert older.id in before
+      assert Fretmonk.Gallery.list_plans(author, %{}, 0) |> ids() == before
+    end
+
     test "never shows an email", %{conn: conn, publication: publication, author_scope: author} do
       {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
       refute render(view) =~ author.user.email
@@ -659,6 +689,52 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       copy_event(view)
       assert has_element?(view, "#gallery-unavailable")
+    end
+  end
+
+  defp ids(cards), do: Enum.map(cards, & &1.id)
+
+  describe "withdrawn publications" do
+    setup :register_and_sign_in
+
+    setup do
+      author_scope = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+      publication = publication_fixture(author_scope, nil, %{"title" => "Plano da Ana"})
+      {:ok, author_scope: author_scope, publication: publication}
+    end
+
+    test "the detail shows the unavailable state", %{
+      conn: conn,
+      author_scope: scope,
+      publication: publication
+    } do
+      {:ok, _} =
+        Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), publication.source_plan_id)
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      refute has_element?(view, "#gallery-plan")
+      refute has_element?(view, "#gallery-copy")
+    end
+
+    test "copy after the withdrawal is refused and creates nothing", %{
+      conn: conn,
+      user: user,
+      author_scope: scope,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      assert has_element?(view, "#gallery-copy")
+
+      {:ok, _} =
+        Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), publication.source_plan_id)
+
+      assert render_hook(element(view, "#gallery-copy"), "copy", %{
+               "request_id" => Ecto.UUID.generate()
+             })
+
+      assert_reply(view, %{outcome: "refused"})
+      refute has_element?(view, "#gallery-plan")
+      assert community_copies(user) == []
     end
   end
 end

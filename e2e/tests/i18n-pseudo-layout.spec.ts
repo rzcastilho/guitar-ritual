@@ -36,6 +36,7 @@ for (const signedIn of [false, true]) {
       templateKey: "",
       templateId: "",
       publishPlanId: "",
+      publishedPlanId: "",
       publicationId: "",
       publicationRef: "",
     };

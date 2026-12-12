@@ -15,6 +15,7 @@ defmodule FretmonkWeb.PublishComponents do
 
   attr :plan, :map, required: true
   attr :step, :atom, values: [:form, :preview], required: true
+  attr :action, :atom, values: [:new, :update], default: :new
   slot :inner_block, required: true
 
   @doc "The page header shared by both steps."
@@ -29,7 +30,11 @@ defmodule FretmonkWeb.PublishComponents do
         </:back>
         <:title>
           <h1 id="publish-heading" data-user-data>
-            {gettext("publish.heading", name: @plan.name)}
+            <%= if @action == :update do %>
+              {gettext("publish.update.heading", name: @plan.name)}
+            <% else %>
+              {gettext("publish.heading", name: @plan.name)}
+            <% end %>
           </h1>
         </:title>
         <:subtitle>
@@ -154,6 +159,7 @@ defmodule FretmonkWeb.PublishComponents do
   attr :error, :string, default: nil
   attr :error_href, :string, default: nil
   attr :changed?, :boolean, default: false
+  attr :action, :atom, values: [:new, :update], default: :new
 
   @doc """
   Step `:preview`: exactly what will be published. The confirm event carries the digest the
@@ -197,10 +203,16 @@ defmodule FretmonkWeb.PublishComponents do
         {gettext("publish.not_published")}
       </p>
 
+      <p :if={@action == :update} id="publish-update-note" class="publish-not-published">
+        {gettext("publish.update.note")}
+      </p>
+
       <p :if={@error} id="publish-error" role="alert" class="field-error">
         {@error}
         <.link :if={@error_href} id="publish-error-link" navigate={@error_href} class="text-link">
-          {gettext("publish.view_publication")}
+          {if @action == :update,
+            do: gettext("publish.back_to_plan"),
+            else: gettext("publish.view_publication")}
         </.link>
       </p>
 
@@ -216,7 +228,9 @@ defmodule FretmonkWeb.PublishComponents do
           phx-value-digest={@preview.digest}
           phx-disable-with={gettext("publish.confirming")}
         >
-          {gettext("publish.confirm")}
+          {if @action == :update,
+            do: gettext("publish.update.confirm"),
+            else: gettext("publish.confirm")}
         </button>
       </div>
     </div>

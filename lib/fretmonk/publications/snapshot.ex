@@ -60,6 +60,13 @@ defmodule Fretmonk.Publications.Snapshot do
     :crypto.hash(:sha256, :erlang.term_to_binary({document, values}, [:deterministic]))
   end
 
+  @doc """
+  The document as it reads back from the database (string keys, JSON scalars): the form to
+  compare a freshly built document with a stored one.
+  """
+  @spec normalize(document()) :: document()
+  def normalize(document), do: document |> Jason.encode!() |> Jason.decode!()
+
   @doc "Days with at least one block, minutes of the week."
   @spec summary(document()) :: %{study_days: non_neg_integer(), weekly_minutes: non_neg_integer()}
   def summary(%{"blocks" => blocks}) do
