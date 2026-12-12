@@ -42,6 +42,16 @@ defmodule FretmonkWeb.Router do
     plug :put_locale
   end
 
+  # Data export download: session cookie and CSRF token header; the controller answers 401
+  # itself when signed out (contracts/http-export.md § 2).
+  pipeline :export_download do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :fetch_current_scope
+    plug :put_locale
+  end
+
   # Team templates API: Bearer token only; the session is never fetched.
   pipeline :team_api do
     plug :accepts, ["json"]
@@ -92,6 +102,7 @@ defmodule FretmonkWeb.Router do
       live "/gallery/plans/:key", GalleryPlanLive, :show
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
       live "/progress", ProgressLive
+      live "/account/export", DataExportLive
     end
   end
 
@@ -112,6 +123,12 @@ defmodule FretmonkWeb.Router do
     pipe_through :practice_json
 
     post "/practice/facts", PracticeFactController, :create
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :export_download
+
+    post "/account/export", DataExportController, :create
   end
 
   scope "/team", FretmonkWeb do
@@ -169,6 +186,8 @@ defmodule FretmonkWeb.Router do
       post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
+      post "/account/fail-next-export", TestSupportController, :fail_next_export
+      post "/account/delay-next-export", TestSupportController, :delay_next_export
       post "/locale/pseudo", TestSupportController, :set_pseudo_locale
       post "/account/fail-next-locale-save", TestSupportController, :fail_next_locale_save
       post "/plans/fail-next-copy", TestSupportController, :fail_next_copy

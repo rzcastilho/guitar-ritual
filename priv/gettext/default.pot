@@ -164,7 +164,7 @@ msgstr ""
 msgid "account.provider.google"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:63
+#: lib/fretmonk_web/components/account_menu.ex:70
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
@@ -728,22 +728,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:118
+#: lib/fretmonk_web/components/account_menu.ex:125
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:183
+#: lib/fretmonk_web/components/account_menu.ex:190
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:184
+#: lib/fretmonk_web/components/account_menu.ex:191
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:185
+#: lib/fretmonk_web/components/account_menu.ex:192
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -1584,6 +1584,7 @@ msgstr ""
 msgid "plan.empty.pick_ready_made"
 msgstr ""
 
+#: lib/fretmonk/data_export.ex:182
 #: lib/fretmonk_web/components/gallery_components.ex:116
 #: lib/fretmonk_web/components/gallery_components.ex:221
 #: lib/fretmonk_web/components/plan_components.ex:36
@@ -2304,17 +2305,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:157
+#: lib/fretmonk_web/components/account_menu.ex:164
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:175
+#: lib/fretmonk_web/components/account_menu.ex:182
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:174
+#: lib/fretmonk_web/components/account_menu.ex:181
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -3032,7 +3033,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:89
+#: lib/fretmonk_web/components/account_menu.ex:96
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -3065,4 +3066,110 @@ msgstr ""
 #: lib/fretmonk_web/format.ex:47
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.two"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:66
+#, elixir-autogen, elixir-format
+msgid "account.export.menu"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "account.export.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:47
+#, elixir-autogen, elixir-format
+msgid "account.export.subtitle"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "account.export.back"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:53
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.heading"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:152
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.account"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:153
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.exercises"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:154
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.plans"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.tempo_log"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:156
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.sessions"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.heading"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.recordings"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.internal"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:97
+#, elixir-autogen, elixir-format
+msgid "account.export.action"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:105
+#: lib/fretmonk_web/live/data_export_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "account.export.busy"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "account.export.done"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:129
+#, elixir-autogen, elixir-format
+msgid "account.export.error.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.export.error.body"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "account.export.retry"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "account.export.offline"
+msgstr ""
+
+#: lib/fretmonk_web/live/data_export_live.ex:20
+#, elixir-autogen, elixir-format
+msgid "account.export.page_title"
 msgstr ""

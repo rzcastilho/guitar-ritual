@@ -58,6 +58,13 @@ defmodule FretmonkWeb.AccountMenu do
         <.language_control language={@user.locale} />
         <.theme_control theme={Accounts.theme(@user)} />
         <.session_end_animation_control enabled={@user.animate_session_end} />
+        <.link
+          id="account-export-link"
+          navigate={~p"/account/export"}
+          class="outline-button account-action"
+        >
+          {gettext("account.export.menu")}
+        </.link>
         <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}

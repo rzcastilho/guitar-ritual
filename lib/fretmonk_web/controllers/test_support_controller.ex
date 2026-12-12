@@ -180,6 +180,28 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @max_delay_ms 15_000
+
+    @doc "`POST /__test__/account/fail-next-export`: the next data export fails once."
+    def fail_next_export(conn, _params) do
+      arm(conn, :data_export)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/account/delay-next-export?ms=N`: the next data export waits `N` ms first."
+    def delay_next_export(conn, %{"ms" => ms}) do
+      case Integer.parse(to_string(ms)) do
+        {ms, ""} when ms in 0..@max_delay_ms ->
+          arm_delay(conn, :data_export, ms)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    def delay_next_export(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
     @doc """
     `POST /__test__/plans/fail-next-copy` `{"step": "exercises" | "plan" | "blocks"}`: the next
     ready-made plan copy fails once after that step.
@@ -219,7 +241,6 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @load_screens ~w(exercises plan practice progress)
-    @max_delay_ms 15_000
 
     @doc "`POST /__test__/loads/fail-next`: the next load of `screen` fails once."
     def fail_next_load(conn, %{"screen" => screen}) when screen in @load_screens do

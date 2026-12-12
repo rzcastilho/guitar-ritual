@@ -33,6 +33,7 @@ Statuses were set on December 11, 2026, after the conformance work of issue #59.
 | Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Deviations recorded | Section 8. | 03 §20 |
 | Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` | Deviations recorded | Section 8. | 03 §21–22 |
 | Gallery exercise | none | none | `/gallery/plans/:key/exercises/:template_key` | Deviations recorded | No picture; composition in section 8. | 03 §21; this document §8 |
+| Export my data | none | none | `/account/export` | Deviations recorded (provisional: 1440/320 comparison pending operator pre-merge verification) | No picture; composition in section 8. | 02 §1, §5, §6.3, §6.4, §7, §8 |
 | Terms | none | none | `/terms` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
 | Privacy | none | none | `/privacy` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
 | Offline | none | none | `/offline` | Deviations recorded | No picture; system page layout in section 8. Shown by the service worker when a page is not cached. | 03 §26; 04 §3.1 |
@@ -189,3 +190,8 @@ Text and system pages:
 - Terms and privacy: back link above the `h1`, then the provisional notice with its weight-600 lead phrase ("Texto provisório.").
 - 404, 500 and offline share one layout: a centred 640 column with the heading, a sentence and the action as a primary button.
 
+Export my data (`/account/export`, issue 035):
+
+- Opened from the "Export my data" outline button of the account menu (02 §6.3). Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- One column of two cards (02 §5): what the file contains (five items) and what is not included (recordings, internal records). Below them one accent-filled button, "Export my data"; it is the only accent fill of the page.
+- States of the action (hook-owned): idle, busy (ring spinner and "Preparing your file…", button disabled), failed (error notice with "Try again", 02 §8) and offline (neutral notice, button disabled).

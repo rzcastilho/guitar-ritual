@@ -159,7 +159,7 @@ msgstr "%{name}'s account menu"
 msgid "account.provider.google"
 msgstr "Signed in with Google"
 
-#: lib/fretmonk_web/components/account_menu.ex:63
+#: lib/fretmonk_web/components/account_menu.ex:70
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr "Sign out"
@@ -723,22 +723,22 @@ msgstr "Templates can't be changed. Use Customize to make your own copy."
 msgid "page_title.template"
 msgstr "Exercise template"
 
-#: lib/fretmonk_web/components/account_menu.ex:118
+#: lib/fretmonk_web/components/account_menu.ex:125
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Theme"
 
-#: lib/fretmonk_web/components/account_menu.ex:183
+#: lib/fretmonk_web/components/account_menu.ex:190
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "System"
 
-#: lib/fretmonk_web/components/account_menu.ex:184
+#: lib/fretmonk_web/components/account_menu.ex:191
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Dark"
 
-#: lib/fretmonk_web/components/account_menu.ex:185
+#: lib/fretmonk_web/components/account_menu.ex:192
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Light"
@@ -1579,6 +1579,7 @@ msgstr "Plan deleted."
 msgid "plan.empty.pick_ready_made"
 msgstr "Pick a ready-made plan"
 
+#: lib/fretmonk/data_export.ex:182
 #: lib/fretmonk_web/components/gallery_components.ex:116
 #: lib/fretmonk_web/components/gallery_components.ex:221
 #: lib/fretmonk_web/components/plan_components.ex:36
@@ -2299,17 +2300,17 @@ msgstr[1] "%{count} videos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:157
+#: lib/fretmonk_web/components/account_menu.ex:164
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Session-end animation"
 
-#: lib/fretmonk_web/components/account_menu.ex:175
+#: lib/fretmonk_web/components/account_menu.ex:182
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Off"
 
-#: lib/fretmonk_web/components/account_menu.ex:174
+#: lib/fretmonk_web/components/account_menu.ex:181
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "On"
@@ -3027,7 +3028,7 @@ msgstr "Loops"
 msgid "material.unavailable"
 msgstr "This material could not be shown."
 
-#: lib/fretmonk_web/components/account_menu.ex:89
+#: lib/fretmonk_web/components/account_menu.ex:96
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Language"
@@ -3061,3 +3062,109 @@ msgstr "%{count}th"
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.two"
 msgstr "%{count}nd"
+
+#: lib/fretmonk_web/components/account_menu.ex:66
+#, elixir-autogen, elixir-format
+msgid "account.export.menu"
+msgstr "Export my data"
+
+#: lib/fretmonk_web/live/data_export_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "account.export.title"
+msgstr "Export my data"
+
+#: lib/fretmonk_web/live/data_export_live.ex:47
+#, elixir-autogen, elixir-format
+msgid "account.export.subtitle"
+msgstr "Get a copy of the data Fretmonk keeps about you, in one file."
+
+#: lib/fretmonk_web/live/data_export_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "account.export.back"
+msgstr "Back to plan"
+
+#: lib/fretmonk_web/live/data_export_live.ex:53
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.heading"
+msgstr "What the file contains"
+
+#: lib/fretmonk_web/live/data_export_live.ex:152
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.account"
+msgstr "Your account details"
+
+#: lib/fretmonk_web/live/data_export_live.ex:153
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.exercises"
+msgstr "Your exercises, with their material"
+
+#: lib/fretmonk_web/live/data_export_live.ex:154
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.plans"
+msgstr "Your plans, with blocks and notes"
+
+#: lib/fretmonk_web/live/data_export_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.tempo_log"
+msgstr "Your tempo log"
+
+#: lib/fretmonk_web/live/data_export_live.ex:156
+#, elixir-autogen, elixir-format
+msgid "account.export.contents.sessions"
+msgstr "Your completed sessions"
+
+#: lib/fretmonk_web/live/data_export_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.heading"
+msgstr "What is not included"
+
+#: lib/fretmonk_web/live/data_export_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.recordings"
+msgstr "Recorder recordings stay on your device and are never sent to Fretmonk."
+
+#: lib/fretmonk_web/live/data_export_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "account.export.exclusions.internal"
+msgstr "Sign-in security data and internal records are not included."
+
+#: lib/fretmonk_web/live/data_export_live.ex:97
+#, elixir-autogen, elixir-format
+msgid "account.export.action"
+msgstr "Export my data"
+
+#: lib/fretmonk_web/live/data_export_live.ex:105
+#: lib/fretmonk_web/live/data_export_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "account.export.busy"
+msgstr "Preparing your file…"
+
+#: lib/fretmonk_web/live/data_export_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "account.export.done"
+msgstr "Your file is ready."
+
+#: lib/fretmonk_web/live/data_export_live.ex:129
+#, elixir-autogen, elixir-format
+msgid "account.export.error.title"
+msgstr "We couldn't create your file."
+
+#: lib/fretmonk_web/live/data_export_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.export.error.body"
+msgstr "Check your connection and try again."
+
+#: lib/fretmonk_web/live/data_export_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "account.export.retry"
+msgstr "Try again"
+
+#: lib/fretmonk_web/live/data_export_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "account.export.offline"
+msgstr "Exporting needs a connection. It will be available again when you're back online."
+
+#: lib/fretmonk_web/live/data_export_live.ex:20
+#, elixir-autogen, elixir-format
+msgid "account.export.page_title"
+msgstr "Export my data"

@@ -2,7 +2,7 @@ import type { APIRequestContext } from "@playwright/test";
 
 // Every screen the baseline accessibility rules apply to (FR-013, FR-015).
 // `/__test__/boom` always raises, so it is the 500 page (test routes are compiled into e2e builds).
-export const SCREENS = ["/", "/sign-in", "/terms", "/privacy", "/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/offline", "/this-path-does-not-exist", "/__test__/boom"];
+export const SCREENS = ["/", "/sign-in", "/terms", "/privacy", "/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/account/export", "/offline", "/this-path-does-not-exist", "/__test__/boom"];
 
 // Pages without a signed-in user, which follow the system color scheme (011 FR-008).
 export const SIGNED_OUT_SCREENS = [
@@ -19,7 +19,7 @@ export const SIGNED_OUT_SCREENS = [
 export const LEGACY_CLASSES = ["container", "provisional-notice", "legal-links", "sign-in-notice", "sign-in-notice-title"] as const;
 
 // Screens behind the sign-in gate (FR-001).
-export const isGated = (path: string) => ["/plan", "/plans", "/practice", "/exercises", "/exercises/new"].includes(path);
+export const isGated = (path: string) => ["/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/account/export"].includes(path);
 
 // `/offline` is added by the offline story; until it is served its entry is skipped, not failed.
 export async function isServed(request: APIRequestContext, path: string): Promise<boolean> {

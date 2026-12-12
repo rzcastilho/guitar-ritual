@@ -241,6 +241,7 @@ export const VISITS: Record<string, Visit> = {
     also: (ids) => [`/exercises/${ids.templateId}`],
   },
   "/progress": { signedIn: true, open: async () => "/progress" },
+  "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/gallery": { signedIn: true, open: async () => "/gallery" },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {
