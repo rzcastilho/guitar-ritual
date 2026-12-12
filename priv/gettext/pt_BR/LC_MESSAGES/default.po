@@ -135,7 +135,7 @@ msgstr "O Fretmonk não pode ser aberto sem internet. Verifique sua conexão e t
 msgid "offline.notice.try_again"
 msgstr "Tentar novamente"
 
-#: lib/fretmonk/accounts.ex:160
+#: lib/fretmonk/accounts.ex:162
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Pessoa"
@@ -287,7 +287,7 @@ msgstr "Exercício sem nome"
 #: lib/fretmonk_web/components/exercise_components.ex:352
 #: lib/fretmonk_web/components/exercise_components.ex:541
 #: lib/fretmonk_web/components/exercise_components.ex:556
-#: lib/fretmonk_web/components/gallery_components.ex:636
+#: lib/fretmonk_web/components/gallery_components.ex:826
 #, elixir-autogen, elixir-format
 msgid "exercise.tempo_range"
 msgstr "%{start} → %{target} bpm"
@@ -706,13 +706,13 @@ msgid "exercise.template.back"
 msgstr "Voltar para a biblioteca"
 
 #: lib/fretmonk_web/components/exercise_components.ex:357
-#: lib/fretmonk_web/components/gallery_components.ex:657
+#: lib/fretmonk_web/components/gallery_components.ex:847
 #, elixir-autogen, elixir-format
 msgid "exercise.template.instructions_heading"
 msgstr "Instruções e pontos de atenção"
 
 #: lib/fretmonk_web/components/exercise_components.ex:365
-#: lib/fretmonk_web/components/gallery_components.ex:439
+#: lib/fretmonk_web/components/gallery_components.ex:629
 #, elixir-autogen, elixir-format
 msgid "exercise.template.no_instructions"
 msgstr "Este modelo não tem instruções."
@@ -1731,32 +1731,32 @@ msgstr "Buscar planos"
 msgid "gallery.search.placeholder"
 msgstr "Título ou descrição"
 
-#: lib/fretmonk_web/components/gallery_components.ex:239
+#: lib/fretmonk_web/components/gallery_components.ex:247
 #, elixir-autogen, elixir-format
 msgid "gallery.back"
 msgstr "Voltar para a galeria"
 
-#: lib/fretmonk_web/components/gallery_components.ex:600
+#: lib/fretmonk_web/components/gallery_components.ex:790
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.back"
 msgstr "Voltar ao plano"
 
-#: lib/fretmonk_web/components/gallery_components.ex:330
+#: lib/fretmonk_web/components/gallery_components.ex:346
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.rest"
 msgstr "Descanso"
 
-#: lib/fretmonk_web/components/gallery_components.ex:687
+#: lib/fretmonk_web/components/gallery_components.ex:877
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.back"
 msgstr "Voltar à galeria"
 
-#: lib/fretmonk_web/components/gallery_components.ex:685
+#: lib/fretmonk_web/components/gallery_components.ex:875
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.body"
 msgstr "O endereço pode estar desatualizado. Volte à galeria para ver os planos disponíveis."
 
-#: lib/fretmonk_web/components/gallery_components.ex:684
+#: lib/fretmonk_web/components/gallery_components.ex:874
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.heading"
 msgstr "Este plano não está mais disponível"
@@ -1766,13 +1766,13 @@ msgstr "Este plano não está mais disponível"
 msgid "page_title.gallery_plan"
 msgstr "Plano da galeria"
 
-#: lib/fretmonk_web/components/gallery_components.ex:478
-#: lib/fretmonk_web/components/gallery_components.ex:481
+#: lib/fretmonk_web/components/gallery_components.ex:668
+#: lib/fretmonk_web/components/gallery_components.ex:671
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.button"
 msgstr "Copiar para a minha conta"
 
-#: lib/fretmonk_web/components/gallery_components.ex:479
+#: lib/fretmonk_web/components/gallery_components.ex:669
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.in_progress"
 msgstr "Copiando…"
@@ -1782,54 +1782,54 @@ msgstr "Copiando…"
 msgid "plan.copy.team_mark"
 msgstr " (da equipe)"
 
-#: lib/fretmonk_web/components/gallery_components.ex:522
+#: lib/fretmonk_web/components/gallery_components.ex:712
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_title"
 msgstr "Tornar “%{name}” o seu plano ativo?"
 
-#: lib/fretmonk_web/components/gallery_components.ex:523
+#: lib/fretmonk_web/components/gallery_components.ex:713
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_body"
 msgstr "A cópia fica salva nos seus planos de qualquer forma."
 
-#: lib/fretmonk_web/components/gallery_components.ex:533
+#: lib/fretmonk_web/components/gallery_components.ex:723
 #, elixir-format, elixir-autogen
 msgid "plan.copy.yes"
 msgstr "Sim"
 
-#: lib/fretmonk_web/components/gallery_components.ex:536
+#: lib/fretmonk_web/components/gallery_components.ex:726
 #, elixir-format, elixir-autogen
 msgid "plan.copy.not_now"
 msgstr "Agora não"
 
-#: lib/fretmonk_web/components/gallery_components.ex:492
+#: lib/fretmonk_web/components/gallery_components.ex:682
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_title"
 msgstr "Você já tem uma cópia deste plano"
 
-#: lib/fretmonk_web/components/gallery_components.ex:493
+#: lib/fretmonk_web/components/gallery_components.ex:683
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_body"
 msgstr "Copiar de novo? Uma segunda cópia, separada, será adicionada."
 
-#: lib/fretmonk_web/components/gallery_components.ex:502
+#: lib/fretmonk_web/components/gallery_components.ex:692
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_confirm"
 msgstr "Copiar de novo"
 
-#: lib/fretmonk_web/components/gallery_components.ex:513
+#: lib/fretmonk_web/components/gallery_components.ex:703
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_cancel"
 msgstr "Cancelar"
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:110
+#: lib/fretmonk_web/live/gallery_plan_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "plan.copy.rate_limited"
 msgid_plural "plan.copy.rate_limited.other"
 msgstr[0] "Cópias são limitadas. Tente novamente em %{count} minuto."
 msgstr[1] "Cópias são limitadas. Tente novamente em %{count} minutos."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:120
+#: lib/fretmonk_web/live/gallery_plan_live.ex:230
 #, elixir-format, elixir-autogen
 msgid "plan.copy.failed"
 msgstr "A cópia não foi concluída e nada foi adicionado. Tente novamente."
@@ -2898,92 +2898,92 @@ msgstr "Ver plano"
 msgid "gallery.card.view_named"
 msgstr "Ver plano %{title}"
 
-#: lib/fretmonk_web/components/gallery_components.ex:622
+#: lib/fretmonk_web/components/gallery_components.ex:812
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.category"
 msgstr "Categoria"
 
-#: lib/fretmonk_web/components/gallery_components.ex:628
+#: lib/fretmonk_web/components/gallery_components.ex:818
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.duration"
 msgstr "Duração"
 
-#: lib/fretmonk_web/components/gallery_components.ex:608
+#: lib/fretmonk_web/components/gallery_components.ex:798
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.in_plan"
 msgstr "Do plano %{title}"
 
-#: lib/fretmonk_web/components/gallery_components.ex:643
+#: lib/fretmonk_web/components/gallery_components.ex:833
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.material"
 msgstr "Material"
 
-#: lib/fretmonk_web/components/gallery_components.ex:619
+#: lib/fretmonk_web/components/gallery_components.ex:809
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.summary"
 msgstr "Resumo"
 
-#: lib/fretmonk_web/components/gallery_components.ex:634
+#: lib/fretmonk_web/components/gallery_components.ex:824
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.tempo"
 msgstr "Andamento"
 
-#: lib/fretmonk_web/components/gallery_components.ex:356
+#: lib/fretmonk_web/components/gallery_components.ex:372
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.block_meta"
 msgstr "%{duration} · %{start}→%{target} bpm"
 
-#: lib/fretmonk_web/components/gallery_components.ex:450
+#: lib/fretmonk_web/components/gallery_components.ex:640
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.exercise_meta"
 msgstr "%{category} · %{line}"
 
-#: lib/fretmonk_web/components/gallery_components.ex:384
+#: lib/fretmonk_web/components/gallery_components.ex:400
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.exercises_title"
 msgstr "Exercícios deste plano"
 
-#: lib/fretmonk_web/components/gallery_components.ex:324
+#: lib/fretmonk_web/components/gallery_components.ex:340
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.free"
 msgstr "Livre"
 
-#: lib/fretmonk_web/components/gallery_components.ex:281
+#: lib/fretmonk_web/components/gallery_components.ex:297
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_exercises"
 msgstr "Os exercícios, com instruções, tablatura e braço"
 
-#: lib/fretmonk_web/components/gallery_components.ex:282
+#: lib/fretmonk_web/components/gallery_components.ex:298
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_links"
 msgstr "Os links de vídeo e de áudio"
 
-#: lib/fretmonk_web/components/gallery_components.ex:284
+#: lib/fretmonk_web/components/gallery_components.ex:300
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_note"
 msgstr "A cópia é sua: mudanças no plano original não chegam até ela, e o que você mudar não afeta o original."
 
-#: lib/fretmonk_web/components/gallery_components.ex:278
+#: lib/fretmonk_web/components/gallery_components.ex:294
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_title"
 msgstr "O que vem na cópia"
 
-#: lib/fretmonk_web/components/gallery_components.ex:280
+#: lib/fretmonk_web/components/gallery_components.ex:296
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_week"
 msgstr "A semana com todos os blocos"
 
-#: lib/fretmonk_web/components/gallery_components.ex:246
+#: lib/fretmonk_web/components/gallery_components.ex:254
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.meta"
 msgstr "%{author} · %{load}"
 
-#: lib/fretmonk_web/components/gallery_components.ex:304
+#: lib/fretmonk_web/components/gallery_components.ex:320
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.week_note"
 msgstr "Somente leitura. Depois de copiar, você pode mudar tudo."
 
-#: lib/fretmonk_web/components/gallery_components.ex:303
+#: lib/fretmonk_web/components/gallery_components.ex:319
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.week_title"
 msgstr "A semana"
@@ -3357,7 +3357,7 @@ msgid "gallery.source.team"
 msgstr "Do time"
 
 #: lib/fretmonk_web/components/gallery_components.ex:134
-#: lib/fretmonk_web/components/gallery_components.ex:251
+#: lib/fretmonk_web/components/gallery_components.ex:259
 #: lib/fretmonk_web/publish_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "gallery.tag.yours"
@@ -3726,3 +3726,119 @@ msgstr "Esta publicação foi retirada pela equipe e não pode ser atualizada ne
 #, elixir-autogen, elixir-format
 msgid "plans.delete.withdraws_publication"
 msgstr "A publicação dele também será retirada da galeria."
+
+#: lib/fretmonk_web/components/gallery_components.ex:456
+#, elixir-format, elixir-autogen
+msgid "report.action"
+msgstr "Denunciar"
+
+#: lib/fretmonk_web/components/gallery_components.ex:442
+#, elixir-format, elixir-autogen
+msgid "report.sent"
+msgstr "Denúncia enviada"
+
+#: lib/fretmonk_web/components/gallery_components.ex:482
+#, elixir-format, elixir-autogen
+msgid "report.panel.title"
+msgstr "Denunciar este plano"
+
+#: lib/fretmonk_web/components/gallery_components.ex:484
+#, elixir-format, elixir-autogen
+msgid "report.panel.intro"
+msgstr "A sua denúncia vai para a equipe do Fretmonk. O autor não é informado de quem denunciou."
+
+#: lib/fretmonk_web/components/gallery_components.ex:498
+#, elixir-format, elixir-autogen
+msgid "report.reason.legend"
+msgstr "Motivo"
+
+#: lib/fretmonk_web/components/gallery_components.ex:586
+#, elixir-format, elixir-autogen
+msgid "report.reason.inappropriate_content"
+msgstr "Conteúdo impróprio"
+
+#: lib/fretmonk_web/components/gallery_components.ex:587
+#, elixir-format, elixir-autogen
+msgid "report.reason.copyright"
+msgstr "Violação de direitos autorais"
+
+#: lib/fretmonk_web/components/gallery_components.ex:590
+#, elixir-format, elixir-autogen
+msgid "report.reason.broken_or_malicious_link"
+msgstr "Link quebrado ou malicioso"
+
+#: lib/fretmonk_web/components/gallery_components.ex:592
+#, elixir-format, elixir-autogen
+msgid "report.reason.other"
+msgstr "Outro"
+
+#: lib/fretmonk_web/components/gallery_components.ex:517
+#, elixir-format, elixir-autogen
+msgid "report.comment.label"
+msgstr "Comentário (opcional)"
+
+#: lib/fretmonk_web/components/gallery_components.ex:558
+#: lib/fretmonk_web/components/gallery_components.ex:560
+#, elixir-format, elixir-autogen
+msgid "report.send"
+msgstr "Enviar denúncia"
+
+#: lib/fretmonk_web/components/gallery_components.ex:552
+#, elixir-format, elixir-autogen
+msgid "report.cancel"
+msgstr "Cancelar"
+
+#: lib/fretmonk_web/components/gallery_components.ex:595
+#: lib/fretmonk_web/live/gallery_plan_live.ex:144
+#, elixir-format, elixir-autogen
+msgid "report.error.reason_required"
+msgstr "Escolha um motivo para a denúncia."
+
+#: lib/fretmonk_web/components/gallery_components.ex:598
+#: lib/fretmonk_web/live/gallery_plan_live.ex:141
+#, elixir-format, elixir-autogen
+msgid "report.error.comment_too_long"
+msgstr "O comentário pode ter no máximo %{max} caracteres. Encurte-o e envie novamente."
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:177
+#, elixir-format, elixir-autogen
+msgid "report.error.failed"
+msgstr "Não foi possível enviar a denúncia. Verifique a conexão e tente novamente."
+
+#: lib/fretmonk_web/components/gallery_components.ex:578
+#, elixir-format, elixir-autogen
+msgid "report.received.title"
+msgstr "Denúncia recebida — a equipe vai analisar este plano"
+
+#: lib/fretmonk_web/components/gallery_components.ex:580
+#, elixir-format, elixir-autogen
+msgid "report.received.body"
+msgstr "O plano continua visível até a equipe decidir."
+
+#: lib/fretmonk_web/components/gallery_components.ex:603
+#, elixir-format, elixir-autogen
+msgid "report.comment.remaining"
+msgid_plural "report.comment.remaining.other"
+msgstr[0] "Falta %{count} caractere"
+msgstr[1] "Faltam %{count} caracteres"
+
+#: lib/fretmonk_web/components/gallery_components.ex:606
+#, elixir-format, elixir-autogen
+msgid "report.comment.over"
+msgid_plural "report.comment.over.other"
+msgstr[0] "%{count} caractere acima do limite"
+msgstr[1] "%{count} caracteres acima do limite"
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:182
+#, elixir-format, elixir-autogen
+msgid "report.error.rate_limited_minutes"
+msgid_plural "report.error.rate_limited_minutes.other"
+msgstr[0] "Você pode enviar no máximo %{limit} denúncias a cada 24 horas. Tente de novo em %{count} minuto."
+msgstr[1] "Você pode enviar no máximo %{limit} denúncias a cada 24 horas. Tente de novo em %{count} minutos."
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:189
+#, elixir-format, elixir-autogen
+msgid "report.error.rate_limited_hours"
+msgid_plural "report.error.rate_limited_hours.other"
+msgstr[0] "Você pode enviar no máximo %{limit} denúncias a cada 24 horas. Tente de novo em %{count} hora."
+msgstr[1] "Você pode enviar no máximo %{limit} denúncias a cada 24 horas. Tente de novo em %{count} horas."

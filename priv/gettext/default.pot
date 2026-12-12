@@ -134,7 +134,7 @@ msgstr ""
 msgid "offline.notice.try_again"
 msgstr ""
 
-#: lib/fretmonk/accounts.ex:160
+#: lib/fretmonk/accounts.ex:162
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr ""
@@ -286,7 +286,7 @@ msgstr ""
 #: lib/fretmonk_web/components/exercise_components.ex:352
 #: lib/fretmonk_web/components/exercise_components.ex:541
 #: lib/fretmonk_web/components/exercise_components.ex:556
-#: lib/fretmonk_web/components/gallery_components.ex:636
+#: lib/fretmonk_web/components/gallery_components.ex:826
 #, elixir-autogen, elixir-format
 msgid "exercise.tempo_range"
 msgstr ""
@@ -705,13 +705,13 @@ msgid "exercise.template.back"
 msgstr ""
 
 #: lib/fretmonk_web/components/exercise_components.ex:357
-#: lib/fretmonk_web/components/gallery_components.ex:657
+#: lib/fretmonk_web/components/gallery_components.ex:847
 #, elixir-autogen, elixir-format
 msgid "exercise.template.instructions_heading"
 msgstr ""
 
 #: lib/fretmonk_web/components/exercise_components.ex:365
-#: lib/fretmonk_web/components/gallery_components.ex:439
+#: lib/fretmonk_web/components/gallery_components.ex:629
 #, elixir-autogen, elixir-format
 msgid "exercise.template.no_instructions"
 msgstr ""
@@ -1730,32 +1730,32 @@ msgstr ""
 msgid "gallery.search.placeholder"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:239
+#: lib/fretmonk_web/components/gallery_components.ex:247
 #, elixir-autogen, elixir-format
 msgid "gallery.back"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:600
+#: lib/fretmonk_web/components/gallery_components.ex:790
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.back"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:330
+#: lib/fretmonk_web/components/gallery_components.ex:346
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.rest"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:687
+#: lib/fretmonk_web/components/gallery_components.ex:877
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.back"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:685
+#: lib/fretmonk_web/components/gallery_components.ex:875
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.body"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:684
+#: lib/fretmonk_web/components/gallery_components.ex:874
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.heading"
 msgstr ""
@@ -1765,13 +1765,13 @@ msgstr ""
 msgid "page_title.gallery_plan"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:478
-#: lib/fretmonk_web/components/gallery_components.ex:481
+#: lib/fretmonk_web/components/gallery_components.ex:668
+#: lib/fretmonk_web/components/gallery_components.ex:671
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.button"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:479
+#: lib/fretmonk_web/components/gallery_components.ex:669
 #, elixir-format, elixir-autogen
 msgid "gallery.copy.in_progress"
 msgstr ""
@@ -1781,54 +1781,54 @@ msgstr ""
 msgid "plan.copy.team_mark"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:522
+#: lib/fretmonk_web/components/gallery_components.ex:712
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:523
+#: lib/fretmonk_web/components/gallery_components.ex:713
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_body"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:533
+#: lib/fretmonk_web/components/gallery_components.ex:723
 #, elixir-format, elixir-autogen
 msgid "plan.copy.yes"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:536
+#: lib/fretmonk_web/components/gallery_components.ex:726
 #, elixir-format, elixir-autogen
 msgid "plan.copy.not_now"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:492
+#: lib/fretmonk_web/components/gallery_components.ex:682
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:493
+#: lib/fretmonk_web/components/gallery_components.ex:683
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_body"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:502
+#: lib/fretmonk_web/components/gallery_components.ex:692
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_confirm"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:513
+#: lib/fretmonk_web/components/gallery_components.ex:703
 #, elixir-format, elixir-autogen
 msgid "plan.copy.again_cancel"
 msgstr ""
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:110
+#: lib/fretmonk_web/live/gallery_plan_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "plan.copy.rate_limited"
 msgid_plural "plan.copy.rate_limited.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:120
+#: lib/fretmonk_web/live/gallery_plan_live.ex:230
 #, elixir-format, elixir-autogen
 msgid "plan.copy.failed"
 msgstr ""
@@ -2897,92 +2897,92 @@ msgstr ""
 msgid "gallery.card.view_named"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:622
+#: lib/fretmonk_web/components/gallery_components.ex:812
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.category"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:628
+#: lib/fretmonk_web/components/gallery_components.ex:818
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.duration"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:608
+#: lib/fretmonk_web/components/gallery_components.ex:798
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.in_plan"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:643
+#: lib/fretmonk_web/components/gallery_components.ex:833
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.material"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:619
+#: lib/fretmonk_web/components/gallery_components.ex:809
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.summary"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:634
+#: lib/fretmonk_web/components/gallery_components.ex:824
 #, elixir-autogen, elixir-format
 msgid "gallery.exercise.tempo"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:356
+#: lib/fretmonk_web/components/gallery_components.ex:372
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.block_meta"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:450
+#: lib/fretmonk_web/components/gallery_components.ex:640
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.exercise_meta"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:384
+#: lib/fretmonk_web/components/gallery_components.ex:400
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.exercises_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:324
+#: lib/fretmonk_web/components/gallery_components.ex:340
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.free"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:281
+#: lib/fretmonk_web/components/gallery_components.ex:297
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_exercises"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:282
+#: lib/fretmonk_web/components/gallery_components.ex:298
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_links"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:284
+#: lib/fretmonk_web/components/gallery_components.ex:300
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_note"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:278
+#: lib/fretmonk_web/components/gallery_components.ex:294
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:280
+#: lib/fretmonk_web/components/gallery_components.ex:296
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.included_week"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:246
+#: lib/fretmonk_web/components/gallery_components.ex:254
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.meta"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:304
+#: lib/fretmonk_web/components/gallery_components.ex:320
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.week_note"
 msgstr ""
 
-#: lib/fretmonk_web/components/gallery_components.ex:303
+#: lib/fretmonk_web/components/gallery_components.ex:319
 #, elixir-autogen, elixir-format
 msgid "gallery.plan.week_title"
 msgstr ""
@@ -3356,7 +3356,7 @@ msgid "gallery.source.team"
 msgstr ""
 
 #: lib/fretmonk_web/components/gallery_components.ex:134
-#: lib/fretmonk_web/components/gallery_components.ex:251
+#: lib/fretmonk_web/components/gallery_components.ex:259
 #: lib/fretmonk_web/publish_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "gallery.tag.yours"
@@ -3725,3 +3725,119 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "plans.delete.withdraws_publication"
 msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:456
+#, elixir-format, elixir-autogen
+msgid "report.action"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:442
+#, elixir-format, elixir-autogen
+msgid "report.sent"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:482
+#, elixir-format, elixir-autogen
+msgid "report.panel.title"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:484
+#, elixir-format, elixir-autogen
+msgid "report.panel.intro"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:498
+#, elixir-format, elixir-autogen
+msgid "report.reason.legend"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:586
+#, elixir-format, elixir-autogen
+msgid "report.reason.inappropriate_content"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:587
+#, elixir-format, elixir-autogen
+msgid "report.reason.copyright"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:590
+#, elixir-format, elixir-autogen
+msgid "report.reason.broken_or_malicious_link"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:592
+#, elixir-format, elixir-autogen
+msgid "report.reason.other"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:517
+#, elixir-format, elixir-autogen
+msgid "report.comment.label"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:558
+#: lib/fretmonk_web/components/gallery_components.ex:560
+#, elixir-format, elixir-autogen
+msgid "report.send"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:552
+#, elixir-format, elixir-autogen
+msgid "report.cancel"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:595
+#: lib/fretmonk_web/live/gallery_plan_live.ex:144
+#, elixir-format, elixir-autogen
+msgid "report.error.reason_required"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:598
+#: lib/fretmonk_web/live/gallery_plan_live.ex:141
+#, elixir-format, elixir-autogen
+msgid "report.error.comment_too_long"
+msgstr ""
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:177
+#, elixir-format, elixir-autogen
+msgid "report.error.failed"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:578
+#, elixir-format, elixir-autogen
+msgid "report.received.title"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:580
+#, elixir-format, elixir-autogen
+msgid "report.received.body"
+msgstr ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:603
+#, elixir-format, elixir-autogen
+msgid "report.comment.remaining"
+msgid_plural "report.comment.remaining.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/gallery_components.ex:606
+#, elixir-format, elixir-autogen
+msgid "report.comment.over"
+msgid_plural "report.comment.over.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:182
+#, elixir-format, elixir-autogen
+msgid "report.error.rate_limited_minutes"
+msgid_plural "report.error.rate_limited_minutes.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:189
+#, elixir-format, elixir-autogen
+msgid "report.error.rate_limited_hours"
+msgid_plural "report.error.rate_limited_hours.other"
+msgstr[0] ""
+msgstr[1] ""

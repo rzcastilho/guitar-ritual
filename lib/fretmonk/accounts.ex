@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Languages, Metrics, Publications, Repo}
+  alias Fretmonk.{Clock, Languages, Metrics, Publications, Reports, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -103,6 +103,7 @@ defmodule Fretmonk.Accounts do
   def delete_account(%User{} = user) do
     Repo.transaction(fn ->
       Publications.erase_for_user!(user.id)
+      Reports.detach_reporter!(user.id)
 
       case Repo.delete(user) do
         {:ok, deleted} -> deleted
@@ -138,6 +139,7 @@ defmodule Fretmonk.Accounts do
         locale ->
           hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
           Publications.erase_for_user!(id)
+          Reports.detach_reporter!(id)
           Repo.delete_all(from u in User, where: u.id == ^id)
           FaultInjection.maybe_fail!(:account_delete, id)
           FaultInjection.maybe_delay!(:account_delete, id)

@@ -44,6 +44,53 @@ defmodule Fretmonk.AccountsTest do
     end
   end
 
+  describe "account deletion and reports (039)" do
+    alias Fretmonk.Reports
+    alias Fretmonk.Reports.Report
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.ReportsFixtures
+
+    setup do
+      reporter = user_fixture()
+      pending = report_fixture(reporter)
+      forwarded = report_fixture(reporter, nil, forwarded_at: DateTime.utc_now())
+      %{reporter: reporter, pending: pending, forwarded: forwarded}
+    end
+
+    defp assert_detached(ctx) do
+      for report <- [ctx.pending, ctx.forwarded] do
+        reloaded = Repo.get!(Report, report.id)
+        assert reloaded.reporter_id == nil
+        assert reloaded.reporter_name == nil
+      end
+
+      assert Repo.get!(Report, ctx.forwarded.id).forwarded_at
+      assert is_nil(Repo.get!(Report, ctx.pending.id).forwarded_at)
+
+      payload = Reports.payload(Reports.get_for_forwarding(ctx.pending.id))
+      assert payload["reporter"] == %{"id" => nil, "name" => "deleted account"}
+    end
+
+    test "delete_account/1 detaches the reporter", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.reporter)
+      assert_detached(ctx)
+    end
+
+    test "delete_own_account/1 detaches the reporter", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(scope_fixture(ctx.reporter))
+      assert_detached(ctx)
+    end
+
+    test "deleting the author erases reports about their publications" do
+      publication = reportable_publication_fixture()
+      report = report_fixture(user_fixture(), publication)
+
+      assert {:ok, _} = Accounts.delete_account(%User{id: publication.user_id})
+      assert Repo.get(Report, report.id) == nil
+    end
+  end
+
   describe "sign_in_with_identity/2 language" do
     test "a new account gets the detected language" do
       assert {:ok, %User{locale: "en-US"}} =

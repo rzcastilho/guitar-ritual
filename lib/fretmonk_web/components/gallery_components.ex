@@ -224,6 +224,14 @@ defmodule FretmonkWeb.GalleryComponents do
     default: nil,
     doc: "why the last copy was refused or did not complete"
 
+  attr :report, :atom,
+    values: [:closed, :open, :sent],
+    default: :closed,
+    doc: "the report control state of a community plan"
+
+  attr :report_form, :any, default: nil, doc: "the report form while the panel is open"
+  attr :report_notice, :atom, default: nil, doc: "`:received` right after a report was sent"
+  attr :report_error, :string, default: nil, doc: "why the last report was refused"
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
 
@@ -262,8 +270,16 @@ defmodule FretmonkWeb.GalleryComponents do
         </:subtitle>
         <:aside>
           <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
+          <.report_control :if={reportable?(@plan)} report={@report} />
         </:aside>
       </.page_header>
+
+      <.report_panel
+        :if={reportable?(@plan) and @report == :open and @report_form}
+        form={@report_form}
+        error={@report_error}
+      />
+      <.report_received :if={reportable?(@plan) and @report_notice == :received} />
 
       <.week_card plan={@plan} open_href={@open_href} />
 
@@ -414,6 +430,180 @@ defmodule FretmonkWeb.GalleryComponents do
     </section>
     """
   end
+
+  # Only a community plan of another author offers the report control (FR-001).
+  defp reportable?(plan),
+    do: Map.get(plan, :kind) == :community and not Map.get(plan, :own?, false)
+
+  attr :report, :atom, values: [:closed, :open, :sent], required: true
+
+  defp report_control(%{report: :sent} = assigns) do
+    ~H"""
+    <span id="gallery-report-sent" class="tag report-sent-tag">{gettext("report.sent")}</span>
+    """
+  end
+
+  defp report_control(assigns) do
+    ~H"""
+    <button
+      id="gallery-report-button"
+      type="button"
+      class="outline-button report-button"
+      aria-expanded={to_string(@report == :open)}
+      aria-controls="report-panel"
+      phx-click="open_report"
+    >
+      {gettext("report.action")}
+    </button>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :error, :string, default: nil
+
+  defp report_panel(assigns) do
+    max = Fretmonk.Reports.ReportForm.comment_max()
+    comment = assigns.form[:comment].value || ""
+    left = max - String.length(to_string(comment))
+
+    assigns =
+      assign(assigns,
+        reasons: Fretmonk.Reports.Report.reasons(),
+        selected: to_string(assigns.form[:reason].value),
+        left: left,
+        reason_error: List.first(assigns.form[:reason].errors),
+        comment_error: List.first(assigns.form[:comment].errors),
+        max: max
+      )
+
+    ~H"""
+    <section id="report-panel" class="card report-panel" aria-labelledby="report-panel-heading">
+      <h2 id="report-panel-heading" tabindex="-1" phx-mounted={JS.focus()}>
+        {gettext("report.panel.title")}
+      </h2>
+      <p class="report-panel-intro">{gettext("report.panel.intro")}</p>
+
+      <.form
+        for={@form}
+        id="report-form"
+        phx-change="validate_report"
+        phx-submit="send_report"
+        class="report-form exercise-form"
+      >
+        <fieldset
+          id="report-reason"
+          class="field gallery-chip-group"
+          aria-describedby={@reason_error && "report-reason-error"}
+        >
+          <legend class="field-label">{gettext("report.reason.legend")}</legend>
+          <div class="gallery-chips">
+            <label :for={reason <- @reasons} class="chip">
+              <input
+                type="radio"
+                id={"report-reason-#{reason}"}
+                name={@form[:reason].name}
+                value={reason}
+                checked={@selected == to_string(reason)}
+              />
+              {reason_label(reason)}
+            </label>
+          </div>
+          <p :if={@reason_error} id="report-reason-error" class="field-error">
+            {error_text(@reason_error, @max)}
+          </p>
+        </fieldset>
+
+        <div class="field">
+          <label for="report-comment" class="field-label">{gettext("report.comment.label")}</label>
+          <textarea
+            id="report-comment"
+            name={@form[:comment].name}
+            rows="3"
+            aria-invalid={@comment_error && "true"}
+            aria-describedby={
+              if(@comment_error,
+                do: "report-comment-error report-comment-remaining",
+                else: "report-comment-remaining"
+              )
+            }
+            data-user-data
+          >{Phoenix.HTML.Form.normalize_value("textarea", @form[:comment].value)}</textarea>
+          <p
+            id="report-comment-remaining"
+            class={["report-comment-remaining", @left < 0 && "report-comment-over"]}
+            aria-live="polite"
+          >
+            {remaining_text(@left)}
+          </p>
+          <p :if={@comment_error} id="report-comment-error" class="field-error">
+            {error_text(@comment_error, @max)}
+          </p>
+        </div>
+
+        <p :if={@error} id="report-form-error" role="alert" class="field-error">{@error}</p>
+
+        <div class="report-actions">
+          <button
+            id="report-cancel"
+            type="button"
+            class="outline-button"
+            phx-click={JS.push("cancel_report") |> JS.focus(to: "#gallery-report-button")}
+          >
+            {gettext("report.cancel")}
+          </button>
+          <button
+            id="report-send"
+            type="submit"
+            class="secondary-button"
+            phx-disable-with={gettext("report.send")}
+          >
+            {gettext("report.send")}
+          </button>
+        </div>
+      </.form>
+    </section>
+    """
+  end
+
+  defp report_received(assigns) do
+    ~H"""
+    <div
+      id="report-received"
+      class="notice notice-neutral report-received"
+      role="status"
+      tabindex="-1"
+      phx-mounted={JS.focus()}
+    >
+      <p class="notice-body">
+        <span class="notice-title">{gettext("report.received.title")}</span>
+        <br />
+        {gettext("report.received.body")}
+      </p>
+    </div>
+    """
+  end
+
+  defp reason_label(:inappropriate_content), do: gettext("report.reason.inappropriate_content")
+  defp reason_label(:copyright), do: gettext("report.reason.copyright")
+
+  defp reason_label(:broken_or_malicious_link),
+    do: gettext("report.reason.broken_or_malicious_link")
+
+  defp reason_label(:other), do: gettext("report.reason.other")
+
+  defp error_text({"report.error.reason_required", _}, _max),
+    do: gettext("report.error.reason_required")
+
+  defp error_text({"report.error.comment_too_long", _}, max),
+    do: gettext("report.error.comment_too_long", max: max)
+
+  defp error_text({message, _}, _max), do: message
+
+  defp remaining_text(left) when left >= 0,
+    do: ngettext("report.comment.remaining", "report.comment.remaining.other", left, count: left)
+
+  defp remaining_text(left),
+    do: ngettext("report.comment.over", "report.comment.over.other", abs(left), count: abs(left))
 
   attr :id, :string, required: true
   attr :href, :string, default: nil

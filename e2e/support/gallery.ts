@@ -149,3 +149,52 @@ export async function editPlanBlock(page: Page, planId: string, day: number) {
   await expect(other.locator("#block-duration")).toHaveValue(String(before + 5));
   await other.close();
 }
+
+export type ReportValues = { reason: string; comment?: string };
+
+/** Opens a community publication's detail page and waits until its LiveView is connected. */
+export async function openPublication(page: Page, publicationId: string) {
+  await page.goto(`/gallery/publications/${publicationId}`);
+  await expect(page.locator("#gallery-plan-title")).toBeVisible();
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+}
+
+/** Opens the report panel of the current publication, picks the reason, types the comment and sends. */
+export async function sendReport(page: Page, values: ReportValues) {
+  await page.locator("#gallery-report-button").click();
+  await expect(page.locator("#report-panel")).toBeVisible();
+  await page.locator(`label.chip:has(#report-reason-${values.reason})`).click();
+  if (values.comment !== undefined) await page.locator("#report-comment").fill(values.comment);
+  await page.locator("#report-send").click();
+}
+
+export type ReportDelivery = {
+  type: string;
+  report_id: string;
+  submitted_at: string;
+  publication: { id: string; title: string; url: string };
+  author: { id: string; name: string };
+  reason: { code: string; label: string };
+  comment: { content_type: string; text: string };
+  reporter: { id: string | null; name: string };
+};
+
+/** Forgets the deliveries recorded by the simulated team endpoint and makes it answer 200. */
+export async function resetReportChannel(request: APIRequestContext) {
+  await request.post("/__test__/reports/channel/recover");
+  const response = await request.delete("/__test__/reports/channel/deliveries");
+  expect(response.ok()).toBeTruthy();
+}
+
+export async function setReportChannelFailing(request: APIRequestContext, failing: boolean) {
+  const response = await request.post(`/__test__/reports/channel/${failing ? "fail" : "recover"}`);
+  expect(response.ok()).toBeTruthy();
+}
+
+/** The bodies the simulated team endpoint received (for one publication when given). */
+export async function reportDeliveries(request: APIRequestContext, publicationId?: string): Promise<ReportDelivery[]> {
+  const query = publicationId ? `?publication_id=${publicationId}` : "";
+  const response = await request.get(`/__test__/reports/channel/deliveries${query}`);
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).deliveries;
+}

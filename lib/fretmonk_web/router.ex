@@ -239,6 +239,12 @@ defmodule FretmonkWeb.Router do
       post "/team/starter-plans", TestSupportController, :apply_starter_plans
       post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
       delete "/team/plans", TestSupportController, :reset_plans
+      post "/reports/channel", TestSupportController, :report_channel
+      post "/reports/channel/fail", TestSupportController, :report_channel_fail
+      post "/reports/channel/recover", TestSupportController, :report_channel_recover
+      get "/reports/channel/deliveries", TestSupportController, :report_channel_deliveries
+      delete "/reports/channel/deliveries", TestSupportController, :report_channel_clear
+      post "/reports/age", TestSupportController, :age_reports
     end
   end
 end

@@ -79,3 +79,8 @@ config :phoenix_live_view,
   debug_attributes: true,
   # Enable helpful, but potentially expensive runtime checks
   enable_expensive_runtime_checks: true
+
+# Reports go to a simulated team channel; REPORT_CHANNEL_SIMULATE=fail makes it fail
+config :fretmonk, Fretmonk.Reports,
+  channel: Fretmonk.Reports.Channel.Simulated,
+  simulate: if(System.get_env("REPORT_CHANNEL_SIMULATE") == "fail", do: :fail, else: :succeed)

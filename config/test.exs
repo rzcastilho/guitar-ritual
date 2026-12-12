@@ -57,3 +57,8 @@ config :phoenix,
 config :fretmonk, :youtube,
   req_options: [plug: {Req.Test, Fretmonk.YouTube}],
   lookup_timeout: 800
+
+# Team channel calls go to Req.Test stubs
+config :fretmonk, Fretmonk.Reports,
+  channel_url: "https://channel.test/reports",
+  req_options: [plug: {Req.Test, Fretmonk.Reports.Channel}]

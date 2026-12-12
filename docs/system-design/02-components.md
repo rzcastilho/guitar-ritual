@@ -72,7 +72,9 @@ Turns an option on and off, or picks one of several.
 - With a color dot before the text when it represents a category or a mark type (dot of 10 to 14).
 - Spacing between chips: `space.3` to `space.4` (6 to 8), wrapping.
 
-Uses: block tools, exercise category, category filter, scales and chords, "Loop clip" (Repetir trecho), "Mirror for left-handed" (Espelhar para canhoto), mark type on the manual fretboard.
+Uses: block tools, exercise category, category filter, scales and chords, "Loop clip" (Repetir trecho), "Mirror for left-handed" (Espelhar para canhoto), mark type on the manual fretboard, the reason of a report (a radio group, above).
+
+**As a radio.** When the chips pick exactly one of several, each chip is a `<label>` around a native radio input in a `fieldset` with a `legend`. The radio is visually hidden but stays focusable, so arrow keys move the choice and the checked state is exposed natively; the selected chip takes the single rule above, and a keyboard focus ring shows on the chip. The 44-point target is the chip.
 
 ### 2.2 Square chip
 

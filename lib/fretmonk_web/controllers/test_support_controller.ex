@@ -25,6 +25,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     alias Fretmonk.{Plans, Practice}
     alias Fretmonk.Plans.Block
     alias Fretmonk.Repo
+    alias FretmonkWeb.TestSupport.ReportChannel
 
     @video_id_format ~r/\A[A-Za-z0-9_-]{11}\z/
     @categories ~w(provider_error rejected account_error)
@@ -886,6 +887,68 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       |> put_resp_content_type("image/png")
       |> send_resp(200, @pixel)
     end
+
+    @doc "`POST /__test__/reports/channel`: the simulated team endpoint; 503 while failing."
+    def report_channel(conn, params) do
+      case ReportChannel.record(Map.drop(params, ["_format"])) do
+        :ok -> json(conn, %{"ok" => true})
+        :error -> send_resp(conn, 503, "")
+      end
+    end
+
+    @doc "`POST /__test__/reports/channel/fail`: the endpoint answers 503."
+    def report_channel_fail(conn, _params) do
+      ReportChannel.set_failing(true)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/reports/channel/recover`: the endpoint answers 200 again."
+    def report_channel_recover(conn, _params) do
+      ReportChannel.set_failing(false)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`GET /__test__/reports/channel/deliveries`: recorded bodies, optionally by publication."
+    def report_channel_deliveries(conn, params),
+      do: json(conn, %{"deliveries" => ReportChannel.deliveries(params["publication_id"])})
+
+    @doc "`DELETE /__test__/reports/channel/deliveries`: forgets recorded bodies."
+    def report_channel_clear(conn, _params) do
+      ReportChannel.clear()
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/reports/age`: moves the `inserted_at` of that user's reports back by
+    `seconds` (rate-limit specs).
+    """
+    def age_reports(conn, %{"email" => email, "seconds" => seconds})
+        when is_binary(email) and is_integer(seconds) and seconds > 0 do
+      case Repo.get_by(User, email: email) do
+        %User{id: user_id} ->
+          Repo.update_all(
+            from(r in Fretmonk.Reports.Report, where: r.reporter_id == ^user_id),
+            set: [
+              inserted_at:
+                dynamic(
+                  [r],
+                  fragment(
+                    "? - ? * interval '1 second'",
+                    r.inserted_at,
+                    type(^seconds, :integer)
+                  )
+                )
+            ]
+          )
+
+          send_resp(conn, :no_content, "")
+
+        nil ->
+          send_resp(conn, :not_found, "")
+      end
+    end
+
+    def age_reports(conn, _params), do: send_resp(conn, :bad_request, "")
 
     defp ok_oembed(conn, id),
       do: json(conn, %{"title" => "Test video #{id}"})
