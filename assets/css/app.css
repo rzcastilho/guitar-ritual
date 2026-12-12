@@ -1803,6 +1803,12 @@ button.clip-thumb:hover .clip-thumb-play {
   font-variant-numeric: tabular-nums;
 }
 
+/* The editor audio preview (opened from a row's play button, #70). */
+#audio-preview {
+  margin-block: var(--fm-space-8);
+  max-inline-size: var(--exercise-preview-max-inline);
+}
+
 /* The editor preview (opened from a clip thumbnail, #52) and the design layout of the shared clip player. */
 #clip-preview {
   margin-block: var(--fm-space-8);
@@ -3234,6 +3240,55 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .practice-audio-controls > p {
   margin: 0;
+}
+
+/* Waveform when the host allows reading the file (CORS), else the clip player's thin bar (#70). */
+.practice-audio-track {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--fm-space-2);
+}
+
+.practice-audio-waveform {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--fm-size-target-min);
+}
+
+.practice-audio-waveform[hidden],
+.practice-audio-progress[hidden] {
+  display: none;
+}
+
+.practice-audio-progress {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--fm-space-2);
+  appearance: none;
+  border: 0;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-selected);
+  overflow: hidden;
+}
+
+.practice-audio-progress::-webkit-progress-bar {
+  background: var(--fm-color-bg-selected);
+  border-radius: var(--fm-radius-pill);
+}
+
+.practice-audio-progress::-webkit-progress-value {
+  background: var(--fm-color-accent-default);
+  border-radius: var(--fm-radius-pill);
+}
+
+.practice-audio-progress::-moz-progress-bar {
+  background: var(--fm-color-accent-default);
+  border-radius: var(--fm-radius-pill);
+}
+
+.practice-audio-controls [aria-disabled="true"] {
+  opacity: var(--fm-opacity-disabled);
+  cursor: default;
 }
 
 .practice-audio-failure {

@@ -647,11 +647,11 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     test "add appends a row, clears the form and moves focus", %{conn: conn, scope: scope} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
-      add_clip(view)
+      add_clip(view, %{"start" => "0:00"})
 
-      assert has_element?(view, "#clip-list .clip-row", default_name(1))
+      assert has_element?(view, "#clip-list .clip-row")
       assert has_element?(view, ".clip-row .clip-times", "0:00–1:00")
-      assert has_element?(view, ".clip-row .clip-times", "1:00")
+      assert has_element?(view, ".clip-row .clip-duration", "1:00")
       refute has_element?(view, "#clips-empty")
       assert has_element?(view, "#clip_url[value='']")
       assert has_element?(view, "#clip_end[value='']")
@@ -660,16 +660,45 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert Exercises.count_exercises(scope) == 0
     end
 
-    test "a typed name is kept and default names count up", %{conn: conn} do
+    test "a typed name is kept; an unnamed clip shows the video title", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
       add_clip(view, %{"name" => "Intro riff"})
       add_clip(view)
-      add_clip(view)
+      render_async(view)
 
       assert has_element?(view, ".clip-name", "Intro riff")
-      assert has_element?(view, ".clip-name", default_name(1))
+      assert has_element?(view, ".clip-name", "Looked up")
+    end
+
+    test "without a name or a title a clip shows Clip n by its place", %{conn: conn} do
+      Req.Test.stub(Fretmonk.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"name" => "Intro riff"})
+      add_clip(view)
+      render_async(view)
+
+      assert has_element?(view, ".clip-name", "Intro riff")
       assert has_element?(view, ".clip-name", default_name(2))
+    end
+
+    test "a clip needs only its link: no start, no end, no name (#70)", %{conn: conn} do
+      Req.Test.stub(Fretmonk.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      add_clip(view, %{"end" => ""})
+      render_async(view)
+
+      assert has_element?(view, ".clip-name", default_name(1))
+
+      assert has_element?(
+               view,
+               ".clip-interval",
+               Gettext.dgettext(FretmonkWeb.Gettext, "default", "clip.interval.whole")
+             )
+
+      refute has_element?(view, ".clip-duration")
     end
 
     test "the same video can be added twice", %{conn: conn} do
@@ -720,7 +749,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     test "each invalid field gets its own message beside it and nothing is added", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
-      add_clip(view, %{"url" => "https://example.com/x", "start" => "2:7x", "end" => ""})
+      add_clip(view, %{"url" => "https://example.com/x", "start" => "2:7x", "end" => "9:9"})
 
       refute has_element?(view, ".clip-row")
       assert has_element?(view, "#clip_url_error.field-error")
@@ -754,10 +783,10 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     test "a refusal leaves the clips already in the list", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
-      add_clip(view)
+      add_clip(view, %{"name" => "Kept"})
       add_clip(view, %{"end" => "x"})
 
-      assert has_element?(view, ".clip-row", default_name(1))
+      assert has_element?(view, ".clip-row", "Kept")
       assert has_element?(view, "#clip_end_error")
 
       assert render(view)
@@ -769,17 +798,20 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     test "errors show only after an attempt, then follow the typing", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
-      view |> element("#clip-form") |> render_change(%{"clip" => %{"url" => "nope", "end" => ""}})
+      view
+      |> element("#clip-form")
+      |> render_change(%{"clip" => %{"url" => "nope", "end" => "x"}})
+
       refute has_element?(view, ".field-error")
       assert has_element?(view, "#clip_url[value='nope']")
 
-      add_clip(view, %{"url" => "nope", "end" => ""})
+      add_clip(view, %{"url" => "nope", "end" => "x"})
       assert has_element?(view, "#clip_url_error")
       assert has_element?(view, "#clip_end_error")
 
       view
       |> element("#clip-form")
-      |> render_change(%{"clip" => %{"url" => @link, "end" => ""}})
+      |> render_change(%{"clip" => %{"url" => @link, "end" => "x"}})
 
       refute has_element?(view, "#clip_url_error")
       assert has_element?(view, "#clip_end_error")
@@ -797,12 +829,12 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       stored = Exercises.get_exercise(scope, exercise.id)
 
       assert Enum.map(stored.clips, &{&1.video_id, &1.start_seconds, &1.end_seconds, &1.name}) ==
-               [{"dQw4w9WgXcQ", 135, 180, default_name(1)}, {"dQw4w9WgXcQ", 0, 60, "Second"}]
+               [{"dQw4w9WgXcQ", 135, 180, nil}, {"dQw4w9WgXcQ", nil, 60, "Second"}]
 
       {:ok, reopened, _} = live(conn, ~p"/exercises/#{exercise.id}")
 
       assert has_element?(reopened, ".clip-row .clip-times", "2:15–3:00")
-      assert has_element?(reopened, ".clip-row .clip-times", "0:45")
+      assert has_element?(reopened, ".clip-row .clip-duration", "0:45")
       assert has_element?(reopened, ".clip-name", "Second")
     end
 
@@ -937,24 +969,26 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert Enum.map(Exercises.get_exercise(scope, exercise.id).clips, & &1.name) == ["B"]
     end
 
-    test "a default name does not reuse a number still shown", %{conn: conn} do
+    test "Clip n follows the place in the list after a remove", %{conn: conn} do
+      Req.Test.stub(Fretmonk.YouTube, &Plug.Conn.send_resp(&1, 404, ""))
       {:ok, view, _} = live(conn, ~p"/exercises/new")
       add_clip(view)
       add_clip(view)
+      render_async(view)
       [first, _second] = clip_keys(view)
 
       view |> element("#clip-remove-#{first}") |> render_click()
       add_clip(view)
+      render_async(view)
 
       names =
         view
         |> render()
         |> LazyHTML.from_fragment()
         |> LazyHTML.query(".clip-name")
-        |> Enum.map(&LazyHTML.text/1)
+        |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
 
-      assert length(names) == 2
-      assert length(Enum.uniq(names)) == 2
+      assert names == [default_name(1), default_name(2)]
     end
 
     test "at 20 clips add is disabled, forged adds are refused and removing re-enables",
@@ -1121,7 +1155,14 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
             "name" => "Kept",
             "loop" => "true"
           },
-          "1" => %{"key" => "c-bad", "video_id" => "short", "start_seconds" => "x"}
+          "1" => %{"key" => "c-bad", "video_id" => "short", "start_seconds" => "x"},
+          "2" => %{
+            "key" => "c-bare",
+            "video_id" => "unavail0002",
+            "start_seconds" => "",
+            "end_seconds" => "",
+            "name" => ""
+          }
         }
       }
 
@@ -1131,7 +1172,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#clip-row-c-recovered-1[data-status='unavailable']")
       assert has_element?(view, "#clip-loop-c-recovered-1[aria-pressed='true']")
       assert has_element?(view, "#exercise_name[value='Recovered']")
-      assert clip_keys(view) == ["c-recovered-1"]
+      assert clip_keys(view) == ["c-recovered-1", "c-bare"]
 
       render_hook(view, "recover", %{"exercise" => %{"name" => "Recovered"}})
       assert clip_keys(view) == []
@@ -2202,6 +2243,35 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#audio-kind-#{first}", manage_text("audio.kind.backing"))
     end
 
+    test "the loop chip flips the flag, the form keeps it and Save stores it (#70)", %{
+      conn: conn,
+      scope: scope
+    } do
+      {exercise, view} = open_with_audio(conn, scope, 2)
+      [first, second] = manage_keys(view)
+
+      assert has_element?(view, "#audio-loop-#{first}[aria-pressed='false']")
+      assert has_element?(view, "#audio-preview-open-#{first}[data-audio-preview-key='#{first}']")
+      assert has_element?(view, "#audio-preview[phx-hook='AudioPreview']")
+
+      view |> element("#audio-loop-#{first}") |> render_click()
+
+      assert has_element?(view, "#audio-loop-#{first}[aria-pressed='true']")
+      assert has_element?(view, "#audio-loop-#{second}[aria-pressed='false']")
+      assert has_element?(view, "input[name='exercise[audio_items][0][loop]'][value='true']")
+
+      view |> form("#exercise-form") |> render_change()
+      assert has_element?(view, "#audio-loop-#{first}[aria-pressed='true']")
+
+      view |> form("#exercise-form") |> render_submit()
+
+      loops = Enum.map(Exercises.get_exercise(scope, exercise.id).audio_items, & &1.loop)
+      assert loops == [true, false]
+
+      render_hook(view, "toggle_audio_loop", %{"key" => "nope"})
+      assert has_element?(view, "#audio-loop-#{first}[aria-pressed='true']")
+    end
+
     test "an unknown key is ignored by toggle and remove", %{conn: conn, scope: scope} do
       {_exercise, view} = open_with_audio(conn, scope, 1)
       keys = manage_keys(view)
@@ -2310,6 +2380,18 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
 
       assert manage_keys(view) == ["a-rec-1"]
       assert has_element?(view, "#audio-kind-a-rec-1", manage_text("audio.kind.reference"))
+      assert has_element?(view, "#audio-loop-a-rec-1[aria-pressed='false']")
+
+      render_hook(view, "recover", %{
+        "exercise" => %{
+          "name" => "Recovered",
+          "audio_items" => %{
+            "0" => %{"key" => "a-rec-2", "url" => "https://site.com/a.mp3", "loop" => "true"}
+          }
+        }
+      })
+
+      assert has_element?(view, "#audio-loop-a-rec-2[aria-pressed='true']")
 
       render_hook(view, "recover", %{"exercise" => %{"name" => "Recovered"}})
       assert manage_keys(view) == []

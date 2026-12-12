@@ -7,7 +7,7 @@ defmodule Fretmonk.MigrationsTest do
     20261208011352 20261208035954 20261208124538 20261208135747 20261208220614
     20261209181257 20261209193001 20261209205634 20261210174501 20261210193602 20261210211558
     20261210222059 20261210234754 20261211020132 20261211202028
-    20261211214052
+    20261211214052 20261211231411
   )
 
   test "the migration files keep their versions" do
@@ -373,6 +373,80 @@ defmodule Fretmonk.MigrationsTest do
 
       assert %{rows: [[0]]} =
                Ecto.Adapters.SQL.query!(Fretmonk.Repo, "SELECT count(*) FROM audio_items", [])
+    end
+  end
+
+  describe "media parity (issue #70)" do
+    setup do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      scope = Fretmonk.ExercisesFixtures.scope_fixture(user)
+      %{exercise: Fretmonk.ExercisesFixtures.exercise_fixture(scope)}
+    end
+
+    defp insert_clip(exercise, overrides) do
+      row =
+        Map.merge(
+          %{position: 0, start_seconds: nil, end_seconds: nil, name: nil},
+          overrides
+        )
+
+      Ecto.Adapters.SQL.query(
+        Fretmonk.Repo,
+        """
+        INSERT INTO video_clips
+          (id, exercise_id, position, video_id, start_seconds, end_seconds, name,
+           inserted_at, updated_at)
+        VALUES (gen_random_uuid(), $1, $2, 'dQw4w9WgXcQ', $3, $4, $5, now(), now())
+        """,
+        [
+          Ecto.UUID.dump!(exercise.id),
+          row.position,
+          row.start_seconds,
+          row.end_seconds,
+          row.name
+        ],
+        mode: :savepoint
+      )
+    end
+
+    defp clip_constraint({:error, %Postgrex.Error{postgres: %{constraint: name}}}), do: name
+
+    test "a clip without start, end or name is accepted", %{exercise: exercise} do
+      assert {:ok, _} = insert_clip(exercise, %{})
+      assert {:ok, _} = insert_clip(exercise, %{position: 1, end_seconds: 1})
+      assert {:ok, _} = insert_clip(exercise, %{position: 2, start_seconds: 5})
+    end
+
+    test "the clip rules match the audio rules", %{exercise: exercise} do
+      cases = [
+        {%{start_seconds: -1}, "video_clips_start_range"},
+        {%{start_seconds: 43_201}, "video_clips_start_range"},
+        {%{start_seconds: 10, end_seconds: 10}, "video_clips_end_range"},
+        {%{end_seconds: 0}, "video_clips_end_range"},
+        {%{end_seconds: 43_201}, "video_clips_end_range"},
+        {%{name: ""}, "video_clips_name_length"},
+        {%{name: " x"}, "video_clips_name_length"},
+        {%{name: String.duplicate("a", 101)}, "video_clips_name_length"}
+      ]
+
+      for {overrides, constraint} <- cases do
+        assert clip_constraint(insert_clip(exercise, overrides)) == constraint,
+               inspect(overrides, limit: 5)
+      end
+    end
+
+    test "an audio item loops only when asked", %{exercise: exercise} do
+      Ecto.Adapters.SQL.query!(
+        Fretmonk.Repo,
+        """
+        INSERT INTO audio_items (id, exercise_id, position, url, kind, inserted_at, updated_at)
+        VALUES (gen_random_uuid(), $1, 0, 'https://site.com/a.mp3', 'backing', now(), now())
+        """,
+        [Ecto.UUID.dump!(exercise.id)]
+      )
+
+      assert %{rows: [[false]]} =
+               Ecto.Adapters.SQL.query!(Fretmonk.Repo, "SELECT loop FROM audio_items", [])
     end
   end
 end

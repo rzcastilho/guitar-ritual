@@ -4,6 +4,7 @@
 // only (R-16), and keeps working offline: starting, pausing and completing never wait for the
 // server. Every state-changing action writes the local mirror and queues a fact in the outbox.
 
+import type {PeaksLoader} from "../audio_player/waveform"
 import {t, tn, currentLocale} from "../i18n/catalog"
 import {BACKOFF_SECONDS} from "../plan/sync"
 import {LoadState} from "../states/load_state"
@@ -120,6 +121,8 @@ export type EngineDeps = {
   /** Platform player behind the clip section; tests inject a simulated one. */
   clipAdapter?: AdapterFactory
   audioAdapter?: AudioAdapterFactory
+  /** Peaks loader of the audio waveform; tests pass `false` (progress bar only). */
+  waveform?: PeaksLoader | false
 }
 
 type Frame = {
@@ -243,7 +246,13 @@ export class Engine {
     this.ownerId = deps.ownerId ?? (() => currentOwnerId())
     this.uuid = deps.uuid ?? (() => crypto.randomUUID())
     this.online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
-    this.material = new Material({adapter: deps.clipAdapter, audioAdapter: deps.audioAdapter, clock: this.clock, online: this.online})
+    this.material = new Material({
+      adapter: deps.clipAdapter,
+      audioAdapter: deps.audioAdapter,
+      waveform: deps.waveform,
+      clock: this.clock,
+      online: this.online,
+    })
     const audio = deps.audio ?? new PracticeAudio()
     this.chime = deps.chime ?? new Chime({audio})
     this.metronome = deps.metronome ?? new Metronome({audio})

@@ -10,7 +10,7 @@ import {
   type Clip,
 } from "../js/clip_player/clip_model"
 
-const clip = (start: number, end: number): Clip => ({key: "c", videoId: "dQw4w9WgXcQ", start, end, name: "x", loop: false})
+const clip = (start: number | null, end: number | null): Clip => ({key: "c", videoId: "dQw4w9WgXcQ", start, end, name: "x", loop: false})
 
 describe("elapsed and display", () => {
   it("clip 135–165 at 147 shows 0:12 / 0:30", () => {
@@ -80,5 +80,31 @@ describe("failureOf", () => {
 
   it("maps any code to offline while offline", () => {
     for (const code of [2, 5, 100, 101, 150]) expect(failureOf(code, false)).toBe("offline")
+  })
+})
+
+describe("optional start and end (#70)", () => {
+  it("a missing start counts as 0", () => {
+    const c = clip(null, 30)
+    expect(clipLength(c, null)).toBe(30)
+    expect(elapsed(12, c, null)).toBe(12)
+    expect(decide("playing", 30, c, null, false)).toBe("finish")
+    expect(watchUrl("dQw4w9WgXcQ", null)).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=0s")
+  })
+
+  it("a missing end is the video length, unknown until the player reports it", () => {
+    const c = clip(10, null)
+    expect(effectiveEnd(c, null)).toBeNull()
+    expect(clipLength(c, null)).toBeNull()
+    expect(elapsed(25, c, null)).toBe(15)
+    expect(effectiveEnd(c, 200)).toBe(200)
+    expect(clipLength(c, 200)).toBe(190)
+  })
+
+  it("without an end it never finishes on its own before the length is known", () => {
+    const c = clip(null, null)
+    expect(decide("playing", 5_000, c, null, false)).toBe("none")
+    expect(decide("playing", 200, c, 200, false)).toBe("finish")
+    expect(decide("playing", 200, c, 200, true)).toBe("loop")
   })
 })

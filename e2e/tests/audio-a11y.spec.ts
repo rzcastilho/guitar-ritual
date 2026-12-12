@@ -71,7 +71,7 @@ test("keyboard walk: add, toggle, remove in the editor", async ({ page }) => {
   await expect(page.locator(".audio-row")).toHaveCount(1);
   await expect(page.locator("#audio_url")).toBeFocused();
 
-  const toggle = page.locator(".audio-row button.chip");
+  const toggle = page.locator(".audio-row button[id^='audio-kind-']");
   const before = await toggle.textContent();
   await toggle.focus();
   await page.keyboard.press("Enter");

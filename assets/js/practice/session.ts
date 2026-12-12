@@ -6,6 +6,7 @@ import type {AudioItem, AudioKind} from "../audio_player/audio_model"
 import type {Clip} from "../clip_player/clip_model"
 import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
+import {t} from "../i18n/catalog"
 import {restoreRemaining} from "./timer"
 
 export type PracticeBlock = {
@@ -34,9 +35,10 @@ export type PracticeBlock = {
 export type ServerClip = {
   id: string
   video_id: string
-  start_seconds: number
-  end_seconds: number
-  name: string
+  /** Optional since #70, like an audio item's. */
+  start_seconds: number | null
+  end_seconds: number | null
+  name: string | null
   loop: boolean
 }
 
@@ -49,6 +51,7 @@ export type ServerAudio = {
   name: string | null
   kind: AudioKind
   domain: string
+  loop?: boolean
 }
 
 /** A block as sent by the `load` reply. */
@@ -115,7 +118,7 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     exerciseName: block.exercise_name,
     category: block.category,
     instructions: block.instructions ?? null,
-    clips: (block.clips ?? []).map(toClip),
+    clips: (block.clips ?? []).map((clip, index) => toClip(clip, index)),
     audio: (block.audio ?? []).map(toAudio),
     tablature: block.tablature ?? null,
     fretboard: block.fretboard ?? null,
@@ -134,16 +137,18 @@ function toAudio(item: ServerAudio): AudioItem {
     name: item.name,
     kind: item.kind,
     domain: item.domain,
+    loop: item.loop === true,
   }
 }
 
-function toClip(clip: ServerClip): Clip {
+// An unnamed clip shows "Clip n" by its place, as in the editor (the session has no video title).
+function toClip(clip: ServerClip, index: number): Clip {
   return {
     key: clip.id,
     videoId: clip.video_id,
-    start: clip.start_seconds,
-    end: clip.end_seconds,
-    name: clip.name,
+    start: clip.start_seconds ?? null,
+    end: clip.end_seconds ?? null,
+    name: clip.name ?? t("clip.default_name", {n: index + 1}),
     loop: clip.loop,
   }
 }

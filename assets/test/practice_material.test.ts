@@ -409,15 +409,15 @@ describe("tablature", () => {
 
 describe("audio (025)", () => {
   const AUDIO: AudioItem[] = [
-    {key: "a1", url: "https://site.com/one.mp3", start: 10, end: 40, name: "Backing A", kind: "backing", domain: "site.com"},
-    {key: "a2", url: "https://other.com/two.mp3", start: null, end: null, name: null, kind: "reference", domain: "other.com"},
+    {key: "a1", url: "https://site.com/one.mp3", start: 10, end: 40, name: "Backing A", kind: "backing", domain: "site.com", loop: false},
+    {key: "a2", url: "https://other.com/two.mp3", start: null, end: null, name: null, kind: "reference", domain: "other.com", loop: true},
   ]
   const withAudio = (id: string, audio: AudioItem[] = AUDIO, clips: Clip[] = []): PracticeBlock => ({...block(id, clips), audio})
 
   function setupAudio(audioOptions: FakeAudioOptions = {}, videoOptions: FakeVideoOptions = {}) {
     const fake = fakeFactory(videoOptions)
     const audio = fakeAudioFactory(audioOptions)
-    const material = new Material({adapter: fake.factory, audioAdapter: audio.factory})
+    const material = new Material({adapter: fake.factory, audioAdapter: audio.factory, waveform: false})
     document.body.append(material.el)
     const playing: boolean[] = []
     material.onPlayback(p => playing.push(p))
@@ -444,6 +444,28 @@ describe("audio (025)", () => {
     expect($("#practice-audio-select-a1")!.getAttribute("aria-current")).toBe("true")
     expect($("#practice-audio-select-a2")!.hasAttribute("aria-current")).toBe(false)
     expect($("#practice-audio-title")!.textContent).toBe("Backing A")
+  })
+
+  it("has Loop and speed like the clip player; Loop starts from the stored flag (#70)", async () => {
+    const {material, audio} = setupAudio()
+    material.focus(withAudio("a"))
+    expect($("#practice-audio-loop")!.getAttribute("aria-pressed")).toBe("false")
+    expect($("#practice-audio-progress")).not.toBeNull()
+
+    ;($("#practice-audio-select-a2") as HTMLElement).click()
+    await flush()
+    expect($("#practice-audio-loop")!.getAttribute("aria-pressed")).toBe("true")
+
+    ;($("#practice-audio-loop") as HTMLElement).click()
+    expect($("#practice-audio-loop")!.getAttribute("aria-pressed")).toBe("false")
+    expect($("#practice-audio-status")!.textContent).not.toBe("")
+
+    ;($("#practice-audio-speed-0_5") as HTMLElement).click()
+    expect($("#practice-audio-speed-0_5")!.getAttribute("aria-pressed")).toBe("true")
+    expect(audio.last().rates.at(-1)).toBe(0.5)
+
+    material.focus(withAudio("b"))
+    expect($("#practice-audio-speed-1")!.getAttribute("aria-pressed")).toBe("true")
   })
 
   it("is hidden again for a block with neither, and a missing audio key is read as []", () => {

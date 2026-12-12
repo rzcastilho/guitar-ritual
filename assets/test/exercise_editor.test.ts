@@ -314,6 +314,24 @@ describe("dirty tracking and leave guard", () => {
       expect(hook.dirty).toBe(false)
     })
 
+    it("an unnamed clip without start or end compares as nulls (#70)", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML(
+        "beforeend",
+        `<ol id="clip-list"><li class="clip-row" id="clip-row-c-2">
+          <input type="hidden" name="exercise[clips][0][key]" value="c-2">
+          <input type="hidden" name="exercise[clips][0][video_id]" value="dQw4w9WgXcQ">
+          <input type="hidden" name="exercise[clips][0][start_seconds]" value="">
+          <input type="hidden" name="exercise[clips][0][end_seconds]" value="">
+          <input type="hidden" name="exercise[clips][0][name]" value="">
+          <input type="hidden" name="exercise[clips][0][loop]" value="false">
+        </li></ol>`,
+      )
+      form.dataset.baseline = JSON.stringify({...BASELINE, clips: [["dQw4w9WgXcQ", null, null, null, false]]})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
+
     const loopRow = (checked: boolean) => `
       <li class="clip-row" id="clip-row-c-1">
         <input type="hidden" name="exercise[clips][0][key]" value="c-1">
@@ -363,8 +381,9 @@ describe("dirty tracking and leave guard", () => {
   })
 
   describe("audio", () => {
-    const row = (kind: string) => `
+    const row = (kind: string, loop = "false") => `
       <li class="audio-row" id="audio-row-a-1">
+        <input type="hidden" name="exercise[audio_items][0][loop]" value="${loop}">
         <input type="hidden" name="exercise[audio_items][0][key]" value="a-1">
         <input type="hidden" name="exercise[audio_items][0][url]" value="https://site.com/a.mp3">
         <input type="hidden" name="exercise[audio_items][0][start_seconds]" value="30">
@@ -372,7 +391,24 @@ describe("dirty tracking and leave guard", () => {
         <input type="hidden" name="exercise[audio_items][0][name]" value="">
         <input type="hidden" name="exercise[audio_items][0][kind]" value="${kind}">
       </li>`
-    const stored = (kind: string) => [["https://site.com/a.mp3", 30, null, null, kind]]
+    const stored = (kind: string, loop = false) => [["https://site.com/a.mp3", 30, null, null, kind, loop]]
+
+    it("toggling the loop makes it dirty and toggling back makes it clean (#70)", () => {
+      const {form, hook} = editor()
+      form.insertAdjacentHTML("beforeend", `<ol id="audio-list">${row("backing")}</ol>`)
+      form.dataset.baseline = JSON.stringify({...BASELINE, audio_items: stored("backing")})
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+
+      const loop = form.querySelector<HTMLInputElement>('input[name$="[loop]"]') as HTMLInputElement
+      loop.value = "true"
+      hook.updated()
+      expect(hook.dirty).toBe(true)
+
+      loop.value = "false"
+      hook.updated()
+      expect(hook.dirty).toBe(false)
+    })
 
     it("is clean when the audio matches the stored list", () => {
       const {form, hook} = editor()

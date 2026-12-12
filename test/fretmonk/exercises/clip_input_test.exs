@@ -29,8 +29,19 @@ defmodule Fretmonk.Exercises.ClipInputTest do
     )
   end
 
-  test "an empty start is zero" do
-    assert_ok(%{}, %{video_id: @id, start_seconds: 0, end_seconds: 60, name: nil})
+  test "an empty start is no start" do
+    assert_ok(%{}, %{video_id: @id, start_seconds: nil, end_seconds: 60, name: nil})
+  end
+
+  test "start, end and name are all optional" do
+    assert_ok(%{"end" => ""}, %{video_id: @id, start_seconds: nil, end_seconds: nil, name: nil})
+
+    assert_ok(%{"start" => "1:30", "end" => ""}, %{
+      video_id: @id,
+      start_seconds: 90,
+      end_seconds: nil,
+      name: nil
+    })
   end
 
   test "the other accepted link forms give the same id" do
@@ -70,14 +81,10 @@ defmodule Fretmonk.Exercises.ClipInputTest do
     end
   end
 
-  test "the end is required" do
-    assert errors(%{"end" => ""}) == [end: "clip.error.end_required"]
-  end
-
   test "720:00 is the longest time" do
     assert_ok(%{"end" => "720:00"}, %{
       video_id: @id,
-      start_seconds: 0,
+      start_seconds: nil,
       end_seconds: 43_200,
       name: nil
     })
@@ -97,13 +104,12 @@ defmodule Fretmonk.Exercises.ClipInputTest do
   test "the order is not checked while a time is invalid" do
     assert errors(%{"start" => "2:7x", "end" => "1:00"}) == [start: "clip.error.time_format"]
     assert errors(%{"start" => "1:30", "end" => "1:0x"}) == [end: "clip.error.time_format"]
-    assert errors(%{"start" => "1:30", "end" => ""}) == [end: "clip.error.end_required"]
   end
 
   test "every error is reported at once" do
-    assert errors(%{"url" => "nope", "start" => "2:7x", "end" => ""}) |> Enum.sort() ==
+    assert errors(%{"url" => "nope", "start" => "2:7x", "end" => "9:9"}) |> Enum.sort() ==
              [
-               end: "clip.error.end_required",
+               end: "clip.error.time_format",
                start: "clip.error.time_format",
                url: "clip.error.link_not_recognized"
              ]
@@ -114,7 +120,7 @@ defmodule Fretmonk.Exercises.ClipInputTest do
 
     assert_ok(%{"name" => "  #{name}  "}, %{
       video_id: @id,
-      start_seconds: 0,
+      start_seconds: nil,
       end_seconds: 60,
       name: name
     })
@@ -122,8 +128,8 @@ defmodule Fretmonk.Exercises.ClipInputTest do
     assert errors(%{"name" => name <> "é"}) == [name: "clip.error.name_too_long"]
   end
 
-  test "a whitespace-only name falls back to the default name" do
-    assert_ok(%{"name" => "   "}, %{video_id: @id, start_seconds: 0, end_seconds: 60, name: nil})
+  test "a whitespace-only name is no name" do
+    assert_ok(%{"name" => "   "}, %{video_id: @id, start_seconds: nil, end_seconds: 60, name: nil})
   end
 
   describe "fix-it copy of the errors catalog" do
@@ -154,7 +160,7 @@ defmodule Fretmonk.Exercises.ClipInputTest do
           assert message(locale, id) == @link[locale]
         end
 
-        for id <- ~w(clip.error.time_format clip.error.time_too_long clip.error.end_required) do
+        for id <- ~w(clip.error.time_format clip.error.time_too_long) do
           assert message(locale, id) == @time[locale]
         end
 

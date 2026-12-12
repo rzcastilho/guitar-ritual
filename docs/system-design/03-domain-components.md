@@ -294,16 +294,31 @@ A graphic six-string staff. It exists in two densities.
 
 The video platform's embedded player brings its own controls. The controls above belong to the product and sit outside the video area.
 
+A clip's start, end and name are optional (#70). Without a start it plays from 0; without an end it plays to the end of the video, and the end time reads "–" until the platform reports the length. Without a name the clip shows its video title, else "Clip n" by its place in the list (the session, which has no title, always uses "Clip n").
+
+### 14.1 Session audio player (#70)
+
+The audio player follows the clip player: same controls, same order, same components.
+
+- **Track:** above the controls. When the audio host lets the page read the file (CORS), a waveform drawn on a canvas (`aria-hidden`, height `size.target-min`): the whole file in `border.subtle`, the played interval in `text.tertiary`, the part already played in `accent.default`, and a playhead in `accent.default`. Otherwise, and until the waveform is ready, the thin progress bar of the clip player (`bg.selected` track, `accent.default` value), representing only the interval. The waveform is requested only after the user presses play and never changes the player state; there is no draw-in animation.
+- **Controls:** play/pause (secondary), "Back to interval start" (secondary), "Loop audio" (secondary, `aria-pressed`), speed (the clip player's pill segmented control: 0.5×, 0.75×, 1×) and the position "0:12 / 0:30" in display 14 with tabular figures.
+- **Loop:** starts from the item's stored flag; the button flips it for the current play only. At the end of the interval (or of the file, without an end) a looping item goes back to its start and keeps playing.
+- **Speed:** kept across items of a block; a new block goes back to 1×.
+
 ## 15. Clip and audio lists (editor)
 
 List rows with:
 
 - **Video clip:** 112 × 64 thumbnail with `radius.sm`; name; range in display with the duration beside it; address as a link in 13; "Loop clip" chip; remove.
-- **Audio:** name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); remove.
+- **Audio:** play button (circular outline icon button, 44, opens the preview); name; source and range in 13 `text.tertiary`; a secondary button that toggles the type ("Backing track" or "Reference"); "Loop audio" chip with `aria-pressed`, the same chip as the video row's "Loop clip"; remove.
+
+Both rows state the range the same way (#70): "2:15–3:00", "from 0:30", "until 1:00", or "whole video" / "whole audio" when neither bound is set. The video row shows the duration only when the clip has an end.
+
+**Audio preview (#70):** the row's play button opens the session audio player (§ 14.1) below the list, without its own Loop button (the row's chip holds that setting) and without the list. Opening the editor requests nothing; pressing the row's button again, or changing or removing the row, closes it. It mirrors the video preview opened from a thumbnail.
 
 In the session, audio appears as a list row with a music note icon, name, type and range. Choosing a row plays it in an embedded player below the list (selected row on `bg.selected` with `accent.default`).
 
-Built audio states: editor row (default, type toggled, removed, inline add form with validation errors, limit reached); session list (nothing selected, selected and playing, "Audio that does not play" with the metadata line replaced by a `text.danger` notice and an outline pill link "Open in a new tab").
+Built audio states: editor row (default, type toggled, loop on, preview open, removed, inline add form with validation errors, limit reached); session list (nothing selected, selected and playing, "Audio that does not play" with the metadata line replaced by a `text.danger` notice and an outline pill link "Open in a new tab").
 
 Two documented deviations from the original drawing: (1) the editor row has no "Open link"; (2) the session row plays in an embedded player instead of an "Open" / "Open at 0:30" button.
 

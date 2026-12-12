@@ -53,16 +53,18 @@ test("remove keeps the order of the others and moves focus", async ({ page }) =>
   await expect(page.locator("#clip_url")).toBeFocused();
 });
 
-test("a default number is not reused while it is still shown", async ({ page }) => {
+test("an unnamed clip keeps a visible name after a remove (#70: title or Clip n by place)", async ({ page }) => {
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
-  await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
+  await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "Kept" });
   await page.locator(".clip-row").first().locator(".clip-remove").click();
   // addClip counts the rows first: wait for the removal so it counts one.
   await expect(page.locator(".clip-row")).toHaveCount(1);
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
 
-  const names = await page.locator(".clip-name").allTextContents();
-  expect(new Set(names).size).toBe(names.length);
+  const names = (await page.locator(".clip-name").allTextContents()).map(n => n.trim());
+  expect(names[0]).toBe("Kept");
+  expect(names[1]).not.toBe("");
+  expect(names[1]).not.toBe("Kept");
 });
 
 test("the 20-clip limit disables add and removing one re-enables it", async ({ page }) => {

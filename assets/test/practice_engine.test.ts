@@ -55,6 +55,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       online: () => options.online ?? true,
       clipAdapter: options.clipAdapter,
       audioAdapter: options.audioAdapter,
+      waveform: false,
       metronome: options.metronome,
       uuid: () => `uuid-${++n}`,
     },

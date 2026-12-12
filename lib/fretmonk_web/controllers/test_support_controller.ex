@@ -679,7 +679,8 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
           start_seconds: seed_seconds(item["start"]),
           end_seconds: seed_seconds(item["end"]),
           name: if(item["name"] in [nil, ""], do: nil, else: to_string(item["name"])),
-          kind: if(item["kind"] == "reference", do: :reference, else: :backing)
+          kind: if(item["kind"] == "reference", do: :reference, else: :backing),
+          loop: Map.get(item, "loop") in [true, "true"]
         }
       end)
     end
@@ -706,9 +707,10 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       |> Enum.map(fn clip ->
         %{
           video_id: clip["video_id"],
-          start_seconds: clip |> Map.get("start", "0") |> to_string() |> String.to_integer(),
-          end_seconds: clip |> Map.get("end", "30") |> to_string() |> String.to_integer(),
-          name: clip |> Map.get("name", "") |> to_string(),
+          # Absent keys keep the old 0–30 defaults; an empty value seeds a clip without it.
+          start_seconds: clip |> Map.get("start", "0") |> seed_seconds(),
+          end_seconds: clip |> Map.get("end", "30") |> seed_seconds(),
+          name: if(clip["name"] in [nil, ""], do: nil, else: to_string(clip["name"])),
           loop: Map.get(clip, "loop") in [true, "true"]
         }
       end)

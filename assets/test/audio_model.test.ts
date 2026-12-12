@@ -21,6 +21,7 @@ const item = (patch: Partial<AudioItem> = {}): AudioItem => ({
   name: null,
   kind: "backing",
   domain: "site.com",
+  loop: false,
   ...patch,
 })
 
@@ -91,5 +92,22 @@ describe("decide", () => {
     expect(decide(3, item(), null)).toBe("to_start")
     expect(decide(30, item(), 25)).toBe("finish")
     expect(decide(500, item({end: null}), null)).toBe("continue")
+  })
+})
+
+describe("loop decision (#70)", () => {
+  it("past the end a looping item loops, else it finishes", () => {
+    expect(decide(40, item(), null, true)).toBe("loop")
+    expect(decide(40, item(), null, false)).toBe("finish")
+    expect(decide(40, item())).toBe("finish")
+  })
+
+  it("before the start it still goes to the start", () => {
+    expect(decide(5, item(), null, true)).toBe("to_start")
+  })
+
+  it("without an end it loops only once the file length is known", () => {
+    expect(decide(100, item({end: null}), null, true)).toBe("continue")
+    expect(decide(100, item({end: null}), 100, true)).toBe("loop")
   })
 })

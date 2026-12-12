@@ -144,28 +144,36 @@ export function formValues(form: HTMLFormElement): Record<string, string> {
   return values
 }
 
-type ClipTuple = [string, number, number, string, boolean]
+type ClipTuple = [string, number | null, number | null, string | null, boolean]
 
-/** The clips of the list as `[video_id, start, end, name, loop]`, in order (R-05). */
+/** The clips of the list as `[video_id, start|null, end|null, name|null, loop]`, in order (R-05). */
 export function clipTuples(form: HTMLFormElement): ClipTuple[] {
   return Array.from(form.querySelectorAll<HTMLElement>(".clip-row")).map(row => {
     const value = (key: string) =>
       row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+    const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
     const toggle = row.querySelector<HTMLInputElement>('input[type="checkbox"][name$="[loop]"]')
     const loop = toggle ? toggle.checked : value("loop") === "true"
-    return [value("video_id"), Number(value("start_seconds")), Number(value("end_seconds")), value("name"), loop]
+    return [value("video_id"), seconds("start_seconds"), seconds("end_seconds"), value("name") || null, loop]
   })
 }
 
-type AudioTuple = [string, number | null, number | null, string | null, string]
+type AudioTuple = [string, number | null, number | null, string | null, string, boolean]
 
-/** The audio items of the list as `[url, start|null, end|null, name|null, kind]`, in order. */
+/** The audio items of the list as `[url, start|null, end|null, name|null, kind, loop]`, in order. */
 export function audioTuples(form: HTMLFormElement): AudioTuple[] {
   return Array.from(form.querySelectorAll<HTMLElement>(".audio-row")).map(row => {
     const value = (key: string) =>
       row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
     const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
-    return [value("url"), seconds("start_seconds"), seconds("end_seconds"), value("name") || null, value("kind")]
+    return [
+      value("url"),
+      seconds("start_seconds"),
+      seconds("end_seconds"),
+      value("name") || null,
+      value("kind"),
+      value("loop") === "true",
+    ]
   })
 }
 

@@ -283,7 +283,8 @@ defmodule Fretmonk.Plans do
              start_seconds: a.start_seconds,
              end_seconds: a.end_seconds,
              name: a.name,
-             kind: a.kind
+             kind: a.kind,
+             loop: a.loop
            }}
       )
       |> Repo.all(@repo_opts)
@@ -676,6 +677,7 @@ defmodule Fretmonk.Plans do
           end_seconds: item.end_seconds,
           name: item.name,
           kind: item.kind,
+          loop: item.loop,
           inserted_at: now,
           updated_at: now
         }

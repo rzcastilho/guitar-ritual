@@ -12,7 +12,7 @@ async function addAudio(page: Page, url: string, name?: string) {
   await expect(page.locator(".audio-row")).toHaveCount(before + 1);
 }
 
-const kindButton = (page: Page, index: number) => page.locator(".audio-row").nth(index).locator("button.chip");
+const kindButton = (page: Page, index: number) => page.locator(".audio-row").nth(index).locator("button[id^='audio-kind-']");
 
 test.beforeEach(async ({ page }) => {
   await installPlayableHost(page);
@@ -91,4 +91,47 @@ test("the 20th item disables Add and shows the limit; removing one re-enables it
   await expect(page.locator(".audio-row")).toHaveCount(19);
   await expect(page.locator("#add-audio")).toBeEnabled();
   await expect(page.locator("#audio-limit")).toHaveCount(0);
+});
+
+test("the loop chip survives Save and reload, per item, and is an unsaved change (#70)", async ({ page }) => {
+  await fillExercise(page, { name: "Looping" });
+  await addAudio(page, `${AUDIO_HOST}/one.wav`, "One");
+  await addAudio(page, `${AUDIO_HOST}/two.wav`, "Two");
+  await saveExercise(page);
+
+  const loop = (index: number) => page.locator(".audio-row").nth(index).locator("button[id^='audio-loop-']");
+  await expect(loop(0)).toHaveAttribute("aria-pressed", "false");
+  await loop(0).click();
+  await expect(loop(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(loop(1)).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#back-to-list").click();
+  await expect(page.locator("#unsaved-changes-dialog")).toBeVisible();
+  await page.locator("#unsaved-stay").click();
+
+  await saveExercise(page);
+  await page.reload();
+  await expect(loop(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(loop(1)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the row's play button opens a preview player that plays the draft item (#70)", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(AUDIO_HOST)) requests.push(request.url());
+  });
+  await addAudio(page, `${AUDIO_HOST}/one.wav`, "One");
+  await page.waitForTimeout(300);
+  expect(requests).toEqual([]);
+
+  const open = page.locator(".audio-row").first().locator("button[id^='audio-preview-open-']");
+  await expect(page.locator("#audio-preview")).toBeHidden();
+  await open.click();
+  await expect(page.locator("#audio-preview")).toBeVisible();
+  await expect(open).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#audio-preview-player-title")).toHaveText("One");
+  await expect(page.locator("#audio-preview-player-player")).toHaveAttribute("data-status", /playing|finished/);
+  await expect(page.locator("#audio-preview-player-loop")).toHaveCount(0);
+
+  await open.click();
+  await expect(page.locator("#audio-preview")).toBeHidden();
 });

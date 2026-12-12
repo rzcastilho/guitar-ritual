@@ -73,6 +73,12 @@ export class FakeAudio implements AudioAdapter {
     return this.options.duration
   }
 
+  rates: number[] = []
+
+  setRate(rate: number): void {
+    this.rates.push(rate)
+  }
+
   destroy(): void {
     this.calls.push("destroy")
     this.destroyed = true

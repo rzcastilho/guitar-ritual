@@ -439,6 +439,43 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert attrs(doc, "button#clip-remove-k1", "aria-label") |> hd() =~ "Solo"
       assert count(doc, "[data-clip-preview]") == 0
     end
+
+    test "an unnamed clip shows the video title, else Clip n by its place (#70)" do
+      text = fn doc -> doc |> LazyHTML.query("#clip-name-k1") |> LazyHTML.text() end
+
+      assert clip_doc(%{name: nil, title: "Looked up"}) |> text.() == "Looked up"
+
+      clip = %{
+        key: "k1",
+        video_id: "dQw4w9WgXcQ",
+        start_seconds: nil,
+        end_seconds: nil,
+        name: nil,
+        loop: false,
+        status: :pending,
+        title: nil
+      }
+
+      doc = render(&ExerciseComponents.clip_row/1, %{clip: clip, index: 2})
+      assert text.(doc) == "Trecho 3"
+      assert ExerciseComponents.clip_display_name(clip, 0) == "Trecho 1"
+    end
+
+    test "missing bounds read like an audio item's and hide the length (#70)" do
+      interval = fn doc -> doc |> LazyHTML.query(".clip-interval") |> LazyHTML.text() end
+
+      doc = clip_doc(%{start_seconds: nil, end_seconds: nil})
+      assert String.trim(interval.(doc)) == "vídeo inteiro"
+      assert count(doc, ".clip-duration") == 0
+      assert attrs(doc, "input[name='exercise[clips][0][end_seconds]']", "value") == []
+
+      doc = clip_doc(%{start_seconds: 30, end_seconds: nil})
+      assert String.trim(interval.(doc)) == "a partir de 0:30"
+
+      doc = clip_doc(%{start_seconds: nil, end_seconds: 90})
+      assert String.trim(interval.(doc)) == "até 1:30"
+      assert count(doc, ".clip-duration") == 1
+    end
   end
 
   describe "two_press_delete_button/1" do

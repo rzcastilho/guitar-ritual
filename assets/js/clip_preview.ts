@@ -13,16 +13,21 @@ export const PREVIEW_PREFIX = "clip-preview-player"
 
 export type ClipPreviewDeps = {adapter?: AdapterFactory}
 
-/** The draft clip of `row` as it is now, including an unsaved loop toggle. */
+/**
+ * The draft clip of `row` as it is now, including an unsaved loop toggle. Start and end may be
+ * empty (#70); the name shown is the row's own (name, video title or "Clip n").
+ */
 export function readClip(row: HTMLElement): Clip {
   const value = (key: string) =>
     row.querySelector<HTMLInputElement>(`input[name$="[${key}]"]`)?.value ?? ""
+  const seconds = (key: string) => (value(key) === "" ? null : Number(value(key)))
+  const shown = row.querySelector(".clip-name")?.textContent?.trim() ?? ""
   return {
     key: row.id.replace(/^clip-row-/, ""),
     videoId: value("video_id"),
-    start: Number(value("start_seconds")),
-    end: Number(value("end_seconds")),
-    name: value("name"),
+    start: seconds("start_seconds"),
+    end: seconds("end_seconds"),
+    name: shown || value("name"),
     loop: value("loop") === "true",
   }
 }

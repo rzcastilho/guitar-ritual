@@ -1,6 +1,16 @@
 // Pure model of the clip player (data-model.md § 3): no DOM, no timers, no platform.
 
-export type Clip = {key: string; videoId: string; start: number; end: number; name: string; loop: boolean}
+export type Clip = {
+  key: string
+  videoId: string
+  /** Seconds, `null` = from the beginning (#70). */
+  start: number | null
+  /** Seconds, `null` = until the end of the video (#70). */
+  end: number | null
+  /** The name shown: the clip's own, the video title or "Clip n" (resolved by the caller). */
+  name: string
+  loop: boolean
+}
 
 export type Status = "idle" | "loading" | "ready" | "playing" | "paused" | "finished" | "failed"
 
@@ -15,18 +25,29 @@ export type Speed = (typeof SPEEDS)[number]
 // Same pattern as `VideoClip.video_id` on the server (FR-016).
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
 
-/** The end the player honors: the clip end, never past the video's real length. */
-export function effectiveEnd(clip: Clip, duration: number | null): number {
-  return duration !== null && duration > clip.start ? Math.min(clip.end, duration) : clip.end
+export const startOf = (clip: Clip): number => clip.start ?? 0
+
+/**
+ * The end the player honors: the clip end, never past the video's real length. Without an end
+ * it is the video length, `null` while that is unknown (same rule as an audio item).
+ */
+export function effectiveEnd(clip: Clip, duration: number | null): number | null {
+  const real = duration !== null && Number.isFinite(duration) && duration > startOf(clip) ? duration : null
+  if (clip.end === null) return real
+  return real === null ? clip.end : Math.min(clip.end, real)
 }
 
-export function clipLength(clip: Clip, duration: number | null): number {
-  return effectiveEnd(clip, duration) - clip.start
+/** Length of the played interval, or `null` while the video length is unknown and there is no end. */
+export function clipLength(clip: Clip, duration: number | null): number | null {
+  const end = effectiveEnd(clip, duration)
+  return end === null ? null : end - startOf(clip)
 }
 
-/** Seconds played inside the clip, clamped to `[0, length]`. */
+/** Seconds played inside the clip, clamped to `[0, length]` when the length is known. */
 export function elapsed(position: number, clip: Clip, duration: number | null): number {
-  return Math.min(Math.max(position - clip.start, 0), clipLength(clip, duration))
+  const length = clipLength(clip, duration)
+  const played = Math.max(position - startOf(clip), 0)
+  return length === null ? played : Math.min(played, length)
 }
 
 export function decide(
@@ -37,8 +58,9 @@ export function decide(
   loop: boolean,
 ): Decision {
   if (status !== "playing") return "none"
-  if (position >= effectiveEnd(clip, duration)) return loop ? "loop" : "finish"
-  if (position < clip.start) return "to_start"
+  const end = effectiveEnd(clip, duration)
+  if (end !== null && position >= end) return loop ? "loop" : "finish"
+  if (position < startOf(clip)) return "to_start"
   return "none"
 }
 
@@ -51,9 +73,9 @@ export function formatClipTime(seconds: number): string {
 }
 
 /** The watch URL at the clip start, or `null` when the id is not a valid video id. */
-export function watchUrl(videoId: string, start: number): string | null {
+export function watchUrl(videoId: string, start: number | null): string | null {
   if (!VIDEO_ID.test(videoId)) return null
-  const t = Math.max(Math.floor(Number.isFinite(start) ? start : 0), 0)
+  const t = Math.max(Math.floor(start !== null && Number.isFinite(start) ? start : 0), 0)
   return `https://www.youtube.com/watch?v=${videoId}&t=${t}s`
 }
 

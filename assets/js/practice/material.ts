@@ -8,8 +8,10 @@ import type {AudioItem} from "../audio_player/audio_model"
 import {AudioController, type AudioAdapterFactory} from "../audio_player/controller"
 import {htmlAudioAdapter} from "../audio_player/html_audio_adapter"
 import {createAudioView, type AudioView} from "../audio_player/view"
+import type {PeaksLoader} from "../audio_player/waveform"
 import {ClipController, type AdapterFactory} from "../clip_player/controller"
-import {formatClipTime, type Clip} from "../clip_player/clip_model"
+import type {Clip} from "../clip_player/clip_model"
+import {mediaIntervalText} from "../media_time"
 import {youtubeAdapter} from "../clip_player/youtube_adapter"
 import {createClipPlayerView} from "../clip_player/view"
 import {renderReadOnly} from "../tablature/staff"
@@ -19,6 +21,8 @@ import type {PracticeBlock} from "./session"
 export type MaterialDeps = {
   adapter?: AdapterFactory
   audioAdapter?: AudioAdapterFactory
+  /** Peaks of an audio file for its waveform; `false` = progress bar only. */
+  waveform?: PeaksLoader | false
   clock?: Clock
   online?: () => boolean
 }
@@ -34,7 +38,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
-const interval = (clip: Clip) => `${formatClipTime(clip.start)}–${formatClipTime(clip.end)}`
+const interval = (clip: Clip) => mediaIntervalText(clip.start, clip.end, "clip.interval.whole")
 
 export class Material {
   readonly el: HTMLElement
@@ -109,7 +113,7 @@ export class Material {
       clock: deps.clock,
       online: deps.online,
     })
-    this.audioView = createAudioView(this.audioController, this.el)
+    this.audioView = createAudioView(this.audioController, this.el, {waveform: deps.waveform})
     const renderAudio = this.audioController.onChange
     this.audioController.onChange = state => {
       renderAudio?.(state)
@@ -161,6 +165,7 @@ export class Material {
     this.controller.stop()
     this.controller.resetForBlock()
     this.guard(() => this.audioController.stop())
+    this.guard(() => this.audioController.resetForBlock())
     this.showTablature(tablature)
 
     const hasClips = block.clips.length > 0

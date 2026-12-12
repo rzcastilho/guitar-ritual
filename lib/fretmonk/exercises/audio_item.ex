@@ -26,6 +26,7 @@ defmodule Fretmonk.Exercises.AudioItem do
     field :end_seconds, :integer
     field :name, :string
     field :kind, Ecto.Enum, values: [:backing, :reference], default: :backing
+    field :loop, :boolean, default: false
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -33,7 +34,7 @@ defmodule Fretmonk.Exercises.AudioItem do
   @doc "Re-validates an item from form params; `position` is the index in the list."
   def changeset(%__MODULE__{} = item, attrs, position) do
     item
-    |> cast(attrs, [:url, :start_seconds, :end_seconds, :name, :kind],
+    |> cast(attrs, [:url, :start_seconds, :end_seconds, :name, :kind, :loop],
       message: fn
         :kind, _ -> "audio.error.kind_invalid"
         _, _ -> "audio.error.time_format"

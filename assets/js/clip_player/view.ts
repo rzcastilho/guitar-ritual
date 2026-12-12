@@ -234,15 +234,17 @@ export function createClipPlayerView(
 
     title.textContent = clip?.name ?? ""
     if (clip) {
+      // Without an end the length is the video's, unknown ("–") until the player reports it.
       const length = clipLength(clip, state.duration)
+      const lengthText = length === null ? "–" : formatClipTime(length)
       const text = t("clip_player.position", {
         elapsed: formatClipTime(elapsed(state.position, clip, state.duration)),
-        length: formatClipTime(length),
+        length: lengthText,
       })
       position.textContent = text
       elapsedEl.textContent = formatClipTime(elapsed(state.position, clip, state.duration))
-      lengthEl.textContent = formatClipTime(length)
-      progress.setAttribute("max", String(length))
+      lengthEl.textContent = lengthText
+      progress.setAttribute("max", String(length ?? 0))
       progress.setAttribute("value", String(elapsed(state.position, clip, state.duration)))
       progress.setAttribute("aria-valuetext", text)
       const url = watchUrl(clip.videoId, clip.start)

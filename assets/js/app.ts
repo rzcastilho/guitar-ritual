@@ -24,6 +24,7 @@ import {initTheme, ThemeControl} from "./theme"
 import {connectZoneParams} from "./time_zone"
 import {WelcomeIntro} from "./welcome_intro"
 import {SessionEndAnimationControl} from "./session_end_animation"
+import {AudioPreview} from "./audio_preview"
 import {ClipPreview} from "./clip_preview"
 import {bindClipEvents} from "./video_clips"
 
@@ -39,7 +40,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: () => ({_csrf_token: csrfToken, ...connectZoneParams()}),
-  hooks: {...colocatedHooks, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
+  hooks: {...colocatedHooks, AudioPreview, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

@@ -86,9 +86,6 @@ msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 msgid "clip.error.time_too_long"
 msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
 
-msgid "clip.error.end_required"
-msgstr "Informe início e fim no formato minutos:segundos, por exemplo 2:15."
-
 msgid "clip.error.end_after_start"
 msgstr "O fim do trecho precisa vir depois do início."
 

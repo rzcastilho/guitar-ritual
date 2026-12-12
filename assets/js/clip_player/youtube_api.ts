@@ -12,8 +12,8 @@ export type YTNamespace = {
 }
 
 export type YTPlayer = {
-  loadVideoById(options: {videoId: string; startSeconds: number; endSeconds: number}): void
-  cueVideoById(options: {videoId: string; startSeconds: number; endSeconds: number}): void
+  loadVideoById(options: {videoId: string; startSeconds: number; endSeconds?: number}): void
+  cueVideoById(options: {videoId: string; startSeconds: number; endSeconds?: number}): void
   playVideo(): void
   pauseVideo(): void
   seekTo(seconds: number, allowSeekAhead: boolean): void

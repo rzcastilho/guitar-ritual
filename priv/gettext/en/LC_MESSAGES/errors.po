@@ -86,9 +86,6 @@ msgstr "Enter start and end as minutes:seconds, for example 2:15."
 msgid "clip.error.time_too_long"
 msgstr "Enter start and end as minutes:seconds, for example 2:15."
 
-msgid "clip.error.end_required"
-msgstr "Enter start and end as minutes:seconds, for example 2:15."
-
 msgid "clip.error.end_after_start"
 msgstr "The clip's end has to come after its start."
 

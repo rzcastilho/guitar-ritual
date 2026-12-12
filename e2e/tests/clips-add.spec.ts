@@ -27,14 +27,27 @@ for (const [index, link] of LINK_FORMS.entries()) {
   });
 }
 
-test("default names count up and a typed name is kept", async ({ page }) => {
+test("a typed name is kept and an unnamed clip still shows a name", async ({ page }) => {
   await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
   await addClip(page, { url: LINK_FORMS[0], end: "1:00", name: "Intro riff" });
-  await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
 
-  const names = await page.locator(".clip-name").allTextContents();
+  const names = (await page.locator(".clip-name").allTextContents()).map(n => n.trim());
   expect(names[1]).toBe("Intro riff");
-  expect(new Set(names).size).toBe(3);
+  expect(names[0]).not.toBe("");
+});
+
+test("a link alone is a clip of the whole video, without a length (#70)", async ({ page }) => {
+  await fillExercise(page, { name: "Link only" });
+  await addClip(page, { url: LINK_FORMS[0], start: "", end: "" });
+
+  const row = page.locator(".clip-row").first();
+  await expect(row.locator(".clip-interval")).toHaveText(/vídeo inteiro|whole video/);
+  await expect(row.locator(".clip-duration")).toHaveCount(0);
+  await expect(row.locator(".clip-name")).not.toBeEmpty();
+
+  await saveExercise(page);
+  await page.reload();
+  await expect(page.locator(".clip-row .clip-interval").first()).toHaveText(/vídeo inteiro|whole video/);
 });
 
 test("the same video can be added twice", async ({ page }) => {
