@@ -2,7 +2,7 @@
 // at once and sent as `session_end_animation:set`; a refusal, an error or no reply puts the
 // previous choice back and announces that it was not saved.
 
-import {t} from "./i18n/catalog"
+import {onLanguageChanged, t} from "./i18n/catalog"
 
 type Reply = {ok: boolean; enabled?: boolean; seq: number}
 
@@ -12,6 +12,7 @@ type ControlHook = {
   seq?: number
   timer?: ReturnType<typeof setTimeout>
   onClick?: (event: Event) => void
+  offLanguage?: () => void
 }
 
 export const REPLY_TIMEOUT_MS = 8000
@@ -32,6 +33,15 @@ export const SessionEndAnimationControl = {
     const el = hook.el
     const status = el.querySelector<HTMLElement>("#session-end-animation-status")
 
+    let announced: string | null = null
+    const announce = (key: string) => {
+      announced = key
+      if (status) status.textContent = t(key)
+    }
+    hook.offLanguage = onLanguageChanged(() => {
+      if (announced && status) status.textContent = t(announced)
+    })
+
     hook.onClick = (event: Event) => {
       const button = (event.target as Element).closest<HTMLElement>("[data-enabled]")
       if (!button) return
@@ -47,7 +57,7 @@ export const SessionEndAnimationControl = {
         if (hook.seq !== seq) return
         if (hook.timer) clearTimeout(hook.timer)
         press(el, previous)
-        if (status) status.textContent = t("state.not_saved")
+        announce("state.not_saved")
       }
 
       hook.timer = setTimeout(fail, REPLY_TIMEOUT_MS)
@@ -55,7 +65,7 @@ export const SessionEndAnimationControl = {
         if (reply.seq !== hook.seq) return
         if (hook.timer) clearTimeout(hook.timer)
         if (!reply.ok) return fail()
-        if (status) status.textContent = t(enabled ? "session_end_animation.announce.on" : "session_end_animation.announce.off")
+        announce(enabled ? "session_end_animation.announce.on" : "session_end_animation.announce.off")
       }
 
       try {
@@ -70,6 +80,7 @@ export const SessionEndAnimationControl = {
   },
 
   destroyed(this: ControlHook) {
+    this.offLanguage?.()
     if (this.timer) clearTimeout(this.timer)
     if (this.onClick) this.el.removeEventListener("click", this.onClick)
   },

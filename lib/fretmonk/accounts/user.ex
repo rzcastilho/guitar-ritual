@@ -8,6 +8,8 @@ defmodule Fretmonk.Accounts.User do
 
   import Ecto.Changeset
 
+  alias Fretmonk.Languages
+
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
@@ -41,9 +43,19 @@ defmodule Fretmonk.Accounts.User do
     |> validate_length(:name, max: 200)
     |> validate_length(:photo_url, max: 2048)
     |> validate_format(:photo_url, ~r/^https:\/\//)
-    |> validate_inclusion(:locale, ["pt-BR"])
+    |> validate_inclusion(:locale, Languages.codes())
     |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
     |> check_constraint(:photo_url, name: :users_photo_url_https)
+  end
+
+  @doc """
+  Changeset for the interface language (data-model.md `users.locale`): casts only `:locale`.
+  """
+  def locale_changeset(%__MODULE__{} = user, attrs) do
+    user
+    |> cast(attrs, [:locale])
+    |> validate_required([:locale])
+    |> validate_inclusion(:locale, Languages.codes())
   end
 
   @doc """

@@ -34,7 +34,9 @@ defmodule FretmonkWeb.ConnCase do
 
   setup tags do
     Fretmonk.DataCase.setup_sandbox(tags)
-    {:ok, conn: Phoenix.ConnTest.build_conn()}
+    # Existing tests assert Portuguese; browsers with no language header would now get English.
+    conn = Phoenix.ConnTest.build_conn() |> Plug.Conn.put_req_header("accept-language", "pt-BR")
+    {:ok, conn: conn}
   end
 
   @doc """

@@ -11,7 +11,7 @@ defmodule FretmonkWeb.UserAuth do
   import Plug.Conn
   import Phoenix.Controller
 
-  alias Fretmonk.Accounts
+  alias Fretmonk.{Accounts, Languages}
   alias FretmonkWeb.{Endpoint, ReturnTo}
 
   @token_key "user_token"
@@ -44,6 +44,44 @@ defmodule FretmonkWeb.UserAuth do
     conn
     |> assign(:current_scope, scope)
     |> consume_theme_visit(scope)
+  end
+
+  @doc """
+  Sets the interface language of the request, after `fetch_current_scope`
+  (contracts/language-resolution.md).
+
+  Signed in: the account language, also kept in the session as `"locale"` so error pages
+  that skip the pipelines use it. Signed out: the browser's `accept-language`, and any
+  `"locale"` left in the session is dropped.
+  """
+  def put_locale(conn, _opts) do
+    case conn.assigns[:current_scope] do
+      %Accounts.Scope{user: %{locale: locale}} ->
+        locale = if Languages.supported?(locale), do: locale, else: Languages.default()
+
+        conn
+        |> FretmonkWeb.Plugs.Locale.put_locale(locale)
+        |> put_session_locale(locale)
+
+      _signed_out ->
+        code =
+          conn
+          |> get_req_header("accept-language")
+          |> List.first()
+          |> Languages.from_accept_language()
+
+        conn
+        |> FretmonkWeb.Plugs.Locale.put_locale(code)
+        |> delete_session_locale()
+    end
+  end
+
+  defp put_session_locale(conn, locale) do
+    if get_session(conn, "locale") == locale, do: conn, else: put_session(conn, "locale", locale)
+  end
+
+  defp delete_session_locale(conn) do
+    if get_session(conn, "locale"), do: delete_session(conn, "locale"), else: conn
   end
 
   # The visit override (data-model.md § 3) carries an unsaved theme choice across one
@@ -171,6 +209,7 @@ defmodule FretmonkWeb.UserAuth do
         socket =
           socket
           |> Phoenix.Component.assign(:current_scope, scope)
+          |> put_socket_locale(scope, session)
           |> Phoenix.LiveView.attach_hook(:current_path, :handle_params, &track_path/3)
           |> Phoenix.LiveView.attach_hook(:revalidate_session, :handle_event, fn _event,
                                                                                  _params,
@@ -180,6 +219,19 @@ defmodule FretmonkWeb.UserAuth do
 
         {:cont, socket}
     end
+  end
+
+  defp put_socket_locale(socket, %Accounts.Scope{user: %{locale: locale}}, session) do
+    locale =
+      FretmonkWeb.Plugs.Locale.pseudo_locale(session) ||
+        if(Languages.supported?(locale), do: locale, else: Languages.default())
+
+    Gettext.put_locale(
+      FretmonkWeb.Gettext,
+      if(Languages.supported?(locale), do: Languages.gettext_locale(locale), else: locale)
+    )
+
+    Phoenix.Component.assign(socket, :locale, locale)
   end
 
   defp track_path(_params, uri, socket) do

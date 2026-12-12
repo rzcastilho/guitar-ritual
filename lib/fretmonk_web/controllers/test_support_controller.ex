@@ -158,11 +158,69 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc """
+    `POST /__test__/locale/pseudo`: turns the `qps-ploc` pseudo-language on for this browser's
+    session (the pt-BR text 40% longer), so layout specs can check longer strings.
+    """
+    def set_pseudo_locale(conn, _params) do
+      conn
+      |> put_session("pseudo_locale", "qps-ploc")
+      |> send_resp(:no_content, "")
+    end
+
+    @doc "`POST /__test__/account/fail-next-locale-save`: the next language save fails once."
+    def fail_next_locale_save(conn, _params) do
+      arm(conn, :locale_save)
+      send_resp(conn, :no_content, "")
+    end
+
     @doc "`POST /__test__/account/fail-next-theme-save`: the next theme save fails once."
     def fail_next_theme_save(conn, _params) do
       arm(conn, :theme_save)
       send_resp(conn, :no_content, "")
     end
+
+    @max_delay_ms 15_000
+
+    @doc "`POST /__test__/account/fail-next-export`: the next data export fails once."
+    def fail_next_export(conn, _params) do
+      arm(conn, :data_export)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/account/delay-next-export?ms=N`: the next data export waits `N` ms first."
+    def delay_next_export(conn, %{"ms" => ms}) do
+      case Integer.parse(to_string(ms)) do
+        {ms, ""} when ms in 0..@max_delay_ms ->
+          arm_delay(conn, :data_export, ms)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    def delay_next_export(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+    @doc "`POST /__test__/account/fail-next-delete`: the next account deletion fails once, after the delete."
+    def fail_next_account_delete(conn, _params) do
+      arm(conn, :account_delete)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/account/delay-next-delete?ms=N`: the next account deletion waits `N` ms inside its transaction."
+    def delay_next_account_delete(conn, %{"ms" => ms}) do
+      case Integer.parse(to_string(ms)) do
+        {ms, ""} when ms in 0..@max_delay_ms ->
+          arm_delay(conn, :account_delete, ms)
+          send_resp(conn, :no_content, "")
+
+        _ ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    def delay_next_account_delete(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
 
     @doc """
     `POST /__test__/plans/fail-next-copy` `{"step": "exercises" | "plan" | "blocks"}`: the next
@@ -203,7 +261,6 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @load_screens ~w(exercises plan practice progress)
-    @max_delay_ms 15_000
 
     @doc "`POST /__test__/loads/fail-next`: the next load of `screen` fails once."
     def fail_next_load(conn, %{"screen" => screen}) when screen in @load_screens do

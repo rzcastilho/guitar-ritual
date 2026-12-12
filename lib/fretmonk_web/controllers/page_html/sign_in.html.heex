@@ -29,7 +29,20 @@
     </section>
     <section id="sign-in-card" aria-labelledby="sign-in-title">
       <div id="sign-in-notice" role="status" aria-live="polite" aria-atomic="true">
-        <.notice :if={@restricted? and is_nil(@outcome)} id="notice-restricted" kind={:info}>
+        <.notice
+          :if={@account_deleted}
+          id="notice-account-deleted"
+          kind={:info}
+          lang={@account_deleted}
+        >
+          <:title>{account_deleted_text(@account_deleted, :title)}</:title>
+          {account_deleted_text(@account_deleted, :text)}
+        </.notice>
+        <.notice
+          :if={@restricted? and is_nil(@outcome) and is_nil(@account_deleted)}
+          id="notice-restricted"
+          kind={:info}
+        >
           <:title>{gettext("login.restricted.title")}</:title>
           {gettext("login.restricted.text")}
         </.notice>

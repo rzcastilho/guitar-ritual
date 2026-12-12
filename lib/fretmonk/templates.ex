@@ -9,11 +9,10 @@ defmodule Fretmonk.Templates do
   import Ecto.Query
 
   alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, VideoClip}
-  alias Fretmonk.Repo
+  alias Fretmonk.{Languages, Repo}
   alias Fretmonk.Templates.{Input, Material, TeamIdentity, TemplateChange, TemplateText}
 
   @repo_opts [log: false]
-  @display_language "pt"
 
   @token_prefix "grt_"
   @default_days 180
@@ -22,9 +21,61 @@ defmodule Fretmonk.Templates do
 
   @type result :: %{key: String.t(), status: :loaded | :updated | :unchanged}
 
-  @doc "The one language shown to users this wave."
-  @spec display_language() :: String.t()
-  def display_language, do: @display_language
+  # The main row of a template carries the source language's text (the first configured one).
+  defp source_language, do: Languages.content(Languages.source().code)
+
+  @doc """
+  Shows team templates in the content language `language` (research R-09).
+
+  `rows` is a map or a list of maps (exercise structs or read-model maps). A row is a template
+  row when `:template?` says so (default: it has a `:team_key`); its text fields come all from
+  the `language` text row when one exists, otherwise all stay as they are (the Portuguese main
+  row), so fields are never mixed. One query loads every text row. Own exercises and every
+  other row pass through untouched.
+
+  Options: `:id` (the key holding the exercise id, default `:id`), `:name` (the name key,
+  default `:name`) and `:template?` (a function of the row).
+  """
+  @spec localize(map() | [map()], String.t(), keyword()) :: map() | [map()]
+  def localize(rows, language, opts \\ [])
+
+  def localize(rows, language, opts) when is_list(rows) do
+    id_key = Keyword.get(opts, :id, :id)
+    name_key = Keyword.get(opts, :name, :name)
+    template? = Keyword.get(opts, :template?, &(Map.get(&1, :team_key) != nil))
+
+    ids = for row <- rows, template?.(row), do: Map.fetch!(row, id_key)
+
+    if language == source_language() or ids == [] do
+      rows
+    else
+      texts = texts_by_exercise(Enum.uniq(ids), language)
+
+      Enum.map(rows, fn row ->
+        with true <- template?.(row),
+             %TemplateText{} = text <- Map.get(texts, Map.fetch!(row, id_key)) do
+          row
+          |> put_present(name_key, text.name)
+          |> put_present(:name_key, text.name_key)
+          |> put_present(:instructions, text.instructions)
+        else
+          _ -> row
+        end
+      end)
+    end
+  end
+
+  def localize(row, language, opts) when is_map(row),
+    do: [row] |> localize(language, opts) |> hd()
+
+  defp put_present(row, key, value),
+    do: if(Map.has_key?(row, key), do: Map.put(row, key, value), else: row)
+
+  defp texts_by_exercise(ids, language) do
+    from(t in TemplateText, where: t.exercise_id in ^ids and t.language == ^language)
+    |> Repo.all(@repo_opts)
+    |> Map.new(&{&1.exercise_id, &1})
+  end
 
   @doc """
   Loads or updates a batch of templates, all or nothing.
@@ -213,9 +264,11 @@ defmodule Fretmonk.Templates do
   # The display copy is the Portuguese text. Without one the template is unlisted: it keeps
   # the last Portuguese copy when it had been listed, otherwise shows its English text (R-02).
   defp display_attrs(item, existing) do
+    source = source_language()
+
     {name, instructions, listed} =
       case item.texts do
-        %{@display_language => text} ->
+        %{^source => text} ->
           {text.name, text.instructions, true}
 
         texts ->
@@ -300,6 +353,7 @@ defmodule Fretmonk.Templates do
           language: language,
           name: text.name,
           instructions: text.instructions,
+          name_key: NameKey.normalize(text.name),
           inserted_at: now,
           updated_at: now
         }

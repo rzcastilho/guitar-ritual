@@ -1,0 +1,110 @@
+import {afterEach, describe, expect, it} from "vitest"
+import {
+  formatBlock,
+  formatDayMonth,
+  formatDecimal,
+  formatOrdinal,
+  formatRelativeDay,
+  formatSpeed,
+  formatTime,
+  formatTotal,
+} from "../js/i18n/format"
+
+const setLocale = (locale: string) => {
+  document.documentElement.lang = locale
+}
+
+afterEach(() => setLocale("pt-BR"))
+
+// 12 Dec 2026, 14:32 UTC; rendered in UTC so the run does not depend on the machine's zone.
+const AFTERNOON = new Date("2026-12-12T14:32:00Z")
+const UTC = "UTC"
+
+describe("formatDecimal", () => {
+  it("uses the language's separators", () => {
+    setLocale("en-US")
+    expect(formatDecimal(81.5, 1)).toBe("81.5")
+    expect(formatDecimal(1234.5, 1)).toBe("1,234.5")
+    setLocale("pt-BR")
+    expect(formatDecimal(81.5, 1)).toBe("81,5")
+    expect(formatDecimal(1234.5, 1)).toBe("1.234,5")
+  })
+
+  it("pads to the requested digits", () => {
+    setLocale("en-US")
+    expect(formatDecimal(3, 2)).toBe("3.00")
+    setLocale("pt-BR")
+    expect(formatDecimal(3, 0)).toBe("3")
+  })
+})
+
+describe("formatSpeed", () => {
+  it("reads 0.75× in English and 0,75× in Portuguese", () => {
+    setLocale("en-US")
+    expect(formatSpeed(0.75)).toBe("0.75×")
+    expect(formatSpeed(1)).toBe("1×")
+    setLocale("pt-BR")
+    expect(formatSpeed(0.75)).toBe("0,75×")
+    expect(formatSpeed(0.5)).toBe("0,5×")
+  })
+})
+
+describe("formatTime", () => {
+  it("is 12-hour in English and 24-hour in Portuguese", () => {
+    setLocale("en-US")
+    expect(formatTime(AFTERNOON, UTC).replace(/\s/g, " ")).toBe("2:32 PM")
+    setLocale("pt-BR")
+    expect(formatTime(AFTERNOON, UTC)).toBe("14:32")
+  })
+})
+
+describe("formatDayMonth", () => {
+  it("orders day and month by language", () => {
+    setLocale("en-US")
+    expect(formatDayMonth(AFTERNOON, UTC)).toBe("Dec 12")
+    setLocale("pt-BR")
+    expect(formatDayMonth(AFTERNOON, UTC)).toBe("12 de dez.")
+  })
+})
+
+describe("formatRelativeDay", () => {
+  const dayAfter = new Date("2026-12-13T09:00:00Z")
+  const twoDaysAfter = new Date("2026-12-14T09:00:00Z")
+
+  it("says Today and Yesterday, then the date", () => {
+    setLocale("en-US")
+    expect(formatRelativeDay(AFTERNOON, AFTERNOON, UTC).replace(/\s/g, " ")).toBe("Today, 2:32 PM")
+    expect(formatRelativeDay(AFTERNOON, dayAfter, UTC).replace(/\s/g, " ")).toBe("Yesterday, 2:32 PM")
+    expect(formatRelativeDay(AFTERNOON, twoDaysAfter, UTC).replace(/\s/g, " ")).toBe("Dec 12, 2:32 PM")
+  })
+
+  it("does the same in Portuguese", () => {
+    setLocale("pt-BR")
+    expect(formatRelativeDay(AFTERNOON, AFTERNOON, UTC)).toBe("Hoje, 14:32")
+    expect(formatRelativeDay(AFTERNOON, dayAfter, UTC)).toBe("Ontem, 14:32")
+    expect(formatRelativeDay(AFTERNOON, twoDaysAfter, UTC)).toBe("12 de dez., 14:32")
+  })
+})
+
+describe("formatOrdinal", () => {
+  it("English suffixes, including the teens", () => {
+    setLocale("en-US")
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101].map(formatOrdinal)).toEqual([
+      "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st",
+    ])
+  })
+
+  it("Portuguese uses one form", () => {
+    setLocale("pt-BR")
+    expect([1, 2, 3, 11].map(formatOrdinal)).toEqual(["1ª", "2ª", "3ª", "11ª"])
+  })
+})
+
+describe("durations stay identical in both languages", () => {
+  it.each(["en-US", "pt-BR"])("%s", (locale) => {
+    setLocale(locale)
+    expect(formatBlock(15)).toBe("15 min")
+    expect(formatTotal(45)).toBe("45 min")
+    expect(formatTotal(185)).toBe("3h 05")
+  })
+})

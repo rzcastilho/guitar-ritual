@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { createExercise } from "./exercises";
+import { deleteAllPlans, loadStarterPlans } from "./gallery";
+import { seedPlan } from "./plans";
+import { audioItem, clip, diagram, loadTemplates, openTemplateView, tablature, template } from "./templates";
 
 // The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
 // checks on the stylesheet cannot see how components are put together; this audit reads the
@@ -207,4 +211,80 @@ export async function expectConformant(page: Page, route: string) {
   expect.soft(findings.unlabelled, "fields with no visible label").toEqual([]);
   expect.soft(findings.uppercase, "uppercase text not documented").toEqual([]);
   expect.soft(findings.backLink, "back link placement").toEqual([]);
+}
+
+/** The starter plan the gallery routes of the registry are visited with. */
+export const PLAN_KEY = "pentatonic-starter";
+
+export type Visit = { signedIn: boolean; open: (page: Page, ids: Ids) => Promise<string>; also?: (ids: Ids) => string[] };
+export type Ids = { planId: string; exerciseId: string; templateKey: string; templateId: string };
+
+// How the audit reaches each registry route. A registry route with no entry fails the suite.
+export const VISITS: Record<string, Visit> = {
+  "/": { signedIn: false, open: async () => "/" },
+  "/sign-in": { signedIn: false, open: async () => "/sign-in" },
+  "/terms": { signedIn: false, open: async () => "/terms" },
+  "/privacy": { signedIn: false, open: async () => "/privacy" },
+  "/offline": { signedIn: false, open: async () => "/offline" },
+  "404": { signedIn: false, open: async () => "/this-path-does-not-exist" },
+  "500": { signedIn: false, open: async () => "/__test__/boom" },
+  "/plan": { signedIn: true, open: async () => "/plan" },
+  "/plan/:id": { signedIn: true, open: async (_page, ids) => `/plan/${ids.planId}` },
+  "/plans": { signedIn: true, open: async () => "/plans" },
+  "/practice": { signedIn: true, open: async () => "/practice" },
+  "/exercises": { signedIn: true, open: async () => "/exercises" },
+  "/exercises/new": { signedIn: true, open: async () => "/exercises/new" },
+  // The own exercise and, as a second audited visit, the library view of a template with material.
+  "/exercises/:id": {
+    signedIn: true,
+    open: async (_page, ids) => `/exercises/${ids.exerciseId}`,
+    also: (ids) => [`/exercises/${ids.templateId}`],
+  },
+  "/progress": { signedIn: true, open: async () => "/progress" },
+  "/account/export": { signedIn: true, open: async () => "/account/export" },
+  "/account/delete": { signedIn: true, open: async () => "/account/delete" },
+  "/gallery": { signedIn: true, open: async () => "/gallery" },
+  "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
+  "/gallery/plans/:key/exercises/:template_key": {
+    signedIn: true,
+    open: async (_page, ids) => `/gallery/plans/${PLAN_KEY}/exercises/${ids.templateKey}`,
+  },
+};
+
+const WEEK = [1, 2, 3].map((day) => ({ day, count: 2, duration_minutes: 15, start_bpm: 60, target_bpm: 80 }));
+
+/** The global fixtures the gallery and template visits need; call once before the visits. */
+export async function loadVisitFixtures(request: APIRequestContext) {
+  await deleteAllPlans(request);
+  await loadStarterPlans(request);
+  // A starter template the plan uses carries a clip, an audio item, a tablature and a diagram, so
+  // both changed routes (the gallery exercise and the library template view) are audited with material.
+  await loadTemplates(request, [
+    template("chromatic-1-2-3-4", "Cromático 1-2-3-4", {
+      category: "warm_up",
+      default_duration_minutes: 5,
+      texts: {
+        pt: { name: "Cromático 1-2-3-4", instructions: "Toque a sequência cromática 1-2-3-4 em cada corda." },
+        en: { name: "Chromatic 1-2-3-4", instructions: "Play the 1-2-3-4 chromatic sequence on each string." },
+      },
+      clips: [clip()],
+      audio_items: [audioItem()],
+      tablature: tablature(),
+      fretboard: diagram(),
+    }),
+  ]);
+}
+
+/** Seeds the signed-in user's plan, exercise and the template ids the visits open. */
+export async function seedVisitIds(page: Page): Promise<Ids> {
+  const planId = await seedPlan(page, WEEK);
+  await createExercise(page, { name: "Audit exercise" });
+  const exerciseId = page.url().split("/exercises/")[1].split("?")[0];
+  await page.goto(`/gallery/plans/${PLAN_KEY}`);
+  const link = page.locator("#gallery-exercises a[id$='-open']").first();
+  const templateKey = ((await link.getAttribute("id")) ?? "").replace(/^gallery-exercise-|-open$/g, "");
+  await page.goto("/exercises");
+  await openTemplateView(page, "Cromático 1-2-3-4");
+  const templateId = page.url().split("/exercises/")[1].split("?")[0];
+  return { planId, exerciseId, templateKey, templateId };
 }

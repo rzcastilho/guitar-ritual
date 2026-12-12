@@ -49,7 +49,7 @@ defmodule FretmonkWeb.AuthController do
     with :ok <- check_attempt(attempt, params),
          :ok <- check_provider_answer(params),
          {:ok, identity} <- exchange(params, attempt),
-         {:ok, user} <- Accounts.sign_in_with_identity(identity),
+         {:ok, user} <- Accounts.sign_in_with_identity(identity, conn.assigns[:locale]),
          {:ok, conn} <- UserAuth.log_in_user(conn, user) do
       Logger.info("sign_in", event: "sign_in", outcome: "success", user_id: user.id)
       outcome(conn, :success, attempt.return_to || @default_destination)

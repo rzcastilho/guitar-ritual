@@ -11,6 +11,15 @@ config :fretmonk,
   ecto_repos: [Fretmonk.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 
+# Supported interface languages. The first entry is the source language and the runtime
+# fallback; `default_language` is used when the browser lists no supported language.
+config :fretmonk,
+  languages: [
+    %{code: "pt-BR", gettext: "pt_BR", content: "pt", native_name: "Português"},
+    %{code: "en-US", gettext: "en", content: "en", native_name: "English"}
+  ],
+  default_language: "en-US"
+
 # Configure the endpoint
 config :fretmonk, FretmonkWeb.Endpoint,
   url: [host: "localhost"],
@@ -70,6 +79,9 @@ config :fretmonk, :secure_cookie, false
 
 # Text catalog: pt-BR is the only locale of the product
 config :gettext, :default_locale, "pt_BR"
+
+# File references without line numbers, so unrelated edits do not make the .pot stale
+config :gettext, :write_reference_line_numbers, false
 
 # Configure LiveView
 config :phoenix_live_view,

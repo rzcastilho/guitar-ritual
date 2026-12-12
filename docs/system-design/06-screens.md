@@ -23,7 +23,7 @@ Statuses were set on December 11, 2026, after the conformance work of issue #59.
 | Screen | Picture | Source | Route | Status | Deviations | Documented in |
 |---|---|---|---|---|---|---|
 | Landing page | [`landing.png`](screens/landing.png) | [`Landing.dc.html`](screens/source/Landing.dc.html) | `/` | Deviations recorded | Landing scope cuts; section 8. Signed-in visitors go to `/plan`. Adds landing-only tokens `color.bg.band` and `color.bg.surface-tint`. | 03 §25 |
-| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Deviations recorded | Recorded deviations (Google button, layout). States: normal, restricted area, cancelled, failed (`sign-in-error.png`, `LoginErro.dc.html`). | 03 §19; 02 §8 |
+| Sign in | [`sign-in.png`](screens/sign-in.png) | [`Login.dc.html`](screens/source/Login.dc.html) | `/sign-in` | Deviations recorded | Recorded deviations (Google button, layout). States: normal, restricted area, cancelled, failed (`sign-in-error.png`, `LoginErro.dc.html`), account deleted (info notice after an account erasure). | 03 §19; 02 §8 |
 | Plan | [`plan.png`](screens/plan.png) | [`Main.dc.html`](screens/source/Main.dc.html) | `/plan`, `/plan/:id` | Deviations recorded | Section 8. | 03 §1–4 |
 | My plans | [`my-plans.png`](screens/my-plans.png) | [`Planos.dc.html`](screens/source/Planos.dc.html) | `/plans` | Deviations recorded | Delete is offered on the active plan; the publication actions and tags are omitted (publishing is not built); Rename is added. States: populated list; empty state; notice when no plan is active after deleting the active one; armed delete ("Confirmar exclusão"); in-row rename, including right after Duplicate; not-found message with the list refreshed; message at the 100-plan limit. | 03 §23–24 |
 | Practice session | [`session.png`](screens/session.png) | [`Sessao.dc.html`](screens/source/Sessao.dc.html) | `/practice` | Deviations recorded | Sections 6 and 8. | 03 §5–15 |
@@ -33,6 +33,8 @@ Statuses were set on December 11, 2026, after the conformance work of issue #59.
 | Gallery | [`gallery.png`](screens/gallery.png) | [`Galeria.dc.html`](screens/source/Galeria.dc.html) | `/gallery` | Deviations recorded | Section 8. | 03 §20 |
 | Published plan | [`published-plan.png`](screens/published-plan.png) | [`Publicacao.dc.html`](screens/source/Publicacao.dc.html) | `/gallery/plans/:key` | Deviations recorded | Section 8. | 03 §21–22 |
 | Gallery exercise | none | none | `/gallery/plans/:key/exercises/:template_key` | Deviations recorded | No picture; composition in section 8. | 03 §21; this document §8 |
+| Export my data | none | none | `/account/export` | Deviations recorded (provisional: 1440/320 comparison pending operator pre-merge verification) | No picture; composition in section 8. | 02 §1, §5, §6.3, §6.4, §7, §8 |
+| Delete account | none | none | `/account/delete` | Deviations recorded (provisional: 1440/320 comparison pending operator pre-merge verification) | No picture; composition in section 8. | 02 §1.4, §5, §6.3, §6.4, §7, §8 |
 | Terms | none | none | `/terms` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
 | Privacy | none | none | `/privacy` | Deviations recorded | No picture; composition in section 8. | 02 §6.4, §8 |
 | Offline | none | none | `/offline` | Deviations recorded | No picture; system page layout in section 8. Shown by the service worker when a page is not cached. | 03 §26; 04 §3.1 |
@@ -189,3 +191,15 @@ Text and system pages:
 - Terms and privacy: back link above the `h1`, then the provisional notice with its weight-600 lead phrase ("Texto provisório.").
 - 404, 500 and offline share one layout: a centred 640 column with the heading, a sentence and the action as a primary button.
 
+Export my data (`/account/export`, issue 035):
+
+- Opened from the "Export my data" outline button of the account menu (02 §6.3). Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- One column of two cards (02 §5): what the file contains (five items) and what is not included (recordings, internal records). Below them one accent-filled button, "Export my data"; it is the only accent fill of the page.
+- States of the action (hook-owned): idle, busy (ring spinner and "Preparing your file…", button disabled), failed (error notice with "Try again", 02 §8) and offline (neutral notice, button disabled).
+
+Delete account (`/account/delete`, issue 036):
+
+- Opened from the "Delete account" outline button of the account menu (02 §6.3), between "Export my data" and "Sign out". Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- One column of cards (02 §5): what will be erased (six items), and "Export your data first" with a link to the export screen. A neutral notice follows: recordings stay on this device. Then the form: a visible label "Type DELETE to confirm" (EXCLUIR in Portuguese), the text field with its hint, and an action row with Cancel (outline link) and "Delete my account". No accent fill on the page; danger color only on the armed action button and the failure notice.
+- **Deviation from 02 §1.4 (two steps on one button):** the confirmation is a typed word, not a second press. The button is disabled and outline at rest; it becomes enabled with the danger variant when the word matches (case-insensitive, trimmed).
+- States (hook-owned): idle (button disabled), armed (word matches, "Ready to delete" announced, button enabled in danger), busy (ring spinner and "Deleting your account…", button disabled, repeated submits ignored), failed (error notice with "Try again", nothing erased, 02 §8) and offline (neutral notice, button disabled).

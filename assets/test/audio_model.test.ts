@@ -1,5 +1,5 @@
 import {beforeAll, describe, expect, it} from "vitest"
-import en from "../js/i18n/locales/en.json"
+import en from "../js/i18n/locales/en-US.json"
 import {registerLocale} from "../js/i18n/catalog"
 import {
   decide,

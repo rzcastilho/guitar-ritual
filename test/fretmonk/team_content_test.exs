@@ -397,4 +397,101 @@ defmodule Fretmonk.TeamContentTest do
                TeamContent.apply(ctx.identity, %{"templates" => [changed]})
     end
   end
+
+  describe "localized search columns are written on every push (034)" do
+    alias Fretmonk.Exercises.NameKey
+    alias Fretmonk.Templates.TemplateText
+
+    defp template_texts(key) do
+      Repo.all(
+        from t in TemplateText,
+          join: e in Exercise,
+          on: e.id == t.exercise_id,
+          where: e.team_key == ^key,
+          select: {t.language, t.name, t.name_key}
+      )
+    end
+
+    defp plan_texts(key) do
+      Repo.all(
+        from t in ReadyPlanText,
+          join: p in ReadyPlan,
+          on: p.id == t.gallery_plan_id,
+          where: p.team_key == ^key,
+          select: {t.language, t.title, t.description, t.search_text}
+      )
+    end
+
+    test "name_key and search_text are written for every text row", ctx do
+      template =
+        template_attrs(%{
+          key: "loc-template",
+          texts: %{
+            "pt" => %{"name" => "Escala Ação"},
+            "en" => %{"name" => "  Major Scale  "}
+          }
+        })
+
+      item =
+        plan_input(%{
+          key: "loc-plan",
+          template: "loc-template",
+          texts: %{
+            "pt" => %{"title" => "Semana Ação", "description" => "Descrição"},
+            "en" => %{"title" => "Strong Week", "description" => "Daily"}
+          }
+        })
+
+      assert {:ok, _} =
+               TeamContent.apply(ctx.identity, %{"templates" => [template], "plans" => [item]})
+
+      assert [{"en", _, "major scale"}, {"pt", _, "escala acao"}] =
+               Enum.sort(template_texts("loc-template"))
+
+      assert [{"en", _, _, "strong week daily"}, {"pt", _, _, "semana acao descricao"}] =
+               Enum.sort(plan_texts("loc-plan"))
+
+      for {_lang, name, key} <- template_texts("loc-template"),
+          do: assert(key == NameKey.normalize(name))
+    end
+
+    test "a re-push after a name or title change updates them", ctx do
+      template = template_attrs(%{key: "loc-template-2", texts: %{"pt" => %{"name" => "Antes"}}})
+      item = plan_input(%{key: "loc-plan-2", template: "loc-template-2"})
+      body = %{"templates" => [template], "plans" => [item]}
+      assert {:ok, _} = TeamContent.apply(ctx.identity, body)
+
+      template = put_in(template, ["texts", "pt", "name"], "Depois")
+      item = put_in(item, ["texts", "en", "title"], "Renamed Title")
+
+      assert {:ok, _} =
+               TeamContent.apply(ctx.identity, %{
+                 body
+                 | "templates" => [template],
+                   "plans" => [item]
+               })
+
+      assert [{"pt", "Depois", "depois"}] = template_texts("loc-template-2")
+
+      assert {"en", "Renamed Title", _, search} =
+               Enum.find(plan_texts("loc-plan-2"), &(elem(&1, 0) == "en"))
+
+      assert search =~ "renamed title"
+    end
+
+    test "the generated search document follows search_text", ctx do
+      item = plan_input(%{key: "loc-plan-3", template: ctx.template})
+      assert {:ok, _} = TeamContent.apply(ctx.identity, %{"plans" => [item]})
+
+      assert Repo.one(
+               from t in ReadyPlanText,
+                 join: p in ReadyPlan,
+                 on: p.id == t.gallery_plan_id,
+                 where:
+                   p.team_key == "loc-plan-3" and t.language == "en" and
+                     fragment("? @@ to_tsquery('simple', 'plan:*')", t.search_document),
+                 select: count()
+             ) == 1
+    end
+  end
 end

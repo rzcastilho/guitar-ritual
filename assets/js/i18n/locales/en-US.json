@@ -173,6 +173,11 @@
   "clip_player.retry": "Try again",
   "exercise.origin.template": "Template",
   "exercise.origin.own": "Mine",
+  "account.language.label": "Language",
+  "account.language.saved": "Language saved",
+  "account.language.saving": "Saving language…",
+  "account.language.not_saved": "Could not save the language. Try again.",
+  "account.language.announce": "Language changed",
   "theme.announce.dark": "Theme: dark",
   "theme.announce.light": "Theme: light",
   "theme.announce.system": "Theme: follows the system",
@@ -505,5 +510,14 @@
   "audio_player.progress_label": "Position in audio",
   "clip.default_name": "Clip {n}",
   "clip.interval.whole": "whole video",
-  "material.unavailable": "This material could not be shown."
+  "material.unavailable": "This material could not be shown.",
+  "format.ordinal": {
+    "one": "{count}st",
+    "two": "{count}nd",
+    "few": "{count}rd",
+    "other": "{count}th"
+  },
+  "format.relative.today": "Today, {time}",
+  "format.relative.yesterday": "Yesterday, {time}",
+  "format.relative.other": "{day}, {time}"
 }

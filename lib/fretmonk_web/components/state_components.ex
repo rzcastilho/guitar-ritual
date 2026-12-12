@@ -75,12 +75,13 @@ defmodule FretmonkWeb.StateComponents do
   attr :id, :string, required: true
   attr :kind, :atom, values: [:info, :neutral, :error], default: :info
   attr :hidden, :boolean, default: false
+  attr :rest, :global
   slot :title
   slot :inner_block, required: true
 
   def notice(assigns) do
     ~H"""
-    <div id={@id} class={["notice", "notice-#{@kind}"]} hidden={@hidden}>
+    <div id={@id} class={["notice", "notice-#{@kind}"]} hidden={@hidden} {@rest}>
       <.icon :if={@kind == :neutral} name="hero-information-circle" class="notice-icon" />
       <.icon :if={@kind == :error} name="hero-exclamation-triangle" class="notice-icon" />
       <p class="notice-body">

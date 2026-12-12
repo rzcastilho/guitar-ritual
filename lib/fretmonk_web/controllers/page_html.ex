@@ -21,6 +21,16 @@ defmodule FretmonkWeb.PageHTML do
   @doc "The inline stylesheet of the offline page."
   def offline_css, do: @offline_css
 
+  @doc "The text of the account-deleted notice in the language the account was deleted in."
+  def account_deleted_text(code, part) do
+    Gettext.with_locale(FretmonkWeb.Gettext, Fretmonk.Languages.gettext_locale(code), fn ->
+      case part do
+        :title -> gettext("login.account_deleted.title")
+        :text -> gettext("login.account_deleted.text")
+      end
+    end)
+  end
+
   @separator "\u001F"
 
   @doc """

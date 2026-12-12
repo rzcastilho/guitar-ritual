@@ -247,10 +247,6 @@ defmodule Fretmonk.TemplatesTest do
       assert reloaded.name == "Agora em pt"
       assert reloaded.name_key == "agora em pt"
     end
-
-    test "display_language/0 is pt" do
-      assert Templates.display_language() == "pt"
-    end
   end
 
   describe "update reaches the library" do
@@ -581,6 +577,114 @@ defmodule Fretmonk.TemplatesTest do
              )
 
       assert Enum.all?(stored_templates, &(&1.clips == [] and &1.audio_items == []))
+    end
+  end
+
+  describe "localize/2 (034)" do
+    defp both(attrs \\ %{}), do: template_fixture(attrs)
+
+    test "a template with an en text shows all its fields from it" do
+      template = both()
+      [localized] = Templates.localize([template], "en")
+
+      assert localized.name == "Template " <> String.replace_prefix(template.name, "Modelo ", "")
+      assert localized.instructions =~ "Instructions"
+      assert localized.name_key == String.downcase(localized.name)
+      assert localized.id == template.id
+    end
+
+    test "the source language keeps the main row" do
+      template = both()
+      assert [^template] = Templates.localize([template], "pt")
+    end
+
+    test "a template with no text in the language keeps every Portuguese field" do
+      template =
+        both(%{
+          texts: %{"pt" => %{"name" => "Só em português", "instructions" => "Instrução"}}
+        })
+
+      assert [^template] = Templates.localize([template], "en")
+    end
+
+    test "fields are never mixed: an empty en instruction is not filled from Portuguese" do
+      template =
+        both(%{
+          texts: %{
+            "pt" => %{"name" => "Escala", "instructions" => "Toque devagar"},
+            "en" => %{"name" => "Scale"}
+          }
+        })
+
+      [localized] = Templates.localize([template], "en")
+      assert localized.name == "Scale"
+      assert localized.instructions == ""
+    end
+
+    test "rows that are not templates pass through untouched" do
+      own = %{id: Ecto.UUID.generate(), team_key: nil, name: "Meu"}
+      assert [^own] = Templates.localize([own], "en")
+    end
+
+    test "the id and name keys can be renamed" do
+      template = both()
+      row = %{exercise_id: template.id, exercise_name: template.name, team_key: template.team_key}
+
+      [localized] = Templates.localize([row], "en", id: :exercise_id, name: :exercise_name)
+      assert localized.exercise_name =~ "Template"
+    end
+
+    test "a single map gives a single map" do
+      template = both()
+      assert %Exercise{name: "Template" <> _} = Templates.localize(template, "en")
+    end
+  end
+
+  describe "library name search and order on the shown name (034)" do
+    import Fretmonk.AccountsFixtures
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+
+    alias Fretmonk.Exercises
+
+    setup do
+      template_fixture(%{
+        texts: %{
+          "pt" => %{"name" => "Zebra azul"},
+          "en" => %{"name" => "Alpha scale"}
+        }
+      })
+
+      template_fixture(%{
+        texts: %{
+          "pt" => %{"name" => "Abelha"},
+          "en" => %{"name" => "Zulu picking"}
+        }
+      })
+
+      %{
+        pt: scope_fixture(user_fixture(locale: "pt-BR")),
+        en: scope_fixture(user_fixture(locale: "en-US"))
+      }
+    end
+
+    test "order follows the language shown", %{pt: pt, en: en} do
+      assert Enum.map(Exercises.list_library(pt), & &1.name) == ["Abelha", "Zebra azul"]
+      assert Enum.map(Exercises.list_library(en), & &1.name) == ["Alpha scale", "Zulu picking"]
+    end
+
+    test "search matches the shown name only", %{pt: pt, en: en} do
+      assert [%{name: "Alpha scale"}] = Exercises.list_library(en, q: "alpha")
+      assert [] = Exercises.list_library(pt, q: "alpha")
+      assert [%{name: "Abelha"}] = Exercises.list_library(pt, q: "abel")
+      assert %{templates: 1} = Exercises.library_counts(en, q: "alpha")
+    end
+
+    test "search is accent-insensitive on the localized key", %{en: en} do
+      template_fixture(%{
+        texts: %{"pt" => %{"name" => "Ritmo"}, "en" => %{"name" => "Rhythm Étude"}}
+      })
+
+      assert [%{name: "Rhythm Étude"}] = Exercises.list_library(en, q: "etude")
     end
   end
 end

@@ -202,6 +202,15 @@ export class Outbox {
     return result
   }
 
+  /**
+   * Drops every queued fact and mirrored day state of `ownerId` (the account was deleted, so the
+   * server would refuse them). Other owners' records stay; recordings are never touched.
+   */
+  async discardOwner(ownerId: string): Promise<void> {
+    await this.serial(() => this.store.removeOwner(ownerId))
+    await this.refresh()
+  }
+
   /** Retries now: the hook reconnected or the browser came back online. */
   retryNow(): void {
     if (this.backoffTimer) clearTimeout(this.backoffTimer)

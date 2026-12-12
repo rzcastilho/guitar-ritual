@@ -62,6 +62,7 @@ defmodule FretmonkWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
+  plug FretmonkWeb.Plugs.Locale
   plug FretmonkWeb.Router
 
   defp no_cache_service_worker(%Plug.Conn{request_path: "/sw.js"} = conn, _opts) do

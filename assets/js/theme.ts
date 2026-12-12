@@ -2,7 +2,7 @@
 // only sets the `data-theme` / `data-theme-preference` attributes and keeps color transitions off
 // while a switch happens.
 
-import {t} from "./i18n/catalog"
+import {onLanguageChanged, t} from "./i18n/catalog"
 import {renderIndicator, SAVED_VISIBLE_MS} from "./states/save_indicator"
 
 export type ThemePreference = "system" | "dark" | "light"
@@ -56,6 +56,7 @@ export type ThemeControlHook = {
   savingTimer?: ReturnType<typeof setTimeout>
   savedTimer?: ReturnType<typeof setTimeout>
   cleanup?: () => void
+  announced?: boolean
   mounted: () => void
   destroyed: () => void
 }
@@ -112,9 +113,16 @@ export const ThemeControl = {
       }
     }
 
+    // Which indicator is on screen, so a language change can draw it again.
+    let shown: "saving" | "saved" | "not_saved" | null = null
+    const showState = (state: "saving" | "saved" | "not_saved" | null) => {
+      shown = state
+      show(state ? renderIndicator(state, "theme-save-retry") : null)
+    }
+
     const showNotSaved = () => {
       setUnsaved(true)
-      show(renderIndicator("not_saved", "theme-save-retry"))
+      showState("not_saved")
     }
 
     const fail = (seq: number) => {
@@ -127,7 +135,7 @@ export const ThemeControl = {
       const seq = (hook.seq = (hook.seq ?? 0) + 1)
       clearTimers()
       hook.savingTimer = setTimeout(() => {
-        if (hook.seq === seq) show(renderIndicator("saving", "theme-save-retry"))
+        if (hook.seq === seq) showState("saving")
       }, SAVING_DELAY_MS)
 
       hook.timeoutTimer = setTimeout(() => fail(seq), REPLY_TIMEOUT_MS)
@@ -138,8 +146,8 @@ export const ThemeControl = {
         clearTimers()
         if (!reply.ok) return showNotSaved()
         setUnsaved(false)
-        show(renderIndicator("saved", "theme-save-retry"))
-        hook.savedTimer = setTimeout(() => show(null), SAVED_VISIBLE_MS)
+        showState("saved")
+        hook.savedTimer = setTimeout(() => showState(null), SAVED_VISIBLE_MS)
       }
 
       // A LiveView that is not connected throws or rejects instead of replying.
@@ -160,6 +168,7 @@ export const ThemeControl = {
       hook.selected = value
       applyPreference(value)
       press(value)
+      hook.announced = true
       if (announcement) announcement.textContent = t(`theme.announce.${value}`)
       save(value)
     }
@@ -180,7 +189,12 @@ export const ThemeControl = {
     hook.el.addEventListener("click", onClick)
     document.addEventListener("click", onLinkClick, true)
     window.addEventListener("phx:page-loading-stop", onLoadingStop)
+    const offLanguage = onLanguageChanged(() => {
+      if (shown) showState(shown)
+      if (hook.announced && announcement && hook.selected) announcement.textContent = t(`theme.announce.${hook.selected}`)
+    })
     hook.cleanup = () => {
+      offLanguage()
       hook.el.removeEventListener("click", onClick)
       document.removeEventListener("click", onLinkClick, true)
       window.removeEventListener("phx:page-loading-stop", onLoadingStop)

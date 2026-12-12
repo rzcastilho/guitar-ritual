@@ -10,6 +10,7 @@ defmodule FretmonkWeb.AccountMenu do
   use FretmonkWeb, :html
 
   alias Fretmonk.Accounts
+  alias Fretmonk.Languages
   alias Phoenix.LiveView.JS
 
   attr :current_scope, Fretmonk.Accounts.Scope, required: true
@@ -54,14 +55,67 @@ defmodule FretmonkWeb.AccountMenu do
         <p id="account-name" class="account-name" data-user-data>{@name}</p>
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
         <p id="account-provider" class="account-provider">{gettext("account.provider.google")}</p>
+        <.language_control language={@user.locale} />
         <.theme_control theme={Accounts.theme(@user)} />
         <.session_end_animation_control enabled={@user.animate_session_end} />
+        <.link
+          id="account-export-link"
+          navigate={~p"/account/export"}
+          class="outline-button account-action"
+        >
+          {gettext("account.export.menu")}
+        </.link>
+        <.link
+          id="account-delete-link"
+          navigate={~p"/account/delete"}
+          class="outline-button account-action"
+        >
+          {gettext("account.delete.menu")}
+        </.link>
         <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}
           </button>
         </.form>
       </div>
+    </div>
+    """
+  end
+
+  attr :language, :string, required: true
+
+  # Segmented control with one option per supported language, each named in its own language
+  # (contracts/ui-language-control.md). The `LanguageControl` hook owns the DOM after mount,
+  # hence `phx-update="ignore"`.
+  defp language_control(assigns) do
+    assigns = assign(assigns, :options, Languages.all())
+
+    ~H"""
+    <div
+      id="language-control"
+      class="theme-preference language-preference"
+      role="group"
+      aria-labelledby="language-control-label"
+      phx-hook="LanguageControl"
+      phx-update="ignore"
+      data-seq-start="0"
+    >
+      <p id="language-control-label" class="theme-label">{gettext("account.language.label")}</p>
+      <div id="language-options" class="theme-options segmented">
+        <button
+          :for={option <- @options}
+          id={"language-option-#{option.code}"}
+          type="button"
+          class="theme-option segmented-option"
+          data-language-value={option.code}
+          lang={option.code}
+          aria-pressed={to_string(option.code == @language)}
+        >
+          {option.native_name}
+        </button>
+      </div>
+      <div id="language-save-status" class="save-indicator theme-save-status"></div>
+      <p id="language-announcement" class="theme-announcement" role="status" aria-live="polite"></p>
     </div>
     """
   end

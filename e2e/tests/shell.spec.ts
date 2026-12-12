@@ -32,7 +32,7 @@ test("account menu: open focuses the first panel control, re-activation and Esca
   await page.locator(trigger).click();
   await expect(page.locator(trigger)).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(panel)).toBeVisible();
-  await expect(page.locator("#theme-option-system")).toBeFocused();
+  await expect(page.locator("#language-option-pt-BR")).toBeFocused();
 
   await page.locator(trigger).click();
   await expect(page.locator(panel)).toBeHidden();

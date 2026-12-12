@@ -328,3 +328,37 @@ for (const scheme of ["dark", "light"] as const) {
     });
   }
 }
+
+// 035: zero axe violations, including color-contrast, on /account/export in both languages and both themes.
+for (const locale of ["pt-BR", "en-US"] as const) {
+  for (const scheme of ["dark", "light"] as const) {
+    test.describe(`export screen in ${locale}, ${scheme}`, () => {
+      test.use({ locale, colorScheme: scheme });
+
+      test("axe finds no violations on /account/export", async ({ page }) => {
+        await signInFresh(page);
+        await page.goto("/account/export");
+        await expect(page.locator("#data-export-title")).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expectNoViolations(page);
+      });
+    });
+  }
+}
+
+// 036: zero axe violations, including color-contrast, on /account/delete in both languages and both themes.
+for (const locale of ["pt-BR", "en-US"] as const) {
+  for (const scheme of ["dark", "light"] as const) {
+    test.describe(`delete screen in ${locale}, ${scheme}`, () => {
+      test.use({ locale, colorScheme: scheme });
+
+      test("axe finds no violations on /account/delete", async ({ page }) => {
+        await signInFresh(page);
+        await page.goto("/account/delete");
+        await expect(page.locator("#account-delete-title")).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await expectNoViolations(page);
+      });
+    });
+  }
+}

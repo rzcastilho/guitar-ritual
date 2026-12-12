@@ -468,6 +468,24 @@ export function renderManual(mark: MarkType): HTMLElement {
   return box
 }
 
+/** Re-reads the catalog text of a Manual toolbar built by `renderManual`; state and listeners stay. */
+export function relabelManual(box: HTMLElement): void {
+  const text = (selector: string, key: string) => {
+    const node = box.querySelector<HTMLElement>(selector)
+    if (node) node.textContent = t(key)
+  }
+  box.querySelector("#fretboard-marks")?.setAttribute("aria-label", t("fretboard.manual.marks_title"))
+  for (const type of MARK_TYPES) text(`#fretboard-mark-${type} > span:not([aria-hidden])`, `fretboard.manual.mark.${type}`)
+  text('label[for="fretboard-name"]', "fretboard.manual.name_label")
+  box.querySelector("#fretboard-name")?.setAttribute("placeholder", t("fretboard.manual.name_placeholder"))
+  text("#fretboard-start", "fretboard.manual.start")
+  text("#fretboard-start-hint", "fretboard.manual.start_unavailable")
+  text("#fretboard-clear", "fretboard.manual.clear")
+  text("#fretboard-manual-help", "fretboard.manual.help")
+  text("#fretboard-start-confirm", "fretboard.manual.confirm")
+  text("#fretboard-start-cancel", "fretboard.manual.cancel")
+}
+
 /** The confirmation of Start when marks exist; the editor fills the message and opens it. */
 function renderStartDialog(): HTMLElement {
   const dialog = el("dialog", {id: "fretboard-start-dialog", class: "confirm-dialog", "aria-labelledby": "fretboard-start-dialog-body"})

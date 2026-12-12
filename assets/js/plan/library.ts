@@ -1,4 +1,4 @@
-import {t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
 import {ADD_EVENT, DAY_SELECTED_EVENT, type AddRequest} from "./board"
 import {dayName, isDay, type DayNumber} from "./model"
 
@@ -72,7 +72,9 @@ export const PlanLibrary = {
     }
     this.el.addEventListener("click", onClick)
     document.addEventListener(DAY_SELECTED_EVENT, onDay)
+    const offLanguage = onLanguageChanged(() => this.updated())
     this.cleanup = () => {
+      offLanguage()
       this.el.removeEventListener("click", onClick)
       document.removeEventListener(DAY_SELECTED_EVENT, onDay)
     }

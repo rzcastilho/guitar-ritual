@@ -1,4 +1,4 @@
-import {t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
 
 export const SAVED_VISIBLE_MS = 3000
 export type SaveState = "idle" | "saving" | "saved" | "not_saved"
@@ -66,6 +66,7 @@ export class SaveIndicator {
   state: SaveState = "idle"
 
   private el: HTMLElement | null = null
+  private offLanguage: (() => void) | undefined
   private savedOptions: SavedOptions = {}
   private savedTimer: ReturnType<typeof setTimeout> | undefined
   private readonly retryId: string
@@ -79,8 +80,13 @@ export class SaveIndicator {
 
   attach(el: HTMLElement | null): void {
     this.el?.removeEventListener("click", this.onClick)
+    this.offLanguage?.()
+    this.offLanguage = undefined
     this.el = el
-    el?.addEventListener("click", this.onClick)
+    if (el) {
+      el.addEventListener("click", this.onClick)
+      this.offLanguage = onLanguageChanged(() => this.render())
+    }
     this.render()
   }
 
@@ -110,6 +116,8 @@ export class SaveIndicator {
     clearTimeout(this.savedTimer)
     this.savedTimer = undefined
     this.el?.removeEventListener("click", this.onClick)
+    this.offLanguage?.()
+    this.offLanguage = undefined
     this.el = null
   }
 

@@ -612,6 +612,47 @@ describe("Outbox", () => {
   })
 })
 
+describe("discardOwner and removeOwner", () => {
+  const stateFor = (owner: string) => ({
+    owner_id: owner,
+    date: "2026-12-08",
+    weekday: 2,
+    plan_id: "plan-1",
+    focus_block_id: null,
+    blocks: {},
+    saved_at: "2026-12-08T10:00:00.000Z",
+    running_since: null,
+    checkpoint_at: null,
+  })
+
+  async function seeded() {
+    const store = new MemoryStore()
+    await store.addFact({owner_id: "gone", attempts: 0, created_at: 1, fact: dayState(1)})
+    await store.addFact({owner_id: "kept", attempts: 0, created_at: 2, fact: dayState(2)})
+    await store.putDayState(stateFor("gone") as never)
+    await store.putDayState({...stateFor("kept"), weekday: 3} as never)
+    return store
+  }
+
+  it("MemoryStore.removeOwner drops only that owner's facts and day states", async () => {
+    const store = await seeded()
+    await store.removeOwner("gone")
+    expect((await store.listFacts()).map(r => r.owner_id)).toEqual(["kept"])
+    expect(await store.getDayState("gone", "2026-12-08", 2)).toBeUndefined()
+    expect(await store.getDayState("kept", "2026-12-08", 3)).toBeDefined()
+  })
+
+  it("Outbox.discardOwner removes the owner's queue and updates the pending count", async () => {
+    const store = await seeded()
+    const box = new Outbox({store, locks: null, visible: () => true, ownerId: () => "kept", csrfToken: () => null})
+    await box.discardOwner("gone")
+    expect((await store.listFacts()).map(r => r.owner_id)).toEqual(["kept"])
+    await box.discardOwner("kept")
+    expect(await store.listFacts()).toEqual([])
+    expect(box.hasPending()).toBe(false)
+  })
+})
+
 describe("startOutbox", () => {
   afterEach(() => {
     resetOutbox()

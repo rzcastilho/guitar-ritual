@@ -172,6 +172,44 @@ defmodule FretmonkWeb.PageControllerTest do
       refute doc |> LazyHTML.text() |> String.contains?("/plan")
     end
 
+    test "shows the account-deleted notice in the deletion language, once", %{conn: conn} do
+      for {code, title} <- [
+            {"en-US", "Your account was deleted."},
+            {"pt-BR", "Sua conta foi excluída."}
+          ] do
+        conn = with_flash(conn, %{"account_deleted" => code})
+        doc = conn |> get(~p"/sign-in") |> document()
+
+        assert has_selector?(
+                 doc,
+                 "#sign-in-notice #notice-account-deleted.notice-info[lang='#{code}']"
+               )
+
+        assert doc |> LazyHTML.query("#notice-account-deleted") |> LazyHTML.text() =~ title
+
+        again = conn |> recycle() |> get(~p"/sign-in") |> document()
+        refute has_selector?(again, "#notice-account-deleted")
+      end
+    end
+
+    test "the account-deleted notice replaces the restricted one", %{conn: conn} do
+      doc =
+        conn
+        |> with_flash(%{"account_deleted" => "en-US", "restricted" => "restricted"})
+        |> get(~p"/sign-in")
+        |> document()
+
+      assert has_selector?(doc, "#notice-account-deleted")
+      refute has_selector?(doc, "#notice-restricted")
+    end
+
+    test "an unsupported or tampered language shows no account-deleted notice", %{conn: conn} do
+      for value <- ["xx", "<b>", "", 1] do
+        doc = conn |> with_flash(%{"account_deleted" => value}) |> get(~p"/sign-in") |> document()
+        refute has_selector?(doc, "#notice-account-deleted")
+      end
+    end
+
     test "shows no restricted notice on a direct visit", %{conn: conn} do
       doc = conn |> get(~p"/sign-in") |> document()
       refute has_selector?(doc, "#notice-restricted")
@@ -268,6 +306,12 @@ defmodule FretmonkWeb.PageControllerTest do
     titles = titles()
     assert Enum.all?(titles, &(&1 != ""))
     assert titles == Enum.uniq(titles)
+  end
+
+  defp with_flash(conn, flash) do
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> Plug.Conn.put_session("phoenix_flash", flash)
   end
 
   defp with_restricted_flash(conn) do

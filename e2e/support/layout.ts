@@ -17,10 +17,13 @@ export async function expectLayoutSound(page: Page) {
       .filter(visible)
       // Skip the focus-revealed skip link, which sits off-screen until focused, and the
       // screen-reader-only text, which is clipped to a pixel by design.
-      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only"))
+      .filter((e) => !e.classList.contains("skip-link") && !e.classList.contains("sr-only") && !e.classList.contains("progress-sr-only"))
       // An inline link keeps its 44 px hit area as vertical padding on an inline box (018 R-16), so its
       // box may reach into the neighbouring lines of the sentence it belongs to by design.
       .filter((e) => !e.classList.contains("inline-link"))
+      // The gallery exercise name keeps its 44 px hit area as a negative block margin, so its box
+      // reaches into the "category · description" line under it by design (same rule as above).
+      .filter((e) => !e.classList.contains("gallery-exercise-row-name"))
       // Decorative art (hidden from assistive tech) may layer shapes on purpose.
       .filter((e) => !e.closest('[aria-hidden="true"]'));
 

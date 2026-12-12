@@ -9,7 +9,7 @@ import { emulateScheme, type Scheme } from "../support/theme";
 // treatment (research R-01, R-09, R-11, R-22).
 
 const SIGNED_OUT = ["/", "/sign-in"] as const;
-const SIGNED_IN = ["/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/gallery"] as const;
+const SIGNED_IN = ["/plan", "/plans", "/practice", "/exercises", "/exercises/new", "/account/delete", "/gallery"] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, count: 2, duration_minutes: 10 }));
 
 // `/plans` is built by a later story of this feature; its checks start applying once it is served.

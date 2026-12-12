@@ -1,0 +1,287 @@
+defmodule Fretmonk.DataExportTest do
+  use Fretmonk.DataCase, async: false
+
+  import Fretmonk.DataExportFixtures
+  import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+
+  alias Fretmonk.DataExport
+  alias Fretmonk.Exercises.Exercise
+  alias Fretmonk.Plans.Plan
+  alias Fretmonk.Repo
+
+  @now ~U[2026-12-12 23:59:58Z]
+
+  setup do
+    scope = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+    seeded = full_account_fixture(scope)
+    %{scope: scope, seeded: seeded}
+  end
+
+  defp export(scope) do
+    scope
+    |> DataExport.build(@now)
+    |> DataExport.encode()
+    |> IO.iodata_to_binary()
+  end
+
+  defp decode(json), do: Jason.decode!(json)
+
+  test "the document has the five sections in contract order", %{scope: scope} do
+    json = export(scope)
+    assert %Jason.OrderedObject{values: values} = Jason.decode!(json, objects: :ordered_objects)
+
+    assert Keyword.keys(Enum.map(values, fn {k, v} -> {String.to_atom(k), v} end)) ==
+             ~w(format_version generated_at account exercises plans tempo_log sessions)a
+  end
+
+  test "lists everything the user owns", %{scope: scope, seeded: seeded} do
+    doc = scope |> export() |> decode()
+
+    assert doc["format_version"] == 1
+    assert doc["generated_at"] == "2026-12-12T23:59:58Z"
+    ids = MapSet.new(doc["exercises"], & &1["id"])
+    assert Enum.all?(Map.values(seeded.exercises), &MapSet.member?(ids, &1.id))
+    assert length(doc["plans"]) == 3
+    assert Enum.all?(doc["plans"], &(&1["blocks"] != []))
+    assert length(doc["tempo_log"]) == 3
+    assert length(doc["sessions"]) == 3
+
+    account = doc["account"]
+    assert account["email"] == scope.user.email
+    refute Map.has_key?(account, "provider_uid")
+    assert account["sign_in_provider"] == "google"
+  end
+
+  test "excludes the soft-deleted tempo entry", %{scope: scope, seeded: seeded} do
+    doc = scope |> export() |> decode()
+    refute Enum.any?(doc["tempo_log"], &(&1["bpm"] == seeded.deleted_tempo_entry.bpm))
+  end
+
+  test "a session whose plan was deleted has a null plan name", %{scope: scope} do
+    doc = scope |> export() |> decode()
+    assert Enum.count(doc["sessions"], &is_nil(&1["plan_name"])) == 1
+    assert Enum.any?(doc["sessions"], &(&1["plan_name"] == "Export plan 1"))
+  end
+
+  test "exercise material is exported with coded values and full video urls", %{
+    scope: scope,
+    seeded: seeded
+  } do
+    doc = scope |> export() |> decode()
+    by_id = Map.new(doc["exercises"], &{&1["id"], &1})
+
+    clips = by_id[seeded.exercises.clips.id]
+    assert [%{"video_url" => "https://www.youtube.com/watch?v=" <> _} | _] = clips["video_clips"]
+
+    tab = by_id[seeded.exercises.tablature.id]
+    assert tab["tuning"] == "drop_d"
+    assert [%{"string" => _, "fret" => _, "muted" => _} | _] = tab["tablature"]["notes"]
+
+    assert by_id[seeded.exercises.fretboard.id]["fretboard"] |> is_map()
+    assert [%{"kind" => kind} | _] = by_id[seeded.exercises.audio.id]["audio_links"]
+    assert kind in ["backing", "reference"]
+    refute Enum.any?(doc["exercises"], &Map.has_key?(&1, "name_key"))
+  end
+
+  test "timestamps are ISO 8601 UTC and dates are plain", %{scope: scope} do
+    doc = scope |> export() |> decode()
+
+    for at <- [
+          doc["account"]["created_at"],
+          hd(doc["exercises"])["created_at"],
+          hd(doc["tempo_log"])["logged_at"]
+        ] do
+      assert at =~ ~r/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/
+    end
+
+    assert hd(doc["sessions"])["date"] =~ ~r/\A\d{4}-\d{2}-\d{2}\z/
+  end
+
+  test "accents and emoji stay intact", %{scope: scope} do
+    fixture =
+      exercise_with_attrs_fixture(scope, %{
+        "name" => "Escala pentatônica 🎸",
+        "category" => "technique",
+        "default_duration_minutes" => 10,
+        "default_start_bpm" => 60,
+        "default_target_bpm" => 90,
+        "instructions" => "Palhetada alternada — ação"
+      })
+
+    json = export(scope)
+
+    assert json =~ "Escala pentatônica 🎸"
+    assert json =~ "Palhetada alternada — ação"
+    assert fixture.id
+  end
+
+  test "a gallery origin author is written as the catalog text", %{scope: scope} do
+    {1, _} =
+      Repo.update_all(
+        from(p in Plan, where: p.user_id == ^scope.user.id and p.name == "Export plan 2"),
+        set: [
+          origin: :gallery,
+          source_key: "rock",
+          source_title: "Rock Discipline",
+          source_author: "team"
+        ]
+      )
+
+    doc = scope |> export() |> decode()
+    plan = Enum.find(doc["plans"], &(&1["name"] == "Export plan 2"))
+    assert plan["origin_kind"] == "gallery"
+    assert %{"title" => "Rock Discipline", "author" => author} = plan["origin"]
+    assert is_binary(author) and author != "team"
+  end
+
+  test "filename uses the UTC date" do
+    assert DataExport.filename(~U[2026-12-12 23:59:58Z]) == "fretmonk-data-2026-12-12.json"
+    assert DataExport.filename(~U[2027-01-01 00:00:00Z]) == "fretmonk-data-2027-01-01.json"
+  end
+
+  test "building changes nothing", %{scope: scope} do
+    count = fn -> Repo.aggregate(Exercise, :count) end
+
+    stamps = fn ->
+      Repo.all(from(e in Exercise, select: {e.id, e.updated_at}) |> order_by([e], e.id))
+    end
+
+    {before_count, before_stamps} = {count.(), stamps.()}
+
+    _ = export(scope)
+
+    assert count.() == before_count
+    assert stamps.() == before_stamps
+  end
+
+  @tag timeout: 120_000
+  test "500 exercises and 1,825 sessions build within a generous bound", %{scope: scope} do
+    now = DateTime.utc_now()
+
+    exercises =
+      for n <- 1..500 do
+        %{
+          id: Ecto.UUID.generate(),
+          user_id: scope.user.id,
+          name: "Bulk #{n}",
+          name_key: "bulk #{n}",
+          category: :technique,
+          default_duration_minutes: 10,
+          default_start_bpm: 60,
+          default_target_bpm: 90,
+          instructions: "",
+          tuning: :standard,
+          tab_signature: "4/4",
+          tab_measures: 2,
+          tab_notes: [],
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    exercises |> Enum.chunk_every(100) |> Enum.each(&Repo.insert_all(Exercise, &1))
+
+    sessions =
+      for n <- 1..1825 do
+        %{
+          id: Ecto.UUID.generate(),
+          user_id: scope.user.id,
+          date: Date.add(Date.utc_today(), -n - 10),
+          weekday: 1,
+          minutes: 30,
+          block_count: 2,
+          inserted_at: now
+        }
+      end
+
+    sessions
+    |> Enum.chunk_every(500)
+    |> Enum.each(&Repo.insert_all(Fretmonk.Practice.CompletedSession, &1))
+
+    {micros, json} = :timer.tc(fn -> export(scope) end)
+    assert micros < 30_000_000
+    assert length(decode(json)["exercises"]) >= 500
+  end
+
+  describe "an account with no content of its own" do
+    setup do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+
+      {1, _} =
+        Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^user.id),
+          set: [name: nil, photo_url: nil]
+        )
+
+      %{empty_scope: scope_fixture(Repo.get!(Fretmonk.Accounts.User, user.id))}
+    end
+
+    test "has the account and four empty lists, with nullable fields as null", %{
+      empty_scope: scope
+    } do
+      doc = scope |> export() |> decode()
+
+      assert doc["account"]["email"] == scope.user.email
+      assert doc["account"]["name"] == nil
+      assert doc["account"]["photo_url"] == nil
+      assert Map.has_key?(doc["account"], "name")
+      assert Map.has_key?(doc["account"], "photo_url")
+
+      for section <- ~w(exercises plans tempo_log sessions) do
+        assert doc[section] == [], "#{section} should be an empty list"
+      end
+    end
+  end
+
+  describe "ownership" do
+    setup %{scope: scope} do
+      other_user = Fretmonk.AccountsFixtures.user_fixture()
+      other_scope = scope_fixture(other_user)
+      other = full_account_fixture(other_scope)
+
+      # A block of the exporting user pointing at the other user's exercise must not leak it.
+      [own_plan | _] = Repo.all(from(p in Plan, where: p.user_id == ^scope.user.id, limit: 1))
+
+      {_, _} =
+        Repo.update_all(
+          from(b in Fretmonk.Plans.Block,
+            where: b.plan_id == ^own_plan.id,
+            update: [set: [exercise_id: ^other.exercises.clips.id]]
+          ),
+          []
+        )
+
+      %{other_user: other_user, other: other}
+    end
+
+    test "none of another user's ids, email or content appear", ctx do
+      json = export(ctx.scope)
+      other_ids = Enum.map(ctx.other.exercises, fn {_, e} -> e.id end)
+
+      for id <- [ctx.other_user.id, ctx.other_user.email | other_ids] do
+        refute json =~ to_string(id)
+      end
+
+      for plan <- ctx.other.plans, do: refute(json =~ to_string(plan.id))
+
+      doc = decode(json)
+      assert MapSet.disjoint?(MapSet.new(doc["exercises"], & &1["id"]), MapSet.new(other_ids))
+      assert length(doc["plans"]) == 3
+      assert length(doc["tempo_log"]) == 3
+      assert length(doc["sessions"]) == 3
+      assert doc["account"]["email"] == ctx.scope.user.email
+    end
+
+    test "internal and secret fields never appear", ctx do
+      json = export(ctx.scope)
+
+      for key <-
+            ~w(provider_uid lock_version name_key team_key source_key user_id token
+               usage_event day_state recording) do
+        refute json =~ ~s("#{key}")
+      end
+
+      refute json =~ to_string(ctx.scope.user.id)
+      refute json =~ "provider_uid"
+    end
+  end
+end

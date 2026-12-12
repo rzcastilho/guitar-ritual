@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Metrics, Repo}
+  alias Fretmonk.{Clock, Languages, Metrics, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -22,13 +22,17 @@ defmodule Fretmonk.Accounts do
 
   A missing `sub` or email, or any database error, yields
   `{:error, :account_error}` and writes nothing.
+
+  `locale` is the detected interface language. It is stored on insert only: an existing
+  account keeps its language (research R-04). An unsupported code falls back to the default.
   """
-  def sign_in_with_identity(identity) when is_map(identity) do
+  def sign_in_with_identity(identity, locale \\ nil) when is_map(identity) do
+    locale = if Languages.supported?(locale), do: locale, else: Languages.default()
     now = Clock.utc_now()
 
     with sub when is_binary(sub) <- clean(identity[:sub]),
          email when is_binary(email) <- clean(identity[:email]),
-         {:ok, user} <- upsert_user(sub, email, identity, now) do
+         {:ok, user} <- upsert_user(sub, email, identity, locale, now) do
       # A row inserted by this call carries exactly `now` (set in `upsert_user/4`); an existing
       # row keeps its older `inserted_at`. Measured outside any transaction (feature 029).
       if user.inserted_at == now,
@@ -40,7 +44,7 @@ defmodule Fretmonk.Accounts do
     end
   end
 
-  defp upsert_user(sub, email, identity, now) do
+  defp upsert_user(sub, email, identity, locale, now) do
     attrs = %{
       name: identity[:name] |> clean() |> truncate(@max_name),
       email: email,
@@ -48,7 +52,13 @@ defmodule Fretmonk.Accounts do
     }
 
     changeset =
-      %User{provider: :google, provider_uid: sub, last_access_at: now, inserted_at: now}
+      %User{
+        provider: :google,
+        provider_uid: sub,
+        locale: locale,
+        last_access_at: now,
+        inserted_at: now
+      }
       |> User.identity_changeset(attrs)
 
     Repo.insert(changeset,
@@ -93,6 +103,47 @@ defmodule Fretmonk.Accounts do
   def delete_account(%User{} = user), do: Repo.delete(user)
 
   @doc """
+  Erases the scope's own account and everything it owns, all or nothing (feature 036, R-03).
+
+  The id comes from the scope only. The user row is locked first, so two concurrent calls are
+  serialised and the second finds no row. FK cascades remove the owned rows and the
+  `usage_events_anonymize` trigger re-keys the usage events. The `:account_delete` fault seam
+  runs *after* the delete, so an injected failure proves the rollback.
+
+  Returns `{:ok, %{locale: locale, socket_ids: ids}}` (the LiveView socket ids of every
+  session, for the caller to disconnect after commit), `{:error, :not_found}` (already
+  deleted, nothing written) or `{:error, :failed}` (rolled back).
+  """
+  @spec delete_own_account(Scope.t()) ::
+          {:ok, %{locale: String.t(), socket_ids: [String.t()]}}
+          | {:error, :not_found | :failed}
+  def delete_own_account(%Scope{user: %User{id: id}}) do
+    # The single place where wave 006 must withdraw the user's publications, *before* the
+    # `users` delete below. `gallery_plan_blocks.exercise_id` is `on_delete: :restrict`, so a
+    # published plan that points at one of the user's exercises would otherwise block the
+    # cascade (data-model.md § 4). Until then nothing here touches other users or Team content.
+    Repo.transaction(fn ->
+      case Repo.one(from u in User, where: u.id == ^id, select: u.locale, lock: "FOR UPDATE") do
+        nil ->
+          Repo.rollback(:not_found)
+
+        locale ->
+          hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
+          Repo.delete_all(from u in User, where: u.id == ^id)
+          FaultInjection.maybe_fail!(:account_delete, id)
+          FaultInjection.maybe_delay!(:account_delete, id)
+
+          %{
+            locale: locale,
+            socket_ids: Enum.map(hashes, &("user_sessions:" <> Base.url_encode64(&1)))
+          }
+      end
+    end)
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :failed}
+  end
+
+  @doc """
   The name to show for `user`: the provider name, or the catalog default
   when the provider gave none. The email is never a fallback (R-06).
   """
@@ -127,6 +178,28 @@ defmodule Fretmonk.Accounts do
         {:ok, updated} -> {:ok, updated}
         {:error, _} -> {:error, :invalid}
       end
+    end
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  @doc """
+  Stores the interface language of the scope's own user (FR-003). `code` must be a supported
+  language code. Returns `{:ok, user}`, `{:error, :invalid}` (no write) or `{:error, :db_error}`.
+  """
+  def update_locale(%Scope{user: %User{} = user}, code) do
+    if Languages.supported?(code) do
+      FaultInjection.maybe_fail!(:locale_save, user.id)
+
+      user
+      |> User.locale_changeset(%{locale: code})
+      |> Repo.update()
+      |> case do
+        {:ok, updated} -> {:ok, updated}
+        {:error, _} -> {:error, :invalid}
+      end
+    else
+      {:error, :invalid}
     end
   rescue
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}

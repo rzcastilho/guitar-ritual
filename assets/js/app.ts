@@ -6,6 +6,8 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/fretmonk"
 import topbar from "../vendor/topbar"
 import {AvatarFallback} from "./avatar"
+import {AccountDelete} from "./account_delete"
+import {DataExport} from "./data_export"
 import {initDialogs} from "./dialog"
 import {ExerciseEditor} from "./exercise_editor"
 import {ExerciseList} from "./exercise_list"
@@ -20,6 +22,7 @@ import {startOutbox} from "./practice/outbox"
 import {initSessionOwner} from "./session_owner"
 import {initLanding} from "./landing"
 import {initSignIn} from "./sign_in"
+import {LanguageControl} from "./i18n/language_control"
 import {initTheme, ThemeControl} from "./theme"
 import {connectZoneParams} from "./time_zone"
 import {WelcomeIntro} from "./welcome_intro"
@@ -41,7 +44,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: () => ({_csrf_token: csrfToken, ...connectZoneParams()}),
-  hooks: {...colocatedHooks, AudioPreview, AvatarFallback, ClipPreview, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
+  hooks: {...colocatedHooks, AccountDelete, AudioPreview, AvatarFallback, ClipPreview, DataExport, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, LanguageControl, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
-import en from "../js/i18n/locales/en.json"
+import en from "../js/i18n/locales/en-US.json"
 import ptBR from "../js/i18n/locales/pt-BR.json"
 import {registerLocale} from "../js/i18n/catalog"
 import {ClipController} from "../js/clip_player/controller"
@@ -229,7 +229,7 @@ describe("Portuguese speeds", () => {
 })
 
 describe("English", () => {
-  it("renders from the shipped en.json catalog", async () => {
+  it("renders from the shipped en-US.json catalog", async () => {
     document.documentElement.lang = "en"
     const {controller} = setup()
     controller.select(CLIP, {play: false})
