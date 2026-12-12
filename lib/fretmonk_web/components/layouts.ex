@@ -10,12 +10,28 @@ defmodule FretmonkWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  The document language derived from the Gettext locale (`pt_BR` → `pt-BR`).
+  The document language: the code of the active Gettext locale (`pt_BR` → `pt-BR`,
+  `en` → `en-US`).
   """
   def html_lang do
-    FretmonkWeb.Gettext
-    |> Gettext.get_locale()
-    |> String.replace("_", "-")
+    locale = Gettext.get_locale(FretmonkWeb.Gettext)
+
+    with nil <- pseudo_lang(locale),
+         %{code: code} <- Enum.find(Fretmonk.Languages.all(), &(&1.gettext == locale)) do
+      code
+    else
+      nil -> Fretmonk.Languages.source().code
+      pseudo -> pseudo
+    end
+  end
+
+  # Test builds only: the `qps-ploc` pseudo-language announces itself so the client registers
+  # its own pseudo catalog.
+  if Application.compile_env(:fretmonk, :test_routes, false) do
+    defp pseudo_lang("qps-ploc"), do: "qps-ploc"
+    defp pseudo_lang(_locale), do: nil
+  else
+    defp pseudo_lang(_locale), do: nil
   end
 
   @doc """

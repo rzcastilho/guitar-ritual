@@ -92,7 +92,13 @@ defmodule Fretmonk.MixProject do
         "esbuild service_worker --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "gettext.extract --check-up-to-date",
+        "format",
+        "test"
+      ]
     ]
   end
 end

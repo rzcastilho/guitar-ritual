@@ -2,7 +2,7 @@ defmodule FretmonkWeb.FrameHooks do
   @moduledoc """
   `on_mount` hook of the internal frame: assigns the current menu destination,
   the page title and a per-LiveView correlation id (used by error reporting), and
-  handles the account menu's `theme:set` and `session_end_animation:set` events and the
+  handles the account menu's `theme:set`, `language:set` and `session_end_animation:set` events and the
   first-sign-in welcome's `welcome:seen` event for every screen.
   """
   import Phoenix.Component, only: [assign: 3]
@@ -10,6 +10,7 @@ defmodule FretmonkWeb.FrameHooks do
   require Logger
 
   alias Fretmonk.Accounts
+  alias Fretmonk.Languages
   alias FretmonkWeb.Navigation
 
   def on_mount(:default, _params, _session, socket) do
@@ -41,6 +42,34 @@ defmodule FretmonkWeb.FrameHooks do
         end
 
         {:halt, %{ok: false, seq: seq}, socket}
+    end
+  end
+
+  # `language:set` (contracts/live-events.md): the owner is always the scope's user.
+  defp handle_event("language:set", params, socket) do
+    seq = params["seq"]
+    user = socket.assigns.current_scope.user
+
+    case params["language"] do
+      code when code == user.locale ->
+        if Languages.supported?(code),
+          do: {:halt, %{ok: true, language: code, seq: seq}, socket},
+          else: {:halt, %{ok: false, seq: seq}, socket}
+
+      code ->
+        case Accounts.update_locale(socket.assigns.current_scope, code) do
+          {:ok, updated} ->
+            Gettext.put_locale(FretmonkWeb.Gettext, Languages.gettext_locale(updated.locale))
+            scope = %{socket.assigns.current_scope | user: updated}
+            reply = %{ok: true, language: updated.locale, seq: seq}
+
+            {:halt, reply,
+             socket |> assign(:current_scope, scope) |> assign(:locale, updated.locale)}
+
+          {:error, reason} ->
+            if reason == :db_error, do: Logger.error("locale_save_failed", user_id: user.id)
+            {:halt, %{ok: false, seq: seq}, socket}
+        end
     end
   end
 

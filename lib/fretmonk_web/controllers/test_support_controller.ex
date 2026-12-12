@@ -158,6 +158,22 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       send_resp(conn, :no_content, "")
     end
 
+    @doc """
+    `POST /__test__/locale/pseudo`: turns the `qps-ploc` pseudo-language on for this browser's
+    session (the pt-BR text 40% longer), so layout specs can check longer strings.
+    """
+    def set_pseudo_locale(conn, _params) do
+      conn
+      |> put_session("pseudo_locale", "qps-ploc")
+      |> send_resp(:no_content, "")
+    end
+
+    @doc "`POST /__test__/account/fail-next-locale-save`: the next language save fails once."
+    def fail_next_locale_save(conn, _params) do
+      arm(conn, :locale_save)
+      send_resp(conn, :no_content, "")
+    end
+
     @doc "`POST /__test__/account/fail-next-theme-save`: the next theme save fails once."
     def fail_next_theme_save(conn, _params) do
       arm(conn, :theme_save)

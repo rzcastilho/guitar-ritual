@@ -1,14 +1,13 @@
 // DOM of the clip player (contracts/ui-clip-player.md § 2), driven by `PlaybackState`.
 // Clip names are untrusted: only `textContent`. No form controls other than plain buttons.
 
-import {currentLocale, t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
+import {formatSpeed} from "../i18n/format"
 import type {ClipController, PlaybackState} from "./controller"
 import {SPEEDS, clipLength, elapsed, formatClipTime, watchUrl, type Status} from "./clip_model"
 
-/** "0,5×" in pt-BR, "0.5×" in en: the rate is formatted for the locale before it is bound. */
-function speedOption(rate: number): string {
-  return t("clip_player.speed.option", {speed: rate.toLocaleString(currentLocale())})
-}
+/** "0,5×" in pt-BR, "0.5×" in en: the one speed formatter. */
+const speedOption = formatSpeed
 
 export type ClipPlayerOptions = {
   /** `design`: the editor preview layout (media button over the video, elapsed/progress/length). */
@@ -23,6 +22,8 @@ export type ClipPlayerView = {
   /** The element the platform player mounts into (`#P-frame`). */
   frame: HTMLElement
   render(state: PlaybackState): void
+  /** Stops following language changes (also done once the element leaves the document). */
+  destroy(): void
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -130,7 +131,8 @@ export function createClipPlayerView(
     "aria-labelledby": id("speeds-label"),
   })
   const speedOptions = el("div", {class: "segmented segmented-pill"})
-  speeds.append(el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label")), speedOptions)
+  const speedsLabel = el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label"))
+  speeds.append(speedsLabel, speedOptions)
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
@@ -281,7 +283,40 @@ export function createClipPlayerView(
     previous = state
   }
 
+  // Static labels; the state-driven ones are redrawn by `render` from the controller's state.
+  function relabel(): void {
+    loading.textContent = t("clip_player.loading")
+    retry.textContent = t("clip_player.retry")
+    openYoutube.replaceChildren(
+      t("media.video.open_on_youtube"),
+      el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")),
+    )
+    elapsedEl.setAttribute("aria-label", t("editor.preview.elapsed_label"))
+    lengthEl.setAttribute("aria-label", t("editor.preview.length_label"))
+    progress.setAttribute("aria-label", t("clip_player.progress_label"))
+    restart.textContent = t("clip_player.restart")
+    loop.textContent = t("clip_player.loop")
+    speedsLabel.textContent = t("clip_player.speed.label")
+    open.replaceChildren(
+      t("clip_player.open"),
+      el("span", {class: "hero-arrow-top-right-on-square", "aria-hidden": "true"}),
+      el("span", {class: "sr-only"}, t("clip_player.open_new_tab_hint")),
+    )
+    render(controller.state)
+  }
+
+  let wasConnected = false
+  const off = onLanguageChanged(() => {
+    // Nobody tears the view down explicitly in every host: leaving the document ends it.
+    if (root.isConnected) wasConnected = true
+    else if (wasConnected) return destroy()
+    relabel()
+  })
+  function destroy(): void {
+    off()
+  }
+
   controller.onChange = render
   render(controller.state)
-  return {el: root, frame, render}
+  return {el: root, frame, render, destroy}
 }

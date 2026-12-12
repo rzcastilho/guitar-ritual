@@ -432,10 +432,10 @@ defmodule Fretmonk.GalleryTest do
     end
   end
 
-  describe "fetch_for_copy/1 fretboard" do
+  describe "fetch_for_copy/2 fretboard" do
     test "templates carry their stored fretboard value, Blank as nil" do
       load(plan_input(%{key: "diagram-plan"}))
-      assert {:ok, %{templates: [blank]}} = Gallery.fetch_for_copy("diagram-plan")
+      assert {:ok, %{templates: [blank]}} = Gallery.fetch_for_copy("diagram-plan", "pt")
       assert blank.fretboard == nil
 
       config = Fretmonk.ExercisesFixtures.fretboard_config(%{"mode" => "both"})
@@ -444,8 +444,95 @@ defmodule Fretmonk.GalleryTest do
       |> Ecto.Changeset.change(fretboard: config)
       |> Repo.update!()
 
-      assert {:ok, %{templates: [drawn]}} = Gallery.fetch_for_copy("diagram-plan")
+      assert {:ok, %{templates: [drawn]}} = Gallery.fetch_for_copy("diagram-plan", "pt")
       assert drawn.fretboard == config
+    end
+  end
+
+  describe "localize/2 and the shown language (034)" do
+    defp en_scope, do: scope_fixture(user_fixture(locale: "en-US"))
+
+    test "localize/2 replaces title and description together", %{scope: scope} do
+      load(plan_input(%{key: "loc-1"}))
+      [card] = Gallery.list_plans(scope, %{q: "", level: nil, topic: nil}, 0)
+      assert card.title =~ "Plano"
+
+      [localized] = Gallery.localize([card], "en")
+      assert localized.title =~ "Plan "
+      assert localized.description =~ "Description"
+      assert [^card] = Gallery.localize([card], "pt")
+    end
+
+    test "a plan with no en text keeps title and description in Portuguese" do
+      load(
+        plan_input(%{
+          key: "loc-2",
+          texts: %{"pt" => %{"title" => "Só pt", "description" => "Descrição pt"}}
+        })
+      )
+
+      [card] = Gallery.list_plans(en_scope(), %{q: "", level: nil, topic: nil}, 0)
+      assert {card.title, card.description} == {"Só pt", "Descrição pt"}
+    end
+
+    test "list and detail show the user's language" do
+      load(plan_input(%{key: "loc-3"}))
+      scope = en_scope()
+
+      assert [%{title: "Plan " <> _}] =
+               Gallery.list_plans(scope, %{q: "", level: nil, topic: nil}, 0)
+
+      assert {:ok, %{title: "Plan " <> _, description: "Description" <> _}} =
+               Gallery.get_plan(scope, "loc-3")
+
+      assert {:ok, %{plan: %{title: "Plan " <> _}, template: %{name: "Template" <> _}}} =
+               Gallery.get_plan_exercise(scope, "loc-3", "chromatic-1-2-3-4")
+    end
+
+    test "search matches the shown text, not the other language" do
+      load(
+        plan_input(%{
+          key: "loc-4",
+          texts: %{
+            "pt" => %{"title" => "Escalas de cinco notas", "description" => ""},
+            "en" => %{"title" => "Pentatonic scales", "description" => ""}
+          }
+        })
+      )
+
+      en = en_scope()
+      pt = scope_fixture(user_fixture(locale: "pt-BR"))
+      by = fn scope, q -> Gallery.list_plans(scope, %{q: q, level: nil, topic: nil}, 0) end
+
+      assert [%{key: "loc-4"}] = by.(en, "pentatonic")
+      assert [] = by.(en, "cinco")
+      assert [%{key: "loc-4"}] = by.(pt, "cinco")
+      assert [] = by.(pt, "pentatonic")
+      assert Gallery.count_plans(en, %{q: "pentatonic", level: nil, topic: nil}) == 1
+    end
+
+    test "a plan with no en text is searched by its Portuguese text" do
+      load(
+        plan_input(%{
+          key: "loc-5",
+          texts: %{"pt" => %{"title" => "Arpejos", "description" => ""}}
+        })
+      )
+
+      assert [%{key: "loc-5"}] =
+               Gallery.list_plans(en_scope(), %{q: "arpejos", level: nil, topic: nil}, 0)
+    end
+
+    test "fetch_for_copy/2 returns the localized plan and templates" do
+      load(plan_input(%{key: "loc-6"}))
+
+      assert {:ok, en} = Gallery.fetch_for_copy("loc-6", "en")
+      assert en.title =~ "Plan "
+      assert [%{name: "Template" <> _, instructions: "Instructions" <> _}] = en.templates
+
+      assert {:ok, pt} = Gallery.fetch_for_copy("loc-6", "pt")
+      assert pt.title =~ "Plano"
+      assert [%{name: "Modelo" <> _}] = pt.templates
     end
   end
 end

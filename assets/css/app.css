@@ -2228,11 +2228,10 @@ button.clip-thumb:hover .clip-thumb-play {
   border-radius: var(--fm-radius-circle);
 }
 
+/* A longer category name wraps rather than being cut (034 US4). */
 .plan-block-category > span:not(.category-marker) {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* The whole name wraps, so different blocks never read the same (plan.png). */
@@ -4494,6 +4493,11 @@ button.clip-thumb:hover .clip-thumb-play {
   flex-wrap: nowrap;
 }
 
+/* Language options wrap to two rows before truncating (ui-language-control.md). */
+.language-preference .theme-options.segmented {
+  flex-wrap: wrap;
+}
+
 /* Look comes from `.segmented-option`; the items share the full-width row by their label width (02 § 6.3). */
 .theme-option {
   flex: 1 1 auto;
@@ -6142,6 +6146,13 @@ button.clip-thumb:hover .clip-thumb-play {
   gap: var(--fm-space-4) var(--fm-space-8);
 }
 
+/* A longer label wraps to a second line instead of pushing the page wider (034 US4). */
+.gallery-copy-button {
+  max-inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+}
+
 .gallery-copy-button[aria-disabled="true"] {
   opacity: 0.7;
   cursor: progress;
@@ -6285,11 +6296,9 @@ button.clip-thumb:hover .clip-thumb-play {
 .gallery-exercise-row-meta {
   max-inline-size: 100%;
   margin: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--fm-color-text-tertiary);
   font-size: var(--fm-font-size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .gallery-exercise-row-material {
@@ -7926,6 +7935,13 @@ button.clip-thumb:hover .clip-thumb-play {
   .progress-day-tooltip {
     inset-inline-start: 0;
     transform: none;
+  }
+
+  /* The middle days keep the tooltip centred, so longer text grows both ways (034 US4). */
+  .progress-day:nth-child(3) .progress-day-tooltip,
+  .progress-day:nth-child(4) .progress-day-tooltip {
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
   }
 
   .progress-day:nth-child(n + 5) .progress-day-tooltip {

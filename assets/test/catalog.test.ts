@@ -1,6 +1,7 @@
 import {readdirSync, readFileSync} from "node:fs"
 import {join} from "node:path"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import formulas from "../js/music/formulas.json"
 import {registerLocale, t, tn} from "../js/i18n/catalog"
 
 const LOCALES_DIR = join(__dirname, "../js/i18n/locales")
@@ -115,13 +116,29 @@ describe("locale files", () => {
     }
   })
 
+  it("note names and interval labels are identical in every language (R-08)", () => {
+    const notes = (file: string) =>
+      Object.fromEntries(Object.entries(load(file)).filter(([key]) => key.startsWith("fretboard.note.")))
+    const [reference, ...rest] = files
+    expect(Object.keys(notes(reference)).length).toBe(12)
+    for (const file of rest) {
+      expect(notes(file), `${file} vs ${reference}`).toEqual(notes(reference))
+    }
+    // Interval labels live once, in formulas.json, never in a catalog: letters and numbers only.
+    expect(formulas.labels).toHaveLength(12)
+    for (const label of formulas.labels) expect(label).toMatch(/^[♭♯]?\d$/)
+    for (const file of files) {
+      expect(Object.keys(load(file)).filter((key) => key.startsWith("fretboard.interval."))).toEqual([])
+    }
+  })
+
   it("clip_player.* keys exist in pt-BR and en with the same placeholders", () => {
     const placeholders = (value: string | Record<string, string>) =>
       (typeof value === "string" ? [value] : Object.values(value))
         .flatMap(text => text.match(/\{\w+\}/g) ?? [])
         .sort()
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const keys = Object.keys(pt).filter(k => k.startsWith("clip_player."))
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(en).filter(k => k.startsWith("clip_player.")).sort()).toEqual(keys.slice().sort())
@@ -132,7 +149,7 @@ describe("locale files", () => {
 
   it("exercise.material.* keys exist in pt-BR and en with the same placeholders and are filled", () => {
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const keys = [
       "exercise.material.part.videos",
       "exercise.material.part.audio",
@@ -154,7 +171,7 @@ describe("locale files", () => {
 
   it("practice texts follow the screen contract", () => {
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const removed = [
       "practice.tools.soon",
       "practice.tools.plan_link",
@@ -170,7 +187,7 @@ describe("locale files", () => {
 
   it("design-conformance keys exist and the renamed categories read as the design copy", () => {
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     expect(pt["plan.week.free"]).toBe("Livre")
     expect(en["plan.week.free"]).toBe("Free")
     expect(pt["practice.header.edit_plan"]).toBe("Editar plano")
@@ -194,7 +211,7 @@ describe("locale files", () => {
         .flatMap(text => text.match(/\{\w+\}/g) ?? [])
         .sort()
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const keys = Object.keys(pt).filter(k => k.startsWith("tablature."))
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(en).filter(k => k.startsWith("tablature.")).sort()).toEqual(keys.slice().sort())
@@ -215,7 +232,7 @@ describe("locale files", () => {
         .flatMap(text => text.match(/\{\w+\}/g) ?? [])
         .sort()
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const keys = Object.keys(pt).filter(k => k.startsWith("fretboard."))
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(en).filter(k => k.startsWith("fretboard.")).sort()).toEqual(keys.slice().sort())
@@ -232,7 +249,7 @@ describe("locale files", () => {
 
   it("manual drawing keys exist in both locales with the same plural forms", () => {
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const isManualKey = (k: string) =>
       k === "fretboard.mode.manual" || k === "fretboard.session_name" || k.startsWith("fretboard.manual.")
     const keys = Object.keys(pt).filter(isManualKey)
@@ -248,7 +265,7 @@ describe("locale files", () => {
 
   it("fretboard.region.* and region preview keys exist in both locales", () => {
     const pt = load("pt-BR.json")
-    const en = load("en.json")
+    const en = load("en-US.json")
     const isRegionKey = (k: string) =>
       k.startsWith("fretboard.region.") || ["fretboard.position_outside", "fretboard.preview_frets", "fretboard.preview_empty_frets"].includes(k)
     const keys = Object.keys(pt).filter(isRegionKey)
@@ -267,5 +284,61 @@ describe("locale files", () => {
         }
       }
     }
+  })
+
+  it("every locale file is registered in LOCALES", async () => {
+    const {currentLocale} = await import("../js/i18n/catalog")
+    for (const file of files) {
+      const code = file.replace(/\.json$/, "")
+      const catalog = load(file)
+      const key = Object.keys(catalog).find(k => typeof catalog[k] === "string" && catalog[k] !== load("pt-BR.json")[k])
+      // Re-load the shipped file text through the module under test, not the test registry.
+      vi.resetModules()
+      const fresh = await import("../js/i18n/catalog")
+      document.documentElement.lang = code
+      expect(currentLocale()).toBe(code)
+      if (key) expect(fresh.t(key), `${code}: ${key}`).toBe(catalog[key])
+    }
+  })
+
+  it("every value is non-empty", () => {
+    for (const file of files) {
+      for (const [key, value] of Object.entries(load(file))) {
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          expect(text.trim(), `${file}: ${key}`).not.toBe("")
+        }
+      }
+    }
+  })
+
+  it("placeholders match across languages", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.entries(value).filter(([c]) => c !== "zero").map(([, v]) => v))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .filter((p, i, all) => all.indexOf(p) === i)
+        .sort()
+    const [reference, ...rest] = files
+    const base = load(reference)
+    for (const file of rest) {
+      const other = load(file)
+      for (const key of Object.keys(base)) {
+        expect(placeholders(other[key]), `${file}: ${key}`).toEqual(placeholders(base[key]))
+      }
+    }
+  })
+
+  it("fretboard.note.* are identical across languages", () => {
+    const [reference, ...rest] = files
+    const notes = (f: string) =>
+      Object.fromEntries(Object.entries(load(f)).filter(([k]) => k.startsWith("fretboard.note.")))
+    expect(Object.keys(notes(reference)).length).toBeGreaterThan(0)
+    for (const file of rest) expect(notes(file), file).toEqual(notes(reference))
+  })
+
+  it("falls back to pt-BR when the active catalog lacks a key", () => {
+    registerLocale("en", {})
+    setLocale("en")
+    expect(t("practice.header.edit_plan")).toBe("Editar plano")
+    expect(tn("offline.pending", 1)).toBe("1 registro aguardando sincronização")
   })
 })

@@ -38,6 +38,9 @@ defmodule FretmonkWeb.CatalogCoverageTest do
 
   for {name, path} <- @screens do
     test "#{name} shows only catalog keys", %{conn: conn} do
+      # A locale without a catalog shows msgids, so any other text is hard-coded.
+      conn = Phoenix.ConnTest.init_test_session(conn, %{"pseudo_locale" => "xx"})
+
       conn =
         if unquote(name) in @internal do
           conn |> log_in_user(user_fixture()) |> get(unquote(path))
@@ -456,7 +459,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
       server = server_messages()
       pt = client_catalog()
-      en = client_catalog("en")
+      en = client_catalog("en-US")
 
       keys =
         for path <- files,
@@ -489,7 +492,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       files = Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("assets/js/**/*.ts")
       server = server_messages()
       pt = client_catalog()
-      en = client_catalog("en")
+      en = client_catalog("en-US")
 
       keys =
         for path <- files,
@@ -532,7 +535,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
                               practice.metronome.state_on practice.metronome.state_off)
 
     test "the removed practice texts are gone from the client catalogs" do
-      for locale <- ["pt-BR", "en"], key <- @removed_practice_keys do
+      for locale <- ["pt-BR", "en-US"], key <- @removed_practice_keys do
         refute Map.has_key?(client_catalog(locale), key), "removed text still present: #{key}"
       end
     end
@@ -562,7 +565,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
                        practice.tempo_log.delete practice.summary.no_tempos)
     @metronome_plural_keys ~w(practice.tempo_log.count practice.summary.tempos)
 
-    for locale <- ["pt-BR", "en"] do
+    for locale <- ["pt-BR", "en-US"] do
       test "the metronome and tempo log texts exist in the #{locale} client catalog" do
         catalog = client_catalog(unquote(locale))
 
@@ -584,7 +587,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
     @theme_client_keys ~w(theme.announce.dark theme.announce.light theme.announce.system
                           state.saving state.saved state.not_saved common.retry)
 
-    for locale <- ["pt-BR", "en"] do
+    for locale <- ["pt-BR", "en-US"] do
       test "the theme control texts exist in the #{locale} client catalog" do
         catalog = client_catalog(unquote(locale))
 
@@ -621,7 +624,12 @@ defmodule FretmonkWeb.CatalogCoverageTest do
 
     assert texts != []
 
-    for text <- texts, part <- text |> String.split("·") |> Enum.map(&String.trim/1) do
+    # Language names are shown in their own language and are never translated.
+    native_names = Enum.map(Fretmonk.Languages.all(), & &1.native_name)
+
+    for text <- texts,
+        part <- text |> String.split("·") |> Enum.map(&String.trim/1),
+        part not in native_names do
       assert part =~ @key_pattern, "text outside the catalog: #{inspect(part)}"
     end
   end

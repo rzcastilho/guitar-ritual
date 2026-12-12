@@ -1141,4 +1141,95 @@ defmodule Fretmonk.PlansTest do
       assert updated.tablature.tuning == "standard"
     end
   end
+
+  describe "copy in the copier's language (034)" do
+    import Fretmonk.AccountsFixtures
+
+    defp copied_exercises(scope, key) do
+      Repo.all(
+        from(e in Fretmonk.Exercises.Exercise,
+          where: e.user_id == ^scope.user.id and e.source_key == ^key,
+          order_by: e.name_key
+        )
+      )
+    end
+
+    test "an English user gets English names, instructions and title" do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      scope = scope_fixture(user_fixture(locale: "en-US"))
+
+      {:ok, %{plan: plan}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      assert plan.name =~ "Plan "
+      assert plan.source_title =~ "Plan "
+
+      assert [%{name: "Other " <> _, instructions: "Other instructions" <> _, name_key: key} | _] =
+               copied_exercises(scope, source.key)
+
+      assert key == String.downcase(key)
+      assert Enum.all?(copied_exercises(scope, source.key), &(&1.name =~ ~r/^(Shared|Other)/))
+    end
+
+    test "a Portuguese user still gets the Portuguese copy" do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      scope = scope_fixture(user_fixture(locale: "pt-BR"))
+
+      {:ok, %{plan: plan}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      assert plan.source_title == source.title
+
+      assert Enum.map(copied_exercises(scope, source.key), & &1.name) |> Enum.sort() ==
+               Enum.sort([source.shared_name, source.other_name])
+    end
+
+    test "an item with no English text falls back to Portuguese as a whole" do
+      template =
+        Fretmonk.TemplatesFixtures.template_attrs(%{
+          texts: %{"pt" => %{"name" => "Só pt", "instructions" => "Instrução pt"}}
+        })
+
+      input =
+        Fretmonk.GalleryFixtures.plan_input(%{
+          template: template["key"],
+          texts: %{"pt" => %{"title" => "Plano só pt", "description" => ""}}
+        })
+
+      Fretmonk.GalleryFixtures.load_plans!([input], templates: [template])
+      scope = scope_fixture(user_fixture(locale: "en-US"))
+
+      {:ok, %{plan: plan}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), input["key"])
+
+      assert plan.name == "Plano só pt"
+
+      assert [%{name: "Só pt", instructions: "Instrução pt"}] =
+               copied_exercises(scope, input["key"])
+    end
+
+    test "name clashes are resolved on the English names" do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      scope = scope_fixture(user_fixture(locale: "en-US"))
+      {:ok, shared} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+      assert shared.exercises_count == 2
+
+      {:ok, again} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key, again: true)
+      assert again.exercises_count == 2
+
+      names = scope |> copied_exercises(source.key) |> Enum.map(& &1.name)
+      assert length(Enum.uniq(names)) == 4
+      assert Enum.all?(names, &(&1 =~ ~r/^(Shared|Other)/))
+    end
+
+    test "template names in plan blocks follow the account language" do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      scope = scope_fixture(user_fixture(locale: "en-US"))
+      plan = plan_fixture(scope)
+      template = Repo.get_by!(Fretmonk.Exercises.Exercise, team_key: source.shared_key)
+
+      {:ok, %{block: block}} = add(scope, template, 1)
+      assert block.exercise_name =~ "Shared"
+
+      assert [%{exercise_name: "Shared" <> _}] =
+               Plans.snapshot(scope, plan.id).blocks |> Enum.filter(&(&1.origin == "template"))
+    end
+  end
 end

@@ -1,6 +1,6 @@
 import {formatTotal} from "../i18n/format"
 import {installLeaveGuard} from "../leave_guard"
-import {t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
 import {
   DAYS,
   MAX_BLOCKS_PER_DAY,
@@ -89,6 +89,7 @@ export class Board {
   private readonly indicator: SaveIndicator
   private readonly loadState: LoadState
   private readonly unregisterPending: () => void
+  private readonly unsubscribeLanguage: () => void
   /** Read once: a different plan is a different board element (R-05). */
   private readonly planId: string
 
@@ -130,9 +131,40 @@ export class Board {
     this.root.addEventListener("change", this.onChange)
     this.root.addEventListener("focusout", this.onFocusOut)
     this.root.addEventListener(ADD_EVENT, this.onAdd)
+    this.unsubscribeLanguage = onLanguageChanged(() => this.relabel())
+  }
+
+  /**
+   * Redraws the labels from the current model: the editor panel is rebuilt (its static labels
+   * are only built once) keeping focus and any uncommitted text; the queue is untouched.
+   */
+  relabel(): void {
+    if (!this.state) return
+    const active = document.activeElement
+    const inPanel = this.panel && active instanceof HTMLElement && this.panel.contains(active) ? active : null
+    const typed =
+      inPanel instanceof HTMLInputElement || inPanel instanceof HTMLTextAreaElement
+        ? {id: inPanel.id, value: inPanel.value, start: inPanel.selectionStart, end: inPanel.selectionEnd, editing: inPanel.dataset.editing}
+        : null
+    const focusId = inPanel?.id ?? ""
+    if (this.panel) {
+      this.panel.replaceChildren()
+      this.panelFor = null
+    }
+    this.render()
+    if (typed) {
+      const input = document.getElementById(typed.id) as HTMLInputElement | HTMLTextAreaElement | null
+      if (input) {
+        input.value = typed.value
+        if (typed.editing !== undefined) input.dataset.editing = typed.editing
+        if (typed.start !== null && typed.end !== null) input.setSelectionRange(typed.start, typed.end)
+      }
+    }
+    if (focusId) document.getElementById(focusId)?.focus({preventScroll: true})
   }
 
   destroy(): void {
+    this.unsubscribeLanguage()
     this.root.removeEventListener("click", this.onClick)
     this.root.removeEventListener("input", this.onInput)
     this.root.removeEventListener("change", this.onChange)

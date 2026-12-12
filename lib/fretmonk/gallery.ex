@@ -21,12 +21,12 @@ defmodule Fretmonk.Gallery do
     Topic
   }
 
-  alias Fretmonk.Plans
+  alias Fretmonk.{Languages, Plans}
   alias Fretmonk.Repo
+  alias Fretmonk.Templates
   alias Fretmonk.Templates.TeamIdentity
 
   @repo_opts [log: false]
-  @display_language "pt"
   @max_changes 500
   @key_format ~r/\A[a-z0-9][a-z0-9-]{0,63}\z/
 
@@ -109,8 +109,10 @@ defmodule Fretmonk.Gallery do
   update keeps `published_at`), at most #{@page_size} starting at `offset`.
   """
   @spec list_plans(Scope.t(), filters(), non_neg_integer()) :: [card()]
-  def list_plans(%Scope{}, filters, offset) when is_integer(offset) and offset >= 0 do
-    filtered(filters)
+  def list_plans(%Scope{} = scope, filters, offset) when is_integer(offset) and offset >= 0 do
+    language = language(scope)
+
+    filtered(filters, language)
     |> order_by([p], desc: p.published_at, asc: p.title_key, asc: p.id)
     |> limit(^@page_size)
     |> offset(^offset)
@@ -126,13 +128,53 @@ defmodule Fretmonk.Gallery do
       published_at: p.published_at
     })
     |> Repo.all(@repo_opts)
+    |> localize(language)
   end
 
   @doc "How many listed plans match `filters` (no page limit)."
   @spec count_plans(Scope.t(), filters()) :: non_neg_integer()
-  def count_plans(%Scope{}, filters) do
-    filtered(filters) |> Repo.aggregate(:count, :id, @repo_opts)
+  def count_plans(%Scope{} = scope, filters) do
+    filtered(filters, language(scope)) |> Repo.aggregate(:count, :id, @repo_opts)
   end
+
+  defp language(%Scope{user: %{locale: locale}}), do: Languages.content(locale)
+  defp language(%Scope{}), do: Languages.content(Languages.source().code)
+
+  @doc """
+  Shows ready-made plans in the content language `language` (research R-09). `rows` is a map
+  or a list of maps with `:id`, `:title` and, optionally, `:description`. A plan with a text row
+  in `language` takes **all** its text from it; otherwise it keeps the Portuguese main-row text,
+  so title and description never come from different languages. One query for all rows.
+  """
+  @spec localize(map() | [map()], String.t()) :: map() | [map()]
+  def localize(rows, language) when is_list(rows) do
+    ids = Enum.map(rows, & &1.id)
+
+    if language == Languages.content(Languages.source().code) or ids == [] do
+      rows
+    else
+      texts =
+        from(t in ReadyPlanText, where: t.gallery_plan_id in ^ids and t.language == ^language)
+        |> Repo.all(@repo_opts)
+        |> Map.new(&{&1.gallery_plan_id, &1})
+
+      Enum.map(rows, fn row ->
+        case Map.get(texts, row.id) do
+          %ReadyPlanText{} = text ->
+            row |> Map.put(:title, text.title) |> put_description(text.description)
+
+          nil ->
+            row
+        end
+      end)
+    end
+  end
+
+  def localize(row, language) when is_map(row), do: [row] |> localize(language) |> hd()
+
+  defp put_description(row, description),
+    do:
+      if(Map.has_key?(row, :description), do: Map.put(row, :description, description), else: row)
 
   @doc "Whether at least one listed plan exists (tells \"no plans yet\" from \"no match\")."
   @spec any_plans?(Scope.t()) :: boolean()
@@ -148,15 +190,17 @@ defmodule Fretmonk.Gallery do
   An unknown or malformed key and an unlisted plan are all `{:error, :not_found}`.
   """
   @spec get_plan(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
-  def get_plan(%Scope{}, key) do
+  def get_plan(%Scope{} = scope, key) do
+    language = language(scope)
+
     with true <- valid_key?(key),
-         %{} = plan <- fetch_listed(key) do
-      blocks = plan_blocks(plan.id)
+         %{} = plan <- key |> fetch_listed() |> maybe_localize(language) do
+      blocks = plan.id |> plan_blocks() |> localize_blocks(language)
 
       {:ok,
        plan
        |> Map.put(:blocks, blocks)
-       |> Map.put(:exercises, plan_exercises(blocks))
+       |> Map.put(:exercises, blocks |> plan_exercises() |> Templates.localize(language))
        |> Map.put(:totals, Plans.totals(%{blocks: blocks}))}
     else
       _ -> {:error, :not_found}
@@ -168,13 +212,18 @@ defmodule Fretmonk.Gallery do
   is listed and one of its blocks references that template.
   """
   @spec get_plan_exercise(Scope.t(), term(), term()) :: {:ok, map()} | {:error, :not_found}
-  def get_plan_exercise(%Scope{}, plan_key, template_key) do
+  def get_plan_exercise(%Scope{} = scope, plan_key, template_key) do
+    language = language(scope)
+
     with true <- valid_key?(plan_key) and valid_key?(template_key),
-         %{} = template <- fetch_plan_template(plan_key, template_key) do
+         %{} = found <- fetch_plan_template(plan_key, template_key) do
+      plan =
+        localize(%{id: found.plan_id, key: found.plan_key, title: found.plan_title}, language)
+
       {:ok,
        %{
-         plan: %{key: template.plan_key, title: template.plan_title},
-         template: with_material(template.template)
+         plan: %{key: plan.key, title: plan.title},
+         template: found.template |> Templates.localize(language) |> with_material()
        }}
     else
       _ -> {:error, :not_found}
@@ -182,15 +231,15 @@ defmodule Fretmonk.Gallery do
   end
 
   @doc """
-  Reads a listed plan and its templates for copying (contracts/contexts.md § 3). Must be called
+  Reads a listed plan and its templates for copying, in the content language `language` (contracts/contexts.md § 3). Must be called
   inside a transaction: the plan, its blocks and their templates are locked `FOR SHARE`, so a
   concurrent team update cannot change them mid-copy. Unknown, malformed or unlisted keys are
   `{:error, :not_found}`. This reads only; no user write function lives in this module (FR-011).
   """
-  @spec fetch_for_copy(term()) :: {:ok, map()} | {:error, :not_found}
-  def fetch_for_copy(key) do
+  @spec fetch_for_copy(term(), String.t()) :: {:ok, map()} | {:error, :not_found}
+  def fetch_for_copy(key, language) do
     with true <- valid_key?(key),
-         %{} = plan <- lock_listed(key) do
+         %{} = plan <- key |> lock_listed() |> maybe_localize(language) do
       blocks = locked_blocks(plan.id)
       template_ids = blocks |> Enum.map(& &1.template_id) |> Enum.uniq()
 
@@ -199,11 +248,22 @@ defmodule Fretmonk.Gallery do
          key: plan.key,
          title: plan.title,
          blocks: blocks,
-         templates: locked_templates(template_ids, blocks)
+         templates: template_ids |> locked_templates(blocks) |> Templates.localize(language)
        }}
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  defp maybe_localize(nil, _language), do: nil
+  defp maybe_localize(row, language), do: localize(row, language)
+
+  defp localize_blocks(blocks, language) do
+    templates = blocks |> Enum.map(& &1.template) |> Templates.localize(language)
+
+    blocks
+    |> Enum.zip(templates)
+    |> Enum.map(fn {block, template} -> %{block | template: template} end)
   end
 
   defp lock_listed(key) do
@@ -242,7 +302,9 @@ defmodule Fretmonk.Gallery do
         lock: "FOR SHARE",
         select: %{
           id: e.id,
+          team_key: e.team_key,
           name: e.name,
+          name_key: e.name_key,
           category: e.category,
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
@@ -297,7 +359,13 @@ defmodule Fretmonk.Gallery do
         start_bpm: b.start_bpm,
         target_bpm: b.target_bpm,
         tools: b.tools,
-        template: %{key: e.team_key, name: e.name, category: e.category}
+        template: %{
+          id: e.id,
+          team_key: e.team_key,
+          key: e.team_key,
+          name: e.name,
+          category: e.category
+        }
       }
     )
     |> Repo.all(@repo_opts)
@@ -313,6 +381,8 @@ defmodule Fretmonk.Gallery do
         as: :exercise,
         where: is_nil(e.user_id) and e.team_key in ^keys,
         select: %{
+          id: e.id,
+          team_key: e.team_key,
           key: e.team_key,
           name: e.name,
           category: e.category,
@@ -362,10 +432,12 @@ defmodule Fretmonk.Gallery do
       where: p.team_key == ^plan_key and p.listed and e.team_key == ^template_key,
       limit: 1,
       select: %{
+        plan_id: p.id,
         plan_key: p.team_key,
         plan_title: p.title,
         template: %{
           id: e.id,
+          team_key: e.team_key,
           key: e.team_key,
           name: e.name,
           category: e.category,
@@ -390,8 +462,15 @@ defmodule Fretmonk.Gallery do
     |> Repo.one(@repo_opts)
   end
 
-  defp filtered(filters) do
-    from(p in ReadyPlan, where: p.listed)
+  # The search matches the text the user sees: the text row of their language when there is
+  # one, otherwise the main row (R-09).
+  defp filtered(filters, language) do
+    from(p in ReadyPlan,
+      as: :plan,
+      left_join: t in ReadyPlanText,
+      on: t.gallery_plan_id == p.id and t.language == ^language,
+      where: p.listed
+    )
     |> filter_search(Map.get(filters, :q, ""))
     |> filter_level(Map.get(filters, :level))
     |> filter_topic(Map.get(filters, :topic))
@@ -403,7 +482,16 @@ defmodule Fretmonk.Gallery do
         query
 
       tsquery ->
-        where(query, [p], fragment("? @@ to_tsquery('simple', ?)", p.search_document, ^tsquery))
+        where(
+          query,
+          [p, t],
+          fragment(
+            "coalesce(?, ?) @@ to_tsquery('simple', ?)",
+            t.search_document,
+            p.search_document,
+            ^tsquery
+          )
+        )
     end
   end
 
@@ -528,9 +616,11 @@ defmodule Fretmonk.Gallery do
   # The display copy is the Portuguese text. Without one the plan is unlisted and shows the
   # first stored language, which no user path ever renders (R-02).
   defp plan_attrs(item) do
+    source = Languages.content(Languages.source().code)
+
     {title, description, listed} =
       case item.texts do
-        %{@display_language => text} ->
+        %{^source => text} ->
           {text.title, text.description, true}
 
         texts ->
@@ -602,6 +692,7 @@ defmodule Fretmonk.Gallery do
           language: language,
           title: text.title,
           description: text.description,
+          search_text: NameKey.normalize(text.title <> " " <> text.description),
           inserted_at: now,
           updated_at: now
         }

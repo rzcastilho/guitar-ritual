@@ -32,3 +32,13 @@ sw.addEventListener("fetch", event => {
     }),
   )
 })
+
+// The language changed: refresh the cached offline page so it is shown in the new language.
+sw.addEventListener("message", event => {
+  const data = event.data as {type?: string} | undefined
+  if (data?.type !== "language-changed") return
+
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.add(new Request(OFFLINE_URL, {cache: "reload"}))).catch(() => {}),
+  )
+})

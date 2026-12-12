@@ -2,15 +2,89 @@ defmodule Fretmonk.AccountsTest do
   use Fretmonk.DataCase, async: true
 
   alias Fretmonk.Accounts
-  alias Fretmonk.Accounts.User
+  alias Fretmonk.Accounts.{Scope, User}
+  alias Fretmonk.Exercises.FaultInjection
 
   import Fretmonk.AccountsFixtures
+
+  describe "sign_in_with_identity/2 language" do
+    test "a new account gets the detected language" do
+      assert {:ok, %User{locale: "en-US"}} =
+               Accounts.sign_in_with_identity(valid_identity(), "en-US")
+
+      assert {:ok, %User{locale: "pt-BR"}} =
+               Accounts.sign_in_with_identity(valid_identity(), "pt-BR")
+    end
+
+    test "an unsupported or missing language falls back to the default" do
+      default = Fretmonk.Languages.default()
+
+      assert {:ok, %User{locale: ^default}} =
+               Accounts.sign_in_with_identity(valid_identity(), "xx")
+
+      assert {:ok, %User{locale: ^default}} = Accounts.sign_in_with_identity(valid_identity())
+    end
+
+    test "an existing account keeps its language on a later sign-in" do
+      identity = valid_identity()
+      {:ok, first} = Accounts.sign_in_with_identity(identity, "pt-BR")
+
+      assert {:ok, again} = Accounts.sign_in_with_identity(identity, "en-US")
+      assert again.id == first.id
+      assert again.locale == "pt-BR"
+      assert Repo.get!(User, first.id).locale == "pt-BR"
+    end
+
+    test "locale_changeset rejects an unsupported language and accepts a supported one" do
+      user = %User{locale: "pt-BR"}
+      refute User.locale_changeset(user, %{locale: "xx-YY"}).valid?
+      refute User.locale_changeset(user, %{locale: nil}).valid?
+      assert User.locale_changeset(user, %{locale: "en-US"}).valid?
+    end
+
+    test "identity_changeset ignores a locale in the attributes" do
+      cs = User.identity_changeset(%User{locale: "pt-BR"}, %{email: "a@b.co", locale: "en-US"})
+      refute Map.has_key?(cs.changes, :locale)
+    end
+  end
+
+  describe "update_locale/2" do
+    defp scope_for(user), do: %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+    test "stores a supported language for the scope's own user only" do
+      user = user_fixture()
+      other = user_fixture()
+
+      assert {:ok, %User{locale: "en-US"}} = Accounts.update_locale(scope_for(user), "en-US")
+      assert Repo.get!(User, user.id).locale == "en-US"
+      assert Repo.get!(User, other.id).locale == "pt-BR"
+    end
+
+    test "an unsupported or non-string language returns :invalid and does not write" do
+      user = user_fixture()
+
+      for bad <- ["xx-YY", "", nil, 1, "EN-us"] do
+        assert {:error, :invalid} = Accounts.update_locale(scope_for(user), bad)
+      end
+
+      assert Repo.get!(User, user.id).locale == "pt-BR"
+    end
+
+    test "an injected :locale_save fault returns :db_error once and writes nothing" do
+      user = user_fixture()
+      FaultInjection.fail_next!(:locale_save, user.id)
+
+      assert {:error, :db_error} = Accounts.update_locale(scope_for(user), "en-US")
+      assert Repo.get!(User, user.id).locale == "pt-BR"
+      assert {:ok, %User{locale: "en-US"}} = Accounts.update_locale(scope_for(user), "en-US")
+    end
+  end
 
   describe "sign_in_with_identity/1" do
     test "first sign-in creates one account with only the identity fields" do
       identity = valid_identity(name: "  Ana Souza  ")
 
-      assert {:ok, %User{} = user} = Accounts.sign_in_with_identity(identity)
+      assert {:ok, %User{} = user} = Accounts.sign_in_with_identity(identity, "pt-BR")
 
       assert user.provider == :google
       assert user.provider_uid == identity.sub

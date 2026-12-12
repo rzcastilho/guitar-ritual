@@ -2,7 +2,7 @@
 // The hook owns `#tablature-editor` (`phx-update="ignore"`): it builds the controls and the
 // staff, keeps the two hidden inputs in step with the state and never sends a server event,
 // so typing never waits for the network.
-import {t, tn} from "../i18n/catalog"
+import {onLanguageChanged, t, tn} from "../i18n/catalog"
 import {closeDialog, openDialog} from "../dialog"
 import {stringNames, TUNINGS} from "../music/theory"
 import {affectsTuning} from "../fretboard/model"
@@ -94,16 +94,18 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   meta.className = "tab-meta"
 
   /** A visible label over a control group, the group named by it (#52). */
-  const labelled = (id: string, label: string, group: HTMLElement): HTMLElement => {
+  const captions: Array<{caption: HTMLElement; key: string}> = []
+  const labelled = (id: string, labelKey: string, group: HTMLElement): HTMLElement => {
     const wrap = document.createElement("div")
     wrap.className = "tab-control"
     const caption = document.createElement("span")
     caption.id = `${id}-label`
     caption.className = "field-label"
-    caption.textContent = label
+    caption.textContent = t(labelKey)
     group.removeAttribute("aria-label")
     group.setAttribute("aria-labelledby", caption.id)
     wrap.append(caption, group)
+    captions.push({caption, key: labelKey})
     return wrap
   }
 
@@ -172,7 +174,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   nav.append(prev, next)
   const keypad = document.createElement("div")
   keypad.className = "tab-keypad"
-  keypad.append(labelled("tablature-pad", t("tablature.pad.label"), pad), labelled("tablature-nav", t("tablature.nav.label"), nav))
+  keypad.append(labelled("tablature-pad", "tablature.pad.label", pad), labelled("tablature-nav", "tablature.nav.label", nav))
 
   // Techniques: worded chips (no letter prefixes) and a hint while no note is selected (#52).
   const techniques = document.createElement("div")
@@ -194,14 +196,14 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   techniquesHint.className = "field-hint tab-techniques-hint"
   techniquesHint.textContent = t("tablature.techniques.hint")
   techniques.setAttribute("aria-describedby", techniquesHint.id)
-  const techniquesControl = labelled("tablature-techniques", t("tablature.techniques.label"), techniques)
+  const techniquesControl = labelled("tablature-techniques", "tablature.techniques.label", techniques)
   techniquesControl.append(techniquesHint)
 
   const controls = document.createElement("div")
   controls.className = "tab-controls"
   controls.append(
-    labelled("tablature-signature", t("tablature.signature.label"), signatureGroup.group),
-    labelled("tablature-tuning", t("tablature.tuning.label"), tuningGroup.group),
+    labelled("tablature-signature", "tablature.signature.label", signatureGroup.group),
+    labelled("tablature-tuning", "tablature.tuning.label", tuningGroup.group),
   )
 
   // The meta line and the measure actions go to the section header when the page has slots for
@@ -229,6 +231,9 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     if (tuningInput) tuningInput.value = state.tuning
     if (tablatureInput) tablatureInput.value = serialize(state)
   }
+
+  type Pending = {dialog: string; apply: () => TabState; text: () => string}
+  let pending: Pending | null = null
 
   const syncControls = () => {
     meta.textContent = t("tablature.meta", {
@@ -258,6 +263,29 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     mutedButton.disabled = !sel
     mutedButton.setAttribute("aria-pressed", String(Boolean(note?.muted)))
     techniquesHint.hidden = enabled
+  }
+
+  /** Re-reads every catalog label from the current state; no state is touched. */
+  const relabel = () => {
+    for (const {caption, key} of captions) caption.textContent = t(key)
+    for (const b of tuningGroup.buttons) b.textContent = t(`tablature.tuning.${b.dataset.value}`)
+    addButton.textContent = t("tablature.button.add_measure")
+    removeButton.textContent = t("tablature.button.remove_measure")
+    clearButton.textContent = t("tablature.button.clear")
+    limit.textContent = t("tablature.limit")
+    prev.setAttribute("aria-label", t("tablature.nav.prev"))
+    next.setAttribute("aria-label", t("tablature.nav.next"))
+    erase_.textContent = t("tablature.pad.erase")
+    TECHNIQUES.forEach(({key}, i) => (techniqueButtons[i].textContent = t(key)))
+    mutedButton.textContent = t("tablature.muted")
+    techniquesHint.textContent = t("tablature.techniques.hint")
+    syncControls()
+    redraw()
+    announceSelection()
+    if (pending) {
+      const body = document.querySelector(`#tablature-${pending.dialog}-dialog-body`)
+      if (body) body.textContent = pending.text()
+    }
   }
 
   const redraw = () => {
@@ -357,25 +385,24 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   // Tabbing into the staff selects the focused cell, so typing works at once.
   const onFocusIn = (event: Event) => selectCell(cellOf(event))
 
-  type Pending = {dialog: string; apply: () => TabState}
-  let pending: Pending | null = null
+  
 
   /** Opens a confirmation dialog; its Continue applies `next`, Cancel leaves the state alone. */
-  const confirm = (name: string, text: string, trigger: HTMLElement, next: () => TabState) => {
+  const confirm = (name: string, text: () => string, trigger: HTMLElement, next: () => TabState) => {
     const dialog = document.getElementById(`tablature-${name}-dialog`)
     if (!(dialog instanceof HTMLDialogElement)) {
       applyStructure(next())
       return
     }
     const body = dialog.querySelector(`#tablature-${name}-dialog-body`)
-    if (body) body.textContent = text
-    pending = {dialog: name, apply: next}
+    if (body) body.textContent = text()
+    pending = {dialog: name, apply: next, text}
     openDialog(dialog, trigger)
   }
 
   const onClear = () => {
     if (!needsClearConfirm(state)) return
-    confirm("clear", t("tablature.warning.clear"), clearButton, () => clear(state))
+    confirm("clear", () => t("tablature.warning.clear"), clearButton, () => clear(state))
   }
 
   const onSignature = (target: HTMLElement) => {
@@ -384,7 +411,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     const hidden = hiddenAfter(state, signature)
     if (hidden === 0) applyStructure(setSignature(state, signature))
     else
-      confirm("signature", tn("tablature.warning.signature", hidden), target, () =>
+      confirm("signature", () => tn("tablature.warning.signature", hidden), target, () =>
         setSignature(state, signature),
       )
   }
@@ -410,7 +437,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
       return next
     }
     if (!needsTuningConfirm(state, fretboardActive)) applyStructure(change())
-    else confirm("tuning", t(tuningWarningKey(state, fretboardActive)), target, change)
+    else confirm("tuning", () => t(tuningWarningKey(state, fretboardActive)), target, change)
   }
 
   const dialogClick = (event: Event) => {
@@ -469,6 +496,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
   el.addEventListener("click", onControl)
   actionsSlot?.addEventListener("click", onControl)
   document.addEventListener("click", dialogClick)
+  const offLanguage = onLanguageChanged(relabel)
 
   return {
     replace(payload) {
@@ -482,6 +510,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     },
     state: () => state,
     destroy() {
+      offLanguage()
       well.removeEventListener("keydown", onStaffKey)
       well.removeEventListener("click", onClick)
       well.removeEventListener("focusin", onFocusIn)

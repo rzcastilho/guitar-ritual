@@ -58,7 +58,7 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   await page.locator("#gallery-block-1-1-open").click();
   await expect(page).toHaveURL(/\/gallery\/plans\/pentatonic-starter\/exercises\/chromatic-1-2-3-4\?q=penta/);
   await expect(page.locator("#gallery-exercise-name")).toBeVisible();
-  await expect(page.locator("#gallery-exercise-material")).toHaveText("Só instruções");
+  await expect(page.locator("#gallery-exercise-material")).toHaveText("tablatura");
   await expect(page.locator("#gallery-exercise-instructions")).toBeVisible();
   await expect(page.locator("#template-customize")).toHaveCount(0);
   await expect(page.locator("#gallery-exercise").locator(EDIT_CONTROLS)).toHaveCount(0);

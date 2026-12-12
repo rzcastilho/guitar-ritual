@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import en from "../js/i18n/locales/en.json"
+import en from "../js/i18n/locales/en-US.json"
 import ptBR from "../js/i18n/locales/pt-BR.json"
 import {registerLocale} from "../js/i18n/catalog"
 import type {Clip} from "../js/clip_player/clip_model"

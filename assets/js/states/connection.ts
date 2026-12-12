@@ -1,9 +1,11 @@
-import {t, tn} from "../i18n/catalog"
+import {onLanguageChanged, t, tn} from "../i18n/catalog"
 
 type SocketLike = {onOpen(cb: () => void): unknown; onError(cb: () => void): unknown}
 type Context = "practice" | "plan" | "general"
 
 let offline = false
+let rejoinUntil = 0
+const REJOIN_WINDOW_MS = 5000
 const sources = new Map<string, () => number>()
 
 const banner = () => document.getElementById("offline-banner")
@@ -39,6 +41,15 @@ function render(): void {
   }
 }
 
+/** Opens the `languageRejoin` window: a deliberate LiveView rejoin must not look like going offline. */
+export function beginLanguageRejoin(): void {
+  rejoinUntil = Date.now() + REJOIN_WINDOW_MS
+}
+
+function rejoining(): boolean {
+  return Date.now() < rejoinUntil
+}
+
 function setOffline(value: boolean): void {
   offline = value
   render()
@@ -51,16 +62,21 @@ function setOffline(value: boolean): void {
  */
 export function initConnection(socket?: SocketLike): void {
   offline = false
+  rejoinUntil = 0
   window.addEventListener("offline", () => setOffline(true))
   window.addEventListener("online", () => setOffline(false))
   // A live navigation can replace the (ignored) banner element with a fresh empty one.
   window.addEventListener("phx:page-loading-stop", render)
+  onLanguageChanged(render)
 
   if (socket) {
     socket.onError(() => {
-      if (!navigator.onLine) setOffline(true)
+      if (!navigator.onLine && !rejoining()) setOffline(true)
     })
-    socket.onOpen(() => setOffline(false))
+    socket.onOpen(() => {
+      rejoinUntil = 0
+      setOffline(false)
+    })
   }
 
   if (!navigator.onLine) setOffline(true)

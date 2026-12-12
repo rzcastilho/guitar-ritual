@@ -1,4 +1,4 @@
-import {t, tn} from "./i18n/catalog"
+import {onLanguageChanged, t, tn} from "./i18n/catalog"
 import {formatBlock} from "./i18n/format"
 import {openDialog} from "./dialog"
 import {installLeaveGuard} from "./leave_guard"
@@ -349,6 +349,14 @@ export const ExerciseEditor = {
     }
     window.addEventListener("submit", onSubmit, true)
 
+    // A language change redraws catalog text only: the summary panel and the "View exercises" link.
+    const offLanguage = onLanguageChanged(() => {
+      const panel = document.getElementById("exercise-summary")
+      if (panel) renderSummary(this.el, panel)
+      const link = document.getElementById("exercise-saved-view")
+      if (link) link.textContent = t("editor.view_exercises")
+    })
+
     const announcer = () => document.getElementById("exercise-announcer")
     const unbindDelete = bindTwoPressDelete(this.el, {
       pushEvent: (event, payload, reply) => this.pushEvent?.(event, payload, reply),
@@ -376,6 +384,7 @@ export const ExerciseEditor = {
     const stopBarWatch = watchHeaderActions()
 
     this.cleanup = () => {
+      offLanguage()
       stopBarWatch()
       unbindDelete()
       this.el.removeEventListener("input", edited)

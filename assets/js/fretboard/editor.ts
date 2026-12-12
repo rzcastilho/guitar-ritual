@@ -2,7 +2,7 @@
 // The hook owns `#fretboard-editor` (`phx-update="ignore"`): it builds the controls and the
 // board, keeps the hidden input in step with the state and never sends a server event, so
 // a click never waits for the network.
-import {t, tn} from "../i18n/catalog"
+import {onLanguageChanged, t, tn} from "../i18n/catalog"
 import {closeDialog, openDialog} from "../dialog"
 import {CHORDS, diagramName, MARK_TYPES, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type MarkType, type Shape, type Tuning} from "../music/theory"
 import {
@@ -43,7 +43,7 @@ import {
   type MarkOutcome,
   type Mode,
 } from "./model"
-import {el, noticeText, positionId, regionHint, renderBoard, renderDegrees, renderLegend, renderManual, renderQuick, renderRegion, setMusicText, statusText} from "./view"
+import {el, noticeText, positionId, regionHint, relabelManual, renderBoard, renderDegrees, renderLegend, renderManual, renderQuick, renderRegion, setMusicText, statusText} from "./view"
 
 const FOCUS_KEYS: readonly FocusKey[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
 const MODES = ["blank", "scale", "chord", "both", "manual"] as const
@@ -434,6 +434,34 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     status.textContent = text
   }
 
+  // Static labels of the controls; `sync` re-reads the rest (board, degrees, region, status).
+  const relabel = () => {
+    modeLabel.textContent = t("fretboard.mode.label")
+    MODES.forEach((mode, i) => (modeButtons[i].textContent = t(`fretboard.mode.${mode}`)))
+    for (const group of [root, chordRoot]) {
+      group.buttons.forEach((b, pc) => setMusicText(b, t(noteKey(pc))))
+    }
+    chordRootField.label.textContent = t("fretboard.chord_root")
+    chordRoot.group.setAttribute("aria-label", t("fretboard.chord_root"))
+    for (const [sel, key, values] of [
+      [scale, "fretboard.scale", SCALES],
+      [chord, "fretboard.chord", CHORDS],
+    ] as const) {
+      sel.label.textContent = t(sel === scale ? "fretboard.scale_label" : "fretboard.chord_label")
+      Array.from(sel.control.options).forEach((option, i) => (option.textContent = t(`${key}.${values[i]}`)))
+    }
+    stringChips.setAttribute("aria-label", t("fretboard.strings"))
+    stringsField.label.textContent = t("fretboard.strings")
+    labelGroup.setAttribute("aria-label", t("fretboard.label.title"))
+    labelField.label.textContent = t("fretboard.label.title")
+    labelButtons.forEach((b) => (b.textContent = t(`fretboard.label.${b.dataset.value}`)))
+    mirrorButton.textContent = t("fretboard.mirror")
+    const orientation = mirrorField.querySelector(".fb-field-label")
+    if (orientation) orientation.textContent = t("fretboard.orientation")
+    relabelManual(manualBox)
+    sync()
+  }
+
   const apply = (next: FretboardState) => {
     state = next
     sync()
@@ -453,6 +481,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     sync()
   }
   tuningHost.addEventListener("fm:tuning-change", onTuningChange)
+  const offLanguage = onLanguageChanged(relabel)
 
   const adopt = (value: string) => {
     let payload: FretboardPayload | null
@@ -472,6 +501,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     state: () => state,
     adopt,
     destroy() {
+      offLanguage()
       tuningHost.removeEventListener("fm:tuning-change", onTuningChange)
       host.replaceChildren(hidden)
     },

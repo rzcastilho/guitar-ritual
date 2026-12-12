@@ -108,11 +108,13 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("011 US2 / 026: Tab order in the open panel is the theme items, the session-end animation items, then Sign out", async ({ page }) => {
+test("011 US2 / 026: Tab order in the open panel is the language items, the theme items, the session-end animation items, then Sign out", async ({ page }) => {
   await signIn(page, { sub: "e2e-theme-tab" });
   await page.locator(trigger).click();
-  // Opening the panel focuses its first control, the System item.
+  // Opening the panel focuses its first control, the first language item.
   const order = [
+    "language-option-pt-BR",
+    "language-option-en-US",
     "theme-option-system",
     "theme-option-dark",
     "theme-option-light",

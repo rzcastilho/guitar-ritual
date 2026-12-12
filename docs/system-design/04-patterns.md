@@ -238,7 +238,7 @@ Both files have the same 582 keys. Each is a flat object of `"key": "message"`.
 - **Values with data** use named placeholders in braces: `"Tap to add to {day}"`.
 - **Plurals** use the ICU message format: `"{count, plural, one {# exercise} other {# exercises}}"`. The design builds some sentences by joining fragments; the catalog replaces those with whole sentences, so the implementation must not concatenate.
 - Musical terms kept in English in both languages: backing track, bend, slide, hammer-on, pull-off, vibrato, drop D, CAGED, tap.
-- Note names differ by language: Dó, Ré, Mi in Portuguese; C, D, E in English. Sharps use ♯ and flats ♭ in both.
+- Note names are letter names (C, F♯, B♭) in both languages; sharps use ♯ and flats ♭. Scale and chord names (Major, Dorian, …) come from the catalog.
 
 ### 6.2 What the catalogs do not contain
 
@@ -252,7 +252,7 @@ Both files have the same 582 keys. Each is a flat object of `"key": "message"`.
 - No text is hard-coded; all of it comes from the catalog.
 - Components accommodate text up to 40% longer: buttons grow with their content, chips wrap, segmented controls wrap to two rows before truncating.
 - Dates, times and numbers are formatted for the language: "Hoje, 14:32" and "Today, 2:32 PM"; "81,5 Hz" and "81.5 Hz".
-- The language follows the browser on first visit and is a preference of the account after that. Where that control lives is not designed.
+- The language follows the browser on first visit and is a preference of the account after that. The control is the first preference of the account menu (02 § 6.3).
 - A new string is added to both files in the same change. A key missing in one language is a build error.
 
 ## 7. Checklist for a new component

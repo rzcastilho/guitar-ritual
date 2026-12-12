@@ -24,7 +24,7 @@ defmodule Fretmonk.Plans do
   }
 
   alias Fretmonk.Clock
-  alias Fretmonk.Gallery
+  alias Fretmonk.{Gallery, Languages, Templates}
   alias Fretmonk.Metrics
   alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
   alias Fretmonk.Repo
@@ -165,11 +165,12 @@ defmodule Fretmonk.Plans do
             on: e.id == b.exercise_id,
             where: b.plan_id == ^plan.id,
             order_by: [asc: b.day, asc: b.position],
-            select: {b, e.name, e.category, e.team_key}
+            select: {b, %{id: e.id, team_key: e.team_key, name: e.name}, e.category}
           )
           |> Repo.all(@repo_opts)
-          |> Enum.map(fn {block, name, category, team_key} ->
-            block_view(block, name, category, team_key)
+          |> localize_names(scope.user.locale)
+          |> Enum.map(fn {block, exercise, category} ->
+            block_view(block, exercise.name, category, exercise.team_key)
           end)
 
         %{
@@ -219,12 +220,39 @@ defmodule Fretmonk.Plans do
             }
           )
           |> Repo.all(@repo_opts)
+          |> Templates.localize(Languages.content(scope.user.locale),
+            id: :exercise_id,
+            name: :exercise_name,
+            template?: &(&1.origin == "template")
+          )
           |> Enum.map(&with_fretboard/1)
           |> Enum.map(&with_tablature/1)
 
         %{plan_id: plan.id, blocks: blocks |> with_clips() |> with_audio()}
     end
   end
+
+  # Template names in the user's content language; own exercises keep their text (R-09).
+  defp localize_names(rows, locale) do
+    exercises =
+      rows
+      |> Enum.map(fn {_block, exercise, _category} -> exercise end)
+      |> Templates.localize(Languages.content(locale))
+
+    rows
+    |> Enum.zip(exercises)
+    |> Enum.map(fn {{block, _exercise, category}, exercise} -> {block, exercise, category} end)
+  end
+
+  defp user_locale(user_id) do
+    Repo.one(
+      from(u in Fretmonk.Accounts.User, where: u.id == ^user_id, select: u.locale),
+      @repo_opts
+    )
+  end
+
+  defp localized_exercise(%Exercise{} = exercise, user_id),
+    do: Templates.localize(exercise, Languages.content(user_locale(user_id)))
 
   # The stored tablature rides on the block's own query row; `nil` when there are no notes.
   defp with_tablature(row) do
@@ -491,7 +519,7 @@ defmodule Fretmonk.Plans do
       with_request(user.id, request_id, "copy", fn ->
         with :ok <- check_copy_rate(user.id, request_id),
              :ok <- check_plan_limit(user.id),
-             {:ok, source} <- Gallery.fetch_for_copy(key) do
+             {:ok, source} <- Gallery.fetch_for_copy(key, Languages.content(user.locale)) do
           if not again? and already_copied?(user.id, source.key) do
             {:already_copied, %{title: source.title}}
           else
@@ -966,6 +994,7 @@ defmodule Fretmonk.Plans do
           @repo_opts
         )
 
+      exercise = localized_exercise(exercise, plan.user_id)
       {:ok, %{block: block_view(block, exercise.name, exercise.category, exercise.team_key)}}
     end
   end
@@ -1044,7 +1073,9 @@ defmodule Fretmonk.Plans do
           @repo_opts
         )
 
-      exercise = Repo.get!(Exercise, copy.exercise_id, @repo_opts)
+      exercise =
+        Exercise |> Repo.get!(copy.exercise_id, @repo_opts) |> localized_exercise(plan.user_id)
+
       {:ok, %{block: block_view(copy, exercise.name, exercise.category, exercise.team_key)}}
     end
   end

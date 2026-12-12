@@ -21,8 +21,8 @@ defmodule Fretmonk.Exercises do
     VideoClip
   }
 
-  alias Fretmonk.Practice
-  alias Fretmonk.Repo
+  alias Fretmonk.{Languages, Practice, Repo, Templates}
+  alias Fretmonk.Templates.TemplateText
 
   # Bound parameters hold names, instructions and search text, so queries are never logged.
   @repo_opts [log: false]
@@ -50,7 +50,7 @@ defmodule Fretmonk.Exercises do
   def list_exercises(%Scope{} = scope, opts \\ []) do
     scope
     |> owned()
-    |> filter_by_name(Keyword.get(opts, :q))
+    |> filter_by_own_name(Keyword.get(opts, :q))
     |> filter_by_category(Keyword.get(opts, :category))
     |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
     |> select_merge([e], %{
@@ -86,7 +86,11 @@ defmodule Fretmonk.Exercises do
     |> filter_by_category(Keyword.get(opts, :category))
     |> filter_by_origin(Keyword.get(opts, :origin))
     |> filter_by_ids(Keyword.get(opts, :ids))
-    |> order_by([e], asc: e.name_key, asc: e.inserted_at, asc: e.id)
+    |> order_by([e, t],
+      asc: coalesce(t.name_key, e.name_key),
+      asc: e.inserted_at,
+      asc: e.id
+    )
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
       audio_count: subquery(audio_count_query()),
@@ -102,7 +106,10 @@ defmodule Fretmonk.Exercises do
           )
     })
     |> Repo.all(@repo_opts)
+    |> Templates.localize(content_language(scope))
   end
+
+  defp content_language(%Scope{user: user}), do: Languages.content(user.locale)
 
   @doc """
   The sizes of the library: `%{own: n, templates: m}`. With `:q` and `:category` (as in
@@ -150,11 +157,15 @@ defmodule Fretmonk.Exercises do
   end
 
   @doc "A visible team template, or `nil` when missing, malformed, hidden or not a template."
-  def get_visible_template(%Scope{}, id) do
+  def get_visible_template(%Scope{} = scope, id) do
     case Ecto.UUID.cast(id) do
       {:ok, uuid} ->
         from(e in Exercise, where: e.id == ^uuid and is_nil(e.user_id) and e.listed)
         |> Repo.one(@repo_opts)
+        |> case do
+          %Exercise{} = template -> Templates.localize(template, content_language(scope))
+          nil -> nil
+        end
 
       :error ->
         nil
@@ -326,9 +337,15 @@ defmodule Fretmonk.Exercises do
   defp owned(%Scope{user: user}),
     do: from(e in Exercise, as: :exercise, where: e.user_id == ^user.id)
 
-  defp library(%Scope{user: user}) do
+  # Template rows join the text of the user's language, so name search and order use the name
+  # the user sees (`coalesce(t.name_key, e.name_key)`, R-09).
+  defp library(%Scope{user: user} = scope) do
+    language = content_language(scope)
+
     from(e in Exercise,
       as: :exercise,
+      left_join: t in TemplateText,
+      on: t.exercise_id == e.id and t.language == ^language,
       where: e.user_id == ^user.id or (is_nil(e.user_id) and e.listed)
     )
   end
@@ -338,12 +355,24 @@ defmodule Fretmonk.Exercises do
 
   defp filter_by_name(query, q) when is_binary(q) do
     case NameKey.normalize(q) do
+      "" ->
+        query
+
+      key ->
+        where(query, [e, t], like(coalesce(t.name_key, e.name_key), ^"%#{escape_like(key)}%"))
+    end
+  end
+
+  defp filter_by_name(query, _), do: query
+
+  defp filter_by_own_name(query, q) when is_binary(q) do
+    case NameKey.normalize(q) do
       "" -> query
       key -> where(query, [e], like(e.name_key, ^"%#{escape_like(key)}%"))
     end
   end
 
-  defp filter_by_name(query, _), do: query
+  defp filter_by_own_name(query, _), do: query
 
   defp filter_by_category(query, category) do
     case Category.parse(category) do

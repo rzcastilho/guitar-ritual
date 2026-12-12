@@ -14,10 +14,14 @@ defmodule Fretmonk.AccountsFixtures do
     })
   end
 
-  @doc "Creates a user. Accepts a `:theme` option (default `:system`) alongside identity attrs."
+  @doc """
+  Creates a user. Accepts `:theme` (default `:system`) and `:locale` (default `"pt-BR"`, so
+  existing tests keep asserting Portuguese) options alongside identity attrs.
+  """
   def user_fixture(attrs \\ %{}) do
     {theme, attrs} = attrs |> Enum.into(%{}) |> Map.pop(:theme, :system)
-    {:ok, user} = attrs |> valid_identity() |> Accounts.sign_in_with_identity()
+    {locale, attrs} = Map.pop(attrs, :locale, "pt-BR")
+    {:ok, user} = attrs |> valid_identity() |> Accounts.sign_in_with_identity(locale)
 
     case theme do
       :system -> user

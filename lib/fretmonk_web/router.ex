@@ -1,7 +1,7 @@
 defmodule FretmonkWeb.Router do
   use FretmonkWeb, :router
 
-  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2]
+  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2, put_locale: 2]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -11,6 +11,7 @@ defmodule FretmonkWeb.Router do
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug :fetch_current_scope
+    plug :put_locale
   end
 
   # Signed-in visitors skip the sign-in screen.
@@ -28,6 +29,7 @@ defmodule FretmonkWeb.Router do
     plug :accepts, ["json"]
     plug :fetch_session
     plug :fetch_current_scope
+    plug :put_locale
   end
 
   # Device outbox facts: session cookie and CSRF token header, JSON in and out; the controller
@@ -37,6 +39,7 @@ defmodule FretmonkWeb.Router do
     plug :fetch_session
     plug :protect_from_forgery
     plug :fetch_current_scope
+    plug :put_locale
   end
 
   # Team templates API: Bearer token only; the session is never fetched.
@@ -166,6 +169,8 @@ defmodule FretmonkWeb.Router do
       post "/exercises/fail-next-delete", TestSupportController, :fail_next_delete
       post "/plans/fail-next-change", TestSupportController, :fail_next_plan_change
       post "/account/fail-next-theme-save", TestSupportController, :fail_next_theme_save
+      post "/locale/pseudo", TestSupportController, :set_pseudo_locale
+      post "/account/fail-next-locale-save", TestSupportController, :fail_next_locale_save
       post "/plans/fail-next-copy", TestSupportController, :fail_next_copy
       post "/plans/seed-copies", TestSupportController, :seed_copies
       post "/plans/seed", TestSupportController, :seed_plan

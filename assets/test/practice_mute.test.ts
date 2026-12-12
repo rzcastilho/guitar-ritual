@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import en from "../js/i18n/locales/en.json"
+import en from "../js/i18n/locales/en-US.json"
 import ptBR from "../js/i18n/locales/pt-BR.json"
 import {MutePreference, readMuteVideo, writeMuteVideo} from "../js/practice/mute_preference"
 

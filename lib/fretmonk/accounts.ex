@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Metrics, Repo}
+  alias Fretmonk.{Clock, Languages, Metrics, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -22,13 +22,17 @@ defmodule Fretmonk.Accounts do
 
   A missing `sub` or email, or any database error, yields
   `{:error, :account_error}` and writes nothing.
+
+  `locale` is the detected interface language. It is stored on insert only: an existing
+  account keeps its language (research R-04). An unsupported code falls back to the default.
   """
-  def sign_in_with_identity(identity) when is_map(identity) do
+  def sign_in_with_identity(identity, locale \\ nil) when is_map(identity) do
+    locale = if Languages.supported?(locale), do: locale, else: Languages.default()
     now = Clock.utc_now()
 
     with sub when is_binary(sub) <- clean(identity[:sub]),
          email when is_binary(email) <- clean(identity[:email]),
-         {:ok, user} <- upsert_user(sub, email, identity, now) do
+         {:ok, user} <- upsert_user(sub, email, identity, locale, now) do
       # A row inserted by this call carries exactly `now` (set in `upsert_user/4`); an existing
       # row keeps its older `inserted_at`. Measured outside any transaction (feature 029).
       if user.inserted_at == now,
@@ -40,7 +44,7 @@ defmodule Fretmonk.Accounts do
     end
   end
 
-  defp upsert_user(sub, email, identity, now) do
+  defp upsert_user(sub, email, identity, locale, now) do
     attrs = %{
       name: identity[:name] |> clean() |> truncate(@max_name),
       email: email,
@@ -48,7 +52,13 @@ defmodule Fretmonk.Accounts do
     }
 
     changeset =
-      %User{provider: :google, provider_uid: sub, last_access_at: now, inserted_at: now}
+      %User{
+        provider: :google,
+        provider_uid: sub,
+        locale: locale,
+        last_access_at: now,
+        inserted_at: now
+      }
       |> User.identity_changeset(attrs)
 
     Repo.insert(changeset,
@@ -127,6 +137,28 @@ defmodule Fretmonk.Accounts do
         {:ok, updated} -> {:ok, updated}
         {:error, _} -> {:error, :invalid}
       end
+    end
+  rescue
+    _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  @doc """
+  Stores the interface language of the scope's own user (FR-003). `code` must be a supported
+  language code. Returns `{:ok, user}`, `{:error, :invalid}` (no write) or `{:error, :db_error}`.
+  """
+  def update_locale(%Scope{user: %User{} = user}, code) do
+    if Languages.supported?(code) do
+      FaultInjection.maybe_fail!(:locale_save, user.id)
+
+      user
+      |> User.locale_changeset(%{locale: code})
+      |> Repo.update()
+      |> case do
+        {:ok, updated} -> {:ok, updated}
+        {:error, _} -> {:error, :invalid}
+      end
+    else
+      {:error, :invalid}
     end
   rescue
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}

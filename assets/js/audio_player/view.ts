@@ -2,7 +2,8 @@
 // `AudioState`. Names and links are untrusted: names only through `textContent`, links only
 // through `href` after the `https:` re-check (P12).
 
-import {currentLocale, t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
+import {formatSpeed} from "../i18n/format"
 import {SPEEDS} from "../clip_player/clip_model"
 import type {AudioController, AudioState} from "./controller"
 import {
@@ -35,6 +36,8 @@ export type AudioView = {
   /** Replaces the rows; the controller keeps the selection. */
   setItems(items: AudioItem[]): void
   render(state: AudioState): void
+  /** Stops following language changes (also done once the element leaves the document). */
+  destroy(): void
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -54,8 +57,7 @@ function setDisabled(node: HTMLElement, disabled: boolean): void {
 }
 
 /** "0,5×" in pt-BR, "0.5×" in en, as in the clip player. */
-const speedOption = (rate: number) =>
-  t("clip_player.speed.option", {speed: rate.toLocaleString(currentLocale())})
+const speedOption = formatSpeed
 
 const speedKey = (rate: number) => String(rate).replace(".", "_")
 
@@ -102,10 +104,8 @@ export function createAudioView(
     "aria-labelledby": id("speeds-label"),
   })
   const speedOptions = el("div", {class: "segmented segmented-pill"})
-  speeds.append(
-    el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label")),
-    speedOptions,
-  )
+  const speedsLabel = el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label"))
+  speeds.append(speedsLabel, speedOptions)
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = el("button", {
@@ -325,7 +325,41 @@ export function createAudioView(
     previous = state
   }
 
+  // Static labels and row texts; the state-driven ones are redrawn by `render`. Rows are patched in place.
+  function relabel(): void {
+    heading.textContent = t("audio_player.heading")
+    restart.textContent = t("audio_player.restart")
+    loop.textContent = t("audio_player.loop")
+    speedsLabel.textContent = t("clip_player.speed.label")
+    progress.setAttribute("aria-label", t("audio_player.progress_label"))
+    failureText.textContent = t("audio_player.failure")
+    open.replaceChildren(t("audio_player.open"), el("span", {class: "sr-only"}, t("audio_player.open_new_tab_hint")))
+    for (const item of items) {
+      const row = rows.get(item.key)
+      if (!row) continue
+      const type = row.querySelector<HTMLElement>(".practice-audio-type")
+      if (type) type.textContent = t(`audio.kind.${item.kind}`)
+      const interval = row.querySelector<HTMLElement>(".practice-audio-interval")
+      if (interval) interval.textContent = intervalText(item)
+      const selected = row.querySelector<HTMLElement>(".practice-audio-selected")
+      if (selected) selected.textContent = t("audio_player.selected")
+    }
+    for (const [rate, b] of speedButtons) b.textContent = speedOption(rate)
+    render(controller.state)
+  }
+
+  let wasConnected = false
+  const off = onLanguageChanged(() => {
+    // Hosts do not all tear the view down: leaving the document ends it.
+    if (root.isConnected) wasConnected = true
+    else if (wasConnected) return destroy()
+    relabel()
+  })
+  function destroy(): void {
+    off()
+  }
+
   controller.onChange = render
   render(controller.state)
-  return {el: root, heading, setItems, render}
+  return {el: root, heading, setItems, render, destroy}
 }

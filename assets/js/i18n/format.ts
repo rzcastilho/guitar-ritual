@@ -1,8 +1,10 @@
-import {t, tn} from "./catalog"
+import {currentLocale, t, tn} from "./catalog"
 
 /**
- * The client's one formatter for durations (04-patterns.md § 5.3; constitution VIII, rule 3).
- * The server twin is `FretmonkWeb.Duration`; both read `duration.minutes` and `duration.hours`.
+ * The client's one formatter for durations, numbers, dates and ordinals (04-patterns.md § 5.3;
+ * constitution VIII, rule 3). The server twins are `FretmonkWeb.Duration` and
+ * `FretmonkWeb.Format`; durations read `duration.minutes` and `duration.hours`, ordinals read
+ * `format.ordinal`. Numbers and dates go through `Intl` with the document language.
  */
 
 /** A block duration: always a number and "min" ("15 min", "90 min"). */
@@ -17,4 +19,50 @@ export function formatTotal(minutes: number): string {
     hours: String(Math.floor(minutes / 60)),
     minutes: String(minutes % 60).padStart(2, "0"),
   })
+}
+
+/** A decimal with exactly `digits` fraction digits: "81.5" in en-US, "81,5" in pt-BR. */
+export function formatDecimal(value: number, digits: number): string {
+  return new Intl.NumberFormat(currentLocale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)
+}
+
+/** A playback rate with at most two fraction digits: "0.75×" in en-US, "0,75×" in pt-BR. */
+export function formatSpeed(rate: number): string {
+  const speed = new Intl.NumberFormat(currentLocale(), {maximumFractionDigits: 2}).format(rate)
+  return t("clip_player.speed.option", {speed})
+}
+
+/** Time of day: "2:32 PM" in en-US, "14:32" in pt-BR. */
+export function formatTime(date: Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat(currentLocale(), {hour: "numeric", minute: "2-digit", timeZone}).format(date)
+}
+
+/** Day and month: "Dec 12" in en-US, "12 de dez." in pt-BR. */
+export function formatDayMonth(date: Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat(currentLocale(), {month: "short", day: "numeric", timeZone}).format(date)
+}
+
+function calendarDay(date: Date, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-CA", {year: "numeric", month: "2-digit", day: "2-digit", timeZone}).format(date)
+}
+
+/**
+ * Day and time: "Today, 2:32 PM" / "Yesterday, 2:32 PM" (pt-BR "Hoje, 14:32"), else the day and
+ * month with the time ("Dec 12, 2:32 PM"). `now` is injectable for tests.
+ */
+export function formatRelativeDay(date: Date, now: Date = new Date(), timeZone?: string): string {
+  const time = formatTime(date, timeZone)
+  const day = calendarDay(date, timeZone)
+  if (day === calendarDay(now, timeZone)) return t("format.relative.today", {time})
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+  if (day === calendarDay(yesterday, timeZone)) return t("format.relative.yesterday", {time})
+  return t("format.relative.other", {day: formatDayMonth(date, timeZone), time})
+}
+
+/** An ordinal number: "3rd" in en-US, "3ª" in pt-BR. */
+export function formatOrdinal(n: number): string {
+  return tn("format.ordinal", n, {}, "ordinal")
 }

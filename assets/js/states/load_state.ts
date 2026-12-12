@@ -1,3 +1,5 @@
+import {onLanguageChanged} from "../i18n/catalog"
+
 export const SKELETON_DELAY_MS = 300
 export const LOAD_TIMEOUT_MS = 10_000
 
@@ -19,14 +21,16 @@ export class LoadState {
   private hidden: HTMLElement[] = []
 
   private readonly region: HTMLElement
-  private readonly label: string
+  private readonly label: string | (() => string)
+  private offLanguage: (() => void) | undefined
   private readonly skeleton: () => HTMLElement
   private readonly failure: () => HTMLElement
   private readonly onTimeout?: () => void
 
   constructor(options: {
     region: HTMLElement
-    label: string
+    /** A function is re-read on a language change, so the busy label follows the language. */
+    label: string | (() => string)
     skeleton: () => HTMLElement
     failure: () => HTMLElement
     onTimeout?: () => void
@@ -36,6 +40,24 @@ export class LoadState {
     this.skeleton = options.skeleton
     this.failure = options.failure
     this.onTimeout = options.onTimeout
+    this.offLanguage = onLanguageChanged(() => this.relabel())
+  }
+
+  private labelText(): string {
+    return typeof this.label === "function" ? this.label() : this.label
+  }
+
+  // Re-renders what is on screen for the current phase; timers, attempt and hidden content are untouched.
+  private relabel(): void {
+    if (this.phase === "pending" || this.phase === "skeleton") {
+      this.region.setAttribute("aria-label", this.labelText())
+    } else if (this.phase === "failed" && this.overlay) {
+      const hadFocus = this.overlay.contains(document.activeElement)
+      const next = this.failure()
+      this.overlay.replaceWith(next)
+      this.overlay = next
+      if (hadFocus) next.querySelector<HTMLElement>(".load-failed-title")?.focus()
+    }
   }
 
   start(): number {
@@ -44,7 +66,7 @@ export class LoadState {
     this.attempt += 1
     this.phase = "pending"
     this.region.setAttribute("aria-busy", "true")
-    this.region.setAttribute("aria-label", this.label)
+    this.region.setAttribute("aria-label", this.labelText())
 
     const attempt = this.attempt
     this.skeletonTimer = setTimeout(() => {
@@ -76,6 +98,8 @@ export class LoadState {
   }
 
   destroy(): void {
+    this.offLanguage?.()
+    this.offLanguage = undefined
     this.clearTimers()
     this.attempt += 1
     this.removeOverlay()

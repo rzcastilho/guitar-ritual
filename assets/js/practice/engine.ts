@@ -5,7 +5,8 @@
 // server. Every state-changing action writes the local mirror and queues a fact in the outbox.
 
 import type {PeaksLoader} from "../audio_player/waveform"
-import {t, tn, currentLocale} from "../i18n/catalog"
+import {t, tn, currentLocale, onLanguageChanged} from "../i18n/catalog"
+import {formatDayMonth} from "../i18n/format"
 import {BACKOFF_SECONDS} from "../plan/sync"
 import {LoadState} from "../states/load_state"
 import {cardSkeleton, loadFailed} from "../states/skeleton"
@@ -204,6 +205,7 @@ export class Engine {
   private hadPending = false
   private announceTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribe: (() => void) | null = null
+  private unsubscribeLanguage: (() => void) | null = null
   // The tempo log redraws its section, so the indicator is re-attached to each new container.
   private tempoIndicator = new SaveIndicator({retryId: "tempo-log-save-retry", onRetry: () => this.outbox.retryNow?.()})
   private tempoSent = false
@@ -292,7 +294,15 @@ export class Engine {
     window.addEventListener("pagehide", this.onPageHide)
     window.addEventListener("online", this.onConnectivity)
     window.addEventListener("offline", this.onConnectivity)
+    this.unsubscribeLanguage = onLanguageChanged(() => this.relabel())
     this.renderLoading()
+  }
+
+  /** Redraws the catalog text from the current model; no state, timer or outbox is touched. */
+  private relabel(): void {
+    if (this.destroyed) return
+    if (this.view === "rest" && !this.session) this.renderRest()
+    else if (this.session && (this.view === "session" || this.view === "summary")) this.render()
   }
 
   /** The session's date, fixed here and never recomputed (FR-012, R-03). */
@@ -310,6 +320,7 @@ export class Engine {
     this.stopTicking()
     this.chime.cancel()
     this.unsubscribe?.()
+    this.unsubscribeLanguage?.()
     this.tempoIndicator.destroy()
     this.loadState.destroy()
     if (this.announceTimer) clearTimeout(this.announceTimer)
@@ -333,6 +344,8 @@ export class Engine {
 
   /** The socket came back: pending facts are resent; the date is not recomputed. */
   reconnected(): void {
+    // A rejoin re-applies the server's markup to the root; the view the engine shows stays.
+    this.root.dataset.view = this.view
     this.outbox.retryNow?.()
   }
 
@@ -1025,6 +1038,8 @@ export class Engine {
 
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
+    const blocksHeading = frame.layout.querySelector("#practice-blocks-heading")
+    if (blocksHeading) blocksHeading.textContent = t("practice.blocks.heading")
     frame.header.replaceChildren(this.headerView())
     frame.summary.replaceChildren(...(this.summaryShowing() ? [this.summaryView()] : []))
     frame.focus.replaceChildren(...this.focusView())
@@ -1231,7 +1246,7 @@ export class Engine {
     if (!opening) return ""
     if (opening.origin === "start" || !opening.date) return t("practice.metronome.origin_start")
     const [year, month, day] = opening.date.split("-").map(Number)
-    const date = new Intl.DateTimeFormat(currentLocale(), {dateStyle: "medium"}).format(new Date(year, month - 1, day))
+    const date = formatDayMonth(new Date(year, month - 1, day))
     return t("practice.metronome.origin_last", {date})
   }
 
@@ -1280,12 +1295,12 @@ export class Engine {
     return block.exerciseId ? this.tempoLog.history(block.exerciseId) : []
   }
 
-  private entryDate(entry: TempoEntry, style: {dateStyle: "medium"; timeStyle?: "short"}): string {
-    const zone = this.timeZone ? {timeZone: this.timeZone} : {}
+  private entryDate(entry: TempoEntry): string {
+    const logged = new Date(entry.logged_at)
     try {
-      return new Intl.DateTimeFormat(currentLocale(), {...style, ...zone}).format(new Date(entry.logged_at))
+      return formatDayMonth(logged, this.timeZone || undefined)
     } catch {
-      return new Intl.DateTimeFormat(currentLocale(), style).format(new Date(entry.logged_at))
+      return formatDayMonth(logged)
     }
   }
 
@@ -1297,7 +1312,7 @@ export class Engine {
       entries: this.blockEntries(block).map(entry => ({
         id: entry.id,
         bpm: entry.bpm,
-        date: this.entryDate(entry, {dateStyle: "medium"}),
+        date: this.entryDate(entry),
         pending: Boolean(entry.pending),
       })),
     })

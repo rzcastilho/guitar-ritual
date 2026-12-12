@@ -22,6 +22,7 @@ export default defineConfig({
   use: {
     baseURL,
     ignoreHTTPSErrors: true,
+    locale: "pt-BR",
     launchOptions: { args: ["--ignore-certificate-errors"] },
     // Every browser has already seen the landing page's first-visit intro (026), so landing specs
     // start on the finished hero; logo-animation.spec.ts clears this for its own tests.
@@ -36,22 +37,29 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: [/(templates|gallery)-.*\.spec\.ts/, /system-states-load\.spec\.ts/, /practice-metronome-timing\.spec\.ts/],
+      testIgnore: [/(templates|gallery)-.*\.spec\.ts/, /i18n-content\.spec\.ts/, /i18n-pseudo-layout\.spec\.ts/, /system-states-load\.spec\.ts/, /practice-metronome-timing\.spec\.ts/],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "templates",
-      testMatch: /templates-.*\.spec\.ts/,
+      testMatch: /(templates-.*|i18n-content)\.spec\.ts/,
       dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
     ...galleryProjects,
     {
+      // The pseudo-language audit loads the global starter plans, so it follows the gallery chain.
+      name: "i18n-pseudo",
+      testMatch: /i18n-pseudo-layout\.spec\.ts/,
+      dependencies: [galleryProjects[galleryProjects.length - 1].name],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // The load fault seams are global to the server: any other list load would consume the armed
       // fault, so these specs run alone, after everything else.
       name: "load-faults",
       testMatch: /system-states-load\.spec\.ts/,
-      dependencies: ["chromium", "templates", ...galleryProjects.map(project => project.name)],
+      dependencies: ["chromium", "templates", "i18n-pseudo", ...galleryProjects.map(project => project.name)],
       fullyParallel: false,
       workers: 1,
       use: { ...devices["Desktop Chrome"] },
