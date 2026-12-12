@@ -250,7 +250,11 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
 
     defp withdraw_row(publication, status \\ :withdrawn_by_author) do
       Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
-        set: [status: status, withdrawn_at: DateTime.utc_now()]
+        set: [
+          status: status,
+          withdrawn_at: DateTime.utc_now(),
+          team_prior_status: if(status == :withdrawn_by_team, do: :published)
+        ]
       )
     end
 
@@ -389,7 +393,11 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
 
     defp withdraw_publication(publication, status) do
       Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
-        set: [status: status, withdrawn_at: DateTime.utc_now()]
+        set: [
+          status: status,
+          withdrawn_at: DateTime.utc_now(),
+          team_prior_status: if(status == :withdrawn_by_team, do: :published)
+        ]
       )
     end
 
@@ -445,6 +453,70 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
       assert has_element?(view, "#publish-error[role=alert]")
       assert has_element?(view, "#publish-error-link[href='/plan/#{plan.id}']")
       assert Repo.get!(Publication, publication.id).status == :withdrawn_by_team
+    end
+  end
+
+  describe "after a team withdrawal" do
+    setup %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan, publish_params(%{"title" => "Original"}))
+
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [
+          status: :withdrawn_by_team,
+          team_prior_status: :published,
+          withdrawn_at: DateTime.utc_now()
+        ]
+      )
+
+      %{plan: plan, publication: publication}
+    end
+
+    test "equal content redirects to the plan", %{conn: conn, plan: plan} do
+      path = "/plan/#{plan.id}"
+      assert {:error, {:redirect, %{to: ^path}}} = open(conn, plan)
+    end
+
+    test "a counted change opens the prefilled form", %{conn: conn, scope: scope, plan: plan} do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = open(conn, plan)
+
+      assert has_element?(view, "#publish-form")
+      assert has_element?(view, "#publish-title[value='Original']")
+    end
+
+    test "confirming after the content reverted is refused and changes nothing", %{
+      conn: conn,
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      extra = block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = open(conn, plan)
+      view |> fill() |> render_submit()
+      Repo.delete_all(from(b in Fretmonk.Plans.Block, where: b.id == ^extra.id))
+      view |> element("#publish-confirm") |> render_click()
+
+      assert has_element?(view, "#publish-error[role=alert]")
+      assert Repo.get!(Publication, publication.id).status == :withdrawn_by_team
+    end
+
+    test "confirming after a change republishes the same publication", %{
+      conn: conn,
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = open(conn, plan)
+      view |> fill() |> render_submit()
+
+      assert {:error, {:redirect, %{to: "/plan/" <> _}}} =
+               view |> element("#publish-confirm") |> render_click()
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.status == :published
+      assert row.team_prior_status == nil
     end
   end
 end

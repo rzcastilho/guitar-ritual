@@ -94,21 +94,54 @@ defmodule Fretmonk.Templates do
   expired; unknown, revoked, expired and malformed tokens are indistinguishable.
   """
   @spec authenticate(term()) :: {:ok, TeamIdentity.t()} | :error
-  def authenticate(token) when is_binary(token) and byte_size(token) <= 200 do
-    hash = :crypto.hash(:sha256, token)
-    now = DateTime.utc_now()
-
-    from(i in TeamIdentity,
-      where: i.token_hash == ^hash and is_nil(i.revoked_at) and i.expires_at > ^now
-    )
-    |> Repo.one(@repo_opts)
-    |> case do
-      %TeamIdentity{} = identity -> {:ok, identity}
-      nil -> :error
+  def authenticate(token) when is_binary(token) do
+    case identify(["Bearer " <> token]) do
+      {:ok, identity} -> {:ok, identity}
+      {:error, _kind} -> :error
     end
   end
 
   def authenticate(_token), do: :error
+
+  @doc """
+  Classifies the raw `authorization` header values of a request (research R-03).
+
+  A missing, repeated, non-Bearer, empty, non-`grt_` or oversized credential is
+  `:missing_credential`; a well-formed token with an unknown hash, or expired and not revoked,
+  is `:invalid_credential`; a token of a revoked identity is `:revoked_credential` (revocation
+  wins over expiry).
+  """
+  @spec identify(term()) ::
+          {:ok, TeamIdentity.t()}
+          | {:error, :missing_credential | :invalid_credential | :revoked_credential}
+  def identify(["Bearer " <> token]) when byte_size(token) <= 200 do
+    if String.starts_with?(token, @token_prefix) do
+      lookup(token)
+    else
+      {:error, :missing_credential}
+    end
+  end
+
+  def identify(_headers), do: {:error, :missing_credential}
+
+  defp lookup(token) do
+    hash = :crypto.hash(:sha256, token)
+
+    from(i in TeamIdentity, where: i.token_hash == ^hash)
+    |> Repo.one(@repo_opts)
+    |> case do
+      nil ->
+        {:error, :invalid_credential}
+
+      %TeamIdentity{revoked_at: %DateTime{}} ->
+        {:error, :revoked_credential}
+
+      %TeamIdentity{expires_at: expires_at} = identity ->
+        if DateTime.compare(expires_at, DateTime.utc_now()) == :gt,
+          do: {:ok, identity},
+          else: {:error, :invalid_credential}
+    end
+  end
 
   @doc """
   Grants an identity valid for `days` (1–365). The plaintext token is returned once; only its

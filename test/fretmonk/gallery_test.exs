@@ -653,6 +653,47 @@ defmodule Fretmonk.GalleryTest do
       assert Gallery.count_plans(reader, Gallery.parse_filters(%{"q" => "tecnica"})) == 1
     end
 
+    test "a team-withdrawn publication is gone from list, search, filters, detail and copy (SC-001, SC-007)",
+         %{author_scope: author_scope, reader: reader} do
+      {identity, _token} = Fretmonk.ModerationFixtures.team_identity_fixture()
+
+      publication =
+        publish!(author_scope, %{
+          "title" => "Retirável",
+          "description" => "Palhetada alternada",
+          "level" => "advanced",
+          "topics" => ["rhythm"]
+        })
+
+      {:ok, %{plan: copy}} =
+        Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      listed = fn params ->
+        reader |> Gallery.list_plans(Gallery.parse_filters(params), 0) |> Enum.map(& &1.title)
+      end
+
+      assert listed.(%{}) == ["Retirável"]
+      assert {:ok, _} = Gallery.get_publication(reader, publication.id)
+
+      assert {:ok, %{outcome: :changed}} =
+               Fretmonk.Moderation.withdraw(identity, publication.id, %{})
+
+      assert listed.(%{}) == []
+      assert listed.(%{"q" => "palhetada"}) == []
+      assert listed.(%{"level" => "advanced"}) == []
+      assert listed.(%{"topic" => "rhythm"}) == []
+      assert Gallery.count_plans(reader, no_filters()) == 0
+      refute Gallery.any_plans?(reader)
+      assert Gallery.get_publication(reader, publication.id) == {:error, :not_found}
+
+      assert {:error, :not_found} =
+               Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      assert [only] = Fretmonk.Plans.list_plans(reader)
+      assert only.id == copy.id
+      assert Repo.get!(Fretmonk.Plans.Plan, copy.id).updated_at == copy.updated_at
+    end
+
     test "any_plans?/1 counts publications", %{author_scope: author_scope, reader: reader} do
       refute Gallery.any_plans?(reader)
       publish!(author_scope, %{})

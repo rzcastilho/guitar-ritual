@@ -198,3 +198,92 @@ export async function reportDeliveries(request: APIRequestContext, publicationId
   expect(response.ok()).toBeTruthy();
   return (await response.json()).deliveries;
 }
+
+export type TeamModerationResult = {
+  publication: { id: string; state: string };
+  outcome: "changed" | "no_change";
+  prior_state: string;
+  record_id: number;
+};
+
+/** Withdraws a publication through the real `POST /team/publications/:id/withdraw` route (040). */
+export async function teamWithdraw(
+  request: APIRequestContext,
+  token: string,
+  publicationId: string,
+  reason?: string,
+): Promise<TeamModerationResult> {
+  const response = await request.post(`/team/publications/${publicationId}/withdraw`, {
+    headers: { authorization: `Bearer ${token}` },
+    data: reason === undefined ? {} : { reason },
+  });
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+export type ModerationRecord = {
+  id: number;
+  occurred_at: string;
+  action: string;
+  outcome: string;
+  refusal: string | null;
+  identity_label: string | null;
+  publication_id: string | null;
+  prior_state: string | null;
+  resulting_state: string | null;
+  reason: string | null;
+};
+
+/** The team's moderation records through the real `GET /team/moderation/records` route (040). */
+export async function moderationRecords(
+  request: APIRequestContext,
+  token: string,
+  publicationId?: string,
+): Promise<ModerationRecord[]> {
+  const query = publicationId ? `?publication_id=${publicationId}` : "";
+  const response = await request.get(`/team/moderation/records${query}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(response.status()).toBe(200);
+  return (await response.json()).records;
+}
+
+/** Restores a publication through the real `POST /team/publications/:id/restore` route (040). */
+export async function teamRestore(
+  request: APIRequestContext,
+  token: string,
+  publicationId: string,
+  reason?: string,
+): Promise<TeamModerationResult> {
+  const response = await request.post(`/team/publications/${publicationId}/restore`, {
+    headers: { authorization: `Bearer ${token}` },
+    data: reason === undefined ? {} : { reason },
+  });
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+export type TeamReport = {
+  id: string;
+  reason: string;
+  reason_label: string;
+  comment: string | null;
+  reporter: { account_id: string | null; display_name: string };
+  submitted_at: string;
+  forwarded: boolean;
+};
+
+export type TeamReports = {
+  publication: { id: string; state: string; title: string; author: { account_id: string; display_name: string } };
+  reports: TeamReport[];
+  record_id: number;
+};
+
+/** Reads a publication's reports through the real `GET /team/publications/:id/reports` route (040). */
+export async function teamReports(request: APIRequestContext, token: string, publicationId: string): Promise<TeamReports> {
+  const response = await request.get(`/team/publications/${publicationId}/reports`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  expect(response.status()).toBe(200);
+  return response.json();
+}

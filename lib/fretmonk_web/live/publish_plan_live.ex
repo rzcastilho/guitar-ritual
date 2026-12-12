@@ -24,6 +24,10 @@ defmodule FretmonkWeb.PublishPlanLive do
       when action == :new and status in [nil, :withdrawn_by_author] and count > 0 ->
         {:ok, init(socket, id, changeset, "page_title.publish")}
 
+      {{:ok, %{status: :withdrawn_by_team, changed?: true, block_count: count}}, {:ok, changeset}}
+      when action == :new and count > 0 ->
+        {:ok, init(socket, id, changeset, "page_title.publish")}
+
       {{:ok, %{status: nil}}, {:ok, _}} when action == :new ->
         {:ok,
          socket

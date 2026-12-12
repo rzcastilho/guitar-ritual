@@ -40,6 +40,7 @@ defmodule Fretmonk.Publications.Publication do
       default: :published
 
     field :withdrawn_at, :utc_datetime_usec
+    field :team_prior_status, Ecto.Enum, values: [:published, :withdrawn_by_author]
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -91,6 +92,7 @@ defmodule Fretmonk.Publications.Publication do
     |> validated(attrs)
     |> put_change(:status, :published)
     |> put_change(:withdrawn_at, nil)
+    |> put_change(:team_prior_status, nil)
     |> put_change(:published_at, now)
     |> source_constraint()
   end
@@ -109,6 +111,50 @@ defmodule Fretmonk.Publications.Publication do
     )
     |> check_constraint(:source_plan_id,
       name: :publications_published_has_source,
+      message: "publish.error.invalid"
+    )
+  end
+
+  @doc """
+  Withdraws `publication` by the team at `now`, remembering the status it had. An existing
+  `withdrawn_at` is kept; content is never touched.
+  """
+  def team_withdraw_changeset(%__MODULE__{} = publication, %DateTime{} = now) do
+    publication
+    |> change(
+      status: :withdrawn_by_team,
+      team_prior_status: publication.status,
+      withdrawn_at: publication.withdrawn_at || now
+    )
+    |> team_constraints()
+  end
+
+  @doc """
+  Restores a team-withdrawn `publication` to `:published` when it was published before and its
+  source plan still exists, otherwise to `:withdrawn_by_author` (`withdrawn_at` kept). Only the
+  status columns change.
+  """
+  def team_restore_changeset(%__MODULE__{} = publication) do
+    publication
+    |> change(restored_values(publication))
+    |> team_constraints()
+  end
+
+  defp restored_values(%__MODULE__{team_prior_status: :published, source_plan_id: plan_id})
+       when not is_nil(plan_id),
+       do: [status: :published, withdrawn_at: nil, team_prior_status: nil]
+
+  defp restored_values(_publication), do: [status: :withdrawn_by_author, team_prior_status: nil]
+
+  defp team_constraints(changeset) do
+    changeset
+    |> source_constraint()
+    |> check_constraint(:team_prior_status,
+      name: :publications_team_prior_status_valid,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:team_prior_status,
+      name: :publications_team_prior_status_coherent,
       message: "publish.error.invalid"
     )
   end

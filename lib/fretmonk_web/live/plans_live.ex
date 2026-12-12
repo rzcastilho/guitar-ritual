@@ -212,6 +212,9 @@ defmodule FretmonkWeb.PlansLive do
   defp published?(%{publication: %{status: :published}}), do: true
   defp published?(_row), do: false
 
+  defp team_withdrawn?(%{publication: %{status: :withdrawn_by_team}}), do: true
+  defp team_withdrawn?(_row), do: false
+
   defp summary(%{week_minutes: 0}), do: gettext("plans.no_blocks")
 
   defp summary(%{week_minutes: minutes, study_days: days}) do
@@ -335,7 +338,7 @@ defmodule FretmonkWeb.PlansLive do
       <h2 id={"plans-name-#{@row.id}"} class="plans-row-name" data-user-data>{@row.name}</h2>
       <p id={"plans-summary-#{@row.id}"} class="plans-row-summary">{summary(@row)}</p>
       <ul
-        :if={@row.active or @row.origin == :gallery or published?(@row)}
+        :if={@row.active or @row.origin == :gallery or published?(@row) or team_withdrawn?(@row)}
         class="plans-row-tags"
         aria-label={gettext("plans.status.label")}
       >
@@ -347,6 +350,9 @@ defmodule FretmonkWeb.PlansLive do
         </li>
         <li :if={published?(@row)} id={"plans-published-#{@row.id}"} class="tag">
           {gettext("plan.published")}
+        </li>
+        <li :if={team_withdrawn?(@row)} id={"plans-team-withdrawn-#{@row.id}"} class="tag">
+          {gettext("plan.team_withdrawn.tag")}
         </li>
         <li
           :if={published?(@row) and @row.publication.changed?}

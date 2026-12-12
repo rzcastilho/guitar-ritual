@@ -95,6 +95,75 @@ defmodule Fretmonk.ReportsTest do
     end
   end
 
+  describe "for_team/1" do
+    test "lists explicit columns oldest first, without any email", ctx do
+      now = DateTime.utc_now()
+
+      second =
+        report_fixture(user_fixture(%{name: "Carla"}), ctx.publication,
+          inserted_at: DateTime.add(now, -60, :second),
+          comment: "<b>markup</b>",
+          reason: :copyright
+        )
+
+      first =
+        report_fixture(ctx.reporter, ctx.publication,
+          inserted_at: DateTime.add(now, -120, :second),
+          forwarded_at: now
+        )
+
+      assert {:ok, %{publication: publication, reports: [one, two]}} =
+               Reports.for_team(ctx.publication.id)
+
+      assert publication.id == ctx.publication.id
+      assert publication.state == :published
+      assert publication.title == ctx.publication.title
+
+      assert publication.author == %{
+               account_id: ctx.publication.user_id,
+               display_name: "Ana Souza"
+             }
+
+      assert one.id == first.id
+      assert one.forwarded
+      assert one.reporter == %{account_id: ctx.reporter.id, display_name: "Bruno Lima"}
+      assert one.reason_label == "Inappropriate content"
+      assert two.id == second.id
+      refute two.forwarded
+      assert two.comment == "<b>markup</b>"
+      assert two.reason_label == "Copyright infringement"
+      assert %DateTime{} = two.submitted_at
+
+      assert inspect(publication) <> inspect([one, two]) =~ "Ana Souza"
+      refute inspect({publication, [one, two]}) =~ "@"
+    end
+
+    test "is empty without reports", ctx do
+      assert {:ok, %{reports: []}} = Reports.for_team(ctx.publication.id)
+    end
+
+    test "a deleted reporter becomes \"deleted account\"", ctx do
+      report_fixture(ctx.reporter, ctx.publication)
+      {:ok, _} = Fretmonk.Accounts.delete_account(ctx.reporter)
+
+      assert {:ok, %{reports: [%{reporter: %{account_id: nil, display_name: "deleted account"}}]}} =
+               Reports.for_team(ctx.publication.id)
+    end
+
+    test "an unknown or malformed id is :not_found" do
+      assert Reports.for_team(Ecto.UUID.generate()) == :not_found
+      assert Reports.for_team("not-a-uuid") == :not_found
+    end
+
+    test "submit/4 still refuses a publication that is not published", ctx do
+      {identity, _token} = Fretmonk.ModerationFixtures.team_identity_fixture()
+      {:ok, _} = Fretmonk.Moderation.withdraw(identity, ctx.publication.id, %{})
+
+      assert {:error, :unavailable} = submit(ctx.scope, ctx.publication, report_params())
+      assert {:ok, %{reports: []}} = Reports.for_team(ctx.publication.id)
+    end
+  end
+
   describe "submit/4 limits" do
     test "a repeat report writes nothing and enqueues nothing", ctx do
       assert {:ok, %Report{}} = submit(ctx.scope, ctx.publication, report_params())
@@ -181,6 +250,7 @@ defmodule Fretmonk.ReportsTest do
       Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
         set: [
           status: status,
+          team_prior_status: if(status == :withdrawn_by_team, do: :published),
           withdrawn_at: if(status == :published, do: nil, else: DateTime.utc_now())
         ]
       )

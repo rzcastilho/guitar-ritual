@@ -25,7 +25,7 @@ defmodule Fretmonk.Publications do
 
   @doc """
   What the Plan screen needs to choose between "Publish to gallery", the disabled action and
-  the publication marks. `changed?` is computed only while the publication is `:published`
+  the publication marks. `changed?` is computed only while the publication is `:published` or `:withdrawn_by_team`
   (research R-04): the document publishing would build now differs from the stored one.
   """
   @spec publish_state(Scope.t(), term()) ::
@@ -110,9 +110,11 @@ defmodule Fretmonk.Publications do
           {:ok, map()} | {:invalid, Changeset.t()} | {:error, term()}
   def preview(%Scope{} = scope, plan_id, form_params) do
     with %Plan{} = plan <- owned_plan(scope, plan_id) || {:error, :not_found},
-         {:ok, _withdrawn} <- publish_target(plan),
+         {:ok, withdrawn} <- publish_target(plan),
          {:ok, form} <- validate_form(plan, form_params),
-         {:ok, document} <- build_document(scope, plan, false) do
+         built = build_document(scope, plan, false),
+         :ok <- team_block_lifted(withdrawn, built),
+         {:ok, document} <- built do
       {:ok, preview_map(scope, form, document)}
     end
   end
@@ -235,6 +237,7 @@ defmodule Fretmonk.Publications do
          :ok <- check_publish_rate(scope.user.id, request_id),
          {:ok, form} <- validate_form(plan, params),
          {:ok, document} <- build_document(scope, plan, true),
+         :ok <- team_block_lifted(withdrawn, {:ok, document}),
          :ok <- same_digest(scope, form, document, digest),
          {:ok, publication} <- insert_or_republish(scope.user.id, plan, withdrawn, form, document) do
       {:ok, %{publication: publication}, %{publication_id: publication.id}}
@@ -275,10 +278,26 @@ defmodule Fretmonk.Publications do
     case locked_publication(plan) do
       nil -> {:ok, nil}
       %Publication{status: :withdrawn_by_author} = publication -> {:ok, publication}
-      %Publication{status: :withdrawn_by_team} -> {:error, :withdrawn_by_team}
+      %Publication{status: :withdrawn_by_team} = publication -> {:ok, publication}
       %Publication{id: id} -> {:already_published, id}
     end
   end
+
+  # A team-withdrawn row may be published again only once the plan's content differs from the
+  # withdrawn snapshot (a build error counts as differing). Other rows pass.
+  defp team_block_lifted(%Publication{status: :withdrawn_by_team} = publication, built) do
+    case built do
+      {:ok, document} ->
+        if Snapshot.normalize(document) == publication.content,
+          do: {:error, :withdrawn_by_team},
+          else: :ok
+
+      {:error, _} ->
+        :ok
+    end
+  end
+
+  defp team_block_lifted(_publication, _built), do: :ok
 
   defp insert_or_republish(user_id, plan, nil, form, document),
     do: insert(user_id, plan, form, document)
@@ -443,9 +462,10 @@ defmodule Fretmonk.Publications do
   defp replay(_user_id, _action, _result), do: Repo.rollback(:gone)
 
   # Ids of the plans whose freshly built document differs from the stored one. Only
-  # `:published` rows are compared; the plans' blocks and exercises load in three queries.
+  # `:published` and `:withdrawn_by_team` rows are compared; the plans' blocks and exercises
+  # load in three queries.
   defp changed_plans(scope, publications) do
-    case Enum.filter(publications, &(&1.status == :published)) do
+    case Enum.filter(publications, &(&1.status in [:published, :withdrawn_by_team])) do
       [] ->
         []
 
@@ -492,7 +512,7 @@ defmodule Fretmonk.Publications do
     case Repo.one(from(p in Publication, where: p.source_plan_id == ^id), @repo_opts) do
       nil -> {:ok, nil}
       %Publication{status: :withdrawn_by_author} = publication -> {:ok, publication}
-      %Publication{status: :withdrawn_by_team} -> {:error, :withdrawn_by_team}
+      %Publication{status: :withdrawn_by_team} = publication -> {:ok, publication}
       %Publication{id: pid} -> {:error, {:already_published, pid}}
     end
   end

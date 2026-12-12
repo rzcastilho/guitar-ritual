@@ -838,7 +838,11 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       Fretmonk.Repo.update_all(
         from(p in Fretmonk.Publications.Publication, where: p.id == ^publication.id),
-        set: [status: :withdrawn_by_team, withdrawn_at: DateTime.utc_now()]
+        set: [
+          status: :withdrawn_by_team,
+          team_prior_status: :published,
+          withdrawn_at: DateTime.utc_now()
+        ]
       )
 
       {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")

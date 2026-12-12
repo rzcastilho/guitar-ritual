@@ -39,6 +39,8 @@ for (const signedIn of [false, true]) {
       publishedPlanId: "",
       publicationId: "",
       publicationRef: "",
+      teamWithdrawnPlanId: "",
+      teamChangedPlanId: "",
     };
 
     test.beforeEach(async ({ page }) => {

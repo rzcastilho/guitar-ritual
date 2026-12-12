@@ -267,6 +267,84 @@ defmodule Fretmonk.Reports do
   defp reporter(%Report{reporter_id: nil}), do: %{"id" => nil, "name" => "deleted account"}
   defp reporter(%Report{} = r), do: %{"id" => r.reporter_id, "name" => r.reporter_name}
 
+  @doc """
+  The reports of a publication for the team (contracts/contexts.md § 6): explicit columns only,
+  never an email, oldest first. A reporter whose account is gone is "deleted account".
+  """
+  @spec for_team(term()) :: {:ok, %{publication: map(), reports: [map()]}} | :not_found
+  def for_team(publication_id) do
+    with {:ok, id} <- Ecto.UUID.cast(publication_id),
+         %{} = publication <- team_publication(id) do
+      {:ok, %{publication: publication, reports: team_reports(id)}}
+    else
+      _ -> :not_found
+    end
+  end
+
+  defp team_publication(id) do
+    row =
+      Repo.one(
+        from(p in Publication,
+          join: u in User,
+          on: u.id == p.user_id,
+          where: p.id == ^id,
+          select: %{
+            id: p.id,
+            state: p.status,
+            title: p.title,
+            account_id: u.id,
+            name: u.name
+          }
+        ),
+        @repo_opts
+      )
+
+    row &&
+      %{
+        id: row.id,
+        state: row.state,
+        title: row.title,
+        author: %{
+          account_id: row.account_id,
+          display_name: Accounts.display_name(%User{name: row.name})
+        }
+      }
+  end
+
+  defp team_reports(publication_id) do
+    from(r in Report,
+      where: r.publication_id == ^publication_id,
+      order_by: [asc: r.inserted_at, asc: r.id],
+      select: %{
+        id: r.id,
+        reason: r.reason,
+        comment: r.comment,
+        reporter_id: r.reporter_id,
+        reporter_name: r.reporter_name,
+        inserted_at: r.inserted_at,
+        forwarded_at: r.forwarded_at
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(fn row ->
+      %{
+        id: row.id,
+        reason: row.reason,
+        reason_label: Report.reason_label_en(row.reason),
+        comment: row.comment,
+        reporter: reporter_for_team(row),
+        submitted_at: row.inserted_at,
+        forwarded: row.forwarded_at != nil
+      }
+    end)
+  end
+
+  defp reporter_for_team(%{reporter_id: nil}),
+    do: %{account_id: nil, display_name: "deleted account"}
+
+  defp reporter_for_team(%{reporter_id: id, reporter_name: name}),
+    do: %{account_id: id, display_name: name}
+
   @doc "Logs `report_channel_missing` when the HTTP channel has no URL (R-10)."
   @spec log_channel_config() :: :ok
   def log_channel_config do

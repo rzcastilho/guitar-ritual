@@ -489,7 +489,11 @@ defmodule Fretmonk.PublicationsTest do
 
     defp withdraw_row(publication, status \\ :withdrawn_by_author) do
       Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
-        set: [status: status, withdrawn_at: DateTime.utc_now()]
+        set: [
+          status: status,
+          withdrawn_at: DateTime.utc_now(),
+          team_prior_status: if(status == :withdrawn_by_team, do: :published)
+        ]
       )
     end
 
@@ -1033,6 +1037,147 @@ defmodule Fretmonk.PublicationsTest do
                })
 
       assert Repo.one(Publication).status == :withdrawn_by_team
+    end
+  end
+
+  describe "a publication withdrawn by the team" do
+    alias Fretmonk.Plans.Block
+
+    setup %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [
+          status: :withdrawn_by_team,
+          team_prior_status: :published,
+          withdrawn_at: DateTime.utc_now()
+        ]
+      )
+
+      %{publication: publication}
+    end
+
+    defp team_row(publication), do: Repo.get!(Publication, publication.id)
+
+    defp change_block(scope, plan),
+      do: block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+
+    test "is blocked while the content equals the snapshot", %{scope: scope, plan: plan} do
+      assert {:ok, %{status: :withdrawn_by_team, changed?: false}} =
+               Publications.publish_state(scope, plan.id)
+
+      assert %{status: :withdrawn_by_team, changed?: false} = Publications.marks(scope)[plan.id]
+    end
+
+    test "note, plan name, active-plan and tempo changes do not lift the block", %{
+      scope: scope,
+      plan: plan
+    } do
+      Repo.update_all(from(b in Block, where: b.plan_id == ^plan.id), set: [notes: "private"])
+
+      Repo.update_all(from(p in Plan, where: p.id == ^plan.id),
+        set: [name: "Renamed", active: true]
+      )
+
+      assert {:ok, %{changed?: false}} = Publications.publish_state(scope, plan.id)
+    end
+
+    test "a block change lifts the block", %{scope: scope, plan: plan} do
+      change_block(scope, plan)
+      assert {:ok, %{changed?: true}} = Publications.publish_state(scope, plan.id)
+      assert %{changed?: true} = Publications.marks(scope)[plan.id]
+    end
+
+    test "a change to a used exercise lifts the block", %{scope: scope, plan: plan} do
+      Repo.update_all(Fretmonk.Exercises.Exercise, set: [instructions: "Changed instructions"])
+      assert {:ok, %{changed?: true}} = Publications.publish_state(scope, plan.id)
+    end
+
+    test "preview and publish refuse and write nothing on equal content", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      before = team_row(publication)
+
+      assert {:error, :withdrawn_by_team} = Publications.preview(scope, plan.id, publish_params())
+
+      assert {:error, :withdrawn_by_team} =
+               Publications.publish(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: publish_params(),
+                 digest: "x"
+               })
+
+      assert team_row(publication) == before
+    end
+
+    test "reverting between preview and confirm is refused under lock", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      block = change_block(scope, plan)
+      digest = preview!(scope, plan).digest
+      Repo.delete_all(from(b in Block, where: b.id == ^block.id))
+      before = team_row(publication)
+
+      assert {:error, :withdrawn_by_team} =
+               Publications.publish(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: publish_params(),
+                 digest: digest
+               })
+
+      assert team_row(publication) == before
+    end
+
+    test "update and withdraw find no publication", %{scope: scope, plan: plan} do
+      change_block(scope, plan)
+
+      assert {:not_published, :withdrawn_by_team} =
+               Publications.update_publication(scope, Ecto.UUID.generate(), plan.id, %{
+                 form: publish_params(),
+                 digest: "x"
+               })
+
+      assert :not_found = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+    end
+
+    test "publishing after a change keeps the id and clears the withdrawal", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      change_block(scope, plan)
+
+      assert {:ok, %{publication: published}} = publish(scope, plan)
+      assert published.id == publication.id
+
+      row = team_row(publication)
+      assert row.status == :published
+      assert row.withdrawn_at == nil
+      assert row.team_prior_status == nil
+      assert DateTime.compare(row.published_at, publication.published_at) == :gt
+      assert count_publications() == 1
+    end
+
+    test "the rate limit applies to the republish", %{scope: scope, plan: plan} do
+      change_block(scope, plan)
+
+      for _ <- 1..4, do: publication_fixture(scope)
+
+      assert {:rate_limited, _} = publish(scope, plan)
+    end
+
+    test "deleting the plan keeps the withdrawal and nulls the source", %{
+      scope: scope,
+      plan: plan,
+      publication: publication
+    } do
+      Repo.delete!(plan)
+      row = team_row(publication)
+      assert row.status == :withdrawn_by_team
+      assert row.source_plan_id == nil
+      _ = scope
     end
   end
 end

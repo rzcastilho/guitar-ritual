@@ -91,6 +91,65 @@ defmodule Fretmonk.AccountsTest do
     end
   end
 
+  describe "account deletion and moderation records (040, FR-021)" do
+    alias Fretmonk.Moderation
+    alias Fretmonk.Moderation.Record
+    alias Fretmonk.Publications.Publication
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.ModerationFixtures
+    import Fretmonk.PublicationsFixtures
+    import Fretmonk.ReportsFixtures
+
+    setup do
+      Fretmonk.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      {identity, _token} = team_identity_fixture(%{label: "Ana (moderation)"})
+      author = scope_fixture(user_fixture())
+      publication = publication_fixture(author)
+      report = report_fixture(user_fixture(), publication)
+      {:ok, _} = Moderation.withdraw(identity, publication.id, %{"reason" => "private reason"})
+
+      other = publication_fixture(scope_fixture(user_fixture()))
+      {:ok, _} = Moderation.withdraw(identity, other.id, %{"reason" => "other reason"})
+
+      %{author: author, publication: publication, report: report, other: other}
+    end
+
+    defp author_records(publication_id),
+      do: Repo.all(from r in Record, where: r.publication_id == ^publication_id)
+
+    defp assert_cleared(ctx) do
+      assert [record] = author_records(ctx.publication.id)
+
+      assert %{
+               action: :withdraw,
+               outcome: :changed,
+               reason: nil,
+               identity_label: "Ana (moderation)",
+               prior_state: :published,
+               resulting_state: :withdrawn_by_team,
+               publication_id: id
+             } = record
+
+      assert id == ctx.publication.id
+      assert %DateTime{} = record.occurred_at
+
+      assert Repo.get(Publication, ctx.publication.id) == nil
+      assert Repo.get(Fretmonk.Reports.Report, ctx.report.id) == nil
+      assert [%{reason: "other reason"}] = author_records(ctx.other.id)
+    end
+
+    test "delete_account/1 clears reasons and keeps the rest", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.author.user)
+      assert_cleared(ctx)
+    end
+
+    test "delete_own_account/1 clears reasons and keeps the rest", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(ctx.author)
+      assert_cleared(ctx)
+    end
+  end
+
   describe "sign_in_with_identity/2 language" do
     test "a new account gets the detected language" do
       assert {:ok, %User{locale: "en-US"}} =

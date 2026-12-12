@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createExercise } from "./exercises";
-import { deleteAllPlans, loadStarterPlans, publishPlan } from "./gallery";
+import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
-import { audioItem, clip, diagram, loadTemplates, openTemplateView, tablature, template } from "./templates";
+import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, tablature, template } from "./templates";
 
 // The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
 // checks on the stylesheet cannot see how components are put together; this audit reads the
@@ -232,6 +232,8 @@ export type Ids = {
   publishedPlanId: string;
   publicationId: string;
   publicationRef: string;
+  teamWithdrawnPlanId: string;
+  teamChangedPlanId: string;
 };
 
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
@@ -248,7 +250,7 @@ export const VISITS: Record<string, Visit> = {
   "/plan/:id": {
     signedIn: true,
     open: async (_page, ids) => `/plan/${ids.planId}`,
-    also: (ids) => [`/plan/${ids.publishedPlanId}`],
+    also: (ids) => [`/plan/${ids.publishedPlanId}`, `/plan/${ids.teamWithdrawnPlanId}`, `/plan/${ids.teamChangedPlanId}`],
     prepare: async (page, path, ids) => {
       if (!path.endsWith(ids.publishedPlanId)) return;
       await expect(page.locator(".phx-connected").first()).toBeVisible();
@@ -332,5 +334,30 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   await page.goto(`/gallery/publications/${publicationId}`);
   const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
   const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
-  return { planId, exerciseId, templateKey, templateId, publishPlanId, publishedPlanId, publicationId, publicationRef };
+
+  // 040: two publications the team withdrew; the second plan then gets a counted change, so the
+  // Plan screen is audited with the notice before and after the publish action appears.
+  const token = await mintTeamToken(page.request, "Conformance audit");
+  const teamWithdrawnPlanId = await seedPlan(page, WEEK, { name: "Team withdrawn audit" });
+  await publishPlan(page, teamWithdrawnPlanId, { title: "Team withdrawn audit publication" });
+  const teamChangedPlanId = await seedPlan(page, WEEK, { name: "Team changed audit" });
+  await publishPlan(page, teamChangedPlanId, { title: "Team changed audit publication" });
+  for (const id of [teamWithdrawnPlanId, teamChangedPlanId]) {
+    await page.goto(`/plan/${id}`);
+    const link = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+    await teamWithdraw(page.request, token, link.split("/gallery/publications/")[1]);
+  }
+  await editPlanBlock(page, teamChangedPlanId, 1);
+  return {
+    planId,
+    exerciseId,
+    templateKey,
+    templateId,
+    publishPlanId,
+    publishedPlanId,
+    publicationId,
+    publicationRef,
+    teamWithdrawnPlanId,
+    teamChangedPlanId,
+  };
 }
