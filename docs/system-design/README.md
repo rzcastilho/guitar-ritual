@@ -100,6 +100,16 @@ Not renamed by this documentation: the application code, the repository, the mac
 | Chord diagrams | New: one or more chord boxes per exercise, drawn in the editor, shown in the session. | `03-domain-components.md`, section 28 |
 | Material or tool | Content authored in the exercise is material and always shows; metronome, tuner and recorder are the only tools. The fretboard moved from tool to material. | `03-domain-components.md`, section 29 |
 
+## Decisions taken on December 13, 2026
+
+| Question | Decision | Where |
+|---|---|---|
+| What chord notes show | A label mode per exercise: fingers (default), notes or intervals. The player can switch it during the session. | `03-domain-components.md`, sections 28.2 and 28.4 |
+| How a chord is started | Two selects, root and variation, replace the row of common chords. Up to six playable shapes are suggested for the pair. | `03-domain-components.md`, sections 28.5 and 28.7 |
+| Chord name | Automatic from root and variation until the author types one. The editor also names the shape that was drawn. | `03-domain-components.md`, section 28.5 |
+| Color in the chord box | The root takes the accent in notes and intervals modes. This reverses "no data color" for those two modes only. | `03-domain-components.md`, section 28.2 |
+| Thumb | T is a finger value. | `03-domain-components.md`, section 28.1 |
+
 ## What is still open
 
 Not designed:
@@ -109,6 +119,7 @@ Not designed:
 - Phone-width versions of the new screens. They are built to reflow, and that has not been looked at.
 - Team plans and starter exercises in English (they are content, not interface).
 - Browser tab icon, app icons, link preview image.
+- In the chord box: other tunings, a left-handed mirror, more or fewer than five frets, and sound. Suggested chord fingerings are computed and have not been reviewed by a guitarist.
 - A trademark check on the name and the hood symbol. A record label and a small fretboard app use the similar name "FretMonkey".
 - Domain registration. `fretmonk.com`, `fretmonk.app` and `fretmonk.com.br` showed no site on December 9, 2026; that is not proof they are free.
 

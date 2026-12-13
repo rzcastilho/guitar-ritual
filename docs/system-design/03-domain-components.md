@@ -546,16 +546,20 @@ On a phone the wells stack one per row in the same order, so the metronome is di
 
 ## 28. Chord diagram
 
-A chord box: one chord as a grid of six strings and five frets, with the name above it. An exercise holds zero or more chords, in an order the author sets.
+A chord box: one chord as a grid of six strings and five frets, with the name above it. An exercise holds zero or more chords, in an order the author sets. Since December 13, 2026 a chord also knows its root and variation, which lets the box show notes or intervals and lets the editor suggest shapes.
 
 ### 28.1 Data
 
 | Field | Meaning |
 |---|---|
 | Name | Free text, required: "Am7", "F", "Lá menor". |
+| Root | One of the twelve notes. Optional in stored data: chords saved before December 13 have none. |
+| Variation | One of the sixteen chord types of section 28.7. Optional, like the root. |
 | Starting fret | 1 to 15. The fret that the top row of the box stands for. |
-| Per string, 6th to 1st | Muted, open, or fretted on one of the five rows; a fretted string may carry a finger number 1 to 4. One note per string. |
+| Per string, 6th to 1st | Muted, open, or fretted on one of the five rows; a fretted string may carry a finger: 1 to 4, or T for the thumb. One note per string. |
 | Barre | Optional: the row it is on and the string it starts from; it always runs to the 1st string. |
+
+The exercise also stores one **label mode** for all its chords: fingers (the default), notes or intervals.
 
 A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
 
@@ -564,49 +568,117 @@ A chord must have a name and at least one fretted note or a barre. Shapes wider 
 - **Orientation:** strings are vertical, the 6th (low) on the left and the 1st on the right; frets run top to bottom.
 - **Grid:** six equal columns, one per string, with the string line at the center of its column; five equal rows. Lines are 2 points in `color.border.neutral-emphasis`. Fret lines run only between the two outer strings.
 - **Top edge:** when the starting fret is 1, the nut: a 5-point line in `color.text.primary`. Otherwise an ordinary fret line, and the caption states the fret.
-- **Markers above the box:** one per string in the mono typeface, `text.secondary`: `○` open, `×` muted, nothing when fretted.
-- **Note:** a filled circle in `color.text.primary` centered on the string, in the middle of its row; the finger number inside it in the mono typeface, weight 500, `color.bg.page`. No finger number, no text.
+- **Note:** a filled circle centered on the string, in the middle of its row, with text inside it in the mono typeface, weight 500, `color.bg.page`. What the text is depends on the label mode (below).
 - **Barre:** a pill in `color.text.primary`, as tall as 62% of a note, from the starting string's center to the 1st string's center, drawn under the notes.
-- **Name:** display 600, 17, centered above. **Caption:** 12 `text.tertiary`, centered below: "first position" or "from fret 5".
-- **No data color.** Notes are not colored by degree and the root is not highlighted; the box follows printed chord charts. The accent appears only as the selection ring in the editor.
+- **Name:** display 600, 17, centered above.
+- **Caption:** 12 `text.tertiary`, centered below. It is generated from the starting fret, never typed: "first position" when the starting fret is 1, "from fret 5" otherwise.
+
+**Label mode.** One setting changes the text in every note and the markers above the box:
+
+| Mode | Text in a note | Marker above an open string | Root |
+|---|---|---|---|
+| Fingers (default) | The finger: 1 to 4 or T. Empty when none was set. | `○` | Not distinguished |
+| Notes | The note name: "A", "C♯". Sharps only. | The note name, 11 | Accent |
+| Intervals | The interval from the root: 1, ♭2, 2, ♭3, 3, 4, ♭5, 5, ♯5, 6, ♭7, 7. The second reads "9" in the variations that also have a third (add9, 9). | The interval, 11 | Accent |
+
+- A muted string shows `×` in every mode; a fretted string shows nothing above the box. Markers are in the mono typeface, `text.secondary`, 14 for `○` and `×`.
+- **Root color.** In notes and intervals modes, every note that is the root is filled with `color.accent.default` instead of `color.text.primary`, and an open root's marker takes the accent too. This is the one data color in the box, and it never carries meaning alone: the text in the note says the same thing. In fingers mode the box has no data color.
+- A chord with no root cannot show intervals; it falls back to fingers. Notes mode needs no root, and then nothing is highlighted.
 
 | Size | Width | Row height | Note | Use |
 |---|---|---|---|---|
+| Mini | 92 | 16 | 10, no text | Suggested shapes in the editor |
 | Small | 150 | 30 | 22 | Chord cards in the editor's list |
 | Session | 190 | 38 | 26 | Exercise material in the session |
 | Editor | up to 300 | 44 | 28 | The box being drawn |
 
+The mini box has 1-point lines, a 3-point nut, 8-point markers, and no name or caption of its own.
+
 ### 28.3 Text alternative
 
-The box is exposed as one image with a sentence that states everything it shows, string by string: "Am: 6th string muted; 5th string open; 4th string at fret 2, finger 2; …; barre at fret 1". The drawing itself is hidden from assistive technology. Keys: `chord.alt.*`.
+The box is exposed as one image with a sentence that states everything it shows, string by string: "Am: 6th string muted; 5th string open; 4th string at fret 2, finger 2; …; barre at fret 1". In notes and intervals modes the sentence gives the note or interval in place of the finger, for open strings too: "5th string open, 1; 4th string at fret 2, 5". The drawing itself is hidden from assistive technology. Keys: `chord.alt.*`.
 
 ### 28.4 In the session
 
-A block inside "Exercise material", titled "Chords" (13 `text.tertiary`, like the other material subheads), after the tablature and before the fretboard. The boxes sit in a wrapping row with gaps of 20 by 32, inside a well (`bg.page`, `border.subtle`, `radius.lg`, padding 20), in the author's order. Read-only.
+A block inside "Exercise material", after the tablature and before the fretboard. Its head is one row: the title "Chords" (13 `text.tertiary`, like the other material subheads) on the left and, on the right, the label mode as a segmented control: "Fingers", "Notes", "Intervals" (36-point options in a `bg.page` track, group name "Show inside the notes").
+
+- The control starts on the mode the exercise's author chose.
+- Changing it affects only what the player sees in this session. It does not change the exercise and is not remembered.
+- The boxes sit in a wrapping row with gaps of 20 by 32, inside a well (`bg.page`, `border.subtle`, `radius.lg`, padding 20), in the author's order. Read-only.
 
 ### 28.5 In the editor
 
-A section "Chord diagrams" between the tablature and the fretboard, in two parts side by side that stack when narrow.
+A section "Chord diagrams" between the tablature and the fretboard.
 
-**The chord being drawn** (a well, at most 420 wide):
+**Section head.** Title and one sentence on the left; on the right the label mode control, labelled "Show inside the notes": "Fingers", "Notes", "Intervals". It sets the mode stored with the exercise and applies at once to the box being drawn and to the chord cards. Changing it marks the exercise as unsaved.
+
+Below the head, two parts side by side that stack when narrow.
+
+**The chord being drawn** (a well, at most 440 wide), top to bottom:
 
 1. Heading: "New chord" or "Editing [name]".
-2. "Start from a common chord": outline chips C, G, D, Am, Em, F, Bm. Choosing one fills name, notes, fingers and barre, and can then be changed.
-3. Name field and a "Starting fret" stepper (two 44-point round buttons around the value).
-4. The box, interactive. Every cell is a 44-point button: pressing an empty cell puts that string's note there; pressing the note removes it and leaves the string open. Every marker above the box is a 44-point button that switches the string between open and muted; an unset string shows a middle dot. The last note placed carries a 2-point accent ring.
-5. Finger: chips "No number", 1, 2, 3, 4 for the ringed note; disabled, with a hint, when no note is ringed.
-6. Barre: a toggle chip. When on, two segmented controls appear: "At fret" (the five frets of the box, by their real numbers) and "From string" (6th to 2nd).
-7. One error message at a time, in `text.danger`, announced immediately: no name, or nothing marked.
-8. Actions: "Add chord" or "Save chord" (secondary); "Clear" or "Cancel editing" (outline).
+2. **Root and Variation:** two native selects side by side, the variation twice as wide. Root lists the twelve notes, C to B, with sharps. Variation lists the sixteen types of section 28.7, each as its name followed by its symbol in parentheses when it has one. A new chord starts on C major. These replace the row of common-chord chips.
+3. **Suggested shapes for [chord]:** up to six buttons, 120 wide, in a wrapping row. Each holds a mini box and a caption saying where it is played: "open strings", "fret 5", "fret 5 · barre". The list follows the two selects (section 28.7). Choosing a shape copies its notes, fingers, barre and starting fret into the box; the name is not touched. The button whose shape equals the box is pressed: `bg.sunken` fill and accent border. With no shape to suggest, one sentence in `text.tertiary` says so and points to the box.
+4. **Name** field and a **Starting fret** stepper (two 44-point round buttons around the value). The name is automatic, the root plus the variation's symbol ("Am7"), and follows the selects until the author types in the field. From then on it is the author's, and a link under the field, "Back to the automatic name (Am7)", restores it.
+5. **The box**, interactive. Every cell is a 44-point button: pressing an empty cell puts that string's note there; pressing the note removes it and leaves the string open. Every marker above the box is a 44-point button that switches the string between open and muted. The last note placed carries a 2-point accent ring. A new chord starts with all six strings muted.
+6. **What was drawn** (a status line in a bordered strip, 14, announced politely): "Notes: A · E · G · C · recognized as Am7." It reads "No note marked yet." when the box is empty and "no recognized name" when the notes match none of the sixteen types. When the recognized chord differs from the selects or from the name, a link "Use [name]" sets root, variation and name from it. Recognition is described in section 28.7.
+7. **Finger:** chips "No number", 1, 2, 3, 4 and T (thumb) for the ringed note; disabled, with a hint, when no note is ringed.
+8. **Barre:** a toggle chip. When on, two segmented controls appear: "At fret" (the five frets of the box, by their real numbers) and "From string" (6th to 2nd).
+9. One error message at a time, in `text.danger`, announced immediately: no name, or nothing marked.
+10. Actions: "Add chord" or "Save chord" (secondary); "Clear" or "Cancel editing" (outline). Clear keeps the root and variation and empties the rest.
 
-**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes an accent border. With no chords, one sentence in `text.tertiary`.
+Changing root or variation never moves the notes already in the box: it changes the suggestions, the automatic name, and what intervals mode shows.
 
-Adding, editing, reordering or removing a chord marks the exercise as unsaved; chords are stored when the exercise is saved.
+**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box, in the section's label mode, and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes an accent border. Editing a chord saved without a root opens it on C major, and the status line then offers the recognized chord. With no chords, one sentence in `text.tertiary`.
+
+Adding, editing, reordering or removing a chord marks the exercise as unsaved; chords and the label mode are stored when the exercise is saved.
 
 ### 28.6 Elsewhere
 
 - Exercise list: the material column counts them ("3 chords").
 - Editor summary card: a row "Chords" with the number of diagrams or "None".
+
+### 28.7 Chord theory: variations, suggested shapes, recognition
+
+**Variations.** Intervals are in semitones above the root. A tone in the last column may be left out of a shape.
+
+| Variation | Symbol after the root | Intervals | Semitones | May omit |
+|---|---|---|---|---|
+| Major | (none) | 1 3 5 | 0 4 7 | |
+| Minor | m | 1 ♭3 5 | 0 3 7 | |
+| Dominant 7th | 7 | 1 3 5 ♭7 | 0 4 7 10 | 5 |
+| Major 7th | maj7 | 1 3 5 7 | 0 4 7 11 | 5 |
+| Minor 7th | m7 | 1 ♭3 5 ♭7 | 0 3 7 10 | 5 |
+| Sus2 | sus2 | 1 2 5 | 0 2 7 | |
+| Sus4 | sus4 | 1 4 5 | 0 5 7 | |
+| Major 6th | 6 | 1 3 5 6 | 0 4 7 9 | 5 |
+| Minor 6th | m6 | 1 ♭3 5 6 | 0 3 7 9 | 5 |
+| Add 9 | add9 | 1 3 5 9 | 0 4 7 2 | |
+| Dominant 9th | 9 | 1 3 5 ♭7 9 | 0 4 7 10 2 | 5 |
+| Diminished | dim | 1 ♭3 ♭5 | 0 3 6 | |
+| Half-diminished | m7♭5 | 1 ♭3 ♭5 ♭7 | 0 3 6 10 | |
+| Diminished 7th | dim7 | 1 ♭3 ♭5 6 | 0 3 6 9 | |
+| Augmented | + | 1 3 ♯5 | 0 4 8 | |
+| Fifth (power chord) | 5 | 1 5 | 0 7 | |
+
+Names come from the `chord.*` keys, which the fretboard already uses; "Minor major 7th" exists there and is not offered here. Standard tuning: the open strings, 6th to 1st, are E A D G B E.
+
+**Suggested shapes.** The shapes are computed, not taken from a hand-made chord dictionary. A shape qualifies when all of this holds:
+
+- It sits in a window of four frets, with the window starting anywhere from the nut to fret 10. Open strings are used only in the two lowest windows.
+- The lowest sounding string is the 6th, 5th or 4th and plays the root. Strings below it are muted. Strings above the shape may be muted too.
+- Every sounding string plays a tone of the chord, and every tone is present except those that may be omitted.
+- It sounds at least four strings; a power chord needs only three. The shape always reaches the 3rd string or higher.
+- The fretted notes span at most four frets, and a shape with open strings does not go above fret 4.
+- It needs at most four fingers. A barre is assumed when two or more notes share the lowest fret, the barre would reach the last sounding string, and the shape has four or more fretted notes.
+
+Qualifying shapes are ranked: lower on the neck, fewer fingers, smaller span, more strings and more open strings rank higher; muted strings above the shape and omitted tones rank lower. Up to six are shown, and the first picks are one per combination of bass string and open or closed position, so the list spreads over the neck instead of showing six near-copies. Finger numbers are assigned automatically.
+
+The common shapes come out as expected (open C, G, D, Am, Em; barre F and Bm; open Am7, E7, Cmaj7). Suggestions further up the neck can carry finger numbers a teacher would write differently. They are a starting point, which is why choosing one only fills the box.
+
+**Recognition.** The notes sounding in the box are reduced to their distinct pitch classes. Each is tried as the root, the bass note first, against the sixteen variations; a match needs every sounding note to be a tone of the variation and no required tone missing. When the match's root is not the bass note, the name is a slash chord: "C/G". Nothing matched means no name is offered.
+
+**Found in other chord editors and not designed here:** a variable number of frets in the box, other tunings and string counts, more than one mark on a string, and hearing the chord played back.
 
 ## 29. Material and tools
 
