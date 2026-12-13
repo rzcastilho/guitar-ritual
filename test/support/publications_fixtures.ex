@@ -5,7 +5,9 @@ defmodule Fretmonk.PublicationsFixtures do
   alias Fretmonk.Publications
 
   import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1]
-  import Fretmonk.PlansFixtures, only: [block_fixture: 4, plan_fixture: 2]
+
+  import Fretmonk.PlansFixtures,
+    only: [block_fixture: 4, legacy_fretboard_block_fixture: 3, plan_fixture: 2]
 
   @doc "Valid publish form params; `overrides` replace single keys."
   def publish_params(overrides \\ %{}) do
@@ -44,5 +46,16 @@ defmodule Fretmonk.PublicationsFixtures do
       })
 
     publication
+  end
+
+  @doc """
+  A publishable plan whose single block carries the legacy `fretboard_scales` tool, for
+  read-path tests (the value stays stored and is ignored on read).
+  """
+  def legacy_fretboard_plan_fixture(%Scope{} = scope) do
+    plan = plan_fixture(scope, name: "Plan #{System.unique_integer([:positive])}")
+    exercise = exercise_fixture(scope)
+    _block = legacy_fretboard_block_fixture(scope, plan, exercise)
+    plan
   end
 end

@@ -67,6 +67,24 @@ defmodule Fretmonk.Publications.Snapshot do
   @spec normalize(document()) :: document()
   def normalize(document), do: document |> Jason.encode!() |> Jason.decode!()
 
+  @doc """
+  A stored document as it reads today: the legacy `fretboard_scales` tool is dropped from every
+  block, so a snapshot taken before it was retired compares equal to a fresh build (R-12).
+  """
+  @spec readable(document()) :: document()
+  def readable(%{"blocks" => blocks} = document) when is_list(blocks) do
+    blocks =
+      Enum.map(blocks, fn block ->
+        Map.update(block, "tools", [], fn tools ->
+          tools |> Tool.readable() |> Enum.map(&Atom.to_string/1)
+        end)
+      end)
+
+    %{document | "blocks" => blocks}
+  end
+
+  def readable(document), do: document
+
   @doc "Days with at least one block, minutes of the week."
   @spec summary(document()) :: %{study_days: non_neg_integer(), weekly_minutes: non_neg_integer()}
   def summary(%{"blocks" => blocks}) do
@@ -134,6 +152,7 @@ defmodule Fretmonk.Publications.Snapshot do
       tab_measures: exercise["tab_measures"],
       tab_notes: Enum.map(exercise["tab_notes"], &tab_note_struct/1),
       fretboard: exercise["fretboard"],
+      chords: chords(exercise),
       clips: exercise["clips"] |> Enum.with_index() |> Enum.map(&clip_struct/1),
       audio_items: exercise["audio"] |> Enum.with_index() |> Enum.map(&audio_struct/1),
       material: detail_exercise(exercise).material
@@ -185,14 +204,18 @@ defmodule Fretmonk.Publications.Snapshot do
         clips: length(exercise["clips"]),
         audio: length(exercise["audio"]),
         tablature?: exercise["tab_notes"] != [],
-        fretboard?: not is_nil(exercise["fretboard"])
+        fretboard?: not is_nil(exercise["fretboard"]),
+        chords: length(chords(exercise))
       }
     }
   end
 
+  # Documents published before chords existed carry no key.
+  defp chords(exercise), do: Map.get(exercise, "chords") || []
+
   defp category(value), do: Enum.find(Category.values(), &(Atom.to_string(&1) == value))
 
-  defp tools(values), do: Enum.filter(Tool.values(), &(Atom.to_string(&1) in (values || [])))
+  defp tools(values), do: Tool.readable(values || [])
 
   # Positions are renumbered per day from 0 without gaps, whatever the rows held.
   defp dense_positions(blocks) do
@@ -210,7 +233,7 @@ defmodule Fretmonk.Publications.Snapshot do
       "duration_minutes" => block.duration_minutes,
       "start_bpm" => block.start_bpm,
       "target_bpm" => block.target_bpm,
-      "tools" => Enum.map(block.tools || [], &to_string/1),
+      "tools" => block.tools |> Tool.readable() |> Enum.map(&Atom.to_string/1),
       "exercise" => Map.fetch!(refs, block.exercise_id)
     }
   end
@@ -232,7 +255,12 @@ defmodule Fretmonk.Publications.Snapshot do
       "clips" => exercise.clips |> Enum.map(&clip/1),
       "audio" => exercise.audio_items |> Enum.map(&audio/1)
     }
+    |> put_chords(Map.get(exercise, :chords))
   end
+
+  # Emitted only when non-empty, so publications of exercises without chords stay unchanged.
+  defp put_chords(document, chords) when chords in [nil, []], do: document
+  defp put_chords(document, chords), do: Map.put(document, "chords", chords)
 
   defp tab_note(note) do
     %{

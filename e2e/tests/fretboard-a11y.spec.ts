@@ -184,7 +184,6 @@ test("axe finds no violations in the session diagram", async ({ page }) => {
       day: 2,
       count: 1,
       duration_minutes: 10,
-      tools: ["fretboard_scales"],
       fretboard: {
         mode: "scale", root: 0, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
         strings: [true, true, true, true, true, true], label: "interval", mirrored: false,

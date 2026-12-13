@@ -15,8 +15,6 @@ import {isoWithOffset, localDateFor, type LocalDate} from "../time_zone"
 import type {AdapterFactory} from "../clip_player/controller"
 import {PracticeAudio} from "./audio"
 import {Chime, type SoundStatus} from "./chime"
-import {fromPayload} from "../fretboard/model"
-import {renderSession} from "../fretboard/view"
 import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
 import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_animation"
@@ -43,7 +41,7 @@ import {
   setRemaining,
   toPracticeBlock,
   toTempoEntries,
-  toolTabs,
+  toolWells,
   type ServerTempoEntry,
   viewOf,
   type Completion,
@@ -211,7 +209,6 @@ export class Engine {
   private tempoSent = false
   private frame: Frame | null = null
   private metroFocus: string | null = null
-  private selectedTool: BuiltTool = "metronome"
   private metroBpm = 100
   private muteVideo = false
   private mediaPlaying = false
@@ -285,7 +282,6 @@ export class Engine {
     })
 
     this.root.addEventListener("click", this.onClick)
-    this.root.addEventListener("keydown", this.onToolKey)
     this.root.addEventListener("pointerdown", this.onPointerDown)
     this.root.addEventListener("change", this.onChange)
     document.addEventListener("visibilitychange", this.onVisibility)
@@ -337,7 +333,6 @@ export class Engine {
     window.removeEventListener("pagehide", this.onPageHide)
     window.removeEventListener("online", this.onConnectivity)
     window.removeEventListener("offline", this.onConnectivity)
-    this.root.removeEventListener("keydown", this.onToolKey)
     this.material.destroy()
     this.summaryMark?.handle.destroy()
   }
@@ -598,10 +593,6 @@ export class Engine {
       return
     }
     if (!this.session) return
-    if (id.startsWith("practice-tool-tab-")) {
-      this.selectTool(id.slice("practice-tool-tab-".length) as BuiltTool, false)
-      return
-    }
     if (id.startsWith("metronome-")) {
       this.onMetronomeClick(id, event)
       return
@@ -1114,35 +1105,12 @@ export class Engine {
     })
   }
 
-  /** The tools column: tabs for the built tools of the block, or the no-tools sentence. */
+  /** The tools column: a well per built tool of the block, or the no-tools sentence. */
   private toolsView(block: PracticeBlock): HTMLElement {
-    const tools: BuiltTool[] = toolTabs(block).filter((tool): tool is BuiltTool => tool === "metronome" || tool === "fretboard_scales")
-    const selected = tools.includes(this.selectedTool) ? this.selectedTool : (tools[0] ?? "metronome")
+    const tools: BuiltTool[] = toolWells(block).filter((tool): tool is BuiltTool => tool === "metronome")
     const panels: Partial<Record<BuiltTool, HTMLElement>> = {}
     if (tools.includes("metronome")) panels.metronome = this.metronomeView()
-    if (tools.includes("fretboard_scales")) panels.fretboard_scales = this.fretboardView(block)
-    return renderToolsColumn({tools, selected, panels, hasClips: block.clips.length > 0})
-  }
-
-  /**
-   * The fretboard panel, drawn from memory (no request). A drawing error is caught here, like
-   * the material section's, so it never reaches the timer (Principle I).
-   */
-  private fretboardView(block: PracticeBlock): HTMLElement {
-    let diagram: HTMLElement | null = null
-    try {
-      const state = block.fretboard ? fromPayload(block.fretboard) : null
-      diagram = state?.config ? renderSession(state.config, state.tuning) : null
-    } catch {
-      diagram = null
-    }
-    if (diagram) return diagram
-    const notice = el("div", {class: "fb-session-empty"})
-    notice.append(el("p", {id: "practice-fretboard-empty"}, t("fretboard.empty")))
-    if (block.exerciseId) {
-      notice.append(el("a", {id: "practice-fretboard-edit", href: `/exercises/${block.exerciseId}`, class: "practice-link inline-link"}, t("fretboard.edit_link")))
-    }
-    return notice
+    return renderToolsColumn({tools, panels, hasClips: block.clips.length > 0})
   }
 
   private renderTools(): void {
@@ -1156,45 +1124,6 @@ export class Engine {
     const block = findBlock(session, session.focusBlockId)!
     column.hidden = false
     column.replaceChildren(this.toolsView(block))
-  }
-
-  private onToolKey = (event: KeyboardEvent) => {
-    const tab = (event.target as HTMLElement | null)?.closest<HTMLElement>("[role=tab][data-tool]")
-    if (!tab) return
-    const tabs = Array.from(this.root.querySelectorAll<HTMLElement>("#practice-tool-tabs [role=tab]"))
-    const index = tabs.indexOf(tab)
-    let next: number
-    switch (event.key) {
-      case "ArrowRight":
-        next = (index + 1) % tabs.length
-        break
-      case "ArrowLeft":
-        next = (index - 1 + tabs.length) % tabs.length
-        break
-      case "Home":
-        next = 0
-        break
-      case "End":
-        next = tabs.length - 1
-        break
-      default:
-        return
-    }
-    event.preventDefault()
-    this.selectTool(tabs[next]!.dataset.tool as BuiltTool, true)
-  }
-
-  private selectTool(tool: BuiltTool, focus: boolean): void {
-    this.selectedTool = tool
-    for (const tab of this.root.querySelectorAll<HTMLElement>("#practice-tool-tabs [role=tab]")) {
-      const selected = tab.dataset.tool === tool
-      tab.setAttribute("aria-selected", String(selected))
-      tab.tabIndex = selected ? 0 : -1
-      if (selected && focus) tab.focus()
-    }
-    for (const panel of this.root.querySelectorAll<HTMLElement>("#practice-tools [role=tabpanel]")) {
-      panel.hidden = panel.id !== `practice-tool-panel-${tool}`
-    }
   }
 
   ///// Metronome (008)
@@ -1211,7 +1140,6 @@ export class Engine {
     const id = block?.id ?? null
     if (id === this.metroFocus) return
     this.metroFocus = id
-    this.selectedTool = "metronome"
     this.mediaPlaying = false
     this.applyMediaMute()
     if (block && this.hasMetronome(block)) {

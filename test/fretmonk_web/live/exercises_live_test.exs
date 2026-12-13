@@ -338,6 +338,14 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert material(view, two) == "2 vídeos · braço"
     end
 
+    test "the chord count shows in the list", %{conn: conn, scope: scope} do
+      attrs = exercise_attrs_with_chords([chord_fixture(), chord_fixture()], %{name: "Chords"})
+      {:ok, ex, _} = Fretmonk.Exercises.create_exercise(scope, attrs)
+
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      assert material(view, ex) == "2 acordes"
+    end
+
     test "a manual drawing with no marks lists as fretboard", %{conn: conn, scope: scope} do
       {:ok, empty, _} =
         Fretmonk.Exercises.create_exercise(

@@ -15,7 +15,7 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, exerciseId: null, startBpm: null, targetBpm: null}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], fretboard: null, exerciseId: null, startBpm: null, targetBpm: null}
 }
 
 const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}
@@ -575,5 +575,74 @@ describe("audio (025)", () => {
     material.focus(b)
     expect(audio.instances[0]!.destroyed).toBe(false)
     expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+  })
+})
+
+describe("chords and fretboard material (041)", () => {
+  const CHORD = {
+    name: "Am",
+    starting_fret: 1,
+    strings: [{state: "muted"}, {state: "open"}, {state: "fretted", row: 2}, {state: "fretted", row: 2}, {state: "fretted", row: 1}, {state: "open"}],
+    barre: null,
+  } as never
+  const BOARD = {
+    mode: "scale", root: 0, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
+    strings: [true, true, true, true, true, true], label: "interval", mirrored: false, tuning: "standard",
+  } as never
+  const full = (): PracticeBlock => ({...withTab("a", CLIPS), chords: [CHORD, {...(CHORD as object), name: "C"} as never], fretboard: BOARD})
+
+  it("shows tablature, chords, fretboard, clips in that order", () => {
+    const {material} = setup()
+    material.focus(full())
+    const ids = Array.from(material.el.querySelectorAll("[id]"))
+      .map(node => node.id)
+      .filter(id => ["practice-tablature-host", "practice-chords", "practice-fretboard-host", "practice-clips"].includes(id))
+    expect(ids).toEqual(["practice-tablature-host", "practice-chords", "practice-fretboard-host", "practice-clips"])
+    const headings = ["tablature", "chords", "fretboard", "clips"].map(k => $(`#practice-material-${k}-heading`)!)
+    expect(headings.every(h => !h.hidden)).toBe(true)
+    expect($("#practice-chords")!.compareDocumentPosition($("#practice-fretboard-host")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("draws one role=img box per chord", () => {
+    const {material} = setup()
+    material.focus(full())
+    const boxes = document.querySelectorAll("#practice-chords .chord-box--session")
+    expect(boxes).toHaveLength(2)
+    for (const box of boxes) expect(box.getAttribute("role")).toBe("img")
+  })
+
+  it("shows the chords block only when the exercise has chords", () => {
+    const {material} = setup()
+    material.focus({...full(), chords: []})
+    expect($("#practice-chords")!.hidden).toBe(true)
+    expect($("#practice-material-chords-heading")!.hidden).toBe(true)
+    expect($("#practice-fretboard-host")!.hidden).toBe(false)
+  })
+
+  it("shows the fretboard block only with a diagram, never an empty notice", () => {
+    const {material} = setup()
+    material.focus({...full(), fretboard: null})
+    expect($("#practice-fretboard-host")!.hidden).toBe(true)
+    expect($("#practice-fretboard-empty")).toBeNull()
+  })
+
+  it("shows the card for chords alone, titled after them, and hides it for neither", () => {
+    const {material} = setup()
+    material.focus({...block("a", []), chords: [CHORD]})
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-material-heading")!.textContent).toBe("Acordes")
+    material.focus(block("b", []))
+    expect($("#practice-material")!.hidden).toBe(true)
+  })
+
+  it("a drawing error in one block leaves the others", () => {
+    const {material} = setup()
+    material.focus({...full(), chords: [{name: "X"} as never]})
+    expect($("#practice-chords")!.hidden).toBe(true)
+    expect($("#practice-fretboard-host")!.hidden).toBe(false)
+    expect($("#practice-tablature-host")!.hidden).toBe(false)
+    material.focus({...full(), id: "b", fretboard: {mode: "bogus"} as never})
+    expect($("#practice-fretboard-host")!.hidden).toBe(true)
+    expect($("#practice-chords")!.hidden).toBe(false)
   })
 })

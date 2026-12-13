@@ -154,6 +154,7 @@ describe("locale files", () => {
       "exercise.material.part.videos",
       "exercise.material.part.audio",
       "exercise.material.part.tablature",
+      "exercise.material.part.chords",
       "exercise.material.part.fretboard",
       "exercise.material.separator",
       "exercise.material.instructions_only",
@@ -163,7 +164,7 @@ describe("locale files", () => {
       expect(en, key).toHaveProperty(key)
       expect(typeof pt[key], key).toBe(typeof en[key])
     }
-    for (const key of ["exercise.material.part.videos", "exercise.material.part.audio"]) {
+    for (const key of ["exercise.material.part.videos", "exercise.material.part.audio", "exercise.material.part.chords"]) {
       expect(Object.keys(pt[key] as object).sort(), key).toEqual(["one", "other"])
       expect(Object.keys(en[key] as object).sort(), key).toEqual(["one", "other"])
     }

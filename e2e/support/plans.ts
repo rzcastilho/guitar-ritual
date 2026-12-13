@@ -19,6 +19,8 @@ export type SeedGroup = {
   tablature?: SeedTablature;
   /** The exercise's fretboard diagram, the editor's configuration (absent: Blank). */
   fretboard?: Record<string, unknown>;
+  /** The exercise's chord diagrams, in the stored shape (absent: none). */
+  chords?: Record<string, unknown>[];
 };
 
 export type SeedTablature = {
@@ -90,6 +92,7 @@ export async function seedPlan(
       if (tuning) fields.push([`blocks[${index}][tuning]`, tuning]);
     }
     if (group.fretboard) fields.push([`blocks[${index}][fretboard]`, JSON.stringify(group.fretboard)]);
+    if (group.chords) fields.push([`blocks[${index}][chords]`, JSON.stringify(group.chords)]);
     (group.audio ?? []).forEach((item, n) => {
       const prefix = `blocks[${index}][audio][${n}]`;
       fields.push([`${prefix}[url]`, item.url]);

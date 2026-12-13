@@ -57,7 +57,8 @@ defmodule Fretmonk.Exercises do
       clip_count: subquery(clip_count_query()),
       audio_count: subquery(audio_count_query()),
       has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
-      has_fretboard: not is_nil(e.fretboard)
+      has_fretboard: not is_nil(e.fretboard),
+      chord_count: fragment("jsonb_array_length(?)", e.chords)
     })
     |> Repo.all(@repo_opts)
   end
@@ -96,6 +97,7 @@ defmodule Fretmonk.Exercises do
       audio_count: subquery(audio_count_query()),
       has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
       has_fretboard: not is_nil(e.fretboard),
+      chord_count: fragment("jsonb_array_length(?)", e.chords),
       has_own_version:
         is_nil(e.user_id) and
           exists(
@@ -148,10 +150,15 @@ defmodule Fretmonk.Exercises do
   The tablature and diagram payloads of a template for the read-only views (`nil` when the
   template has no notes or a Blank diagram).
   """
-  @spec material_payloads(map()) :: %{tablature: map() | nil, fretboard: map() | nil}
+  @spec material_payloads(map()) :: %{
+          tablature: map() | nil,
+          chords: [map()],
+          fretboard: map() | nil
+        }
   def material_payloads(template) when is_map(template) do
     %{
       tablature: if(Tablature.has_notes?(template), do: Tablature.to_payload(template)),
+      chords: Map.get(template, :chords) || [],
       fretboard: Fretboard.to_payload(template.fretboard, template.tuning)
     }
   end

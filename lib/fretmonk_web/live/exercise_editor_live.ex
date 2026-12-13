@@ -17,6 +17,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     AudioInput,
     AudioLink,
     Category,
+    Chords,
     ClipInput,
     Exercise,
     FaultInjection,
@@ -48,6 +49,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        last_params: nil,
        tablature_draft: nil,
        fretboard_draft: :stored,
+       chords_draft: :stored,
        warnings: [],
        clips: [],
        clip_seq: 0,
@@ -100,7 +102,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       save_state: nil,
       last_params: nil,
       tablature_draft: nil,
-      fretboard_draft: :stored
+      fretboard_draft: :stored,
+      chords_draft: :stored
     )
     |> assign_clips(clips)
     |> assign_audio(audio)
@@ -133,7 +136,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :tab_signature,
       :tab_measures,
       :tab_notes,
-      :fretboard
+      :fretboard,
+      :chords
     ])
   end
 
@@ -167,7 +171,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           save_state: nil,
           last_params: nil,
           tablature_draft: nil,
-          fretboard_draft: :stored
+          fretboard_draft: :stored,
+          chords_draft: :stored
         )
         |> assign_clips(draft_clips(exercise))
         |> assign_audio(draft_audio(exercise))
@@ -203,6 +208,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
      |> assign(saved?: false, warnings: [], last_params: params)
      |> assign(:tablature_draft, recovered_tablature(base(socket), params))
      |> assign(:fretboard_draft, recovered_fretboard(params))
+     |> assign(:chords_draft, recovered_chords(params))
      |> assign_clips(clips)
      |> assign_audio(recovered_audio(params))
      |> assign_form(changeset, socket.assigns.attempted?)}
@@ -363,13 +369,15 @@ defmodule FretmonkWeb.ExerciseEditorLive do
            save_state: nil,
            last_params: nil,
            tablature_draft: nil,
-           fretboard_draft: :stored
+           fretboard_draft: :stored,
+           chords_draft: :stored
          )
          |> assign_clips(draft_clips(latest))
          |> assign_audio(draft_audio(latest))
          |> assign_form(Exercises.change_exercise(latest))
          |> push_event("tablature:stored", Tablature.to_payload(latest))
-         |> push_event("fretboard:stored", fretboard_event(latest))}
+         |> push_event("fretboard:stored", fretboard_event(latest))
+         |> push_event("chords:stored", chords_event(latest))}
     end
   end
 
@@ -453,10 +461,16 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
         socket
-        |> assign(confirm: nil, tablature_draft: nil, fretboard_draft: :stored)
+        |> assign(
+          confirm: nil,
+          tablature_draft: nil,
+          fretboard_draft: :stored,
+          chords_draft: :stored
+        )
         |> saved(exercise, warnings)
         |> push_event("tablature:stored", Tablature.to_payload(exercise))
         |> push_event("fretboard:stored", fretboard_event(exercise))
+        |> push_event("chords:stored", chords_event(exercise))
         |> save_result("saved")
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -552,7 +566,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # Clips, tablature and tuning are written by their own hooks: typing in another field never
   # validates them, and the clips have their own list (editor-form.md § 4).
   defp without_hook_fields(params),
-    do: Map.drop(params, ["clips", "audio_items", "tablature", "tuning", "fretboard"])
+    do: Map.drop(params, ["clips", "audio_items", "tablature", "tuning", "fretboard", "chords"])
 
   # The draft of the tablature section from a recovered form: decoded with the same rules as
   # `Tablature.decode/1`, keeping the stored value when it is not valid (editor-form.md § 4).
@@ -582,6 +596,18 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :error -> :stored
     end
   end
+
+  # A valid recovered list becomes the hook's initial value; anything else keeps the stored one.
+  defp recovered_chords(%{"chords" => value}) when is_binary(value) do
+    case Chords.decode(value) do
+      {:ok, chords} -> Chords.normalize(chords)
+      {:error, _reason} -> :stored
+    end
+  end
+
+  defp recovered_chords(_params), do: :stored
+
+  defp chords_event(%Exercise{chords: chords}), do: %{value: Jason.encode!(chords)}
 
   defp fretboard_event(%Exercise{fretboard: fretboard}),
     do: %{value: serialize_fretboard(fretboard)}
@@ -929,6 +955,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp fretboard_initial(:stored, exercise), do: exercise.fretboard
   defp fretboard_initial(draft, _exercise), do: draft
 
+  defp chords_initial(:stored, exercise), do: exercise.chords || []
+  defp chords_initial(draft, _exercise), do: draft
+
   defp base(%{assigns: %{exercise: nil, prefill: %Exercise{} = prefill}}), do: prefill
 
   defp base(%{assigns: %{exercise: nil}}),
@@ -954,7 +983,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "audio_items" => baseline_audio(exercise),
       "tuning" => to_string(exercise.tuning),
       "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning),
-      "fretboard" => serialize_fretboard(exercise.fretboard)
+      "fretboard" => serialize_fretboard(exercise.fretboard),
+      "chords" => exercise.chords || []
     })
   end
 
@@ -999,6 +1029,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       <.template_view
         template={@template}
         tablature={@material.tablature}
+        chords={@material.chords}
         fretboard={@material.fretboard}
         customize_path={~p"/exercises/new?#{Map.put(@list_query, "template", @template.id)}"}
         back_path={~p"/exercises?#{@list_query}"}
@@ -1154,6 +1185,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             }
           />
 
+          <.chord_section
+            form={@form}
+            initial={chords_initial(@chords_draft, @exercise || @prefill || base_defaults())}
+          />
+
           <.fretboard_section
             form={@form}
             initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
@@ -1300,6 +1336,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             Tablature.has_notes?(@exercise || @prefill || base_defaults()) or
               match?(%{notes: [_ | _]}, @tablature_draft)
           }
+          chords={length(chords_initial(@chords_draft, @exercise || @prefill || base_defaults()))}
         />
       </div>
     </Layouts.frame>

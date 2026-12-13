@@ -1279,4 +1279,145 @@ defmodule Fretmonk.ExercisesTest do
       refute Enum.any?(Exercises.list_exercises(scope), &Ecto.assoc_loaded?(&1.audio_items))
     end
   end
+
+  describe "chords" do
+    test "create stores the list in order, normalized", %{scope: scope} do
+      chords = [
+        barre_chord_fixture(),
+        above_first_fret_chord_fixture(%{"name" => " Bm "}),
+        chord_fixture()
+      ]
+
+      assert {:ok, exercise, _} =
+               Exercises.create_exercise(scope, exercise_attrs_with_chords(chords))
+
+      assert Enum.map(exercise.chords, & &1["name"]) == ["F", "Bm", "Am"]
+      assert Exercises.get_exercise(scope, exercise.id).chords == exercise.chords
+      assert Enum.at(exercise.chords, 1)["starting_fret"] == 2
+      assert Enum.at(exercise.chords, 0)["barre"] == %{"row" => 1, "from" => 6}
+    end
+
+    test "material_payloads/1 returns the chords, [] when none", %{scope: scope} do
+      {:ok, plain, _} = create(scope, %{})
+      assert %{chords: []} = Exercises.material_payloads(plain)
+
+      {:ok, chorded, _} =
+        Exercises.create_exercise(scope, exercise_attrs_with_chords([chord_fixture()]))
+
+      assert %{chords: [%{"name" => "Am"}], tablature: nil, fretboard: nil} =
+               Exercises.material_payloads(chorded)
+    end
+
+    test "a new exercise without the param has no chords", %{scope: scope} do
+      assert {:ok, exercise, _} = create(scope, %{})
+      assert exercise.chords == []
+    end
+
+    test "accepts a list as well as a JSON string", %{scope: scope} do
+      attrs = valid_exercise_attrs(%{}) |> Map.new(fn {k, v} -> {to_string(k), v} end)
+
+      assert {:ok, exercise, _} =
+               Exercises.create_exercise(scope, Map.put(attrs, "chords", [chord_fixture()]))
+
+      assert [%{"name" => "Am"}] = exercise.chords
+    end
+
+    test "update replaces the whole list and reordering is kept", %{scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_chords([chord_fixture(), barre_chord_fixture()])
+        )
+
+      attrs = %{"chords" => Jason.encode!([barre_chord_fixture(), chord_fixture()])}
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, attrs)
+
+      assert Enum.map(updated.chords, & &1["name"]) == ["F", "Am"]
+    end
+
+    test "a missing param keeps the stored list", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+
+      assert {:ok, same, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 name: "Renamed"
+               })
+
+      assert same.name == "Renamed"
+      assert same.chords == exercise.chords
+    end
+
+    test "an empty list removes the chords", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+
+      assert {:ok, updated, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 "chords" => "[]"
+               })
+
+      assert updated.chords == []
+    end
+
+    test "an invalid element refuses the whole save", %{scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+      attrs = %{"name" => "Other", "chords" => Jason.encode!([chord_fixture(%{"name" => ""})])}
+
+      assert {:error, changeset} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, attrs)
+
+      assert "chords.error.invalid" in errors_on(changeset).chords
+      assert Exercises.get_exercise(scope, exercise.id).name == exercise.name
+    end
+
+    test "the 13th chord is refused", %{scope: scope} do
+      attrs = exercise_attrs_with_chords(List.duplicate(chord_fixture(), 13))
+      assert {:error, changeset} = Exercises.create_exercise(scope, attrs)
+      assert "chords.error.limit" in errors_on(changeset).chords
+    end
+
+    test "twelve chords are accepted", %{scope: scope} do
+      attrs = exercise_attrs_with_chords(List.duplicate(chord_fixture(), 12))
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, attrs)
+      assert length(exercise.chords) == 12
+    end
+
+    test "the database check rejects more than 12 chords", %{scope: scope} do
+      chords = List.duplicate(chord_fixture(), 13)
+      changeset = scope |> insert_raw(%{chords: chords}) |> Ecto.Changeset.change()
+
+      assert {:error, changeset} =
+               changeset
+               |> Ecto.Changeset.check_constraint(:chords,
+                 name: :exercises_chords_valid,
+                 message: "chords.error.limit"
+               )
+               |> Fretmonk.Repo.insert()
+
+      assert "chords.error.limit" in errors_on(changeset).chords
+    end
+
+    test "existing rows default to no chords", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+      assert exercise.chords == []
+      assert Exercises.get_exercise(scope, exercise.id).chords == []
+    end
+
+    test "the list queries select chord_count", %{scope: scope} do
+      {:ok, with_chords, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_chords([chord_fixture(), barre_chord_fixture()], %{name: "With"})
+        )
+
+      exercise_fixture(scope, %{name: "Without"})
+
+      counts = Map.new(Exercises.list_exercises(scope), &{&1.name, &1.chord_count})
+      assert counts == %{"With" => 2, "Without" => 0}
+
+      library = Map.new(Exercises.list_library(scope), &{&1.id, &1.chord_count})
+      assert library[with_chords.id] == 2
+    end
+  end
 end

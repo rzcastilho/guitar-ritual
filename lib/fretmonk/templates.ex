@@ -329,7 +329,8 @@ defmodule Fretmonk.Templates do
       tab_signature: item.tablature.signature,
       tab_measures: item.tablature.measures,
       tab_notes: item.tablature.notes,
-      fretboard: item.fretboard
+      fretboard: item.fretboard,
+      chords: item.chords
     }
   end
 

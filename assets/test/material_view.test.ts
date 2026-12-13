@@ -89,3 +89,42 @@ describe("read-only rows", () => {
     expect(item).toMatchObject({url: "https://example.com/a.mp3", kind: "reference", start: 0, end: null, loop: false})
   })
 })
+
+describe("MaterialView chords", () => {
+  const am = {
+    name: "Am",
+    starting_fret: 1,
+    strings: [
+      {state: "muted"},
+      {state: "open"},
+      {state: "fretted", row: 2, finger: 2},
+      {state: "fretted", row: 2, finger: 3},
+      {state: "fretted", row: 1, finger: 1},
+      {state: "open"},
+    ],
+    barre: null,
+  }
+
+  function chordHost(value: unknown): HTMLElement {
+    document.body.innerHTML = `<div id="template-chords"></div>`
+    const el = document.getElementById("template-chords") as HTMLElement
+    el.dataset.chords = JSON.stringify(value)
+    return el
+  }
+
+  it("draws one read-only box per chord, in order", () => {
+    const el = chordHost([am, {...am, name: "C"}])
+    renderMaterial(el)
+
+    expect(el.querySelectorAll("figure.chord-box")).toHaveLength(2)
+    expect([...el.querySelectorAll(".chord-box__name")].map((n) => n.textContent)).toEqual(["Am", "C"])
+    expect(el.querySelector("button")).toBeNull()
+  })
+
+  it("falls back to the unavailable line when the payload is not a list", () => {
+    const el = chordHost({})
+    renderMaterial(el)
+
+    expect(el.querySelector(".material-unavailable")).not.toBeNull()
+  })
+})

@@ -18,6 +18,13 @@ test("a block with the metronome lists it by name", async ({ page }) => {
   await expect(page.locator("#practice-tools-plan-link")).toHaveCount(0);
 });
 
+test("a block with the metronome shows it in a tool well", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["metronome"] }]);
+  await openPractice(page);
+  await expect(page.locator("#practice-tool-wells #practice-tool-metronome")).toBeVisible();
+  await expect(page.locator("#practice-tool-tabs")).toHaveCount(0);
+});
+
 test("a block without tools links to the plan", async ({ page }) => {
   await seedPlan(page, [{ day: 2, count: 2, duration_minutes: 5 }]);
   await openPractice(page);

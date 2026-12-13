@@ -127,7 +127,8 @@ function toolButton(id: string, labelKey: string): HTMLElement {
 
 export const metronomeButton = (): HTMLElement => toolButton("block-metronome", "plan.block.metronome")
 
-export const fretboardButton = (): HTMLElement => toolButton("block-fretboard", "plan.block.fretboard")
+/** The tools the block editor offers; the others are not set from the plan. */
+export const PLAN_TOOL_CHIPS = ["metronome"] as const
 
 export function renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>): HTMLElement {
   const blocks = state.days[day]
@@ -244,7 +245,7 @@ export function renderEditor(state: PlanState): HTMLElement[] {
   for (const spec of STEPPERS) steppers.append(blockStepper(spec, fieldValue(selected, spec.field) as number))
 
   const tools = el("div", {id: "block-tools", class: "block-tools", role: "group", "aria-labelledby": "block-tools-label"})
-  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), metronomeButton(), fretboardButton())
+  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), metronomeButton())
   const columns = el("div", {class: "block-editor-columns"})
   columns.append(tools, notesField())
 

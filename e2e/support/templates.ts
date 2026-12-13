@@ -29,6 +29,7 @@ export type TemplateInput = {
   audio_items?: TemplateAudioItem[];
   tablature?: TemplateTablature;
   fretboard?: Record<string, unknown>;
+  chords?: unknown[];
 };
 
 /** Mints a team token through the test-only route of the e2e build (needs the route of T044). */

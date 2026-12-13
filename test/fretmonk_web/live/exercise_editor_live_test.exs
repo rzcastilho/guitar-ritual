@@ -2462,4 +2462,192 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert manage_keys(view) == []
     end
   end
+
+  describe "chords section" do
+    setup :register_and_sign_in
+
+    defp chord_names(scope, id),
+      do: scope |> Exercises.get_exercise(id) |> Map.fetch!(:chords) |> Enum.map(& &1["name"])
+
+    defp submit_chords(view, chords, extra \\ %{}) do
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => Map.put(extra, "chords", Jason.encode!(chords))})
+    end
+
+    test "renders the section between the tablature and the fretboard", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#exercise-form #exercise-chords #chords-heading")
+      assert has_element?(view, "#exercise-chords #chords-intro")
+
+      assert has_element?(
+               view,
+               "#chord-editor[phx-hook='ChordEditor'][phx-update='ignore'][data-initial='[]']"
+             )
+
+      assert has_element?(view, "#chord-editor #exercise_chords[name='exercise[chords]']")
+      refute has_element?(view, "#chords-error")
+
+      html = render(view)
+      {tablature, _} = :binary.match(html, ~s(id="exercise-tablature"))
+      {chords, _} = :binary.match(html, ~s(id="exercise-chords"))
+      {fretboard, _} = :binary.match(html, ~s(id="exercise-fretboard"))
+      assert tablature < chords and chords < fretboard
+    end
+
+    test "the summary has a chords row", %{conn: conn, user: user} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+      assert has_element?(view, "#exercise-summary #summary-chords #summary-chords-state")
+
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(view, "#summary-chords-state", "1")
+    end
+
+    test "save persists the chords in order, with barre and above-first-fret shapes, and pushes chords:stored",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Chords"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      chords = [barre_chord_fixture(), above_first_fret_chord_fixture(), chord_fixture()]
+      submit_chords(view, chords)
+
+      assert chord_names(scope, exercise.id) == ["F", "Bm", "Am"]
+      assert_push_event(view, "chords:stored", %{value: stored})
+      assert Jason.decode!(stored) == chords
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+
+      {:ok, again, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(again, "#chord-editor[data-initial*='\"name\":\"Bm\"']")
+    end
+
+    test "a save without the chords param keeps the stored list", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view |> element("#exercise-form") |> render_submit(%{"exercise" => %{"name" => "Renamed"}})
+
+      assert chord_names(scope, exercise.id) == ["Am"]
+    end
+
+    test "an empty list removes the chords", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      submit_chords(view, [])
+
+      assert chord_names(scope, exercise.id) == []
+    end
+
+    test "validate drops the chords value", %{conn: conn, user: user} do
+      exercise = exercise_fixture(scope_fixture(user), %{name: "Before"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_change(%{"exercise" => %{"chords" => "garbage"}})
+
+      refute has_element?(view, "#chords-error")
+    end
+
+    test "a 13th chord is rejected with the limit error and nothing is stored",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Many"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      submit_chords(view, List.duplicate(chord_fixture(), 13), %{"name" => "After"})
+
+      assert has_element?(view, "#chords-error[role='alert']", "12")
+      assert chord_names(scope, exercise.id) == []
+      assert Exercises.get_exercise(scope, exercise.id).name == "Many"
+    end
+
+    test "an invalid shape is rejected with the invalid error", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Bad"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      submit_chords(view, [chord_fixture(%{"name" => "  "})])
+
+      assert has_element?(view, "#chords-error[role='alert']")
+      assert chord_names(scope, exercise.id) == []
+    end
+
+    test "recover turns a valid list into data-initial, an invalid one keeps the stored",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      render_hook(view, "recover", %{
+        "exercise" => %{"name" => "N", "chords" => Jason.encode!([barre_chord_fixture()])}
+      })
+
+      assert has_element?(view, "#chord-editor[data-initial*='\"name\":\"F\"']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N", "chords" => "{"}})
+      assert has_element?(view, "#chord-editor[data-initial*='\"name\":\"Am\"']")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "N"}})
+      assert has_element?(view, "#chord-editor[data-initial*='\"name\":\"Am\"']")
+    end
+
+    test "overwrite stores this tab's chords and pushes chords:stored", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Shared"})
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+      submit_chords(b, [barre_chord_fixture()], %{"name" => "From B"})
+      assert has_element?(b, "#stale-exercise-dialog")
+      assert chord_names(scope, exercise.id) == []
+
+      b |> element("#stale-overwrite") |> render_click()
+
+      assert_push_event(b, "chords:stored", %{value: stored})
+      assert [%{"name" => "F"}] = Jason.decode!(stored)
+      assert chord_names(scope, exercise.id) == ["F"]
+    end
+
+    test "save as new carries the chords", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Original"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      :ok = Exercises.delete_exercise(scope, exercise.id)
+
+      submit_chords(view, [above_first_fret_chord_fixture()], %{"name" => "Revived"})
+      view |> element("#save-as-new") |> render_click()
+
+      assert [created] = Exercises.list_exercises(scope)
+      assert chord_names(scope, created.id) == ["Bm"]
+    end
+
+    test "a stale save still reports stale when chords are sent", %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Stale"})
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+      submit_chords(b, [chord_fixture()])
+
+      assert_push_event(b, "exercise:save_result", %{status: "stale"})
+      assert has_element?(b, "#stale-exercise-dialog #stale-reload")
+    end
+
+    test "customizing a template carries its chords into the unsaved copy", %{conn: conn} do
+      template = template_fixture()
+      template |> Ecto.Changeset.change(chords: [chord_fixture()]) |> Fretmonk.Repo.update!()
+      {:ok, view, _} = live(conn, ~p"/exercises/new?template=#{template.id}")
+
+      assert has_element?(view, "#chord-editor[data-initial*='\"name\":\"Am\"']")
+    end
+  end
 end

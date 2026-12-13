@@ -18,7 +18,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Exercises.YouTubeLink
   alias Fretmonk.Languages
-  alias Fretmonk.Plans.{Block, Plan}
+  alias Fretmonk.Plans.{Block, Plan, Tool}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
   alias Fretmonk.Repo
   alias Fretmonk.Templates
@@ -120,6 +120,7 @@ defmodule Fretmonk.DataExport do
       {"tuning", Atom.to_string(e.tuning)},
       {"tablature", tablature(e)},
       {"fretboard", e.fretboard},
+      {"chords", e.chords},
       {"video_clips", Enum.map(e.clips, &clip/1)},
       {"audio_links", Enum.map(e.audio_items, &audio_link/1)},
       {"origin", origin(e.source_title, e.source_author, user)},
@@ -257,7 +258,7 @@ defmodule Fretmonk.DataExport do
       {"duration_minutes", block.duration_minutes},
       {"start_bpm", block.start_bpm},
       {"target_bpm", block.target_bpm},
-      {"tools", Enum.map(block.tools, &Atom.to_string/1)},
+      {"tools", block.tools |> Tool.readable() |> Enum.map(&Atom.to_string/1)},
       {"notes", block.notes || ""}
     ])
   end
