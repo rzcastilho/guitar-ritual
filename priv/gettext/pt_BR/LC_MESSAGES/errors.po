@@ -97,6 +97,9 @@ msgstr[1] "O nome pode ter no máximo %{count} caracteres."
 msgid "chords.error.invalid"
 msgstr "Confira os diagramas de acordes e tente de novo."
 
+msgid "chords.error.label_mode"
+msgstr "Escolha notas ou intervalos."
+
 msgid "chords.error.limit"
 msgstr "Um exercício pode ter no máximo 12 acordes."
 

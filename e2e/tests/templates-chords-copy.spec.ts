@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { signInFresh } from "../support/exercises";
 import { cardNames, storedChords, type StoredChord } from "../support/chords";
+import { mintTeamToken } from "../support/templates";
+import { deleteAllPlans, plan, pushPlans } from "../support/gallery";
 import { customizeTemplate, loadTemplates, openLibrary, openTemplateView, template } from "../support/templates";
 
 // 041 US4: chords travel with the exercise: template view, customize copy, data export.
@@ -55,4 +57,47 @@ test("the data export carries the chords of an own exercise", async ({ page, req
   expect(doc.format_version).toBe(1);
   expect(doc.exercises.some((exercise) => exercise.chords.map((chord) => chord.name).join() === "Am")).toBe(true);
   expect(doc.exercises.every((exercise) => Array.isArray(exercise.chords))).toBe(true);
+});
+
+// 042 US5: root, variation, the thumb finger and the label mode survive a gallery copy.
+test.describe("gallery copy keeps root, variation, T and mode", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("a team plan copied from the gallery carries the chord and its label mode", async ({ page, request }) => {
+    const stamp = Date.now();
+    const am7: StoredChord = {
+      ...AM,
+      name: "Am7",
+      root: "A",
+      variation: "m7",
+      strings: AM.strings.map((string, index) => (index === 2 ? { ...string, finger: "T" as const } : string)),
+    };
+    const key = `chord-copy-${stamp}`;
+    const name = `Chord copy ${stamp}`;
+    const token = await mintTeamToken(request);
+    await deleteAllPlans(request);
+    await pushPlans(
+      request,
+      token,
+      [plan(`plan-${key}`, `Plan ${key}`, { blocks: [{ template: key, day: 1, position: 1, duration_minutes: 10 }] })],
+      [template(key, name, { chords: [am7], chord_label_mode: "intervals" })],
+    );
+
+    await signInFresh(page);
+    await page.goto(`/gallery/plans/plan-${key}`);
+    await page.locator("#gallery-copy").click();
+    await page.locator("#gallery-copy-not-now").click();
+    await expect(page).toHaveURL(/\/plan\/[0-9a-f-]+$/);
+
+    await openLibrary(page);
+    await page.locator("#exercise-search").fill(name);
+    await page.locator("#exercises li[data-origin=own]", { hasText: name }).locator("a").first().click();
+    await expect(page.locator("#chord-box")).toBeVisible();
+
+    await expect(page.locator("#chord-labels-intervals")).toHaveAttribute("aria-pressed", "true");
+    const [chord] = await storedChords(page);
+    expect(chord.root).toBe("A");
+    expect(chord.variation).toBe("m7");
+    expect(chord.strings.some((string) => string.finger === "T")).toBe(true);
+  });
 });

@@ -121,6 +121,24 @@ describe("MaterialView chords", () => {
     expect(el.querySelector("button")).toBeNull()
   })
 
+  it("labels the circles in the stored mode (042)", () => {
+    const chord = {...am, root: "A", variation: "m"}
+    const notes = chordHost([chord])
+    renderMaterial(notes)
+    const texts = (el: HTMLElement) => [...el.querySelectorAll("svg text")].map((n) => n.textContent)
+    expect(texts(notes)).not.toContain("♭3")
+
+    const intervals = chordHost([chord])
+    intervals.dataset.chordLabelMode = "intervals"
+    renderMaterial(intervals)
+    expect(texts(intervals)).toContain("♭3")
+
+    const unknown = chordHost([chord])
+    unknown.dataset.chordLabelMode = "fingers"
+    renderMaterial(unknown)
+    expect(texts(unknown)).not.toContain("♭3")
+  })
+
   it("falls back to the unavailable line when the payload is not a list", () => {
     const el = chordHost({})
     renderMaterial(el)

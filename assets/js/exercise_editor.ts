@@ -132,6 +132,13 @@ function chordsDirty(form: HTMLFormElement, baseline: {chords?: unknown}): boole
   return !sameChords(parseChordsInput(form), stored)
 }
 
+/** The chord label mode in the hidden input differs from the baseline (R-10). */
+function chordModeDirty(form: HTMLFormElement, baseline: {chord_label_mode?: string}): boolean {
+  const input = form.querySelector<HTMLInputElement>("#exercise_chord_label_mode")
+  if (!input || baseline.chord_label_mode === undefined) return false
+  return input.value !== baseline.chord_label_mode
+}
+
 /** The diagram differs from the baseline value (`"blank"` or JSON), compared by value. */
 function fretboardDirty(form: HTMLFormElement, baseline: {fretboard?: string}): boolean {
   const input = form.querySelector<HTMLInputElement>("#exercise_fretboard")
@@ -227,6 +234,7 @@ export function isDirty(form: HTMLFormElement): boolean {
   if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
   if (fretboardDirty(form, baseline as unknown as {fretboard?: string})) return true
   if (chordsDirty(form, baseline as unknown as {chords?: unknown})) return true
+  if (chordModeDirty(form, baseline as unknown as {chord_label_mode?: string})) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
 }
 

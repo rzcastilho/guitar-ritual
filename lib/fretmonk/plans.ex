@@ -15,6 +15,7 @@ defmodule Fretmonk.Plans do
   alias Fretmonk.Exercises.{
     AudioItem,
     AudioLink,
+    ChordLabelMode,
     Exercise,
     FaultInjection,
     Fretboard,
@@ -217,7 +218,8 @@ defmodule Fretmonk.Plans do
               tab_measures: e.tab_measures,
               tab_notes: e.tab_notes,
               fretboard: e.fretboard,
-              chords: e.chords
+              chords: e.chords,
+              chord_label_mode: e.chord_label_mode
             }
           )
           |> Repo.all(@repo_opts)
@@ -264,7 +266,9 @@ defmodule Fretmonk.Plans do
 
   # The stored diagram plus the exercise tuning (contracts/practice-payload.md § 1); `nil` for Blank.
   defp with_fretboard(row) do
-    Map.put(row, :fretboard, Fretboard.to_payload(row.fretboard, row.tuning))
+    row
+    |> Map.put(:fretboard, Fretboard.to_payload(row.fretboard, row.tuning))
+    |> Map.update!(:chord_label_mode, &ChordLabelMode.read/1)
   end
 
   # One query for all the blocks' exercises, grouped here (no N+1). Only exercises of the
@@ -621,6 +625,14 @@ defmodule Fretmonk.Plans do
     )
   end
 
+  # A copied exercise keeps the source's mode; sources that carry none (a snapshot written
+  # before the mode existed) read as notes.
+  defp copied_label_mode(template) do
+    if ChordLabelMode.read(Map.get(template, :chord_label_mode)) == "intervals",
+      do: :intervals,
+      else: :notes
+  end
+
   defp insert_copy(user_id, source, kind) do
     now = DateTime.utc_now()
 
@@ -661,6 +673,7 @@ defmodule Fretmonk.Plans do
           tuning: template.tuning,
           fretboard: template.fretboard,
           chords: template.chords || [],
+          chord_label_mode: copied_label_mode(template),
           tab_signature: template.tab_signature,
           tab_measures: template.tab_measures,
           tab_notes: template.tab_notes,

@@ -4,15 +4,17 @@
 
 import {t} from "../i18n/catalog"
 import {formatOrdinal} from "../i18n/format"
+import {effectiveMode, pitchClasses, rootPc, stringLabel, type ChordLike, type LabelMode, type RootId, type VariationId} from "../music/chords"
 import {chordAlt} from "./alt"
 import {isFretted, realFret, ROWS, STRING_COUNT, stringNumber, type Barre, type Chord, type StringState} from "./model"
 
-export type BoxSize = "small" | "session" | "editor"
+export type BoxSize = "mini" | "small" | "session" | "editor"
 
 type Geometry = {width: number; row: number; note: number; markers: number; font: number}
 
 /** Widths are caps (editor: fluid up to 300); rows and notes follow the size table. */
 export const GEOMETRY: Record<BoxSize, Geometry> = {
+  mini: {width: 92, row: 16, note: 10, markers: 14, font: 8},
   small: {width: 150, row: 30, note: 22, markers: 22, font: 12},
   session: {width: 190, row: 38, note: 26, markers: 24, font: 12},
   editor: {width: 300, row: 44, note: 28, markers: 44, font: 14},
@@ -42,15 +44,30 @@ const barreIndex = (barre: Barre): number => STRING_COUNT - barre.from
 
 type Shape = {starting_fret: number; strings: StringState[]; barre: Barre | null}
 
+/** What labels the circles: the text per string and which strings sound the root. */
+type Labels = {text: string[]; root: boolean[]}
+
+/** The label of every string in the effective mode, and whether it is the chord's root. */
+function labelsOf(chord: ChordLike, mode: LabelMode): Labels {
+  const rootPitch = chord.root ? rootPc(chord.root) : null
+  const pcs = pitchClasses(chord)
+  return {
+    text: chord.strings.map((_, i) => stringLabel(chord, i, mode)),
+    root: pcs.map((pc) => rootPitch !== null && pc === rootPitch),
+  }
+}
+
 /**
- * The drawing: fret lines, strings, nut, barre, notes and (unless the caller draws them as
- * buttons) the open/muted markers. Always `aria-hidden`.
+ * The drawing: fret lines, strings, nut, barre, labelled notes and (unless the caller draws
+ * them as buttons) the open/muted markers. Always `aria-hidden`. Without `labels` (the mini
+ * box) circles are plain and open strings read `○`.
  */
-export function drawGrid(shape: Shape, size: BoxSize, opts: {markers?: boolean; ringed?: number | null} = {}): SVGSVGElement {
+export function drawGrid(shape: Shape, size: BoxSize, opts: {markers?: boolean; ringed?: number | null; labels?: Labels} = {}): SVGSVGElement {
   const g = GEOMETRY[size]
   const top = g.markers
   const height = top + ROWS * g.row + 3
   const svg = svgEl("svg", {class: "chord-box__svg", width: "100%", height, "aria-hidden": "true", focusable: "false"})
+  const labels = opts.labels
 
   const first = shape.starting_fret === 1
   for (let k = 0; k <= ROWS; k++) {
@@ -71,6 +88,15 @@ export function drawGrid(shape: Shape, size: BoxSize, opts: {markers?: boolean; 
   }
 
   const rowY = (row: number) => top + (row - 0.5) * g.row
+  if (labels && !first) {
+    svg.append(
+      svgEl(
+        "text",
+        {class: "chord-box__fret-number", x: -6, y: rowY(1), "text-anchor": "end", "dominant-baseline": "central", "font-size": g.font},
+        String(shape.starting_fret),
+      ),
+    )
+  }
   if (shape.barre) {
     const h = Math.round(g.note * 0.62)
     const start = barreIndex(shape.barre)
@@ -87,25 +113,35 @@ export function drawGrid(shape: Shape, size: BoxSize, opts: {markers?: boolean; 
   }
 
   shape.strings.forEach((s, i) => {
+    const isRoot = labels?.root[i] ?? false
     if (isFretted(s)) {
       const y = rowY(s.row)
       if (opts.ringed === i) svg.append(svgEl("circle", {class: "chord-box__ring", cx: pct(i), cy: y, r: g.note / 2 + 3}))
-      svg.append(svgEl("circle", {class: "chord-box__note", cx: pct(i), cy: y, r: g.note / 2}))
-      if (s.finger) {
+      svg.append(svgEl("circle", {class: isRoot ? "chord-box__note chord-box__note--root" : "chord-box__note", cx: pct(i), cy: y, r: g.note / 2}))
+      if (labels && labels.text[i]) {
         svg.append(
           svgEl(
             "text",
-            {class: "chord-box__finger", x: pct(i), y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": Math.round(g.note * 0.55)},
-            String(s.finger),
+            {class: "chord-box__label", x: pct(i), y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": Math.round(g.note * 0.5)},
+            labels.text[i],
           ),
         )
       }
     } else if (opts.markers !== false) {
+      const muted = s.state === "muted"
+      const text = muted || !labels ? (muted ? "×" : "○") : labels.text[i]
       svg.append(
         svgEl(
           "text",
-          {class: "chord-box__marker", x: pct(i), y: top / 2, "text-anchor": "middle", "dominant-baseline": "central", "font-size": g.font + 2},
-          s.state === "muted" ? "×" : "○",
+          {
+            class: isRoot ? "chord-box__marker chord-box__marker--root" : "chord-box__marker",
+            x: pct(i),
+            y: top / 2,
+            "text-anchor": "middle",
+            "dominant-baseline": "central",
+            "font-size": g.font + 2,
+          },
+          text,
         ),
       )
     }
@@ -113,30 +149,37 @@ export function drawGrid(shape: Shape, size: BoxSize, opts: {markers?: boolean; 
   return svg
 }
 
-/** "first position" or "from fret 5". */
-export function captionText(startingFret: number): string {
-  return startingFret > 1 ? t("editor.chords.caption.from", {fret: startingFret}) : t("editor.chords.caption.first")
+/** The fingers row: six equal columns under the strings, blank for open and muted ones. */
+export function fingersRow(strings: StringState[]): HTMLElement {
+  const row = html("div", {class: "chord-box__fingers", "aria-hidden": "true"})
+  row.append(...strings.map((s) => html("span", {class: "chord-box__finger"}, isFretted(s) && s.finger ? String(s.finger) : "")))
+  return row
 }
 
 /** One read-only chord box: a single `role="img"` figure with the full text alternative. */
-export function renderChordBox(chord: Chord, size: Exclude<BoxSize, "editor"> = "session"): HTMLElement {
-  const box = html("figure", {class: `chord-box chord-box--${size}`, role: "img", "aria-label": chordAlt(chord)})
-  box.append(
-    html("div", {class: "chord-box__name", "aria-hidden": "true"}, chord.name),
-    drawGrid(chord, size),
-    html("div", {class: "chord-box__caption", "aria-hidden": "true"}, captionText(chord.starting_fret)),
-  )
+export function renderChordBox(chord: Chord, size: Exclude<BoxSize, "editor" | "mini"> = "session", mode: LabelMode = "notes"): HTMLElement {
+  const box = html("figure", {class: `chord-box chord-box--${size}`, role: "img", "aria-label": chordAlt(chord, effectiveMode(chord, mode))})
+  const body = html("div", {class: "chord-box__body"})
+  body.append(drawGrid(chord, size, {labels: labelsOf(chord, mode)}), fingersRow(chord.strings))
+  box.append(html("div", {class: "chord-box__name", "aria-hidden": "true"}, chord.name), body)
   return box
 }
 
 /** The wrapping row of boxes (session and read-only template views). */
-export function renderChordRow(chords: Chord[], size: Exclude<BoxSize, "editor"> = "session"): HTMLElement {
+export function renderChordRow(chords: Chord[], size: Exclude<BoxSize, "editor" | "mini"> = "session", mode: LabelMode = "notes"): HTMLElement {
   const row = html("div", {class: `chord-row chord-row--${size}`})
-  row.append(...chords.map((c) => renderChordBox(c, size)))
+  row.append(...chords.map((c) => renderChordBox(c, size, mode)))
   return row
 }
 
-export type EditorDraft = {name: string; startingFret: number; strings: StringState[]; barre: Barre | null; selected: number | null}
+/** The plain drawing of a suggested shape: circles, `○` and `×`, no text and no name. */
+export function renderMiniBox(shape: Shape): HTMLElement {
+  const box = html("div", {class: "chord-box chord-box--mini", "aria-hidden": "true"})
+  box.append(drawGrid(shape, "mini"))
+  return box
+}
+
+export type EditorDraft = {root?: RootId; variation?: VariationId; mode?: LabelMode; name: string; startingFret: number; strings: StringState[]; barre: Barre | null; selected: number | null}
 
 export type EditorHandlers = {
   marker: (index: number) => void
@@ -185,11 +228,14 @@ export function renderEditorBox(draft: EditorDraft, handlers: EditorHandlers): H
     })
   }
 
-  stage.append(drawGrid(shape, "editor", {markers: false, ringed: draft.selected}), overlay)
+  const labels = labelsOf({...shape, root: draft.root, variation: draft.variation}, draft.mode ?? "notes")
+  stage.append(drawGrid(shape, "editor", {markers: false, ringed: draft.selected, labels}), overlay)
+  const body = html("div", {class: "chord-box__body"})
+  body.append(stage, fingersRow(draft.strings))
   box.append(
     html("div", {class: "chord-box__name"}, draft.name.trim() || "\u2013"),
-    stage,
-    html("div", {class: "chord-box__caption"}, `${captionText(draft.startingFret)} · ${t("editor.chords.caption.orientation")}`),
+    body,
+    html("div", {class: "chord-box__orientation"}, t("editor.chords.caption.orientation")),
   )
   return box
 }

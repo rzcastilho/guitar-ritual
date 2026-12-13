@@ -860,6 +860,7 @@ defmodule FretmonkWeb.GalleryComponents do
         audio_items={@view.template.audio_items}
         tablature={@payloads.tablature}
         chords={@payloads.chords}
+        chord_label_mode={@payloads.chord_label_mode}
         fretboard={@payloads.fretboard}
       />
     </article>

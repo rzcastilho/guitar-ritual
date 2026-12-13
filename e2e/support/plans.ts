@@ -21,6 +21,8 @@ export type SeedGroup = {
   fretboard?: Record<string, unknown>;
   /** The exercise's chord diagrams, in the stored shape (absent: none). */
   chords?: Record<string, unknown>[];
+  /** How the chord boxes label their circles: `notes` (default) or `intervals`. */
+  chord_label_mode?: string;
 };
 
 export type SeedTablature = {
@@ -93,6 +95,7 @@ export async function seedPlan(
     }
     if (group.fretboard) fields.push([`blocks[${index}][fretboard]`, JSON.stringify(group.fretboard)]);
     if (group.chords) fields.push([`blocks[${index}][chords]`, JSON.stringify(group.chords)]);
+    if (group.chord_label_mode) fields.push([`blocks[${index}][chord_label_mode]`, group.chord_label_mode]);
     (group.audio ?? []).forEach((item, n) => {
       const prefix = `blocks[${index}][audio][${n}]`;
       fields.push([`${prefix}[url]`, item.url]);

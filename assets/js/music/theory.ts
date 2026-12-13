@@ -365,3 +365,25 @@ export function hasSeventh(c: FretboardConfig): boolean {
 export function seventhToAdd(c: FretboardConfig): 10 | 11 {
   return shownKinds(c).has(3) ? 10 : 11
 }
+
+// Chord editor theory (contracts/chord-theory.md). `intervalLabel` keeps the fretboard meaning
+// here; the chord box one is exported as `chordIntervalLabel`.
+export {
+  autoName,
+  effectiveMode,
+  heardNotes,
+  intervalLabel as chordIntervalLabel,
+  noteName,
+  pitchClasses,
+  recognize,
+  rootIdOf,
+  rootPc,
+  ROOT_IDS,
+  sameShape,
+  STANDARD_OPEN,
+  stringLabel,
+  suggestShapes,
+  variation,
+  VARIATIONS,
+} from "./chords"
+export type {LabelMode, RootId, SuggestedShape, Variation, VariationId} from "./chords"

@@ -11,6 +11,9 @@ defmodule Fretmonk.Exercises.Chords do
   @max_chords 12
   @max_name 30
   @chord_keys ~w(name starting_fret strings barre)
+  @roots ~w(C C# D D# E F F# G G# A A# B)
+  @variations ~w(maj m 7 maj7 m7 sus2 sus4 6 m6 add9 9 dim m7b5 dim7 aug 5)
+  @fingers [1, 2, 3, 4, "T"]
 
   @type chord :: %{required(String.t()) => term()}
 
@@ -21,6 +24,14 @@ defmodule Fretmonk.Exercises.Chords do
   @doc "The longest chord name, in codepoints."
   @spec max_name() :: 30
   def max_name, do: @max_name
+
+  @doc "The twelve root ids, C to B, sharps only."
+  @spec roots() :: [String.t()]
+  def roots, do: @roots
+
+  @doc "The sixteen variation ids, in the order of the design (§28.7)."
+  @spec variations() :: [String.t()]
+  def variations, do: @variations
 
   @doc """
   Decodes a JSON string (form param) or a list of maps into a validated, normalized list.
@@ -50,7 +61,10 @@ defmodule Fretmonk.Exercises.Chords do
 
   def decode(_), do: {:error, :invalid}
 
-  @doc "Trims names, drops absent `finger` keys and fills `barre: nil`; idempotent."
+  @doc """
+  Trims names, drops absent `finger` keys, fills `barre: nil` and keeps `root`/`variation`
+  only when present (both `nil` drops them); idempotent.
+  """
   @spec normalize([chord]) :: [chord]
   def normalize(chords) when is_list(chords), do: Enum.map(chords, &normalize_chord/1)
 
@@ -59,10 +73,14 @@ defmodule Fretmonk.Exercises.Chords do
   def valid_chord?(%{} = chord) do
     chord = stringify(chord)
     keys = chord |> Map.keys() |> Enum.sort()
-    required = Enum.sort(@chord_keys -- ["barre"])
-    keys_ok? = keys == required or keys == Enum.sort(@chord_keys)
+    required = @chord_keys -- ["barre"]
+    pair? = "root" in keys or "variation" in keys
+    base = keys -- ["root", "variation"]
 
-    keys_ok? and valid_name?(chord["name"]) and valid_fret?(chord["starting_fret"]) and
+    keys_ok? = base == Enum.sort(required) or base == Enum.sort(@chord_keys)
+
+    keys_ok? and valid_pair?(chord, pair?) and valid_name?(chord["name"]) and
+      valid_fret?(chord["starting_fret"]) and
       valid_strings?(chord["strings"]) and valid_barre?(Map.get(chord, "barre")) and
       fretted_or_barre?(chord)
   end
@@ -86,12 +104,30 @@ defmodule Fretmonk.Exercises.Chords do
   defp normalize_chord(chord) do
     chord = stringify(chord)
 
-    %{
+    base = %{
       "name" => String.trim(chord["name"]),
       "starting_fret" => chord["starting_fret"],
       "strings" => Enum.map(chord["strings"], &normalize_string/1),
       "barre" => Map.get(chord, "barre")
     }
+
+    case {Map.get(chord, "root"), Map.get(chord, "variation")} do
+      {root, variation} when is_binary(root) and is_binary(variation) ->
+        Map.merge(base, %{"root" => root, "variation" => variation})
+
+      _ ->
+        base
+    end
+  end
+
+  # Both keys absent or both nil, or both from the closed lists; one without the other is invalid.
+  defp valid_pair?(_chord, false), do: true
+
+  defp valid_pair?(chord, true) do
+    case {Map.get(chord, "root"), Map.get(chord, "variation")} do
+      {nil, nil} -> true
+      {root, variation} -> root in @roots and variation in @variations
+    end
   end
 
   defp normalize_string(%{"state" => "fretted"} = string) do
@@ -127,7 +163,7 @@ defmodule Fretmonk.Exercises.Chords do
     in_range?(row, 1, 5) and
       case keys do
         ["row", "state"] -> true
-        ["finger", "row", "state"] -> in_range?(string["finger"], 1, 4)
+        ["finger", "row", "state"] -> string["finger"] in @fingers
         _ -> false
       end
   end

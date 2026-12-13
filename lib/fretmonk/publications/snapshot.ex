@@ -15,7 +15,16 @@ defmodule Fretmonk.Publications.Snapshot do
       `:tab_measures`, `:tab_notes`, `:fretboard`, `:clips` and `:audio_items` (in position order).
   """
 
-  alias Fretmonk.Exercises.{AudioItem, AudioLink, Category, TabNote, VideoClip, YouTubeLink}
+  alias Fretmonk.Exercises.{
+    AudioItem,
+    AudioLink,
+    Category,
+    ChordLabelMode,
+    TabNote,
+    VideoClip,
+    YouTubeLink
+  }
+
   alias Fretmonk.Plans
   alias Fretmonk.Plans.Tool
 
@@ -153,6 +162,7 @@ defmodule Fretmonk.Publications.Snapshot do
       tab_notes: Enum.map(exercise["tab_notes"], &tab_note_struct/1),
       fretboard: exercise["fretboard"],
       chords: chords(exercise),
+      chord_label_mode: ChordLabelMode.read(exercise["chord_label_mode"]),
       clips: exercise["clips"] |> Enum.with_index() |> Enum.map(&clip_struct/1),
       audio_items: exercise["audio"] |> Enum.with_index() |> Enum.map(&audio_struct/1),
       material: detail_exercise(exercise).material
@@ -206,7 +216,8 @@ defmodule Fretmonk.Publications.Snapshot do
         tablature?: exercise["tab_notes"] != [],
         fretboard?: not is_nil(exercise["fretboard"]),
         chords: length(chords(exercise))
-      }
+      },
+      chord_label_mode: ChordLabelMode.read(exercise["chord_label_mode"])
     }
   end
 
@@ -256,6 +267,14 @@ defmodule Fretmonk.Publications.Snapshot do
       "audio" => exercise.audio_items |> Enum.map(&audio/1)
     }
     |> put_chords(Map.get(exercise, :chords))
+    |> put_label_mode(Map.get(exercise, :chord_label_mode))
+  end
+
+  # Emitted only for `intervals`, so documents of existing publications stay byte-identical.
+  defp put_label_mode(document, mode) do
+    if ChordLabelMode.read(mode) == "intervals",
+      do: Map.put(document, "chord_label_mode", "intervals"),
+      else: document
   end
 
   # Emitted only when non-empty, so publications of exercises without chords stay unchanged.

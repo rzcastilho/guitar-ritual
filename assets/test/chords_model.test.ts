@@ -1,6 +1,9 @@
 import {describe, expect, it} from "vitest"
 import {
-  applyPreset,
+  adoptRecognized,
+  applyShape,
+  canAdopt,
+  recognizedChord,
   atLimit,
   edit,
   initial,
@@ -11,11 +14,14 @@ import {
   pressMarker,
   remove,
   reset,
+  restoreAutoName,
   serialize,
   setBarreFrom,
   setBarreRow,
   setFinger,
   setName,
+  setRoot,
+  setVariation,
   setStartingFret,
   stored,
   submit,
@@ -25,7 +31,8 @@ import {
   type Chord,
   type ChordState,
 } from "../js/chords/model"
-import {PRESET_NAMES, PRESETS} from "../js/chords/presets"
+import {PRESET_NAMES, PRESETS} from "./support/chord_presets"
+import {suggestShapes} from "../js/music/chords"
 
 const named = (state: ChordState, name = "Am") => setName(state, name)
 const fretted = (state: ChordState, index = 1, row = 2) => pressCell(state, index, row)
@@ -145,26 +152,26 @@ describe("barre", () => {
   })
 })
 
-describe("presets", () => {
+describe("fixtures", () => {
   it("has the seven shapes of the design", () => {
     expect(PRESET_NAMES).toEqual(["C", "G", "D", "Am", "Em", "F", "Bm"])
     expect(PRESETS.F.barre).toEqual({row: 1, from: 6})
     expect(PRESETS.Bm.starting_fret).toBe(2)
     expect(PRESETS.Bm.barre).toEqual({row: 1, from: 5})
-    for (const name of PRESET_NAMES) expect(validateDraft(applyPreset(initial(), PRESETS[name]))).toBeNull()
+    for (const name of PRESET_NAMES) expect(validateDraft(applyShape(initial(), PRESETS[name]))).toBeNull()
   })
 
-  it("replaces the whole draft and keeps edit mode", () => {
+  it("replaces the drawing and keeps edit mode, name, root and variation", () => {
     let state = submit(named(fretted(initial())))
     state = edit(state, 0)
-    state = applyPreset(state, PRESETS.G)
+    state = applyShape(state, PRESETS.G)
     expect(state.editing).toBe(0)
-    expect(state.name).toBe("G")
-    expect(toStored(state)).toEqual(PRESETS.G)
+    expect(state.name).toBe("Am")
+    expect(toStored(state)).toEqual({...PRESETS.G, name: "Am", root: "C", variation: "maj"})
   })
 
   it("copies the preset, so editing the draft leaves it unchanged", () => {
-    const state = pressMarker(applyPreset(initial(), PRESETS.C), 0)
+    const state = pressMarker(applyShape(initial(), PRESETS.C), 0)
     expect(state.strings[0]).toEqual({state: "open"})
     expect(PRESETS.C.strings[0]).toEqual({state: "muted"})
   })
@@ -172,7 +179,7 @@ describe("presets", () => {
 
 describe("validation", () => {
   it("checks the name first, then that something is marked", () => {
-    expect(validateDraft(initial())).toBe("name")
+    expect(validateDraft(initial())).toBe("empty")
     expect(validateDraft(named(initial(), "   "))).toBe("name")
     expect(validateDraft(named(initial()))).toBe("empty")
     expect(validateDraft(fretted(named(initial())))).toBeNull()
@@ -187,7 +194,7 @@ describe("validation", () => {
   })
 
   it("sets the error on a refused add and clears it on the next change", () => {
-    let state = submit(initial())
+    let state = submit(setName(initial(), " "))
     expect(state.error).toBe("name")
     expect(state.chords).toHaveLength(0)
     state = setName(state, "Am")
@@ -204,7 +211,7 @@ describe("list", () => {
     const state = submit(fretted(setName(initial(), "  Am7  ")))
     expect(state.chords).toHaveLength(1)
     expect(state.chords[0].name).toBe("Am7")
-    expect(state.name).toBe("")
+    expect(state.name).toBe("C")
     expect(state.strings.every((s) => s.state === "muted")).toBe(true)
     expect(state.touched).toBe(false)
   })
@@ -236,7 +243,7 @@ describe("list", () => {
     const state = reset(setName(edit(withChords("A", "B"), 0), "Changed"))
     expect(state.chords.map((c) => c.name)).toEqual(["A", "B"])
     expect(state.editing).toBeNull()
-    expect(state.name).toBe("")
+    expect(state.name).toBe("C")
     expect(state.touched).toBe(false)
   })
 
@@ -277,7 +284,7 @@ describe("touched", () => {
       (s: ChordState) => pressCell(s, 0, 1),
       (s: ChordState) => setStartingFret(s, 3),
       toggleBarre,
-      (s: ChordState) => applyPreset(s, PRESETS.C),
+      (s: ChordState) => applyShape(s, PRESETS.C),
     ]
     for (const change of changes) {
       const state = change(initial())
@@ -297,7 +304,7 @@ describe("stored list", () => {
     const state = stored(setName(edit(initial([chord("A")]), 0), "x"), [chord("Z")])
     expect(state.chords.map((c) => c.name)).toEqual(["Z"])
     expect(state.editing).toBeNull()
-    expect(state.name).toBe("")
+    expect(state.name).toBe("C")
   })
 
   it("round-trips through the compact JSON", () => {
@@ -310,5 +317,126 @@ describe("stored list", () => {
     expect(parseList(undefined)).toEqual([])
     expect(parseList("not json")).toEqual([])
     expect(parseList('{"a":1}')).toEqual([])
+  })
+})
+
+describe("root, variation and automatic name", () => {
+  it("starts on C major with the automatic name", () => {
+    const state = initial()
+    expect([state.root, state.variation, state.name, state.nameAuto]).toEqual(["C", "maj", "C", true])
+  })
+
+  it("the name follows the selects until one is typed", () => {
+    let state = setVariation(setRoot(initial(), "A"), "m7")
+    expect(state.name).toBe("Am7")
+    expect(state.touched).toBe(true)
+    state = setName(state, "Am7 high")
+    expect(state.nameAuto).toBe(false)
+    state = setRoot(state, "D")
+    expect(state.name).toBe("Am7 high")
+    expect(state.root).toBe("D")
+  })
+
+  it("restores the automatic name", () => {
+    const state = restoreAutoName(setRoot(setName(initial(), "Mine"), "G"))
+    expect([state.name, state.nameAuto]).toEqual(["G", true])
+  })
+
+  it("selects never move notes, fingers, barre or fret", () => {
+    const drawn = setStartingFret(toggleBarre(setFinger(pressCell(initial(), 1, 2), 3)), 5)
+    const next = setVariation(setRoot(drawn, "F#"), "dim")
+    expect(next.strings).toEqual(drawn.strings)
+    expect(next.barre).toEqual(drawn.barre)
+    expect(next.startingFret).toBe(5)
+  })
+
+  it("applying a suggested shape keeps the name, root and variation", () => {
+    const base = setName(setVariation(setRoot(initial(), "A"), "m7"), "Custom")
+    const shape = suggestShapes("A", "m7")[0]
+    const state = applyShape(base, shape)
+    expect(state.name).toBe("Custom")
+    expect([state.root, state.variation]).toEqual(["A", "m7"])
+    expect(state.startingFret).toBe(shape.starting_fret)
+    expect(state.strings).toEqual(shape.strings)
+    expect(state.touched).toBe(true)
+  })
+
+  it("stores root and variation, and Clear and submit keep them", () => {
+    let state = setVariation(setRoot(initial(), "A"), "m7")
+    state = submit(pressCell(state, 1, 2))
+    expect(state.chords[0]).toMatchObject({name: "Am7", root: "A", variation: "m7"})
+    expect([state.root, state.variation, state.name]).toEqual(["A", "m7", "Am7"])
+    state = reset(setName(state, "x"))
+    expect([state.root, state.variation, state.name, state.nameAuto]).toEqual(["A", "m7", "Am7", true])
+  })
+
+  it("a legacy chord opens on C major with its own name as custom", () => {
+    const state = edit(initial([chord("Old")]), 0)
+    expect([state.root, state.variation, state.name, state.nameAuto]).toEqual(["C", "maj", "Old", false])
+  })
+
+  it("a chord with a root opens with its automatic name following", () => {
+    const state = edit(initial([{...chord("Am7"), root: "A", variation: "m7"}]), 0)
+    expect([state.root, state.variation, state.nameAuto]).toEqual(["A", "m7", true])
+  })
+
+  it("accepts the thumb finger", () => {
+    const state = setFinger(pressCell(initial(), 1, 1), "T")
+    expect(state.strings[1]).toEqual({state: "fretted", row: 1, finger: "T"})
+  })
+})
+
+describe("recognition", () => {
+  // Strings are written 6th → 1st: `x` muted, `0` open, a digit is the fret (starting fret 1).
+  const draw = (frets: string) =>
+    [...frets].reduce(
+      (state, c, i) => (c === "x" ? state : c === "0" ? pressMarker(state, i) : pressCell(state, i, Number(c))),
+      initial(),
+    )
+
+  it.each([
+    ["x02210", "A", "m", "Am"],
+    ["332010", "C", "maj", "C/G"],
+    ["xx0212", "D", "7", "D7"],
+  ])("recognizes %s", (frets, root, variation, name) => {
+    expect(recognizedChord(draw(frets))).toEqual({root, variation, name})
+  })
+
+  it("recognizes nothing for a blank draft or a single string", () => {
+    expect(recognizedChord(initial())).toBeNull()
+    expect(recognizedChord(draw("xxxxx0"))).toBeNull()
+  })
+
+  it("offers Use only when the guess differs from root, variation or name", () => {
+    expect(canAdopt(initial())).toBe(false)
+    expect(canAdopt(draw("x32010"))).toBe(false)
+    expect(canAdopt(draw("332010"))).toBe(true)
+    expect(canAdopt(draw("x02210"))).toBe(true)
+  })
+
+  it("adopts root, variation and a custom name for a slash chord", () => {
+    const state = draw("332010")
+    const adopted = adoptRecognized(state, recognizedChord(state)!)
+    expect(adopted).toMatchObject({root: "C", variation: "maj", name: "C/G", nameAuto: false, touched: true})
+    expect(canAdopt(adopted)).toBe(false)
+  })
+
+  it("keeps the name automatic when the guess is the automatic name", () => {
+    const state = draw("x02210")
+    const adopted = adoptRecognized(state, recognizedChord(state)!)
+    expect(adopted).toMatchObject({root: "A", variation: "m", name: "Am", nameAuto: true})
+  })
+})
+
+describe("thumb and finger clearing", () => {
+  it("accepts the thumb", () => {
+    expect(setFinger(fretted(initial()), "T").strings[1]).toEqual({state: "fretted", row: 2, finger: "T"})
+  })
+
+  it("clears the finger when the cell or the marker is pressed", () => {
+    const withFinger = setFinger(fretted(initial()), 3)
+    expect(pressCell(withFinger, 1, 4).strings[1]).toEqual({state: "fretted", row: 4})
+    expect(pressMarker(withFinger, 1).strings[1]).toEqual({state: "open"})
+    expect(pressCell(withFinger, 1, 2).strings[1]).toEqual({state: "open"})
   })
 })

@@ -14,6 +14,7 @@ defmodule Fretmonk.Exercises.Exercise do
   alias Fretmonk.Exercises.{
     AudioItem,
     Category,
+    ChordLabelMode,
     Chords,
     Fretboard,
     NameKey,
@@ -53,6 +54,7 @@ defmodule Fretmonk.Exercises.Exercise do
     field :fretboard, :map
     field :has_fretboard, :boolean, virtual: true
     field :chords, {:array, :map}, default: []
+    field :chord_label_mode, ChordLabelMode, default: :notes
     field :chord_count, :integer, virtual: true
     # The team template an own exercise was copied from; never cast (set by the context).
     field :template_id, :binary_id
@@ -81,6 +83,7 @@ defmodule Fretmonk.Exercises.Exercise do
       message: fn _, _ -> "exercise.error.tempo_whole_number" end
     )
     |> cast(attrs, [:tuning], message: fn _, _ -> "tablature.error.tuning_invalid" end)
+    |> cast(attrs, [:chord_label_mode], message: fn _, _ -> "chords.error.label_mode" end)
     |> validate_required([:tuning], message: "tablature.error.tuning_invalid")
     |> update_change(:name, &String.trim/1)
     |> update_change(:instructions, &(&1 || ""))
@@ -128,6 +131,10 @@ defmodule Fretmonk.Exercises.Exercise do
     |> check_constraint(:chords,
       name: :exercises_chords_valid,
       message: "chords.error.limit"
+    )
+    |> check_constraint(:chord_label_mode,
+      name: :exercises_chord_label_mode_valid,
+      message: "chords.error.label_mode"
     )
     |> check_constraint(:name,
       name: :exercises_name_length,
@@ -197,6 +204,7 @@ defmodule Fretmonk.Exercises.Exercise do
       :tab_measures,
       :fretboard
     ])
+    |> cast(attrs, [:chord_label_mode], message: fn _, _ -> "chords.error.label_mode" end)
     |> put_template_tab_notes(attrs)
     |> put_chords(attrs)
     |> validate_required([

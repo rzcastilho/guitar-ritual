@@ -14,6 +14,7 @@ import type {Clip} from "../clip_player/clip_model"
 import {mediaIntervalText} from "../media_time"
 import {youtubeAdapter} from "../clip_player/youtube_adapter"
 import {createClipPlayerView} from "../clip_player/view"
+import type {LabelMode} from "../music/chords"
 import {renderChordRow} from "../chords/view"
 import {fromPayload} from "../fretboard/model"
 import {renderSession} from "../fretboard/view"
@@ -56,6 +57,11 @@ export class Material {
   private readonly heading: HTMLElement
   private readonly tablatureHeading: HTMLElement
   private readonly chordsHeading: HTMLElement
+  private readonly chordsHead: HTMLElement
+  private readonly chordsLabels: HTMLElement
+  private readonly chordsLabelButtons: {mode: LabelMode; button: HTMLButtonElement}[]
+  // Lives only here: set from the block on every show, never stored (FR-021).
+  private chordMode: LabelMode = "notes"
   private readonly fretboardHeading: HTMLElement
   private readonly clipsHeading: HTMLElement
   private block: PracticeBlock | null = null
@@ -87,6 +93,24 @@ export class Material {
       {id: "practice-material-chords-heading", class: "practice-material-subhead", hidden: ""},
       t("practice.material.chords"),
     )
+    this.chordsLabels = el("div", {
+      id: "practice-chords-labels",
+      class: "segmented practice-chords-labels",
+      role: "group",
+      "aria-label": t("practice.material.chords.labels"),
+    })
+    this.chordsLabelButtons = (["notes", "intervals"] as const).map(mode => {
+      const button = el(
+        "button",
+        {type: "button", id: `practice-chords-labels-${mode}`, class: "segmented-option", "aria-pressed": "false"},
+        t(mode === "notes" ? "editor.chords.labels.note" : "editor.chords.labels.interval"),
+      )
+      button.addEventListener("click", () => this.setChordMode(mode))
+      return {mode, button}
+    })
+    this.chordsLabels.append(...this.chordsLabelButtons.map(b => b.button))
+    this.chordsHead = el("div", {id: "practice-material-chords-head", class: "practice-chords-head", hidden: ""})
+    this.chordsHead.append(this.chordsHeading, this.chordsLabels)
     this.fretboardHost = el("div", {id: "practice-fretboard-host", hidden: ""})
     this.fretboardHeading = el(
       "h3",
@@ -102,7 +126,7 @@ export class Material {
       this.heading,
       this.tablatureHeading,
       this.tablatureHost,
-      this.chordsHeading,
+      this.chordsHead,
       this.chordsHost,
       this.fretboardHeading,
       this.fretboardHost,
@@ -192,6 +216,7 @@ export class Material {
     this.guard(() => this.audioController.stop())
     this.guard(() => this.audioController.resetForBlock())
     this.showTablature(tablature)
+    this.chordMode = block.chordLabelMode === "intervals" ? "intervals" : "notes"
     const hasChords = this.showChords(chords)
     const hasFretboard = this.showFretboard(fretboard)
 
@@ -217,6 +242,7 @@ export class Material {
     )
     this.tablatureHeading.hidden = !(several && hasTablature)
     this.chordsHeading.hidden = !(several && hasChords)
+    this.chordsHead.hidden = !hasChords
     this.fretboardHeading.hidden = !(several && hasFretboard)
     this.clipsHeading.hidden = !(several && hasClips)
     this.showAudio(audio, several && hasAudio)
@@ -260,14 +286,22 @@ export class Material {
     this.chordsHost.replaceChildren()
     this.chordsHost.hidden = true
     if (chords.length === 0) return false
+    for (const {mode, button} of this.chordsLabelButtons) button.setAttribute("aria-pressed", String(mode === this.chordMode))
     try {
-      this.chordsHost.replaceChildren(renderChordRow(chords, "session"))
+      this.chordsHost.replaceChildren(renderChordRow(chords, "session", this.chordMode))
       this.chordsHost.hidden = false
       return true
     } catch {
       this.chordsHost.replaceChildren()
       return false
     }
+  }
+
+  // A click re-renders only the chords row; the exercise and the stored mode stay as they are.
+  private setChordMode(mode: LabelMode): void {
+    if (mode === this.chordMode || !this.block) return
+    this.chordMode = mode
+    this.guard(() => this.showChords(this.block?.chords ?? []))
   }
 
   private showFretboard(payload: PracticeBlock["fretboard"]): boolean {
@@ -292,6 +326,7 @@ export class Material {
     this.el.hidden = true
     this.tablatureHost.replaceChildren()
     this.chordsHost.replaceChildren()
+    this.chordsHead.hidden = true
     this.fretboardHost.replaceChildren()
     this.guard(() => this.controller.stop())
     this.guard(() => this.audioController.stop())

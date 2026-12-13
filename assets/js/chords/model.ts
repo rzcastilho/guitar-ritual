@@ -1,6 +1,8 @@
 // Pure state of the chord editor (data-model.md § 2): the stored list, the draft being
 // drawn and the transitions between them. Strings run from the 6th (index 0) to the 1st.
 
+import {autoName, recognize, type LabelMode, type RootId, type VariationId} from "../music/chords"
+
 export const MAX_CHORDS = 12
 export const MAX_NAME = 30
 export const MIN_FRET = 1
@@ -11,7 +13,10 @@ export const STRING_COUNT = 6
 export type StringState =
   | {state: "muted"}
   | {state: "open"}
-  | {state: "fretted"; row: number; finger?: number}
+  | {state: "fretted"; row: number; finger?: Finger}
+
+/** A finger: 1 (index) to 4 (little), or "T" (thumb). */
+export type Finger = 1 | 2 | 3 | 4 | "T"
 
 export type Barre = {row: number; from: number}
 
@@ -20,13 +25,22 @@ export type Chord = {
   starting_fret: number
   strings: StringState[]
   barre: Barre | null
+  /** Both present or both absent; a chord stored before the root existed has neither. */
+  root?: RootId
+  variation?: VariationId
 }
 
 export type ChordError = "name" | "empty"
 
 export type ChordState = {
   chords: Chord[]
+  /** How circles are labelled; stored per exercise and written to the hidden input. */
+  labelMode: LabelMode
+  root: RootId
+  variation: VariationId
   name: string
+  /** The name follows the selects until the author types one. */
+  nameAuto: boolean
   startingFret: number
   strings: StringState[]
   barre: Barre | null
@@ -45,10 +59,17 @@ export const stringNumber = (index: number): number => STRING_COUNT - index
 export const blankStrings = (): StringState[] =>
   Array.from({length: STRING_COUNT}, () => ({state: "muted"}) as StringState)
 
-export function initial(chords: Chord[] = []): ChordState {
+const DEFAULT_ROOT: RootId = "C"
+const DEFAULT_VARIATION: VariationId = "maj"
+
+export function initial(chords: Chord[] = [], labelMode: LabelMode = "notes"): ChordState {
   return {
     chords,
-    name: "",
+    labelMode,
+    root: DEFAULT_ROOT,
+    variation: DEFAULT_VARIATION,
+    name: autoName(DEFAULT_ROOT, DEFAULT_VARIATION),
+    nameAuto: true,
     startingFret: MIN_FRET,
     strings: blankStrings(),
     barre: null,
@@ -61,7 +82,8 @@ export function initial(chords: Chord[] = []): ChordState {
 
 const blankDraft = (state: ChordState): ChordState => ({
   ...state,
-  name: "",
+  name: autoName(state.root, state.variation),
+  nameAuto: true,
   startingFret: MIN_FRET,
   strings: blankStrings(),
   barre: null,
@@ -85,20 +107,23 @@ const copyChord = (c: Chord): Chord => ({
   starting_fret: c.starting_fret,
   strings: c.strings.map(copyString),
   barre: c.barre ? {...c.barre} : null,
+  ...(c.root && c.variation ? {root: c.root, variation: c.variation} : {}),
 })
 
 export const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
 
-export const isFretted = (s: StringState | undefined): s is {state: "fretted"; row: number; finger?: number} =>
+export const isFretted = (s: StringState | undefined): s is {state: "fretted"; row: number; finger?: Finger} =>
   s?.state === "fretted"
 
-/** The draft as a stored chord: trimmed name, `finger` only when set. */
+/** The draft as a stored chord: trimmed name, root and variation always, `finger` only when set. */
 export function toStored(state: ChordState): Chord {
   return {
     name: state.name.trim(),
     starting_fret: state.startingFret,
     strings: state.strings.map(copyString),
     barre: state.barre ? {...state.barre} : null,
+    root: state.root,
+    variation: state.variation,
   }
 }
 
@@ -109,8 +134,62 @@ export function validateDraft(state: ChordState): ChordError | null {
   return anyFretted || state.barre !== null ? null : "empty"
 }
 
+/** Typing a name makes it custom: the selects no longer rewrite it. */
 export function setName(state: ChordState, name: string): ChordState {
-  return changed(state, {name})
+  return changed(state, {name, nameAuto: false})
+}
+
+/** Changes the selects only: the name follows while automatic; the drawing never moves. */
+function reselect(state: ChordState, root: RootId, variation: VariationId): ChordState {
+  return changed(state, {root, variation, ...(state.nameAuto ? {name: autoName(root, variation)} : {})})
+}
+
+export function setRoot(state: ChordState, root: RootId): ChordState {
+  return reselect(state, root, state.variation)
+}
+
+export function setVariation(state: ChordState, variation: VariationId): ChordState {
+  return reselect(state, state.root, variation)
+}
+
+/** The "back to automatic name" link. */
+export function restoreAutoName(state: ChordState): ChordState {
+  return changed(state, {name: autoName(state.root, state.variation), nameAuto: true})
+}
+
+/** Fills the drawing with a suggested shape; name, root and variation stay. */
+export function applyShape(
+  state: ChordState,
+  shape: {starting_fret: number; strings: StringState[]; barre: Barre | null},
+): ChordState {
+  return changed(state, {
+    startingFret: shape.starting_fret,
+    strings: shape.strings.map(copyString),
+    barre: shape.barre ? {...shape.barre} : null,
+    selected: null,
+  })
+}
+
+/** True when the name differs from the automatic one and was typed. */
+export const customName = (state: ChordState): boolean => !state.nameAuto && state.name !== autoName(state.root, state.variation)
+
+/** What the strings of the draft spell, or `null` (fewer than two sounding strings or no match). */
+export const recognizedChord = (state: ChordState): Recognized | null => recognize(toStored(state))
+
+export type Recognized = {root: RootId; variation: VariationId; name: string}
+
+/** The "Use [name]" link shows only when the guess differs from root, variation or name. */
+export const canAdopt = (state: ChordState, guess: Recognized | null = recognizedChord(state)): boolean =>
+  guess !== null && (guess.root !== state.root || guess.variation !== state.variation || guess.name !== state.name)
+
+/** Adopts a recognized chord: root, variation and name; the name stays automatic only when it equals the auto name. */
+export function adoptRecognized(state: ChordState, guess: Recognized): ChordState {
+  return changed(state, {
+    root: guess.root,
+    variation: guess.variation,
+    name: guess.name,
+    nameAuto: guess.name === autoName(guess.root, guess.variation),
+  })
 }
 
 /** The top marker: open ⇄ muted; a fretted string becomes open and loses its finger (C-2). */
@@ -133,11 +212,11 @@ export function pressCell(state: ChordState, index: number, row: number): ChordS
 }
 
 /** Sets or clears the finger of the ringed note; ignored unless it is fretted. */
-export function setFinger(state: ChordState, finger: number | null): ChordState {
+export function setFinger(state: ChordState, finger: Finger | null): ChordState {
   const index = state.selected
   const current = index === null ? undefined : state.strings[index]
   if (index === null || !isFretted(current)) return state
-  if (finger !== null && (finger < 1 || finger > 4)) return state
+  if (finger !== null && finger !== "T" && (finger < 1 || finger > 4)) return state
   const next: StringState = finger === null ? {state: "fretted", row: current.row} : {state: "fretted", row: current.row, finger}
   return changed(state, {strings: state.strings.map((s, i) => (i === index ? next : s))})
 }
@@ -160,18 +239,6 @@ export function setBarreRow(state: ChordState, row: number): ChordState {
 export function setBarreFrom(state: ChordState, from: number): ChordState {
   if (!state.barre || from < 2 || from > 6) return state
   return changed(state, {barre: {...state.barre, from}})
-}
-
-/** Replaces the whole draft; keeps edit mode (C-11). */
-export function applyPreset(state: ChordState, chord: Chord): ChordState {
-  const copy = copyChord(chord)
-  return changed(state, {
-    name: copy.name,
-    startingFret: copy.starting_fret,
-    strings: copy.strings,
-    barre: copy.barre,
-    selected: null,
-  })
 }
 
 export const atLimit = (state: ChordState): boolean => state.chords.length >= MAX_CHORDS
@@ -198,8 +265,13 @@ export function edit(state: ChordState, index: number): ChordState {
   const chord = state.chords[index]
   if (!chord) return state
   const copy = copyChord(chord)
+  const root = copy.root ?? DEFAULT_ROOT
+  const variation = copy.variation ?? DEFAULT_VARIATION
   return {
     ...state,
+    root,
+    variation,
+    nameAuto: copy.root !== undefined && copy.name === autoName(root, variation),
     name: copy.name,
     startingFret: copy.starting_fret,
     strings: copy.strings,
@@ -227,8 +299,18 @@ export function remove(state: ChordState, index: number): ChordState {
 }
 
 /** The server stored the list: adopt it and start from a blank draft. */
-export function stored(state: ChordState, chords: Chord[]): ChordState {
-  return blankDraft({...state, chords})
+export function stored(state: ChordState, chords: Chord[], labelMode: LabelMode = state.labelMode): ChordState {
+  return blankDraft({...state, chords, labelMode})
+}
+
+/** Switches how the circles are labelled; the exercise is unsaved through the hidden input (R-10). */
+export function setLabelMode(state: ChordState, mode: LabelMode): ChordState {
+  return mode === state.labelMode ? state : {...state, labelMode: mode}
+}
+
+/** The stored mode from `data-label-mode` or the hidden input; anything unknown is notes. */
+export function parseLabelMode(value: string | undefined | null): LabelMode {
+  return value === "intervals" ? "intervals" : "notes"
 }
 
 /** Parses the list from `data-initial` or the hidden input; anything unreadable is `[]`. */

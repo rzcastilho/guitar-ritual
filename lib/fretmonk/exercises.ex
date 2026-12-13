@@ -14,6 +14,7 @@ defmodule Fretmonk.Exercises do
     AudioItem,
     Category,
     Exercise,
+    ChordLabelMode,
     FaultInjection,
     Fretboard,
     NameKey,
@@ -153,12 +154,14 @@ defmodule Fretmonk.Exercises do
   @spec material_payloads(map()) :: %{
           tablature: map() | nil,
           chords: [map()],
+          chord_label_mode: String.t(),
           fretboard: map() | nil
         }
   def material_payloads(template) when is_map(template) do
     %{
       tablature: if(Tablature.has_notes?(template), do: Tablature.to_payload(template)),
       chords: Map.get(template, :chords) || [],
+      chord_label_mode: ChordLabelMode.read(Map.get(template, :chord_label_mode)),
       fretboard: Fretboard.to_payload(template.fretboard, template.tuning)
     }
   end

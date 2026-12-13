@@ -17,6 +17,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     AudioInput,
     AudioLink,
     Category,
+    ChordLabelMode,
     Chords,
     ClipInput,
     Exercise,
@@ -50,6 +51,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        tablature_draft: nil,
        fretboard_draft: :stored,
        chords_draft: :stored,
+       label_mode_draft: :stored,
        warnings: [],
        clips: [],
        clip_seq: 0,
@@ -103,7 +105,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       last_params: nil,
       tablature_draft: nil,
       fretboard_draft: :stored,
-      chords_draft: :stored
+      chords_draft: :stored,
+      label_mode_draft: :stored
     )
     |> assign_clips(clips)
     |> assign_audio(audio)
@@ -137,7 +140,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :tab_measures,
       :tab_notes,
       :fretboard,
-      :chords
+      :chords,
+      :chord_label_mode
     ])
   end
 
@@ -172,7 +176,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           last_params: nil,
           tablature_draft: nil,
           fretboard_draft: :stored,
-          chords_draft: :stored
+          chords_draft: :stored,
+          label_mode_draft: :stored
         )
         |> assign_clips(draft_clips(exercise))
         |> assign_audio(draft_audio(exercise))
@@ -209,6 +214,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
      |> assign(:tablature_draft, recovered_tablature(base(socket), params))
      |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign(:chords_draft, recovered_chords(params))
+     |> assign(:label_mode_draft, recovered_label_mode(params))
      |> assign_clips(clips)
      |> assign_audio(recovered_audio(params))
      |> assign_form(changeset, socket.assigns.attempted?)}
@@ -370,7 +376,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
            last_params: nil,
            tablature_draft: nil,
            fretboard_draft: :stored,
-           chords_draft: :stored
+           chords_draft: :stored,
+           label_mode_draft: :stored
          )
          |> assign_clips(draft_clips(latest))
          |> assign_audio(draft_audio(latest))
@@ -465,7 +472,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           confirm: nil,
           tablature_draft: nil,
           fretboard_draft: :stored,
-          chords_draft: :stored
+          chords_draft: :stored,
+          label_mode_draft: :stored
         )
         |> saved(exercise, warnings)
         |> push_event("tablature:stored", Tablature.to_payload(exercise))
@@ -607,7 +615,14 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp recovered_chords(_params), do: :stored
 
-  defp chords_event(%Exercise{chords: chords}), do: %{value: Jason.encode!(chords)}
+  # The recovered mode is the draft's; anything else keeps the stored one.
+  defp recovered_label_mode(%{"chord_label_mode" => mode}) when mode in ["notes", "intervals"],
+    do: mode
+
+  defp recovered_label_mode(_params), do: :stored
+
+  defp chords_event(%Exercise{chords: chords, chord_label_mode: mode}),
+    do: %{value: Jason.encode!(chords), label_mode: ChordLabelMode.read(mode)}
 
   defp fretboard_event(%Exercise{fretboard: fretboard}),
     do: %{value: serialize_fretboard(fretboard)}
@@ -958,6 +973,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp chords_initial(:stored, exercise), do: exercise.chords || []
   defp chords_initial(draft, _exercise), do: draft
 
+  defp label_mode_initial(:stored, exercise), do: ChordLabelMode.read(exercise.chord_label_mode)
+  defp label_mode_initial(draft, _exercise), do: draft
+
   defp base(%{assigns: %{exercise: nil, prefill: %Exercise{} = prefill}}), do: prefill
 
   defp base(%{assigns: %{exercise: nil}}),
@@ -984,7 +1002,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "tuning" => to_string(exercise.tuning),
       "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning),
       "fretboard" => serialize_fretboard(exercise.fretboard),
-      "chords" => exercise.chords || []
+      "chords" => exercise.chords || [],
+      "chord_label_mode" => ChordLabelMode.read(exercise.chord_label_mode)
     })
   end
 
@@ -1030,6 +1049,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         template={@template}
         tablature={@material.tablature}
         chords={@material.chords}
+        chord_label_mode={@material.chord_label_mode}
         fretboard={@material.fretboard}
         customize_path={~p"/exercises/new?#{Map.put(@list_query, "template", @template.id)}"}
         back_path={~p"/exercises?#{@list_query}"}
@@ -1188,6 +1208,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           <.chord_section
             form={@form}
             initial={chords_initial(@chords_draft, @exercise || @prefill || base_defaults())}
+            label_mode={
+              label_mode_initial(@label_mode_draft, @exercise || @prefill || base_defaults())
+            }
           />
 
           <.fretboard_section

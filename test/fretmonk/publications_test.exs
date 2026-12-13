@@ -1203,6 +1203,59 @@ defmodule Fretmonk.PublicationsTest do
       assert Enum.any?(copies, &(&1.chords == []))
     end
 
+    test "the mode is written only for intervals; root, variation, T and mode survive the copy",
+         %{scope: scope} do
+      plan = chorded_plan(scope)
+      block = plan |> Repo.preload(blocks: :exercise) |> Map.fetch!(:blocks) |> hd()
+
+      chord =
+        chord_fixture(%{
+          "root" => "A",
+          "variation" => "m7",
+          "strings" => List.update_at(chord_fixture()["strings"], 2, &Map.put(&1, "finger", "T"))
+        })
+
+      assert {:ok, %{publication: notes_pub}} = publish(scope, plan)
+      refute Enum.any?(notes_pub.content["exercises"], &Map.has_key?(&1, "chord_label_mode"))
+
+      block.exercise
+      |> Ecto.Changeset.change(
+        chords: Fretmonk.Exercises.Chords.normalize([chord]),
+        chord_label_mode: :intervals
+      )
+      |> Repo.update!()
+
+      assert {:ok, %{changed?: true}} = Publications.publish_state(scope, plan.id)
+      plan2 = publishable_plan_fixture(scope)
+      block2 = plan2 |> Repo.preload(blocks: :exercise) |> Map.fetch!(:blocks) |> hd()
+
+      block2.exercise
+      |> Ecto.Changeset.change(
+        chords: Fretmonk.Exercises.Chords.normalize([chord]),
+        chord_label_mode: :intervals
+      )
+      |> Repo.update!()
+
+      assert {:ok, %{publication: pub}} = publish(scope, plan2)
+      doc = Enum.find(pub.content["exercises"], &(&1["chords"] != nil))
+      assert doc["chord_label_mode"] == "intervals"
+      assert [%{"root" => "A", "variation" => "m7"}] = doc["chords"]
+
+      reader = scope_fixture()
+      {:ok, %{plan: _}} = Plans.copy_publication(reader, Ecto.UUID.generate(), pub.id)
+
+      copy =
+        Repo.one!(
+          from e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^reader.user.id and fragment("jsonb_array_length(?) > 0", e.chords)
+        )
+
+      assert copy.chord_label_mode == :intervals
+      assert [%{"root" => "A", "variation" => "m7", "strings" => strings}] = copy.chords
+      assert Enum.any?(strings, &(&1["finger"] == "T"))
+    end
+
     test "an unchanged chorded plan is not an unpublished change", %{scope: scope} do
       chorded = chorded_plan(scope)
       assert {:ok, _} = publish(scope, chorded)

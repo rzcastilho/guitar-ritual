@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {mountEditor, type EditorHandle} from "../js/chords/editor"
 import {isDirty} from "../js/exercise_editor"
 import type {Chord} from "../js/chords/model"
-import {PRESETS} from "../js/chords/presets"
+import {PRESETS} from "./support/chord_presets"
 
 let handle: EditorHandle | null = null
 let events: boolean[] = []
@@ -25,6 +25,12 @@ const has = (selector: string) => document.querySelector(selector) !== null
 const click = (selector: string) => $(selector).click()
 const stored = () => JSON.parse($<HTMLInputElement>("#exercise_chords").value) as Chord[]
 
+function choose(selector: string, value: string) {
+  const select = $<HTMLSelectElement>(selector)
+  select.value = value
+  select.dispatchEvent(new Event("change", {bubbles: true}))
+}
+
 function type(selector: string, value: string) {
   const input = $<HTMLInputElement>(selector)
   input.value = value
@@ -44,7 +50,7 @@ describe("structure", () => {
   it("renders the ids of the UI contract", () => {
     page()
     for (const id of [
-      "chord-draw", "chord-draft-heading", "chord-presets", "chord-preset-C", "chord-preset-Bm", "chord-name", "chord-fret",
+      "chord-draw", "chord-draft-heading", "chord-root", "chord-variation", "chord-shapes", "chord-shape-0", "chord-name", "chord-fret",
       "chord-fret-down", "chord-fret-up", "chord-fret-value", "chord-help", "chord-box", "chord-marker-6", "chord-marker-1",
       "chord-cell-6-1", "chord-cell-1-5", "chord-fingers", "chord-finger-none", "chord-finger-1", "chord-finger-4", "chord-finger-hint",
       "chord-barre", "chord-barre-fret", "chord-barre-from", "chord-error", "chord-add", "chord-limit", "chord-reset",
@@ -79,15 +85,66 @@ describe("structure", () => {
 })
 
 describe("drawing", () => {
-  it("adds a preset chord to the list and the hidden input", () => {
+  it("builds Am7 from a suggested shape and adds it", () => {
     page()
-    click("#chord-preset-Am")
-    expect($<HTMLInputElement>("#chord-name").value).toBe("Am")
+    choose("#chord-root", "A")
+    choose("#chord-variation", "m7")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("Am7")
+    expect($("#chord-shapes-label").textContent).toBe("Suggested shapes for Am7")
+    expect($("#chord-shape-0").getAttribute("aria-pressed")).toBe("false")
+    click("#chord-shape-0")
+    expect($("#chord-shape-0").getAttribute("aria-pressed")).toBe("true")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("Am7")
     click("#chord-add")
-    expect(stored()).toEqual([PRESETS.Am])
-    expect(has("#chord-card-0")).toBe(true)
-    expect($<HTMLInputElement>("#chord-name").value).toBe("")
+    expect(stored()).toHaveLength(1)
+    expect(stored()[0]).toMatchObject({name: "Am7", root: "A", variation: "m7"})
+    expect($<HTMLSelectElement>("#chord-root").value).toBe("A")
+    expect($<HTMLSelectElement>("#chord-variation").value).toBe("m7")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("Am7")
     expect($("#chord-list-empty").hidden).toBe(true)
+  })
+
+  it("has no common-chord chips and offers twelve roots and sixteen variations", () => {
+    page()
+    expect(has("#chord-presets")).toBe(false)
+    expect($("#chord-root").querySelectorAll("option")).toHaveLength(12)
+    expect($("#chord-variation").querySelectorAll("option")).toHaveLength(16)
+    expect($("#chord-root").querySelectorAll("option")[1].textContent).toBe("C♯")
+    expect($("#chord-variation").querySelectorAll("option")[0].textContent).toBe("Major")
+    expect($("#chord-variation").querySelectorAll("option")[4].textContent).toBe("Minor 7th (m7)")
+  })
+
+  it("shows up to six shapes with an accessible name, or the empty note", () => {
+    page()
+    expect($("#chord-shapes").querySelectorAll("button").length).toBeGreaterThan(0)
+    expect($("#chord-shapes").querySelectorAll("button").length).toBeLessThanOrEqual(6)
+    expect($("#chord-shape-0").getAttribute("aria-label")).toMatch(/^C, /)
+    expect($("#chord-shapes-empty").hidden).toBe(true)
+  })
+
+  it("keeps a custom name across select changes and offers the way back", () => {
+    page()
+    expect($("#chord-name-auto").hidden).toBe(true)
+    type("#chord-name", "My chord")
+    expect($("#chord-name-auto").hidden).toBe(false)
+    choose("#chord-root", "D")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("My chord")
+    expect($("#chord-name-auto").textContent).toBe("Back to the automatic name (D)")
+    click("#chord-name-auto")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("D")
+    expect($("#chord-name-auto").hidden).toBe(true)
+  })
+
+  it("Clear keeps the root and variation", () => {
+    page()
+    choose("#chord-root", "A")
+    choose("#chord-variation", "m7")
+    click("#chord-shape-0")
+    click("#chord-reset")
+    expect($<HTMLSelectElement>("#chord-root").value).toBe("A")
+    expect($<HTMLSelectElement>("#chord-variation").value).toBe("m7")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("Am7")
+    expect(handle?.state().strings.every((x) => x.state === "muted")).toBe(true)
   })
 
   it("never writes the draft into the hidden input", () => {
@@ -113,6 +170,8 @@ describe("drawing", () => {
         starting_fret: 1,
         strings: [{state: "open"}, {state: "fretted", row: 3, finger: 3}, {state: "muted"}, {state: "muted"}, {state: "muted"}, {state: "muted"}],
         barre: {row: 2, from: 5},
+        root: "C",
+        variation: "maj",
       },
     ])
   })
@@ -143,13 +202,14 @@ describe("errors", () => {
   it("announces the name error first, in a role=alert region, and clears it on the next change", () => {
     page()
     expect($("#chord-error").getAttribute("role")).toBe("alert")
+    type("#chord-name", "")
     click("#chord-add")
     expect($("#chord-error").hidden).toBe(false)
     expect($("#chord-error").textContent).toBe("Give the chord a name, for example Am7.")
     type("#chord-name", "Am7")
     expect($("#chord-error").hidden).toBe(true)
     click("#chord-add")
-    expect($("#chord-error").textContent).toBe("Mark at least one fret on the diagram.")
+    expect($("#chord-error").textContent).toBe("Mark at least one fret on the diagram or choose a suggested shape.")
     click("#chord-cell-1-1")
     expect($("#chord-error").textContent).toBe("")
     expect(stored()).toEqual([])
@@ -251,7 +311,7 @@ describe("change events and the server", () => {
     type("#chord-name", "Changed")
     handle?.adopt(JSON.stringify([PRESETS.G, PRESETS.D]))
     expect(stored().map((c) => c.name)).toEqual(["G", "D"])
-    expect($<HTMLInputElement>("#chord-name").value).toBe("")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("C")
     expect($("#chord-draft-heading").textContent).toBe("New chord")
     expect(document.getElementById("chord-editor")!.dataset.draftTouched).toBe("false")
     expect(handle?.state().touched).toBe(false)
@@ -262,5 +322,82 @@ describe("change events and the server", () => {
     $<HTMLButtonElement>("#chord-cell-2-3").focus()
     click("#chord-cell-2-3")
     expect(document.activeElement?.id).toBe("chord-cell-2-3")
+  })
+})
+
+describe("recognition status", () => {
+  const draw = (frets: string) => {
+    for (const [i, c] of [...frets].entries()) {
+      const n = 6 - i
+      if (c === "0") click(`#chord-marker-${n}`)
+      else if (c !== "x") click(`#chord-cell-${n}-${c}`)
+    }
+  }
+
+  it("is a polite status line with the Use link outside it", () => {
+    page()
+    expect($("#chord-heard").getAttribute("role")).toBe("status")
+    expect($("#chord-heard").getAttribute("aria-live")).toBe("polite")
+    expect($("#chord-heard").contains($("#chord-heard-use"))).toBe(false)
+    expect(has("#chord-orientation")).toBe(true)
+  })
+
+  it("says nothing is heard for a blank draft and hides Use", () => {
+    page()
+    expect($("#chord-heard").textContent).toBe("Mark strings to hear what the chord spells")
+    expect($("#chord-heard-use").hidden).toBe(true)
+  })
+
+  it("names a single string's note without a chord", () => {
+    page()
+    click("#chord-marker-1")
+    expect($("#chord-heard").textContent).toContain("E")
+    expect($("#chord-heard").textContent).toContain("no known chord")
+    expect($("#chord-heard-use").hidden).toBe(true)
+  })
+
+  it("recognizes 332010 as C/G and adopts it with a custom name", () => {
+    page()
+    draw("332010")
+    expect($("#chord-heard").textContent).toContain("C/G")
+    expect($("#chord-heard-use").hidden).toBe(false)
+    expect($("#chord-heard-use").textContent).toBe("Use C/G")
+    click("#chord-heard-use")
+    expect($<HTMLInputElement>("#chord-name").value).toBe("C/G")
+    expect($<HTMLSelectElement>("#chord-root").value).toBe("C")
+    expect($("#chord-heard-use").hidden).toBe(true)
+    expect($("#chord-name-auto").hidden).toBe(false)
+  })
+
+  it("recognizes x02210 as Am and xx0212 as D7", () => {
+    page()
+    draw("x02210")
+    expect($("#chord-heard").textContent).toContain("Am")
+    click("#chord-reset")
+    draw("xx0212")
+    expect($("#chord-heard").textContent).toContain("D7")
+  })
+})
+
+describe("thumb chip", () => {
+  it("has a Thumb name, numbered names on 1–4 and stores T", () => {
+    page()
+    expect($("#chord-finger-T").textContent).toBe("T")
+    expect($("#chord-finger-T").getAttribute("aria-label")).toBe("Thumb")
+    expect($("#chord-finger-3").getAttribute("aria-label")).toBe("Finger 3")
+    click("#chord-cell-3-2")
+    click("#chord-finger-T")
+    expect($("#chord-finger-T").getAttribute("aria-pressed")).toBe("true")
+    click("#chord-add")
+    expect(stored()[0].strings[3]).toEqual({state: "fretted", row: 2, finger: "T"})
+  })
+
+  it("clears the finger when the cell is pressed again", () => {
+    page()
+    click("#chord-cell-3-2")
+    click("#chord-finger-2")
+    click("#chord-cell-3-4")
+    click("#chord-finger-none")
+    expect($("#chord-finger-none").getAttribute("aria-pressed")).toBe("true")
   })
 })

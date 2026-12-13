@@ -339,6 +339,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :back_path, :string, required: true
   attr :tablature, :map, default: nil
   attr :chords, :list, default: []
+  attr :chord_label_mode, :string, default: "notes"
   attr :fretboard, :map, default: nil
 
   def template_view(assigns) do
@@ -374,6 +375,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         audio_items={Map.get(@template, :audio_items, [])}
         tablature={@tablature}
         chords={@chords}
+        chord_label_mode={@chord_label_mode}
         fretboard={@fretboard}
       />
       <div class="template-actions">
@@ -406,6 +408,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :audio_items, :list, default: []
   attr :tablature, :map, default: nil
   attr :chords, :list, default: []
+  attr :chord_label_mode, :string, default: "notes"
   attr :fretboard, :map, default: nil
 
   def material_view(assigns) do
@@ -476,6 +479,7 @@ defmodule FretmonkWeb.ExerciseComponents do
           phx-hook="MaterialView"
           phx-update="ignore"
           data-chords={Jason.encode!(@chords)}
+          data-chord-label-mode={@chord_label_mode}
           data-unavailable={gettext("material.unavailable")}
         >
         </div>
@@ -851,6 +855,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   """
   attr :form, Phoenix.HTML.Form, required: true
   attr :initial, :list, default: []
+  attr :label_mode, :string, default: "notes"
 
   def chord_section(assigns) do
     assigns =
@@ -871,8 +876,15 @@ defmodule FretmonkWeb.ExerciseComponents do
         phx-hook="ChordEditor"
         phx-update="ignore"
         data-initial={@value}
+        data-label-mode={@label_mode}
       >
         <input type="hidden" id="exercise_chords" name="exercise[chords]" value={@value} />
+        <input
+          type="hidden"
+          id="exercise_chord_label_mode"
+          name="exercise[chord_label_mode]"
+          value={@label_mode}
+        />
       </div>
     </section>
     """

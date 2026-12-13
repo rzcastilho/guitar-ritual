@@ -5,10 +5,11 @@ import { emulateScheme, type Scheme } from "../support/theme";
 
 // 018 US1: every button label keeps a 12 px inset and stays on one line (ui-contract § 1).
 
-// Pill controls only: the plan's day, block and library cards are multi-line card buttons whose
-// content is laid out by the card, not a single label.
+// Pill controls only: the plan's day, block and library cards and the chord shape cards (a box
+// drawing over its caption) are multi-line card buttons whose content is laid out by the card,
+// not a single label.
 const SCOPE = [
-  "button:not([id$='-select']):not([id^='library-exercise-']):not([id^='practice-block-'])",
+  "button:not([id$='-select']):not([id^='library-exercise-']):not([id^='practice-block-']):not([id^='chord-shape-'])",
   "a.primary-button",
   "a.secondary-button",
   "a.outline-button",

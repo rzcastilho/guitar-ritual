@@ -247,6 +247,28 @@ defmodule Fretmonk.ExercisesFixtures do
     )
   end
 
+  @doc "A valid chord that carries its root and variation (Am7 with a thumb on the 6th string)."
+  def rooted_chord_fixture(overrides \\ %{}) do
+    chord_fixture(
+      Map.merge(
+        %{
+          "name" => "Am7",
+          "root" => "A",
+          "variation" => "m7",
+          "strings" => [
+            %{"state" => "fretted", "row" => 2, "finger" => "T"},
+            %{"state" => "open"},
+            %{"state" => "fretted", "row" => 2, "finger" => 2},
+            %{"state" => "open"},
+            %{"state" => "fretted", "row" => 1, "finger" => 1},
+            %{"state" => "open"}
+          ]
+        },
+        Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+      )
+    )
+  end
+
   @doc "Exercise attrs (string keys) carrying `chords` as the compact JSON string the editor sends."
   def exercise_attrs_with_chords(chords \\ [chord_fixture()], attrs \\ %{}) do
     attrs

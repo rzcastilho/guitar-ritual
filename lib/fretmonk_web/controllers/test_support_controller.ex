@@ -536,7 +536,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
     active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
-    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`), `"audio"` (exercise; `url`, `start`, `end`, `name`, `kind`) `"tablature"` (exercise; the editor's compact JSON string, with an optional `"tuning"`) and `"fretboard"` (exercise; the editor's JSON string) and `"chords"` (exercise; a list or the editor's JSON string). No `blocks` → empty plan.
+    `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`), `"audio"` (exercise; `url`, `start`, `end`, `name`, `kind`) `"tablature"` (exercise; the editor's compact JSON string, with an optional `"tuning"`) and `"fretboard"` (exercise; the editor's JSON string) and `"chords"` (exercise; a list or the editor's JSON string) and `"chord_label_mode"` (exercise; `notes` or `intervals`). No `blocks` → empty plan.
     """
     def seed_plan(conn, params) do
       groups = params |> Map.get("blocks", []) |> seed_group_list()
@@ -576,6 +576,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
                 |> seed_tablature(extras.tablature)
                 |> seed_fretboard(extras.fretboard)
                 |> seed_chords(extras.chords)
+                |> seed_chord_label_mode(extras.chord_label_mode)
               )
 
           rows =
@@ -816,6 +817,12 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
     defp seed_chords(%Exercise{} = exercise, _), do: exercise
 
+    # The group's `"chord_label_mode"`: `intervals`; absent or any other value keeps the default notes.
+    defp seed_chord_label_mode(%Exercise{} = exercise, "intervals"),
+      do: %{exercise | chord_label_mode: :intervals}
+
+    defp seed_chord_label_mode(%Exercise{} = exercise, _), do: exercise
+
     defp seed_tablature_param(group) do
       case Map.get(group, "tablature") do
         raw when is_binary(raw) ->
@@ -853,6 +860,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
         tablature: seed_tablature_param(group),
         fretboard: Map.get(group, "fretboard"),
         chords: Map.get(group, "chords"),
+        chord_label_mode: Map.get(group, "chord_label_mode"),
         tools:
           for(
             tool <- tools,

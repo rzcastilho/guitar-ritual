@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
-import { addPreset, openNewWithChords, storedChords } from "../support/chords";
+import { addShape, openNewWithChords, storedChords } from "../support/chords";
 
 // SC-003: keyboard-only authoring, one image per box with the full sentence, 44-point targets.
 
@@ -13,21 +13,25 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the editor has no axe violations, with chords in the list and one being edited", async ({ page }) => {
-  await addPreset(page, "F");
-  await addPreset(page, "Bm");
+  await addShape(page, "F", "maj");
+  await addShape(page, "B", "m");
   await page.locator("#chord-card-0-edit").click();
   const result = await new AxeBuilder({ page }).include("#exercise-chords").withTags(WCAG).analyze();
   expect(result.violations).toEqual([]);
 });
 
-test("keyboard only: presets, name, stepper, markers, cells, finger, barre and Add", async ({ page }) => {
-  await page.locator("#chord-preset-C").focus();
+test("keyboard only: shape, name, stepper, markers, cells, finger, barre and Add", async ({ page }) => {
+  await page.locator("#chord-shape-0").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#chord-name")).toHaveValue("C");
   await page.locator("#chord-reset").focus();
   await page.keyboard.press("Enter");
   await page.locator("#chord-name").focus();
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("Am");
+  await page.keyboard.press("Tab");
+  // The typed name differs from the automatic one, so its restore link comes first.
+  await expect(page.locator("#chord-name-auto")).toBeFocused();
   await page.keyboard.press("Tab");
   // At fret 1 the decrease button is disabled, so Tab skips it.
   await expect(page.locator("#chord-fret-up")).toBeFocused();
@@ -57,7 +61,7 @@ test("keyboard only: presets, name, stepper, markers, cells, finger, barre and A
 });
 
 test("every box is one image with a sentence naming all six strings", async ({ page }) => {
-  await addPreset(page, "Am");
+  await addShape(page, "A", "m");
   const box = page.locator("#chord-card-0 [role=img]");
   await expect(box).toHaveCount(1);
   const label = (await box.getAttribute("aria-label")) ?? "";
@@ -69,7 +73,7 @@ test("every box is one image with a sentence naming all six strings", async ({ p
 for (const width of [320, 1440]) {
   test(`at ${width} every chord control is a 44-point target`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await addPreset(page, "F");
+    await addShape(page, "F", "maj");
     const small = await page
       .locator("#chord-editor button")
       .evaluateAll((nodes) =>
@@ -81,3 +85,18 @@ for (const width of [320, 1440]) {
     expect(small).toEqual([]);
   });
 }
+
+test("the status line is a polite live region and the controls are named and reachable", async ({ page }) => {
+  await expect(page.locator("#chord-heard")).toHaveAttribute("role", "status");
+  await expect(page.locator("#chord-heard")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator("#chord-root")).toHaveAccessibleName("Tônica");
+  await expect(page.locator("#chord-variation")).toHaveAccessibleName("Variação");
+  await expect(page.locator("#chord-labels")).toHaveAccessibleName("Rótulos");
+  await expect(page.locator("#chord-shapes")).toHaveAccessibleName(/Formas sugeridas/);
+  await expect(page.locator("#chord-finger-T")).toHaveAccessibleName("Polegar");
+  await page.locator("#chord-cell-6-3").click();
+  await page.locator("#chord-cell-5-3").click();
+  await page.locator("#chord-cell-4-2").click();
+  await page.locator("#chord-heard-use").focus();
+  await expect(page.locator("#chord-heard-use")).toBeFocused();
+});

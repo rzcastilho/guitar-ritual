@@ -51,6 +51,37 @@ defmodule FretmonkWeb.PracticeLiveTest do
     end
   end
 
+  describe "chord label mode in the load reply" do
+    test "each block carries its exercise's mode as a string", %{conn: conn, scope: scope} do
+      plan = plan_fixture(scope, name: "Modes", active: true)
+
+      {:ok, intervals, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          Fretmonk.ExercisesFixtures.exercise_attrs_with_chords(
+            [Fretmonk.ExercisesFixtures.chord_fixture()],
+            %{chord_label_mode: "intervals"}
+          )
+        )
+
+      Fretmonk.PlansFixtures.block_fixture(scope, plan, intervals, %{day: 3})
+
+      Fretmonk.PlansFixtures.block_fixture(
+        scope,
+        plan,
+        Fretmonk.ExercisesFixtures.exercise_fixture(scope),
+        %{day: 3}
+      )
+
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+
+      assert_reply(view, %{status: "ok", blocks: [first, second]})
+      assert first.chord_label_mode == "intervals"
+      assert second.chord_label_mode == "notes"
+    end
+  end
+
   describe "without a plan" do
     test "shows the no-plan state with a link to the plan", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/practice")
