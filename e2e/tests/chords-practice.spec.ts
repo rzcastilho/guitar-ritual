@@ -98,3 +98,39 @@ test("axe finds no violations with chords and the fretboard as material", async 
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
+
+// 042 US3: the session control is view-only.
+
+const AM_ROOTED: StoredChord = { ...AM, root: "A", variation: "m" };
+
+test("the session control changes every box, leaves the exercise alone and resets on reload", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, chords: [AM_ROOTED, { ...AM_ROOTED, name: "Am again" }], chord_label_mode: "notes" }]);
+  await openPractice(page);
+
+  const flat3 = page.locator("#practice-chords .chord-box--session svg text", { hasText: "♭3" });
+  await expect(page.locator("#practice-chords-labels-notes")).toHaveAttribute("aria-pressed", "true");
+  await expect(flat3).toHaveCount(0);
+
+  await page.locator("#practice-chords-labels-intervals").click();
+  await expect(page.locator("#practice-chords-labels-intervals")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#practice-chords .chord-box--session")).toHaveCount(2);
+  expect(await flat3.count()).toBeGreaterThanOrEqual(2);
+
+  await page.reload();
+  await openPractice(page);
+  await expect(page.locator("#practice-chords-labels-notes")).toHaveAttribute("aria-pressed", "true");
+  await expect(flat3).toHaveCount(0);
+});
+
+test("a stored intervals mode starts the session on intervals", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, chords: [AM_ROOTED], chord_label_mode: "intervals" }]);
+  await openPractice(page);
+  await expect(page.locator("#practice-chords-labels-intervals")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("legacy chords (fingers, no root, no mode) read as notes in the session", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, chords: [AM] }]);
+  await openPractice(page);
+  await expect(page.locator("#practice-chords-labels-notes")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#practice-chords .chord-box--session")).toHaveCount(1);
+});

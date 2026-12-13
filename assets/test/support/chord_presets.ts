@@ -1,7 +1,7 @@
 // The seven common chords of the design source (Exercicio.dc.html, `presets`), in the stored shape.
 // Fixed fingerings: no pitch is computed from them (R-04).
 
-import type {Chord, StringState} from "./model"
+import type {Chord, StringState} from "../../js/chords/model"
 
 const M: StringState = {state: "muted"}
 const O: StringState = {state: "open"}

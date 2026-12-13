@@ -140,6 +140,14 @@
   --fm-size-degree-grid-label: 84px;
   --fm-size-degree-grid-min-width: 720px;
   --fm-size-degree-swatch: 16px;
+  --fm-size-chord-mini-width: 92px;
+  --fm-size-chord-mini-row: 16px;
+  --fm-size-chord-mini-note: 10px;
+  --fm-size-chord-mini-line: 1px;
+  --fm-size-chord-mini-nut: 3px;
+  --fm-size-chord-mini-marker: 8px;
+  --fm-size-chord-fingers-row: 18px;
+  --fm-size-chord-fingers-row-editor: 24px;
   /* shadow */
   --fm-shadow-overlay: 0px 12px 32px 0px #00000073;
   /* focus */

@@ -1280,6 +1280,64 @@ defmodule Fretmonk.ExercisesTest do
     end
   end
 
+  describe "chord_label_mode" do
+    test "defaults to notes", %{scope: scope} do
+      assert {:ok, exercise, _} = create(scope, %{})
+      assert exercise.chord_label_mode == :notes
+      assert Exercises.get_exercise(scope, exercise.id).chord_label_mode == :notes
+    end
+
+    test "intervals is saved and an absent param leaves it untouched", %{scope: scope} do
+      assert {:ok, exercise, _} = create(scope, %{chord_label_mode: "intervals"})
+      assert exercise.chord_label_mode == :intervals
+
+      assert {:ok, same, _} =
+               Exercises.update_exercise(scope, exercise.id, exercise.lock_version, %{
+                 name: "Renamed"
+               })
+
+      assert same.chord_label_mode == :intervals
+
+      assert {:ok, back, _} =
+               Exercises.update_exercise(scope, exercise.id, same.lock_version, %{
+                 chord_label_mode: "notes"
+               })
+
+      assert back.chord_label_mode == :notes
+    end
+
+    test "any other submitted value is chords.error.label_mode", %{scope: scope} do
+      assert {:error, changeset} = create(scope, %{chord_label_mode: "fingers"})
+      assert %{chord_label_mode: ["chords.error.label_mode"]} = errors_on(changeset)
+    end
+
+    test "a raw unknown stored value loads as notes", %{scope: scope} do
+      {:ok, exercise, _} = create(scope, %{chord_label_mode: "intervals"})
+
+      # The check constraint keeps the column clean; the lenient load covers other raw values.
+      assert {:ok, :notes} = Fretmonk.Exercises.ChordLabelMode.load("fingers")
+      assert {:ok, :notes} = Fretmonk.Exercises.ChordLabelMode.load(nil)
+
+      assert_raise Postgrex.Error, ~r/exercises_chord_label_mode_valid/, fn ->
+        Fretmonk.Repo.query!("UPDATE exercises SET chord_label_mode = 'fingers' WHERE id = $1", [
+          Ecto.UUID.dump!(exercise.id)
+        ])
+      end
+    end
+
+    test "the type casts, dumps and reads" do
+      alias Fretmonk.Exercises.ChordLabelMode
+      assert ChordLabelMode.cast("notes") == {:ok, :notes}
+      assert ChordLabelMode.cast(:intervals) == {:ok, :intervals}
+      assert ChordLabelMode.cast("fingers") == :error
+      assert ChordLabelMode.dump(:intervals) == {:ok, "intervals"}
+      assert ChordLabelMode.dump("intervals") == :error
+      assert ChordLabelMode.read("intervals") == "intervals"
+      assert ChordLabelMode.read("fingers") == "notes"
+      assert ChordLabelMode.read(nil) == "notes"
+    end
+  end
+
   describe "chords" do
     test "create stores the list in order, normalized", %{scope: scope} do
       chords = [

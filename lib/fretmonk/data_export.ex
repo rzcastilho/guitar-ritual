@@ -121,6 +121,7 @@ defmodule Fretmonk.DataExport do
       {"tablature", tablature(e)},
       {"fretboard", e.fretboard},
       {"chords", e.chords},
+      {"chord_label_mode", Atom.to_string(e.chord_label_mode)},
       {"video_clips", Enum.map(e.clips, &clip/1)},
       {"audio_links", Enum.map(e.audio_items, &audio_link/1)},
       {"origin", origin(e.source_title, e.source_author, user)},

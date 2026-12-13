@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { addPreset } from "./chords";
+import { addShape } from "./chords";
 import { fillExercise, openNewExercise, saveExercise } from "./exercises";
 import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
@@ -268,8 +268,11 @@ export const VISITS: Record<string, Visit> = {
     open: async () => "/exercises/new",
     prepare: async (page) => {
       await expect(page.locator(".phx-connected").first()).toBeVisible();
-      await addPreset(page, "C");
+      await addShape(page, "C", "maj");
       await expect(page.locator("#chord-cards .chord-card")).toHaveCount(1);
+      // 042: the chosen suggested shape pressed, then the intervals label mode on the card box.
+      await page.locator("#chord-labels-intervals").click();
+      await expect(page.locator("#chord-labels-intervals")).toHaveAttribute("aria-pressed", "true");
       // The pointer rests on "Add chord"; let its hover colour settle before the audit reads colours.
       await page.mouse.move(0, 0);
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
@@ -304,6 +307,8 @@ export const VISITS: Record<string, Visit> = {
 
 const AUDIT_CHORD = {
   name: "Am",
+  root: "A",
+  variation: "m",
   starting_fret: 1,
   strings: [
     { state: "muted" },
@@ -347,7 +352,7 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   // The own exercise carries a chord, so the editor and the tool wells are audited with material.
   await openNewExercise(page);
   await fillExercise(page, { name: "Audit exercise" });
-  await addPreset(page, "C");
+  await addShape(page, "C", "maj");
   await saveExercise(page);
   const exerciseId = page.url().split("/exercises/")[1].split("?")[0];
   await page.goto(`/gallery/plans/${PLAN_KEY}`);

@@ -520,6 +520,7 @@ defmodule Fretmonk.Gallery do
           tuning: e.tuning,
           fretboard: e.fretboard,
           chords: e.chords,
+          chord_label_mode: e.chord_label_mode,
           tab_signature: e.tab_signature,
           tab_measures: e.tab_measures,
           tab_notes: e.tab_notes
@@ -656,6 +657,7 @@ defmodule Fretmonk.Gallery do
           tab_notes: e.tab_notes,
           fretboard: e.fretboard,
           chords: e.chords,
+          chord_label_mode: e.chord_label_mode,
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
           default_target_bpm: e.default_target_bpm,

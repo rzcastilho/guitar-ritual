@@ -305,6 +305,24 @@ defmodule Fretmonk.DataExportTest do
     assert Enum.any?(doc["exercises"], &(&1["chords"] == []))
   end
 
+  test "every exercise exports its chord label mode", %{scope: scope} do
+    {:ok, intervals, _} =
+      Fretmonk.Exercises.create_exercise(
+        scope,
+        Fretmonk.ExercisesFixtures.exercise_attrs_with_chords(
+          [Fretmonk.ExercisesFixtures.chord_fixture(%{"root" => "A", "variation" => "m7"})],
+          %{name: "Intervals export", chord_label_mode: "intervals"}
+        )
+      )
+
+    doc = scope |> export() |> decode()
+    assert Enum.all?(doc["exercises"], &(&1["chord_label_mode"] in ["notes", "intervals"]))
+    exported = Enum.find(doc["exercises"], &(&1["id"] == intervals.id))
+    assert exported["chord_label_mode"] == "intervals"
+    assert [%{"root" => "A", "variation" => "m7"}] = exported["chords"]
+    assert doc["format_version"] == 1
+  end
+
   test "the legacy fretboard_scales tool is not exported", %{scope: scope} do
     plan = Fretmonk.PlansFixtures.plan_fixture(scope, name: "Legacy plan")
     exercise = Fretmonk.ExercisesFixtures.exercise_fixture(scope)

@@ -330,7 +330,8 @@ defmodule Fretmonk.Templates do
       tab_measures: item.tablature.measures,
       tab_notes: item.tablature.notes,
       fretboard: item.fretboard,
-      chords: item.chords
+      chords: item.chords,
+      chord_label_mode: item.chord_label_mode
     }
   end
 

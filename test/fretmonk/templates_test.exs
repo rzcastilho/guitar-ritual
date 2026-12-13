@@ -107,7 +107,8 @@ defmodule Fretmonk.TemplatesTest do
   end
 
   describe "chords (041)" do
-    import Fretmonk.ExercisesFixtures, only: [chord_fixture: 0, barre_chord_fixture: 0]
+    import Fretmonk.ExercisesFixtures,
+      only: [chord_fixture: 0, chord_fixture: 1, barre_chord_fixture: 0]
 
     defp chorded(key, chords), do: template_attrs(%{"key" => key, "chords" => chords})
 
@@ -143,6 +144,39 @@ defmodule Fretmonk.TemplatesTest do
                Templates.apply_batch(identity, batch([template_attrs(%{"key" => "ch-2"})]))
 
       assert Repo.get_by!(Exercise, team_key: "ch-2").chords == []
+    end
+
+    test "root, variation, T finger and chord_label_mode arrive unchanged; the mode is compared" do
+      identity = team_identity_fixture()
+
+      chord =
+        chord_fixture(%{
+          "root" => "A",
+          "variation" => "m7",
+          "strings" => List.update_at(chord_fixture()["strings"], 2, &Map.put(&1, "finger", "T"))
+        })
+
+      item = Map.merge(chorded("ch-4", [chord]), %{"chord_label_mode" => "intervals"})
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+
+      stored = Repo.get_by!(Exercise, team_key: "ch-4")
+      assert stored.chord_label_mode == :intervals
+      assert [%{"root" => "A", "variation" => "m7", "strings" => strings}] = stored.chords
+      assert Enum.any?(strings, &(&1["finger"] == "T"))
+
+      assert {:ok, [%{status: :unchanged}]} = Templates.apply_batch(identity, batch([item]))
+
+      notes = Map.delete(item, "chord_label_mode")
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(identity, batch([notes]))
+      assert Repo.get_by!(Exercise, team_key: "ch-4").chord_label_mode == :notes
+    end
+
+    test "an unknown chord_label_mode is chord_label_mode_invalid" do
+      identity = team_identity_fixture()
+      bad = Map.put(chorded("ch-5", []), "chord_label_mode", "solfege")
+
+      assert ["chord_label_mode_invalid"] =
+               error_codes(Templates.apply_batch(identity, batch([bad])))
     end
 
     test "an invalid element is chords_invalid and more than twelve is chords_limit" do

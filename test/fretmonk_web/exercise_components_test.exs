@@ -196,6 +196,36 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
     end
   end
 
+  describe "chord label mode (042)" do
+    test "material_view carries data-chord-label-mode, notes by default" do
+      chords = [%{"name" => "Am"}]
+
+      assert render(&ExerciseComponents.material_view/1, chords: chords)
+             |> attrs("#template-chords", "data-chord-label-mode") == ["notes"]
+
+      assert render(&ExerciseComponents.material_view/1,
+               chords: chords,
+               chord_label_mode: "intervals"
+             )
+             |> attrs("#template-chords", "data-chord-label-mode") == ["intervals"]
+    end
+
+    test "chord_section renders the hidden input and data-label-mode" do
+      form = Phoenix.Component.to_form(%{}, as: :exercise)
+
+      doc =
+        render(&ExerciseComponents.chord_section/1, form: form, label_mode: "intervals")
+
+      assert attrs(doc, "#chord-editor", "data-label-mode") == ["intervals"]
+
+      assert attrs(doc, "#chord-editor #exercise_chord_label_mode", "name") == [
+               "exercise[chord_label_mode]"
+             ]
+
+      assert attrs(doc, "#exercise_chord_label_mode", "value") == ["intervals"]
+    end
+  end
+
   describe "exercise_row/1" do
     @exercise %Fretmonk.Exercises.Exercise{
       id: 7,

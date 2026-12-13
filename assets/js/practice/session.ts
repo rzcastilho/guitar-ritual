@@ -5,6 +5,7 @@
 import type {AudioItem, AudioKind} from "../audio_player/audio_model"
 import type {Clip} from "../clip_player/clip_model"
 import type {Chord} from "../chords/model"
+import type {LabelMode} from "../music/chords"
 import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
 import {t} from "../i18n/catalog"
@@ -26,6 +27,8 @@ export type PracticeBlock = {
   tablature: Tablature | null
   /** The exercise's chord diagrams in order; `[]` when it has none. */
   chords: Chord[]
+  /** How the chord boxes label their circles at the start of the block; unknown reads as notes. */
+  chordLabelMode: LabelMode
   /** The exercise's fretboard diagram with its tuning; `null` for Blank. */
   fretboard: FretboardPayload | null
   exerciseId: string | null
@@ -72,6 +75,7 @@ export type ServerBlock = {
   audio?: ServerAudio[] | null
   tablature?: Tablature | null
   chords?: Chord[] | null
+  chord_label_mode?: string | null
   fretboard?: FretboardPayload | null
   start_bpm?: number | null
   target_bpm?: number | null
@@ -127,6 +131,7 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     tablature: block.tablature ?? null,
     // A block cached before chords existed has no `chords` key: read as `[]`.
     chords: block.chords ?? [],
+    chordLabelMode: block.chord_label_mode === "intervals" ? "intervals" : "notes",
     fretboard: block.fretboard ?? null,
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,

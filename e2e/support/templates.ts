@@ -30,6 +30,7 @@ export type TemplateInput = {
   tablature?: TemplateTablature;
   fretboard?: Record<string, unknown>;
   chords?: unknown[];
+  chord_label_mode?: "notes" | "intervals";
 };
 
 /** Mints a team token through the test-only route of the e2e build (needs the route of T044). */

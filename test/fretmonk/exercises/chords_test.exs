@@ -22,6 +22,20 @@ defmodule Fretmonk.Exercises.ChordsTest do
     )
   end
 
+  # `x` muted, `0` open, otherwise the row (equal to the fret when starting at fret 1).
+  defp shape(tab, start \\ 1) do
+    strings =
+      tab
+      |> String.graphemes()
+      |> Enum.map(fn
+        "x" -> %{"state" => "muted"}
+        "0" -> %{"state" => "open"}
+        d -> %{"state" => "fretted", "row" => String.to_integer(d)}
+      end)
+
+    %{"starting_fret" => start, "strings" => strings}
+  end
+
   defp strings_with(index, string), do: List.replace_at(chord()["strings"], index, string)
 
   defp valid?(overrides), do: Chords.valid_chord?(chord(overrides))
@@ -120,6 +134,98 @@ defmodule Fretmonk.Exercises.ChordsTest do
       assert Chords.valid_chord?(Map.delete(chord(), "barre"))
       refute Chords.valid_chord?(Map.delete(chord(), "name"))
       refute Chords.valid_chord?("nope")
+    end
+  end
+
+  describe "root and variation" do
+    test "lists" do
+      assert length(Chords.roots()) == 12
+      assert length(Chords.variations()) == 16
+      assert hd(Chords.roots()) == "C"
+      assert List.last(Chords.variations()) == "5"
+    end
+
+    test "all 12 x 16 pairs are accepted" do
+      for root <- Chords.roots(), variation <- Chords.variations() do
+        assert valid?(%{"root" => root, "variation" => variation}),
+               "#{root} #{variation} should be valid"
+      end
+    end
+
+    test "a legacy chord without the pair stays valid, and nil/nil is the same as absent" do
+      assert valid?(%{})
+      assert valid?(%{"root" => nil, "variation" => nil})
+    end
+
+    test "half pairs and unknown values are rejected" do
+      refute valid?(%{"root" => "A"})
+      refute valid?(%{"variation" => "m"})
+      refute valid?(%{"root" => "A", "variation" => nil})
+      refute valid?(%{"root" => nil, "variation" => "m"})
+      refute valid?(%{"root" => "Db", "variation" => "m"})
+      refute valid?(%{"root" => "C♯", "variation" => "m"})
+      refute valid?(%{"root" => "A", "variation" => "min"})
+      refute valid?(%{"root" => 1, "variation" => "m"})
+    end
+
+    test "normalize keeps the pair and drops a nil pair" do
+      assert [%{"root" => "A", "variation" => "m"}] =
+               Chords.normalize([chord(%{"root" => "A", "variation" => "m"})])
+
+      [plain] = Chords.normalize([chord(%{"root" => nil, "variation" => nil})])
+      refute Map.has_key?(plain, "root")
+      refute Map.has_key?(plain, "variation")
+    end
+
+    test "recognize matches the editor's checks (FR-025)" do
+      assert Chords.recognize(shape("x02210")) == {"A", "m"}
+      assert Chords.recognize(shape("332010")) == {"C", "maj"}
+      assert Chords.recognize(shape("xx0212")) == {"D", "7"}
+      assert Chords.recognize(shape("320003")) == {"G", "maj"}
+      assert Chords.recognize(shape("x02010")) == {"A", "m7"}
+      assert Chords.recognize(shape("xxxx1x")) == nil
+    end
+
+    test "recognize reads frets above the first through starting_fret" do
+      # F barre 133211 drawn from fret 1; the same shape two frets up is G.
+      assert Chords.recognize(shape("133211")) == {"F", "maj"}
+      assert Chords.recognize(shape("133211", 3)) == {"G", "maj"}
+    end
+
+    test "backfill_roots fills legacy chords and keeps the rest" do
+      legacy = chord()
+      rooted = chord(%{"root" => "C", "variation" => "6"})
+      odd = Map.put(shape("xxxx1x"), "name", "?")
+
+      assert [%{"root" => "A", "variation" => "m"}, ^rooted, ^odd] =
+               Chords.backfill_roots([legacy, rooted, odd])
+
+      assert Enum.all?(Chords.backfill_roots([legacy]), &Chords.valid_chord?/1)
+    end
+
+    test "normalize is idempotent with the pair and the thumb" do
+      thumb = strings_with(0, %{"state" => "fretted", "row" => 2, "finger" => "T"})
+
+      once =
+        Chords.normalize([chord(%{"root" => "E", "variation" => "m", "strings" => thumb})])
+
+      assert Chords.normalize(once) == once
+    end
+  end
+
+  describe "thumb finger" do
+    test "\"T\" is accepted, other strings and numbers are not" do
+      assert valid?(%{
+               "strings" => strings_with(0, %{"state" => "fretted", "row" => 1, "finger" => "T"})
+             })
+
+      for bad <- ["t", 5, "1", 0, nil, "TT"] do
+        refute valid?(%{
+                 "strings" =>
+                   strings_with(0, %{"state" => "fretted", "row" => 1, "finger" => bad})
+               }),
+               "finger #{inspect(bad)} should be rejected"
+      end
     end
   end
 

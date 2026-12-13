@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {chordAlt} from "../js/chords/alt"
-import {GEOMETRY, renderChordBox, renderChordRow, renderEditorBox} from "../js/chords/view"
-import {blankStrings} from "../js/chords/model"
-import {PRESETS} from "../js/chords/presets"
+import {GEOMETRY, renderChordBox, renderChordRow, renderEditorBox, renderMiniBox} from "../js/chords/view"
+import {blankStrings, type Chord} from "../js/chords/model"
+import {PRESETS} from "./support/chord_presets"
 
 beforeEach(() => {
   document.documentElement.lang = "en"
@@ -37,9 +37,53 @@ describe("renderChordBox", () => {
     expect(renderChordBox(PRESETS.Bm).querySelectorAll(".chord-box__nut")).toHaveLength(0)
   })
 
-  it("captions the first position or the starting fret", () => {
-    expect(renderChordBox(PRESETS.C).querySelector(".chord-box__caption")?.textContent).toBe("first position")
-    expect(renderChordBox(PRESETS.Bm).querySelector(".chord-box__caption")?.textContent).toBe("from fret 2")
+  it("has no caption and shows the fret number only above fret 1", () => {
+    expect(renderChordBox(PRESETS.C).querySelector(".chord-box__caption")).toBeNull()
+    expect(renderChordBox(PRESETS.C).querySelector(".chord-box__fret-number")).toBeNull()
+    expect(renderChordBox(PRESETS.Bm).querySelector(".chord-box__fret-number")?.textContent).toBe("2")
+  })
+
+  it("labels circles with notes, or intervals when the chord has a root", () => {
+    const am: Chord = {...PRESETS.Am, root: "A", variation: "m"}
+    const labels = (mode: "notes" | "intervals") =>
+      Array.from(renderChordBox(am, "session", mode).querySelectorAll(".chord-box__label")).map((n) => n.textContent)
+    expect(labels("notes")).toEqual(["E", "A", "C"])
+    expect(labels("intervals")).toEqual(["5", "1", "♭3"])
+  })
+
+  it("reads notes whatever the mode when the chord has no root", () => {
+    const box = renderChordBox(PRESETS.Am, "session", "intervals")
+    expect(Array.from(box.querySelectorAll(".chord-box__label")).map((n) => n.textContent)).toEqual(["E", "A", "C"])
+    expect(box.querySelectorAll(".chord-box__note--root")).toHaveLength(0)
+  })
+
+  it("marks the root circle and the open root marker, and labels open strings", () => {
+    const am: Chord = {...PRESETS.Am, root: "A", variation: "m"}
+    const box = renderChordBox(am, "session", "notes")
+    expect(box.querySelectorAll(".chord-box__note--root")).toHaveLength(1)
+    const root = box.querySelector(".chord-box__marker--root")
+    expect(root?.textContent).toBe("A")
+    expect(Array.from(box.querySelectorAll(".chord-box__marker")).map((m) => m.textContent)).toEqual(["×", "A", "E"])
+  })
+
+  it("reads 9 for the second in add9", () => {
+    const chord: Chord = {name: "Cadd9", root: "C", variation: "add9", starting_fret: 1, strings: [{state: "muted"}, {state: "fretted", row: 3}, {state: "fretted", row: 2}, {state: "open"}, {state: "fretted", row: 3}, {state: "fretted", row: 3}], barre: null}
+    const labels = Array.from(renderChordBox(chord, "session", "intervals").querySelectorAll(".chord-box__label")).map((n) => n.textContent)
+    expect(labels).toContain("9")
+  })
+
+  it("keeps a fingers row of six columns, blank for open and muted strings, T shown", () => {
+    const chord: Chord = {...PRESETS.Am, strings: PRESETS.Am.strings.map((s, i) => (i === 2 ? {state: "fretted", row: 2, finger: "T"} : s)) as Chord["strings"]}
+    const row = renderChordBox(chord).querySelector(".chord-box__fingers")
+    expect(row?.getAttribute("aria-hidden")).toBe("true")
+    expect(Array.from(row?.children ?? []).map((c) => c.textContent)).toEqual(["", "", "T", "3", "1", ""])
+  })
+
+  it("draws the mini box with no text", () => {
+    const mini = renderMiniBox(PRESETS.C)
+    expect(mini.querySelectorAll("text")).toHaveLength(3)
+    expect(Array.from(mini.querySelectorAll("text")).map((n) => n.textContent)).toEqual(["×", "○", "○"])
+    expect(mini.querySelector(".chord-box__fingers, .chord-box__fret-number, .chord-box__label")).toBeNull()
   })
 
   it("draws a note per fretted string, a barre when set and the markers for the others", () => {
@@ -48,7 +92,7 @@ describe("renderChordBox", () => {
     expect(box.querySelectorAll(".chord-box__barre")).toHaveLength(1)
     expect(renderChordBox(PRESETS.C).querySelectorAll(".chord-box__barre")).toHaveLength(0)
     const markers = Array.from(renderChordBox(PRESETS.C).querySelectorAll(".chord-box__marker")).map((m) => m.textContent)
-    expect(markers).toEqual(["×", "○", "○"])
+    expect(markers).toEqual(["×", "G", "E"])
   })
 
   it("uses no data colour and no inline colour", () => {
@@ -91,7 +135,9 @@ describe("renderEditorBox", () => {
     const box = renderEditorBox({...draft, startingFret: 5}, {marker: () => {}, cell: () => {}})
     expect(box.querySelector("#chord-marker-6")?.getAttribute("aria-pressed")).toBe("true")
     expect(box.querySelector("#chord-cell-6-3")?.getAttribute("aria-label")).toBe("6th string, fret 7")
-    expect(box.querySelector(".chord-box__caption")?.textContent).toContain("from fret 5")
+    expect(box.querySelector(".chord-box__caption")).toBeNull()
+    expect(box.querySelector(".chord-box__fret-number")?.textContent).toBe("5")
+    expect(box.querySelector(".chord-box__orientation")).not.toBeNull()
   })
 
   it("marks the fretted cell, rings the selected note and drops the marker text", () => {

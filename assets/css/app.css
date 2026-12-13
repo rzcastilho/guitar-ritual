@@ -3154,6 +3154,42 @@ button.clip-thumb:hover .clip-thumb-play {
   display: none;
 }
 
+/* Session chords head (042): the title on the left, the label control on the right. */
+.practice-chords-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+}
+
+.practice-chords-head[hidden] {
+  display: none;
+}
+
+.practice-chords-labels {
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
+}
+
+/* Options are drawn at 36 points; the transparent ::before extends the hit area to 44 (Principle V). */
+.practice-chords-labels .segmented-option {
+  position: relative;
+  min-block-size: var(--fm-size-target-compact);
+  min-inline-size: var(--fm-size-target-compact);
+  padding: var(--fm-space-2) var(--fm-space-6);
+}
+
+.practice-chords-labels .segmented-option::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--fm-space-2));
+}
+
+.chord-labels-field .chord-segmented {
+  flex-wrap: nowrap;
+}
+
 /* Session chords (041): a well holding the chord row at the session size; it scrolls, never the page. */
 .practice-chords {
   padding: var(--fm-space-8);
@@ -8500,6 +8536,21 @@ button.clip-thumb:hover .clip-thumb-play {
   inline-size: min(150px, 100%);
 }
 
+.chord-box--mini {
+  inline-size: min(var(--fm-size-chord-mini-width), 100%);
+}
+
+.chord-box__fingers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  block-size: var(--fm-size-chord-fingers-row);
+}
+
+.chord-box--editor .chord-box__fingers {
+  block-size: var(--fm-size-chord-fingers-row-editor);
+}
+
 .chord-box--session {
   inline-size: min(190px, 100%);
 }
@@ -8519,10 +8570,24 @@ button.clip-thumb:hover .clip-thumb-play {
   overflow-wrap: anywhere;
 }
 
-.chord-box__caption {
+.chord-box__orientation {
   margin-block-start: var(--fm-space-3);
   color: var(--fm-color-text-tertiary);
   font-size: var(--fm-font-size-micro);
+}
+
+/* The drawing and the fingers row share one column grid; the left gutter holds the fret number and is only there with one,
+   so the editor's 44-point cells keep their width at 320. */
+.chord-box__body:has(.chord-box__fret-number) {
+  padding-inline-start: 20px;
+}
+
+.chord-box--editor .chord-box__body:has(.chord-box__fret-number) {
+  padding-inline-start: 28px;
+}
+
+.chord-box--mini .chord-box__body:has(.chord-box__fret-number) {
+  padding-inline-start: 0;
 }
 
 .chord-box__svg {
@@ -8541,9 +8606,120 @@ button.clip-thumb:hover .clip-thumb-play {
   stroke-width: 5;
 }
 
+.chord-box--mini .chord-box__fret,
+.chord-box--mini .chord-box__string {
+  stroke-width: var(--fm-size-chord-mini-line);
+}
+
+.chord-box--mini .chord-box__nut {
+  stroke-width: var(--fm-size-chord-mini-nut);
+}
+
+.chord-box--mini .chord-box__marker {
+  font-size: var(--fm-size-chord-mini-marker);
+}
+
+/* Suggested shapes (03 § 28.5): a 120-wide button around a mini box; pressed is the selected
+   state (fill + accent border), never the sunken fill. */
+.chord-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-2);
+}
+
+.chord-shape {
+  box-sizing: border-box;
+  inline-size: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fm-space-2);
+  padding: var(--fm-space-2);
+  background: transparent;
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-secondary);
+  font-family: inherit;
+  font-size: var(--fm-font-size-micro);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.chord-shape:hover {
+  border-color: var(--fm-color-border-neutral-emphasis);
+}
+
+.chord-shape:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.chord-shape[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+  color: var(--fm-color-text-primary);
+}
+
+.chord-selects {
+  display: flex;
+  gap: var(--fm-space-3);
+}
+
+.chord-selects .chord-field:last-child {
+  flex: 2;
+}
+
+.chord-selects .chord-field:first-child {
+  flex: 1;
+}
+
+.chord-select {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: var(--fm-space-3);
+  background: var(--fm-color-bg-raised);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-primary);
+  font: inherit;
+}
+
+.chord-link {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--fm-color-accent-default);
+  font: inherit;
+  font-size: var(--fm-font-size-micro);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .chord-box__barre,
 .chord-box__note {
   fill: var(--fm-color-text-primary);
+}
+
+.chord-box__note--root {
+  fill: var(--fm-color-accent-default);
+}
+
+.chord-box__label {
+  fill: var(--fm-color-bg-page);
+  font-family: var(--fm-font-family-mono);
+  font-weight: var(--fm-font-weight-medium);
+  pointer-events: none;
+}
+
+.chord-box__fret-number {
+  fill: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-mono);
+}
+
+.chord-box__marker--root {
+  fill: var(--fm-color-accent-default);
+  font-weight: var(--fm-font-weight-semibold);
 }
 
 .chord-box__ring {
@@ -8553,9 +8729,10 @@ button.clip-thumb:hover .clip-thumb-play {
 }
 
 .chord-box__finger {
-  fill: var(--fm-color-bg-page);
+  color: var(--fm-color-text-secondary);
   font-family: var(--fm-font-family-mono);
-  font-weight: var(--fm-font-weight-medium);
+  font-size: var(--fm-font-size-micro);
+  text-align: center;
 }
 
 .chord-box__marker {

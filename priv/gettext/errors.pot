@@ -96,6 +96,9 @@ msgstr[1] ""
 msgid "chords.error.invalid"
 msgstr ""
 
+msgid "chords.error.label_mode"
+msgstr ""
+
 msgid "chords.error.limit"
 msgstr ""
 

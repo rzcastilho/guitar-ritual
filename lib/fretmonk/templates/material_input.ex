@@ -23,6 +23,7 @@ defmodule Fretmonk.Templates.MaterialInput do
           tablature: Tablature.t(),
           fretboard: map() | nil,
           chords: [map()],
+          chord_label_mode: String.t(),
           tuning: :standard | :drop_d | :half_step_down
         }
 
@@ -37,6 +38,7 @@ defmodule Fretmonk.Templates.MaterialInput do
     {tablature, tablature_problems} = tablature(get(item, "tablature"))
     {fretboard, fretboard_problems} = fretboard(get(item, "fretboard"))
     {chords, chords_problems} = chords(get(item, "chords"))
+    {label_mode, label_mode_problems} = label_mode(get(item, "chord_label_mode"))
     {tuning, tuning_problems} = tuning(get(item, "tuning"))
 
     material = %{
@@ -45,13 +47,15 @@ defmodule Fretmonk.Templates.MaterialInput do
       tablature: tablature,
       fretboard: fretboard,
       chords: chords,
+      chord_label_mode: label_mode,
       tuning: tuning
     }
 
     problems =
       tuning_problems ++
         clip_problems ++
-        audio_problems ++ tablature_problems ++ fretboard_problems ++ chords_problems
+        audio_problems ++
+        tablature_problems ++ fretboard_problems ++ chords_problems ++ label_mode_problems
 
     {material, problems}
   end
@@ -99,6 +103,20 @@ defmodule Fretmonk.Templates.MaterialInput do
 
   defp fretboard_problem,
     do: problem("fretboard", "fretboard_invalid", "fretboard diagram is not valid")
+
+  defp label_mode(nil), do: {"notes", []}
+  defp label_mode(mode) when mode in ["notes", "intervals"], do: {mode, []}
+
+  defp label_mode(_) do
+    {"notes",
+     [
+       problem(
+         "chord_label_mode",
+         "chord_label_mode_invalid",
+         "chord_label_mode must be notes or intervals"
+       )
+     ]}
+  end
 
   defp chords(nil), do: {[], []}
 

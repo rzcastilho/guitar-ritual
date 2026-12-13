@@ -15,7 +15,7 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], fretboard: null, exerciseId: null, startBpm: null, targetBpm: null}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], chordLabelMode: "notes", fretboard: null, exerciseId: null, startBpm: null, targetBpm: null}
 }
 
 const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}
@@ -644,5 +644,58 @@ describe("chords and fretboard material (041)", () => {
     material.focus({...full(), id: "b", fretboard: {mode: "bogus"} as never})
     expect($("#practice-fretboard-host")!.hidden).toBe(true)
     expect($("#practice-chords")!.hidden).toBe(false)
+  })
+})
+
+describe("chord label control (042)", () => {
+  const AM = {
+    name: "Am",
+    root: "A",
+    variation: "m",
+    starting_fret: 1,
+    strings: [{state: "muted"}, {state: "open"}, {state: "fretted", row: 2}, {state: "fretted", row: 2}, {state: "fretted", row: 1}, {state: "open"}],
+    barre: null,
+  } as never
+  const withChords = (id: string, mode: "notes" | "intervals"): PracticeBlock => ({...block(id, []), chords: [AM, AM], chordLabelMode: mode})
+  const marks = () => Array.from(document.querySelectorAll("#practice-chords .chord-box--session svg text")).map(n => n.textContent)
+  const pressed = (mode: string) => $(`#practice-chords-labels-${mode}`)!.getAttribute("aria-pressed")
+
+  it("starts on the block's mode", () => {
+    const {material} = setup()
+    material.focus(withChords("a", "intervals"))
+    expect(pressed("intervals")).toBe("true")
+    expect(pressed("notes")).toBe("false")
+    expect(marks()).toContain("♭3")
+  })
+
+  it("is shown with the chords even when they are the only material", () => {
+    const {material} = setup()
+    material.focus(withChords("a", "notes"))
+    expect($("#practice-material-chords-head")!.hidden).toBe(false)
+    expect($("#practice-chords-labels")!.getAttribute("role")).toBe("group")
+    expect($("#practice-material-chords-heading")!.hidden).toBe(true)
+  })
+
+  it("switches every box at once and writes nothing to storage", () => {
+    const {material} = setup()
+    const setItem = vi.spyOn(Storage.prototype, "setItem")
+    material.focus(withChords("a", "notes"))
+    expect(marks()).not.toContain("♭3")
+    $("#practice-chords-labels-intervals")!.click()
+    expect(pressed("intervals")).toBe("true")
+    expect(document.querySelectorAll("#practice-chords .chord-box--session")).toHaveLength(2)
+    expect(marks().filter(m => m === "♭3").length).toBeGreaterThanOrEqual(1)
+    expect(setItem).not.toHaveBeenCalled()
+    setItem.mockRestore()
+  })
+
+  it("starts again on the block's mode every time the block is shown", () => {
+    const {material} = setup()
+    material.focus(withChords("a", "notes"))
+    $("#practice-chords-labels-intervals")!.click()
+    material.focus(undefined)
+    material.focus(withChords("a", "notes"))
+    expect(pressed("notes")).toBe("true")
+    expect(marks()).not.toContain("♭3")
   })
 })

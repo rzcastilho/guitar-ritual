@@ -2524,6 +2524,48 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(again, "#chord-editor[data-initial*='\"name\":\"Bm\"']")
     end
 
+    test "the hidden label-mode input holds the stored mode and a save persists a change",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+      exercise = exercise_fixture(scope, %{name: "Chords"})
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#chord-editor[data-label-mode='notes']")
+      assert has_element?(view, "#exercise_chord_label_mode[value='notes']")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"chord_label_mode" => "intervals"}})
+
+      assert Exercises.get_exercise(scope, exercise.id).chord_label_mode == :intervals
+      assert_push_event(view, "chords:stored", %{label_mode: "intervals"})
+    end
+
+    test "the baseline carries the stored mode so a change reads as unsaved",
+         %{conn: conn, user: user} do
+      scope = scope_fixture(user)
+
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_chords([Fretmonk.ExercisesFixtures.chord_fixture()], %{
+            chord_label_mode: "intervals"
+          })
+        )
+
+      {:ok, _view, html} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      baseline =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#exercise-form")
+        |> LazyHTML.attribute("data-baseline")
+        |> hd()
+        |> Jason.decode!()
+
+      assert baseline["chord_label_mode"] == "intervals"
+    end
+
     test "a save without the chords param keeps the stored list", %{conn: conn, user: user} do
       scope = scope_fixture(user)
       {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_chords())

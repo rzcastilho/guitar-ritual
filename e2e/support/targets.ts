@@ -15,7 +15,8 @@ export async function expectTargetsLargeEnough(page: Page, min = 44) {
         };
         return { e, r, s: getComputedStyle(e) };
       })
-      .filter(({ r, s }) => r.width > 0 && r.height > 0 && s.visibility !== "hidden")
+      // An element without a box (`hidden`, `display: none`) is not a target, whatever its `::before` says.
+      .filter(({ e, r, s }) => e.getClientRects().length > 0 && r.width > 0 && r.height > 0 && s.visibility !== "hidden")
       // The skip link is off-screen until focused; it is measured while focused in keyboard.spec.ts.
       .filter(({ e }) => !e.classList.contains("skip-link"))
       // Staff cells of the tablature editor are exempt: dense by nature, with the number pad and arrow
