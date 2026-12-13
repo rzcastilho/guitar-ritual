@@ -224,7 +224,7 @@ sw.tab = { measures: 2, sig: '4/4', notes: {
 '1-7': { f: '13', t: '' }, '2-8': { f: '14', t: '' }, '3-9': { f: '14', t: '' }, '4-10': { f: '12', t: '' }
 } };
 sw.fret = { label: 'Tríade menor de lá', dots: sweepDots };
-sw.chords = [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null }];
+sw.chords = [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null, root: 9, q: 'm' }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null, root: 2, q: 'm' }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null, root: 4, q: 'maj' }];
 return base;
 }
 renderVals() {

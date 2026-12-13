@@ -273,16 +273,24 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 
 <sc-if value="{{isChords}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<h3 style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Acordes</h3>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
+<h3 id="mat-chords" style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Acordes</h3>
+<div role="group" aria-label="Mostrar dentro das notas" style="display: flex; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
+<sc-for list="{{chordLabels}}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="min-height: 36px; padding: 4px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
 <ul style="margin: 0; padding: 20px; list-style: none; display: flex; flex-wrap: wrap; gap: 20px 32px; background: #14151c; border: 1px solid #2c2e3d; border-radius: 12px">
 <sc-for list="{{chords}}" as="c" hint-placeholder-count="3">
 <li>
 <figure role="img" aria-label="{{c.said}}" style="margin: 0; width: {{c.w}}; display: flex; flex-direction: column; align-items: center; gap: 6px">
 <figcaption aria-hidden="true" style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; text-align: center">{{c.name}}</figcaption>
-<div aria-hidden="true" style="width: 100%; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: relative; width: 100%; display: flex; flex-direction: column">
+<span style="position: absolute; right: calc(100% + 2px); top: 20px; height: {{c.cellH}}; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: #b9bbcc">{{c.fretNo}}</span>
 <div style="display: flex; height: 20px">
 <sc-for list="{{c.tops}}" as="t" hint-placeholder-count="6">
-<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 20px; color: #b9bbcc">{{t.mark}}</span>
+<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: {{c.topFont}}; line-height: 20px; color: {{t.color}}">{{t.mark}}</span>
 </sc-for>
 </div>
 <sc-for list="{{c.rows}}" as="r" hint-placeholder-count="5">
@@ -294,7 +302,11 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </div>
 </sc-for>
 </div>
-<span aria-hidden="true" style="color: #a3a5b8; font-size: 12px">{{c.baseLabel}}</span>
+<div aria-hidden="true" style="width: 100%; display: flex; height: 18px">
+<sc-for list="{{c.fingers}}" as="g" hint-placeholder-count="6">
+<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 18px; color: #b9bbcc">{{g.text}}</span>
+</sc-for>
+</div>
 </figure>
 </li>
 </sc-for>
@@ -440,27 +452,143 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#a5a8ff","options":["#a5a8ff","#7fd6c8","#f2b36b"]},"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
-chordView(ch, big) {
+chordTheory() {
+if (this._ct) return this._ct;
+const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const ivl = ['1', '♭2', '2', '♭3', '3', '4', '♭5', '5', '♯5', '6', '♭7', '7'];
+// id, label, symbol suffix, intervals (first is the root), tones that may be left out
+const Q = [
+['maj', 'Maior', '', [0, 4, 7], []], ['m', 'Menor', 'm', [0, 3, 7], []],
+['7', 'Dominante (7)', '7', [0, 4, 7, 10], [7]], ['maj7', 'Maior com 7ª maior (maj7)', 'maj7', [0, 4, 7, 11], [7]],
+['m7', 'Menor com 7ª (m7)', 'm7', [0, 3, 7, 10], [7]], ['sus2', 'Suspenso com 2ª (sus2)', 'sus2', [0, 2, 7], []],
+['sus4', 'Suspenso com 4ª (sus4)', 'sus4', [0, 5, 7], []], ['6', 'Maior com 6ª (6)', '6', [0, 4, 7, 9], [7]],
+['m6', 'Menor com 6ª (m6)', 'm6', [0, 3, 7, 9], [7]], ['add9', 'Com 9ª (add9)', 'add9', [0, 4, 7, 2], []],
+['9', 'Dominante com 9ª (9)', '9', [0, 4, 7, 10, 2], [7]], ['dim', 'Diminuto (dim)', 'dim', [0, 3, 6], []],
+['m7b5', 'Meio-diminuto (m7♭5)', 'm7♭5', [0, 3, 6, 10], []], ['dim7', 'Diminuto com 7ª (dim7)', 'dim7', [0, 3, 6, 9], []],
+['aug', 'Aumentado (+)', '+', [0, 4, 8], []], ['5', 'Quinta (power chord)', '5', [0, 7], []]
+].map((q) => ({ id: q[0], label: q[1], sym: q[2], iv: q[3], opt: q[4] }));
+this._ct = { names, ivl, Q, open: [4, 9, 2, 7, 11, 4], byId: (id) => Q.find((q) => q.id === id) || Q[0] };
+return this._ct;
+}
+chordPcs(ch) {
+const T = this.chordTheory();
+return ch.s.map((v, i) => (v < 0 ? null : (T.open[i] + (v === 0 ? 0 : ch.base + v - 1)) % 12));
+}
+chordVoicings(root, qid) {
+// Playable shapes for a root and a variation: root in the bass, at most four fingers, four frets of reach.
+const T = this.chordTheory(), q = T.byId(qid);
+this._vc = this._vc || {};
+const key = root + ':' + q.id;
+if (this._vc[key]) return this._vc[key];
+const tones = q.iv.map((x) => (root + x) % 12), need = q.iv.filter((x) => q.opt.indexOf(x) < 0).map((x) => (root + x) % 12);
+const minStrings = Math.min(4, q.iv.length + 1), found = {}, out = [];
+for (let w = 0; w <= 9; w++) {
+for (let m = 0; m <= 2; m++) {
+for (let e = Math.max(m + minStrings - 1, 3); e <= 5; e++) {
+const opts = [];
+for (let i = m; i <= e; i++) {
+const o = [];
+if (w <= 1 && tones.indexOf(T.open[i]) >= 0) o.push(0);
+for (let f = w + 1; f <= w + 4; f++) if (tones.indexOf((T.open[i] + f) % 12) >= 0) o.push(f);
+opts.push(i === m ? o.filter((f) => (T.open[i] + f) % 12 === root) : o);
+}
+if (opts.some((o) => !o.length)) continue;
+const walk = (k, acc) => {
+if (k === opts.length) {
+const frets = [-1, -1, -1, -1, -1, -1];
+acc.forEach((f, j) => { frets[m + j] = f; });
+const id = frets.join(',');
+if (found[id]) return;
+const pcs = frets.map((f, i) => (f < 0 ? null : (T.open[i] + f) % 12));
+if (need.some((p) => pcs.indexOf(p) < 0)) return;
+const fretted = frets.map((f, i) => [f, i]).filter((x) => x[0] > 0);
+if (!fretted.length) return;
+const lo = Math.min(...fretted.map((x) => x[0])), hi = Math.max(...fretted.map((x) => x[0]));
+const opens = frets.filter((f) => f === 0).length;
+if (hi - lo > 3 || (opens && hi > 4)) return;
+const atLo = fretted.filter((x) => x[0] === lo), start = Math.min(...atLo.map((x) => x[1]));
+const covers = atLo.length >= 2 && frets.every((f, i) => i < start || i > e || f >= lo) && atLo.some((x) => x[1] === e);
+const barre = covers && fretted.length >= 4;
+const fingers = barre ? 1 + fretted.filter((x) => x[0] > lo).length : fretted.length;
+if (fingers > 4) return;
+found[id] = 1;
+const sounding = e - m + 1;
+out.push({ frets, lo, hi, barre: barre ? start : -1, fingers, bucket: (opens ? 'o' : lo) + ':' + m,
+score: (opens ? 0 : lo) * 1.2 + fingers * 0.7 + (hi - lo) * 0.5 - sounding * 1.1 - opens * 0.4 + (5 - e) * 0.8 + (tones.some((p) => pcs.indexOf(p) < 0) ? 1.5 : 0) });
+return;
+}
+opts[k].forEach((f) => walk(k + 1, acc.concat([f])));
+};
+walk(0, []);
+}
+}
+}
+out.sort((a, b) => a.score - b.score);
+const used = {}, pick = [];
+out.forEach((v) => { if (pick.length < 6 && !used[v.bucket]) { used[v.bucket] = 1; pick.push(v); } });
+out.forEach((v) => { if (pick.length < 6 && pick.indexOf(v) < 0) pick.push(v); });
+const res = pick.map((v) => {
+const base = v.hi <= 5 ? 1 : v.lo;
+const s = v.frets.map((f) => (f <= 0 ? f : f - base + 1));
+const fg = ['', '', '', '', '', ''];
+let n = v.barre >= 0 ? 2 : 1;
+v.frets.map((f, i) => [f, i]).filter((x) => x[0] > 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((x) => {
+if (v.barre >= 0 && x[0] === v.lo) fg[x[1]] = 1; else fg[x[1]] = n++;
+});
+return { base, s, fg, barre: v.barre >= 0 ? { row: v.lo - base + 1, from: v.barre } : null, root, q: q.id,
+where: (v.frets.some((f) => f === 0) ? 'cordas soltas' : 'casa ' + v.lo) + (v.barre >= 0 ? ' · pestana' : '') };
+});
+this._vc[key] = res;
+return res;
+}
+chordGuess(ch) {
+// Name a drawn shape from its notes: the bass is tried first as the root.
+const T = this.chordTheory(), pcs = this.chordPcs(ch).filter((p) => p != null);
+if (pcs.length < 2) return null;
+const set = pcs.filter((p, i) => pcs.indexOf(p) === i), bass = pcs[0];
+const roots = [bass].concat(set.filter((p) => p !== bass));
+for (const r of roots) {
+for (const q of T.Q) {
+const tones = q.iv.map((x) => (r + x) % 12), need = q.iv.filter((x) => q.opt.indexOf(x) < 0).map((x) => (r + x) % 12);
+if (set.every((p) => tones.indexOf(p) >= 0) && need.every((p) => set.indexOf(p) >= 0)) {
+return { root: r, q: q.id, name: T.names[r] + q.sym + (r !== bass ? '/' + T.names[bass] : '') };
+}
+}
+}
+return null;
+}
+chordView(ch, size, mode) {
 // One chord box: six strings left to right (6th to 1st), five frets top to bottom.
+const T = this.chordTheory(), accent = this.props.accent ?? '#a5a8ff';
 const S = '#6a6d85', N = '#ececf4';
 const ord = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
-const cellH = big === true ? 44 : big ? 38 : 30, dot = big === true ? 28 : big ? 26 : 22;
-const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1) + (ch.fg[i] ? ', dedo ' + ch.fg[i] : ''))).join('; ');
+const dim = { edit: [44, 28, '13px', '100%'], play: [38, 26, '12px', '190px'], list: [30, 22, '11px', '150px'], mini: [16, 10, '0', '92px'] }[size] || [30, 22, '11px', '150px'];
+const pcs = this.chordPcs(ch), hasRoot = ch.root != null;
+const m = mode === 'interval' && hasRoot ? 'interval' : 'note';
+const q = T.byId(ch.q);
+const lab = (i) => {
+if (m === 'interval') { const d = (pcs[i] - ch.root + 12) % 12; return d === 2 && q.iv.indexOf(2) >= 0 && q.iv.indexOf(4) >= 0 ? '9' : T.ivl[d]; }
+return T.names[pcs[i]];
+};
+const txt = (i) => (size === 'mini' ? '' : lab(i));
+const isRoot = (i) => size !== 'mini' && hasRoot && pcs[i] === ch.root;
+const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : (v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1)) + ', ' + lab(i) + (v > 0 && ch.fg[i] ? (ch.fg[i] === 'T' ? ', polegar' : ', dedo ' + ch.fg[i]) : ''))).join('; ');
 const rows = [1, 2, 3, 4, 5].map((r) => {
 const b = ch.barre && ch.barre.row === r ? ch.barre : null;
 return {
 barreBg: b ? N : 'transparent',
 barreLeft: b ? ((b.from + 0.5) / 6 * 100) + '%' : '0', barreRight: (0.5 / 6 * 100) + '%',
-barreH: Math.round(dot * 0.62) + 'px',
+barreH: Math.round(dim[1] * 0.62) + 'px',
 cells: ch.s.map((v, i) => {
 const hx = i === 0 ? 'right' : i === 5 ? 'left' : 'center', hw = i === 0 || i === 5 ? '50%' : '100%';
-const on = v === r, underBarre = b && i >= b.from && !on;
-const layers = ['linear-gradient(' + S + ',' + S + ') center / 2px 100% no-repeat', 'linear-gradient(' + S + ',' + S + ') ' + hx + ' bottom / ' + hw + ' 2px no-repeat'];
-if (r === 1) layers.push(ch.base === 1 ? 'linear-gradient(' + N + ',' + N + ') ' + hx + ' top / ' + hw + ' 5px no-repeat' : 'linear-gradient(' + S + ',' + S + ') ' + hx + ' top / ' + hw + ' 2px no-repeat');
+const on = v === r;
+const lw = size === 'mini' ? 1 : 2;
+const layers = ['linear-gradient(' + S + ',' + S + ') center / ' + lw + 'px 100% no-repeat', 'linear-gradient(' + S + ',' + S + ') ' + hx + ' bottom / ' + hw + ' ' + lw + 'px no-repeat'];
+if (r === 1) layers.push(ch.base === 1 ? 'linear-gradient(' + N + ',' + N + ') ' + hx + ' top / ' + hw + ' ' + (size === 'mini' ? 3 : 5) + 'px no-repeat' : 'linear-gradient(' + S + ',' + S + ') ' + hx + ' top / ' + hw + ' ' + lw + 'px no-repeat');
 return {
 bg: layers.join(', '), si: i, row: r,
-dotBg: on ? N : 'transparent', dotFg: on || underBarre ? '#14151c' : 'transparent',
-text: on ? (ch.fg[i] || '') : '',
+dotBg: on ? (isRoot(i) ? accent : N) : 'transparent', dotFg: on ? '#14151c' : 'transparent',
+text: on ? txt(i) : '',
 label: ord[i] + ' corda, casa ' + (ch.base + r - 1) + (on ? ', marcada' : '')
 };
 })
@@ -469,8 +597,13 @@ label: ord[i] + ' corda, casa ' + (ch.base + r - 1) + (on ? ', marcada' : '')
 return {
 name: ch.name || 'Sem nome', said: (ch.name || 'Acorde') + ': ' + said + (ch.barre ? '; pestana na casa ' + (ch.base + ch.barre.row - 1) : ''),
 baseLabel: ch.base > 1 ? 'a partir da casa ' + ch.base : 'primeira posição',
-cellH: cellH + 'px', dot: dot + 'px', font: big ? '14px' : '12px', w: big === true ? '100%' : big ? '190px' : '150px',
-tops: ch.s.map((v, i) => ({ mark: v < 0 ? '×' : v === 0 ? '○' : '', si: i, label: ord[i] + ' corda: ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'pressionada') })),
+cellH: dim[0] + 'px', dot: dim[1] + 'px', font: dim[2], w: dim[3], topH: size === 'mini' ? '10px' : '20px', topFont: size === 'mini' ? '8px' : '12px',
+fretNo: ch.base > 1 ? String(ch.base) : '', fingers: ch.s.map((v, i) => ({ text: v > 0 ? String(ch.fg[i] || '') : '' })),
+tops: ch.s.map((v, i) => ({
+mark: v < 0 ? '×' : v === 0 ? (size === 'mini' ? '○' : txt(i)) : '',
+color: v === 0 && isRoot(i) ? accent : '#b9bbcc',
+si: i, label: ord[i] + ' corda: ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'pressionada')
+})),
 rows
 };
 }
@@ -486,7 +619,7 @@ catalog = {
 'Palhetada alternada': { desc: 'Três notas por corda, movimento curto do punho. Suba o andamento só quando sair limpo.' },
 'Legato': { desc: 'Hammer-ons e pull-offs com volume igual ao da nota palhetada.' },
 'Sweep em arpejos': {
-chords: [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null }],
+chords: [{ name: 'Am', base: 1, s: [-1, 0, 2, 2, 1, 0], fg: ['', '', 2, 3, 1, ''], barre: null, root: 9, q: 'm' }, { name: 'Dm', base: 1, s: [-1, -1, 0, 2, 3, 1], fg: ['', '', '', 2, 3, 1], barre: null, root: 2, q: 'm' }, { name: 'E', base: 1, s: [0, 2, 2, 1, 0, 0], fg: ['', 2, 3, 1, '', ''], barre: null, root: 4, q: 'maj' }],
 desc: 'Um gesto contínuo da palheta, soltando cada nota para nada soar junto.',
 fret: 'sweep',
 videos: [{ vid: '[ID_DO_VIDEO]', start: 135, end: 220, label: 'Trecho de exemplo', loop: true }],
@@ -532,7 +665,8 @@ fretCfg: own.fret || null,
 videos: own.videos || base.videos || [],
 audios: own.audios || [],
 tab: own.tab || base.tab || null,
-chords: own.chords || base.chords || []
+chords: own.chords || base.chords || [],
+chordLabel: (own.chordLabel || base.chordLabel) === 'interval' ? 'interval' : 'note'
 };
 });
 const cur = demo ? 2 : 0;
@@ -819,7 +953,8 @@ pick: () => this.setState({ tool: t[0] })
 })),
 isMetro: tabDefs.some((d) => d[0] === 'metro'), isTuner: tabDefs.some((d) => d[0] === 'tuner'), isFret: hasFretMat, isRec: tabDefs.some((d) => d[0] === 'rec'),
 isChords: (cur.chords || []).length > 0,
-chords: (cur.chords || []).map((c) => this.chordView(c, 'play')), noChords: !(cur.chords || []).length,
+chords: (cur.chords || []).map((c) => this.chordView(c, 'play', s.chordLabel || cur.chordLabel || 'note')),
+chordLabels: [['note', 'Notas'], ['interval', 'Intervalos']].map((o) => ({ label: o[1], pressed: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? 'true' : 'false', bg: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? '#2c2e3d' : 'transparent', fg: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? '#ffffff' : '#b9bbcc', pick: () => this.setState({ chordLabel: o[0] }) })), noChords: !(cur.chords || []).length,
 tuneNote: stringDefs[s.tune][0], tuneHz: stringDefs[s.tune][1],
 strings: stringDefs.map((d, i) => ({
 note: d[0], num: 6 - i, pressed: i === s.tune ? 'true' : 'false',
