@@ -97,6 +97,85 @@ defmodule Fretmonk.Exercises.Chords do
     end
   end
 
+  # Semitones and omittable tones per variation, in the §28.7 order (mirrors
+  # `assets/js/music/chords.ts` VARIATIONS; recognition tries them in this order).
+  @variation_tones [
+    {"maj", [0, 4, 7], []},
+    {"m", [0, 3, 7], []},
+    {"7", [0, 4, 7, 10], [7]},
+    {"maj7", [0, 4, 7, 11], [7]},
+    {"m7", [0, 3, 7, 10], [7]},
+    {"sus2", [0, 2, 7], []},
+    {"sus4", [0, 5, 7], []},
+    {"6", [0, 4, 7, 9], [7]},
+    {"m6", [0, 3, 7, 9], [7]},
+    {"add9", [0, 4, 7, 2], []},
+    {"9", [0, 4, 7, 10, 2], [7]},
+    {"dim", [0, 3, 6], []},
+    {"m7b5", [0, 3, 6, 10], []},
+    {"dim7", [0, 3, 6, 9], []},
+    {"aug", [0, 4, 8], []},
+    {"5", [0, 7], []}
+  ]
+
+  # Open-string pitch classes in standard tuning, 6th → 1st.
+  @standard_open [4, 9, 2, 7, 11, 4]
+
+  @doc """
+  Recognizes the root and variation of a drawn shape (standard tuning), as the editor's
+  `recognize` does: the bass is tried first as root, then the other pitch classes in string
+  order; for each root the variations in §28.7 order; the first match wins. Needs at least
+  two sounding strings. Returns `{root, variation}` or `nil`.
+  """
+  @spec recognize(chord) :: {String.t(), String.t()} | nil
+  def recognize(%{"starting_fret" => start, "strings" => strings}) when is_list(strings) do
+    pcs =
+      strings
+      |> Enum.zip(@standard_open)
+      |> Enum.flat_map(fn
+        {%{"state" => "open"}, open} -> [open]
+        {%{"state" => "fretted", "row" => row}, open} -> [rem(open + start + row - 1, 12)]
+        _ -> []
+      end)
+
+    with [bass | _] when length(pcs) >= 2 <- pcs do
+      set = Enum.uniq(pcs)
+
+      Enum.find_value([bass | List.delete(set, bass)], fn root ->
+        Enum.find_value(@variation_tones, fn {id, semitones, omittable} ->
+          tones = Enum.map(semitones, &rem(root + &1, 12))
+          need = for s <- semitones, s not in omittable, do: rem(root + s, 12)
+
+          if Enum.all?(set, &(&1 in tones)) and Enum.all?(need, &(&1 in set)),
+            do: {Enum.at(@roots, root), id}
+        end)
+      end)
+    else
+      _ -> nil
+    end
+  end
+
+  def recognize(_), do: nil
+
+  @doc """
+  Fills `root` and `variation` on chords saved without them (before the root/variation
+  editor), from the recognized shape. Chords that already have a root, or whose shape is not
+  recognized, are returned unchanged.
+  """
+  @spec backfill_roots([chord]) :: [chord]
+  def backfill_roots(chords) when is_list(chords), do: Enum.map(chords, &backfill_root/1)
+
+  defp backfill_root(%{"root" => root} = chord) when is_binary(root), do: chord
+
+  defp backfill_root(%{} = chord) do
+    case recognize(chord) do
+      {root, variation} -> Map.merge(chord, %{"root" => root, "variation" => variation})
+      nil -> chord
+    end
+  end
+
+  defp backfill_root(other), do: other
+
   @doc "The real fret of a relative `row`: `starting_fret + row - 1`."
   @spec real_fret(chord, 1..5) :: pos_integer()
   def real_fret(%{"starting_fret" => start}, row), do: start + row - 1

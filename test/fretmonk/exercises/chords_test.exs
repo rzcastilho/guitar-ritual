@@ -22,6 +22,20 @@ defmodule Fretmonk.Exercises.ChordsTest do
     )
   end
 
+  # `x` muted, `0` open, otherwise the row (equal to the fret when starting at fret 1).
+  defp shape(tab, start \\ 1) do
+    strings =
+      tab
+      |> String.graphemes()
+      |> Enum.map(fn
+        "x" -> %{"state" => "muted"}
+        "0" -> %{"state" => "open"}
+        d -> %{"state" => "fretted", "row" => String.to_integer(d)}
+      end)
+
+    %{"starting_fret" => start, "strings" => strings}
+  end
+
   defp strings_with(index, string), do: List.replace_at(chord()["strings"], index, string)
 
   defp valid?(overrides), do: Chords.valid_chord?(chord(overrides))
@@ -161,6 +175,32 @@ defmodule Fretmonk.Exercises.ChordsTest do
       [plain] = Chords.normalize([chord(%{"root" => nil, "variation" => nil})])
       refute Map.has_key?(plain, "root")
       refute Map.has_key?(plain, "variation")
+    end
+
+    test "recognize matches the editor's checks (FR-025)" do
+      assert Chords.recognize(shape("x02210")) == {"A", "m"}
+      assert Chords.recognize(shape("332010")) == {"C", "maj"}
+      assert Chords.recognize(shape("xx0212")) == {"D", "7"}
+      assert Chords.recognize(shape("320003")) == {"G", "maj"}
+      assert Chords.recognize(shape("x02010")) == {"A", "m7"}
+      assert Chords.recognize(shape("xxxx1x")) == nil
+    end
+
+    test "recognize reads frets above the first through starting_fret" do
+      # F barre 133211 drawn from fret 1; the same shape two frets up is G.
+      assert Chords.recognize(shape("133211")) == {"F", "maj"}
+      assert Chords.recognize(shape("133211", 3)) == {"G", "maj"}
+    end
+
+    test "backfill_roots fills legacy chords and keeps the rest" do
+      legacy = chord()
+      rooted = chord(%{"root" => "C", "variation" => "6"})
+      odd = Map.put(shape("xxxx1x"), "name", "?")
+
+      assert [%{"root" => "A", "variation" => "m"}, ^rooted, ^odd] =
+               Chords.backfill_roots([legacy, rooted, odd])
+
+      assert Enum.all?(Chords.backfill_roots([legacy]), &Chords.valid_chord?/1)
     end
 
     test "normalize is idempotent with the pair and the thumb" do
