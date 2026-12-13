@@ -101,7 +101,7 @@ for (const width of [320, 768, 1440, 1920]) {
   });
 }
 
-// The session panel with a manual drawing named with 60 characters.
+// The session material well with a manual drawing named with 60 characters.
 for (const width of [320, 1440]) {
   test(`at ${width} the session caption of a 60 character name wraps inside the panel`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -112,7 +112,6 @@ for (const width of [320, 1440]) {
         day: 2,
         count: 1,
         duration_minutes: 10,
-        tools: ["fretboard_scales"],
         fretboard: {
           mode: "manual", root: 9, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
           strings: [true, true, true, true, true, true], label: "note", mirrored: false,
@@ -129,7 +128,7 @@ for (const width of [320, 1440]) {
 
     const report = await page.evaluate(() => {
       const caption = document.querySelector("#practice-fretboard-name") as HTMLElement;
-      const panel = (caption.closest(".practice-tool-panel") ?? caption.parentElement) as HTMLElement;
+      const panel = (caption.closest("#practice-fretboard-host") ?? caption.parentElement) as HTMLElement;
       const main = (document.querySelector("main") ?? document.body) as HTMLElement;
       const c = caption.getBoundingClientRect();
       const p = panel.getBoundingClientRect();

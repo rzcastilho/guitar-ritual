@@ -9,6 +9,21 @@ defmodule Fretmonk.AccountsTest do
   import Fretmonk.AccountsFixtures
   import Fretmonk.PlansFixtures, only: []
 
+  describe "account deletion and chords" do
+    import Fretmonk.ExercisesFixtures
+
+    test "delete_own_account/1 removes the exercises with their chords" do
+      scope = scope_fixture(user_fixture())
+
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(scope, exercise_attrs_with_chords())
+
+      assert exercise.chords != []
+      assert {:ok, _} = Accounts.delete_own_account(scope)
+      assert Repo.get(Fretmonk.Exercises.Exercise, exercise.id) == nil
+    end
+  end
+
   describe "account deletion and publications" do
     alias Fretmonk.Publications.Publication
     alias Fretmonk.Plans.Plan

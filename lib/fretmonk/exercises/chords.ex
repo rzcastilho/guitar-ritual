@@ -1,0 +1,157 @@
+defmodule Fretmonk.Exercises.Chords do
+  @moduledoc """
+  Validation of an exercise's chord diagrams (data-model.md § 1.2–1.5).
+
+  Pure functions with no Repo access. A chord is a map with string keys `name`,
+  `starting_fret`, `strings` (six string objects, 6th string first) and `barre`.
+  """
+
+  import Ecto.Changeset, only: [add_error: 3, put_change: 3]
+
+  @max_chords 12
+  @max_name 30
+  @chord_keys ~w(name starting_fret strings barre)
+
+  @type chord :: %{required(String.t()) => term()}
+
+  @doc "The most chords an exercise may hold."
+  @spec max_chords() :: 12
+  def max_chords, do: @max_chords
+
+  @doc "The longest chord name, in codepoints."
+  @spec max_name() :: 30
+  def max_name, do: @max_name
+
+  @doc """
+  Decodes a JSON string (form param) or a list of maps into a validated, normalized list.
+
+  More than 12 elements is `{:error, :limit}`, checked before any element.
+  """
+  @spec decode(String.t() | [map()] | nil) :: {:ok, [chord]} | {:error, :invalid | :limit}
+  def decode(nil), do: {:ok, []}
+  def decode(""), do: {:ok, []}
+
+  def decode(raw) when is_binary(raw) do
+    case Jason.decode(raw) do
+      {:ok, list} when is_list(list) -> decode(list)
+      _ -> {:error, :invalid}
+    end
+  end
+
+  def decode(list) when is_list(list) do
+    list = Enum.map(list, &stringify/1)
+
+    cond do
+      length(list) > @max_chords -> {:error, :limit}
+      Enum.all?(list, &valid_chord?/1) -> {:ok, normalize(list)}
+      true -> {:error, :invalid}
+    end
+  end
+
+  def decode(_), do: {:error, :invalid}
+
+  @doc "Trims names, drops absent `finger` keys and fills `barre: nil`; idempotent."
+  @spec normalize([chord]) :: [chord]
+  def normalize(chords) when is_list(chords), do: Enum.map(chords, &normalize_chord/1)
+
+  @doc "Whether `chord` has exactly the expected shape and values."
+  @spec valid_chord?(term()) :: boolean()
+  def valid_chord?(%{} = chord) do
+    chord = stringify(chord)
+    keys = chord |> Map.keys() |> Enum.sort()
+    required = Enum.sort(@chord_keys -- ["barre"])
+    keys_ok? = keys == required or keys == Enum.sort(@chord_keys)
+
+    keys_ok? and valid_name?(chord["name"]) and valid_fret?(chord["starting_fret"]) and
+      valid_strings?(chord["strings"]) and valid_barre?(Map.get(chord, "barre")) and
+      fretted_or_barre?(chord)
+  end
+
+  def valid_chord?(_), do: false
+
+  @doc "Puts the decoded list on the changeset, or adds the matching error to `:chords`."
+  @spec put_change(Ecto.Changeset.t(), term()) :: Ecto.Changeset.t()
+  def put_change(changeset, raw) do
+    case decode(raw) do
+      {:ok, chords} -> put_change(changeset, :chords, chords)
+      {:error, :invalid} -> add_error(changeset, :chords, "chords.error.invalid")
+      {:error, :limit} -> add_error(changeset, :chords, "chords.error.limit")
+    end
+  end
+
+  @doc "The real fret of a relative `row`: `starting_fret + row - 1`."
+  @spec real_fret(chord, 1..5) :: pos_integer()
+  def real_fret(%{"starting_fret" => start}, row), do: start + row - 1
+
+  defp normalize_chord(chord) do
+    chord = stringify(chord)
+
+    %{
+      "name" => String.trim(chord["name"]),
+      "starting_fret" => chord["starting_fret"],
+      "strings" => Enum.map(chord["strings"], &normalize_string/1),
+      "barre" => Map.get(chord, "barre")
+    }
+  end
+
+  defp normalize_string(%{"state" => "fretted"} = string) do
+    case string do
+      %{"finger" => finger} when not is_nil(finger) ->
+        %{"state" => "fretted", "row" => string["row"], "finger" => finger}
+
+      _ ->
+        %{"state" => "fretted", "row" => string["row"]}
+    end
+  end
+
+  defp normalize_string(%{"state" => state}), do: %{"state" => state}
+
+  defp valid_name?(name) when is_binary(name) do
+    len = name |> String.trim() |> String.length()
+    len >= 1 and len <= @max_name
+  end
+
+  defp valid_name?(_), do: false
+
+  defp valid_fret?(fret), do: in_range?(fret, 1, 15)
+
+  defp valid_strings?([_, _, _, _, _, _] = strings), do: Enum.all?(strings, &valid_string?/1)
+  defp valid_strings?(_), do: false
+
+  defp valid_string?(%{"state" => state} = string) when state in ["muted", "open"],
+    do: map_size(string) == 1
+
+  defp valid_string?(%{"state" => "fretted", "row" => row} = string) do
+    keys = string |> Map.keys() |> Enum.sort()
+
+    in_range?(row, 1, 5) and
+      case keys do
+        ["row", "state"] -> true
+        ["finger", "row", "state"] -> in_range?(string["finger"], 1, 4)
+        _ -> false
+      end
+  end
+
+  defp valid_string?(_), do: false
+
+  defp valid_barre?(nil), do: true
+
+  defp valid_barre?(%{"row" => row, "from" => from} = barre),
+    do: map_size(barre) == 2 and in_range?(row, 1, 5) and in_range?(from, 2, 6)
+
+  defp valid_barre?(_), do: false
+
+  defp fretted_or_barre?(chord) do
+    not is_nil(Map.get(chord, "barre")) or
+      Enum.any?(chord["strings"], &(&1["state"] == "fretted"))
+  end
+
+  defp in_range?(value, min, max), do: is_integer(value) and value >= min and value <= max
+
+  defp stringify(%{} = map) when not is_struct(map) do
+    Map.new(map, fn {key, value} -> {to_string(key), stringify(value)} end)
+  end
+
+  defp stringify(list) when is_list(list), do: Enum.map(list, &stringify/1)
+  defp stringify(other), do: other
+end

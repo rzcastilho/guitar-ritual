@@ -99,6 +99,23 @@ defmodule Fretmonk.PlansFixtures do
   end
 
   @doc """
+  Adds a block of `exercise` whose stored tools are the legacy `fretboard_scales` value (plus
+  `extra` tools), written directly so it bypasses the `set_tool` guard. Returns the block map.
+  """
+  def legacy_fretboard_block_fixture(%Scope{} = scope, plan, exercise, extra \\ ["metronome"]) do
+    block = block_fixture(scope, plan, exercise)
+    tools = Enum.uniq(["fretboard_scales" | extra])
+
+    {1, _} =
+      Repo.update_all(
+        from(b in "plan_blocks", where: b.id == type(^block.id, :binary_id)),
+        set: [tools: tools]
+      )
+
+    Map.put(block, :tools, Enum.map(tools, &String.to_existing_atom/1))
+  end
+
+  @doc """
   Creates an exercise carrying `count` clips (see `clip_attrs/2`) and adds a block of it
   to `day`. Returns `{exercise, block}`.
   """

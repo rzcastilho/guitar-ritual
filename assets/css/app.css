@@ -3154,6 +3154,20 @@ button.clip-thumb:hover .clip-thumb-play {
   display: none;
 }
 
+/* Session chords (041): a well holding the chord row at the session size; it scrolls, never the page. */
+.practice-chords {
+  padding: var(--fm-space-8);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+  background: var(--fm-color-bg-page);
+  overflow-x: auto;
+}
+
+.practice-chords[hidden],
+#practice-fretboard-host[hidden] {
+  display: none;
+}
+
 .practice-audio-list {
   display: flex;
   flex-direction: column;
@@ -3330,38 +3344,6 @@ button.clip-thumb:hover .clip-thumb-play {
   margin: 0;
 }
 
-.practice-tool-tabs {
-  display: flex;
-  inline-size: 100%;
-  gap: var(--fm-space-2);
-  padding: var(--fm-space-2);
-  border-radius: var(--fm-radius-md);
-  background: var(--fm-color-bg-page);
-}
-
-.practice-tool-tab {
-  flex: 1 1 0;
-  min-block-size: var(--fm-size-target-min);
-  padding-inline: var(--fm-space-6);
-  border: var(--fm-border-width-default) solid transparent;
-  border-radius: var(--fm-radius-md);
-  color: var(--fm-color-text-secondary);
-  background: transparent;
-  font-weight: var(--fm-font-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
-}
-
-.practice-tool-tab:focus-visible,
-.practice-tool-panel:focus-visible {
-  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
-  outline-offset: var(--fm-focus-ring-offset);
-}
-
-.practice-tool-panel[hidden] {
-  display: none;
-}
-
 /* US5 — zero state, summary and transport -------------------------------------------- */
 
 /* US6 — rest day, no plan and narrow screens ------------------------------------------ */
@@ -3415,6 +3397,23 @@ button.clip-thumb:hover .clip-thumb-play {
   max-inline-size: 520px;
 }
 
+/* One well per switched-on tool (041): base 300, at most 520 wide, wrapping. */
+.practice-tool-wells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-6);
+}
+
+.practice-tool-well {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 var(--practice-tool-well-basis);
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+  max-inline-size: var(--practice-tool-well-max);
+}
+
 /* Practice legacy and clip player measures (019 R-03): heights and widths with no token. */
 :root {
   --practice-blocks-measure: 512px;
@@ -3422,6 +3421,8 @@ button.clip-thumb:hover .clip-thumb-play {
   --practice-rest-day-measure: 144px;
   --practice-progress-measure: 360px;
   --practice-metronome-measure: 420px;
+  --practice-tool-well-basis: 300px;
+  --practice-tool-well-max: 520px;
   --clip-failure-measure: 512px;
   --clip-player-measure: 720px;
 }
@@ -3667,7 +3668,7 @@ button.clip-thumb:hover .clip-thumb-play {
   font-size: var(--fm-font-size-h3);
 }
 
-/* The lone tool's heading, in place of a one-item tab set (#59 H). */
+/* A tool's heading inside its well. */
 .practice-tool-single {
   margin: 0;
   font-family: var(--fm-font-family-display);
@@ -3953,8 +3954,7 @@ button.clip-thumb:hover .clip-thumb-play {
 
 @media (prefers-reduced-motion: reduce) {
   .clip-player *,
-  .clip-picker *,
-  .practice-tool-tab {
+  .clip-picker * {
     transition: none !important;
   }
 }
@@ -4386,7 +4386,6 @@ button.clip-thumb:hover .clip-thumb-play {
 .segmented-option[aria-pressed="true"],
 .outline-button[aria-pressed="true"],
 .plan-block-select[aria-pressed="true"],
-.practice-tool-tab[aria-selected="true"],
 .clip-pick[aria-current="true"],
 .practice-audio-pick[aria-current="true"] {
   background: var(--fm-color-bg-selected);
@@ -4404,8 +4403,7 @@ button.clip-thumb:hover .clip-thumb-play {
     .segmented-option[aria-pressed="true"],
     .outline-button[aria-pressed="true"],
     .plan-block-select[aria-pressed="true"],
-    .practice-tool-tab[aria-selected="true"],
-    .clip-pick[aria-current="true"],
+        .clip-pick[aria-current="true"],
     .practice-audio-pick[aria-current="true"]
   ):hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--fm-color-bg-selected-on-raised);
@@ -8487,4 +8485,278 @@ button.clip-thumb:hover .clip-thumb-play {
   display: flex;
   flex-direction: column;
   gap: var(--fm-space-2);
+}
+
+/* Chord diagrams (041, 03 § 28): the box, the editor and the list cards. Colours and type are
+   tokens; the box widths and row heights are the geometry of the size table in 03 § 28.2. */
+.chord-box {
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  text-align: center;
+}
+
+.chord-box--small {
+  inline-size: min(150px, 100%);
+}
+
+.chord-box--session {
+  inline-size: min(190px, 100%);
+}
+
+.chord-box--editor {
+  inline-size: min(300px, 100%);
+  min-inline-size: 264px;
+  max-inline-size: 100%;
+}
+
+.chord-box__name {
+  margin-block-end: var(--fm-space-3);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-body-large);
+  font-weight: var(--fm-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.chord-box__caption {
+  margin-block-start: var(--fm-space-3);
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-micro);
+}
+
+.chord-box__svg {
+  display: block;
+  overflow: visible;
+}
+
+.chord-box__fret,
+.chord-box__string {
+  stroke: var(--fm-color-border-neutral-emphasis);
+  stroke-width: 2;
+}
+
+.chord-box__nut {
+  stroke: var(--fm-color-text-primary);
+  stroke-width: 5;
+}
+
+.chord-box__barre,
+.chord-box__note {
+  fill: var(--fm-color-text-primary);
+}
+
+.chord-box__ring {
+  fill: none;
+  stroke: var(--fm-color-accent-default);
+  stroke-width: 2;
+}
+
+.chord-box__finger {
+  fill: var(--fm-color-bg-page);
+  font-family: var(--fm-font-family-mono);
+  font-weight: var(--fm-font-weight-medium);
+}
+
+.chord-box__marker {
+  fill: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-mono);
+}
+
+.chord-box__stage {
+  position: relative;
+}
+
+/* The native buttons sit over the drawing: one row of markers, then five rows of cells. */
+.chord-box__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, 44px);
+}
+
+.chord-box__button {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--fm-radius-sm);
+  color: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body);
+  cursor: pointer;
+}
+
+.chord-box__button:hover {
+  box-shadow: inset 0 0 0 var(--fm-border-width-default) var(--fm-color-border-control);
+}
+
+.chord-box__button:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: calc(-1 * var(--fm-focus-ring-width));
+}
+
+.chord-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 20px;
+}
+
+.chord-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--fm-space-10);
+}
+
+.chord-editor [hidden] {
+  display: none;
+}
+
+.chord-draw {
+  box-sizing: border-box;
+  display: grid;
+  flex: 1 1 min(320px, 100%);
+  gap: var(--fm-space-8);
+  min-inline-size: 0;
+  max-inline-size: 420px;
+  padding: var(--fm-space-9);
+  background: var(--fm-color-bg-page);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+}
+
+@media (max-width: 400px) {
+  .chord-draw {
+    padding: var(--fm-space-6);
+  }
+}
+
+.chord-list {
+  display: grid;
+  flex: 2 1 min(320px, 100%);
+  gap: var(--fm-space-6);
+  min-inline-size: 0;
+}
+
+.chord-heading {
+  margin: 0;
+  font-size: var(--fm-font-size-body-large);
+}
+
+.chord-field {
+  display: grid;
+  gap: var(--fm-space-3);
+}
+
+.chord-field-label {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.chord-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3);
+}
+
+.chord-chip {
+  min-inline-size: var(--fm-size-target-min);
+  min-block-size: var(--fm-size-target-min);
+}
+
+.chord-chip[aria-pressed="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+}
+
+.chord-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chord-fret-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fm-space-6);
+}
+
+.chord-fret-value {
+  min-inline-size: var(--fm-space-10);
+  text-align: center;
+  font-size: var(--fm-font-size-body-large);
+}
+
+.chord-fret-button:disabled,
+.chord-move:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chord-help {
+  margin: 0;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.chord-error {
+  margin: 0;
+  color: var(--fm-color-text-danger);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.chord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+}
+
+.chord-segmented {
+  justify-self: start;
+  max-inline-size: 100%;
+}
+
+.chord-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-8);
+}
+
+.chord-list-empty {
+  margin: 0;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+/* A card is a well; the one being edited takes the selected state (Principle VIII). */
+.chord-card {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--fm-space-6);
+  inline-size: 200px;
+  max-inline-size: 100%;
+  padding: var(--fm-space-6);
+  justify-items: center;
+  background: var(--fm-color-bg-page);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+}
+
+.chord-card[data-editing="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+}
+
+.chord-card-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--fm-space-3);
+}
+
+.chord-card-button {
+  min-block-size: var(--fm-size-target-min);
+  padding-inline: var(--fm-space-6);
 }

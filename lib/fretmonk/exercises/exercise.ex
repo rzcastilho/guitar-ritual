@@ -14,6 +14,7 @@ defmodule Fretmonk.Exercises.Exercise do
   alias Fretmonk.Exercises.{
     AudioItem,
     Category,
+    Chords,
     Fretboard,
     NameKey,
     TabNote,
@@ -51,6 +52,8 @@ defmodule Fretmonk.Exercises.Exercise do
     field :has_tablature, :boolean, virtual: true
     field :fretboard, :map
     field :has_fretboard, :boolean, virtual: true
+    field :chords, {:array, :map}, default: []
+    field :chord_count, :integer, virtual: true
     # The team template an own exercise was copied from; never cast (set by the context).
     field :template_id, :binary_id
     # On a template row of the library: whether the user has an exercise copied from it.
@@ -121,6 +124,11 @@ defmodule Fretmonk.Exercises.Exercise do
     |> put_audio_items(attrs)
     |> put_tablature(attrs)
     |> put_fretboard(attrs)
+    |> put_chords(attrs)
+    |> check_constraint(:chords,
+      name: :exercises_chords_valid,
+      message: "chords.error.limit"
+    )
     |> check_constraint(:name,
       name: :exercises_name_length,
       message: "exercise.error.name_too_long"
@@ -190,6 +198,7 @@ defmodule Fretmonk.Exercises.Exercise do
       :fretboard
     ])
     |> put_template_tab_notes(attrs)
+    |> put_chords(attrs)
     |> validate_required([
       :team_key,
       :name,
@@ -264,6 +273,20 @@ defmodule Fretmonk.Exercises.Exercise do
       :error ->
         case Map.fetch(attrs, :fretboard) do
           {:ok, raw} -> Fretboard.put_change(changeset, raw)
+          :error -> changeset
+        end
+    end
+  end
+
+  # Absent `chords` leaves the stored list untouched; present replaces it whole (data-model § 1.5).
+  defp put_chords(changeset, attrs) do
+    case Map.fetch(attrs, "chords") do
+      {:ok, raw} ->
+        Chords.put_change(changeset, raw)
+
+      :error ->
+        case Map.fetch(attrs, :chords) do
+          {:ok, raw} -> Chords.put_change(changeset, raw)
           :error -> changeset
         end
     end

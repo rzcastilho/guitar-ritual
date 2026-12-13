@@ -593,14 +593,14 @@ describe("engine rest day", () => {
 describe("engine tools panel and summary on open", () => {
   it("shows no tab for a metronome block without tempos (nothing usable to show)", async () => {
     await setup()
-    expect($("#practice-tool-tabs")).toBeNull()
+    expect($("#practice-tool-wells")).toBeNull()
     expect($("#practice-tools-none")).not.toBeNull()
   })
 
   it("points to the plan when the block has no tools", async () => {
     await setup()
     click("#practice-block-b2")
-    expect($("#practice-tool-tabs")).toBeNull()
+    expect($("#practice-tool-wells")).toBeNull()
     expect($("#practice-tools-plan-link")!.getAttribute("href")).toBe("/plan")
   })
 
@@ -718,9 +718,9 @@ describe("metronome area (008)", () => {
     expect($("#metronome-state")).toBeNull()
     expect(text("#metronome-toggle")).toBe("Ligar metrônomo")
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
-    expect(text("#practice-tool-single")).toContain("Metrônomo")
+    expect(text("#practice-tool-metronome h3")).toContain("Metrônomo")
     expect($("#practice-tool-tabs")).toBeNull()
-    expect($("#practice-tool-panel-metronome #metronome")).not.toBeNull()
+    expect($("#practice-tool-wells #practice-tool-metronome #metronome")).not.toBeNull()
     expect($("#practice-tools-column #practice-material")).toBeNull()
     expect($("#practice-log-slot #tempo-log")).not.toBeNull()
     expect($("#practice-material")!.nextElementSibling!.id).toBe("practice-log-slot")
@@ -741,12 +741,14 @@ describe("metronome area (008)", () => {
     expect($("#practice-tools-none")).not.toBeNull()
   })
 
-  it("shows only built tools; a single tool is a heading, not a tab set", async () => {
+  it("shows only built tools, each in a well; legacy and unknown tool values are ignored", async () => {
     await setup(metro())
     click("#practice-block-m2")
     expect($("#metronome")).not.toBeNull()
     expect($("#practice-tool-tabs")).toBeNull()
-    expect($("#practice-tool-single")!.dataset.tool).toBe("metronome")
+    expect($("#practice-tool-metronome")!.dataset.tool).toBe("metronome")
+    expect($("#practice-tool-wells")!.children).toHaveLength(1)
+    expect($("[data-tool=fretboard_scales]")).toBeNull()
     expect(document.body.textContent).not.toMatch(/em breve/i)
     expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
   })
@@ -1225,7 +1227,7 @@ describe("mute while audio plays (025)", () => {
   })
 })
 
-describe("fretboard tool panel (022)", () => {
+describe("fretboard as session material (022, 041)", () => {
   const cfg = (change: Record<string, unknown> = {}) => ({
     mode: "scale", root: 0, scale: "major", chord: "major", chord_root: 0, extras: [], highlights: [0],
     strings: [true, true, true, true, true, true], label: "interval", mirrored: false, tuning: "standard", ...change,
@@ -1233,19 +1235,20 @@ describe("fretboard tool panel (022)", () => {
   const reply = (fretboard: unknown, extra: Record<string, unknown> = {}) =>
     okReply({
       blocks: [
-        {...BLOCKS[0], id: "f1", tools: ["fretboard_scales"], exercise_id: "ex-1", fretboard},
-        {...BLOCKS[1], id: "f2", tools: ["fretboard_scales"], exercise_id: "ex-2", fretboard: null, ...extra},
+        {...BLOCKS[0], id: "f1", tools: [], exercise_id: "ex-1", fretboard},
+        {...BLOCKS[1], id: "f2", tools: [], exercise_id: "ex-2", fretboard: null, ...extra},
         {...BLOCKS[2], id: "f3", tools: []},
       ],
     } as never)
 
-  it("draws the whole-neck diagram with legend and frets caption from memory", async () => {
+  it("draws the whole-neck diagram in the material card with no tool on", async () => {
     const {pushes} = await setup(reply(cfg()))
-    expect($("#practice-tool-single")!.dataset.tool).toBe("fretboard_scales")
-    expect($("#practice-tool-panel-fretboard_scales #practice-fretboard")!.getAttribute("role")).toBe("img")
+    expect($("#practice-material")!.hidden).toBe(false)
+    expect($("#practice-material-fretboard-heading")!.hidden).toBe(true)
+    expect($("#practice-fretboard-host #practice-fretboard")!.getAttribute("role")).toBe("img")
     expect($("#practice-fretboard-legend")).not.toBeNull()
     expect(text("#practice-fretboard-frets")).toContain("0–17")
-    expect($("#practice-fretboard-empty")).toBeNull()
+    expect($("[data-tool=fretboard_scales]")).toBeNull()
 
     click("#practice-block-f2")
     click("#practice-block-f1")
@@ -1276,10 +1279,11 @@ describe("fretboard tool panel (022)", () => {
     expect(text("#practice-fretboard-frets")).toContain("0–4")
   })
 
-  it("shows the notice when the region holds no notes", async () => {
+  it("shows no fretboard block when the region holds no notes", async () => {
     await setup(reply(cfg({mode: "chord", strings: [true, false, false, false, false, false], region: region("frets", 1, 1)})))
     expect($("#practice-fretboard")).toBeNull()
-    expect($("#practice-fretboard-empty")).not.toBeNull()
+    expect($("#practice-fretboard-empty")).toBeNull()
+    expect($("#practice-fretboard-host")!.hidden).toBe(true)
   })
 
   it("draws the whole neck when the payload has no region", async () => {
@@ -1287,42 +1291,34 @@ describe("fretboard tool panel (022)", () => {
     expect(text("#practice-fretboard-frets")).toContain("0–17")
   })
 
-  it("shows the notice with the edit link for Blank and for zero notes", async () => {
+  it("shows no fretboard block, notice or edit link for Blank", async () => {
     await setup(reply(cfg()))
     click("#practice-block-f2")
     expect($("#practice-fretboard")).toBeNull()
-    expect($("#practice-fretboard-empty")).not.toBeNull()
-    expect($("#practice-fretboard-edit")!.getAttribute("href")).toBe("/exercises/ex-2")
+    expect($("#practice-fretboard-empty")).toBeNull()
+    expect($("#practice-fretboard-edit")).toBeNull()
   })
 
-  it("draws a manual drawing with its name caption, and shows the notice when it has no marks", async () => {
+  it("draws a manual drawing with its name caption, and nothing when it has no marks", async () => {
     const manual = (marks: unknown[]) => cfg({mode: "manual", name: "My lick", marks, region: undefined})
     await setup(reply(manual([{string: 1, fret: 5, type: "root"}, {string: 2, fret: 7, type: "note"}])))
     expect(text("#practice-fretboard-name")).toMatch(/^My lick · 2 not/)
-    expect($("#practice-fretboard-empty")).toBeNull()
   })
 
-  it("shows the notice for a manual drawing without marks", async () => {
+  it("shows no fretboard block for a manual drawing without marks", async () => {
     await setup(reply(cfg({mode: "manual", name: "Empty", marks: []})))
     expect($("#practice-fretboard")).toBeNull()
-    expect($("#practice-fretboard-empty")).not.toBeNull()
+    expect($("#practice-fretboard-host")!.hidden).toBe(true)
   })
 
-  it("shows the notice when every string is off", async () => {
+  it("shows no fretboard block when every string is off", async () => {
     await setup(reply(cfg({strings: [false, false, false, false, false, false]})))
-    expect($("#practice-fretboard-empty")).not.toBeNull()
-  })
-
-  it("shows no tab or panel when the tool is off", async () => {
-    await setup(reply(cfg()))
-    click("#practice-block-f3")
-    expect($("#practice-tool-tab-fretboard_scales")).toBeNull()
     expect($("#practice-fretboard")).toBeNull()
   })
 
-  it("a render error falls back to the notice and the timer keeps working", async () => {
+  it("a render error leaves no block and the timer keeps working", async () => {
     await setup(reply({mode: "bogus", scale: "nope"}))
-    expect($("#practice-fretboard-empty")).not.toBeNull()
+    expect($("#practice-fretboard")).toBeNull()
     click("#practice-start")
     vi.advanceTimersByTime(5_000)
     expect(text("#practice-timer")).toBe("09:55")

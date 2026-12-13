@@ -557,7 +557,7 @@ A chord box: one chord as a grid of six strings and five frets, with the name ab
 | Per string, 6th to 1st | Muted, open, or fretted on one of the five rows; a fretted string may carry a finger number 1 to 4. One note per string. |
 | Barre | Optional: the row it is on and the string it starts from; it always runs to the 1st string. |
 
-A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
+An exercise holds at most 12 chords; at the limit the add action is disabled and the hint `editor.chords.limit` is shown. The name is limited to 30 characters (the design sets no maximum). A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
 
 ### 28.2 Box
 
@@ -599,7 +599,7 @@ A section "Chord diagrams" between the tablature and the fretboard, in two parts
 7. One error message at a time, in `text.danger`, announced immediately: no name, or nothing marked.
 8. Actions: "Add chord" or "Save chord" (secondary); "Clear" or "Cancel editing" (outline).
 
-**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes an accent border. With no chords, one sentence in `text.tertiary`.
+**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes the selected state (`color.bg.selected` background, `color.accent.default` border). An exercise holds at most 12 chords; at the limit "Add chord" is disabled and a hint says so. With no chords, one sentence in `text.tertiary`.
 
 Adding, editing, reordering or removing a chord marks the exercise as unsaved; chords are stored when the exercise is saved.
 

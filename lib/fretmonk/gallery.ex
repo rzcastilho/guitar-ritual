@@ -22,6 +22,7 @@ defmodule Fretmonk.Gallery do
   }
 
   alias Fretmonk.{Accounts, Languages, Plans}
+  alias Fretmonk.Plans.Tool
   alias Fretmonk.Publications.{Publication, Snapshot}
   alias Fretmonk.Repo
   alias Fretmonk.Templates
@@ -497,7 +498,7 @@ defmodule Fretmonk.Gallery do
       }
     )
     |> Repo.all(@repo_opts)
-    |> Enum.map(&%{&1 | tools: Enum.map(&1.tools, fn tool -> String.to_existing_atom(tool) end)})
+    |> Enum.map(&%{&1 | tools: Tool.readable(&1.tools)})
   end
 
   # Templates in first-use order, as the copy assigns names in that order.
@@ -518,6 +519,7 @@ defmodule Fretmonk.Gallery do
           instructions: e.instructions,
           tuning: e.tuning,
           fretboard: e.fretboard,
+          chords: e.chords,
           tab_signature: e.tab_signature,
           tab_measures: e.tab_measures,
           tab_notes: e.tab_notes
@@ -597,7 +599,8 @@ defmodule Fretmonk.Gallery do
             clips: subquery(clip_count_query()),
             audio: subquery(audio_count_query()),
             tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
-            fretboard?: not is_nil(e.fretboard)
+            fretboard?: not is_nil(e.fretboard),
+            chords: fragment("jsonb_array_length(?)", e.chords)
           }
         }
       )
@@ -652,6 +655,7 @@ defmodule Fretmonk.Gallery do
           tab_measures: e.tab_measures,
           tab_notes: e.tab_notes,
           fretboard: e.fretboard,
+          chords: e.chords,
           default_duration_minutes: e.default_duration_minutes,
           default_start_bpm: e.default_start_bpm,
           default_target_bpm: e.default_target_bpm,
@@ -660,7 +664,8 @@ defmodule Fretmonk.Gallery do
             clips: subquery(clip_count_query()),
             audio: subquery(audio_count_query()),
             tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
-            fretboard?: not is_nil(e.fretboard)
+            fretboard?: not is_nil(e.fretboard),
+            chords: fragment("jsonb_array_length(?)", e.chords)
           }
         }
       }

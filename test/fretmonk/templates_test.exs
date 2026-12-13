@@ -106,6 +106,61 @@ defmodule Fretmonk.TemplatesTest do
     end
   end
 
+  describe "chords (041)" do
+    import Fretmonk.ExercisesFixtures, only: [chord_fixture: 0, barre_chord_fixture: 0]
+
+    defp chorded(key, chords), do: template_attrs(%{"key" => key, "chords" => chords})
+
+    test "stores chords in order; an unchanged push is a no-op, a changed list is rewritten" do
+      identity = team_identity_fixture()
+      item = chorded("ch-1", [chord_fixture(), barre_chord_fixture()])
+
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+
+      assert Enum.map(Repo.get_by!(Exercise, team_key: "ch-1").chords, & &1["name"]) == [
+               "Am",
+               "F"
+             ]
+
+      assert {:ok, [%{status: :unchanged}]} = Templates.apply_batch(identity, batch([item]))
+
+      changed = Map.put(item, "chords", [barre_chord_fixture(), chord_fixture()])
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(identity, batch([changed]))
+
+      assert Enum.map(Repo.get_by!(Exercise, team_key: "ch-1").chords, & &1["name"]) == [
+               "F",
+               "Am"
+             ]
+    end
+
+    test "chords default to none and removing them is an update" do
+      identity = team_identity_fixture()
+
+      assert {:ok, [%{status: :loaded}]} =
+               Templates.apply_batch(identity, batch([chorded("ch-2", [chord_fixture()])]))
+
+      assert {:ok, [%{status: :updated}]} =
+               Templates.apply_batch(identity, batch([template_attrs(%{"key" => "ch-2"})]))
+
+      assert Repo.get_by!(Exercise, team_key: "ch-2").chords == []
+    end
+
+    test "an invalid element is chords_invalid and more than twelve is chords_limit" do
+      identity = team_identity_fixture()
+      bad = chorded("ch-3", [%{"name" => "X"}])
+      assert ["chords_invalid"] = error_codes(Templates.apply_batch(identity, batch([bad])))
+
+      not_a_list = chorded("ch-3", "nope")
+
+      assert ["chords_invalid"] =
+               error_codes(Templates.apply_batch(identity, batch([not_a_list])))
+
+      many = chorded("ch-3", List.duplicate(chord_fixture(), 13))
+      assert ["chords_limit"] = error_codes(Templates.apply_batch(identity, batch([many])))
+      assert Repo.get_by(Exercise, team_key: "ch-3") == nil
+    end
+  end
+
   describe "validation error codes" do
     setup do
       %{identity: team_identity_fixture()}

@@ -4,6 +4,7 @@
 
 import type {AudioItem, AudioKind} from "../audio_player/audio_model"
 import type {Clip} from "../clip_player/clip_model"
+import type {Chord} from "../chords/model"
 import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
 import {t} from "../i18n/catalog"
@@ -23,6 +24,8 @@ export type PracticeBlock = {
   audio: AudioItem[]
   /** The exercise's saved tablature; `null` when it has none. */
   tablature: Tablature | null
+  /** The exercise's chord diagrams in order; `[]` when it has none. */
+  chords: Chord[]
   /** The exercise's fretboard diagram with its tuning; `null` for Blank. */
   fretboard: FretboardPayload | null
   exerciseId: string | null
@@ -68,6 +71,7 @@ export type ServerBlock = {
   clips?: ServerClip[] | null
   audio?: ServerAudio[] | null
   tablature?: Tablature | null
+  chords?: Chord[] | null
   fretboard?: FretboardPayload | null
   start_bpm?: number | null
   target_bpm?: number | null
@@ -121,6 +125,8 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     clips: (block.clips ?? []).map((clip, index) => toClip(clip, index)),
     audio: (block.audio ?? []).map(toAudio),
     tablature: block.tablature ?? null,
+    // A block cached before chords existed has no `chords` key: read as `[]`.
+    chords: block.chords ?? [],
     fretboard: block.fretboard ?? null,
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,
@@ -254,20 +260,20 @@ export function adjacentBlock(session: Session, focusId: string | null, directio
   return session.blocks[direction === "next" ? index + 1 : index - 1] ?? null
 }
 
-export type ToolKey = "metronome" | "tuner" | "recorder" | "fretboard_scales"
+export type ToolKey = "metronome" | "tuner" | "recorder"
 
-const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder", "fretboard_scales"]
+const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder"]
 
-/** The tools with a built panel; the others are not offered as tabs yet. */
-export const BUILT_TOOLS: ToolKey[] = ["metronome", "fretboard_scales"]
+/** The tools with a built panel; the others are not shown as wells yet. */
+export const BUILT_TOOLS: ToolKey[] = ["metronome"]
 
 /** The metronome needs the tool on the block and both tempos. */
 function hasMetronome(block: PracticeBlock): boolean {
   return block.tools.includes("metronome") && block.startBpm !== null && block.targetBpm !== null
 }
 
-/** The tool tabs of a block, in fixed order, limited to the built tools. */
-export function toolTabs(block: PracticeBlock): ToolKey[] {
+/** The tool wells of a block, in fixed order, limited to the built tools. */
+export function toolWells(block: PracticeBlock): ToolKey[] {
   return TOOL_ORDER.filter(
     tool => BUILT_TOOLS.includes(tool) && block.tools.includes(tool) && (tool !== "metronome" || hasMetronome(block)),
   )

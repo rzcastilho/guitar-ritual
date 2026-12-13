@@ -171,7 +171,7 @@ test.describe("signed in", () => {
           return value;
         };
         // The pill segmented control selects with bg.selected-on-raised inside raised areas (02 § 2.3).
-        const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true']:not(.segmented-pill *), .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .practice-tool-tab[aria-selected='true'], .clip-pick[aria-current='true']";
+        const selected = ".tool-toggle[aria-pressed='true'], .segmented-option[aria-pressed='true']:not(.segmented-pill *), .outline-button[aria-pressed='true'], .plan-block-select[aria-pressed='true'], .clip-pick[aria-current='true']";
         const bg = token("--fm-color-bg-selected", "backgroundColor");
         const border = token("--fm-color-accent-default", "borderTopColor");
         const accent = token("--fm-color-accent-default", "backgroundColor");

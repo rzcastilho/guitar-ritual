@@ -284,4 +284,36 @@ defmodule Fretmonk.DataExportTest do
       refute json =~ "provider_uid"
     end
   end
+
+  test "every exercise exports chords, an empty list when none, format version 1", %{
+    scope: scope
+  } do
+    {:ok, chorded, _} =
+      Fretmonk.Exercises.create_exercise(
+        scope,
+        Fretmonk.ExercisesFixtures.exercise_attrs_with_chords(
+          [Fretmonk.ExercisesFixtures.chord_fixture()],
+          %{name: "Chorded export"}
+        )
+      )
+
+    doc = scope |> export() |> decode()
+    assert doc["format_version"] == 1
+    assert Enum.all?(doc["exercises"], &is_list(&1["chords"]))
+    exported = Enum.find(doc["exercises"], &(&1["id"] == chorded.id))
+    assert [%{"name" => "Am", "strings" => [_ | _]}] = exported["chords"]
+    assert Enum.any?(doc["exercises"], &(&1["chords"] == []))
+  end
+
+  test "the legacy fretboard_scales tool is not exported", %{scope: scope} do
+    plan = Fretmonk.PlansFixtures.plan_fixture(scope, name: "Legacy plan")
+    exercise = Fretmonk.ExercisesFixtures.exercise_fixture(scope)
+    Fretmonk.PlansFixtures.legacy_fretboard_block_fixture(scope, plan, exercise, ["tuner"])
+
+    doc = scope |> export() |> decode()
+    tools = for p <- doc["plans"], b <- p["blocks"], t <- b["tools"], do: t
+
+    assert "tuner" in tools
+    refute "fretboard_scales" in tools
+  end
 end

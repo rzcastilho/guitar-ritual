@@ -121,9 +121,9 @@ export async function metronomeProbe(page: Page): Promise<MetronomeProbe> {
   return probe as MetronomeProbe;
 }
 
-/** The tool tab of `tool` in the tools column. */
-export function toolTab(page: Page, tool: string) {
-  return page.locator(`#practice-tool-tab-${tool}`);
+/** The well of `tool` in the tools column. */
+export function toolWell(page: Page, tool: string) {
+  return page.locator(`#practice-tool-${tool}`);
 }
 
 /** The prev / start-pause / next row of the timer card. */

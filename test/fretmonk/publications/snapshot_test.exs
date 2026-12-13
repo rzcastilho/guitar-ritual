@@ -226,4 +226,23 @@ defmodule Fretmonk.Publications.SnapshotTest do
       refute Snapshot.digest(other, @form) == base
     end
   end
+
+  describe "legacy fretboard_scales tool" do
+    test "build/3 drops it from block tools" do
+      {:ok, document} =
+        Snapshot.build(
+          [block("e1", 1, 0, %{tools: [:fretboard_scales, :tuner, :metronome]})],
+          [exercise("e1")]
+        )
+
+      assert [%{"tools" => ["metronome", "tuner"]}] = Snapshot.normalize(document)["blocks"]
+    end
+
+    test "readable/1 drops it from a stored document" do
+      stored = %{"blocks" => [%{"tools" => ["fretboard_scales", "recorder"]}, %{"tools" => []}]}
+
+      assert %{"blocks" => [%{"tools" => ["recorder"]}, %{"tools" => []}]} =
+               Snapshot.readable(stored)
+    end
+  end
 end

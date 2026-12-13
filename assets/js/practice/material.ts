@@ -14,6 +14,9 @@ import type {Clip} from "../clip_player/clip_model"
 import {mediaIntervalText} from "../media_time"
 import {youtubeAdapter} from "../clip_player/youtube_adapter"
 import {createClipPlayerView} from "../clip_player/view"
+import {renderChordRow} from "../chords/view"
+import {fromPayload} from "../fretboard/model"
+import {renderSession} from "../fretboard/view"
 import {renderReadOnly} from "../tablature/staff"
 import type {Clock} from "./timer"
 import type {PracticeBlock} from "./session"
@@ -47,9 +50,13 @@ export class Material {
   private readonly audioView: AudioView
   private readonly picker: HTMLElement
   private readonly tablatureHost: HTMLElement
+  private readonly chordsHost: HTMLElement
+  private readonly fretboardHost: HTMLElement
   private readonly player: HTMLElement
   private readonly heading: HTMLElement
   private readonly tablatureHeading: HTMLElement
+  private readonly chordsHeading: HTMLElement
+  private readonly fretboardHeading: HTMLElement
   private readonly clipsHeading: HTMLElement
   private block: PracticeBlock | null = null
   private buttons = new Map<string, HTMLButtonElement>()
@@ -74,6 +81,18 @@ export class Material {
       {id: "practice-material-tablature-heading", class: "practice-material-subhead", hidden: ""},
       t("practice.material.tablature"),
     )
+    this.chordsHost = el("div", {id: "practice-chords", class: "practice-chords", hidden: ""})
+    this.chordsHeading = el(
+      "h3",
+      {id: "practice-material-chords-heading", class: "practice-material-subhead", hidden: ""},
+      t("practice.material.chords"),
+    )
+    this.fretboardHost = el("div", {id: "practice-fretboard-host", hidden: ""})
+    this.fretboardHeading = el(
+      "h3",
+      {id: "practice-material-fretboard-heading", class: "practice-material-subhead", hidden: ""},
+      t("practice.material.fretboard"),
+    )
     this.clipsHeading = el(
       "h3",
       {id: "practice-material-clips-heading", class: "practice-material-subhead", hidden: ""},
@@ -83,6 +102,10 @@ export class Material {
       this.heading,
       this.tablatureHeading,
       this.tablatureHost,
+      this.chordsHeading,
+      this.chordsHost,
+      this.fretboardHeading,
+      this.fretboardHost,
       this.clipsHeading,
       this.picker,
     )
@@ -155,7 +178,9 @@ export class Material {
     const tablature = block?.tablature ?? null
     // A block cached before audio existed has no `audio` key: read as `[]`.
     const audio = block?.audio ?? []
-    if (!block || (block.clips.length === 0 && audio.length === 0 && tablature === null)) {
+    const chords = block?.chords ?? []
+    const fretboard = block?.fretboard ?? null
+    if (!block || (block.clips.length === 0 && audio.length === 0 && tablature === null && chords.length === 0 && fretboard === null)) {
       return this.hide()
     }
     // A re-render with the same block must not touch the player or the staff.
@@ -167,6 +192,8 @@ export class Material {
     this.guard(() => this.audioController.stop())
     this.guard(() => this.audioController.resetForBlock())
     this.showTablature(tablature)
+    const hasChords = this.showChords(chords)
+    const hasFretboard = this.showFretboard(fretboard)
 
     const hasClips = block.clips.length > 0
     const hasAudio = audio.length > 0
@@ -174,7 +201,7 @@ export class Material {
     this.player.hidden = !hasClips
     const hasTablature = tablature !== null
     // One kind of material names the card; several share "Material do exercício" with a subhead each.
-    const several = [hasClips, hasAudio, hasTablature].filter(Boolean).length > 1
+    const several = [hasClips, hasAudio, hasTablature, hasChords, hasFretboard].filter(Boolean).length > 1
     this.heading.textContent = t(
       several
         ? "practice.material.heading"
@@ -182,9 +209,15 @@ export class Material {
           ? "clip_player.material.heading"
           : hasTablature
             ? "tablature.caption"
-            : "audio_player.heading",
+            : hasChords
+              ? "practice.material.chords"
+              : hasFretboard
+                ? "practice.material.fretboard"
+                : "audio_player.heading",
     )
     this.tablatureHeading.hidden = !(several && hasTablature)
+    this.chordsHeading.hidden = !(several && hasChords)
+    this.fretboardHeading.hidden = !(several && hasFretboard)
     this.clipsHeading.hidden = !(several && hasClips)
     this.showAudio(audio, several && hasAudio)
     this.el.hidden = false
@@ -222,10 +255,44 @@ export class Material {
     }
   }
 
+  // Chords and the fretboard are drawn from memory, each in its own try/catch (Principle I).
+  private showChords(chords: PracticeBlock["chords"]): boolean {
+    this.chordsHost.replaceChildren()
+    this.chordsHost.hidden = true
+    if (chords.length === 0) return false
+    try {
+      this.chordsHost.replaceChildren(renderChordRow(chords, "session"))
+      this.chordsHost.hidden = false
+      return true
+    } catch {
+      this.chordsHost.replaceChildren()
+      return false
+    }
+  }
+
+  private showFretboard(payload: PracticeBlock["fretboard"]): boolean {
+    this.fretboardHost.replaceChildren()
+    this.fretboardHost.hidden = true
+    if (payload === null) return false
+    try {
+      const state = fromPayload(payload)
+      const diagram = state?.config ? renderSession(state.config, state.tuning) : null
+      if (!diagram) return false
+      this.fretboardHost.replaceChildren(diagram)
+      this.fretboardHost.hidden = false
+      return true
+    } catch {
+      this.fretboardHost.replaceChildren()
+      return false
+    }
+  }
+
   hide(): void {
     this.block = null
     this.el.hidden = true
     this.tablatureHost.replaceChildren()
+    this.chordsHost.replaceChildren()
+    this.fretboardHost.replaceChildren()
     this.guard(() => this.controller.stop())
     this.guard(() => this.audioController.stop())
     this.audioView.setItems([])

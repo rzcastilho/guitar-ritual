@@ -23,6 +23,34 @@ defmodule FretmonkWeb.PracticeLiveTest do
              live(Phoenix.ConnTest.build_conn(), ~p"/practice")
   end
 
+  describe "chords in the load reply" do
+    test "each block carries its exercise's chords", %{conn: conn, scope: scope} do
+      plan = plan_fixture(scope, name: "Chords", active: true)
+
+      {:ok, chorded, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          Fretmonk.ExercisesFixtures.exercise_attrs_with_chords()
+        )
+
+      Fretmonk.PlansFixtures.block_fixture(scope, plan, chorded, %{day: 3})
+
+      Fretmonk.PlansFixtures.block_fixture(
+        scope,
+        plan,
+        Fretmonk.ExercisesFixtures.exercise_fixture(scope),
+        %{day: 3}
+      )
+
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+
+      assert_reply(view, %{status: "ok", blocks: [with, without]})
+      assert [%{"name" => "Am"}] = with.chords
+      assert without.chords == []
+    end
+  end
+
   describe "without a plan" do
     test "shows the no-plan state with a link to the plan", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/practice")
