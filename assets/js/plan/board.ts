@@ -297,10 +297,6 @@ export class Board {
       this.toggleTool(state, "metronome")
       return
     }
-    if (state && target?.closest("#block-fretboard")) {
-      this.toggleTool(state, "fretboard_scales")
-      return
-    }
     const stepper = target?.closest("button[data-stepper-step]")
     if (state && stepper instanceof HTMLButtonElement && this.panel?.contains(stepper)) {
       this.onStep(stepper)
@@ -331,7 +327,7 @@ export class Board {
     return state?.selectedBlockId ? findBlock(state, state.selectedBlockId) : undefined
   }
 
-  private toggleTool(state: PlanState, tool: "metronome" | "fretboard_scales"): void {
+  private toggleTool(state: PlanState, tool: "metronome"): void {
     const block = this.selectedBlock()
     if (!block) return
     const on = !block.tools.includes(tool)
@@ -716,8 +712,6 @@ export class Board {
     this.refreshActions(state, selected)
     const metronome = document.getElementById("block-metronome")
     metronome?.setAttribute("aria-pressed", String(selected.tools.includes("metronome")))
-    const fretboard = document.getElementById("block-fretboard")
-    fretboard?.setAttribute("aria-pressed", String(selected.tools.includes("fretboard_scales")))
   }
 
   // Unavailable moves stay focusable: `aria-disabled` plus the reason as description.

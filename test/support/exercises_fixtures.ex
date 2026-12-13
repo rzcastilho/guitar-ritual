@@ -183,4 +183,75 @@ defmodule Fretmonk.ExercisesFixtures do
       :error -> base
     end
   end
+
+  @doc "A valid fretted chord (Am); `overrides` replace top-level keys (string keys)."
+  def chord_fixture(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "name" => "Am",
+        "starting_fret" => 1,
+        "strings" => [
+          %{"state" => "muted"},
+          %{"state" => "open"},
+          %{"state" => "fretted", "row" => 2, "finger" => 2},
+          %{"state" => "fretted", "row" => 2, "finger" => 3},
+          %{"state" => "fretted", "row" => 1, "finger" => 1},
+          %{"state" => "open"}
+        ],
+        "barre" => nil
+      },
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
+
+  @doc "A valid barre chord (F, barre on row 1 from the 6th string)."
+  def barre_chord_fixture(overrides \\ %{}) do
+    chord_fixture(
+      Map.merge(
+        %{
+          "name" => "F",
+          "strings" => [
+            %{"state" => "fretted", "row" => 1, "finger" => 1},
+            %{"state" => "fretted", "row" => 3, "finger" => 3},
+            %{"state" => "fretted", "row" => 3, "finger" => 4},
+            %{"state" => "fretted", "row" => 2, "finger" => 2},
+            %{"state" => "fretted", "row" => 1, "finger" => 1},
+            %{"state" => "fretted", "row" => 1, "finger" => 1}
+          ],
+          "barre" => %{"row" => 1, "from" => 6}
+        },
+        Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+      )
+    )
+  end
+
+  @doc "A valid chord starting above the first fret (Bm at fret 2, barre from the 5th string)."
+  def above_first_fret_chord_fixture(overrides \\ %{}) do
+    chord_fixture(
+      Map.merge(
+        %{
+          "name" => "Bm",
+          "starting_fret" => 2,
+          "strings" => [
+            %{"state" => "muted"},
+            %{"state" => "fretted", "row" => 1, "finger" => 1},
+            %{"state" => "fretted", "row" => 3, "finger" => 3},
+            %{"state" => "fretted", "row" => 3, "finger" => 4},
+            %{"state" => "fretted", "row" => 2, "finger" => 2},
+            %{"state" => "fretted", "row" => 1, "finger" => 1}
+          ],
+          "barre" => %{"row" => 1, "from" => 5}
+        },
+        Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+      )
+    )
+  end
+
+  @doc "Exercise attrs (string keys) carrying `chords` as the compact JSON string the editor sends."
+  def exercise_attrs_with_chords(chords \\ [chord_fixture()], attrs \\ %{}) do
+    attrs
+    |> valid_exercise_attrs()
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.put("chords", Jason.encode!(chords))
+  end
 end

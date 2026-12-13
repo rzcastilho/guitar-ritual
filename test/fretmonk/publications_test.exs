@@ -1180,4 +1180,74 @@ defmodule Fretmonk.PublicationsTest do
       _ = scope
     end
   end
+
+  describe "chords in the snapshot" do
+    test "the key is emitted only when non-empty and the copy keeps the chords", %{
+      scope: scope,
+      plan: plan
+    } do
+      assert {:ok, %{publication: first}} = publish(scope, plan)
+      refute Enum.any?(first.content["exercises"], &Map.has_key?(&1, "chords"))
+
+      chorded = chorded_plan(scope)
+      assert {:ok, %{publication: second}} = publish(scope, chorded)
+      assert [%{"name" => "Am"}] = hd(second.content["exercises"])["chords"]
+
+      reader = scope_fixture()
+      {:ok, %{plan: _copy}} = Plans.copy_publication(reader, Ecto.UUID.generate(), second.id)
+
+      copies =
+        Repo.all(from e in Fretmonk.Exercises.Exercise, where: e.user_id == ^reader.user.id)
+
+      assert Enum.any?(copies, &match?([%{"name" => "Am"}], &1.chords))
+      assert Enum.any?(copies, &(&1.chords == []))
+    end
+
+    test "an unchanged chorded plan is not an unpublished change", %{scope: scope} do
+      chorded = chorded_plan(scope)
+      assert {:ok, _} = publish(scope, chorded)
+      assert {:ok, %{changed?: false}} = Publications.publish_state(scope, chorded.id)
+    end
+
+    defp chorded_plan(scope) do
+      plan = publishable_plan_fixture(scope)
+      block = plan |> Repo.preload(blocks: :exercise) |> Map.fetch!(:blocks) |> hd()
+
+      block.exercise
+      |> Ecto.Changeset.change(chords: Fretmonk.Exercises.Chords.normalize([chord_fixture()]))
+      |> Repo.update!()
+
+      plan
+    end
+  end
+
+  describe "legacy fretboard_scales tool" do
+    setup %{scope: scope} do
+      plan = legacy_fretboard_plan_fixture(scope)
+      %{legacy_plan: plan, publication: publication_fixture(scope, plan)}
+    end
+
+    test "a new snapshot never carries it", %{publication: publication} do
+      tools = Enum.flat_map(publication.content["blocks"], & &1["tools"])
+      assert tools == ["metronome"]
+    end
+
+    test "a stored snapshot that carries it is not an unpublished change", %{
+      scope: scope,
+      legacy_plan: plan,
+      publication: publication
+    } do
+      blocks =
+        Enum.map(
+          publication.content["blocks"],
+          &Map.put(&1, "tools", ["fretboard_scales", "metronome"])
+        )
+
+      publication
+      |> Ecto.Changeset.change(content: %{publication.content | "blocks" => blocks})
+      |> Repo.update!()
+
+      assert {:ok, %{changed?: false}} = Publications.publish_state(scope, plan.id)
+    end
+  end
 end

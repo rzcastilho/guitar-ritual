@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { createExercise } from "./exercises";
+import { addPreset } from "./chords";
+import { fillExercise, openNewExercise, saveExercise } from "./exercises";
 import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
 import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, tablature, template } from "./templates";
@@ -261,7 +262,19 @@ export const VISITS: Record<string, Visit> = {
   "/plans": { signedIn: true, open: async () => "/plans" },
   "/practice": { signedIn: true, open: async () => "/practice" },
   "/exercises": { signedIn: true, open: async () => "/exercises" },
-  "/exercises/new": { signedIn: true, open: async () => "/exercises/new" },
+  // A chord added to the list shows the chord section in its populated state.
+  "/exercises/new": {
+    signedIn: true,
+    open: async () => "/exercises/new",
+    prepare: async (page) => {
+      await expect(page.locator(".phx-connected").first()).toBeVisible();
+      await addPreset(page, "C");
+      await expect(page.locator("#chord-cards .chord-card")).toHaveCount(1);
+      // The pointer rests on "Add chord"; let its hover colour settle before the audit reads colours.
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    },
+  },
   // The own exercise and, as a second audited visit, the library view of a template with material.
   "/exercises/:id": {
     signedIn: true,
@@ -289,6 +302,20 @@ export const VISITS: Record<string, Visit> = {
   },
 };
 
+const AUDIT_CHORD = {
+  name: "Am",
+  starting_fret: 1,
+  strings: [
+    { state: "muted" },
+    { state: "open" },
+    { state: "fretted", row: 2, finger: 2 },
+    { state: "fretted", row: 2, finger: 3 },
+    { state: "fretted", row: 1, finger: 1 },
+    { state: "open" },
+  ],
+  barre: null,
+};
+
 const WEEK = [1, 2, 3].map((day) => ({ day, count: 2, duration_minutes: 15, start_bpm: 60, target_bpm: 80 }));
 
 /** The global fixtures the gallery and template visits need; call once before the visits. */
@@ -309,6 +336,7 @@ export async function loadVisitFixtures(request: APIRequestContext) {
       audio_items: [audioItem()],
       tablature: tablature(),
       fretboard: diagram(),
+      chords: [AUDIT_CHORD],
     }),
   ]);
 }
@@ -316,7 +344,11 @@ export async function loadVisitFixtures(request: APIRequestContext) {
 /** Seeds the signed-in user's plan, exercise and the template ids the visits open. */
 export async function seedVisitIds(page: Page): Promise<Ids> {
   const planId = await seedPlan(page, WEEK);
-  await createExercise(page, { name: "Audit exercise" });
+  // The own exercise carries a chord, so the editor and the tool wells are audited with material.
+  await openNewExercise(page);
+  await fillExercise(page, { name: "Audit exercise" });
+  await addPreset(page, "C");
+  await saveExercise(page);
   const exerciseId = page.url().split("/exercises/")[1].split("?")[0];
   await page.goto(`/gallery/plans/${PLAN_KEY}`);
   const link = page.locator("#gallery-exercises a[id$='-open']").first();

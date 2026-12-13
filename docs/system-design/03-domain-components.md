@@ -561,7 +561,7 @@ A chord box: one chord as a grid of six strings and five frets, with the name ab
 
 The exercise also stores one **label mode** for all its chords: notes (the default) or intervals. It decides the text inside the circles. Fingers are not a mode: they always show under the box.
 
-A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
+An exercise holds at most 12 chords; at the limit the add action is disabled and the hint `editor.chords.limit` is shown. The name is limited to 30 characters (the design sets no maximum). A chord must have a name and at least one fretted note or a barre. Shapes wider than five frets cannot be drawn. Tuning is assumed standard, and there is no left-handed mirror yet.
 
 ### 28.2 Box
 
@@ -629,7 +629,7 @@ Below the head, two parts side by side that stack when narrow.
 
 Changing root or variation never moves the notes already in the box: it changes the suggestions, the automatic name, which circles take the root color, and what intervals mode shows.
 
-**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box, in the section's label mode, and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes an accent border. An exercise saved with the earlier "fingers" mode opens in notes. Editing a chord saved without a root opens it on C major, and the status line then offers the recognized chord. With no chords, one sentence in `text.tertiary`.
+**Chords in this exercise:** cards 200 wide in a wrapping row, each a well with the small box, in the section's label mode, and four controls: move earlier, move later (44-point round buttons; the unavailable one is disabled at 40% opacity), "Edit" and "Remove". The card being edited takes the selected state (`color.bg.selected` background, `color.accent.default` border). An exercise holds at most 12 chords; at the limit "Add chord" is disabled and a hint says so. An exercise saved with the earlier "fingers" mode opens in notes. Editing a chord saved without a root opens it on C major, and the status line then offers the recognized chord. With no chords, one sentence in `text.tertiary`.
 
 Adding, editing, reordering or removing a chord marks the exercise as unsaved; chords and the label mode are stored when the exercise is saved.
 

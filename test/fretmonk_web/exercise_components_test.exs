@@ -552,6 +552,20 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert text.(%{}) == "Só instruções"
     end
 
+    test "chords sit between tablature and fretboard, pluralised in both locales" do
+      Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
+      text = &ExerciseComponents.material_text(Map.merge(@material, &1))
+
+      assert text.(%{tablature?: true, chords: 3, fretboard?: true}) ==
+               "tablatura · 3 acordes · braço"
+
+      assert text.(%{chords: 1}) == "1 acorde"
+
+      Gettext.put_locale(FretmonkWeb.Gettext, "en")
+      assert text.(%{chords: 1}) == "1 chord"
+      assert text.(%{chords: 12, fretboard?: true}) == "12 chords · fretboard"
+    end
+
     test "English reads '1 audio' and '3 audio', a lone part is lowercase" do
       Gettext.put_locale(FretmonkWeb.Gettext, "en")
       text = &ExerciseComponents.material_text(Map.merge(@material, &1))

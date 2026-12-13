@@ -51,6 +51,12 @@ test("edit duration, tempos, notes and the metronome, and they persist", async (
   await expect(page.locator("#block-duration")).toHaveValue("15");
 });
 
+test("the tools group offers only the metronome chip", async ({ page }) => {
+  await addFromLibrary(page, "Escalas maiores");
+  await expect(page.locator("#block-tools button")).toHaveCount(1);
+  await expect(page.locator("#block-metronome")).toBeVisible();
+});
+
 test("notes are saved after one second without typing", async ({ page }) => {
   await addFromLibrary(page, "Escalas maiores");
   await page.locator("#block-notes").fill("sem sair do campo");

@@ -525,7 +525,8 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       end
 
       for key <-
-            ~w(exercise.material.part.videos.one exercise.material.part.audio.one) do
+            ~w(exercise.material.part.videos.one exercise.material.part.audio.one
+               exercise.material.part.chords.one) do
         assert %Expo.Message.Plural{msgstr: %{0 => one, 1 => other}} = Map.fetch!(messages, key)
         assert filled?(one) and filled?(other), "empty pt-BR text: #{key}"
       end

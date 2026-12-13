@@ -165,12 +165,12 @@ test("US4-1: a block without tools shows one sentence with a plan link, no tabs 
   await expect(page.locator("#practice-tools")).not.toContainText(/em breve/i);
 });
 
-test("US4-2: a lone tool shows its heading, with no tab set (#59 H)", async ({ page }) => {
+test("US4-2: a switched-on tool shows in its own well, with no tab set", async ({ page }) => {
   await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["metronome", "tuner"] }]);
   await openPractice(page);
   await expect(page.locator("#practice-tool-tabs")).toHaveCount(0);
-  await expect(page.locator("#practice-tool-single")).toHaveAttribute("data-tool", "metronome");
-  await expect(page.locator("#practice-tool-panel-metronome #metronome")).toBeVisible();
+  await expect(page.locator("#practice-tool-wells > #practice-tool-metronome")).toHaveAttribute("data-tool", "metronome");
+  await expect(page.locator("#practice-tool-metronome #metronome")).toBeVisible();
 });
 
 // #52: the tools sit under the timer in the main column, which takes all the width to the right.

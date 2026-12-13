@@ -288,7 +288,7 @@ defmodule Fretmonk.Publications do
   defp team_block_lifted(%Publication{status: :withdrawn_by_team} = publication, built) do
     case built do
       {:ok, document} ->
-        if Snapshot.normalize(document) == publication.content,
+        if Snapshot.normalize(document) == Snapshot.readable(publication.content),
           do: {:error, :withdrawn_by_team},
           else: :ok
 
@@ -484,7 +484,7 @@ defmodule Fretmonk.Publications do
     used = blocks |> Enum.map(& &1.exercise_id) |> Enum.uniq()
 
     case Snapshot.build(blocks, Enum.flat_map(used, &List.wrap(exercises[&1]))) do
-      {:ok, document} -> Snapshot.normalize(document) != publication.content
+      {:ok, document} -> Snapshot.normalize(document) != Snapshot.readable(publication.content)
       {:error, _} -> true
     end
   end

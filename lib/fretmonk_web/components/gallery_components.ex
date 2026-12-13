@@ -859,6 +859,7 @@ defmodule FretmonkWeb.GalleryComponents do
         clips={@view.template.clips}
         audio_items={@view.template.audio_items}
         tablature={@payloads.tablature}
+        chords={@payloads.chords}
         fretboard={@payloads.fretboard}
       />
     </article>

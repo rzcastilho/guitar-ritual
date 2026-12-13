@@ -19,7 +19,7 @@ import {
   summaryOf,
   toPracticeBlock,
   toTempoEntries,
-  toolTabs,
+  toolWells,
   totalMinutes,
   viewOf,
   type PracticeBlock,
@@ -257,7 +257,7 @@ describe("adjacentBlock", () => {
   })
 })
 
-describe("toolTabs", () => {
+describe("toolWells", () => {
   const withTools = (tools: string[], bpm: number | null): PracticeBlock => ({
     ...block("t", 10),
     tools,
@@ -266,26 +266,34 @@ describe("toolTabs", () => {
   })
 
   it("lists the metronome when the block has it and both tempos", () => {
-    expect(BUILT_TOOLS).toEqual(["metronome", "fretboard_scales"])
-    expect(toolTabs(withTools(["metronome"], 80))).toEqual(["metronome"])
+    expect(BUILT_TOOLS).toEqual(["metronome"])
+    expect(toolWells(withTools(["metronome"], 80))).toEqual(["metronome"])
   })
 
   it("omits the metronome without tempos", () => {
-    expect(toolTabs(withTools(["metronome"], null))).toEqual([])
+    expect(toolWells(withTools(["metronome"], null))).toEqual([])
   })
 
   it("omits tools that are not built yet", () => {
-    expect(toolTabs(withTools(["tuner", "recorder"], 80))).toEqual([])
-    expect(toolTabs(withTools(["tuner", "metronome"], 80))).toEqual(["metronome"])
+    expect(toolWells(withTools(["tuner", "recorder"], 80))).toEqual([])
+    expect(toolWells(withTools(["tuner", "metronome"], 80))).toEqual(["metronome"])
   })
 
   it("is empty for a block with no tools", () => {
-    expect(toolTabs(withTools([], 80))).toEqual([])
+    expect(toolWells(withTools([], 80))).toEqual([])
   })
 
-  it("offers fretboard_scales whenever the block has it on, after the metronome", () => {
-    expect(toolTabs(withTools(["fretboard_scales"], null))).toEqual(["fretboard_scales"])
-    expect(toolTabs(withTools(["fretboard_scales", "recorder", "tuner", "metronome"], 80))).toEqual(["metronome", "fretboard_scales"])
+  it("never offers fretboard_scales as a tool well (the diagram is material)", () => {
+    expect(toolWells(withTools(["fretboard_scales"], null))).toEqual([])
+    expect(toolWells(withTools(["fretboard_scales", "recorder", "tuner", "metronome"], 80))).toEqual(["metronome"])
+  })
+
+  it("maps the chords of the load reply, absent as []", () => {
+    const base = {id: "x", position: 0, duration_minutes: 10, exercise_name: "E", category: "technique"}
+    expect(toPracticeBlock(base).chords).toEqual([])
+    expect(toPracticeBlock({...base, chords: null}).chords).toEqual([])
+    const chords = [{name: "C", starting_fret: 1, strings: [], barre: null}] as never
+    expect(toPracticeBlock({...base, chords}).chords).toEqual(chords)
   })
 
   it("maps the fretboard of the load reply, absent as null", () => {

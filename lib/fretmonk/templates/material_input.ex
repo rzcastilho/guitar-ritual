@@ -8,7 +8,7 @@ defmodule Fretmonk.Templates.MaterialInput do
   `YouTubeLink`, `Tablature.decode/1` and `Fretboard.decode/1`. Messages are fixed texts and
   never echo the submitted values.
   """
-  alias Fretmonk.Exercises.{AudioItem, Fretboard, Tablature, VideoClip, YouTubeLink}
+  alias Fretmonk.Exercises.{AudioItem, Chords, Fretboard, Tablature, VideoClip, YouTubeLink}
 
   @max_entries 20
   @tunings %{"standard" => :standard, "drop_d" => :drop_d, "half_step_down" => :half_step_down}
@@ -22,6 +22,7 @@ defmodule Fretmonk.Templates.MaterialInput do
           audio_items: [map()],
           tablature: Tablature.t(),
           fretboard: map() | nil,
+          chords: [map()],
           tuning: :standard | :drop_d | :half_step_down
         }
 
@@ -35,6 +36,7 @@ defmodule Fretmonk.Templates.MaterialInput do
     {audio, audio_problems} = entries(get(item, "audio_items"), "audio_items", &audio/2)
     {tablature, tablature_problems} = tablature(get(item, "tablature"))
     {fretboard, fretboard_problems} = fretboard(get(item, "fretboard"))
+    {chords, chords_problems} = chords(get(item, "chords"))
     {tuning, tuning_problems} = tuning(get(item, "tuning"))
 
     material = %{
@@ -42,12 +44,14 @@ defmodule Fretmonk.Templates.MaterialInput do
       audio_items: audio,
       tablature: tablature,
       fretboard: fretboard,
+      chords: chords,
       tuning: tuning
     }
 
     problems =
       tuning_problems ++
-        clip_problems ++ audio_problems ++ tablature_problems ++ fretboard_problems
+        clip_problems ++
+        audio_problems ++ tablature_problems ++ fretboard_problems ++ chords_problems
 
     {material, problems}
   end
@@ -95,6 +99,20 @@ defmodule Fretmonk.Templates.MaterialInput do
 
   defp fretboard_problem,
     do: problem("fretboard", "fretboard_invalid", "fretboard diagram is not valid")
+
+  defp chords(nil), do: {[], []}
+
+  defp chords(raw) when is_list(raw) do
+    case Chords.decode(raw) do
+      {:ok, chords} -> {Chords.normalize(chords), []}
+      {:error, :limit} -> {[], [problem("chords", "chords_limit", "send at most 12 chords")]}
+      {:error, _} -> {[], [chords_problem()]}
+    end
+  end
+
+  defp chords(_), do: {[], [chords_problem()]}
+
+  defp chords_problem, do: problem("chords", "chords_invalid", "chords are not valid")
 
   # --- clips and audio items ------------------------------------------------------------
 

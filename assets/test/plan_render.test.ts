@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it} from "vitest"
-import {renderEditor, renderWeek} from "../js/plan/render"
+import {PLAN_TOOL_CHIPS, renderEditor, renderWeek} from "../js/plan/render"
 import {applySnapshot, type PlanState, type ServerBlock} from "../js/plan/model"
 
 function block(id: string, day: number, extra: Partial<ServerBlock> = {}): ServerBlock {
@@ -125,6 +125,13 @@ describe("renderEditor", () => {
     expect(document.getElementById("block-panel-empty")).not.toBeNull()
     expect(document.getElementById("block-heading")).toBeNull()
     expect(document.getElementById("block-actions")).toBeNull()
+  })
+
+  it("offers only the metronome chip", () => {
+    expect(PLAN_TOOL_CHIPS).toEqual(["metronome"])
+    editor("a")
+    expect(document.querySelectorAll("#block-tools button.tool-toggle")).toHaveLength(1)
+    expect(document.getElementById("block-fretboard")).toBeNull()
   })
 
   it("lays out context, heading, actions, rule, steppers, metronome and notes in order", () => {

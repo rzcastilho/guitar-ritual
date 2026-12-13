@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { TUESDAY_NOON, openPractice, seedPlan, signInFresh } from "../support/practice";
 import { addFromLibrary, createExercise, openPlan } from "../support/plans";
 
-// US5: the fretboard diagram in the practice session (quickstart § 3 step 5).
+// The fretboard diagram is session material, shown with no tool (041 US2).
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 
@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   await signInFresh(page);
 });
 
-test("the Plan chip persists across reload", async ({ page }) => {
+test("the block editor offers the metronome chip only", async ({ page }) => {
   await createExercise(page, { name: "Escalas maiores", duration: "15" });
   await openPlan(page);
   await page.locator("#create-plan").click();
@@ -34,24 +34,20 @@ test("the Plan chip persists across reload", async ({ page }) => {
   await page.locator("#day-3-select").click();
   await addFromLibrary(page, "Escalas maiores");
 
-  await page.locator("#block-fretboard").click();
-  await expect(page.locator("#block-fretboard")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".plan-board [data-pending='true']")).toHaveCount(0);
-
-  await page.reload();
-  await page.locator("#day-3 .plan-block button").first().click();
-  await expect(page.locator("#block-fretboard")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#block-metronome")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#block-tools button")).toHaveCount(1);
+  await expect(page.locator("#block-metronome")).toBeVisible();
+  await expect(page.locator("#block-fretboard")).toHaveCount(0);
 });
 
-test("the session tab shows the whole-neck diagram, offline block switching changes nothing", async ({ page, context }) => {
+test("the material card shows the whole-neck diagram, offline block switching changes nothing", async ({ page, context }) => {
   await seedPlan(page, [
-    { day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"], fretboard: SCALE },
-    { day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"] },
+    { day: 2, count: 1, duration_minutes: 10, fretboard: SCALE },
+    { day: 2, count: 1, duration_minutes: 10 },
   ]);
   await openPractice(page);
 
-  await expect(page.locator("#practice-tool-single")).toHaveAttribute("data-tool", "fretboard_scales");
+  await expect(page.locator("#practice-material #practice-fretboard-host")).toBeVisible();
+  await expect(page.locator("#practice-tool-wells, [data-tool=fretboard_scales]")).toHaveCount(0);
   const board = page.locator("#practice-fretboard");
   await expect(board).toHaveAttribute("role", "img");
   await expect(page.locator("#practice-fretboard-legend")).toBeVisible();
@@ -62,7 +58,7 @@ test("the session tab shows the whole-neck diagram, offline block switching chan
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await page.locator("#practice-blocks > li button").nth(1).click();
-  await expect(page.locator("#practice-fretboard-empty")).toBeVisible();
+  await expect(page.locator("#practice-fretboard")).toHaveCount(0);
   await page.locator("#practice-blocks > li button").nth(0).click();
   await expect(page.locator("#practice-fretboard")).toBeVisible();
   expect(await page.locator("#practice-fretboard").innerHTML()).toBe(before);
@@ -71,21 +67,23 @@ test("the session tab shows the whole-neck diagram, offline block switching chan
   await context.setOffline(false);
 });
 
-test("a Blank exercise shows the notice with the edit link", async ({ page }) => {
-  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"] }]);
+test("a Blank exercise shows no fretboard block, notice or edit link", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10 }]);
   await openPractice(page);
 
   await expect(page.locator("#practice-fretboard")).toHaveCount(0);
-  await expect(page.locator("#practice-fretboard-empty")).toBeVisible();
-  await expect(page.locator("#practice-fretboard-edit")).toHaveAttribute("href", /\/exercises\/.+/);
+  await expect(page.locator("#practice-material-fretboard-heading")).toBeHidden();
+  await expect(page.locator("#practice-fretboard-empty")).toHaveCount(0);
+  await expect(page.locator("#practice-fretboard-edit")).toHaveCount(0);
 });
 
-test("with the tool off there is no tab", async ({ page }) => {
-  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, fretboard: SCALE }]);
+test("a legacy block with the fretboard tool stored opens and runs with no error, the diagram stays material", async ({ page }) => {
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"], fretboard: SCALE }]);
   await openPractice(page);
 
+  await expect(page.locator("#practice-fretboard")).toBeVisible();
   await expect(page.locator("[data-tool=fretboard_scales]")).toHaveCount(0);
-  await expect(page.locator("#practice-fretboard")).toHaveCount(0);
+  await expect(page.locator("#practice-tools-none")).toBeVisible();
 });
 
 test("a chord on one string states the cropped fret range in the session", async ({ page }) => {
@@ -94,7 +92,6 @@ test("a chord on one string states the cropped fret range in the session", async
       day: 2,
       count: 1,
       duration_minutes: 10,
-      tools: ["fretboard_scales"],
       fretboard: { ...SCALE, mode: "chord", strings: [true, false, false, false, false, false] },
     },
   ]);
@@ -108,7 +105,7 @@ test("a chord on one string states the cropped fret range in the session", async
 
 test("the session shows the cropped window of the stored region, offline", async ({ page, context }) => {
   const region = { kind: "frets", from: 5, to: 8, shape: "E", position: 1 };
-  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["fretboard_scales"], fretboard: { ...SCALE, region } }]);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, fretboard: { ...SCALE, region } }]);
   await openPractice(page);
 
   await context.setOffline(true);
@@ -123,7 +120,6 @@ test("a manual drawing shows cropped with its name caption, offline after load",
       day: 2,
       count: 1,
       duration_minutes: 10,
-      tools: ["fretboard_scales"],
       fretboard: {
         ...SCALE,
         mode: "manual",

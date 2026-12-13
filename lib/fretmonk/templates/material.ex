@@ -8,12 +8,13 @@ defmodule Fretmonk.Templates.Material do
   (FR-005). Tab notes are sorted by position and string; clips and audio keep their order.
   """
 
-  alias Fretmonk.Exercises.Fretboard
+  alias Fretmonk.Exercises.{Chords, Fretboard}
 
   @type t :: %{
           tuning: atom(),
           tablature: {String.t(), pos_integer(), [tuple()]},
           fretboard: map() | nil,
+          chords: [map()],
           clips: [tuple()],
           audio: [tuple()]
         }
@@ -27,6 +28,7 @@ defmodule Fretmonk.Templates.Material do
       exercise.tab_measures,
       exercise.tab_notes,
       exercise.fretboard,
+      Map.get(exercise, :chords),
       exercise.clips,
       exercise.audio_items
     )
@@ -43,16 +45,18 @@ defmodule Fretmonk.Templates.Material do
       tablature.measures,
       tablature.notes,
       item.fretboard,
+      Map.get(item, :chords),
       item.clips,
       item.audio_items
     )
   end
 
-  defp build(tuning, signature, measures, notes, fretboard, clips, audio_items) do
+  defp build(tuning, signature, measures, notes, fretboard, chords, clips, audio_items) do
     %{
       tuning: tuning || :standard,
       tablature: {signature, measures, notes |> Enum.map(&note/1) |> Enum.sort()},
       fretboard: normalize_fretboard(fretboard),
+      chords: Chords.normalize(chords || []),
       clips: Enum.map(clips, &clip/1),
       audio: Enum.map(audio_items, &audio/1)
     }

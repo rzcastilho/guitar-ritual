@@ -826,4 +826,17 @@ defmodule Fretmonk.GalleryTest do
                Repo.transaction(fn -> Gallery.fetch_publication_for_copy(publication.id) end)
     end
   end
+
+  describe "fetch_for_copy/2 legacy tools" do
+    test "locked blocks come back as readable tool atoms" do
+      load(plan_input(%{key: "legacy-tools-plan"}))
+
+      Repo.update_all(Fretmonk.Gallery.ReadyBlock,
+        set: [tools: ["metronome"]]
+      )
+
+      assert {:ok, %{blocks: [%{tools: [:metronome]}]}} =
+               Gallery.fetch_for_copy("legacy-tools-plan", "pt")
+    end
+  end
 end

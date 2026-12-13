@@ -213,12 +213,11 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome" | "fretboard_scales"
+export type BuiltTool = "metronome"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */
   tools: BuiltTool[]
-  selected: BuiltTool
   /** Panel content per tool (the metronome section). */
   panels: Partial<Record<BuiltTool, HTMLElement>>
   /** The block has clips: the no-tools sentence says the videos come from the exercise. */
@@ -242,50 +241,22 @@ export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
     return section
   }
 
-  // With one tool there is nothing to switch: its heading stands alone, with no tab set (#59 H).
-  if (state.tools.length === 1) {
-    const tool = state.tools[0]!
-    const panel = el("div", {id: `practice-tool-panel-${tool}`, class: "practice-tool-panel", "aria-labelledby": "practice-tool-single"})
-    const content = state.panels[tool]
-    if (content) panel.append(content)
-    section.append(el("h3", {id: "practice-tool-single", class: "practice-tool-single", "data-tool": tool}, t(`practice.tool.${tool}`)), panel)
-    return section
-  }
-
-  const tablist = el("div", {id: "practice-tool-tabs", class: "practice-tool-tabs", role: "tablist", "aria-labelledby": "practice-tools-heading"})
+  // Every switched-on tool sits in its own well; there is nothing to switch between (041).
+  const wells = el("div", {id: "practice-tool-wells", class: "practice-tool-wells"})
   for (const tool of state.tools) {
-    const selected = tool === state.selected
-    tablist.append(
-      el(
-        "button",
-        {
-          type: "button",
-          id: `practice-tool-tab-${tool}`,
-          class: "practice-tool-tab",
-          role: "tab",
-          "aria-selected": String(selected),
-          "aria-controls": `practice-tool-panel-${tool}`,
-          tabindex: selected ? "0" : "-1",
-          "data-tool": tool,
-        },
-        t(`practice.tool.${tool}`),
-      ),
-    )
-  }
-  section.append(tablist)
-  for (const tool of state.tools) {
-    const panel = el("div", {
-      id: `practice-tool-panel-${tool}`,
-      class: "practice-tool-panel",
-      role: "tabpanel",
-      "aria-labelledby": `practice-tool-tab-${tool}`,
-      tabindex: "0",
+    const well = el("div", {
+      id: `practice-tool-${tool}`,
+      class: "practice-tool-well",
+      role: "group",
+      "aria-labelledby": `practice-tool-${tool}-heading`,
+      "data-tool": tool,
     })
-    if (tool !== state.selected) panel.hidden = true
+    well.append(el("h3", {id: `practice-tool-${tool}-heading`, class: "practice-tool-single"}, t(`practice.tool.${tool}`)))
     const content = state.panels[tool]
-    if (content) panel.append(content)
-    section.append(panel)
+    if (content) well.append(content)
+    wells.append(well)
   }
+  section.append(wells)
   return section
 }
 

@@ -412,7 +412,7 @@ defmodule Fretmonk.PlansTest do
       assert {:ok, _} = set_tool(scope, block, "metronome", true)
       assert stored(block).tools == [:metronome]
 
-      for tool <- ["tuner", "recorder", "bogus", nil] do
+      for tool <- ["fretboard_scales", "bogus", nil] do
         assert {:invalid, %{tool: "plan.error.tool_unavailable"}} =
                  set_tool(scope, block, tool, true)
       end
@@ -424,11 +424,13 @@ defmodule Fretmonk.PlansTest do
       assert stored(block).tools == []
     end
 
-    test "fretboard_scales toggles on and off", %{scope: scope, block: block} do
-      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", true)
-      assert stored(block).tools == [:fretboard_scales]
-      assert {:ok, _} = set_tool(scope, block, "fretboard_scales", false)
-      assert stored(block).tools == []
+    test "tuner and recorder toggle on and off", %{scope: scope, block: block} do
+      for {tool, atom} <- [{"tuner", :tuner}, {"recorder", :recorder}] do
+        assert {:ok, _} = set_tool(scope, block, tool, true)
+        assert stored(block).tools == [atom]
+        assert {:ok, _} = set_tool(scope, block, tool, false)
+        assert stored(block).tools == []
+      end
     end
 
     test "two blocks of one exercise are independent and the exercise is unchanged",
@@ -684,6 +686,25 @@ defmodule Fretmonk.PlansTest do
       assert a.fretboard == nil
       assert b.fretboard == Fretmonk.Exercises.Fretboard.to_payload(drawn.fretboard, "drop_d")
       assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
+    end
+
+    test "carries the exercise chords beside the fretboard, [] when none", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain"})
+
+      {:ok, chorded, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_chords([chord_fixture(), barre_chord_fixture()], %{name: "Chorded"})
+        )
+
+      block_fixture(scope, plan, plain, %{day: 5})
+      block_fixture(scope, plan, chorded, %{day: 5})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 5)
+      assert a.chords == []
+      assert Enum.map(b.chords, & &1["name"]) == ["Am", "F"]
+      assert b.chords == chorded.chords
     end
 
     test "the practice payload carries the manual marks and name", ctx do
@@ -1028,6 +1049,38 @@ defmodule Fretmonk.PlansTest do
       |> Repo.update!()
 
       assert Repo.get!(Fretmonk.Exercises.Exercise, copy.id).fretboard["region"] == region
+    end
+  end
+
+  describe "chords in a team copy" do
+    test "the copy carries the chords in order and later template edits stay out", %{scope: scope} do
+      source = Fretmonk.GalleryFixtures.shared_template_plan!()
+      chords = Fretmonk.Exercises.Chords.normalize([chord_fixture(), barre_chord_fixture()])
+
+      template =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where: is_nil(e.user_id) and e.team_key == ^source.shared_key
+          )
+        )
+
+      template |> Ecto.Changeset.change(chords: chords) |> Repo.update!()
+
+      {:ok, %{plan: _}} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
+      copy =
+        Repo.one!(
+          from(e in Fretmonk.Exercises.Exercise,
+            where:
+              e.user_id == ^scope.user.id and e.source_key == ^source.key and
+                e.template_id == ^template.id
+          )
+        )
+
+      assert copy.chords == chords
+
+      template |> Ecto.Changeset.change(chords: []) |> Repo.update!()
+      assert Repo.get!(Fretmonk.Exercises.Exercise, copy.id).chords == chords
     end
   end
 
@@ -1472,6 +1525,36 @@ defmodule Fretmonk.PlansTest do
 
       assert Repo.get!(Plan, plan.id).source_author == "Ana Souza"
       assert length(user_exercises(reader)) == 2
+    end
+  end
+
+  describe "legacy fretboard_scales tool" do
+    setup %{scope: scope, plan: plan, exercise: exercise} do
+      %{legacy: legacy_fretboard_block_fixture(scope, plan, exercise)}
+    end
+
+    test "is filtered from the practice and plan payloads", %{scope: scope, legacy: legacy} do
+      assert %{blocks: [%{tools: [:metronome]}]} = PlansFixtures.active_snapshot(scope)
+      assert %{blocks: [%{id: id, tools: [:metronome]}]} = Plans.day_blocks(scope, 1)
+      assert id == legacy.id
+    end
+
+    test "is not carried by a block duplicate", %{scope: scope, legacy: legacy} do
+      assert {:ok, _} = duplicate(scope, legacy)
+      assert %{blocks: blocks} = PlansFixtures.active_snapshot(scope)
+      assert Enum.map(blocks, & &1.tools) == [[:metronome], [:metronome]]
+
+      stored = Repo.all(from(b in Block, select: b.tools))
+      assert Enum.any?(stored, &(:fretboard_scales in &1))
+      assert Enum.count(stored, &(:fretboard_scales in &1)) == 1
+    end
+
+    test "is not copied by a plan duplicate", %{scope: scope, plan: plan} do
+      request_id = Ecto.UUID.generate()
+      assert {:ok, %{plan: copy}} = Plans.duplicate_plan(scope, request_id, plan.id)
+
+      assert [[:metronome]] =
+               Repo.all(from(b in Block, where: b.plan_id == ^copy.id, select: b.tools))
     end
   end
 end

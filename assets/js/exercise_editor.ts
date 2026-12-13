@@ -8,6 +8,7 @@ import {stepValue, stepperInput, syncSteppers} from "./stepper"
 import {sameTablature, type Tablature} from "./tablature/model"
 import {sameFretboard, type FretboardConfig} from "./fretboard/model"
 import {diagramName} from "./music/theory"
+import {parseList as parseChords, sameChords} from "./chords/model"
 import {focusById} from "./video_clips"
 
 export {stepValue, syncSteppers}
@@ -63,6 +64,9 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
     fretboard ? diagramName(fretboard, t) : (panel.dataset.fretboardBlank ?? ""),
   )
 
+  const chords = parseChordsInput(form)
+  set("summary-chords-state", chords.length > 0 ? tn("editor.summary.chords.count", chords.length) : t("editor.summary.chords.none"))
+
   set("summary-name", field(form, "name").trim() || (panel.dataset.untitled ?? ""))
   set(
     "summary-duration",
@@ -77,12 +81,13 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   )
 }
 
-/** The parts of the material line, in the fixed order videos · audio · tablature · fretboard. */
-export function materialParts(clips: number, audio: number, tablature: boolean, fretboard: boolean): string[] {
+/** The parts of the material line, in the fixed order videos · audio · tablature · chords · fretboard. */
+export function materialParts(clips: number, audio: number, tablature: boolean, chords: number, fretboard: boolean): string[] {
   const parts: string[] = []
   if (clips > 0) parts.push(tn("exercise.material.part.videos", clips))
   if (audio > 0) parts.push(tn("exercise.material.part.audio", audio))
   if (tablature) parts.push(t("exercise.material.part.tablature"))
+  if (chords > 0) parts.push(tn("exercise.material.part.chords", chords))
   if (fretboard) parts.push(t("exercise.material.part.fretboard"))
   return parts
 }
@@ -107,6 +112,24 @@ function parseFretboard(form: HTMLFormElement): FretboardConfig | null {
   } catch {
     return null
   }
+}
+
+/** The chord list in the hidden input; `[]` when absent or unreadable. */
+function parseChordsInput(form: HTMLFormElement): ReturnType<typeof parseChords> {
+  return parseChords(form.querySelector<HTMLInputElement>("#exercise_chords")?.value)
+}
+
+/**
+ * The chord list differs from the baseline, or the draft being drawn was touched (C-9): a draft
+ * never added is not stored, but it still marks the exercise unsaved.
+ */
+function chordsDirty(form: HTMLFormElement, baseline: {chords?: unknown}): boolean {
+  const input = form.querySelector<HTMLInputElement>("#exercise_chords")
+  if (!input) return false
+  if (form.querySelector<HTMLElement>("#chord-editor")?.dataset.draftTouched === "true") return true
+  if (baseline.chords === undefined) return false
+  const stored = typeof baseline.chords === "string" ? parseChords(baseline.chords) : (baseline.chords as ReturnType<typeof parseChords>)
+  return !sameChords(parseChordsInput(form), stored)
 }
 
 /** The diagram differs from the baseline value (`"blank"` or JSON), compared by value. */
@@ -203,6 +226,7 @@ export function isDirty(form: HTMLFormElement): boolean {
   if (JSON.stringify(audioTuples(form)) !== JSON.stringify(storedAudio)) return true
   if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
   if (fretboardDirty(form, baseline as unknown as {fretboard?: string})) return true
+  if (chordsDirty(form, baseline as unknown as {chords?: unknown})) return true
   return FIELDS.some(name => current[name] !== (name === "name" ? (baseline[name] ?? "").trim() : (baseline[name] ?? "")))
 }
 
@@ -276,6 +300,7 @@ export const ExerciseEditor = {
     }
     this.el.addEventListener("fm:tablature-change", onTablature)
     this.el.addEventListener("fm:fretboard-change", onTablature)
+    this.el.addEventListener("fm:chords-change", onTablature)
     this.dirty = false
     this.updated()
 
@@ -391,6 +416,7 @@ export const ExerciseEditor = {
       this.el.removeEventListener("click", onStep)
       this.el.removeEventListener("fm:tablature-change", onTablature)
       this.el.removeEventListener("fm:fretboard-change", onTablature)
+      this.el.removeEventListener("fm:chords-change", onTablature)
       uninstallGuard()
       stopTimer()
       indicator.destroy()

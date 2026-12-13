@@ -216,7 +216,8 @@ defmodule Fretmonk.Plans do
               tab_signature: e.tab_signature,
               tab_measures: e.tab_measures,
               tab_notes: e.tab_notes,
-              fretboard: e.fretboard
+              fretboard: e.fretboard,
+              chords: e.chords
             }
           )
           |> Repo.all(@repo_opts)
@@ -225,6 +226,7 @@ defmodule Fretmonk.Plans do
             name: :exercise_name,
             template?: &(&1.origin == "template")
           )
+          |> Enum.map(&%{&1 | tools: Tool.readable(&1.tools)})
           |> Enum.map(&with_fretboard/1)
           |> Enum.map(&with_tablature/1)
 
@@ -462,7 +464,7 @@ defmodule Fretmonk.Plans do
       INSERT INTO plan_blocks (id, plan_id, exercise_id, day, position, duration_minutes,
                                start_bpm, target_bpm, tools, notes, inserted_at, updated_at)
       SELECT gen_random_uuid(), $2, exercise_id, day, position, duration_minutes,
-             start_bpm, target_bpm, tools, notes, now(), now()
+             start_bpm, target_bpm, array_remove(tools, 'fretboard_scales'), notes, now(), now()
       FROM plan_blocks WHERE plan_id = $1
       """,
       [Ecto.UUID.dump!(source_id), Ecto.UUID.dump!(copy_id)],
@@ -658,6 +660,7 @@ defmodule Fretmonk.Plans do
           instructions: template.instructions,
           tuning: template.tuning,
           fretboard: template.fretboard,
+          chords: template.chords || [],
           tab_signature: template.tab_signature,
           tab_measures: template.tab_measures,
           tab_notes: template.tab_notes,
@@ -690,7 +693,7 @@ defmodule Fretmonk.Plans do
           duration_minutes: block.duration_minutes,
           start_bpm: block.start_bpm,
           target_bpm: block.target_bpm,
-          tools: block.tools,
+          tools: Tool.readable(block.tools),
           notes: "",
           inserted_at: now,
           updated_at: now
@@ -1081,7 +1084,7 @@ defmodule Fretmonk.Plans do
             duration_minutes: source.duration_minutes,
             start_bpm: source.start_bpm,
             target_bpm: source.target_bpm,
-            tools: source.tools,
+            tools: Tool.readable(source.tools),
             notes: source.notes
           },
           @repo_opts
@@ -1315,7 +1318,7 @@ defmodule Fretmonk.Plans do
       duration_minutes: block.duration_minutes,
       start_bpm: block.start_bpm,
       target_bpm: block.target_bpm,
-      tools: block.tools,
+      tools: Tool.readable(block.tools),
       notes: block.notes
     }
   end

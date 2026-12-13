@@ -93,6 +93,12 @@ msgid_plural "clip.error.name_too_long"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "chords.error.invalid"
+msgstr ""
+
+msgid "chords.error.limit"
+msgstr ""
+
 msgid "clip.error.limit"
 msgid_plural "clip.error.limit"
 msgstr[0] ""
@@ -163,7 +169,7 @@ msgstr ""
 msgid "tablature.error.invalid"
 msgstr ""
 
-#: lib/fretmonk_web/fretboard_catalog.ex:15
+#: lib/fretmonk_web/fretboard_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "fretboard.error.invalid"
 msgstr ""

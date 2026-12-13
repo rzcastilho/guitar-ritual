@@ -11,7 +11,6 @@ defmodule FretmonkWeb.FretboardCatalog do
     [
       gettext_noop("fretboard.summary"),
       gettext_noop("fretboard.summary.blank"),
-      gettext_noop("plan.block.fretboard"),
       dgettext_noop("errors", "fretboard.error.invalid")
     ]
   end

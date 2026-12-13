@@ -195,6 +195,7 @@ defmodule FretmonkWeb.ExerciseComponents do
             clips: @exercise.clip_count,
             audio: @exercise.audio_count,
             tablature?: @exercise.has_tablature,
+            chords: @exercise.chord_count,
             fretboard?: @exercise.has_fretboard
           })}
         </p>
@@ -337,6 +338,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :customize_path, :string, required: true
   attr :back_path, :string, required: true
   attr :tablature, :map, default: nil
+  attr :chords, :list, default: []
   attr :fretboard, :map, default: nil
 
   def template_view(assigns) do
@@ -371,6 +373,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         clips={Map.get(@template, :clips, [])}
         audio_items={Map.get(@template, :audio_items, [])}
         tablature={@tablature}
+        chords={@chords}
         fretboard={@fretboard}
       />
       <div class="template-actions">
@@ -402,6 +405,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :clips, :list, default: []
   attr :audio_items, :list, default: []
   attr :tablature, :map, default: nil
+  attr :chords, :list, default: []
   attr :fretboard, :map, default: nil
 
   def material_view(assigns) do
@@ -413,7 +417,10 @@ defmodule FretmonkWeb.ExerciseComponents do
 
     ~H"""
     <section
-      :if={@clips != [] or @audio_items != [] or @tablature != nil or @fretboard != nil}
+      :if={
+        @clips != [] or @audio_items != [] or @tablature != nil or @chords != [] or
+          @fretboard != nil
+      }
       id={@id}
       class="material-view card"
       aria-labelledby={"#{@id}-heading"}
@@ -458,6 +465,17 @@ defmodule FretmonkWeb.ExerciseComponents do
           phx-hook="MaterialView"
           phx-update="ignore"
           data-tablature={Jason.encode!(@tablature)}
+          data-unavailable={gettext("material.unavailable")}
+        >
+        </div>
+      </div>
+      <div :if={@chords != []} id={"#{@id}-chords"} class="material-part">
+        <h3>{gettext("editor.chords.title")}</h3>
+        <div
+          id="template-chords"
+          phx-hook="MaterialView"
+          phx-update="ignore"
+          data-chords={Jason.encode!(@chords)}
           data-unavailable={gettext("material.unavailable")}
         >
         </div>
@@ -519,6 +537,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :target_bpm, :integer, required: true
   attr :tablature_written?, :boolean, default: false
   attr :fretboard_name, :string, default: nil
+  attr :chords, :integer, default: 0
 
   def summary_panel(assigns) do
     assigns =
@@ -575,6 +594,20 @@ defmodule FretmonkWeb.ExerciseComponents do
               {if @tablature_written?,
                 do: gettext("tablature.summary.written"),
                 else: gettext("tablature.summary.blank")}
+            </td>
+          </tr>
+          <tr id="summary-chords">
+            <th scope="row" class="summary-tablature-label">{gettext("editor.summary.chords")}</th>
+            <td id="summary-chords-state">
+              {if @chords > 0,
+                do:
+                  ngettext(
+                    "editor.summary.chords.count.one",
+                    "editor.summary.chords.count.other",
+                    @chords,
+                    count: @chords
+                  ),
+                else: gettext("editor.summary.chords.none")}
             </td>
           </tr>
           <tr id="summary-fretboard">
@@ -665,12 +698,13 @@ defmodule FretmonkWeb.ExerciseComponents do
   end
 
   @doc """
-  The material line of an exercise: the videos, audio, tablature and fretboard parts, in that
+  The material line of an exercise: the videos, audio, tablature, chords and fretboard parts, in that
   order, joined by the separator; "Instructions only" when there are none (R-05).
   """
   def material_text(%{} = material) do
     clips = count_of(material, :clips)
     audio = count_of(material, :audio)
+    chords = count_of(material, :chords)
 
     parts =
       [
@@ -689,6 +723,13 @@ defmodule FretmonkWeb.ExerciseComponents do
             count: audio
           ),
         Map.get(material, :tablature?) == true && gettext("exercise.material.part.tablature"),
+        chords > 0 &&
+          ngettext(
+            "exercise.material.part.chords.one",
+            "exercise.material.part.chords.other",
+            chords,
+            count: chords
+          ),
         Map.get(material, :fretboard?) == true && gettext("exercise.material.part.fretboard")
       ]
       |> Enum.filter(&is_binary/1)
@@ -796,6 +837,42 @@ defmodule FretmonkWeb.ExerciseComponents do
             value={@value_json}
           />
         </div>
+      </div>
+    </section>
+    """
+  end
+
+  @doc """
+  The "Chord diagrams" section of the editor (contracts/ui.md § 1). The controls, the list and
+  the hidden input live in `#chord-editor`, which the `ChordEditor` hook owns
+  (`phx-update="ignore"`).
+
+  `initial` is the stored list of chords.
+  """
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :initial, :list, default: []
+
+  def chord_section(assigns) do
+    assigns =
+      assign(assigns,
+        error: Enum.at(assigns.form[:chords].errors, 0),
+        value: Jason.encode!(assigns.initial)
+      )
+
+    ~H"""
+    <section id="exercise-chords" class="card" aria-labelledby="chords-heading">
+      <h2 id="chords-heading">{gettext("editor.chords.title")}</h2>
+      <p id="chords-intro" class="section-intro">{gettext("editor.chords.intro")}</p>
+      <p :if={@error} id="chords-error" class="field-error" role="alert">
+        {translate_error(@error)}
+      </p>
+      <div
+        id="chord-editor"
+        phx-hook="ChordEditor"
+        phx-update="ignore"
+        data-initial={@value}
+      >
+        <input type="hidden" id="exercise_chords" name="exercise[chords]" value={@value} />
       </div>
     </section>
     """

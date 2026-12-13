@@ -266,23 +266,24 @@ describe("renderTempoLog", () => {
 })
 
 describe("renderToolsColumn", () => {
-  it("renders a lone tool as a heading over its panel, with no tab set", () => {
+  it("renders each tool as a well with a heading over its panel, no tabs", () => {
     const panel = document.createElement("section")
-    const card = renderToolsColumn({tools: ["metronome"], selected: "metronome", panels: {metronome: panel}})
+    const card = renderToolsColumn({tools: ["metronome"], panels: {metronome: panel}})
     document.body.replaceChildren(card)
     expect(card.querySelector("#practice-tool-tabs")).toBeNull()
     expect(card.querySelector("[role=tab]")).toBeNull()
-    const heading = card.querySelector("#practice-tool-single")!
-    expect(heading.tagName).toBe("H3")
+    expect(card.querySelector("[role=tablist]")).toBeNull()
+    const well = card.querySelector("#practice-tool-wells > #practice-tool-metronome")!
+    expect(well.getAttribute("data-tool")).toBe("metronome")
+    const heading = well.querySelector("h3")!
     expect(heading.textContent).toContain("Metrônomo")
-    const body = card.querySelector("#practice-tool-panel-metronome")!
-    expect(body.getAttribute("role")).toBeNull()
-    expect(body.getAttribute("aria-labelledby")).toBe("practice-tool-single")
-    expect(body.contains(panel)).toBe(true)
+    expect(well.getAttribute("aria-labelledby")).toBe(heading.id)
+    expect(well.contains(panel)).toBe(true)
+    expect(card.querySelector("#practice-tools-none")).toBeNull()
   })
 
   it("renders the one-sentence no-tools state with an inline plan link", () => {
-    const card = renderToolsColumn({tools: [], selected: "metronome", panels: {}})
+    const card = renderToolsColumn({tools: [], panels: {}})
     const none = card.querySelector("p#practice-tools-none")!
     expect(none.querySelector("a#practice-tools-plan-link")!.getAttribute("href")).toBe("/plan")
     expect(none.childNodes.length).toBeGreaterThan(1)
@@ -293,8 +294,8 @@ describe("renderToolsColumn", () => {
   })
 
   it("says the videos come from the exercise when the block has clips and no tools", () => {
-    const plain = renderToolsColumn({tools: [], selected: "metronome", panels: {}})
-    const withVideo = renderToolsColumn({tools: [], selected: "metronome", panels: {}, hasClips: true})
+    const plain = renderToolsColumn({tools: [], panels: {}})
+    const withVideo = renderToolsColumn({tools: [], panels: {}, hasClips: true})
     expect(withVideo.querySelector("#practice-tools-none")!.textContent).toContain("vídeos")
     expect(plain.querySelector("#practice-tools-none")!.textContent).not.toContain("vídeos")
     expect(withVideo.querySelector("a#practice-tools-plan-link")!.getAttribute("href")).toBe("/plan")
