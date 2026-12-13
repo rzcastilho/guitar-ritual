@@ -276,7 +276,7 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
 <h3 id="mat-chords" style="margin: 0; color: #a3a5b8; font-size: 13px; font-weight: 500">Acordes</h3>
 <div role="group" aria-label="Mostrar dentro das notas" style="display: flex; gap: 4px; padding: 4px; background: #14151c; border-radius: 12px">
-<sc-for list="{{chordLabels}}" as="o" hint-placeholder-count="3">
+<sc-for list="{{chordLabels}}" as="o" hint-placeholder-count="2">
 <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="min-height: 36px; padding: 4px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; background: {{o.bg}}; color: {{o.fg}}">{{o.label}}</button>
 </sc-for>
 </div>
@@ -286,7 +286,8 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 <li>
 <figure role="img" aria-label="{{c.said}}" style="margin: 0; width: {{c.w}}; display: flex; flex-direction: column; align-items: center; gap: 6px">
 <figcaption aria-hidden="true" style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; text-align: center">{{c.name}}</figcaption>
-<div aria-hidden="true" style="width: 100%; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: relative; width: 100%; display: flex; flex-direction: column">
+<span style="position: absolute; right: calc(100% + 2px); top: 20px; height: {{c.cellH}}; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: #b9bbcc">{{c.fretNo}}</span>
 <div style="display: flex; height: 20px">
 <sc-for list="{{c.tops}}" as="t" hint-placeholder-count="6">
 <span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: {{c.topFont}}; line-height: 20px; color: {{t.color}}">{{t.mark}}</span>
@@ -301,7 +302,11 @@ a{color:#c9cbff}a:hover{color:#ffffff}
 </div>
 </sc-for>
 </div>
-<span aria-hidden="true" style="color: #a3a5b8; font-size: 12px">{{c.baseLabel}}</span>
+<div aria-hidden="true" style="width: 100%; display: flex; height: 18px">
+<sc-for list="{{c.fingers}}" as="g" hint-placeholder-count="6">
+<span style="flex: 1 1 0; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 18px; color: #b9bbcc">{{g.text}}</span>
+</sc-for>
+</div>
 </figure>
 </li>
 </sc-for>
@@ -559,16 +564,15 @@ const S = '#6a6d85', N = '#ececf4';
 const ord = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
 const dim = { edit: [44, 28, '13px', '100%'], play: [38, 26, '12px', '190px'], list: [30, 22, '11px', '150px'], mini: [16, 10, '0', '92px'] }[size] || [30, 22, '11px', '150px'];
 const pcs = this.chordPcs(ch), hasRoot = ch.root != null;
-const m = mode === 'interval' && !hasRoot ? 'finger' : (mode || 'finger');
+const m = mode === 'interval' && hasRoot ? 'interval' : 'note';
 const q = T.byId(ch.q);
-const txt = (i) => {
-if (size === 'mini') return '';
-if (m === 'note') return T.names[pcs[i]];
+const lab = (i) => {
 if (m === 'interval') { const d = (pcs[i] - ch.root + 12) % 12; return d === 2 && q.iv.indexOf(2) >= 0 && q.iv.indexOf(4) >= 0 ? '9' : T.ivl[d]; }
-return ch.fg[i] || '';
+return T.names[pcs[i]];
 };
-const isRoot = (i) => m !== 'finger' && hasRoot && pcs[i] === ch.root;
-const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : (v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1)) + (m === 'finger' ? (ch.fg[i] ? ', dedo ' + ch.fg[i] : '') : ', ' + txt(i)))).join('; ');
+const txt = (i) => (size === 'mini' ? '' : lab(i));
+const isRoot = (i) => size !== 'mini' && hasRoot && pcs[i] === ch.root;
+const said = ch.s.map((v, i) => ord[i] + ' corda ' + (v < 0 ? 'abafada' : (v === 0 ? 'solta' : 'na casa ' + (ch.base + v - 1)) + ', ' + lab(i) + (v > 0 && ch.fg[i] ? (ch.fg[i] === 'T' ? ', polegar' : ', dedo ' + ch.fg[i]) : ''))).join('; ');
 const rows = [1, 2, 3, 4, 5].map((r) => {
 const b = ch.barre && ch.barre.row === r ? ch.barre : null;
 return {
@@ -593,9 +597,10 @@ label: ord[i] + ' corda, casa ' + (ch.base + r - 1) + (on ? ', marcada' : '')
 return {
 name: ch.name || 'Sem nome', said: (ch.name || 'Acorde') + ': ' + said + (ch.barre ? '; pestana na casa ' + (ch.base + ch.barre.row - 1) : ''),
 baseLabel: ch.base > 1 ? 'a partir da casa ' + ch.base : 'primeira posição',
-cellH: dim[0] + 'px', dot: dim[1] + 'px', font: dim[2], w: dim[3], topH: size === 'mini' ? '10px' : '20px', topFont: size === 'mini' ? '8px' : (m === 'finger' ? '14px' : '11px'),
+cellH: dim[0] + 'px', dot: dim[1] + 'px', font: dim[2], w: dim[3], topH: size === 'mini' ? '10px' : '20px', topFont: size === 'mini' ? '8px' : '12px',
+fretNo: ch.base > 1 ? String(ch.base) : '', fingers: ch.s.map((v, i) => ({ text: v > 0 ? String(ch.fg[i] || '') : '' })),
 tops: ch.s.map((v, i) => ({
-mark: v < 0 ? '×' : v === 0 ? (m === 'finger' || size === 'mini' ? '○' : txt(i)) : '',
+mark: v < 0 ? '×' : v === 0 ? (size === 'mini' ? '○' : txt(i)) : '',
 color: v === 0 && isRoot(i) ? accent : '#b9bbcc',
 si: i, label: ord[i] + ' corda: ' + (v < 0 ? 'abafada' : v === 0 ? 'solta' : 'pressionada')
 })),
@@ -661,7 +666,7 @@ videos: own.videos || base.videos || [],
 audios: own.audios || [],
 tab: own.tab || base.tab || null,
 chords: own.chords || base.chords || [],
-chordLabel: own.chordLabel || base.chordLabel || 'finger'
+chordLabel: (own.chordLabel || base.chordLabel) === 'interval' ? 'interval' : 'note'
 };
 });
 const cur = demo ? 2 : 0;
@@ -948,8 +953,8 @@ pick: () => this.setState({ tool: t[0] })
 })),
 isMetro: tabDefs.some((d) => d[0] === 'metro'), isTuner: tabDefs.some((d) => d[0] === 'tuner'), isFret: hasFretMat, isRec: tabDefs.some((d) => d[0] === 'rec'),
 isChords: (cur.chords || []).length > 0,
-chords: (cur.chords || []).map((c) => this.chordView(c, 'play', s.chordLabel || cur.chordLabel || 'finger')),
-chordLabels: [['finger', 'Dedos'], ['note', 'Notas'], ['interval', 'Intervalos']].map((o) => ({ label: o[1], pressed: (s.chordLabel || cur.chordLabel || 'finger') === o[0] ? 'true' : 'false', bg: (s.chordLabel || cur.chordLabel || 'finger') === o[0] ? '#2c2e3d' : 'transparent', fg: (s.chordLabel || cur.chordLabel || 'finger') === o[0] ? '#ffffff' : '#b9bbcc', pick: () => this.setState({ chordLabel: o[0] }) })), noChords: !(cur.chords || []).length,
+chords: (cur.chords || []).map((c) => this.chordView(c, 'play', s.chordLabel || cur.chordLabel || 'note')),
+chordLabels: [['note', 'Notas'], ['interval', 'Intervalos']].map((o) => ({ label: o[1], pressed: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? 'true' : 'false', bg: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? '#2c2e3d' : 'transparent', fg: (s.chordLabel || cur.chordLabel || 'note') === o[0] ? '#ffffff' : '#b9bbcc', pick: () => this.setState({ chordLabel: o[0] }) })), noChords: !(cur.chords || []).length,
 tuneNote: stringDefs[s.tune][0], tuneHz: stringDefs[s.tune][1],
 strings: stringDefs.map((d, i) => ({
 note: d[0], num: 6 - i, pressed: i === s.tune ? 'true' : 'false',

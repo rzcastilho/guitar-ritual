@@ -104,10 +104,12 @@ Not renamed by this documentation: the application code, the repository, the mac
 
 | Question | Decision | Where |
 |---|---|---|
-| What chord notes show | A label mode per exercise: fingers (default), notes or intervals. The player can switch it during the session. | `03-domain-components.md`, sections 28.2 and 28.4 |
+| What chord circles show | A label mode per exercise: notes (default) or intervals. The player can switch it during the session. | `03-domain-components.md`, sections 28.2 and 28.4 |
 | How a chord is started | Two selects, root and variation, replace the row of common chords. Up to six playable shapes are suggested for the pair. | `03-domain-components.md`, sections 28.5 and 28.7 |
 | Chord name | Automatic from root and variation until the author types one. The editor also names the shape that was drawn. | `03-domain-components.md`, section 28.5 |
-| Color in the chord box | The root takes the accent in notes and intervals modes. This reverses "no data color" for those two modes only. | `03-domain-components.md`, section 28.2 |
+| Fingers | Always shown in a row under the box, one per string. They are no longer a label mode and no longer inside the circles. | `03-domain-components.md`, section 28.2 |
+| Starting fret | A number at the left of the first row when the chord starts above fret 1. The caption under the box is removed. | `03-domain-components.md`, section 28.2 |
+| Color in the chord box | The root takes the accent whenever the chord has one. This reverses "no data color". | `03-domain-components.md`, section 28.2 |
 | Thumb | T is a finger value. | `03-domain-components.md`, section 28.1 |
 
 ## What is still open
