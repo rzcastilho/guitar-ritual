@@ -18,3 +18,9 @@ config :fretmonk, :youtube,
   oembed_url: "https://localhost:#{System.get_env("HTTPS_PORT", "443")}/__test__/youtube/oembed",
   thumbnail_base: "/__test__/youtube/thumb",
   req_options: [connect_options: [transport_opts: [verify: :verify_none]]]
+
+# Reports are served by the test-only routes of the e2e endpoint (self-signed certificate)
+config :fretmonk, Fretmonk.Reports,
+  channel_url:
+    "https://localhost:#{System.get_env("HTTPS_PORT", "443")}/__test__/reports/channel",
+  req_options: [connect_options: [transport_opts: [verify: :verify_none]]]

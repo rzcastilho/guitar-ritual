@@ -58,6 +58,22 @@ defmodule FretmonkWeb.TeamTemplateControllerTest do
       refute Repo.get_by(Exercise, team_key: hd(body["templates"])["key"])
     end
 
+    test "a 401 on the 009/011/029 routes records no moderation row", %{conn: conn} do
+      conn = put_req_header(conn, "accept", "application/json")
+
+      for c <- [
+            put(conn, "/team/templates", %{"templates" => []}),
+            get(conn, "/team/templates/changes", key: "x"),
+            put(conn, "/team/content", %{}),
+            get(conn, "/team/plans/changes", key: "x"),
+            get(conn, "/team/metrics")
+          ] do
+        assert json_response(c, 401) == %{"error" => "unauthorized"}
+      end
+
+      assert Repo.aggregate(Fretmonk.Moderation.Record, :count) == 0
+    end
+
     test "a user session cookie alone is not enough", %{conn: conn} do
       conn = conn |> log_in_user(user_fixture()) |> put(~p"/team/templates", %{"templates" => []})
       assert json_response(conn, 401) == %{"error" => "unauthorized"}

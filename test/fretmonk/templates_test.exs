@@ -687,4 +687,70 @@ defmodule Fretmonk.TemplatesTest do
       assert [%{name: "Rhythm Étude"}] = Exercises.list_library(en, q: "etude")
     end
   end
+
+  describe "identify/1 (040)" do
+    defp token_of(identity_fun \\ & &1) do
+      {:ok, identity, token} = Templates.grant_identity("moderator")
+      {identity_fun.(identity), token}
+    end
+
+    defp expire(identity),
+      do:
+        Repo.update_all(from(i in Templates.TeamIdentity, where: i.id == ^identity.id),
+          set: [expires_at: DateTime.add(DateTime.utc_now(), -60, :second)]
+        )
+
+    test "a valid token is the identity" do
+      {identity, token} = token_of()
+      assert {:ok, found} = Templates.identify(["Bearer " <> token])
+      assert found.id == identity.id
+    end
+
+    test "missing credentials" do
+      {_identity, token} = token_of()
+
+      for headers <- [
+            [],
+            ["Bearer " <> token, "Bearer " <> token],
+            ["Basic " <> token],
+            ["bearer " <> token],
+            ["Bearer "],
+            ["Bearer abc123"],
+            ["Bearer grt_" <> String.duplicate("a", 200)],
+            nil
+          ] do
+        assert Templates.identify(headers) == {:error, :missing_credential}
+      end
+    end
+
+    test "an unknown token is invalid" do
+      assert Templates.identify(["Bearer grt_unknown"]) == {:error, :invalid_credential}
+    end
+
+    test "an expired token is invalid" do
+      {identity, token} = token_of()
+      expire(identity)
+      assert Templates.identify(["Bearer " <> token]) == {:error, :invalid_credential}
+    end
+
+    test "a revoked token is revoked, also when expired" do
+      {identity, token} = token_of()
+      assert :ok = Templates.revoke_identity(identity.id)
+      assert Templates.identify(["Bearer " <> token]) == {:error, :revoked_credential}
+      expire(identity)
+      assert Templates.identify(["Bearer " <> token]) == {:error, :revoked_credential}
+    end
+
+    test "authenticate/1 results are unchanged" do
+      {identity, token} = token_of()
+      assert {:ok, %{id: id}} = Templates.authenticate(token)
+      assert id == identity.id
+      assert Templates.authenticate("grt_unknown") == :error
+      assert Templates.authenticate("") == :error
+      assert Templates.authenticate(nil) == :error
+      assert Templates.authenticate(String.duplicate("a", 201)) == :error
+      expire(identity)
+      assert Templates.authenticate(token) == :error
+    end
+  end
 end

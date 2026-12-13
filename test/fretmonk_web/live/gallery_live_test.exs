@@ -3,6 +3,7 @@ defmodule FretmonkWeb.GalleryLiveTest do
 
   import Phoenix.LiveViewTest
   import Fretmonk.GalleryFixtures
+  import Fretmonk.PublicationsFixtures
   import Fretmonk.TemplatesFixtures
 
   setup do
@@ -293,6 +294,90 @@ defmodule FretmonkWeb.GalleryLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/gallery")
       assert card_titles(view) == ["Time 2"]
+    end
+  end
+
+  describe "community publications" do
+    setup :register_and_sign_in
+
+    setup do
+      author =
+        Fretmonk.AccountsFixtures.user_fixture()
+        |> Ecto.Changeset.change(name: "Ana Souza")
+        |> Fretmonk.Repo.update!()
+
+      %{author_scope: Fretmonk.ExercisesFixtures.scope_fixture(author)}
+    end
+
+    test "a publication card shows author, load and a link to its detail, no email",
+         %{conn: conn, author_scope: author_scope} do
+      publication = publication_fixture(author_scope, nil, %{"title" => "Plano da Ana"})
+      {:ok, view, _} = live(conn, ~p"/gallery")
+
+      assert card_titles(view) == ["Plano da Ana"]
+      card = "#gallery_plans-#{publication.id}"
+      assert has_element?(view, "#{card} [data-role=author]", "Ana Souza")
+      assert has_element?(view, "#{card} [data-role=totals]", "2")
+      refute has_element?(view, "#{card} [data-own]")
+
+      assert has_element?(
+               view,
+               "#gallery-plan-link-#{publication.id}[href^='/gallery/publications/#{publication.id}']"
+             )
+
+      refute render(view) =~ author_scope.user.email
+    end
+
+    test "the author sees the Yours mark on their own card", %{conn: conn, user: user} do
+      scope = Fretmonk.ExercisesFixtures.scope_fixture(user)
+      publication = publication_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/gallery")
+
+      assert has_element?(view, "#gallery_plans-#{publication.id} [data-own]")
+    end
+
+    test "the source control filters the list and the address", %{
+      conn: conn,
+      author_scope: author_scope
+    } do
+      load_plans!([plan_input(%{key: "team", texts: title("Do time")})])
+      publication_fixture(author_scope, nil, %{"title" => "Da comunidade"})
+
+      {:ok, view, _} = live(conn, ~p"/gallery")
+
+      assert has_element?(view, "#gallery-source")
+      assert has_element?(view, "#gallery-source-all[checked]")
+      assert has_element?(view, "#gallery-source-team")
+      assert has_element?(view, "#gallery-source-community")
+      assert Enum.sort(card_titles(view)) == ["Da comunidade", "Do time"]
+
+      view |> form("#gallery-filters", %{"source" => "community"}) |> render_change()
+      assert_patch(view, ~p"/gallery?source=community")
+      assert card_titles(view) == ["Da comunidade"]
+
+      view |> form("#gallery-filters", %{"source" => "team"}) |> render_change()
+      assert_patch(view, ~p"/gallery?source=team")
+      assert card_titles(view) == ["Do time"]
+
+      {:ok, reloaded, _} = live(conn, ~p"/gallery?source=community")
+      assert has_element?(reloaded, "#gallery-source-community[checked]")
+      assert card_titles(reloaded) == ["Da comunidade"]
+    end
+
+    test "search finds a publication by title", %{conn: conn, author_scope: author_scope} do
+      publication_fixture(author_scope, nil, %{"title" => "Pentatônica rápida"})
+      {:ok, view, _} = live(conn, ~p"/gallery?q=pentatonica")
+
+      assert card_titles(view) == ["Pentatônica rápida"]
+      assert has_element?(view, "#gallery-count", "1")
+    end
+
+    test "a gallery with only a publication is not the empty state",
+         %{conn: conn, author_scope: author_scope} do
+      publication_fixture(author_scope)
+      {:ok, view, _} = live(conn, ~p"/gallery")
+
+      refute has_element?(view, "#gallery-empty")
     end
   end
 end

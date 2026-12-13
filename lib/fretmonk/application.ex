@@ -21,13 +21,18 @@ defmodule Fretmonk.Application do
         Fretmonk.Accounts.SignInMonitor
       ] ++
         simulated_google_children() ++
+        report_channel_children() ++
         [
           # Start to serve requests, typically the last entry
           FretmonkWeb.Endpoint
         ]
 
     opts = [strategy: :one_for_one, name: Fretmonk.Supervisor]
-    Supervisor.start_link(children, opts)
+
+    with {:ok, _pid} = started <- Supervisor.start_link(children, opts) do
+      Fretmonk.Reports.log_channel_config()
+      started
+    end
   end
 
   @doc """
@@ -50,6 +55,13 @@ defmodule Fretmonk.Application do
     defp simulated_google_children, do: [Fretmonk.Accounts.SimulatedGoogle.Store]
   else
     defp simulated_google_children, do: []
+  end
+
+  # The recording team endpoint exists only where the test-only routes are compiled in.
+  if Application.compile_env(:fretmonk, :test_routes, false) do
+    defp report_channel_children, do: [FretmonkWeb.TestSupport.ReportChannel]
+  else
+    defp report_channel_children, do: []
   end
 
   # Tell Phoenix to update the endpoint configuration

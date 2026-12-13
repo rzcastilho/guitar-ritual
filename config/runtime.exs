@@ -77,6 +77,16 @@ if config_env() in [:prod, :e2e] do
     client_id: System.get_env("GOOGLE_CLIENT_ID"),
     client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
 
+  # Team channel for publication reports; e2e keeps the test route unless a URL is given
+  report_channel =
+    [
+      channel_url: System.get_env("REPORT_CHANNEL_URL"),
+      channel_token: System.get_env("REPORT_CHANNEL_TOKEN")
+    ]
+    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+
+  config :fretmonk, Fretmonk.Reports, report_channel
+
   # In-app TLS: when a certificate is configured the endpoint also listens on
   # HTTPS_PORT, while the plain `http` listener (PORT) only redirects (R-06).
   tls_cert = System.get_env("TLS_CERT_PATH")

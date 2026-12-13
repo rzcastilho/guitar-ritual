@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Languages, Metrics, Repo}
+  alias Fretmonk.{Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -100,7 +100,18 @@ defmodule Fretmonk.Accounts do
   No UI yet; entry point for the future account-deletion flow.
   """
   @spec delete_account(User.t()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
-  def delete_account(%User{} = user), do: Repo.delete(user)
+  def delete_account(%User{} = user) do
+    Repo.transaction(fn ->
+      Moderation.clear_reasons_for_user!(user.id)
+      Publications.erase_for_user!(user.id)
+      Reports.detach_reporter!(user.id)
+
+      case Repo.delete(user) do
+        {:ok, deleted} -> deleted
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
 
   @doc """
   Erases the scope's own account and everything it owns, all or nothing (feature 036, R-03).
@@ -118,10 +129,9 @@ defmodule Fretmonk.Accounts do
           {:ok, %{locale: String.t(), socket_ids: [String.t()]}}
           | {:error, :not_found | :failed}
   def delete_own_account(%Scope{user: %User{id: id}}) do
-    # The single place where wave 006 must withdraw the user's publications, *before* the
-    # `users` delete below. `gallery_plan_blocks.exercise_id` is `on_delete: :restrict`, so a
-    # published plan that points at one of the user's exercises would otherwise block the
-    # cascade (data-model.md § 4). Until then nothing here touches other users or Team content.
+    # The user's publications are erased *before* the `users` delete below, in the same
+    # transaction. Copies made by others are separate rows and stay untouched; nothing here
+    # touches other users or Team content.
     Repo.transaction(fn ->
       case Repo.one(from u in User, where: u.id == ^id, select: u.locale, lock: "FOR UPDATE") do
         nil ->
@@ -129,6 +139,9 @@ defmodule Fretmonk.Accounts do
 
         locale ->
           hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
+          Moderation.clear_reasons_for_user!(id)
+          Publications.erase_for_user!(id)
+          Reports.detach_reporter!(id)
           Repo.delete_all(from u in User, where: u.id == ^id)
           FaultInjection.maybe_fail!(:account_delete, id)
           FaultInjection.maybe_delay!(:account_delete, id)

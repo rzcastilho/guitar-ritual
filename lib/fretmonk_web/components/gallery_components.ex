@@ -16,6 +16,7 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :q, :string, default: ""
   attr :level, :string, default: nil
   attr :topic, :string, default: nil
+  attr :source, :string, default: nil
 
   @doc """
   The filter row (03 § 20): the search field, then the level and topic groups of toggle chips.
@@ -47,6 +48,18 @@ defmodule FretmonkWeb.GalleryComponents do
         />
       </div>
       <.chip_group
+        id="gallery-source"
+        name="source"
+        legend={gettext("gallery.source.label")}
+        value={@source}
+        all_label={gettext("gallery.source.all")}
+        class="gallery-segmented"
+        options={[
+          {"team", gettext("gallery.source.team")},
+          {"community", gettext("gallery.source.community")}
+        ]}
+      />
+      <.chip_group
         id="gallery-level"
         name="level"
         legend={gettext("gallery.filter.level")}
@@ -69,11 +82,13 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :legend, :string, required: true
   attr :value, :string, default: nil
   attr :options, :list, required: true
+  attr :all_label, :string, default: nil
+  attr :class, :string, default: nil
 
   # One group of single-choice toggle chips with "All" first (02 § 2.1).
   defp chip_group(assigns) do
     ~H"""
-    <fieldset id={@id} class="gallery-chip-group">
+    <fieldset id={@id} class={["gallery-chip-group", @class]}>
       <legend class="field-label">{@legend}</legend>
       <div class="gallery-chips">
         <label class="chip">
@@ -84,7 +99,7 @@ defmodule FretmonkWeb.GalleryComponents do
             value=""
             checked={is_nil(@value)}
           />
-          {gettext("gallery.filter.all")}
+          {@all_label || gettext("gallery.filter.all")}
         </label>
         <label :for={{value, label} <- @options} class="chip">
           <input
@@ -113,7 +128,12 @@ defmodule FretmonkWeb.GalleryComponents do
     ~H"""
     <li id={@id} class="gallery-card">
       <h3 data-role="title" data-user-data class="gallery-card-title">{@card.title}</h3>
-      <p data-role="author" class="gallery-card-author">{gettext("gallery.author.team")}</p>
+      <p data-role="author" class="gallery-card-author">
+        {card_author(@card)}
+        <span :if={Map.get(@card, :own?, false)} data-own class="tag">
+          {gettext("gallery.tag.yours")}
+        </span>
+      </p>
       <p
         :if={String.trim(@card.description || "") != ""}
         data-role="description"
@@ -128,7 +148,7 @@ defmodule FretmonkWeb.GalleryComponents do
           {load(@card.study_days, @card.weekly_minutes)}
         </p>
         <.link
-          id={"gallery-plan-link-#{@card.key}"}
+          id={"gallery-plan-link-#{@card.key || @card.id}"}
           navigate={@href}
           class="outline-button"
           aria-label={gettext("gallery.card.view_named", title: @card.title)}
@@ -140,12 +160,18 @@ defmodule FretmonkWeb.GalleryComponents do
     """
   end
 
+  # "by <name>" for a community plan, the team label for a ready-made one.
+  defp card_author(%{kind: :community, author_name: name}),
+    do: gettext("gallery.author.by", name: name)
+
+  defp card_author(_card), do: gettext("gallery.author.team")
+
   attr :id, :string, default: nil
   attr :level, :string, required: true
   attr :topics, :list, required: true
 
-  # Level first, then topics, each an outline tag (02 § 8).
-  defp plan_tags(assigns) do
+  @doc "Level first, then topics, each an outline tag (02 § 8)."
+  def plan_tags(assigns) do
     ~H"""
     <ul id={@id} data-role="topics" class="gallery-tags">
       <li data-role="level" class="tag">{Level.label(@level)}</li>
@@ -198,6 +224,14 @@ defmodule FretmonkWeb.GalleryComponents do
     default: nil,
     doc: "why the last copy was refused or did not complete"
 
+  attr :report, :atom,
+    values: [:closed, :open, :sent],
+    default: :closed,
+    doc: "the report control state of a community plan"
+
+  attr :report_form, :any, default: nil, doc: "the report form while the panel is open"
+  attr :report_notice, :atom, default: nil, doc: "`:received` right after a report was sent"
+  attr :report_error, :string, default: nil, doc: "why the last report was refused"
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
 
@@ -218,9 +252,12 @@ defmodule FretmonkWeb.GalleryComponents do
         <:subtitle>
           <p id="gallery-plan-totals" class="gallery-plan-meta fm-numeral">
             {gettext("gallery.plan.meta",
-              author: gettext("gallery.author.team"),
+              author: card_author(@plan),
               load: load(@plan.totals.study_days, @plan.totals.week_minutes)
             )}
+            <span :if={Map.get(@plan, :own?, false)} id="gallery-plan-own" class="tag">
+              {gettext("gallery.tag.yours")}
+            </span>
           </p>
           <p
             :if={String.trim(@plan.description) != ""}
@@ -233,120 +270,21 @@ defmodule FretmonkWeb.GalleryComponents do
         </:subtitle>
         <:aside>
           <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
+          <.report_control :if={reportable?(@plan)} report={@report} />
         </:aside>
       </.page_header>
 
-      <section
-        id="gallery-week-card"
-        class="card gallery-week-card"
-        aria-labelledby="gallery-week-heading"
-      >
-        <div class="card-header">
-          <h2 id="gallery-week-heading">{gettext("gallery.plan.week_title")}</h2>
-          <p class="card-description">{gettext("gallery.plan.week_note")}</p>
-        </div>
-        <div
-          class="gallery-week-scroll"
-          role="region"
-          tabindex="0"
-          aria-labelledby="gallery-week-heading"
-        >
-          <ol id="gallery-week" class="plan-week gallery-week">
-            <li
-              :for={day <- Day.all()}
-              id={"gallery-day-#{day}"}
-              class="plan-day"
-              aria-labelledby={"gallery-day-#{day}-heading"}
-            >
-              <% blocks = Enum.filter(@plan.blocks, &(&1.day == day)) %>
-              <h3 id={"gallery-day-#{day}-heading"} class="plan-day-heading gallery-day-heading">
-                <span class="plan-day-name">{Day.label(day)}</span>
-                <span id={"gallery-day-#{day}-total"} class="plan-day-total fm-numeral">
-                  {if blocks == [],
-                    do: gettext("gallery.plan.free"),
-                    else: Duration.format_total(@plan.totals.days[day])}
-                </span>
-              </h3>
-              <%= if blocks == [] do %>
-                <p id={"gallery-day-#{day}-rest"} class="plan-rest-label">
-                  {gettext("gallery.plan.rest")}
-                </p>
-              <% else %>
-                <ol class="plan-blocks">
-                  <li
-                    :for={block <- blocks}
-                    id={"gallery-block-#{day}-#{block.position}"}
-                    class="plan-block"
-                  >
-                    <.link
-                      id={"gallery-block-#{day}-#{block.position}-open"}
-                      navigate={@open_href.(block.template.key)}
-                      class="plan-block-select gallery-block-link"
-                    >
-                      <span class="plan-block-category">
-                        <span
-                          class="category-marker"
-                          aria-hidden="true"
-                          style={"background: var(#{Category.css_token(block.template.category)})"}
-                        ></span>
-                        <span>{Category.label(block.template.category)}</span>
-                      </span>
-                      <span data-user-data class="plan-block-name gallery-block-name">
-                        {block.template.name}
-                      </span>
-                      <span class="plan-block-meta fm-numeral">
-                        {gettext("gallery.plan.block_meta",
-                          duration: Duration.format_block(block.duration_minutes),
-                          start: block.start_bpm,
-                          target: block.target_bpm
-                        )}
-                      </span>
-                    </.link>
-                  </li>
-                </ol>
-              <% end %>
-            </li>
-          </ol>
-        </div>
-      </section>
+      <.report_panel
+        :if={reportable?(@plan) and @report == :open and @report_form}
+        form={@report_form}
+        error={@report_error}
+      />
+      <.report_received :if={reportable?(@plan) and @report_notice == :received} />
+
+      <.week_card plan={@plan} open_href={@open_href} />
 
       <div class="gallery-plan-columns">
-        <section
-          id="gallery-exercises"
-          class="card gallery-exercises"
-          aria-labelledby="gallery-exercises-heading"
-        >
-          <h2 id="gallery-exercises-heading">{gettext("gallery.plan.exercises_title")}</h2>
-          <ul class="gallery-exercise-list">
-            <li
-              :for={exercise <- @plan.exercises}
-              id={"gallery-exercise-#{exercise.key}"}
-              class="gallery-exercise-row"
-            >
-              <span
-                class="category-marker"
-                aria-hidden="true"
-                style={"background: var(#{Category.css_token(exercise.category)})"}
-              ></span>
-              <div class="gallery-exercise-row-main">
-                <.link
-                  id={"gallery-exercise-#{exercise.key}-open"}
-                  navigate={@open_href.(exercise.key)}
-                  data-user-data
-                  class="gallery-exercise-row-name"
-                >
-                  {exercise.name}
-                </.link>
-                <p class="gallery-exercise-row-meta">
-                  {exercise_meta(exercise)}
-                </p>
-              </div>
-              <p class="gallery-exercise-row-material">
-                {ExerciseComponents.material_text(exercise.material)}
-              </p>
-            </li>
-          </ul>
-        </section>
+        <.exercise_list plan={@plan} open_href={@open_href} />
 
         <aside
           id="gallery-included"
@@ -363,6 +301,326 @@ defmodule FretmonkWeb.GalleryComponents do
         </aside>
       </div>
     </article>
+    """
+  end
+
+  attr :plan, :map, required: true
+  attr :open_href, :any, default: nil, doc: "template key to path; `nil` = no links"
+
+  @doc "The week card of a plan, read-only (03 § 21); also the preview of a publication."
+  def week_card(assigns) do
+    ~H"""
+    <section
+      id="gallery-week-card"
+      class="card gallery-week-card"
+      aria-labelledby="gallery-week-heading"
+    >
+      <div class="card-header">
+        <h2 id="gallery-week-heading">{gettext("gallery.plan.week_title")}</h2>
+        <p class="card-description">{gettext("gallery.plan.week_note")}</p>
+      </div>
+      <div
+        class="gallery-week-scroll"
+        role="region"
+        tabindex="0"
+        aria-labelledby="gallery-week-heading"
+      >
+        <ol id="gallery-week" class="plan-week gallery-week">
+          <li
+            :for={day <- Day.all()}
+            id={"gallery-day-#{day}"}
+            class="plan-day"
+            aria-labelledby={"gallery-day-#{day}-heading"}
+          >
+            <% blocks = Enum.filter(@plan.blocks, &(&1.day == day)) %>
+            <h3 id={"gallery-day-#{day}-heading"} class="plan-day-heading gallery-day-heading">
+              <span class="plan-day-name">{Day.label(day)}</span>
+              <span id={"gallery-day-#{day}-total"} class="plan-day-total fm-numeral">
+                {if blocks == [],
+                  do: gettext("gallery.plan.free"),
+                  else: Duration.format_total(@plan.totals.days[day])}
+              </span>
+            </h3>
+            <%= if blocks == [] do %>
+              <p id={"gallery-day-#{day}-rest"} class="plan-rest-label">
+                {gettext("gallery.plan.rest")}
+              </p>
+            <% else %>
+              <ol class="plan-blocks">
+                <li
+                  :for={block <- blocks}
+                  id={"gallery-block-#{day}-#{block.position}"}
+                  class="plan-block"
+                >
+                  <.entry
+                    id={"gallery-block-#{day}-#{block.position}-open"}
+                    href={@open_href && @open_href.(block.template.key)}
+                    class="plan-block-select gallery-block-link"
+                  >
+                    <span class="plan-block-category">
+                      <span
+                        class="category-marker"
+                        aria-hidden="true"
+                        style={"background: var(#{Category.css_token(block.template.category)})"}
+                      ></span>
+                      <span>{Category.label(block.template.category)}</span>
+                    </span>
+                    <span data-user-data class="plan-block-name gallery-block-name">
+                      {block.template.name}
+                    </span>
+                    <span class="plan-block-meta fm-numeral">
+                      {gettext("gallery.plan.block_meta",
+                        duration: Duration.format_block(block.duration_minutes),
+                        start: block.start_bpm,
+                        target: block.target_bpm
+                      )}
+                    </span>
+                  </.entry>
+                </li>
+              </ol>
+            <% end %>
+          </li>
+        </ol>
+      </div>
+    </section>
+    """
+  end
+
+  attr :plan, :map, required: true
+  attr :open_href, :any, default: nil, doc: "template key to path; `nil` = no links"
+
+  @doc "The plan's exercises with their material, read-only (03 § 21)."
+  def exercise_list(assigns) do
+    ~H"""
+    <section
+      id="gallery-exercises"
+      class="card gallery-exercises"
+      aria-labelledby="gallery-exercises-heading"
+    >
+      <h2 id="gallery-exercises-heading">{gettext("gallery.plan.exercises_title")}</h2>
+      <ul class="gallery-exercise-list">
+        <li
+          :for={exercise <- @plan.exercises}
+          id={"gallery-exercise-#{exercise.key}"}
+          class="gallery-exercise-row"
+        >
+          <span
+            class="category-marker"
+            aria-hidden="true"
+            style={"background: var(#{Category.css_token(exercise.category)})"}
+          ></span>
+          <div class="gallery-exercise-row-main">
+            <.entry
+              id={"gallery-exercise-#{exercise.key}-open"}
+              href={@open_href && @open_href.(exercise.key)}
+              data-user-data
+              class="gallery-exercise-row-name"
+            >
+              {exercise.name}
+            </.entry>
+            <p class="gallery-exercise-row-meta">
+              {exercise_meta(exercise)}
+            </p>
+          </div>
+          <p class="gallery-exercise-row-material">
+            {ExerciseComponents.material_text(exercise.material)}
+          </p>
+        </li>
+      </ul>
+    </section>
+    """
+  end
+
+  # Only a community plan of another author offers the report control (FR-001).
+  defp reportable?(plan),
+    do: Map.get(plan, :kind) == :community and not Map.get(plan, :own?, false)
+
+  attr :report, :atom, values: [:closed, :open, :sent], required: true
+
+  defp report_control(%{report: :sent} = assigns) do
+    ~H"""
+    <span id="gallery-report-sent" class="tag report-sent-tag">{gettext("report.sent")}</span>
+    """
+  end
+
+  defp report_control(assigns) do
+    ~H"""
+    <button
+      id="gallery-report-button"
+      type="button"
+      class="outline-button report-button"
+      aria-expanded={to_string(@report == :open)}
+      aria-controls="report-panel"
+      phx-click="open_report"
+    >
+      {gettext("report.action")}
+    </button>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :error, :string, default: nil
+
+  defp report_panel(assigns) do
+    max = Fretmonk.Reports.ReportForm.comment_max()
+    comment = assigns.form[:comment].value || ""
+    left = max - String.length(to_string(comment))
+
+    assigns =
+      assign(assigns,
+        reasons: Fretmonk.Reports.Report.reasons(),
+        selected: to_string(assigns.form[:reason].value),
+        left: left,
+        reason_error: List.first(assigns.form[:reason].errors),
+        comment_error: List.first(assigns.form[:comment].errors),
+        max: max
+      )
+
+    ~H"""
+    <section id="report-panel" class="card report-panel" aria-labelledby="report-panel-heading">
+      <h2 id="report-panel-heading" tabindex="-1" phx-mounted={JS.focus()}>
+        {gettext("report.panel.title")}
+      </h2>
+      <p class="report-panel-intro">{gettext("report.panel.intro")}</p>
+
+      <.form
+        for={@form}
+        id="report-form"
+        phx-change="validate_report"
+        phx-submit="send_report"
+        class="report-form exercise-form"
+      >
+        <fieldset
+          id="report-reason"
+          class="field gallery-chip-group"
+          aria-describedby={@reason_error && "report-reason-error"}
+        >
+          <legend class="field-label">{gettext("report.reason.legend")}</legend>
+          <div class="gallery-chips">
+            <label :for={reason <- @reasons} class="chip">
+              <input
+                type="radio"
+                id={"report-reason-#{reason}"}
+                name={@form[:reason].name}
+                value={reason}
+                checked={@selected == to_string(reason)}
+              />
+              {reason_label(reason)}
+            </label>
+          </div>
+          <p :if={@reason_error} id="report-reason-error" class="field-error">
+            {error_text(@reason_error, @max)}
+          </p>
+        </fieldset>
+
+        <div class="field">
+          <label for="report-comment" class="field-label">{gettext("report.comment.label")}</label>
+          <textarea
+            id="report-comment"
+            name={@form[:comment].name}
+            rows="3"
+            aria-invalid={@comment_error && "true"}
+            aria-describedby={
+              if(@comment_error,
+                do: "report-comment-error report-comment-remaining",
+                else: "report-comment-remaining"
+              )
+            }
+            data-user-data
+          >{Phoenix.HTML.Form.normalize_value("textarea", @form[:comment].value)}</textarea>
+          <p
+            id="report-comment-remaining"
+            class={["report-comment-remaining", @left < 0 && "report-comment-over"]}
+            aria-live="polite"
+          >
+            {remaining_text(@left)}
+          </p>
+          <p :if={@comment_error} id="report-comment-error" class="field-error">
+            {error_text(@comment_error, @max)}
+          </p>
+        </div>
+
+        <p :if={@error} id="report-form-error" role="alert" class="field-error">{@error}</p>
+
+        <div class="report-actions">
+          <button
+            id="report-cancel"
+            type="button"
+            class="outline-button"
+            phx-click={JS.push("cancel_report") |> JS.focus(to: "#gallery-report-button")}
+          >
+            {gettext("report.cancel")}
+          </button>
+          <button
+            id="report-send"
+            type="submit"
+            class="secondary-button"
+            phx-disable-with={gettext("report.send")}
+          >
+            {gettext("report.send")}
+          </button>
+        </div>
+      </.form>
+    </section>
+    """
+  end
+
+  defp report_received(assigns) do
+    ~H"""
+    <div
+      id="report-received"
+      class="notice notice-neutral report-received"
+      role="status"
+      tabindex="-1"
+      phx-mounted={JS.focus()}
+    >
+      <p class="notice-body">
+        <span class="notice-title">{gettext("report.received.title")}</span>
+        <br />
+        {gettext("report.received.body")}
+      </p>
+    </div>
+    """
+  end
+
+  defp reason_label(:inappropriate_content), do: gettext("report.reason.inappropriate_content")
+  defp reason_label(:copyright), do: gettext("report.reason.copyright")
+
+  defp reason_label(:broken_or_malicious_link),
+    do: gettext("report.reason.broken_or_malicious_link")
+
+  defp reason_label(:other), do: gettext("report.reason.other")
+
+  defp error_text({"report.error.reason_required", _}, _max),
+    do: gettext("report.error.reason_required")
+
+  defp error_text({"report.error.comment_too_long", _}, max),
+    do: gettext("report.error.comment_too_long", max: max)
+
+  defp error_text({message, _}, _max), do: message
+
+  defp remaining_text(left) when left >= 0,
+    do: ngettext("report.comment.remaining", "report.comment.remaining.other", left, count: left)
+
+  defp remaining_text(left),
+    do: ngettext("report.comment.over", "report.comment.over.other", abs(left), count: abs(left))
+
+  attr :id, :string, required: true
+  attr :href, :string, default: nil
+  attr :class, :string, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  # A link to the item, or the same content as plain text when there is nowhere to go.
+  defp entry(%{href: nil} = assigns) do
+    ~H"""
+    <span id={@id} class={@class} {@rest}>{render_slot(@inner_block)}</span>
+    """
+  end
+
+  defp entry(assigns) do
+    ~H"""
+    <.link id={@id} navigate={@href} class={@class} {@rest}>{render_slot(@inner_block)}</.link>
     """
   end
 

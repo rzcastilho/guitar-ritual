@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createExercise } from "./exercises";
-import { deleteAllPlans, loadStarterPlans } from "./gallery";
+import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
-import { audioItem, clip, diagram, loadTemplates, openTemplateView, tablature, template } from "./templates";
+import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, tablature, template } from "./templates";
 
 // The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
 // checks on the stylesheet cannot see how components are put together; this audit reads the
@@ -216,8 +216,25 @@ export async function expectConformant(page: Page, route: string) {
 /** The starter plan the gallery routes of the registry are visited with. */
 export const PLAN_KEY = "pentatonic-starter";
 
-export type Visit = { signedIn: boolean; open: (page: Page, ids: Ids) => Promise<string>; also?: (ids: Ids) => string[] };
-export type Ids = { planId: string; exerciseId: string; templateKey: string; templateId: string };
+export type Visit = {
+  signedIn: boolean;
+  open: (page: Page, ids: Ids) => Promise<string>;
+  also?: (ids: Ids) => string[];
+  // Puts the opened page in the state to audit (e.g. a confirmation open); runs after each load.
+  prepare?: (page: Page, path: string, ids: Ids) => Promise<void>;
+};
+export type Ids = {
+  planId: string;
+  exerciseId: string;
+  templateKey: string;
+  templateId: string;
+  publishPlanId: string;
+  publishedPlanId: string;
+  publicationId: string;
+  publicationRef: string;
+  teamWithdrawnPlanId: string;
+  teamChangedPlanId: string;
+};
 
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
@@ -229,7 +246,18 @@ export const VISITS: Record<string, Visit> = {
   "404": { signedIn: false, open: async () => "/this-path-does-not-exist" },
   "500": { signedIn: false, open: async () => "/__test__/boom" },
   "/plan": { signedIn: true, open: async () => "/plan" },
-  "/plan/:id": { signedIn: true, open: async (_page, ids) => `/plan/${ids.planId}` },
+  // The unpublished plan, then (038) the published one with the withdraw confirmation open.
+  "/plan/:id": {
+    signedIn: true,
+    open: async (_page, ids) => `/plan/${ids.planId}`,
+    also: (ids) => [`/plan/${ids.publishedPlanId}`, `/plan/${ids.teamWithdrawnPlanId}`, `/plan/${ids.teamChangedPlanId}`],
+    prepare: async (page, path, ids) => {
+      if (!path.endsWith(ids.publishedPlanId)) return;
+      await expect(page.locator(".phx-connected").first()).toBeVisible();
+      await page.locator("#plan-withdraw").click();
+      await expect(page.locator("#plan-withdraw-panel")).toBeVisible();
+    },
+  },
   "/plans": { signedIn: true, open: async () => "/plans" },
   "/practice": { signedIn: true, open: async () => "/practice" },
   "/exercises": { signedIn: true, open: async () => "/exercises" },
@@ -243,7 +271,17 @@ export const VISITS: Record<string, Visit> = {
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/account/delete": { signedIn: true, open: async () => "/account/delete" },
-  "/gallery": { signedIn: true, open: async () => "/gallery" },
+  "/gallery": { signedIn: true, open: async () => "/gallery", also: () => ["/gallery?source=community"] },
+  "/plan/:id/publish": {
+    signedIn: true,
+    open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish`,
+    also: (ids) => [`/plan/${ids.publishedPlanId}/publish/update`],
+  },
+  "/gallery/publications/:id": { signedIn: true, open: async (_page, ids) => `/gallery/publications/${ids.publicationId}` },
+  "/gallery/publications/:id/exercises/:ref": {
+    signedIn: true,
+    open: async (_page, ids) => `/gallery/publications/${ids.publicationId}/exercises/${ids.publicationRef}`,
+  },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {
     signedIn: true,
@@ -286,5 +324,40 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   await page.goto("/exercises");
   await openTemplateView(page, "Cromático 1-2-3-4");
   const templateId = page.url().split("/exercises/")[1].split("?")[0];
-  return { planId, exerciseId, templateKey, templateId };
+
+  // One plan stays unpublished for the publish page; a second one is published for the community routes.
+  const publishPlanId = await seedPlan(page, WEEK, { name: "Publish audit" });
+  const publishedPlanId = await seedPlan(page, WEEK, { name: "Published audit" });
+  await publishPlan(page, publishedPlanId, { title: "Audit publication" });
+  const href = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+  const publicationId = href.split("/gallery/publications/")[1];
+  await page.goto(`/gallery/publications/${publicationId}`);
+  const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
+  const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
+
+  // 040: two publications the team withdrew; the second plan then gets a counted change, so the
+  // Plan screen is audited with the notice before and after the publish action appears.
+  const token = await mintTeamToken(page.request, "Conformance audit");
+  const teamWithdrawnPlanId = await seedPlan(page, WEEK, { name: "Team withdrawn audit" });
+  await publishPlan(page, teamWithdrawnPlanId, { title: "Team withdrawn audit publication" });
+  const teamChangedPlanId = await seedPlan(page, WEEK, { name: "Team changed audit" });
+  await publishPlan(page, teamChangedPlanId, { title: "Team changed audit publication" });
+  for (const id of [teamWithdrawnPlanId, teamChangedPlanId]) {
+    await page.goto(`/plan/${id}`);
+    const link = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+    await teamWithdraw(page.request, token, link.split("/gallery/publications/")[1]);
+  }
+  await editPlanBlock(page, teamChangedPlanId, 1);
+  return {
+    planId,
+    exerciseId,
+    templateKey,
+    templateId,
+    publishPlanId,
+    publishedPlanId,
+    publicationId,
+    publicationRef,
+    teamWithdrawnPlanId,
+    teamChangedPlanId,
+  };
 }

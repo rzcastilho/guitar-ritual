@@ -983,8 +983,9 @@ body:has(.phx-server-error) #server-error {
   border-color: var(--fm-color-accent-default);
 }
 
-/* The radio stretches over the whole chip so its box meets the 44-point target. */
+/* The radio or checkbox stretches over the whole chip so its box meets the 44-point target. */
 .chip > input[type="radio"],
+.chip > input[type="checkbox"],
 .category-option > input[type="radio"] {
   position: absolute;
   inset: calc(-1 * var(--fm-border-width-default));
@@ -5980,6 +5981,32 @@ button.clip-thumb:hover .clip-thumb-play {
   gap: var(--fm-space-4);
 }
 
+.gallery-segmented .gallery-chips {
+  gap: 0;
+}
+
+.gallery-segmented .chip {
+  border-radius: 0;
+}
+
+.gallery-segmented .chip:first-child {
+  border-start-start-radius: var(--fm-radius-md);
+  border-end-start-radius: var(--fm-radius-md);
+}
+
+.gallery-segmented .chip:last-child {
+  border-start-end-radius: var(--fm-radius-md);
+  border-end-end-radius: var(--fm-radius-md);
+}
+
+.gallery-segmented .chip + .chip {
+  margin-inline-start: calc(var(--fm-border-width-default) * -1);
+}
+
+.gallery-card-author .tag {
+  margin-inline-start: var(--fm-space-3);
+}
+
 .gallery-count {
   margin-block: var(--fm-space-10) var(--fm-space-8);
   color: var(--fm-color-text-secondary);
@@ -8289,4 +8316,175 @@ button.clip-thumb:hover .clip-thumb-play {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Publish plan (037; 06-screens.md § 8): the form, the wells and the preview
+   --------------------------------------------------------------------------- */
+
+.publish-page,
+.publish-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-10);
+  min-inline-size: 0;
+}
+
+#publish-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-9);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--fm-size-text-measure);
+}
+
+#publish-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.publish-wells {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--fm-space-8);
+}
+
+@media (min-width: 768px) {
+  .publish-wells {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.publish-wells .well {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+}
+
+.publish-wells .well h2,
+.publish-wells .well p {
+  margin: 0;
+}
+
+.publish-terms,
+.publish-not-published {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-6);
+  align-items: center;
+}
+
+.publish-preview-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.publish-preview-header > * {
+  margin: 0;
+}
+
+#publish-preview-description {
+  white-space: pre-wrap;
+}
+
+/* Withdraw confirmation on the Plan screen (038): inline notice, danger on the confirm button. */
+#plan-withdraw-panel {
+  margin-block-end: var(--fm-space-4, 1rem);
+}
+
+#plan-withdraw-panel:focus-visible {
+  outline: 2px solid var(--fm-color-border-neutral-emphasis);
+  outline-offset: 2px;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3, 0.75rem);
+  margin-block-start: var(--fm-space-3, 0.75rem);
+}
+
+.withdraw-confirm {
+  border-color: var(--fm-color-border-danger);
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+/* ---------------------------------------------------------------------------
+   Report a publication (039; 03 § 22)
+   --------------------------------------------------------------------------- */
+
+.report-sent-tag {
+  align-self: center;
+}
+
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-6);
+  max-inline-size: 40rem;
+}
+
+.report-panel h2,
+.report-panel-intro {
+  margin: 0;
+}
+
+.report-panel-intro {
+  color: var(--fm-color-text-secondary);
+}
+
+.report-panel h2:focus {
+  outline: none;
+}
+
+.report-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-7);
+}
+
+.report-comment-remaining {
+  margin: var(--fm-space-2) 0 0;
+  font-size: var(--fm-font-size-caption, 0.8125rem);
+  color: var(--fm-color-text-tertiary);
+}
+
+.report-comment-remaining.report-comment-over {
+  color: var(--fm-color-text-danger);
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--fm-space-4);
+}
+
+.report-received:focus {
+  outline: none;
+}
+
+.report-received .notice-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
 }

@@ -4,6 +4,7 @@ defmodule FretmonkWeb.PlanComponents do
   (contracts/ui-plan-screen.md §§ 1, 5). The week itself is drawn by the `PlanBoard` hook.
   """
   use Phoenix.Component
+  alias Phoenix.LiveView.JS
   use Gettext, backend: FretmonkWeb.Gettext
 
   import FretmonkWeb.ExerciseComponents,
@@ -11,8 +12,16 @@ defmodule FretmonkWeb.PlanComponents do
 
   import FretmonkWeb.CoreComponents, only: [icon: 1]
   import FretmonkWeb.ShellComponents, only: [page_header: 1]
+  import FretmonkWeb.StateComponents, only: [notice: 1]
 
   alias Fretmonk.Exercises.{Category, Exercise}
+
+  # "Publish to gallery" is offered for an unpublished plan and for a team-withdrawn one once a
+  # counted change lifted the block (contracts/ui.md § 1).
+  defp publish_action?(nil), do: false
+  defp publish_action?(%{status: status}) when status in [nil, :withdrawn_by_author], do: true
+  defp publish_action?(%{status: :withdrawn_by_team, changed?: changed?}), do: changed?
+  defp publish_action?(_publish), do: false
 
   @doc """
   The selected plan's header: its heading, the link to "Meus planos" and the "Practice today"
@@ -20,6 +29,11 @@ defmodule FretmonkWeb.PlanComponents do
   """
   attr :plan, :map, required: true
   attr :active_name, :string, default: nil
+
+  attr :publish, :map,
+    default: nil,
+    doc:
+      "`%{block_count: n, publication_id: id | nil, status: atom | nil, changed?: boolean}` from `Publications.publish_state/2`"
 
   def plan_header(assigns) do
     ~H"""
@@ -29,11 +43,15 @@ defmodule FretmonkWeb.PlanComponents do
       </:title>
       <:subtitle>
         <p id="plan-intro">{gettext("plan.intro")}</p>
-        <p :if={@plan.origin == :gallery} class="plan-origin">
+        <p :if={@plan.origin in [:gallery, :community]} class="plan-origin">
           <span id="plan-origin" class="tag" data-user-data>
             {gettext("plan.origin.copied_from",
               title: @plan.source_title,
-              author: gettext("gallery.author.team")
+              author:
+                if(@plan.origin == :community,
+                  do: @plan.source_author,
+                  else: gettext("gallery.author.team")
+                )
             )}
           </span>
         </p>
@@ -53,6 +71,70 @@ defmodule FretmonkWeb.PlanComponents do
             <dd id="study-days" class="fm-numeral" phx-update="ignore"></dd>
           </div>
         </dl>
+        <.notice
+          :if={@publish && @publish.status == :withdrawn_by_team}
+          id="plan-team-withdrawn"
+          kind={:neutral}
+          role="status"
+        >
+          <:title>{gettext("plan.team_withdrawn.title")}</:title>
+          {if @publish.changed?,
+            do: gettext("plan.team_withdrawn.can_publish"),
+            else: gettext("plan.team_withdrawn.change_first")}
+        </.notice>
+        <%= if @publish && @publish.status == :published do %>
+          <.link
+            id="plan-published-link"
+            navigate={"/gallery/publications/#{@publish.publication_id}"}
+            class="text-link"
+          >
+            {gettext("plan.published_link")}
+          </.link>
+          <span id="plan-published" class="tag">{gettext("plan.published")}</span>
+          <span :if={@publish.changed?} id="plan-unpublished-changes" class="tag">
+            {gettext("plan.unpublished_changes")}
+          </span>
+          <.link
+            id="plan-update-publication"
+            navigate={"/plan/#{@plan.id}/publish/update"}
+            class="secondary-button action-link"
+          >
+            {gettext("plan.update_publication")}
+          </.link>
+          <button
+            type="button"
+            id="plan-withdraw"
+            phx-click="withdraw"
+            class="outline-button action-link"
+          >
+            {gettext("plan.withdraw")}
+          </button>
+        <% end %>
+        <.link
+          :if={publish_action?(@publish) && @publish.block_count > 0}
+          id="plan-publish"
+          navigate={"/plan/#{@plan.id}/publish"}
+          class="secondary-button action-link"
+        >
+          {gettext("plan.publish")}
+        </.link>
+        <button
+          :if={publish_action?(@publish) && @publish.block_count == 0}
+          type="button"
+          id="plan-publish"
+          disabled
+          aria-describedby="plan-publish-hint"
+          class="secondary-button action-link"
+        >
+          {gettext("plan.publish")}
+        </button>
+        <p
+          :if={publish_action?(@publish) && @publish.block_count == 0}
+          id="plan-publish-hint"
+          class="muted"
+        >
+          {gettext("plan.publish_hint")}
+        </p>
         <.link navigate="/practice" id="practice-today" class="primary-button action-link">
           <.icon name="hero-play" />
           <span :if={@plan.active}>{gettext("plan.practice_today")}</span>
@@ -65,6 +147,51 @@ defmodule FretmonkWeb.PlanComponents do
         </.link>
       </:aside>
     </.page_header>
+    """
+  end
+
+  @doc """
+  The inline confirmation of withdrawing the plan's publication (contracts/ui.md § 2). It takes
+  focus when it opens; cancelling returns focus to `#plan-withdraw`.
+  """
+  attr :plan, :map, required: true
+
+  def withdraw_panel(assigns) do
+    ~H"""
+    <section
+      id="plan-withdraw-panel"
+      role="region"
+      aria-labelledby="plan-withdraw-heading"
+      tabindex="-1"
+      phx-mounted={JS.focus()}
+      class="notice notice-neutral"
+    >
+      <div class="notice-body">
+        <h2 id="plan-withdraw-heading" class="notice-title" data-user-data>
+          {gettext("plan.withdraw.heading", title: @plan.name)}
+        </h2>
+        <p id="plan-withdraw-body">{gettext("plan.withdraw.body")}</p>
+        <div class="notice-actions">
+          <button
+            type="button"
+            id="plan-withdraw-cancel"
+            class="outline-button"
+            phx-click={JS.push("withdraw_cancel") |> JS.focus(to: "#plan-withdraw")}
+          >
+            {gettext("plan.withdraw.cancel")}
+          </button>
+          <button
+            type="button"
+            id="plan-withdraw-confirm"
+            class="outline-button withdraw-confirm"
+            phx-click="withdraw_confirm"
+            phx-disable-with={gettext("plan.withdraw.confirm")}
+          >
+            {gettext("plan.withdraw.confirm")}
+          </button>
+        </div>
+      </div>
+    </section>
     """
   end
 

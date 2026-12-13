@@ -24,9 +24,9 @@ defmodule Fretmonk.Plans do
   }
 
   alias Fretmonk.Clock
-  alias Fretmonk.{Gallery, Languages, Templates}
+  alias Fretmonk.{Gallery, Languages, Publications, Templates}
   alias Fretmonk.Metrics
-  alias Fretmonk.Plans.{Block, Change, Day, Plan, ReadyCopy, Tool}
+  alias Fretmonk.Plans.{Block, Change, Day, Ledger, Plan, ReadyCopy, Tool}
   alias Fretmonk.Repo
 
   # Bound parameters hold names and notes, so queries are never logged (R-19).
@@ -488,7 +488,7 @@ defmodule Fretmonk.Plans do
     end
   end
 
-  defp origin(%Plan{origin: :gallery} = plan),
+  defp origin(%Plan{origin: kind} = plan) when kind in [:gallery, :community],
     do: %{key: plan.source_key, title: plan.source_title, author: plan.source_author}
 
   defp origin(%Plan{}), do: nil
@@ -520,10 +520,10 @@ defmodule Fretmonk.Plans do
         with :ok <- check_copy_rate(user.id, request_id),
              :ok <- check_plan_limit(user.id),
              {:ok, source} <- Gallery.fetch_for_copy(key, Languages.content(user.locale)) do
-          if not again? and already_copied?(user.id, source.key) do
+          if not again? and already_copied?(user.id, :gallery, source.key) do
             {:already_copied, %{title: source.title}}
           else
-            payload = insert_copy(user.id, source)
+            payload = insert_copy(user.id, source, :gallery)
             {:ok, payload, %{plan_id: payload.plan.id}}
           end
         end
@@ -541,6 +541,41 @@ defmodule Fretmonk.Plans do
     result
   rescue
     # The transaction has rolled back: nothing was added, and the same request id may be retried.
+    _error -> :failed
+  end
+
+  @doc """
+  Copies the live publication `publication_id` into the scope user's account, with the same
+  rules, results and shared `copy` rate limit as `copy_ready_plan/4` (contracts/contexts.md
+  § 4). The copy is inactive with `origin: :community`; its exercises carry no template.
+  """
+  def copy_publication(%Scope{user: user}, request_id, publication_id, opts \\ []) do
+    again? = Keyword.get(opts, :again, false)
+
+    result =
+      with_request(user.id, request_id, "copy", fn ->
+        with :ok <- check_copy_rate(user.id, request_id),
+             :ok <- check_plan_limit(user.id),
+             {:ok, source} <- Gallery.fetch_publication_for_copy(publication_id) do
+          if not again? and already_copied?(user.id, :community, source.key) do
+            {:already_copied, %{title: source.title}}
+          else
+            payload = insert_copy(user.id, source, :community)
+            {:ok, payload, %{plan_id: payload.plan.id}}
+          end
+        end
+      end)
+
+    case result do
+      {:ok, %{duplicate: false}} ->
+        Metrics.record(user.id, :plan_copied, DateTime.to_date(DateTime.utc_now()))
+
+      _ ->
+        :ok
+    end
+
+    result
+  rescue
     _error -> :failed
   end
 
@@ -575,18 +610,23 @@ defmodule Fretmonk.Plans do
     if count >= @max_plans, do: {:limit, @max_plans}, else: :ok
   end
 
-  defp already_copied?(user_id, key) do
+  defp already_copied?(user_id, kind, key) do
     Repo.exists?(
       from(p in Plan,
-        where: p.user_id == ^user_id and p.origin == :gallery and p.source_key == ^key
+        where: p.user_id == ^user_id and p.origin == ^kind and p.source_key == ^key
       ),
       @repo_opts
     )
   end
 
-  defp insert_copy(user_id, source) do
+  defp insert_copy(user_id, source, kind) do
     now = DateTime.utc_now()
-    origin = %{source_key: source.key, source_title: source.title, source_author: "team"}
+
+    origin = %{
+      source_key: source.key,
+      source_title: source.title,
+      source_author: if(kind == :community, do: source.author_name, else: "team")
+    }
 
     taken =
       from(e in Exercise, where: e.user_id == ^user_id, select: e.name_key)
@@ -598,7 +638,7 @@ defmodule Fretmonk.Plans do
     ordered =
       Enum.map(ReadyCopy.distinct_templates(source.blocks), &Map.fetch!(template_by_id, &1))
 
-    names = ReadyCopy.assign_names(ordered, taken, gettext("plan.copy.team_mark"))
+    names = ReadyCopy.assign_names(ordered, taken, copy_mark(kind))
     copies = Map.new(ordered, &{&1.id, Ecto.UUID.generate()})
 
     exercise_rows =
@@ -608,7 +648,7 @@ defmodule Fretmonk.Plans do
         Map.merge(origin, %{
           id: Map.fetch!(copies, template.id),
           user_id: user_id,
-          template_id: template.id,
+          template_id: if(kind == :gallery, do: template.id),
           name: name,
           name_key: NameKey.normalize(name),
           category: template.category,
@@ -629,12 +669,11 @@ defmodule Fretmonk.Plans do
       end)
 
     Repo.insert_all(Exercise, exercise_rows, @repo_opts)
-    copy_clips(copies, now)
-    copy_audio(copies, now)
+    copy_media(kind, copies, ordered, now)
     FaultInjection.maybe_fail!(:plan_copy_exercises, user_id)
 
     plan =
-      Repo.insert!(Plan.copy_changeset(user_id, source.title, origin), @repo_opts)
+      Repo.insert!(Plan.copy_changeset(user_id, source.title, origin, kind), @repo_opts)
 
     FaultInjection.maybe_fail!(:plan_copy_plan, user_id)
 
@@ -662,6 +701,53 @@ defmodule Fretmonk.Plans do
     FaultInjection.maybe_fail!(:plan_copy_blocks, user_id)
 
     %{plan: plan, exercises_count: length(exercise_rows)}
+  end
+
+  defp copy_mark(:gallery), do: gettext("plan.copy.team_mark")
+  defp copy_mark(:community), do: gettext("plan.copy.community_mark")
+
+  # A team template's material is read from its rows; a publication carries its own inline.
+  defp copy_media(:gallery, copies, _ordered, now) do
+    copy_clips(copies, now)
+    copy_audio(copies, now)
+  end
+
+  defp copy_media(:community, copies, ordered, now) do
+    clips =
+      for template <- ordered, clip <- template.clips do
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: Map.fetch!(copies, template.id),
+          position: clip.position,
+          video_id: clip.video_id,
+          start_seconds: clip.start_seconds,
+          end_seconds: clip.end_seconds,
+          name: clip.name,
+          loop: clip.loop,
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    audio =
+      for template <- ordered, item <- template.audio_items do
+        %{
+          id: Ecto.UUID.generate(),
+          exercise_id: Map.fetch!(copies, template.id),
+          position: item.position,
+          url: item.url,
+          start_seconds: item.start_seconds,
+          end_seconds: item.end_seconds,
+          name: item.name,
+          kind: item.kind,
+          loop: item.loop,
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    if clips != [], do: Repo.insert_all(VideoClip, clips, @repo_opts)
+    if audio != [], do: Repo.insert_all(AudioItem, audio, @repo_opts)
   end
 
   # Each clip of a template is copied for the user's exercise.
@@ -755,6 +841,7 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
+        Publications.withdraw_for_plan_deletion!(plan.id)
         Repo.delete!(plan, @repo_opts)
 
         {:ok, %{plan_id: plan.id, was_active: plan.active},
@@ -765,50 +852,9 @@ defmodule Fretmonk.Plans do
     end)
   end
 
-  # One transaction: lock the user row, record `request_id` in the ledger, then act. A
-  # repeated id returns the first outcome with `duplicate: true`; an id used by another
-  # user or action is indistinguishable from a missing resource.
-  defp with_request(user_id, request_id, action, fun) do
-    with {:ok, request_id} <- cast_request_id(request_id) do
-      Repo.transaction(
-        fn ->
-          Repo.query!(
-            "SELECT 1 FROM users WHERE id = $1 FOR UPDATE",
-            [Ecto.UUID.dump!(user_id)],
-            @repo_opts
-          )
-
-          case record_request(request_id, user_id, action) do
-            {:duplicate, result} ->
-              replay(user_id, action, result)
-
-            :gone ->
-              Repo.rollback(:gone)
-
-            :ok ->
-              case fun.() do
-                {:ok, payload, result} ->
-                  Repo.update_all(
-                    from(c in Change, where: c.id == ^request_id),
-                    [set: [result: result]],
-                    @repo_opts
-                  )
-
-                  Map.put(payload, :duplicate, false)
-
-                refusal ->
-                  Repo.rollback(refusal)
-              end
-          end
-        end,
-        @repo_opts
-      )
-      |> case do
-        {:ok, payload} -> {:ok, payload}
-        {:error, reply} -> reply
-      end
-    end
-  end
+  # The shared ledger transaction (`Plans.Ledger`), with this module's replays.
+  defp with_request(user_id, request_id, action, fun),
+    do: Ledger.run(user_id, request_id, action, fun, &replay/3)
 
   defp replay(user_id, "create", %{"plan_id" => plan_id}) do
     case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
@@ -862,38 +908,6 @@ defmodule Fretmonk.Plans do
   end
 
   defp replay(_user_id, _action, _result), do: Repo.rollback(:gone)
-
-  defp cast_request_id(value) do
-    case Ecto.UUID.cast(value) do
-      {:ok, id} -> {:ok, id}
-      :error -> {:invalid, %{request_id: "plan.error.change_invalid"}}
-    end
-  end
-
-  defp record_request(request_id, user_id, action) do
-    row = %{id: request_id, user_id: user_id, action: action, inserted_at: DateTime.utc_now()}
-
-    case Repo.insert_all(
-           Change,
-           [row],
-           [on_conflict: :nothing, conflict_target: :id] ++ @repo_opts
-         ) do
-      {1, _} ->
-        :ok
-
-      {0, _} ->
-        case Repo.one(
-               from(c in Change,
-                 where: c.id == ^request_id and c.user_id == ^user_id and c.action == ^action,
-                 select: c.result
-               ),
-               @repo_opts
-             ) do
-          nil -> :gone
-          result -> {:duplicate, result}
-        end
-    end
-  end
 
   @doc """
   Applies one client change atomically and at most once (R-03, R-08).

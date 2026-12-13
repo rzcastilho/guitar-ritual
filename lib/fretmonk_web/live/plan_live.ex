@@ -13,7 +13,7 @@ defmodule FretmonkWeb.PlanLive do
 
   alias Fretmonk.Exercises
   alias Fretmonk.Exercises.{Category, FaultInjection}
-  alias Fretmonk.Plans
+  alias Fretmonk.{Plans, Publications}
 
   @max_query_length 200
 
@@ -21,7 +21,8 @@ defmodule FretmonkWeb.PlanLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(plan: nil, active_name: nil)
+     |> assign(plan: nil, active_name: nil, publish: nil)
+     |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:library, [])
@@ -36,8 +37,11 @@ defmodule FretmonkWeb.PlanLive do
       {:ok, plan} ->
         {:noreply,
          socket
-         |> assign(plan: plan, action_status: socket.assigns.next_status, next_status: nil)
+         |> assign(plan: plan, action_status: action_status(socket), next_status: nil)
+         |> assign(withdraw_confirm?: false)
+         |> consume_publish_status()
          |> load_plans()
+         |> load_publish_state()
          |> load_library()}
 
       :not_found ->
@@ -47,6 +51,14 @@ defmodule FretmonkWeb.PlanLive do
          |> push_patch(to: ~p"/plan", replace: true)}
     end
   end
+
+  # A status carried by a patch, else the one the publish page left in the flash.
+  defp action_status(socket),
+    do: socket.assigns.next_status || Phoenix.Flash.get(socket.assigns.flash, :publish_status)
+
+  # The static render keeps the flash for the connected mount, which is where it is consumed.
+  defp consume_publish_status(socket),
+    do: if(connected?(socket), do: clear_flash(socket, :publish_status), else: socket)
 
   # `/plan/:id` selects that plan; `/plan` the default one (possibly none).
   defp select_plan(scope, %{"id" => id}) do
@@ -100,13 +112,54 @@ defmodule FretmonkWeb.PlanLive do
   def handle_event("clear_filters", _params, socket),
     do: {:noreply, socket |> assign(q: "", category: nil) |> load_library()}
 
+  def handle_event("withdraw", _params, %{assigns: %{publish: %{status: :published}}} = socket),
+    do:
+      {:noreply,
+       assign(socket, withdraw_confirm?: true, withdraw_request_id: Ecto.UUID.generate())}
+
+  def handle_event("withdraw_cancel", _params, socket) do
+    {:noreply, assign(socket, withdraw_confirm?: false)}
+  end
+
+  def handle_event("withdraw_confirm", _params, %{assigns: %{withdraw_confirm?: true}} = socket) do
+    scope = socket.assigns.current_scope
+
+    result =
+      guarded(fn ->
+        Publications.withdraw(scope, socket.assigns.withdraw_request_id, socket.assigns.plan.id)
+      end)
+
+    socket = assign(socket, withdraw_confirm?: false)
+
+    case result do
+      {:ok, %{already_withdrawn?: true}} ->
+        {:noreply, withdrawn(socket, gettext("plan.withdraw.already"))}
+
+      {:ok, _withdrawn} ->
+        {:noreply, withdrawn(socket, gettext("plan.withdraw.done"))}
+
+      :not_found ->
+        {:noreply, socket |> load_publish_state() |> assign(action_status: nil) |> not_found()}
+
+      _gone_or_failed ->
+        {:noreply,
+         socket
+         |> assign(withdraw_confirm?: true)
+         |> put_flash(:error, gettext("plan.withdraw.failed"))}
+    end
+  end
+
+  def handle_event("withdraw_confirm", _params, socket), do: {:noreply, socket}
+
   def handle_event("load", %{"plan_id" => plan_id}, socket),
     do: {:reply, load_reply(socket.assigns.current_scope, plan_id), socket}
 
   def handle_event("load", _params, socket), do: {:reply, plan_gone_reply(), socket}
 
   def handle_event("change", params, socket) do
-    {:reply, change_reply(socket.assigns.current_scope, params), socket}
+    reply = change_reply(socket.assigns.current_scope, params)
+    socket = if reply[:status] == "ok", do: load_publish_state(socket), else: socket
+    {:reply, reply, socket}
   end
 
   # A database failure answers `retry`; the board shows its failure block with "Try again" (R-04).
@@ -195,6 +248,20 @@ defmodule FretmonkWeb.PlanLive do
     assign(socket, active_name: active && active.name)
   end
 
+  # Whether the plan can be published (it has blocks) and whether it already is.
+  defp load_publish_state(%{assigns: %{plan: nil}} = socket), do: socket
+
+  defp load_publish_state(socket) do
+    case Publications.publish_state(socket.assigns.current_scope, socket.assigns.plan.id) do
+      {:ok, state} -> assign(socket, publish: state)
+      :not_found -> assign(socket, publish: nil)
+    end
+  end
+
+  defp withdrawn(socket, status) do
+    socket |> load_publish_state() |> assign(action_status: status)
+  end
+
   defp plan_gone_reply,
     do: %{status: "plan_gone", message: gettext("plan.status.plan_deleted")}
 
@@ -228,7 +295,9 @@ defmodule FretmonkWeb.PlanLive do
       <%= if @plan do %>
         <div class="plan-screen">
           <div class="plan-content">
-            <.plan_header plan={@plan} active_name={@active_name} />
+            <.plan_header plan={@plan} active_name={@active_name} publish={@publish} />
+
+            <.withdraw_panel :if={@withdraw_confirm?} plan={@plan} />
 
             <p
               :if={@action_status}

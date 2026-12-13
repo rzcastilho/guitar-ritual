@@ -5,7 +5,150 @@ defmodule Fretmonk.AccountsTest do
   alias Fretmonk.Accounts.{Scope, User}
   alias Fretmonk.Exercises.FaultInjection
 
+  import Ecto.Query
   import Fretmonk.AccountsFixtures
+  import Fretmonk.PlansFixtures, only: []
+
+  describe "account deletion and publications" do
+    alias Fretmonk.Publications.Publication
+    alias Fretmonk.Plans.Plan
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.PublicationsFixtures
+
+    setup do
+      author = scope_fixture(user_fixture())
+      published = publication_fixture(author)
+      withdrawn_plan = publishable_plan_fixture(author)
+      withdrawn = publication_fixture(author, withdrawn_plan)
+      {:ok, _} = Fretmonk.Publications.withdraw(author, Ecto.UUID.generate(), withdrawn_plan.id)
+
+      reader = scope_fixture(user_fixture())
+
+      {:ok, %{plan: copy}} =
+        Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), published.id)
+
+      %{author: author, ids: [published.id, withdrawn.id], copy: copy}
+    end
+
+    test "delete_own_account/1 erases every publication, copies stay", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(ctx.author)
+      assert Repo.all(from p in Publication, where: p.id in ^ctx.ids) == []
+      assert %Plan{origin: :community} = Repo.get!(Plan, ctx.copy.id)
+    end
+
+    test "delete_account/1 erases every publication, copies stay", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.author.user)
+      assert Repo.all(from p in Publication, where: p.id in ^ctx.ids) == []
+      assert %Plan{origin: :community} = Repo.get!(Plan, ctx.copy.id)
+    end
+  end
+
+  describe "account deletion and reports (039)" do
+    alias Fretmonk.Reports
+    alias Fretmonk.Reports.Report
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.ReportsFixtures
+
+    setup do
+      reporter = user_fixture()
+      pending = report_fixture(reporter)
+      forwarded = report_fixture(reporter, nil, forwarded_at: DateTime.utc_now())
+      %{reporter: reporter, pending: pending, forwarded: forwarded}
+    end
+
+    defp assert_detached(ctx) do
+      for report <- [ctx.pending, ctx.forwarded] do
+        reloaded = Repo.get!(Report, report.id)
+        assert reloaded.reporter_id == nil
+        assert reloaded.reporter_name == nil
+      end
+
+      assert Repo.get!(Report, ctx.forwarded.id).forwarded_at
+      assert is_nil(Repo.get!(Report, ctx.pending.id).forwarded_at)
+
+      payload = Reports.payload(Reports.get_for_forwarding(ctx.pending.id))
+      assert payload["reporter"] == %{"id" => nil, "name" => "deleted account"}
+    end
+
+    test "delete_account/1 detaches the reporter", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.reporter)
+      assert_detached(ctx)
+    end
+
+    test "delete_own_account/1 detaches the reporter", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(scope_fixture(ctx.reporter))
+      assert_detached(ctx)
+    end
+
+    test "deleting the author erases reports about their publications" do
+      publication = reportable_publication_fixture()
+      report = report_fixture(user_fixture(), publication)
+
+      assert {:ok, _} = Accounts.delete_account(%User{id: publication.user_id})
+      assert Repo.get(Report, report.id) == nil
+    end
+  end
+
+  describe "account deletion and moderation records (040, FR-021)" do
+    alias Fretmonk.Moderation
+    alias Fretmonk.Moderation.Record
+    alias Fretmonk.Publications.Publication
+
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.ModerationFixtures
+    import Fretmonk.PublicationsFixtures
+    import Fretmonk.ReportsFixtures
+
+    setup do
+      Fretmonk.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      {identity, _token} = team_identity_fixture(%{label: "Ana (moderation)"})
+      author = scope_fixture(user_fixture())
+      publication = publication_fixture(author)
+      report = report_fixture(user_fixture(), publication)
+      {:ok, _} = Moderation.withdraw(identity, publication.id, %{"reason" => "private reason"})
+
+      other = publication_fixture(scope_fixture(user_fixture()))
+      {:ok, _} = Moderation.withdraw(identity, other.id, %{"reason" => "other reason"})
+
+      %{author: author, publication: publication, report: report, other: other}
+    end
+
+    defp author_records(publication_id),
+      do: Repo.all(from r in Record, where: r.publication_id == ^publication_id)
+
+    defp assert_cleared(ctx) do
+      assert [record] = author_records(ctx.publication.id)
+
+      assert %{
+               action: :withdraw,
+               outcome: :changed,
+               reason: nil,
+               identity_label: "Ana (moderation)",
+               prior_state: :published,
+               resulting_state: :withdrawn_by_team,
+               publication_id: id
+             } = record
+
+      assert id == ctx.publication.id
+      assert %DateTime{} = record.occurred_at
+
+      assert Repo.get(Publication, ctx.publication.id) == nil
+      assert Repo.get(Fretmonk.Reports.Report, ctx.report.id) == nil
+      assert [%{reason: "other reason"}] = author_records(ctx.other.id)
+    end
+
+    test "delete_account/1 clears reasons and keeps the rest", ctx do
+      assert {:ok, _} = Accounts.delete_account(ctx.author.user)
+      assert_cleared(ctx)
+    end
+
+    test "delete_own_account/1 clears reasons and keeps the rest", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(ctx.author)
+      assert_cleared(ctx)
+    end
+  end
 
   describe "sign_in_with_identity/2 language" do
     test "a new account gets the detected language" do

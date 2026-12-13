@@ -2,6 +2,7 @@ defmodule FretmonkWeb.PlanLiveTest do
   # The fault-injection seam is global, so this file does not run concurrently.
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures
   import Fretmonk.TemplatesFixtures
@@ -752,6 +753,201 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/plan/#{copy.id}")
       assert has_element?(view, "#plan-origin")
+    end
+  end
+
+  describe "publishing" do
+    test "offers the publish page once the plan has blocks", %{conn: conn, scope: scope} do
+      plan = plan_fixture(scope, name: "Fresh")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-publish[disabled][aria-describedby='plan-publish-hint']")
+      assert has_element?(view, "#plan-publish-hint")
+      refute has_element?(view, "#plan-publish[href]")
+      refute has_element?(view, "#plan-published")
+
+      Fretmonk.PlansFixtures.block_fixture(scope, plan, exercise_fixture(scope), %{day: 2})
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-publish[href='/plan/#{plan.id}/publish']")
+      refute has_element?(view, "#plan-publish-hint")
+      refute has_element?(view, "#plan-published")
+    end
+
+    test "marks a published plan and links to its publication", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(view, "#plan-published")
+
+      assert has_element?(
+               view,
+               "#plan-published-link[href='/gallery/publications/#{publication.id}']"
+             )
+
+      refute has_element?(view, "#plan-publish")
+      refute has_element?(view, "#plan-action-status")
+    end
+
+    test "offers update and withdraw, and flags unpublished changes", %{
+      conn: conn,
+      scope: scope
+    } do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(
+               view,
+               "#plan-update-publication[href='/plan/#{plan.id}/publish/update']"
+             )
+
+      assert has_element?(view, "#plan-withdraw")
+      refute has_element?(view, "#plan-unpublished-changes")
+
+      block_fixture(scope, plan, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-unpublished-changes")
+    end
+
+    test "a withdrawn publication offers publishing again", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      Fretmonk.Repo.update_all(
+        from(p in Fretmonk.Publications.Publication, where: p.id == ^publication.id),
+        set: [status: :withdrawn_by_author, withdrawn_at: DateTime.utc_now()]
+      )
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-publish[href='/plan/#{plan.id}/publish']")
+      refute has_element?(view, "#plan-published")
+      refute has_element?(view, "#plan-update-publication")
+      refute has_element?(view, "#plan-withdraw")
+    end
+
+    test "a publication withdrawn by the team shows no publication elements", %{
+      conn: conn,
+      scope: scope
+    } do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      Fretmonk.Repo.update_all(
+        from(p in Fretmonk.Publications.Publication, where: p.id == ^publication.id),
+        set: [
+          status: :withdrawn_by_team,
+          team_prior_status: :published,
+          withdrawn_at: DateTime.utc_now()
+        ]
+      )
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      for id <- ~w(plan-published plan-unpublished-changes plan-published-link
+                   plan-update-publication plan-withdraw plan-publish) do
+        refute has_element?(view, "##{id}")
+      end
+    end
+
+    test "shows the status the publish page leaves behind", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      conn = Phoenix.ConnTest.init_test_session(conn, %{})
+
+      conn =
+        conn
+        |> Phoenix.ConnTest.fetch_flash()
+        |> Phoenix.Controller.put_flash(:publish_status, "Your plan is live in the gallery.")
+
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      assert has_element?(view, "#plan-action-status", "live in the gallery")
+    end
+  end
+
+  describe "withdrawing the publication" do
+    setup %{scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+      %{plan: plan, publication: publication}
+    end
+
+    test "the button opens the panel with the heading and the statement", %{
+      conn: conn,
+      plan: plan
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      refute has_element?(view, "#plan-withdraw-panel")
+
+      view |> element("#plan-withdraw") |> render_click()
+
+      assert has_element?(
+               view,
+               "#plan-withdraw-panel[role=region][aria-labelledby=plan-withdraw-heading]"
+             )
+
+      assert has_element?(view, "#plan-withdraw-heading")
+      assert has_element?(view, "#plan-withdraw-body")
+      assert has_element?(view, "#plan-withdraw-cancel")
+      assert has_element?(view, "#plan-withdraw-confirm")
+    end
+
+    test "cancel closes the panel and writes nothing", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      view |> element("#plan-withdraw") |> render_click()
+      view |> element("#plan-withdraw-cancel") |> render_click()
+
+      refute has_element?(view, "#plan-withdraw-panel")
+      assert has_element?(view, "#plan-withdraw")
+
+      assert Fretmonk.Repo.get!(Fretmonk.Publications.Publication, publication.id).status ==
+               :published
+    end
+
+    test "confirm withdraws, shows the status and offers publishing again", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      view |> element("#plan-withdraw") |> render_click()
+      view |> element("#plan-withdraw-confirm") |> render_click()
+
+      refute has_element?(view, "#plan-withdraw-panel")
+      assert has_element?(view, "#plan-action-status[role=status]")
+      refute has_element?(view, "#plan-published")
+      refute has_element?(view, "#plan-withdraw")
+      assert has_element?(view, "#plan-publish[href='/plan/#{plan.id}/publish']")
+
+      row = Fretmonk.Repo.get!(Fretmonk.Publications.Publication, publication.id)
+      assert row.status == :withdrawn_by_author
+    end
+
+    test "a publication already withdrawn elsewhere says so", %{
+      conn: conn,
+      scope: scope,
+      plan: plan
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      view |> element("#plan-withdraw") |> render_click()
+      {:ok, _} = Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      view |> element("#plan-withdraw-confirm") |> render_click()
+
+      assert has_element?(view, "#plan-action-status")
+      assert has_element?(view, "#plan-publish")
+      refute has_element?(view, "#plan-withdraw-panel")
+    end
+
+    test "confirm without opening the panel is ignored", %{conn: conn, plan: plan} do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      render_hook(view, "withdraw_confirm", %{})
+      assert has_element?(view, "#plan-published")
     end
   end
 end

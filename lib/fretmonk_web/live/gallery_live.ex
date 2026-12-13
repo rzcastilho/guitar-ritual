@@ -2,7 +2,7 @@ defmodule FretmonkWeb.GalleryLive do
   @moduledoc """
   The team's ready-made plans, newest first (contracts/ui-gallery.md § 2).
 
-  The filters live in the address (`q`, `level`, `topic`), so a reload, a link or the browser's
+  The filters live in the address (`q`, `level`, `topic`, `source`), so a reload, a link or the browser's
   back button restores the same list. Cards are streamed 20 at a time; the count is its own
   assign because streams cannot be counted. Gallery content is read-only: the only events are
   the filter form, "clear filters" and "show more".
@@ -79,6 +79,9 @@ defmodule FretmonkWeb.GalleryLive do
 
   defp list_query(filters), do: Gallery.filters_to_params(filters)
 
+  defp plan_path(%{kind: :community} = card, filters),
+    do: ~p"/gallery/publications/#{card.id}?#{list_query(filters)}"
+
   defp plan_path(card, filters), do: ~p"/gallery/plans/#{card.key}?#{list_query(filters)}"
 
   @impl true
@@ -109,7 +112,12 @@ defmodule FretmonkWeb.GalleryLive do
           <% not @any_plans -> %>
             <.empty_state />
           <% true -> %>
-            <.filters q={@filters.q} level={@filters.level} topic={@filters.topic} />
+            <.filters
+              q={@filters.q}
+              level={@filters.level}
+              topic={@filters.topic}
+              source={@filters.source}
+            />
 
             <p id="gallery-count" role="status" aria-live="polite" class="gallery-count">
               {ngettext("gallery.count.one", "gallery.count.other", @total, count: @total)}

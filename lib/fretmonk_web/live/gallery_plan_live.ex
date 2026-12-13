@@ -10,7 +10,7 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   import FretmonkWeb.GalleryComponents
 
-  alias Fretmonk.{Gallery, Plans}
+  alias Fretmonk.{Gallery, Plans, Reports}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -23,7 +23,11 @@ defmodule FretmonkWeb.GalleryPlanLive do
        exercise: nil,
        copy: nil,
        copy_error: nil,
-       warn_again: false
+       warn_again: false,
+       report: :closed,
+       report_form: nil,
+       report_notice: nil,
+       report_error: nil
      )}
   end
 
@@ -31,7 +35,17 @@ defmodule FretmonkWeb.GalleryPlanLive do
   def handle_params(params, _uri, socket) do
     filters = Gallery.parse_filters(params)
     scope = socket.assigns.current_scope
-    socket = assign(socket, filters: filters, plan: nil, exercise: nil)
+
+    socket =
+      assign(socket,
+        filters: filters,
+        plan: nil,
+        exercise: nil,
+        report: :closed,
+        report_form: nil,
+        report_notice: nil,
+        report_error: nil
+      )
 
     case socket.assigns.live_action do
       :show ->
@@ -42,6 +56,22 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
       :exercise ->
         case Gallery.get_plan_exercise(scope, params["key"], params["template_key"]) do
+          {:ok, view} -> {:noreply, assign(socket, exercise: view)}
+          {:error, :not_found} -> {:noreply, socket}
+        end
+
+      :publication ->
+        case Gallery.get_publication(scope, params["id"]) do
+          {:ok, plan} ->
+            report = if Reports.reported?(scope, plan.id), do: :sent, else: :closed
+            {:noreply, assign(socket, plan: plan, report: report)}
+
+          {:error, :not_found} ->
+            {:noreply, socket}
+        end
+
+      :publication_exercise ->
+        case Gallery.get_publication_exercise(scope, params["id"], params["ref"]) do
           {:ok, view} -> {:noreply, assign(socket, exercise: view)}
           {:error, :not_found} -> {:noreply, socket}
         end
@@ -68,13 +98,110 @@ defmodule FretmonkWeb.GalleryPlanLive do
   def handle_event("not_now", _params, %{assigns: %{copy: %{id: copy_id}}} = socket),
     do: {:noreply, redirect(socket, to: ~p"/plan/#{copy_id}")}
 
+  def handle_event("open_report", _params, socket) do
+    with_reportable(socket, fn socket ->
+      assign(socket,
+        report: :open,
+        report_form: to_form(Reports.change_form(%{})),
+        report_error: nil
+      )
+    end)
+  end
+
+  def handle_event("cancel_report", _params, socket) do
+    with_reportable(socket, &assign(&1, report: :closed, report_form: nil, report_error: nil))
+  end
+
+  def handle_event("validate_report", %{"report_form" => params}, socket) do
+    with_reportable(socket, fn socket ->
+      # Errors show only after a send attempt: keep the action the form already has.
+      assign(socket, report_form: to_form(Reports.change_form(params)))
+    end)
+  end
+
+  def handle_event("send_report", %{"report_form" => params}, socket) do
+    with_reportable(socket, &send_report(&1, params))
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
-  defp run_copy(%{assigns: %{plan: %{key: key}}} = socket, request_id, again?) do
+  # Report events act only on a community plan of another author that is not yet reported.
+  defp with_reportable(
+         %{assigns: %{plan: %{kind: :community, own?: false}, report: state}} = socket,
+         fun
+       )
+       when state in [:closed, :open],
+       do: {:noreply, fun.(socket)}
+
+  defp with_reportable(socket, _fun), do: {:noreply, socket}
+
+  defp invalid_message(changeset) do
+    case Keyword.keys(changeset.errors) do
+      [:comment | _] ->
+        gettext("report.error.comment_too_long", max: Reports.ReportForm.comment_max())
+
+      _ ->
+        gettext("report.error.reason_required")
+    end
+  end
+
+  defp send_report(%{assigns: %{plan: plan, current_scope: scope}} = socket, params) do
+    case Reports.submit(scope, plan.id, params, url: url(~p"/gallery/publications/#{plan.id}")) do
+      {:ok, _report_or_already_reported} ->
+        assign(socket,
+          report: :sent,
+          report_form: nil,
+          report_error: nil,
+          report_notice: :received
+        )
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        assign(socket,
+          report_form: to_form(changeset, action: :validate),
+          report_error: invalid_message(changeset)
+        )
+
+      {:rate_limited, wait} ->
+        assign(socket,
+          report_form: to_form(Reports.change_form(params)),
+          report_error: rate_limited_message(wait)
+        )
+
+      {:error, :not_found} ->
+        assign(socket, report: :closed, report_form: nil, report_error: nil)
+
+      {:error, :unavailable} ->
+        assign(socket, plan: nil, report: :closed, report_form: nil, report_error: nil)
+
+      _failed ->
+        assign(socket, report_error: gettext("report.error.failed"))
+    end
+  end
+
+  defp rate_limited_message({:minutes, n}) do
+    ngettext("report.error.rate_limited_minutes", "report.error.rate_limited_minutes.other", n,
+      count: n,
+      limit: 10
+    )
+  end
+
+  defp rate_limited_message({:hours, n}) do
+    ngettext("report.error.rate_limited_hours", "report.error.rate_limited_hours.other", n,
+      count: n,
+      limit: 10
+    )
+  end
+
+  defp run_copy(%{assigns: %{plan: %{key: key} = plan}} = socket, request_id, again?) do
     scope = socket.assigns.current_scope
     socket = assign(socket, copy_error: nil)
 
-    case Plans.copy_ready_plan(scope, request_id, key, again: again?) do
+    result =
+      if Map.get(plan, :kind) == :community,
+        do: Plans.copy_publication(scope, request_id, key, again: again?),
+        else: Plans.copy_ready_plan(scope, request_id, key, again: again?)
+
+    case result do
       {:ok, %{plan: copy}} ->
         {:reply, %{outcome: "copied"},
          assign(socket, copy: %{id: copy.id, name: copy.name}, warn_again: false)}
@@ -109,6 +236,16 @@ defmodule FretmonkWeb.GalleryPlanLive do
   defp limit_message(limit),
     do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
 
+  defp open_href(%{kind: :community, id: id}, filters),
+    do: &~p"/gallery/publications/#{id}/exercises/#{&1}?#{query(filters)}"
+
+  defp open_href(%{key: key}, filters),
+    do: &~p"/gallery/plans/#{key}/exercises/#{&1}?#{query(filters)}"
+
+  defp exercise_back(%{key: key}, filters), do: ~p"/gallery/plans/#{key}?#{query(filters)}"
+
+  defp exercise_back(%{id: id}, filters), do: ~p"/gallery/publications/#{id}?#{query(filters)}"
+
   defp query(filters), do: Gallery.filters_to_params(filters)
 
   @impl true
@@ -128,13 +265,17 @@ defmodule FretmonkWeb.GalleryPlanLive do
             copy={@copy}
             warn_again={@warn_again}
             copy_error={@copy_error}
+            report={@report}
+            report_form={@report_form}
+            report_notice={@report_notice}
+            report_error={@report_error}
             back_href={@list_path}
-            open_href={&~p"/gallery/plans/#{@plan.key}/exercises/#{&1}?#{query(@filters)}"}
+            open_href={open_href(@plan, @filters)}
           />
         <% @exercise -> %>
           <.exercise_view
             view={@exercise}
-            back_href={~p"/gallery/plans/#{@exercise.plan.key}?#{query(@filters)}"}
+            back_href={exercise_back(@exercise.plan, @filters)}
           />
         <% true -> %>
           <.unavailable back_href={@list_path} />

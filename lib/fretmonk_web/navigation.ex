@@ -12,7 +12,7 @@ defmodule FretmonkWeb.Navigation do
       path: "/plan",
       label_key: "menu.plan",
       title_key: "page_title.plan",
-      live_views: [FretmonkWeb.PlanLive, FretmonkWeb.PlansLive]
+      live_views: [FretmonkWeb.PlanLive, FretmonkWeb.PlansLive, FretmonkWeb.PublishPlanLive]
     },
     %{
       id: :practice,

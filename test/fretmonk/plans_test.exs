@@ -4,8 +4,10 @@ defmodule Fretmonk.PlansTest do
   alias Fretmonk.Plans
   alias Fretmonk.Plans.{Block, Change, Plan}
 
+  import Fretmonk.AccountsFixtures, only: [user_fixture: 1]
   import Fretmonk.ExercisesFixtures
   import Fretmonk.PlansFixtures, except: [change: 1, change: 2]
+  import Fretmonk.PublicationsFixtures
 
   alias Fretmonk.PlansFixtures
 
@@ -1230,6 +1232,246 @@ defmodule Fretmonk.PlansTest do
 
       assert [%{exercise_name: "Shared" <> _}] =
                Plans.snapshot(scope, plan.id).blocks |> Enum.filter(&(&1.origin == "template"))
+    end
+  end
+
+  describe "delete_plan/3 and publications (US4)" do
+    alias Fretmonk.Publications.Publication
+
+    test "withdraws a published publication in the same transaction", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      reloaded = Repo.get!(Publication, publication.id)
+      assert reloaded.status == :withdrawn_by_author
+      assert reloaded.withdrawn_at
+      assert reloaded.source_plan_id == nil
+      refute Repo.get(Plan, plan.id)
+    end
+
+    test "a rolled back deletion leaves plan and publication as they were", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert {:error, :abort} =
+               Repo.transaction(fn ->
+                 {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+                 Repo.rollback(:abort)
+               end)
+
+      assert Repo.get(Plan, plan.id)
+      assert Repo.get!(Publication, publication.id).status == :published
+    end
+
+    test "an already withdrawn publication is left unchanged", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+      {:ok, _} = Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      before = Repo.get!(Publication, publication.id)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert Repo.get!(Publication, publication.id).withdrawn_at == before.withdrawn_at
+      assert Repo.get!(Publication, publication.id).status == :withdrawn_by_author
+    end
+
+    test "other users' copies stay intact with their origin", %{scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+      reader = scope_fixture()
+      {:ok, %{plan: copy}} = Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert %Plan{origin: :community} = Repo.get!(Plan, copy.id)
+    end
+
+    test "publications_published_has_source rejects a published row without a plan", %{
+      scope: scope
+    } do
+      plan = publishable_plan_fixture(scope)
+      publication = publication_fixture(scope, plan)
+
+      assert_raise Postgrex.Error, ~r/publications_published_has_source/, fn ->
+        Repo.query!("UPDATE publications SET source_plan_id = NULL WHERE id = $1", [
+          Ecto.UUID.dump!(publication.id)
+        ])
+      end
+
+      assert Repo.get!(Plan, plan.id)
+    end
+  end
+
+  describe "copy_publication/4" do
+    alias Fretmonk.Exercises
+    alias Fretmonk.Exercises.{AudioItem, Exercise, VideoClip}
+
+    setup do
+      author = scope_fixture(user_fixture(%{name: "Ana Souza"}))
+      plan = plan_fixture(author, name: "Week one")
+
+      attrs =
+        3
+        |> exercise_attrs_with_clips(%{name: "Shared scale"})
+        |> Map.put("audio_items", audio_attrs(2))
+
+      {:ok, exercise, _} = Exercises.create_exercise(author, attrs)
+      block_fixture(author, plan, exercise, %{day: 1})
+      block_fixture(author, plan, exercise_fixture(author, %{name: "Second"}), %{day: 3})
+
+      publication = publication_fixture(author, plan)
+      {:ok, publication: publication, reader: scope_fixture()}
+    end
+
+    defp copy_p(scope, publication, opts \\ []),
+      do: Plans.copy_publication(scope, Ecto.UUID.generate(), publication.id, opts)
+
+    defp user_exercises(scope) do
+      Repo.all(from(e in Exercise, where: e.user_id == ^scope.user.id, order_by: e.name))
+    end
+
+    test "creates an inactive community plan with its origin", %{
+      publication: publication,
+      reader: reader
+    } do
+      assert {:ok, %{plan: plan, exercises_count: 2, duplicate: false}} =
+               copy_p(reader, publication)
+
+      assert %Plan{
+               origin: :community,
+               active: false,
+               name: "Week of scales",
+               source_key: key,
+               source_title: "Week of scales",
+               source_author: "Ana Souza"
+             } = plan
+
+      assert key == publication.id
+      assert length(Repo.all(from(b in Block, where: b.plan_id == ^plan.id))) == 2
+    end
+
+    test "copies exercises without a template, with their clips and audio", %{
+      publication: publication,
+      reader: reader
+    } do
+      {:ok, _} = copy_p(reader, publication)
+
+      assert [second, shared] = user_exercises(reader)
+      assert shared.name == "Shared scale"
+      assert second.name == "Second"
+      assert is_nil(shared.template_id) and is_nil(second.template_id)
+      assert shared.source_key == publication.id
+      assert shared.source_author == "Ana Souza"
+      assert Repo.aggregate(from(c in VideoClip, where: c.exercise_id == ^shared.id), :count) == 3
+      assert Repo.aggregate(from(a in AudioItem, where: a.exercise_id == ^shared.id), :count) == 2
+    end
+
+    test "marks a name clash with the community mark", %{publication: publication, reader: reader} do
+      exercise_fixture(reader, %{name: "Shared scale"})
+      {:ok, _} = copy_p(reader, publication)
+
+      names = reader |> user_exercises() |> Enum.map(& &1.name)
+      assert length(Enum.uniq(names)) == 3
+      assert Enum.any?(names, &(&1 =~ ~r/^Shared scale .+/))
+    end
+
+    test "the same request id twice makes one copy", %{publication: publication, reader: reader} do
+      id = Ecto.UUID.generate()
+
+      assert {:ok, %{duplicate: false, plan: first}} =
+               Plans.copy_publication(reader, id, publication.id)
+
+      assert {:ok, %{duplicate: true, plan: second}} =
+               Plans.copy_publication(reader, id, publication.id)
+
+      assert first.id == second.id
+      assert length(user_exercises(reader)) == 2
+    end
+
+    test "copying again warns, and again: true copies once more", %{
+      publication: publication,
+      reader: reader
+    } do
+      {:ok, _} = copy_p(reader, publication)
+
+      assert {:already_copied, %{title: "Week of scales"}} = copy_p(reader, publication)
+      assert {:ok, %{plan: _}} = copy_p(reader, publication, again: true)
+      assert length(user_exercises(reader)) == 4
+    end
+
+    test "a withdrawn publication is refused and nothing is created",
+         %{reader: reader, publication: publication} do
+      Repo.update_all("publications",
+        set: [status: "withdrawn_by_author", withdrawn_at: DateTime.utc_now()]
+      )
+
+      assert {:error, :not_found} = copy_p(reader, publication)
+      assert user_exercises(reader) == []
+      assert Plans.list_plans(reader) == []
+    end
+
+    test "unknown and malformed ids are not found and write nothing", %{reader: reader} do
+      assert {:error, :not_found} =
+               Plans.copy_publication(reader, Ecto.UUID.generate(), Ecto.UUID.generate())
+
+      assert {:error, :not_found} = Plans.copy_publication(reader, Ecto.UUID.generate(), "nope")
+      assert user_exercises(reader) == []
+    end
+
+    test "an erased publication is not found", %{publication: publication, reader: reader} do
+      Repo.delete!(publication)
+      assert {:error, :not_found} = copy_p(reader, publication)
+    end
+
+    test "shares the copy rate limit with team copies", %{
+      publication: publication,
+      reader: reader
+    } do
+      for _ <- 1..10, do: {:ok, _} = copy_p(reader, publication, again: true)
+
+      assert {:rate_limited, minutes} = copy_p(reader, publication, again: true)
+      assert minutes in 59..60
+    end
+
+    test "the plan limit refuses the copy", %{publication: publication, reader: reader} do
+      for n <- 1..Plans.max_plans(),
+          do: {:ok, _} = Plans.create_plan(reader, Ecto.UUID.generate(), "P #{n}")
+
+      assert {:limit, 100} = copy_p(reader, publication)
+      assert user_exercises(reader) == []
+    end
+
+    test "another user's request id is gone", %{publication: publication, reader: reader} do
+      id = Ecto.UUID.generate()
+      {:ok, _} = Plans.copy_publication(reader, id, publication.id)
+      assert :gone = Plans.copy_publication(scope_fixture(), id, publication.id)
+    end
+
+    test "a failure rolls everything back and the retry succeeds", %{
+      publication: publication,
+      reader: reader
+    } do
+      id = Ecto.UUID.generate()
+      Fretmonk.Exercises.FaultInjection.fail_next!(:plan_copy_plan, reader.user.id)
+
+      assert :failed = Plans.copy_publication(reader, id, publication.id)
+      assert user_exercises(reader) == []
+      assert Repo.aggregate(from(p in Plan, where: p.user_id == ^reader.user.id), :count) == 0
+
+      assert {:ok, %{duplicate: false}} = Plans.copy_publication(reader, id, publication.id)
+    end
+
+    test "the copy survives the erasure of the publication", %{
+      publication: publication,
+      reader: reader
+    } do
+      {:ok, %{plan: plan}} = copy_p(reader, publication)
+      Repo.delete!(publication)
+
+      assert Repo.get!(Plan, plan.id).source_author == "Ana Souza"
+      assert length(user_exercises(reader)) == 2
     end
   end
 end

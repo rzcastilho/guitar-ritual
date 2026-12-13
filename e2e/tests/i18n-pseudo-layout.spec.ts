@@ -30,7 +30,18 @@ async function usePseudoLanguage(page: Page) {
 
 for (const signedIn of [false, true]) {
   test.describe(signedIn ? "signed in" : "signed out", () => {
-    let ids: Ids = { planId: "", exerciseId: "", templateKey: "", templateId: "" };
+    let ids: Ids = {
+      planId: "",
+      exerciseId: "",
+      templateKey: "",
+      templateId: "",
+      publishPlanId: "",
+      publishedPlanId: "",
+      publicationId: "",
+      publicationRef: "",
+      teamWithdrawnPlanId: "",
+      teamChangedPlanId: "",
+    };
 
     test.beforeEach(async ({ page }) => {
       if (signedIn) {

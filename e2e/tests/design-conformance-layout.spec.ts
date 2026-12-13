@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { brandX, expectedBrandX, mainContentBox } from "../support/container";
 import { expectNoPageHScroll } from "../support/layout";
+import { publishPlan } from "../support/gallery";
 import { seedPlan, signInFresh } from "../support/plans";
 import { expectTargetsLargeEnough } from "../support/targets";
 import { emulateScheme, type Scheme } from "../support/theme";
@@ -60,6 +61,41 @@ test.describe("signed out", () => {
     const column = await page.locator("#sign-in-layout").evaluate((node) => node.getBoundingClientRect().left);
     expect(Math.abs(column - (await brandX(page)))).toBeLessThanOrEqual(2);
   });
+});
+
+// 037: the publish page and the two community routes, with a seeded plan and publication.
+test.describe("signed in, publish and community routes", () => {
+  let paths: string[] = [];
+
+  test.beforeEach(async ({ page }) => {
+    await signInFresh(page);
+    const draftId = await seedPlan(page, WEEK);
+    const publishedId = await seedPlan(page, WEEK);
+    await publishPlan(page, publishedId, { title: `Layout ${Date.now()}` });
+    const href = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+    const publicationId = href.split("/gallery/publications/")[1];
+    await page.goto(href);
+    const open = (await page.locator("[id^='gallery-exercise-'][id$='-open']").first().getAttribute("href")) ?? "";
+    paths = [`/plan/${draftId}/publish`, `/gallery/publications/${publicationId}`, open];
+  });
+
+  for (const index of [0, 1, 2]) {
+    test(`route ${index + 1} at 1440: brand at 40, content 1360, no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await served(page, paths[index]);
+      expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
+      expect(Math.abs((await mainContentBox(page)).width - 1360)).toBeLessThanOrEqual(2);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+
+    test(`route ${index + 1} at 320: no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await served(page, paths[index]);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+  }
 });
 
 test.describe("signed in", () => {

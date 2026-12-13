@@ -38,7 +38,7 @@ config :fretmonk, FretmonkWeb.Endpoint,
 # Background jobs
 config :fretmonk, Oban,
   repo: Fretmonk.Repo,
-  queues: [default: 10, metrics: 5],
+  queues: [default: 10, metrics: 5, reports: 1],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day
@@ -46,7 +46,9 @@ config :fretmonk, Oban,
      crontab: [
        {"0 3 * * *", Fretmonk.Accounts.Workers.PruneSessions},
        {"30 3 * * *", Fretmonk.Plans.Workers.PruneChanges},
-       {"45 3 * * *", Fretmonk.Practice.Workers.PruneDayStates}
+       {"45 3 * * *", Fretmonk.Practice.Workers.PruneDayStates},
+       # Alerts the team when reports wait too long in the outbox
+       {"* * * * *", Fretmonk.Reports.Workers.CheckBacklog}
      ]}
   ]
 
@@ -148,6 +150,18 @@ config :phoenix, :filter_parameters, [
   # tempo facts carry the logged exercise name and tempo (008)
   "entry"
 ]
+
+# Publication reports forwarded to the team channel (data-model.md section 7)
+config :fretmonk, Fretmonk.Reports,
+  channel: Fretmonk.Reports.Channel.Http,
+  channel_url: nil,
+  channel_token: nil,
+  req_options: [],
+  simulate: :succeed,
+  rate_max: 10,
+  rate_window_s: 86_400,
+  alert_count: 10,
+  alert_age_s: 3_600
 
 # YouTube oEmbed lookup for video clips (contracts/youtube-lookup.md)
 config :fretmonk, :youtube,

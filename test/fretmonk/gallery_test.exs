@@ -4,6 +4,7 @@ defmodule Fretmonk.GalleryTest do
   import Fretmonk.AccountsFixtures
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
   import Fretmonk.GalleryFixtures
+  import Fretmonk.PublicationsFixtures
   import Fretmonk.TemplatesFixtures
 
   import Ecto.Query
@@ -533,6 +534,296 @@ defmodule Fretmonk.GalleryTest do
       assert {:ok, pt} = Gallery.fetch_for_copy("loc-6", "pt")
       assert pt.title =~ "Plano"
       assert [%{name: "Modelo" <> _}] = pt.templates
+    end
+  end
+
+  describe "community publications" do
+    setup %{scope: scope} do
+      author = user_fixture() |> Ecto.Changeset.change(name: "Ana Souza") |> Repo.update!()
+      %{author_scope: scope_fixture(author), reader: scope}
+    end
+
+    defp publish!(author_scope, overrides) do
+      publication_fixture(author_scope, nil, overrides)
+    end
+
+    test "source filter is parsed and written back to the address" do
+      assert %{source: "team"} = Gallery.parse_filters(%{"source" => "team"})
+      assert %{source: "community"} = Gallery.parse_filters(%{"source" => "community"})
+      assert %{source: nil} = Gallery.parse_filters(%{"source" => "other"})
+      assert %{source: nil} = Gallery.parse_filters(%{})
+
+      filters = Gallery.parse_filters(%{"source" => "community", "q" => "x"})
+      assert Gallery.filters_to_params(filters) == %{"source" => "community", "q" => "x"}
+      assert Gallery.filters_to_params(no_filters()) == %{}
+    end
+
+    test "a publication is listed with its author name and totals, never an email",
+         %{author_scope: author_scope, reader: reader} do
+      publication = publish!(author_scope, %{"title" => "Escalas da Ana"})
+
+      assert [card] = Gallery.list_plans(reader, no_filters(), 0)
+
+      assert %{
+               kind: :community,
+               id: id,
+               key: nil,
+               title: "Escalas da Ana",
+               author_name: "Ana Souza",
+               own?: false,
+               study_days: 2
+             } = card
+
+      assert id == publication.id
+      assert card.weekly_minutes == publication.weekly_minutes
+      refute inspect(card) =~ "@"
+      refute Map.has_key?(card, :email)
+      refute Map.has_key?(card, :user_id)
+    end
+
+    test "own? is true for the author only", %{author_scope: author_scope, reader: reader} do
+      publish!(author_scope, %{})
+
+      assert [%{own?: true}] = Gallery.list_plans(author_scope, no_filters(), 0)
+      assert [%{own?: false}] = Gallery.list_plans(reader, no_filters(), 0)
+    end
+
+    test "the author name follows the current display name", %{
+      author_scope: author_scope,
+      reader: reader
+    } do
+      publish!(author_scope, %{})
+      author_scope.user |> Ecto.Changeset.change(name: "Ana S.") |> Repo.update!()
+
+      assert [%{author_name: "Ana S."}] = Gallery.list_plans(reader, no_filters(), 0)
+    end
+
+    test "lists team plans and publications together, newest first, source filter keeps one side",
+         %{author_scope: author_scope, reader: reader} do
+      load(plan_input(%{key: "team-plan"}))
+      publish!(author_scope, %{"title" => "Comunidade"})
+
+      assert [%{kind: :community}, %{kind: :team, key: "team-plan"}] =
+               Gallery.list_plans(reader, no_filters(), 0)
+
+      assert Gallery.count_plans(reader, no_filters()) == 2
+
+      team = Gallery.parse_filters(%{"source" => "team"})
+      assert [%{kind: :team}] = Gallery.list_plans(reader, team, 0)
+      assert Gallery.count_plans(reader, team) == 1
+
+      community = Gallery.parse_filters(%{"source" => "community"})
+      assert [%{kind: :community}] = Gallery.list_plans(reader, community, 0)
+      assert Gallery.count_plans(reader, community) == 1
+    end
+
+    test "ties on published_at break by title key, then kind, then id",
+         %{author_scope: author_scope, reader: reader} do
+      for title <- ["Beta", "Alfa"], do: publish!(author_scope, %{"title" => title})
+
+      Repo.update_all("publications", set: [published_at: ~U[2026-01-01 10:00:00.000000Z]])
+
+      assert ["Alfa", "Beta"] =
+               reader |> Gallery.list_plans(no_filters(), 0) |> Enum.map(& &1.title)
+    end
+
+    test "level, topic and search apply to publications", %{
+      author_scope: author_scope,
+      reader: reader
+    } do
+      publish!(author_scope, %{
+        "title" => "Técnica rápida",
+        "description" => "Velocidade com palhetada",
+        "level" => "advanced",
+        "topics" => ["rhythm"]
+      })
+
+      publish!(author_scope, %{"title" => "Escalas calmas", "topics" => ["scales"]})
+
+      titles = fn params ->
+        reader |> Gallery.list_plans(Gallery.parse_filters(params), 0) |> Enum.map(& &1.title)
+      end
+
+      assert titles.(%{"level" => "advanced"}) == ["Técnica rápida"]
+      assert titles.(%{"topic" => "scales"}) == ["Escalas calmas"]
+      assert titles.(%{"q" => "tecnica"}) == ["Técnica rápida"]
+      assert titles.(%{"q" => "palhet"}) == ["Técnica rápida"]
+      assert titles.(%{"q" => "inexistente"}) == []
+
+      assert Gallery.count_plans(reader, Gallery.parse_filters(%{"q" => "tecnica"})) == 1
+    end
+
+    test "a team-withdrawn publication is gone from list, search, filters, detail and copy (SC-001, SC-007)",
+         %{author_scope: author_scope, reader: reader} do
+      {identity, _token} = Fretmonk.ModerationFixtures.team_identity_fixture()
+
+      publication =
+        publish!(author_scope, %{
+          "title" => "Retirável",
+          "description" => "Palhetada alternada",
+          "level" => "advanced",
+          "topics" => ["rhythm"]
+        })
+
+      {:ok, %{plan: copy}} =
+        Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      listed = fn params ->
+        reader |> Gallery.list_plans(Gallery.parse_filters(params), 0) |> Enum.map(& &1.title)
+      end
+
+      assert listed.(%{}) == ["Retirável"]
+      assert {:ok, _} = Gallery.get_publication(reader, publication.id)
+
+      assert {:ok, %{outcome: :changed}} =
+               Fretmonk.Moderation.withdraw(identity, publication.id, %{})
+
+      assert listed.(%{}) == []
+      assert listed.(%{"q" => "palhetada"}) == []
+      assert listed.(%{"level" => "advanced"}) == []
+      assert listed.(%{"topic" => "rhythm"}) == []
+      assert Gallery.count_plans(reader, no_filters()) == 0
+      refute Gallery.any_plans?(reader)
+      assert Gallery.get_publication(reader, publication.id) == {:error, :not_found}
+
+      assert {:error, :not_found} =
+               Fretmonk.Plans.copy_publication(reader, Ecto.UUID.generate(), publication.id)
+
+      assert [only] = Fretmonk.Plans.list_plans(reader)
+      assert only.id == copy.id
+      assert Repo.get!(Fretmonk.Plans.Plan, copy.id).updated_at == copy.updated_at
+    end
+
+    test "any_plans?/1 counts publications", %{author_scope: author_scope, reader: reader} do
+      refute Gallery.any_plans?(reader)
+      publish!(author_scope, %{})
+      assert Gallery.any_plans?(reader)
+    end
+
+    test "get_publication/2 returns the detail without any private data",
+         %{author_scope: author_scope, reader: reader} do
+      publication = publish!(author_scope, %{"title" => "Detalhe"})
+
+      assert {:ok, detail} = Gallery.get_publication(reader, publication.id)
+
+      assert %{
+               kind: :community,
+               id: id,
+               key: id,
+               title: "Detalhe",
+               author_name: "Ana Souza",
+               own?: false,
+               study_days: 2
+             } = detail
+
+      assert id == publication.id
+      assert length(detail.blocks) == 2
+      assert length(detail.exercises) == 2
+      assert detail.totals.study_days == 2
+      refute inspect(detail) =~ author_scope.user.email
+
+      assert {:ok, %{own?: true}} = Gallery.get_publication(author_scope, publication.id)
+    end
+
+    test "get_publication/2 is not found for malformed and unknown ids", %{reader: reader} do
+      assert Gallery.get_publication(reader, "nope") == {:error, :not_found}
+      assert Gallery.get_publication(reader, Ecto.UUID.generate()) == {:error, :not_found}
+      assert Gallery.get_publication(reader, nil) == {:error, :not_found}
+    end
+
+    test "get_publication_exercise/3 returns the frozen exercise", %{
+      author_scope: author_scope,
+      reader: reader
+    } do
+      publication = publish!(author_scope, %{})
+      {:ok, detail} = Gallery.get_publication(reader, publication.id)
+      ref = hd(detail.exercises).key
+
+      assert {:ok, %{plan: %{id: id, title: title}, template: template}} =
+               Gallery.get_publication_exercise(reader, publication.id, ref)
+
+      assert id == publication.id
+      assert title == publication.title
+      assert template.name == hd(detail.exercises).name
+      assert is_list(template.clips) and is_list(template.audio_items)
+      assert is_map(template.material)
+
+      assert Gallery.get_publication_exercise(reader, publication.id, "99") ==
+               {:error, :not_found}
+
+      assert Gallery.get_publication_exercise(reader, "nope", ref) == {:error, :not_found}
+    end
+
+    test "fetch_publication_for_copy/1 reads inside a transaction", %{author_scope: author_scope} do
+      publication = publish!(author_scope, %{})
+
+      assert {:ok, source} =
+               Repo.transaction(fn ->
+                 {:ok, source} = Gallery.fetch_publication_for_copy(publication.id)
+                 source
+               end)
+
+      assert %{key: key, title: _, author_name: "Ana Souza", blocks: blocks, templates: templates} =
+               source
+
+      assert key == publication.id
+      assert length(blocks) == 2
+      assert length(templates) == 2
+      assert Enum.all?(blocks, &(&1.template_id in Enum.map(templates, fn t -> t.id end)))
+
+      assert {:error, :not_found} = Gallery.fetch_publication_for_copy("nope")
+      assert {:error, :not_found} = Gallery.fetch_publication_for_copy(Ecto.UUID.generate())
+    end
+
+    defp withdraw_all! do
+      Repo.update_all("publications",
+        set: [status: "withdrawn_by_author", withdrawn_at: DateTime.utc_now()]
+      )
+    end
+
+    test "withdrawn publications are absent from list, filters, search and count",
+         %{author_scope: author_scope, reader: reader} do
+      publication =
+        publish!(author_scope, %{
+          "title" => "Retirada",
+          "level" => "advanced",
+          "topics" => ["rhythm"]
+        })
+
+      assert Gallery.any_plans?(reader)
+      withdraw_all!()
+
+      refute Gallery.any_plans?(reader)
+      assert Gallery.list_plans(reader, no_filters(), 0) == []
+      assert Gallery.count_plans(reader, no_filters()) == 0
+
+      for params <- [
+            %{"level" => "advanced"},
+            %{"topic" => "rhythm"},
+            %{"q" => "retirada"},
+            %{"source" => "community"}
+          ] do
+        filters = Gallery.parse_filters(params)
+        assert Gallery.list_plans(reader, filters, 0) == []
+        assert Gallery.count_plans(reader, filters) == 0
+      end
+
+      assert Gallery.get_publication(reader, publication.id) == {:error, :not_found}
+      assert Gallery.get_publication(author_scope, publication.id) == {:error, :not_found}
+    end
+
+    test "withdrawn publications have no detail exercise and cannot be read for copy",
+         %{author_scope: author_scope, reader: reader} do
+      publication = publish!(author_scope, %{})
+      {:ok, detail} = Gallery.get_publication(reader, publication.id)
+      [%{key: ref} | _] = detail.exercises
+      withdraw_all!()
+
+      assert Gallery.get_publication_exercise(reader, publication.id, ref) ==
+               {:error, :not_found}
+
+      assert {:ok, {:error, :not_found}} =
+               Repo.transaction(fn -> Gallery.fetch_publication_for_copy(publication.id) end)
     end
   end
 end

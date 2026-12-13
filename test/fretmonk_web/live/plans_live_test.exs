@@ -2,6 +2,7 @@ defmodule FretmonkWeb.PlansLiveTest do
   use FretmonkWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
+  import Ecto.Query, only: [from: 2]
   import Fretmonk.ExercisesFixtures
   import Fretmonk.PlansFixtures, except: [change: 1, change: 2]
 
@@ -235,6 +236,32 @@ defmodule FretmonkWeb.PlansLiveTest do
       %{first: first, second: second}
     end
 
+    test "the withdrawal sentence is added only for published rows", %{
+      conn: conn,
+      scope: scope,
+      first: first
+    } do
+      published = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      Fretmonk.PublicationsFixtures.publication_fixture(scope, published)
+      sentence = Gettext.gettext(FretmonkWeb.Gettext, "plans.delete.withdraws_publication")
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      published_button = view |> element("#plans-delete-#{published.id}") |> render()
+      plain_button = view |> element("#plans-delete-#{first.id}") |> render()
+
+      assert published_button =~ "data-hint="
+      assert published_button =~ sentence
+      refute plain_button =~ sentence
+
+      assert has_element?(
+               view,
+               "#plans-delete-#{published.id}[data-confirm-label*='#{sentence}']"
+             )
+
+      refute has_element?(view, "#plans-delete-#{first.id}[data-confirm-label*='#{sentence}']")
+    end
+
     test "deleting an inactive plan keeps the active one", %{
       conn: conn,
       scope: scope,
@@ -365,6 +392,46 @@ defmodule FretmonkWeb.PlansLiveTest do
       plan = Plans.get_active_plan(scope)
       assert plan
       assert_redirect(view, ~p"/plan/#{plan.id}")
+    end
+  end
+
+  describe "publication tags" do
+    test "tag published plans and flag unpublished changes", %{conn: conn, scope: scope} do
+      published = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      Fretmonk.PublicationsFixtures.publication_fixture(scope, published)
+      plain = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+      assert has_element?(view, "#plans-published-#{published.id}")
+      refute has_element?(view, "#plans-unpublished-#{published.id}")
+      refute has_element?(view, "#plans-published-#{plain.id}")
+
+      block_fixture(scope, published, exercise_fixture(scope), %{day: 3})
+      {:ok, view, _} = live(conn, ~p"/plans")
+      assert has_element?(view, "#plans-unpublished-#{published.id}")
+      refute has_element?(view, "#plans-unpublished-#{plain.id}")
+    end
+
+    test "tag a team-withdrawn plan only with the team tag", %{conn: conn, scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+
+      Fretmonk.Repo.update_all(
+        from(p in Fretmonk.Publications.Publication, where: p.id == ^publication.id),
+        set: [
+          status: :withdrawn_by_team,
+          team_prior_status: :published,
+          withdrawn_at: DateTime.utc_now()
+        ]
+      )
+
+      {:ok, view, _} = live(conn, ~p"/plans")
+      assert has_element?(view, "#plans-team-withdrawn-#{plan.id}")
+      refute has_element?(view, "#plans-published-#{plan.id}")
+      refute has_element?(view, "#plans-unpublished-#{plan.id}")
+
+      sentence = Gettext.gettext(FretmonkWeb.Gettext, "plans.delete.withdraws_publication")
+      refute view |> element("#plans-delete-#{plan.id}") |> render() =~ sentence
     end
   end
 end

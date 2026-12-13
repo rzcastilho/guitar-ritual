@@ -102,7 +102,7 @@ msgstr[1] "An exercise can have at most %{count} clips."
 msgid "plan.error.notes_too_long"
 msgstr "Notes can be at most 2,000 characters long."
 
-#: lib/fretmonk_web/live/plan_live.ex:146
+#: lib/fretmonk_web/live/plan_live.ex:199
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "This day already has 30 blocks."
@@ -116,7 +116,7 @@ msgstr "Choose a day of the week."
 msgid "plan.error.change_invalid"
 msgstr "This change couldn't be applied."
 
-#: lib/fretmonk_web/live/plans_live.ex:184
+#: lib/fretmonk_web/live/plans_live.ex:185
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr "The plan name is invalid."
@@ -145,9 +145,9 @@ msgstr "Enter a name for the plan."
 msgid "plan.error.name_too_long"
 msgstr "The name can have at most %{limit} characters."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:110
-#: lib/fretmonk_web/live/plan_live.ex:177
-#: lib/fretmonk_web/live/plans_live.ex:159
+#: lib/fretmonk_web/live/gallery_plan_live.ex:237
+#: lib/fretmonk_web/live/plan_live.ex:230
+#: lib/fretmonk_web/live/plans_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

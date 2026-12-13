@@ -69,6 +69,14 @@ defmodule FretmonkWeb.Router do
     plug FretmonkWeb.TeamAuth
   end
 
+  # Team moderation: Bearer token only; refused credentials are recorded (research R-03).
+  pipeline :team_moderation do
+    plug :accepts, ["json"]
+
+    plug FretmonkWeb.TeamAuth,
+      on_refused: {FretmonkWeb.TeamModerationController, :record_refused}
+  end
+
   # Machine-facing: no session, no CSRF, plain text.
   pipeline :health do
     plug :accepts, ["text"]
@@ -112,6 +120,8 @@ defmodule FretmonkWeb.Router do
       live "/gallery", GalleryLive, :index
       live "/gallery/plans/:key", GalleryPlanLive, :show
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
+      live "/gallery/publications/:id", GalleryPlanLive, :publication
+      live "/gallery/publications/:id/exercises/:ref", GalleryPlanLive, :publication_exercise
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
       live "/account/delete", AccountDeleteLive
@@ -127,6 +137,8 @@ defmodule FretmonkWeb.Router do
       on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks] do
       live "/plan", PlanLive, :index
       live "/plan/:id", PlanLive, :show
+      live "/plan/:id/publish", PublishPlanLive, :new
+      live "/plan/:id/publish/update", PublishPlanLive, :update
       live "/plans", PlansLive, :index
     end
   end
@@ -157,6 +169,15 @@ defmodule FretmonkWeb.Router do
     put "/content", TeamContentController, :update, log: false
     get "/plans/changes", TeamContentController, :plan_changes, log: false
     get "/metrics", TeamMetricsController, :index, log: false
+  end
+
+  scope "/team", FretmonkWeb do
+    pipe_through :team_moderation
+
+    get "/publications/:id/reports", TeamModerationController, :reports, log: false
+    post "/publications/:id/withdraw", TeamModerationController, :withdraw, log: false
+    post "/publications/:id/restore", TeamModerationController, :restore, log: false
+    get "/moderation/records", TeamModerationController, :records, log: false
   end
 
   # Signing out works signed in or out (idempotent), so it sits outside the gate.
@@ -235,6 +256,12 @@ defmodule FretmonkWeb.Router do
       post "/team/starter-plans", TestSupportController, :apply_starter_plans
       post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
       delete "/team/plans", TestSupportController, :reset_plans
+      post "/reports/channel", TestSupportController, :report_channel
+      post "/reports/channel/fail", TestSupportController, :report_channel_fail
+      post "/reports/channel/recover", TestSupportController, :report_channel_recover
+      get "/reports/channel/deliveries", TestSupportController, :report_channel_deliveries
+      delete "/reports/channel/deliveries", TestSupportController, :report_channel_clear
+      post "/reports/age", TestSupportController, :age_reports
     end
   end
 end

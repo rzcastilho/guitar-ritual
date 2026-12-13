@@ -11,6 +11,7 @@ defmodule FretmonkWeb.PlansLive do
 
   alias Fretmonk.Plans
   alias Fretmonk.Plans.Plan
+  alias Fretmonk.Publications
   alias FretmonkWeb.Duration
 
   @impl true
@@ -195,12 +196,24 @@ defmodule FretmonkWeb.PlansLive do
   end
 
   defp load_rows(socket) do
-    rows = Plans.list_plan_rows(socket.assigns.current_scope)
+    scope = socket.assigns.current_scope
+    marks = Publications.marks(scope)
+
+    rows =
+      scope
+      |> Plans.list_plan_rows()
+      |> Enum.map(&Map.put(&1, :publication, Map.get(marks, &1.id)))
 
     socket
     |> assign(plans_count: length(rows), has_active?: Enum.any?(rows, & &1.active))
     |> stream(:plans, rows, reset: true)
   end
+
+  defp published?(%{publication: %{status: :published}}), do: true
+  defp published?(_row), do: false
+
+  defp team_withdrawn?(%{publication: %{status: :withdrawn_by_team}}), do: true
+  defp team_withdrawn?(_row), do: false
 
   defp summary(%{week_minutes: 0}), do: gettext("plans.no_blocks")
 
@@ -325,7 +338,7 @@ defmodule FretmonkWeb.PlansLive do
       <h2 id={"plans-name-#{@row.id}"} class="plans-row-name" data-user-data>{@row.name}</h2>
       <p id={"plans-summary-#{@row.id}"} class="plans-row-summary">{summary(@row)}</p>
       <ul
-        :if={@row.active or @row.origin == :gallery}
+        :if={@row.active or @row.origin == :gallery or published?(@row) or team_withdrawn?(@row)}
         class="plans-row-tags"
         aria-label={gettext("plans.status.label")}
       >
@@ -334,6 +347,19 @@ defmodule FretmonkWeb.PlansLive do
         </li>
         <li :if={@row.origin == :gallery} id={"plans-copied-tag-#{@row.id}"} class="tag">
           {gettext("plans.status.copied_from", author: author(@row))}
+        </li>
+        <li :if={published?(@row)} id={"plans-published-#{@row.id}"} class="tag">
+          {gettext("plan.published")}
+        </li>
+        <li :if={team_withdrawn?(@row)} id={"plans-team-withdrawn-#{@row.id}"} class="tag">
+          {gettext("plan.team_withdrawn.tag")}
+        </li>
+        <li
+          :if={published?(@row) and @row.publication.changed?}
+          id={"plans-unpublished-#{@row.id}"}
+          class="tag"
+        >
+          {gettext("plan.unpublished_changes")}
         </li>
       </ul>
     </div>
@@ -453,16 +479,23 @@ defmodule FretmonkWeb.PlansLive do
     """
   end
 
-  defp delete_hint(%{active: true, name: name}) do
-    gettext("plans.delete.hint", name: name) <> " " <> gettext("plan.delete.active_note")
+  defp delete_hint(%{name: name} = row) do
+    [
+      gettext("plans.delete.hint", name: name),
+      row.active && gettext("plan.delete.active_note"),
+      published?(row) && gettext("plans.delete.withdraws_publication")
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" ")
   end
 
-  defp delete_hint(%{name: name}), do: gettext("plans.delete.hint", name: name)
-
-  defp confirm_label(%{active: true, name: name}) do
-    gettext("plans.delete.confirm_named", name: name) <>
-      ". " <> gettext("plan.delete.active_note")
+  defp confirm_label(%{name: name} = row) do
+    [
+      gettext("plans.delete.confirm_named", name: name),
+      row.active && gettext("plan.delete.active_note"),
+      published?(row) && gettext("plans.delete.withdraws_publication")
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(". ")
   end
-
-  defp confirm_label(%{name: name}), do: gettext("plans.delete.confirm_named", name: name)
 end
