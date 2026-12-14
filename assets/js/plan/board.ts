@@ -39,7 +39,7 @@ import {LoadState} from "../states/load_state"
 import {SaveIndicator} from "../states/save_indicator"
 import {listSkeleton, loadFailed} from "../states/skeleton"
 import {SyncQueue, type Activity, type Reply} from "./sync"
-import {BLOCK_MOVES, el, renderEditor, renderWeek} from "./render"
+import {BLOCK_MOVES, el, PLAN_TOOL_CHIPS, type PlanTool, renderEditor, renderWeek, toolChipId} from "./render"
 import {stepValue, stepperInput, syncSteppers} from "../stepper"
 
 /** What the board needs from LiveView: events with a reply. */
@@ -293,8 +293,10 @@ export class Board {
   private readonly onClick = (event: MouseEvent) => {
     const state = this.state
     const target = event.target instanceof Element ? event.target : null
-    if (state && target?.closest("#block-metronome")) {
-      this.toggleTool(state, "metronome")
+    const chip = target?.closest("button.tool-toggle")
+    const tool = PLAN_TOOL_CHIPS.find(key => chip?.id === toolChipId(key))
+    if (state && tool) {
+      this.toggleTool(state, tool)
       return
     }
     const stepper = target?.closest("button[data-stepper-step]")
@@ -327,7 +329,7 @@ export class Board {
     return state?.selectedBlockId ? findBlock(state, state.selectedBlockId) : undefined
   }
 
-  private toggleTool(state: PlanState, tool: "metronome"): void {
+  private toggleTool(state: PlanState, tool: PlanTool): void {
     const block = this.selectedBlock()
     if (!block) return
     const on = !block.tools.includes(tool)
@@ -710,8 +712,9 @@ export class Board {
     this.renderNotesCount(selected.notes)
     syncSteppers(panel)
     this.refreshActions(state, selected)
-    const metronome = document.getElementById("block-metronome")
-    metronome?.setAttribute("aria-pressed", String(selected.tools.includes("metronome")))
+    for (const tool of PLAN_TOOL_CHIPS) {
+      document.getElementById(toolChipId(tool))?.setAttribute("aria-pressed", String(selected.tools.includes(tool)))
+    }
   }
 
   // Unavailable moves stay focusable: `aria-disabled` plus the reason as description.

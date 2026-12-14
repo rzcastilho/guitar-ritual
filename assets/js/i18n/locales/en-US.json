@@ -16,6 +16,8 @@
   "plan.block.notes": "Notes for this block",
   "plan.block.notes_count": "{count} of 2,000 characters",
   "plan.block.metronome": "Metronome",
+  "plan.block.tuner": "Tuner",
+  "plan.block.recorder": "Recorder",
   "plan.block.actions": "Block actions",
   "plan.block.move_up": "Move up",
   "plan.block.move_down": "Move down",

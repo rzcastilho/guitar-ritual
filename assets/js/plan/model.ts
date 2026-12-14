@@ -64,7 +64,7 @@ export type Change = {id: string; plan_id: string} & (
   | {op: "add"; block_id: string; exercise_id: string; day: DayNumber}
   | {op: "duplicate"; block_id: string; new_block_id: string}
   | {op: "update"; block_id: string; field: UpdateField; value: number | string}
-  | {op: "set_tool"; block_id: string; tool: "metronome"; on: boolean}
+  | {op: "set_tool"; block_id: string; tool: "metronome" | "tuner" | "recorder"; on: boolean}
   | {op: "move"; block_id: string; direction: Direction}
   | {op: "remove"; block_id: string}
 )

@@ -16,6 +16,8 @@
   "plan.block.notes": "Notas para este bloco",
   "plan.block.notes_count": "{count} de 2.000 caracteres",
   "plan.block.metronome": "Metrônomo",
+  "plan.block.tuner": "Afinador",
+  "plan.block.recorder": "Gravador",
   "plan.block.actions": "Ações do bloco",
   "plan.block.move_up": "Mover para cima",
   "plan.block.move_down": "Mover para baixo",
