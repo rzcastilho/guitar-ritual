@@ -3,6 +3,7 @@ import {
   formatBlock,
   formatDayMonth,
   formatDecimal,
+  formatFrequency,
   formatOrdinal,
   formatRelativeDay,
   formatSpeed,
@@ -35,6 +36,15 @@ describe("formatDecimal", () => {
     expect(formatDecimal(3, 2)).toBe("3.00")
     setLocale("pt-BR")
     expect(formatDecimal(3, 0)).toBe("3")
+  })
+})
+
+describe("formatFrequency", () => {
+  it("reads one decimal and Hz in each language", () => {
+    setLocale("en-US")
+    expect(formatFrequency(82.41)).toBe("82.4 Hz")
+    setLocale("pt-BR")
+    expect(formatFrequency(82.41)).toBe("82,4 Hz")
   })
 })
 

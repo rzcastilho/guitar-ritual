@@ -8937,3 +8937,182 @@ button.clip-thumb:hover .clip-thumb-play {
   min-block-size: var(--fm-size-target-min);
   padding-inline: var(--fm-space-6);
 }
+
+/* Tuner measures (043): lengths with no token. */
+:root {
+  --tuner-dial-measure: 72px;
+  --tuner-needle-measure: 64px;
+  --tuner-tick-quarter-measure: 14px;
+  --tuner-tick-center-measure: 24px;
+  --tuner-panel-measure: 440px;
+  --tuner-mic-measure: 40px;
+}
+
+/* @tokens-only begin tuner */
+.tuner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--fm-space-6);
+  min-block-size: var(--tuner-panel-measure);
+}
+
+.tuner-dial {
+  position: relative;
+  container-type: inline-size;
+  block-size: var(--tuner-dial-measure);
+}
+
+.tuner-dial::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: var(--fm-border-width-default) solid var(--fm-color-border-strong);
+}
+
+.tuner-tick {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: var(--fm-border-width-default);
+  background: var(--fm-color-border-strong);
+  transform: translate(-50%, -50%);
+}
+
+.tuner-tick-quarter {
+  block-size: var(--tuner-tick-quarter-measure);
+}
+
+.tuner-tick-center {
+  inset-inline-start: 50%;
+  block-size: var(--tuner-tick-center-measure);
+  background: var(--fm-color-instrument-barline);
+}
+
+.tuner-tick[data-at="-50"] {
+  inset-inline-start: 0;
+}
+
+.tuner-tick[data-at="-25"] {
+  inset-inline-start: 25%;
+}
+
+.tuner-tick[data-at="25"] {
+  inset-inline-start: 75%;
+}
+
+.tuner-tick[data-at="50"] {
+  inset-inline-start: 100%;
+}
+
+.tuner-needle {
+  --tuner-needle: 0;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: var(--fm-border-width-mark-ring);
+  block-size: var(--tuner-needle-measure);
+  margin-inline-start: calc(var(--fm-border-width-mark-ring) / -2);
+  border-radius: var(--fm-radius-xs);
+  background: var(--fm-color-accent-default);
+  transform: translate(calc(var(--tuner-needle) * 50cqw), -50%);
+  transition: transform var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.tuner-needle[hidden] {
+  display: none;
+}
+
+.tuner[data-status="in_tune"] .tuner-needle {
+  background: var(--fm-color-text-success);
+}
+
+.tuner-note {
+  display: block;
+  text-align: center;
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-numeral);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tuner-note-empty {
+  color: var(--fm-color-text-tertiary);
+}
+
+.tuner-frequency {
+  display: block;
+  text-align: center;
+  color: var(--fm-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tuner-frequency[hidden] {
+  display: none;
+}
+
+.tuner-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fm-space-3);
+  margin: 0;
+  font-weight: 500;
+}
+
+.tuner-status-icon[hidden] {
+  display: none;
+}
+
+.tuner[data-status="in_tune"] .tuner-status {
+  color: var(--fm-color-text-success);
+}
+
+.tuner-notice-text {
+  margin: 0;
+}
+
+.tuner-help {
+  margin: 0;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
+  text-align: center;
+}
+
+.tuner-mic-icon {
+  align-self: center;
+  inline-size: var(--tuner-mic-measure);
+  block-size: var(--tuner-mic-measure);
+  margin-block-start: var(--fm-space-6);
+  color: var(--fm-color-text-tertiary);
+}
+
+.tuner-explanation {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body);
+  text-align: center;
+}
+
+.tuner-strings {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--fm-space-3);
+}
+
+.tuner-string {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.tuner-action {
+  inline-size: 100%;
+  margin-block-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuner-needle {
+    transition: none;
+  }
+}
+/* @tokens-only end tuner */

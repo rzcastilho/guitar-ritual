@@ -15,7 +15,7 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], chordLabelMode: "notes", fretboard: null, exerciseId: null, startBpm: null, targetBpm: null}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], chordLabelMode: "notes", fretboard: null, tuning: "standard", exerciseId: null, startBpm: null, targetBpm: null}
 }
 
 const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}

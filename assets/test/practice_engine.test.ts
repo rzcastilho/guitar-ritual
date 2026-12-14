@@ -5,6 +5,9 @@ import {Metronome} from "../js/practice/metronome"
 import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
+import {Tuner} from "../js/practice/tuner"
+import {FakeMicrophone} from "./support/fake_microphone"
+import {MemoryStorage} from "./support/memory_storage"
 import {fakeFactory} from "./support/fake_video"
 import {fakeAudioFactory} from "./support/fake_audio"
 import {MemoryStore, type DayStateRecord, type Fact} from "../js/practice/store"
@@ -28,6 +31,7 @@ type SetupOptions = {
   clipAdapter?: ReturnType<typeof fakeFactory>["factory"]
   audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
+  tuner?: Tuner
   animateSessionEnd?: boolean
 }
 
@@ -57,6 +61,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       audioAdapter: options.audioAdapter,
       waveform: false,
       metronome: options.metronome,
+      tuner: options.tuner,
       uuid: () => `uuid-${++n}`,
     },
   )
@@ -741,13 +746,14 @@ describe("metronome area (008)", () => {
     expect($("#practice-tools-none")).not.toBeNull()
   })
 
-  it("shows only built tools, each in a well; legacy and unknown tool values are ignored", async () => {
+  it("shows only built tools, each in a well, metronome first; legacy and unknown tool values are ignored", async () => {
     await setup(metro())
     click("#practice-block-m2")
     expect($("#metronome")).not.toBeNull()
     expect($("#practice-tool-tabs")).toBeNull()
     expect($("#practice-tool-metronome")!.dataset.tool).toBe("metronome")
-    expect($("#practice-tool-wells")!.children).toHaveLength(1)
+    expect(Array.from($("#practice-tool-wells")!.children).map(well => (well as HTMLElement).dataset.tool)).toEqual(["metronome", "tuner"])
+    expect($("#tuner")).not.toBeNull()
     expect($("[data-tool=fretboard_scales]")).toBeNull()
     expect(document.body.textContent).not.toMatch(/em breve/i)
     expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
@@ -1372,5 +1378,141 @@ describe("session-end mark (026)", () => {
     finish()
     expect($("#practice-summary-heading")).not.toBeNull()
     expect($("#practice-summary-mark")).toBeNull()
+  })
+})
+
+describe("tuner lifecycle (US2)", () => {
+  const TUNER_BLOCKS = [
+    {...BLOCKS[0], id: "t1", tools: ["tuner"], tuning: "drop_d"},
+    {...BLOCKS[1], id: "t2", tools: ["tuner"]},
+    {...BLOCKS[2], id: "t3", tools: []},
+  ]
+
+  function tunerSetup(flag = false) {
+    const mic = new FakeMicrophone()
+    const storage = new MemoryStorage(flag ? {"fretmonk:tuner:explained": "1"} : {})
+    const tuner = new Tuner({microphone: mic.factory, storage, frame: cb => cb()})
+    return {mic, storage, tuner}
+  }
+
+  it("shows the explanation first and asks for no microphone until Allow is pressed", async () => {
+    const {mic, storage, tuner} = tunerSetup()
+    await setup(okReply({blocks: TUNER_BLOCKS}), {tuner})
+    expect($("#tuner")!.dataset.phase).toBe("explain")
+    expect($("#tuner-allow")).not.toBeNull()
+    expect(mic.calls).toBe(0)
+    click("#tuner-allow")
+    expect(storage.getItem("fretmonk:tuner:explained")).toBe("1")
+    expect(mic.calls).toBe(1)
+    await flush()
+    expect($("#tuner")!.dataset.phase).toBe("listening")
+    expect(document.activeElement!.id).toBe("tuner-stop")
+  })
+
+  it("shows only Start tuner once the explanation was seen", async () => {
+    const {mic, tuner} = tunerSetup(true)
+    await setup(okReply({blocks: TUNER_BLOCKS}), {tuner})
+    expect($("#tuner")!.dataset.phase).toBe("start")
+    expect($("#tuner-allow")).toBeNull()
+    expect(mic.calls).toBe(0)
+  })
+
+  it("Stop moves focus to Start tuner", async () => {
+    const {mic, tuner} = tunerSetup(true)
+    await setup(okReply({blocks: TUNER_BLOCKS}), {tuner})
+    click("#tuner-start")
+    await flush()
+    click("#tuner-stop")
+    expect(mic.open).toBe(false)
+    expect(document.activeElement!.id).toBe("tuner-start")
+  })
+
+  it("a block change releases the microphone and applies the tuning of the new block", async () => {
+    const {mic, tuner} = tunerSetup(true)
+    await setup(okReply({blocks: TUNER_BLOCKS}), {tuner})
+    expect(tuner.viewState().tuning).toBe("drop_d")
+    click("#tuner-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    click("#practice-block-t2")
+    expect(mic.open).toBe(false)
+    expect(tuner.viewState().phase).toBe("start")
+    expect(tuner.viewState().tuning).toBe("standard")
+  })
+
+  it("pagehide and destroy release the microphone", async () => {
+    const {mic, tuner} = tunerSetup(true)
+    const {engine} = await setup(okReply({blocks: TUNER_BLOCKS}), {tuner})
+    click("#tuner-start")
+    await flush()
+    window.dispatchEvent(new Event("pagehide"))
+    expect(mic.open).toBe(false)
+    click("#tuner-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    engine.destroy()
+    expect(mic.open).toBe(false)
+  })
+})
+
+describe("tuner failures and ambient sound (US4)", () => {
+  const BLOCKS_T = [{...BLOCKS[0], id: "m1", tools: ["metronome", "tuner"], exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}, BLOCKS[2]]
+
+  function tunerSetup(options: ConstructorParameters<typeof FakeMicrophone>[0] = {}) {
+    const mic = new FakeMicrophone(options)
+    const storage = new MemoryStorage({"fretmonk:tuner:explained": "1"})
+    const tuner = new Tuner({microphone: mic.factory, storage, frame: cb => cb()})
+    const metronome = new Metronome({audio: new PracticeAudio({createContext: () => null})})
+    return {mic, tuner, metronome}
+  }
+
+  it("an error shows the alert and moves focus to Try again, which reopens the microphone", async () => {
+    const {mic, tuner, metronome} = tunerSetup({reject: "denied"})
+    await setup(okReply({blocks: BLOCKS_T}), {tuner, metronome})
+    click("#tuner-start")
+    await flush()
+    expect($("#tuner")!.dataset.phase).toBe("error")
+    expect($("#tuner-error")!.getAttribute("role")).toBe("alert")
+    expect(document.activeElement!.id).toBe("tuner-retry")
+    mic.reject = undefined
+    click("#tuner-retry")
+    await flush()
+    expect(mic.calls).toBe(2)
+    expect($("#tuner")!.dataset.phase).toBe("listening")
+    expect(document.activeElement!.id).toBe("tuner-stop")
+  })
+
+  it("the metronome and the timer keep working after an error", async () => {
+    const {tuner, metronome} = tunerSetup({reject: "missing"})
+    await setup(okReply({blocks: BLOCKS_T}), {tuner, metronome})
+    click("#tuner-start")
+    await flush()
+    click("#metronome-toggle")
+    expect(metronome.on).toBe(true)
+    expect($("#practice-timer")).not.toBeNull()
+  })
+
+  it("a disconnected microphone shows the notice in the start state", async () => {
+    const {mic, tuner, metronome} = tunerSetup()
+    await setup(okReply({blocks: BLOCKS_T}), {tuner, metronome})
+    click("#tuner-start")
+    await flush()
+    mic.end()
+    expect($("#tuner")!.dataset.phase).toBe("start")
+    expect($("#tuner-disconnected")).not.toBeNull()
+  })
+
+  it("the ambient notice follows the metronome while listening", async () => {
+    const {tuner, metronome} = tunerSetup()
+    await setup(okReply({blocks: BLOCKS_T}), {tuner, metronome})
+    click("#tuner-start")
+    await flush()
+    expect($("#tuner-ambient")).toBeNull()
+    click("#metronome-toggle")
+    expect(tuner.viewState().ambient).toBe(true)
+    expect($("#tuner-ambient")).not.toBeNull()
+    click("#metronome-toggle")
+    expect(tuner.viewState().ambient).toBe(false)
+    expect($("#tuner-ambient")).toBeNull()
   })
 })

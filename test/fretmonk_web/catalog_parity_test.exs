@@ -60,7 +60,7 @@ defmodule FretmonkWeb.CatalogParityTest do
       end
 
     assert [{_, reference} | rest] = notes
-    assert map_size(reference) == 12
+    assert map_size(reference) == 17
     for {code, other} <- rest, do: assert(other == reference, "#{code} notes differ")
 
     # The interval labels come from the shared formulas file, so no language can differ.

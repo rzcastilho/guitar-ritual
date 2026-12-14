@@ -29,6 +29,11 @@ export function formatDecimal(value: number, digits: number): string {
   }).format(value)
 }
 
+/** A frequency with one decimal: "82.4 Hz" in en-US, "82,4 Hz" in pt-BR (client only, no server twin). */
+export function formatFrequency(hz: number): string {
+  return t("tuner.frequency", {value: formatDecimal(hz, 1)})
+}
+
 /** A playback rate with at most two fraction digits: "0.75×" in en-US, "0,75×" in pt-BR. */
 export function formatSpeed(rate: number): string {
   const speed = new Intl.NumberFormat(currentLocale(), {maximumFractionDigits: 2}).format(rate)

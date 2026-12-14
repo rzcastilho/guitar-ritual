@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest"
-import {fillZeroNotice, renderBlockItem, renderHeader, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, type MetronomeViewState} from "../js/practice/render"
+import {fillZeroNotice, renderBlockItem, renderHeader, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, type MetronomeViewState} from "../js/practice/render"
 import {completeBlock, createSession, selectBlock, setRemaining, type PracticeBlock, type Session} from "../js/practice/session"
+import {readingFor} from "../js/practice/tuner_model"
 
 function block(id: string, position: number, extra: Partial<PracticeBlock> = {}): PracticeBlock {
   return {
@@ -282,6 +283,14 @@ describe("renderToolsColumn", () => {
     expect(card.querySelector("#practice-tools-none")).toBeNull()
   })
 
+  it("puts the tuner well after the metronome and only when the tool is listed", () => {
+    const both = renderToolsColumn({tools: ["metronome", "tuner"], panels: {}})
+    const ids = Array.from(both.querySelectorAll("#practice-tool-wells > .practice-tool-well")).map(w => w.id)
+    expect(ids).toEqual(["practice-tool-metronome", "practice-tool-tuner"])
+    const only = renderToolsColumn({tools: ["metronome"], panels: {}})
+    expect(only.querySelector("#practice-tool-tuner")).toBeNull()
+  })
+
   it("renders the one-sentence no-tools state with an inline plan link", () => {
     const card = renderToolsColumn({tools: [], panels: {}})
     const none = card.querySelector("p#practice-tools-none")!
@@ -314,5 +323,144 @@ describe("renderSummary", () => {
     }
     expect(card.querySelector("#practice-summary-plan-link")!.getAttribute("href")).toBe("/plan")
     expect(card.querySelector("#practice-summary-progress-link")!.getAttribute("href")).toBe("/progress")
+  })
+})
+
+describe("renderTunerPanel (US1)", () => {
+  const base = {phase: "listening" as const, error: null, notice: null, string: null, tuning: "standard" as const, ambient: false, reading: null}
+  const flat = readingFor(81.0, 0, "standard", null)
+  const inTune = readingFor(82.4069, 0, "standard", null)
+
+  it("renders the listening state with no reading", () => {
+    const root = renderTunerPanel(base)
+    expect(root.id).toBe("tuner")
+    expect(root.dataset.phase).toBe("listening")
+    expect(root.dataset.status).toBe("none")
+    expect(root.querySelector("#tuner-dial")!.getAttribute("aria-hidden")).toBe("true")
+    expect((root.querySelector("#tuner-needle") as HTMLElement).hidden).toBe(true)
+    expect(root.querySelector("#tuner-note")!.textContent).toBe("—")
+    expect(root.querySelector("#tuner-status")!.getAttribute("role")).toBe("status")
+    expect(root.querySelector("#tuner-stop")).not.toBeNull()
+    expect(root.querySelector("#tuner-start")).toBeNull()
+  })
+
+  it("renders a flat reading: needle left, note, frequency, status", () => {
+    document.documentElement.lang = "en-US"
+    const root = renderTunerPanel({...base, reading: flat})
+    document.documentElement.lang = "pt-BR"
+    expect(root.dataset.status).toBe("flat")
+    const needle = root.querySelector<HTMLElement>("#tuner-needle")!
+    expect(needle.hidden).toBe(false)
+    expect(Number(needle.style.getPropertyValue("--tuner-needle"))).toBeLessThan(0)
+    expect(root.querySelector("#tuner-note")!.textContent).toBe("E")
+    expect(root.querySelector("#tuner-frequency")!.textContent).toContain("81")
+    expect((root.querySelector("#tuner-status .tuner-status-icon") as HTMLElement).hidden).toBe(true)
+  })
+
+  it("shows the check icon when in tune", () => {
+    const root = renderTunerPanel({...base, reading: inTune})
+    expect(root.dataset.status).toBe("in_tune")
+    expect((root.querySelector("#tuner-status .tuner-status-icon") as HTMLElement).hidden).toBe(false)
+  })
+
+  it("paints a changed reading in place without replacing the status node", () => {
+    const root = renderTunerPanel(base)
+    const status = root.querySelector("#tuner-status")
+    paintTunerReading(root, {...base, reading: flat})
+    expect(root.dataset.status).toBe("flat")
+    expect(root.querySelector("#tuner-status")).toBe(status)
+    paintTunerReading(root, base)
+    expect(root.dataset.status).toBe("none")
+    expect((root.querySelector("#tuner-needle") as HTMLElement).hidden).toBe(true)
+  })
+
+  it("start state offers Start tuner, not Stop", () => {
+    const root = renderTunerPanel({...base, phase: "start"})
+    expect(root.querySelector("#tuner-start")).not.toBeNull()
+    expect(root.querySelector("#tuner-stop")).toBeNull()
+    expect(root.querySelector("#tuner-status")).toBeNull()
+  })
+})
+
+describe("renderTunerPanel (US2)", () => {
+  const base = {phase: "explain" as const, error: null, notice: null, string: null, tuning: "standard" as const, ambient: false, reading: null}
+
+  it("explain: icon, explanation and Allow; no dial, chips or other actions", () => {
+    const root = renderTunerPanel(base)
+    expect(root.dataset.phase).toBe("explain")
+    expect(root.querySelector("#tuner-mic-icon")!.getAttribute("aria-hidden")).toBe("true")
+    expect(root.querySelector("#tuner-explanation")!.textContent!.length).toBeGreaterThan(0)
+    expect(root.querySelector("#tuner-allow")).not.toBeNull()
+    for (const id of ["tuner-dial", "tuner-strings", "tuner-start", "tuner-stop", "tuner-retry", "tuner-status"]) {
+      expect(root.querySelector(`#${id}`), id).toBeNull()
+    }
+  })
+
+  it("start: Start tuner and the help naming the tuning, no explanation", () => {
+    const root = renderTunerPanel({...base, phase: "start", tuning: "drop_d"})
+    expect(root.querySelector("#tuner-start")).not.toBeNull()
+    expect(root.querySelector("#tuner-allow")).toBeNull()
+    expect(root.querySelector("#tuner-explanation")).toBeNull()
+    expect(root.querySelector("#tuner-mic-icon")).toBeNull()
+    expect(root.querySelector("#tuner-help")!.textContent).not.toBe(renderTunerPanel({...base, phase: "start"}).querySelector("#tuner-help")!.textContent)
+  })
+})
+
+describe("renderTunerPanel strings (US3)", () => {
+  const base = {phase: "start" as const, error: null, notice: null, string: null, tuning: "standard" as const, ambient: false, reading: null}
+  const chips = (root: HTMLElement) => [...root.querySelectorAll<HTMLButtonElement>("#tuner-strings button")]
+
+  it("shows six chips ordered 6 → 1 with labels and aria-pressed", () => {
+    const root = renderTunerPanel({...base, string: 5})
+    const group = root.querySelector("#tuner-strings")!
+    expect(group.getAttribute("role")).toBe("group")
+    expect(chips(root).map(c => c.id)).toEqual([6, 5, 4, 3, 2, 1].map(n => `tuner-string-${n}`))
+    expect(chips(root).map(c => c.textContent)).toEqual(["E", "A", "D", "G", "B", "E"])
+    expect(chips(root)[0].getAttribute("aria-label")).toBe("Corda 6, E")
+    expect(chips(root).map(c => c.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false", "false", "false"])
+  })
+
+  it("names the drop D low string D and half-step down with flats", () => {
+    expect(chips(renderTunerPanel({...base, tuning: "drop_d"}))[0].textContent).toBe("D")
+    expect(chips(renderTunerPanel({...base, tuning: "half_step_down"})).map(c => c.textContent)).toEqual(["E♭", "A♭", "D♭", "G♭", "B♭", "E♭"])
+  })
+
+  it("is shown while starting and listening, not in explain", () => {
+    for (const phase of ["start", "starting", "listening"] as const) {
+      expect(renderTunerPanel({...base, phase}).querySelector("#tuner-strings")).not.toBeNull()
+    }
+    expect(renderTunerPanel({...base, phase: "explain"}).querySelector("#tuner-strings")).toBeNull()
+  })
+})
+
+describe("renderTunerPanel failures (US4)", () => {
+  const base = {phase: "error" as const, error: "denied" as const, notice: null, string: null, tuning: "standard" as const, ambient: false, reading: null}
+
+  it("shows an alert with a distinct text per cause, a retry button and no chips", () => {
+    const titles = new Set<string>()
+    for (const error of ["denied", "missing", "in_use", "unsupported"] as const) {
+      const root = renderTunerPanel({...base, error})
+      const alert = root.querySelector("#tuner-error")!
+      expect(alert.getAttribute("role")).toBe("alert")
+      expect(alert.textContent!.length).toBeGreaterThan(0)
+      titles.add(alert.textContent!)
+      expect(root.querySelector("#tuner-retry")).not.toBeNull()
+      for (const id of ["tuner-strings", "tuner-start", "tuner-stop", "tuner-allow"]) expect(root.querySelector(`#${id}`)).toBeNull()
+    }
+    expect(titles.size).toBe(4)
+  })
+
+  it("shows the disconnection notice only in the start phase", () => {
+    const start = renderTunerPanel({...base, phase: "start", error: null, notice: "disconnected"})
+    expect(start.querySelector("#tuner-disconnected")!.getAttribute("role")).toBe("status")
+    expect(start.querySelector("#tuner-start")).not.toBeNull()
+    expect(renderTunerPanel({...base, phase: "start", error: null}).querySelector("#tuner-disconnected")).toBeNull()
+  })
+
+  it("shows the ambient notice only while listening", () => {
+    const listening = {...base, phase: "listening" as const, error: null, ambient: true}
+    expect(renderTunerPanel(listening).querySelector("#tuner-ambient")).not.toBeNull()
+    expect(renderTunerPanel({...listening, ambient: false}).querySelector("#tuner-ambient")).toBeNull()
+    expect(renderTunerPanel({...listening, phase: "start"}).querySelector("#tuner-ambient")).toBeNull()
   })
 })

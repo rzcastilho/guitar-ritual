@@ -108,9 +108,35 @@ export function openPitches(t: Tuning): readonly number[] {
   return OPEN_PITCH[t]
 }
 
-/** Catalog key of a pitch class (sharps only). */
-export function noteKey(pc: number): string {
-  return `fretboard.note.${NOTE_KEYS[mod12(pc)]}`
+const FLAT_NOTE_KEYS = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"]
+
+export type Spelling = "sharp" | "flat"
+
+/** Note spelling of a tuning: flats in half-step down, sharps otherwise. */
+export function spellingFor(t: Tuning): Spelling {
+  return t === "half_step_down" ? "flat" : "sharp"
+}
+
+/** Catalog key of a pitch class (sharps unless `spelling` is "flat"). */
+export function noteKey(pc: number, spelling: Spelling = "sharp"): string {
+  const keys = spelling === "flat" ? FLAT_NOTE_KEYS : NOTE_KEYS
+  return `fretboard.note.${keys[mod12(pc)]}`
+}
+
+/** Frequency in Hz of a MIDI note number (A4 = 69 = 440 Hz). */
+export function midiFrequency(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12)
+}
+
+/** The MIDI note number nearest to a frequency. */
+export function nearestMidi(frequency: number): number {
+  return Math.round(69 + 12 * Math.log2(frequency / 440))
+}
+
+/** Target of one string (1 = highest) in a tuning: MIDI number, frequency and pitch class. */
+export function stringTarget(t: Tuning, string: 1 | 2 | 3 | 4 | 5 | 6): {midi: number; frequency: number; pc: number} {
+  const midi = OPEN_MIDI[t][6 - string]
+  return {midi, frequency: midiFrequency(midi), pc: mod12(midi)}
 }
 
 /** The reference root: intervals are counted from it. */

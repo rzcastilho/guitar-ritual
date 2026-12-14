@@ -52,7 +52,11 @@ const FLUID_TEXT = [".landing-hero-title", ".landing-section-title", ".landing-s
 const BRAND_EXEMPT = [".google-button"];
 
 // Pages that may show more than one accent fill in one viewport, each recorded in `06-screens.md`.
-const ACCENT_EXCEPTIONS: Record<string, number> = {};
+const ACCENT_EXCEPTIONS: Record<string, number> = {
+  // The session's "Start" and the tuner well's "Start tuner" are both primary actions of their own
+  // region (043 R-13); the deviation is recorded in 06-screens.md.
+  "/practice": 2,
+};
 
 export type AuditFindings = {
   untokenedColors: string[];

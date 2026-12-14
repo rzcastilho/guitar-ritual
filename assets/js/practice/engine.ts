@@ -18,6 +18,7 @@ import {Chime, type SoundStatus} from "./chime"
 import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
 import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_animation"
+import {Tuner, type TunerString} from "./tuner"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
 import {getOutbox} from "./outbox"
@@ -63,6 +64,8 @@ import {
   renderHeader,
   renderMetronomePanel,
   renderToolsColumn,
+  renderTunerPanel,
+  paintTunerReading,
   renderTempoLog,
   renderSummary,
   renderTimerCard,
@@ -111,6 +114,8 @@ export type EngineDeps = {
   audio?: PracticeAudio
   chime?: Chime
   metronome?: Metronome
+  /** The tuner; tests inject one with a fake microphone. */
+  tuner?: Tuner
   clock?: Clock
   timeZone?: string
   ownerId?: () => string | null
@@ -225,6 +230,7 @@ export class Engine {
   private readonly outbox: EngineDeps["outbox"]
   private readonly chime: Chime
   private readonly metronome: Metronome
+  private readonly tuner: Tuner
   private readonly clock: Clock
   private readonly timeZone: string | undefined
   private readonly ownerId: () => string | null
@@ -260,11 +266,17 @@ export class Engine {
       this.metronome.onBeat(beat => this.onBeat(beat)),
       this.metronome.onSoundState(state => this.onMetronomeSound(state)),
     ]
+    this.tuner = deps.tuner ?? new Tuner()
+    this.unsubscribeMetronome.push(
+      this.tuner.onChange(() => this.refreshTuner()),
+      this.tuner.onReading(() => this.paintTuner()),
+    )
     this.muteVideo = readMuteVideo(this.ownerId())
     this.unsubscribeMetronome.push(
       this.material.onPlayback(playing => {
         this.mediaPlaying = playing
         this.applyMediaMute()
+        this.syncAmbient()
       }),
     )
     this.root.dataset.metronome = "off"
@@ -325,6 +337,7 @@ export class Engine {
     this.root.removeEventListener("pointerdown", this.onPointerDown)
     this.root.removeEventListener("change", this.onChange)
     this.metronome.destroy()
+    this.tuner.destroy()
     for (const off of this.unsubscribeMetronome) off()
     if (this.tempoTimer) clearTimeout(this.tempoTimer)
     document.removeEventListener("visibilitychange", this.onVisibility)
@@ -595,6 +608,10 @@ export class Engine {
     if (!this.session) return
     if (id.startsWith("metronome-")) {
       this.onMetronomeClick(id, event)
+      return
+    }
+    if (id.startsWith("tuner-")) {
+      this.onTunerClick(id)
       return
     }
     if (id === "tempo-log-add") {
@@ -920,6 +937,7 @@ export class Engine {
   // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
   private onPageHide = () => {
     this.material.pause()
+    this.tuner.stop()
     this.onHide()
   }
 
@@ -1107,9 +1125,10 @@ export class Engine {
 
   /** The tools column: a well per built tool of the block, or the no-tools sentence. */
   private toolsView(block: PracticeBlock): HTMLElement {
-    const tools: BuiltTool[] = toolWells(block).filter((tool): tool is BuiltTool => tool === "metronome")
+    const tools: BuiltTool[] = toolWells(block).filter((tool): tool is BuiltTool => tool === "metronome" || tool === "tuner")
     const panels: Partial<Record<BuiltTool, HTMLElement>> = {}
     if (tools.includes("metronome")) panels.metronome = this.metronomeView()
+    if (tools.includes("tuner")) panels.tuner = renderTunerPanel(this.tuner.viewState())
     return renderToolsColumn({tools, panels, hasClips: block.clips.length > 0})
   }
 
@@ -1126,6 +1145,52 @@ export class Engine {
     column.replaceChildren(this.toolsView(block))
   }
 
+  ///// Tuner (043)
+
+  private onTunerClick(id: string): void {
+    if (id === "tuner-allow") {
+      this.pendingFocus = "tuner-stop"
+      this.tuner.allow()
+    }
+    else if (id === "tuner-start") this.tuner.start()
+    else if (id === "tuner-retry") {
+      this.pendingFocus = "tuner-stop"
+      this.tuner.start()
+    }
+    else if (/^tuner-string-[1-6]$/.test(id)) {
+      this.pendingFocus = id
+      this.tuner.chooseString(Number(id.slice("tuner-string-".length)) as TunerString)
+    }
+    else if (id === "tuner-stop") {
+      this.pendingFocus = "tuner-start"
+      this.tuner.stop()
+    }
+  }
+
+  /** The phase, string, notice or ambient state changed: redraw the panel, keeping the focused control. */
+  private refreshTuner(): void {
+    if (this.destroyed) return
+    const current = this.root.querySelector("#tuner")
+    if (!current) return
+    const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
+    this.pendingFocus = null
+    const state = this.tuner.viewState()
+    current.replaceWith(renderTunerPanel(state))
+    if (state.phase === "error") document.getElementById("tuner-retry")?.focus()
+    else if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
+  }
+
+  /** The tuner is told whether the metronome or a clip is sounding (research R-11). */
+  private syncAmbient(): void {
+    this.tuner.setAmbient(this.metronome.on || this.mediaPlaying)
+  }
+
+  /** One reading per animation frame: only the changing nodes are written. */
+  private paintTuner(): void {
+    if (this.destroyed) return
+    paintTunerReading(this.root, this.tuner.viewState())
+  }
+
   ///// Metronome (008)
 
   /** A block shows the metronome when it has the tool and both tempos (006 panel otherwise). */
@@ -1140,8 +1205,11 @@ export class Engine {
     const id = block?.id ?? null
     if (id === this.metroFocus) return
     this.metroFocus = id
+    this.tuner.reset()
+    if (block) this.tuner.setTuning(block.tuning)
     this.mediaPlaying = false
     this.applyMediaMute()
+    this.syncAmbient()
     if (block && this.hasMetronome(block)) {
       const opening = openingTempo(
         {exercise_id: block.exerciseId, start_bpm: block.startBpm!, target_bpm: block.targetBpm!},
@@ -1183,6 +1251,7 @@ export class Engine {
     this.metronome.stop()
     this.metroBeat = null
     this.root.dataset.metronome = "off"
+    this.syncAmbient()
   }
 
   private metronomeView(): HTMLElement {
@@ -1209,6 +1278,7 @@ export class Engine {
     if (add) add.textContent = t("practice.tempo_log.add", {bpm: this.metroBpm})
     if (keep && this.root.contains(document.activeElement) === false) document.getElementById(keep)?.focus()
     this.root.dataset.metronome = this.metronome.on ? "on" : "off"
+    this.syncAmbient()
   }
 
   ///// Clean tempo log (008)

@@ -261,6 +261,7 @@ defmodule Fretmonk.Plans do
   # The stored tablature rides on the block's own query row; `nil` when there are no notes.
   defp with_tablature(row) do
     {tab, row} = Map.split(row, [:tuning, :tab_signature, :tab_measures, :tab_notes])
+    row = Map.put(row, :tuning, tab.tuning)
     Map.put(row, :tablature, if(Tablature.has_notes?(tab), do: Tablature.to_payload(tab)))
   end
 

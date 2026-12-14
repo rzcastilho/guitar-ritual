@@ -9,6 +9,10 @@ import type {Signature} from "./metronome"
 import {canStep} from "./tempo"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
+import {formatFrequency} from "../i18n/format"
+import {noteKey, spellingFor, stringTarget} from "../music/theory"
+import type {TunerViewState} from "./tuner"
+import {statusText, type TunerReading} from "./tuner_model"
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -213,7 +217,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome"
+export type BuiltTool = "metronome" | "tuner"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */
@@ -466,5 +470,143 @@ export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLE
       t("practice.summary.progress_link"),
     ),
   )
+  return section
+}
+
+///// Tuner (043)
+
+/** Note name of a reading, in the spelling of the block's tuning. */
+function tunerNote(reading: TunerReading, state: TunerViewState): string {
+  return t(noteKey(reading.pc, spellingFor(state.tuning)))
+}
+
+function tunerStatusLine(state: TunerViewState): string {
+  return state.reading ? statusText(state.reading) : t("tuner.listening")
+}
+
+/** Writes the per-frame parts of the panel in place; the status text is replaced only when it changes. */
+export function paintTunerReading(root: ParentNode, state: TunerViewState): void {
+  const reading = state.reading
+  const section = root instanceof HTMLElement && root.id === "tuner" ? root : root.querySelector<HTMLElement>("#tuner")
+  if (!section) return
+  section.dataset.status = reading ? reading.status : "none"
+
+  const note = root.querySelector("#tuner-note")
+  if (note) {
+    const text = reading ? tunerNote(reading, state) : "—"
+    if (note.textContent !== text) note.textContent = text
+    note.classList.toggle("tuner-note-empty", !reading)
+  }
+
+  const needle = root.querySelector<HTMLElement>("#tuner-needle")
+  if (needle) {
+    needle.hidden = !reading
+    if (reading) needle.style.setProperty("--tuner-needle", String(reading.needle))
+  }
+
+  const frequency = root.querySelector("#tuner-frequency")
+  if (frequency) {
+    frequency.textContent = reading ? formatFrequency(reading.frequency) : ""
+    ;(frequency as HTMLElement).hidden = !reading
+  }
+
+  const status = root.querySelector("#tuner-status")
+  if (status && state.phase !== "start") {
+    const text = tunerStatusLine(state)
+    const label = status.querySelector(".tuner-status-text")
+    if (label && label.textContent !== text) label.textContent = text
+    const icon = status.querySelector<HTMLElement>(".tuner-status-icon")
+    if (icon) icon.hidden = reading?.status !== "in_tune"
+  }
+}
+
+/** Six string chips, string 6 → 1, named in the tuning's spelling. */
+function renderTunerStrings(state: TunerViewState): HTMLElement {
+  const group = el("div", {id: "tuner-strings", class: "tuner-strings", role: "group", "aria-label": t("tuner.strings_label")})
+  for (const n of [6, 5, 4, 3, 2, 1] as const) {
+    const note = t(noteKey(stringTarget(state.tuning, n).pc, spellingFor(state.tuning)))
+    group.append(
+      el(
+        "button",
+        {
+          type: "button",
+          id: `tuner-string-${n}`,
+          class: "chip tuner-string",
+          "aria-pressed": String(state.string === n),
+          "aria-label": t("tuner.string", {number: n, note}),
+        },
+        note,
+      ),
+    )
+  }
+  return group
+}
+
+/** The tuner well's panel (contracts/ui-tuner.md §§ 2–3). */
+export function renderTunerPanel(state: TunerViewState): HTMLElement {
+  const active = state.phase === "starting" || state.phase === "listening"
+  const section = el("section", {
+    id: "tuner",
+    class: "tuner",
+    "aria-labelledby": "practice-tool-tuner-heading",
+    "data-phase": state.phase,
+    "data-status": "none",
+  })
+
+  if (state.phase === "explain") {
+    section.append(
+      el("span", {id: "tuner-mic-icon", class: "tuner-mic-icon hero-microphone", "aria-hidden": "true"}),
+      el("p", {id: "tuner-explanation", class: "tuner-explanation"}, t("tuner.permission.text")),
+      el("button", {type: "button", id: "tuner-allow", class: "primary-button tuner-action"}, t("tuner.permission.allow")),
+    )
+    return section
+  }
+
+  if (state.phase === "error" && state.error) {
+    const body = el("div", {class: "notice-body"})
+    body.append(el("p", {class: "notice-title"}, t(`tuner.${state.error}.title`)), el("p", {class: "tuner-notice-text"}, t(`tuner.${state.error}.text`)))
+    const notice = el("div", {id: "tuner-error", class: "notice notice-error", role: "alert"})
+    notice.append(body)
+    section.append(notice, el("button", {type: "button", id: "tuner-retry", class: "outline-button tuner-action"}, t("tuner.retry")))
+    return section
+  }
+
+  const dial = el("div", {id: "tuner-dial", class: "tuner-dial", "aria-hidden": "true"})
+  dial.append(
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "-50"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "-25"}),
+    el("div", {class: "tuner-tick tuner-tick-center"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "25"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "50"}),
+  )
+  const needle = el("div", {id: "tuner-needle", class: "tuner-needle"})
+  needle.hidden = true
+  dial.append(needle)
+
+  const frequency = el("output", {id: "tuner-frequency", class: "tuner-frequency fm-numeral"})
+  frequency.hidden = true
+  if (state.notice === "disconnected" && state.phase === "start") {
+    section.append(el("p", {id: "tuner-disconnected", class: "notice notice-neutral", role: "status"}, t("tuner.disconnected.text")))
+  }
+  section.append(renderTunerStrings(state), dial, el("output", {id: "tuner-note", class: "tuner-note tuner-note-empty"}, "—"), frequency)
+
+  if (active) {
+    const status = el("p", {id: "tuner-status", class: "tuner-status", role: "status", "aria-live": "polite"})
+    const icon = el("span", {class: "tuner-status-icon hero-check", "aria-hidden": "true"})
+    icon.hidden = true
+    status.append(icon, el("span", {class: "tuner-status-text"}, t("tuner.listening")))
+    section.append(status)
+  }
+
+  if (state.phase === "listening" && state.ambient) {
+    section.append(el("p", {id: "tuner-ambient", class: "notice notice-neutral"}, t("tuner.ambient")))
+  }
+  section.append(el("p", {id: "tuner-help", class: "tuner-help"}, t(`tuner.help.${state.tuning}`)))
+  section.append(
+    active
+      ? el("button", {type: "button", id: "tuner-stop", class: "outline-button tuner-action"}, t("tuner.stop"))
+      : el("button", {type: "button", id: "tuner-start", class: "primary-button tuner-action"}, t("tuner.start")),
+  )
+  paintTunerReading(section, state)
   return section
 }

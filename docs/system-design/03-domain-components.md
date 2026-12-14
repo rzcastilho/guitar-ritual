@@ -119,6 +119,23 @@ Six states, drawn on the "States" board of the design canvas. The panel keeps th
 - The microphone is requested only when the user presses "Allow microphone", never when the session opens.
 - Needle movement is smoothed; with reduced motion requested, the needle jumps and the status text carries the reading.
 
+**Built variants and states (043)**
+
+The six states above are drawn; the app adds the ones the picture leaves out. The well is `#tuner` with `data-phase` (`explain`, `start`, `starting`, `listening`, `error`) and `data-status` (`none`, `flat`, `in_tune`, `sharp`), and keeps one minimum height (`--tuner-panel-measure`, 440) in every phase, so the well does not jump when the phase changes.
+
+| State | What shows |
+|---|---|
+| Compact start | After the first use the explanation is gone (the flag `fretmonk:tuner:explained` in local storage). The string chips, the dial without a needle, the dash, the help sentence for the tuning, and a full-width primary "Start tuner", height 48. No microphone request until it is pressed. |
+| Stop | While starting or listening the primary button becomes an outline "Stop tuner". Pressing it releases the microphone and returns to the compact start, with focus on "Start tuner". |
+| Four errors | Error notice (`role="alert"`) with a title and a sentence, and an outline "Try again": denied, missing, in use, unsupported. The rest of the session keeps working. |
+| Disconnection | The microphone is unplugged while listening: back to the compact start with a neutral notice (`role="status"`) above the strings. It is not restarted by itself. |
+| Ambient notice | While listening, and the metronome or a playback is sounding, a neutral notice says the sound may interfere with the reading. It goes away when the sound stops. |
+| String toggle | Six chips, string 6 to 1, named in the exercise's tuning (D on string 6 in Drop D). A press sets `aria-pressed="true"` and measures the reading against that string; a second press clears it and the tuner reads chromatically. |
+
+- The reading is announced through one polite live region (`#tuner-status`); the dial is hidden from assistive technology.
+- Under reduced motion the needle has no transition.
+- Every chip and button is at least 44 × 44.
+
 ## 10. Recorder
 
 Six states, drawn on the "States" board.
