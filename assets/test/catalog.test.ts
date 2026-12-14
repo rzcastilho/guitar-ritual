@@ -120,7 +120,8 @@ describe("locale files", () => {
     const notes = (file: string) =>
       Object.fromEntries(Object.entries(load(file)).filter(([key]) => key.startsWith("fretboard.note.")))
     const [reference, ...rest] = files
-    expect(Object.keys(notes(reference)).length).toBe(12)
+    // 12 sharp-spelled names plus the 5 flat spellings of half-step-down tuning (043).
+    expect(Object.keys(notes(reference)).length).toBe(17)
     for (const file of rest) {
       expect(notes(file), `${file} vs ${reference}`).toEqual(notes(reference))
     }

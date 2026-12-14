@@ -127,10 +127,14 @@ describe("renderEditor", () => {
     expect(document.getElementById("block-actions")).toBeNull()
   })
 
-  it("offers only the metronome chip", () => {
-    expect(PLAN_TOOL_CHIPS).toEqual(["metronome"])
+  it("offers the metronome, tuner and recorder chips", () => {
+    expect(PLAN_TOOL_CHIPS).toEqual(["metronome", "tuner", "recorder"])
     editor("a")
-    expect(document.querySelectorAll("#block-tools button.tool-toggle")).toHaveLength(1)
+    expect(Array.from(document.querySelectorAll("#block-tools button.tool-toggle")).map(chip => chip.id)).toEqual([
+      "block-metronome",
+      "block-tuner",
+      "block-recorder",
+    ])
     expect(document.getElementById("block-fretboard")).toBeNull()
   })
 

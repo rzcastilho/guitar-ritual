@@ -9,6 +9,8 @@ import {
   sessionsOn,
   signInFresh,
 } from "../support/practice";
+import { installFakeMicrophone } from "../support/microphone";
+import { recorder, recordFor, recordingRows, skipExplanation } from "../support/recorder";
 
 // US2-3/4 and FR-017: progress made offline is kept, shown as pending, and stored exactly once.
 
@@ -67,4 +69,33 @@ test("a fact refused once by the server is retried and recorded once", async ({ 
   await page.clock.runFor(30_000);
   expect(await sessionsOn(page, TUESDAY)).toHaveLength(1);
   await expect(page.locator("#practice-sync")).toBeHidden();
+});
+
+// FR-007, Principle I: the recorder needs no network once the page is loaded.
+test("the recorder records, keeps, plays and deletes while offline", async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: "America/Sao_Paulo" });
+  const page = await context.newPage();
+  await skipExplanation(page);
+  await page.clock.install({ time: TUESDAY_NOON });
+  await page.clock.resume();
+  await installFakeMicrophone(page);
+  await signInFresh(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["recorder"] }]);
+  await openPractice(page);
+  await expect(recorder(page)).toHaveAttribute("data-phase", "ready");
+
+  await context.setOffline(true);
+  await recordFor(page, 800);
+  await page.locator("#recorder-keep").click();
+  await expect(recordingRows(page)).toHaveCount(1);
+
+  await page.locator("[data-recording-play]").first().click();
+  await expect(page.locator("[data-recording-play] .hero-pause").first()).toBeVisible();
+  await page.locator("[data-recording-play]").first().click();
+
+  await page.locator("[data-recording-delete]").first().click();
+  await page.locator("[data-recording-delete]").first().click();
+  await expect(recordingRows(page)).toHaveCount(0);
+  await expect(page.locator("#recorder-empty")).toBeVisible();
+  await context.close();
 });

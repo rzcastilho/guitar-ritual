@@ -8,6 +8,7 @@ import type {Chord} from "../chords/model"
 import type {LabelMode} from "../music/chords"
 import type {FretboardPayload} from "../fretboard/model"
 import type {Tablature} from "../tablature/model"
+import {TUNINGS, type Tuning} from "../music/theory"
 import {t} from "../i18n/catalog"
 import {restoreRemaining} from "./timer"
 
@@ -31,6 +32,8 @@ export type PracticeBlock = {
   chordLabelMode: LabelMode
   /** The exercise's fretboard diagram with its tuning; `null` for Blank. */
   fretboard: FretboardPayload | null
+  /** The exercise's tuning, which the tuner follows; `"standard"` when the reply has none. */
+  tuning: Tuning
   exerciseId: string | null
   /** Both `null` for a block the server sent without tempos: no metronome area (006 tools panel). */
   startBpm: number | null
@@ -77,6 +80,7 @@ export type ServerBlock = {
   chords?: Chord[] | null
   chord_label_mode?: string | null
   fretboard?: FretboardPayload | null
+  tuning?: string | null
   start_bpm?: number | null
   target_bpm?: number | null
 }
@@ -133,6 +137,8 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     chords: block.chords ?? [],
     chordLabelMode: block.chord_label_mode === "intervals" ? "intervals" : "notes",
     fretboard: block.fretboard ?? null,
+    // Absent (an older cached reply) or unknown: standard tuning.
+    tuning: TUNINGS.find(tuning => tuning === block.tuning) ?? "standard",
     exerciseId: block.exercise_id ?? null,
     startBpm: block.start_bpm ?? null,
     targetBpm: block.target_bpm ?? null,
@@ -270,17 +276,26 @@ export type ToolKey = "metronome" | "tuner" | "recorder"
 const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder"]
 
 /** The tools with a built panel; the others are not shown as wells yet. */
-export const BUILT_TOOLS: ToolKey[] = ["metronome"]
+export const BUILT_TOOLS: ToolKey[] = ["metronome", "tuner", "recorder"]
 
 /** The metronome needs the tool on the block and both tempos. */
 function hasMetronome(block: PracticeBlock): boolean {
   return block.tools.includes("metronome") && block.startBpm !== null && block.targetBpm !== null
 }
 
+/** The recorder files its takes under the exercise, so a block without one has no recorder well. */
+function hasRecorder(block: PracticeBlock): boolean {
+  return block.exerciseId !== null && block.exerciseId !== undefined
+}
+
 /** The tool wells of a block, in fixed order, limited to the built tools. */
 export function toolWells(block: PracticeBlock): ToolKey[] {
   return TOOL_ORDER.filter(
-    tool => BUILT_TOOLS.includes(tool) && block.tools.includes(tool) && (tool !== "metronome" || hasMetronome(block)),
+    tool =>
+      BUILT_TOOLS.includes(tool) &&
+      block.tools.includes(tool) &&
+      (tool !== "metronome" || hasMetronome(block)) &&
+      (tool !== "recorder" || hasRecorder(block)),
   )
 }
 

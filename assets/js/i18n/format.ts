@@ -29,6 +29,11 @@ export function formatDecimal(value: number, digits: number): string {
   }).format(value)
 }
 
+/** A frequency with one decimal: "82.4 Hz" in en-US, "82,4 Hz" in pt-BR (client only, no server twin). */
+export function formatFrequency(hz: number): string {
+  return t("tuner.frequency", {value: formatDecimal(hz, 1)})
+}
+
 /** A playback rate with at most two fraction digits: "0.75×" in en-US, "0,75×" in pt-BR. */
 export function formatSpeed(rate: number): string {
   const speed = new Intl.NumberFormat(currentLocale(), {maximumFractionDigits: 2}).format(rate)
@@ -65,4 +70,14 @@ export function formatRelativeDay(date: Date, now: Date = new Date(), timeZone?:
 /** An ordinal number: "3rd" in en-US, "3ª" in pt-BR. */
 export function formatOrdinal(n: number): string {
   return tn("format.ordinal", n, {}, "ordinal")
+}
+
+/**
+ * A recording's start: the localized medium date, a spaced middle dot, then the localized short
+ * time ("Dec 14, 2026 · 7:42 PM", pt-BR "14 de dez. de 2026 · 19:42"). Client only, no server twin.
+ */
+export function formatRecordedAt(epochMs: number, timeZone?: string): string {
+  const date = new Date(epochMs)
+  const day = new Intl.DateTimeFormat(currentLocale(), {dateStyle: "medium", timeZone}).format(date)
+  return `${day} · ${formatTime(date, timeZone)}`
 }

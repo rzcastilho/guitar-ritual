@@ -52,7 +52,12 @@ const FLUID_TEXT = [".landing-hero-title", ".landing-section-title", ".landing-s
 const BRAND_EXEMPT = [".google-button"];
 
 // Pages that may show more than one accent fill in one viewport, each recorded in `06-screens.md`.
-const ACCENT_EXCEPTIONS: Record<string, number> = {};
+const ACCENT_EXCEPTIONS: Record<string, number> = {
+  // The session's "Start" and the tuner well's "Start tuner" are both primary actions of their own
+  // region (043 R-13); the deviation is recorded in 06-screens.md. The recorder's "Record" button is
+  // not an accent fill (044 R-18), so the allowance stays at two.
+  "/practice": 2,
+};
 
 export type AuditFindings = {
   untokenedColors: string[];
@@ -321,7 +326,15 @@ const AUDIT_CHORD = {
   barre: null,
 };
 
-const WEEK = [1, 2, 3].map((day) => ({ day, count: 2, duration_minutes: 15, start_bpm: 60, target_bpm: 80 }));
+// The blocks carry the three built tools, so the /practice audit sees the recorder well (044 T067).
+const WEEK = [1, 2, 3].map((day) => ({
+  day,
+  count: 2,
+  duration_minutes: 15,
+  start_bpm: 60,
+  target_bpm: 80,
+  tools: ["metronome", "tuner", "recorder"],
+}));
 
 /** The global fixtures the gallery and template visits need; call once before the visits. */
 export async function loadVisitFixtures(request: APIRequestContext) {

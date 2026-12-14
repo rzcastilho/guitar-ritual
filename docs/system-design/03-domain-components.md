@@ -119,6 +119,23 @@ Six states, drawn on the "States" board of the design canvas. The panel keeps th
 - The microphone is requested only when the user presses "Allow microphone", never when the session opens.
 - Needle movement is smoothed; with reduced motion requested, the needle jumps and the status text carries the reading.
 
+**Built variants and states (043)**
+
+The six states above are drawn; the app adds the ones the picture leaves out. The well is `#tuner` with `data-phase` (`explain`, `start`, `starting`, `listening`, `error`) and `data-status` (`none`, `flat`, `in_tune`, `sharp`), and keeps one minimum height (`--tuner-panel-measure`, 440) in every phase, so the well does not jump when the phase changes.
+
+| State | What shows |
+|---|---|
+| Compact start | After the first use the explanation is gone (the flag `fretmonk:tuner:explained` in local storage). The string chips, the dial without a needle, the dash, the help sentence for the tuning, and a full-width primary "Start tuner", height 48. No microphone request until it is pressed. |
+| Stop | While starting or listening the primary button becomes an outline "Stop tuner". Pressing it releases the microphone and returns to the compact start, with focus on "Start tuner". |
+| Four errors | Error notice (`role="alert"`) with a title and a sentence, and an outline "Try again": denied, missing, in use, unsupported. The rest of the session keeps working. |
+| Disconnection | The microphone is unplugged while listening: back to the compact start with a neutral notice (`role="status"`) above the strings. It is not restarted by itself. |
+| Ambient notice | While listening, and the metronome or a playback is sounding, a neutral notice says the sound may interfere with the reading. It goes away when the sound stops. |
+| String toggle | Six chips, string 6 to 1, named in the exercise's tuning (D on string 6 in Drop D). A press sets `aria-pressed="true"` and measures the reading against that string; a second press clears it and the tuner reads chromatically. |
+
+- The reading is announced through one polite live region (`#tuner-status`); the dial is hidden from assistive technology.
+- Under reduced motion the needle has no transition.
+- Every chip and button is at least 44 × 44.
+
 ## 10. Recorder
 
 Six states, drawn on the "States" board.
@@ -146,6 +163,19 @@ Six states, drawn on the "States" board.
 - A take is at most 2 minutes. The limit is a proposal that follows from keeping recordings on the device.
 - Recordings stay on the device and are never uploaded. The note in state 4 is always visible when there is at least one take.
 - Proposed, not drawn: deleting a take asks for confirmation in place, with the pattern used for deleting an exercise; recording and the metronome can run together; starting a recording pauses video and audio playback.
+
+**As built (044)**
+
+The recorder is the third built tool well in the plan block's tools (`#recorder`, `data-phase` = `explain`, `ready`, `recording`, `review`, `error`). Every phase keeps the same minimum height (`--recorder-panel-measure`), so the well never jumps, and one polite live region (`#recorder-status`) announces changes. The build adds these variants and states to the six above:
+
+- **Explanation:** shown before the first request for the microphone (a microphone icon, the reason and "Allow"); once accepted it is not repeated.
+- **Compact start:** after the explanation, the well opens on the Record button alone, with the empty state below.
+- **Four errors:** denied, missing, busy and unsupported, each a `notice-error` with `role="alert"`, `data-cause` and "Try again"; focus moves to "Try again". Kept recordings stay playable.
+- **Disconnection:** the microphone unplugged while recording ends the take and opens the review with a neutral notice; what was captured can be kept.
+- **Metronome notice:** a neutral notice while recording with the metronome running, saying the click is not part of the take.
+- **Save failure:** "Keep" that cannot write shows an error notice (`#recorder-storage-error`, `data-cause`); the take stays in the review. When the device is full the Record button is disabled until a take is deleted.
+- **Empty state:** "No recordings yet" followed by the sentence that recordings made on other devices do not show here.
+- **Take row:** play button, "recorded at" label, duration and an armed-on-first-press delete button (Escape disarms; focus lands on the next play button, or on Record when the list empties).
 
 ## 11. Guitar fretboard
 

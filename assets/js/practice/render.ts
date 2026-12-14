@@ -9,6 +9,12 @@ import type {Signature} from "./metronome"
 import {canStep} from "./tempo"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
+import {formatFrequency} from "../i18n/format"
+import {noteKey, spellingFor, stringTarget} from "../music/theory"
+import type {RecorderViewState} from "./recorder"
+import {elapsedText, limitFraction, limitText} from "./recorder_model"
+import type {TunerViewState} from "./tuner"
+import {statusText, type TunerReading} from "./tuner_model"
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -213,7 +219,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome"
+export type BuiltTool = "metronome" | "tuner" | "recorder"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */
@@ -467,4 +473,332 @@ export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLE
     ),
   )
   return section
+}
+
+///// Tuner (043)
+
+/** Note name of a reading, in the spelling of the block's tuning. */
+function tunerNote(reading: TunerReading, state: TunerViewState): string {
+  return t(noteKey(reading.pc, spellingFor(state.tuning)))
+}
+
+function tunerStatusLine(state: TunerViewState): string {
+  return state.reading ? statusText(state.reading) : t("tuner.listening")
+}
+
+/** Writes the per-frame parts of the panel in place; the status text is replaced only when it changes. */
+export function paintTunerReading(root: ParentNode, state: TunerViewState): void {
+  const reading = state.reading
+  const section = root instanceof HTMLElement && root.id === "tuner" ? root : root.querySelector<HTMLElement>("#tuner")
+  if (!section) return
+  section.dataset.status = reading ? reading.status : "none"
+
+  const note = root.querySelector("#tuner-note")
+  if (note) {
+    const text = reading ? tunerNote(reading, state) : "—"
+    if (note.textContent !== text) note.textContent = text
+    note.classList.toggle("tuner-note-empty", !reading)
+  }
+
+  const needle = root.querySelector<HTMLElement>("#tuner-needle")
+  if (needle) {
+    needle.hidden = !reading
+    if (reading) needle.style.setProperty("--tuner-needle", String(reading.needle))
+  }
+
+  const frequency = root.querySelector("#tuner-frequency")
+  if (frequency) {
+    frequency.textContent = reading ? formatFrequency(reading.frequency) : ""
+    ;(frequency as HTMLElement).hidden = !reading
+  }
+
+  const status = root.querySelector("#tuner-status")
+  if (status && state.phase !== "start") {
+    const text = tunerStatusLine(state)
+    const label = status.querySelector(".tuner-status-text")
+    if (label && label.textContent !== text) label.textContent = text
+    const icon = status.querySelector<HTMLElement>(".tuner-status-icon")
+    if (icon) icon.hidden = reading?.status !== "in_tune"
+  }
+}
+
+/** Six string chips, string 6 → 1, named in the tuning's spelling. */
+function renderTunerStrings(state: TunerViewState): HTMLElement {
+  const group = el("div", {id: "tuner-strings", class: "tuner-strings", role: "group", "aria-label": t("tuner.strings_label")})
+  for (const n of [6, 5, 4, 3, 2, 1] as const) {
+    const note = t(noteKey(stringTarget(state.tuning, n).pc, spellingFor(state.tuning)))
+    group.append(
+      el(
+        "button",
+        {
+          type: "button",
+          id: `tuner-string-${n}`,
+          class: "chip tuner-string",
+          "aria-pressed": String(state.string === n),
+          "aria-label": t("tuner.string", {number: n, note}),
+        },
+        note,
+      ),
+    )
+  }
+  return group
+}
+
+/** The tuner well's panel (contracts/ui-tuner.md §§ 2–3). */
+export function renderTunerPanel(state: TunerViewState): HTMLElement {
+  const active = state.phase === "starting" || state.phase === "listening"
+  const section = el("section", {
+    id: "tuner",
+    class: "tuner",
+    "aria-labelledby": "practice-tool-tuner-heading",
+    "data-phase": state.phase,
+    "data-status": "none",
+  })
+
+  if (state.phase === "explain") {
+    section.append(
+      el("span", {id: "tuner-mic-icon", class: "tuner-mic-icon hero-microphone", "aria-hidden": "true"}),
+      el("p", {id: "tuner-explanation", class: "tuner-explanation"}, t("tuner.permission.text")),
+      el("button", {type: "button", id: "tuner-allow", class: "primary-button tuner-action"}, t("tuner.permission.allow")),
+    )
+    return section
+  }
+
+  if (state.phase === "error" && state.error) {
+    const body = el("div", {class: "notice-body"})
+    body.append(el("p", {class: "notice-title"}, t(`tuner.${state.error}.title`)), el("p", {class: "tuner-notice-text"}, t(`tuner.${state.error}.text`)))
+    const notice = el("div", {id: "tuner-error", class: "notice notice-error", role: "alert"})
+    notice.append(body)
+    section.append(notice, el("button", {type: "button", id: "tuner-retry", class: "outline-button tuner-action"}, t("tuner.retry")))
+    return section
+  }
+
+  const dial = el("div", {id: "tuner-dial", class: "tuner-dial", "aria-hidden": "true"})
+  dial.append(
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "-50"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "-25"}),
+    el("div", {class: "tuner-tick tuner-tick-center"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "25"}),
+    el("div", {class: "tuner-tick tuner-tick-quarter", "data-at": "50"}),
+  )
+  const needle = el("div", {id: "tuner-needle", class: "tuner-needle"})
+  needle.hidden = true
+  dial.append(needle)
+
+  const frequency = el("output", {id: "tuner-frequency", class: "tuner-frequency fm-numeral"})
+  frequency.hidden = true
+  if (state.notice === "disconnected" && state.phase === "start") {
+    section.append(el("p", {id: "tuner-disconnected", class: "notice notice-neutral", role: "status"}, t("tuner.disconnected.text")))
+  }
+  section.append(renderTunerStrings(state), dial, el("output", {id: "tuner-note", class: "tuner-note tuner-note-empty"}, "—"), frequency)
+
+  if (active) {
+    const status = el("p", {id: "tuner-status", class: "tuner-status", role: "status", "aria-live": "polite"})
+    const icon = el("span", {class: "tuner-status-icon hero-check", "aria-hidden": "true"})
+    icon.hidden = true
+    status.append(icon, el("span", {class: "tuner-status-text"}, t("tuner.listening")))
+    section.append(status)
+  }
+
+  if (state.phase === "listening" && state.ambient) {
+    section.append(el("p", {id: "tuner-ambient", class: "notice notice-neutral"}, t("tuner.ambient")))
+  }
+  section.append(el("p", {id: "tuner-help", class: "tuner-help"}, t(`tuner.help.${state.tuning}`)))
+  section.append(
+    active
+      ? el("button", {type: "button", id: "tuner-stop", class: "outline-button tuner-action"}, t("tuner.stop"))
+      : el("button", {type: "button", id: "tuner-start", class: "primary-button tuner-action"}, t("tuner.start")),
+  )
+  paintTunerReading(section, state)
+  return section
+}
+
+/**
+ * The recorder well's panel (contracts/ui-recorder.md § 1): the section with its phase, the polite live
+ * region, the controls of the phase and the device notice; each story adds the parts of its phase.
+ * Every phase keeps the same minimum height (`--recorder-panel-measure`), so the well never jumps.
+ */
+export function renderRecorderPanel(state: RecorderViewState): HTMLElement {
+  const section = el("section", {
+    id: "recorder",
+    class: "recorder",
+    "aria-labelledby": "practice-tool-recorder-heading",
+    "data-phase": state.phase,
+  })
+  const status = el("p", {id: "recorder-status", class: "practice-visually-hidden", role: "status", "aria-live": "polite"})
+
+  if (state.phase === "explain") {
+    section.append(
+      el("span", {id: "recorder-mic-icon", class: "recorder-mic-icon hero-microphone", "aria-hidden": "true"}),
+      el("p", {id: "recorder-explain", class: "recorder-explain"}, t("recorder.permission.text")),
+      el("button", {type: "button", id: "recorder-allow", class: "primary-button recorder-action"}, t("recorder.permission.allow")),
+      status,
+    )
+    return section
+  }
+
+  section.append(status)
+  const noSpace = state.storageError === "no_space"
+  if (state.phase === "error" && state.error) {
+    section.append(renderRecorderError(state.error))
+    section.append(el("button", {type: "button", id: "recorder-retry", class: "outline-button recorder-action"}, t("recorder.retry")))
+  } else if (state.phase === "recording") {
+    if (state.metronome) section.append(renderRecorderMetronomeNotice())
+    section.append(...renderRecorderRecording(state))
+  }
+  else if (state.phase === "review" && state.take) {
+    if (state.notice === "limit") section.append(renderRecorderLimitNotice(state))
+    if (state.notice === "disconnected") section.append(renderRecorderDisconnectedNotice())
+    if (state.storageError) section.append(renderRecorderStorageError(state.storageError))
+    // A full device keeps Start in sight but disabled until a recording is deleted (FR-015).
+    if (noSpace) section.append(renderRecorderButton(true))
+    section.append(renderRecorderReview(state, state.take))
+  } else {
+    if (state.notice === "limit") section.append(renderRecorderLimitNotice(state))
+    section.append(renderRecorderButton(state.phase === "starting" || noSpace))
+  }
+  section.append(renderRecorderList(state))
+  section.append(el("p", {id: "recorder-device-notice", class: "recorder-device-notice"}, t("recorder.device_notice")))
+  return section
+}
+
+/** The kept recordings of the exercise, newest first, or the empty state (FR-014). */
+function renderRecorderList(state: RecorderViewState): HTMLElement {
+  const wrap = el("div", {class: "recorder-list"})
+  if (state.recordings.length === 0) {
+    wrap.append(
+      el("p", {id: "recorder-empty", class: "recorder-empty"}, `${t("recorder.empty")} ${t("recorder.other_devices")}`),
+    )
+    return wrap
+  }
+  wrap.append(
+    el("h3", {id: "recorder-list-heading", class: "recorder-list-heading"}, tn("recorder.count", state.recordings.length)),
+  )
+  const list = el("ul", {id: "recorder-recordings", class: "recorder-recordings", "aria-label": t("recorder.list_label")})
+  for (const row of state.recordings) {
+    const item = el("li", {id: `recording-${row.id}`, class: "recorder-row"})
+    const play = el("button", {
+      type: "button",
+      id: `recording-play-${row.id}`,
+      class: "recorder-row-play",
+      "data-recording-play": row.id,
+      "aria-label": t(row.playing ? "recorder.pause_from" : "recorder.play_from", {date: row.label}),
+    })
+    play.append(heroIcon(row.playing ? "hero-pause" : "hero-play"))
+    play.disabled = row.unplayable
+    const info = el("div", {class: "recorder-row-info"})
+    info.append(
+      el("p", {class: "recorder-row-date"}, row.label),
+      el("p", {class: "recorder-row-duration fm-numeral"}, row.duration),
+    )
+    if (row.unplayable) info.append(el("p", {class: "recording-unplayable"}, t("recorder.unplayable")))
+    const armed = state.armedId === row.id
+    const del = el("button", {
+      type: "button",
+      id: `recording-delete-${row.id}`,
+      class: "outline-button delete-button recorder-row-delete",
+      "data-recording-delete": row.id,
+      "data-state": armed ? "armed" : "idle",
+    })
+    del.append(
+      el("span", {class: "delete-idle"}, t("recorder.delete")),
+      el("span", {class: "delete-armed"}, t("recorder.confirm_delete")),
+    )
+    item.append(play, info, del)
+    list.append(item)
+  }
+  wrap.append(list)
+  return wrap
+}
+
+/** The microphone could not be used: the cause as title and sentence, announced at once. */
+function renderRecorderError(cause: NonNullable<RecorderViewState["error"]>): HTMLElement {
+  const body = el("div", {class: "notice-body"})
+  body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
+  const notice = el("div", {id: "recorder-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
+  notice.append(body)
+  return notice
+}
+
+/** The input went away mid-recording; the take up to that point is ready to hear. */
+function renderRecorderDisconnectedNotice(): HTMLElement {
+  return el("p", {id: "recorder-disconnected-notice", class: "notice notice-neutral recorder-notice", role: "status"}, t("recorder.disconnected"))
+}
+
+/** The metronome is sounding, so the click will be on the recording. */
+function renderRecorderMetronomeNotice(): HTMLElement {
+  return el("p", {id: "recorder-metronome-notice", class: "notice notice-neutral recorder-notice", role: "status"}, t("recorder.metronome_notice"))
+}
+
+/** "Reached the 2:00 limit. The take was stopped." */
+function renderRecorderLimitNotice(state: RecorderViewState): HTMLElement {
+  return el(
+    "p",
+    {id: "recorder-limit-notice", class: "notice notice-neutral recorder-notice", role: "status"},
+    t("recorder.limit_notice", {limit: limitText(state.limitMs)}),
+  )
+}
+
+/** The save failed: the cause as title and sentence, announced at once. */
+function renderRecorderStorageError(cause: NonNullable<RecorderViewState["storageError"]>): HTMLElement {
+  const body = el("div", {class: "notice-body"})
+  body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
+  const notice = el("div", {id: "recorder-storage-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
+  notice.append(body)
+  return notice
+}
+
+/** The record button at rest: a circle indicator and "Record"; disabled while the microphone opens. */
+function renderRecorderButton(starting: boolean): HTMLElement {
+  const button = el("button", {type: "button", id: "recorder-start", class: "record-button", "aria-pressed": "false"})
+  button.append(el("span", {id: "recorder-indicator", class: "record-indicator", "aria-hidden": "true"}), el("span", {}, t("recorder.start")))
+  button.disabled = starting
+  return button
+}
+
+/** The same button pressed (square indicator, "Stop"), the elapsed time and the limit bar. */
+function renderRecorderRecording(state: RecorderViewState): HTMLElement[] {
+  const button = el("button", {type: "button", id: "recorder-stop", class: "record-button", "aria-pressed": "true"})
+  button.append(el("span", {id: "recorder-indicator", class: "record-indicator", "aria-hidden": "true"}), el("span", {}, t("recorder.stop")))
+  const time = el("div", {class: "recorder-time"})
+  time.append(
+    el("p", {id: "recorder-elapsed", class: "recorder-elapsed fm-numeral"}, elapsedText(state.elapsedMs)),
+    el("p", {id: "recorder-limit", class: "recorder-limit"}, t("recorder.of_limit", {limit: limitText(state.limitMs)})),
+  )
+  const bar = el("div", {id: "recorder-limit-bar", class: "recorder-bar", role: "presentation"})
+  bar.style.setProperty("--recorder-fill", String(limitFraction(state.elapsedMs, state.limitMs)))
+  bar.append(el("div", {class: "recorder-bar-fill"}))
+  return [button, time, bar]
+}
+
+/** The take under review: play/pause, position and length, then Discard and Keep. */
+function renderRecorderReview(state: RecorderViewState, take: NonNullable<RecorderViewState["take"]>): HTMLElement {
+  const wrap = el("div", {class: "recorder-decide"})
+  const well = el("div", {id: "recorder-review", class: "recorder-review"})
+  const play = el("button", {
+    type: "button",
+    id: "recorder-review-play",
+    class: "recorder-play",
+    "aria-label": t(take.playing ? "recorder.pause" : "recorder.play"),
+  })
+  play.append(heroIcon(take.playing ? "hero-pause" : "hero-play"))
+  const bar = el("div", {id: "recorder-review-bar", class: "recorder-bar", role: "presentation"})
+  bar.style.setProperty("--recorder-fill", String(limitFraction(take.positionMs, take.durationMs)))
+  bar.append(el("div", {class: "recorder-bar-fill"}))
+  const time = el(
+    "p",
+    {id: "recorder-review-time", class: "recorder-review-time fm-numeral"},
+    `${elapsedText(take.positionMs)} ${t("recorder.of_limit", {limit: elapsedText(take.durationMs)})}`,
+  )
+  const track = el("div", {class: "recorder-review-track"})
+  track.append(bar, time)
+  well.append(play, track)
+  const actions = el("div", {class: "recorder-actions"})
+  const discard = el("button", {type: "button", id: "recorder-discard", class: "outline-button"}, t("recorder.discard"))
+  const keep = el("button", {type: "button", id: "recorder-keep", class: "secondary-button"}, t("recorder.keep"))
+  discard.disabled = state.keeping
+  keep.disabled = state.keeping
+  actions.append(discard, keep)
+  wrap.append(well, actions)
+  return wrap
 }

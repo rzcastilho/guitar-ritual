@@ -669,6 +669,20 @@ defmodule Fretmonk.PlansTest do
       refute Map.has_key?(b, :tab_notes)
     end
 
+    test "carries the exercise tuning on every block, standard by default", ctx do
+      %{scope: scope, plan: plan} = ctx
+      plain = exercise_fixture(scope, %{name: "Plain tuning"})
+      dropped = exercise_fixture(scope, %{name: "Dropped", tuning: :drop_d})
+
+      block_fixture(scope, plan, plain, %{day: 6})
+      block_fixture(scope, plan, dropped, %{day: 6})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert b.tablature == nil and b.fretboard == nil
+      assert a.tuning == :standard
+      assert b.tuning == :drop_d
+    end
+
     test "carries the exercise fretboard with its tuning, nil for Blank", ctx do
       %{scope: scope, plan: plan} = ctx
       plain = exercise_fixture(scope, %{name: "Plain"})

@@ -502,7 +502,7 @@ msgstr "Você está offline. Reconecte para adicionar trechos; o que você digit
 msgid "clip.default_name"
 msgstr "Trecho %{n}"
 
-#: lib/fretmonk/plans.ex:384
+#: lib/fretmonk/plans.ex:385
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -1550,7 +1550,7 @@ msgstr "Plano criado."
 msgid "plan.status.renamed"
 msgstr "Plano renomeado."
 
-#: lib/fretmonk/plans.ex:482
+#: lib/fretmonk/plans.ex:483
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Cópia de %{name}"
@@ -1777,7 +1777,7 @@ msgstr "Copiar para a minha conta"
 msgid "gallery.copy.in_progress"
 msgstr "Copiando…"
 
-#: lib/fretmonk/plans.ex:722
+#: lib/fretmonk/plans.ex:723
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (da equipe)"
@@ -3359,7 +3359,7 @@ msgstr "Do time"
 msgid "gallery.tag.yours"
 msgstr "Seu"
 
-#: lib/fretmonk/plans.ex:723
+#: lib/fretmonk/plans.ex:724
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"

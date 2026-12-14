@@ -496,7 +496,7 @@ msgstr "You're offline. Reconnect to add clips; what you typed was kept."
 msgid "clip.default_name"
 msgstr "Clip %{n}"
 
-#: lib/fretmonk/plans.ex:384
+#: lib/fretmonk/plans.ex:385
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "My plan"
@@ -1544,7 +1544,7 @@ msgstr "Plan created."
 msgid "plan.status.renamed"
 msgstr "Plan renamed."
 
-#: lib/fretmonk/plans.ex:482
+#: lib/fretmonk/plans.ex:483
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Copy of %{name}"
@@ -1771,7 +1771,7 @@ msgstr "Copy to my account"
 msgid "gallery.copy.in_progress"
 msgstr "Copying…"
 
-#: lib/fretmonk/plans.ex:722
+#: lib/fretmonk/plans.ex:723
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (from the team)"
@@ -3353,7 +3353,7 @@ msgstr "From the team"
 msgid "gallery.tag.yours"
 msgstr "Yours"
 
-#: lib/fretmonk/plans.ex:723
+#: lib/fretmonk/plans.ex:724
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"

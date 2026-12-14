@@ -13,6 +13,8 @@ import {
   inRegion,
   intervalLabel,
   manualLabel,
+  midiFrequency,
+  nearestMidi,
   noteKey,
   npsAvailable,
   npsPattern,
@@ -23,7 +25,9 @@ import {
   positions,
   regionFrets,
   seventhToAdd,
+  spellingFor,
   stringNames,
+  stringTarget,
   type Position,
   type Tuning,
 } from "../js/music/theory"
@@ -545,5 +549,46 @@ describe("manual drawings (feature 024)", () => {
     expect(diagramName(manual({name: "  Lick 1  "}), t)).toBe("Lick 1")
     expect(diagramName(manual({name: "   "}), t)).toBe(t("fretboard.manual.default_name"))
     expect(diagramName(manual(), t)).toBe(t("fretboard.manual.default_name"))
+  })
+})
+
+describe("tuner targets", () => {
+  // data-model.md § 3, strings 6 → 1.
+  const TABLE: Record<Tuning, number[]> = {
+    standard: [82.41, 110.0, 146.83, 196.0, 246.94, 329.63],
+    drop_d: [73.42, 110.0, 146.83, 196.0, 246.94, 329.63],
+    half_step_down: [77.78, 103.83, 138.59, 185.0, 233.08, 311.13],
+  }
+
+  it("matches the 18 string targets of the data model", () => {
+    for (const tuning of TUNINGS) {
+      TABLE[tuning].forEach((hz, index) => {
+        const string = (6 - index) as 1 | 2 | 3 | 4 | 5 | 6
+        expect(stringTarget(tuning, string).frequency).toBeCloseTo(hz, 2)
+      })
+    }
+  })
+
+  it("derives midi and pitch class from the open strings", () => {
+    expect(stringTarget("standard", 6)).toMatchObject({midi: 40, pc: 4})
+    expect(stringTarget("drop_d", 6)).toMatchObject({midi: 38, pc: 2})
+    expect(stringTarget("half_step_down", 1)).toMatchObject({midi: 63, pc: 3})
+  })
+
+  it("uses flat spelling only in half-step down", () => {
+    expect(spellingFor("standard")).toBe("sharp")
+    expect(spellingFor("drop_d")).toBe("sharp")
+    expect(spellingFor("half_step_down")).toBe("flat")
+    expect(noteKey(3)).toBe("fretboard.note.ds")
+    expect(noteKey(3, "sharp")).toBe("fretboard.note.ds")
+    expect(noteKey(3, "flat")).toBe("fretboard.note.eb")
+    expect(noteKey(4, "flat")).toBe("fretboard.note.e")
+  })
+
+  it("round-trips midi and frequency", () => {
+    expect(midiFrequency(69)).toBe(440)
+    for (let midi = 28; midi <= 90; midi++) expect(nearestMidi(midiFrequency(midi))).toBe(midi)
+    expect(nearestMidi(445)).toBe(69)
+    expect(nearestMidi(454)).toBe(70)
   })
 })

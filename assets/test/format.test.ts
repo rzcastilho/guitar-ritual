@@ -3,7 +3,9 @@ import {
   formatBlock,
   formatDayMonth,
   formatDecimal,
+  formatFrequency,
   formatOrdinal,
+  formatRecordedAt,
   formatRelativeDay,
   formatSpeed,
   formatTime,
@@ -35,6 +37,15 @@ describe("formatDecimal", () => {
     expect(formatDecimal(3, 2)).toBe("3.00")
     setLocale("pt-BR")
     expect(formatDecimal(3, 0)).toBe("3")
+  })
+})
+
+describe("formatFrequency", () => {
+  it("reads one decimal and Hz in each language", () => {
+    setLocale("en-US")
+    expect(formatFrequency(82.41)).toBe("82.4 Hz")
+    setLocale("pt-BR")
+    expect(formatFrequency(82.41)).toBe("82,4 Hz")
   })
 })
 
@@ -106,5 +117,16 @@ describe("durations stay identical in both languages", () => {
     expect(formatBlock(15)).toBe("15 min")
     expect(formatTotal(45)).toBe("45 min")
     expect(formatTotal(185)).toBe("3h 05")
+  })
+})
+
+describe("formatRecordedAt", () => {
+  const recorded = Date.parse("2026-12-14T19:42:00Z")
+
+  it("joins the medium date and the short time with a middle dot (FR-014d)", () => {
+    setLocale("en-US")
+    expect(formatRecordedAt(recorded, UTC)).toBe("Dec 14, 2026 · 7:42 PM")
+    setLocale("pt-BR")
+    expect(formatRecordedAt(recorded, UTC)).toBe("14 de dez. de 2026 · 19:42")
   })
 })

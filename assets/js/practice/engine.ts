@@ -18,6 +18,9 @@ import {Chime, type SoundStatus} from "./chime"
 import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
 import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_animation"
+import {Recorder} from "./recorder"
+import {Tuner, type TunerString} from "./tuner"
+import {ExplainedFlag} from "./tuner_explained"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
 import {getOutbox} from "./outbox"
@@ -63,6 +66,9 @@ import {
   renderHeader,
   renderMetronomePanel,
   renderToolsColumn,
+  renderRecorderPanel,
+  renderTunerPanel,
+  paintTunerReading,
   renderTempoLog,
   renderSummary,
   renderTimerCard,
@@ -111,6 +117,10 @@ export type EngineDeps = {
   audio?: PracticeAudio
   chime?: Chime
   metronome?: Metronome
+  /** The tuner; tests inject one with a fake microphone. */
+  tuner?: Tuner
+  /** The recorder; tests inject one with a fake capture and store. */
+  recorder?: Recorder
   clock?: Clock
   timeZone?: string
   ownerId?: () => string | null
@@ -225,6 +235,8 @@ export class Engine {
   private readonly outbox: EngineDeps["outbox"]
   private readonly chime: Chime
   private readonly metronome: Metronome
+  private readonly tuner: Tuner
+  private readonly recorder: Recorder
   private readonly clock: Clock
   private readonly timeZone: string | undefined
   private readonly ownerId: () => string | null
@@ -260,11 +272,21 @@ export class Engine {
       this.metronome.onBeat(beat => this.onBeat(beat)),
       this.metronome.onSoundState(state => this.onMetronomeSound(state)),
     ]
+    // One "explanation seen" flag for both microphone tools (research R-08).
+    const explained = new ExplainedFlag()
+    this.tuner = deps.tuner ?? new Tuner({explained})
+    this.recorder = deps.recorder ?? new Recorder({explained})
+    this.unsubscribeMetronome.push(
+      this.tuner.onChange(() => this.refreshTuner()),
+      this.tuner.onReading(() => this.paintTuner()),
+      this.recorder.onChange(() => this.refreshRecorder()),
+    )
     this.muteVideo = readMuteVideo(this.ownerId())
     this.unsubscribeMetronome.push(
       this.material.onPlayback(playing => {
         this.mediaPlaying = playing
         this.applyMediaMute()
+        this.syncAmbient()
       }),
     )
     this.root.dataset.metronome = "off"
@@ -283,6 +305,8 @@ export class Engine {
 
     this.root.addEventListener("click", this.onClick)
     this.root.addEventListener("pointerdown", this.onPointerDown)
+    this.root.addEventListener("focusout", this.onFocusOut)
+    this.root.addEventListener("keydown", this.onKeyDown)
     this.root.addEventListener("change", this.onChange)
     document.addEventListener("visibilitychange", this.onVisibility)
     window.addEventListener("pageshow", this.onWake)
@@ -323,8 +347,12 @@ export class Engine {
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.root.removeEventListener("click", this.onClick)
     this.root.removeEventListener("pointerdown", this.onPointerDown)
+    this.root.removeEventListener("focusout", this.onFocusOut)
+    this.root.removeEventListener("keydown", this.onKeyDown)
     this.root.removeEventListener("change", this.onChange)
     this.metronome.destroy()
+    this.tuner.destroy()
+    this.recorder.destroy()
     for (const off of this.unsubscribeMetronome) off()
     if (this.tempoTimer) clearTimeout(this.tempoTimer)
     document.removeEventListener("visibilitychange", this.onVisibility)
@@ -588,6 +616,7 @@ export class Engine {
     if (target.getAttribute("aria-disabled") === "true") return
 
     const id = target.id
+    if (this.session && this.onRecordingRowClick(target)) return
     if (id.startsWith("practice-rest-day-")) {
       this.chooseDay(Number(id.slice("practice-rest-day-".length)))
       return
@@ -595,6 +624,14 @@ export class Engine {
     if (!this.session) return
     if (id.startsWith("metronome-")) {
       this.onMetronomeClick(id, event)
+      return
+    }
+    if (id.startsWith("tuner-")) {
+      this.onTunerClick(id)
+      return
+    }
+    if (id.startsWith("recorder-")) {
+      this.onRecorderClick(id)
       return
     }
     if (id === "tempo-log-add") {
@@ -907,7 +944,11 @@ export class Engine {
 
   private onVisibility = () => {
     if (document.visibilityState === "hidden") this.onHide()
-    else this.onWake()
+    else {
+      // Another tab may have kept or deleted recordings meanwhile (US3).
+      this.recorder.refresh()
+      this.onWake()
+    }
   }
 
   private onWake = () => this.tick()
@@ -920,6 +961,8 @@ export class Engine {
   // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
   private onPageHide = () => {
     this.material.pause()
+    this.tuner.stop()
+    this.recorder.pageHidden()
     this.onHide()
   }
 
@@ -1027,6 +1070,8 @@ export class Engine {
     this.pendingFocus = null
     this.setView(viewOf(session))
 
+    // The summary ends the recording; the take stays held until the page is left (research R-12).
+    if (this.summaryShowing()) this.recorder.stop()
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
     const blocksHeading = frame.layout.querySelector("#practice-blocks-heading")
@@ -1107,9 +1152,14 @@ export class Engine {
 
   /** The tools column: a well per built tool of the block, or the no-tools sentence. */
   private toolsView(block: PracticeBlock): HTMLElement {
-    const tools: BuiltTool[] = toolWells(block).filter((tool): tool is BuiltTool => tool === "metronome")
+    // The recorder files takes under the account and the exercise, so it needs an owner too.
+    const tools: BuiltTool[] = toolWells(block).filter(
+      (tool): tool is BuiltTool => tool !== "recorder" || this.ownerId() !== null,
+    )
     const panels: Partial<Record<BuiltTool, HTMLElement>> = {}
     if (tools.includes("metronome")) panels.metronome = this.metronomeView()
+    if (tools.includes("tuner")) panels.tuner = renderTunerPanel(this.tuner.viewState())
+    if (tools.includes("recorder")) panels.recorder = renderRecorderPanel(this.recorder.viewState())
     return renderToolsColumn({tools, panels, hasClips: block.clips.length > 0})
   }
 
@@ -1126,6 +1176,129 @@ export class Engine {
     column.replaceChildren(this.toolsView(block))
   }
 
+  ///// Tuner (043)
+
+  private onTunerClick(id: string): void {
+    // The microphone is the tuner's from here: a recording in progress stops into review first.
+    if (id === "tuner-allow" || id === "tuner-start" || id === "tuner-retry") this.recorder.interrupt()
+    if (id === "tuner-allow") {
+      this.pendingFocus = "tuner-stop"
+      this.tuner.allow()
+    }
+    else if (id === "tuner-start") this.tuner.start()
+    else if (id === "tuner-retry") {
+      this.pendingFocus = "tuner-stop"
+      this.tuner.start()
+    }
+    else if (/^tuner-string-[1-6]$/.test(id)) {
+      this.pendingFocus = id
+      this.tuner.chooseString(Number(id.slice("tuner-string-".length)) as TunerString)
+    }
+    else if (id === "tuner-stop") {
+      this.pendingFocus = "tuner-start"
+      this.tuner.stop()
+    }
+  }
+
+  /** The phase, string, notice or ambient state changed: redraw the panel, keeping the focused control. */
+  private refreshTuner(): void {
+    if (this.destroyed) return
+    const current = this.root.querySelector("#tuner")
+    if (!current) return
+    const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
+    this.pendingFocus = null
+    const state = this.tuner.viewState()
+    current.replaceWith(renderTunerPanel(state))
+    if (state.phase === "error") document.getElementById("tuner-retry")?.focus()
+    else if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
+  }
+
+  ///// Recorder (044)
+
+  private onRecorderClick(id: string): void {
+    if (id === "recorder-allow") {
+      this.pendingFocus = "recorder-stop"
+      this.startRecording(true)
+    } else if (id === "recorder-start" || id === "recorder-retry") {
+      this.pendingFocus = "recorder-stop"
+      this.startRecording()
+    } else if (id === "recorder-stop") {
+      this.pendingFocus = "recorder-review-play"
+      this.recorder.stop()
+    } else if (id === "recorder-review-play") this.recorder.togglePlay({kind: "take"})
+    else if (id === "recorder-keep" || id === "recorder-discard") {
+      this.pendingFocus = "recorder-start"
+      if (id === "recorder-keep") void this.recorder.keep()
+      else this.recorder.discard()
+    }
+  }
+
+  /** Play and delete buttons of the kept recordings carry data attributes instead of ids. */
+  private onRecordingRowClick(button: HTMLElement): boolean {
+    const play = button.getAttribute("data-recording-play")
+    if (play !== null) {
+      // The microphone-free playback still yields to a clip or the video, like the tuner's click.
+      this.recorder.togglePlay({kind: "recording", id: play})
+      return true
+    }
+    const del = button.getAttribute("data-recording-delete")
+    if (del === null) return false
+    const row = button.closest("li")
+    // After a confirmed delete focus moves to the next row's play button, else to Record.
+    const armed = button.getAttribute("data-state") === "armed"
+    if (armed) {
+      const next = row?.nextElementSibling ?? row?.previousElementSibling
+      const nextId = next?.id.startsWith("recording-") ? next.id.slice("recording-".length) : null
+      this.pendingFocus = nextId ? `recording-play-${nextId}` : "recorder-start"
+    }
+    this.recorder.armDelete(del)
+    return true
+  }
+
+  /** The microphone is the recorder's alone while it records; the clip and the video pause first. */
+  private startRecording(allow = false): void {
+    this.tuner.stop()
+    this.material.pause()
+    if (allow) this.recorder.allow()
+    else this.recorder.start()
+  }
+
+  /** The phase or the list changed: redraw the panel, keeping the focused control. */
+  private refreshRecorder(): void {
+    if (this.destroyed) return
+    const current = this.root.querySelector("#recorder")
+    if (!current) return
+    const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
+    const state = this.recorder.viewState()
+    const wasError = current.getAttribute("data-phase") === "error"
+    current.replaceWith(renderRecorderPanel(state))
+    // A new error moves focus to Try again; later redraws of the same error leave it alone.
+    if (state.phase === "error" && !wasError) {
+      this.pendingFocus = null
+      document.getElementById("recorder-retry")?.focus()
+      return
+    }
+    // The pending target is only taken once its control exists (the take arrives after the stop press).
+    if (this.pendingFocus && !document.getElementById(this.pendingFocus)) {
+      if (state.phase === "ready" || state.phase === "error" || state.phase === "explain") this.pendingFocus = null
+      return
+    }
+    this.pendingFocus = null
+    if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
+  }
+
+  /** The tuner is told whether the metronome or a clip is sounding (research R-11). */
+  private syncAmbient(): void {
+    this.tuner.setAmbient(this.metronome.on || this.mediaPlaying)
+    this.recorder.setMetronome(this.metronome.on)
+  }
+
+  /** One reading per animation frame: only the changing nodes are written. */
+  private paintTuner(): void {
+    if (this.destroyed) return
+    paintTunerReading(this.root, this.tuner.viewState())
+  }
+
   ///// Metronome (008)
 
   /** A block shows the metronome when it has the tool and both tempos (006 panel otherwise). */
@@ -1140,8 +1313,12 @@ export class Engine {
     const id = block?.id ?? null
     if (id === this.metroFocus) return
     this.metroFocus = id
+    this.tuner.reset()
+    this.recorder.focusBlock(block?.id ?? null, block?.exerciseId ?? null, this.ownerId())
+    if (block) this.tuner.setTuning(block.tuning)
     this.mediaPlaying = false
     this.applyMediaMute()
+    this.syncAmbient()
     if (block && this.hasMetronome(block)) {
       const opening = openingTempo(
         {exercise_id: block.exerciseId, start_bpm: block.startBpm!, target_bpm: block.targetBpm!},
@@ -1183,6 +1360,7 @@ export class Engine {
     this.metronome.stop()
     this.metroBeat = null
     this.root.dataset.metronome = "off"
+    this.syncAmbient()
   }
 
   private metronomeView(): HTMLElement {
@@ -1209,6 +1387,7 @@ export class Engine {
     if (add) add.textContent = t("practice.tempo_log.add", {bpm: this.metroBpm})
     if (keep && this.root.contains(document.activeElement) === false) document.getElementById(keep)?.focus()
     this.root.dataset.metronome = this.metronome.on ? "on" : "off"
+    this.syncAmbient()
   }
 
   ///// Clean tempo log (008)
@@ -1357,6 +1536,23 @@ export class Engine {
   private onPointerDown = (event: Event) => {
     const target = (event.target as HTMLElement | null)?.closest("button")
     if (target?.id === "metronome-tap") this.tapTempo()
+    // A press anywhere but on the armed delete button disarms it.
+    if (!target?.hasAttribute("data-recording-delete")) this.recorder.disarm()
+  }
+
+  /** Focus leaving an armed delete button disarms it. */
+  private onFocusOut = (event: Event) => {
+    const target = event.target as HTMLElement | null
+    // A redraw of the panel removes the focused button too (browsers fire focusout while it is still
+    // connected), so the check waits until the removal is done; only a real blur disarms.
+    if (!target?.hasAttribute("data-recording-delete")) return
+    queueMicrotask(() => {
+      if (target.isConnected) this.recorder.disarm()
+    })
+  }
+
+  private onKeyDown = (event: Event) => {
+    if ((event as KeyboardEvent).key === "Escape") this.recorder.disarm()
   }
 
   private onChange = (event: Event) => {

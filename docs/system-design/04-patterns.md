@@ -216,6 +216,8 @@ Direct, one musician to another. It says what to do and what happens. No exclama
 | Metadata separator | spaced middle dot | Technique · 15 min · Pending | Técnica · 15 min · Pendente |
 | String and degree ordinal | ordinal | 3rd, 6th | 3ª, 6ª |
 | Musical interval | number preceded by flat or sharp | ♭3, ♯5 | ♭3, ♯5 |
+| Frequency | one decimal and "Hz" (client only: `formatFrequency`, no server twin) | 82.4 Hz | 82,4 Hz |
+| Recorded date and time | medium date, spaced middle dot, short time (client only: `formatRecordedAt`, no server twin) | Dec 14, 2026 · 7:42 PM | 14 de dez. de 2026 · 19:42 |
 | Note | letter name | C, F♯ | C, F♯ |
 | String | letter name; the first string in lowercase | e B G D A E | e B G D A E |
 

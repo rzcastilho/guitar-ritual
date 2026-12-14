@@ -127,8 +127,14 @@ function toolButton(id: string, labelKey: string): HTMLElement {
 
 export const metronomeButton = (): HTMLElement => toolButton("block-metronome", "plan.block.metronome")
 
-/** The tools the block editor offers; the others are not set from the plan. */
-export const PLAN_TOOL_CHIPS = ["metronome"] as const
+/** The tools the block editor offers, in display order; the others are not set from the plan. */
+export const PLAN_TOOL_CHIPS = ["metronome", "tuner", "recorder"] as const
+export type PlanTool = (typeof PLAN_TOOL_CHIPS)[number]
+
+/** The chip id of a plan tool, e.g. `block-tuner`. */
+export const toolChipId = (tool: PlanTool): string => `block-${tool}`
+
+const toolChips = (): HTMLElement[] => PLAN_TOOL_CHIPS.map(tool => toolButton(toolChipId(tool), `plan.block.${tool}`))
 
 export function renderDay(state: PlanState, day: DayNumber, unsaved: Set<string>): HTMLElement {
   const blocks = state.days[day]
@@ -245,7 +251,7 @@ export function renderEditor(state: PlanState): HTMLElement[] {
   for (const spec of STEPPERS) steppers.append(blockStepper(spec, fieldValue(selected, spec.field) as number))
 
   const tools = el("div", {id: "block-tools", class: "block-tools", role: "group", "aria-labelledby": "block-tools-label"})
-  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), metronomeButton())
+  tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), ...toolChips())
   const columns = el("div", {class: "block-editor-columns"})
   columns.append(tools, notesField())
 
