@@ -71,3 +71,13 @@ export function formatRelativeDay(date: Date, now: Date = new Date(), timeZone?:
 export function formatOrdinal(n: number): string {
   return tn("format.ordinal", n, {}, "ordinal")
 }
+
+/**
+ * A recording's start: the localized medium date, a spaced middle dot, then the localized short
+ * time ("Dec 14, 2026 · 7:42 PM", pt-BR "14 de dez. de 2026 · 19:42"). Client only, no server twin.
+ */
+export function formatRecordedAt(epochMs: number, timeZone?: string): string {
+  const date = new Date(epochMs)
+  const day = new Intl.DateTimeFormat(currentLocale(), {dateStyle: "medium", timeZone}).format(date)
+  return `${day} · ${formatTime(date, timeZone)}`
+}

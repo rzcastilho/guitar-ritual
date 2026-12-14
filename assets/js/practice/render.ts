@@ -11,6 +11,8 @@ import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
 import {formatFrequency} from "../i18n/format"
 import {noteKey, spellingFor, stringTarget} from "../music/theory"
+import type {RecorderViewState} from "./recorder"
+import {elapsedText, limitFraction, limitText} from "./recorder_model"
 import type {TunerViewState} from "./tuner"
 import {statusText, type TunerReading} from "./tuner_model"
 
@@ -217,7 +219,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome" | "tuner"
+export type BuiltTool = "metronome" | "tuner" | "recorder"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */
@@ -609,4 +611,194 @@ export function renderTunerPanel(state: TunerViewState): HTMLElement {
   )
   paintTunerReading(section, state)
   return section
+}
+
+/**
+ * The recorder well's panel (contracts/ui-recorder.md § 1): the section with its phase, the polite live
+ * region, the controls of the phase and the device notice; each story adds the parts of its phase.
+ * Every phase keeps the same minimum height (`--recorder-panel-measure`), so the well never jumps.
+ */
+export function renderRecorderPanel(state: RecorderViewState): HTMLElement {
+  const section = el("section", {
+    id: "recorder",
+    class: "recorder",
+    "aria-labelledby": "practice-tool-recorder-heading",
+    "data-phase": state.phase,
+  })
+  const status = el("p", {id: "recorder-status", class: "practice-visually-hidden", role: "status", "aria-live": "polite"})
+
+  if (state.phase === "explain") {
+    section.append(
+      el("span", {id: "recorder-mic-icon", class: "recorder-mic-icon hero-microphone", "aria-hidden": "true"}),
+      el("p", {id: "recorder-explain", class: "recorder-explain"}, t("recorder.permission.text")),
+      el("button", {type: "button", id: "recorder-allow", class: "primary-button recorder-action"}, t("recorder.permission.allow")),
+      status,
+    )
+    return section
+  }
+
+  section.append(status)
+  const noSpace = state.storageError === "no_space"
+  if (state.phase === "error" && state.error) {
+    section.append(renderRecorderError(state.error))
+    section.append(el("button", {type: "button", id: "recorder-retry", class: "outline-button recorder-action"}, t("recorder.retry")))
+  } else if (state.phase === "recording") {
+    if (state.metronome) section.append(renderRecorderMetronomeNotice())
+    section.append(...renderRecorderRecording(state))
+  }
+  else if (state.phase === "review" && state.take) {
+    if (state.notice === "limit") section.append(renderRecorderLimitNotice(state))
+    if (state.notice === "disconnected") section.append(renderRecorderDisconnectedNotice())
+    if (state.storageError) section.append(renderRecorderStorageError(state.storageError))
+    // A full device keeps Start in sight but disabled until a recording is deleted (FR-015).
+    if (noSpace) section.append(renderRecorderButton(true))
+    section.append(renderRecorderReview(state, state.take))
+  } else {
+    if (state.notice === "limit") section.append(renderRecorderLimitNotice(state))
+    section.append(renderRecorderButton(state.phase === "starting" || noSpace))
+  }
+  section.append(renderRecorderList(state))
+  section.append(el("p", {id: "recorder-device-notice", class: "recorder-device-notice"}, t("recorder.device_notice")))
+  return section
+}
+
+/** The kept recordings of the exercise, newest first, or the empty state (FR-014). */
+function renderRecorderList(state: RecorderViewState): HTMLElement {
+  const wrap = el("div", {class: "recorder-list"})
+  if (state.recordings.length === 0) {
+    wrap.append(
+      el("p", {id: "recorder-empty", class: "recorder-empty"}, `${t("recorder.empty")} ${t("recorder.other_devices")}`),
+    )
+    return wrap
+  }
+  wrap.append(
+    el("h3", {id: "recorder-list-heading", class: "recorder-list-heading"}, tn("recorder.count", state.recordings.length)),
+  )
+  const list = el("ul", {id: "recorder-recordings", class: "recorder-recordings", "aria-label": t("recorder.list_label")})
+  for (const row of state.recordings) {
+    const item = el("li", {id: `recording-${row.id}`, class: "recorder-row"})
+    const play = el("button", {
+      type: "button",
+      id: `recording-play-${row.id}`,
+      class: "recorder-row-play",
+      "data-recording-play": row.id,
+      "aria-label": t(row.playing ? "recorder.pause_from" : "recorder.play_from", {date: row.label}),
+    })
+    play.append(heroIcon(row.playing ? "hero-pause" : "hero-play"))
+    play.disabled = row.unplayable
+    const info = el("div", {class: "recorder-row-info"})
+    info.append(
+      el("p", {class: "recorder-row-date"}, row.label),
+      el("p", {class: "recorder-row-duration fm-numeral"}, row.duration),
+    )
+    if (row.unplayable) info.append(el("p", {class: "recording-unplayable"}, t("recorder.unplayable")))
+    const armed = state.armedId === row.id
+    const del = el("button", {
+      type: "button",
+      id: `recording-delete-${row.id}`,
+      class: "outline-button delete-button recorder-row-delete",
+      "data-recording-delete": row.id,
+      "data-state": armed ? "armed" : "idle",
+    })
+    del.append(
+      el("span", {class: "delete-idle"}, t("recorder.delete")),
+      el("span", {class: "delete-armed"}, t("recorder.confirm_delete")),
+    )
+    item.append(play, info, del)
+    list.append(item)
+  }
+  wrap.append(list)
+  return wrap
+}
+
+/** The microphone could not be used: the cause as title and sentence, announced at once. */
+function renderRecorderError(cause: NonNullable<RecorderViewState["error"]>): HTMLElement {
+  const body = el("div", {class: "notice-body"})
+  body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
+  const notice = el("div", {id: "recorder-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
+  notice.append(body)
+  return notice
+}
+
+/** The input went away mid-recording; the take up to that point is ready to hear. */
+function renderRecorderDisconnectedNotice(): HTMLElement {
+  return el("p", {id: "recorder-disconnected-notice", class: "notice notice-neutral recorder-notice", role: "status"}, t("recorder.disconnected"))
+}
+
+/** The metronome is sounding, so the click will be on the recording. */
+function renderRecorderMetronomeNotice(): HTMLElement {
+  return el("p", {id: "recorder-metronome-notice", class: "notice notice-neutral recorder-notice", role: "status"}, t("recorder.metronome_notice"))
+}
+
+/** "Reached the 2:00 limit. The take was stopped." */
+function renderRecorderLimitNotice(state: RecorderViewState): HTMLElement {
+  return el(
+    "p",
+    {id: "recorder-limit-notice", class: "notice notice-neutral recorder-notice", role: "status"},
+    t("recorder.limit_notice", {limit: limitText(state.limitMs)}),
+  )
+}
+
+/** The save failed: the cause as title and sentence, announced at once. */
+function renderRecorderStorageError(cause: NonNullable<RecorderViewState["storageError"]>): HTMLElement {
+  const body = el("div", {class: "notice-body"})
+  body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
+  const notice = el("div", {id: "recorder-storage-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
+  notice.append(body)
+  return notice
+}
+
+/** The record button at rest: a circle indicator and "Record"; disabled while the microphone opens. */
+function renderRecorderButton(starting: boolean): HTMLElement {
+  const button = el("button", {type: "button", id: "recorder-start", class: "record-button", "aria-pressed": "false"})
+  button.append(el("span", {id: "recorder-indicator", class: "record-indicator", "aria-hidden": "true"}), el("span", {}, t("recorder.start")))
+  button.disabled = starting
+  return button
+}
+
+/** The same button pressed (square indicator, "Stop"), the elapsed time and the limit bar. */
+function renderRecorderRecording(state: RecorderViewState): HTMLElement[] {
+  const button = el("button", {type: "button", id: "recorder-stop", class: "record-button", "aria-pressed": "true"})
+  button.append(el("span", {id: "recorder-indicator", class: "record-indicator", "aria-hidden": "true"}), el("span", {}, t("recorder.stop")))
+  const time = el("div", {class: "recorder-time"})
+  time.append(
+    el("p", {id: "recorder-elapsed", class: "recorder-elapsed fm-numeral"}, elapsedText(state.elapsedMs)),
+    el("p", {id: "recorder-limit", class: "recorder-limit"}, t("recorder.of_limit", {limit: limitText(state.limitMs)})),
+  )
+  const bar = el("div", {id: "recorder-limit-bar", class: "recorder-bar", role: "presentation"})
+  bar.style.setProperty("--recorder-fill", String(limitFraction(state.elapsedMs, state.limitMs)))
+  bar.append(el("div", {class: "recorder-bar-fill"}))
+  return [button, time, bar]
+}
+
+/** The take under review: play/pause, position and length, then Discard and Keep. */
+function renderRecorderReview(state: RecorderViewState, take: NonNullable<RecorderViewState["take"]>): HTMLElement {
+  const wrap = el("div", {class: "recorder-decide"})
+  const well = el("div", {id: "recorder-review", class: "recorder-review"})
+  const play = el("button", {
+    type: "button",
+    id: "recorder-review-play",
+    class: "recorder-play",
+    "aria-label": t(take.playing ? "recorder.pause" : "recorder.play"),
+  })
+  play.append(heroIcon(take.playing ? "hero-pause" : "hero-play"))
+  const bar = el("div", {id: "recorder-review-bar", class: "recorder-bar", role: "presentation"})
+  bar.style.setProperty("--recorder-fill", String(limitFraction(take.positionMs, take.durationMs)))
+  bar.append(el("div", {class: "recorder-bar-fill"}))
+  const time = el(
+    "p",
+    {id: "recorder-review-time", class: "recorder-review-time fm-numeral"},
+    `${elapsedText(take.positionMs)} ${t("recorder.of_limit", {limit: elapsedText(take.durationMs)})}`,
+  )
+  const track = el("div", {class: "recorder-review-track"})
+  track.append(bar, time)
+  well.append(play, track)
+  const actions = el("div", {class: "recorder-actions"})
+  const discard = el("button", {type: "button", id: "recorder-discard", class: "outline-button"}, t("recorder.discard"))
+  const keep = el("button", {type: "button", id: "recorder-keep", class: "secondary-button"}, t("recorder.keep"))
+  discard.disabled = state.keeping
+  keep.disabled = state.keeping
+  actions.append(discard, keep)
+  wrap.append(well, actions)
+  return wrap
 }

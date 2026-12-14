@@ -266,7 +266,7 @@ describe("toolWells", () => {
   })
 
   it("lists the metronome when the block has it and both tempos", () => {
-    expect(BUILT_TOOLS).toEqual(["metronome", "tuner"])
+    expect(BUILT_TOOLS).toEqual(["metronome", "tuner", "recorder"])
     expect(toolWells(withTools(["metronome"], 80))).toEqual(["metronome"])
   })
 
@@ -274,10 +274,15 @@ describe("toolWells", () => {
     expect(toolWells(withTools(["metronome"], null))).toEqual([])
   })
 
-  it("omits tools that are not built yet", () => {
-    expect(toolWells(withTools(["recorder"], 80))).toEqual([])
-    expect(toolWells(withTools(["tuner", "metronome"], 80))).toEqual(["metronome", "tuner"])
-    expect(toolWells(withTools(["recorder", "tuner", "metronome"], 80))).toEqual(["metronome", "tuner"])
+  it("orders the wells metronome, tuner, recorder", () => {
+    const all = {...withTools(["recorder", "tuner", "metronome"], 80), exerciseId: "ex-1"}
+    expect(toolWells(all)).toEqual(["metronome", "tuner", "recorder"])
+  })
+
+  it("drops the recorder when the block has no exercise", () => {
+    const tools = ["recorder", "tuner", "metronome"]
+    expect(toolWells({...withTools(tools, 80), exerciseId: null})).toEqual(["metronome", "tuner"])
+    expect(toolWells({...withTools(tools, 80), exerciseId: "ex-1"})).toContain("recorder")
   })
 
   it("is empty for a block with no tools", () => {
@@ -286,7 +291,11 @@ describe("toolWells", () => {
 
   it("never offers fretboard_scales as a tool well (the diagram is material)", () => {
     expect(toolWells(withTools(["fretboard_scales"], null))).toEqual([])
-    expect(toolWells(withTools(["fretboard_scales", "recorder", "tuner", "metronome"], 80))).toEqual(["metronome", "tuner"])
+    expect(toolWells({...withTools(["fretboard_scales", "recorder", "tuner", "metronome"], 80), exerciseId: "ex-1"})).toEqual([
+      "metronome",
+      "tuner",
+      "recorder",
+    ])
   })
 
   it("maps the tuning of the load reply: absent or unknown is standard", () => {

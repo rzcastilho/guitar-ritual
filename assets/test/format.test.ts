@@ -5,6 +5,7 @@ import {
   formatDecimal,
   formatFrequency,
   formatOrdinal,
+  formatRecordedAt,
   formatRelativeDay,
   formatSpeed,
   formatTime,
@@ -116,5 +117,16 @@ describe("durations stay identical in both languages", () => {
     expect(formatBlock(15)).toBe("15 min")
     expect(formatTotal(45)).toBe("45 min")
     expect(formatTotal(185)).toBe("3h 05")
+  })
+})
+
+describe("formatRecordedAt", () => {
+  const recorded = Date.parse("2026-12-14T19:42:00Z")
+
+  it("joins the medium date and the short time with a middle dot (FR-014d)", () => {
+    setLocale("en-US")
+    expect(formatRecordedAt(recorded, UTC)).toBe("Dec 14, 2026 · 7:42 PM")
+    setLocale("pt-BR")
+    expect(formatRecordedAt(recorded, UTC)).toBe("14 de dez. de 2026 · 19:42")
   })
 })

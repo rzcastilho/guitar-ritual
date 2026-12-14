@@ -1,6 +1,8 @@
 import {describe, expect, it} from "vitest"
-import {fillZeroNotice, renderBlockItem, renderHeader, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, type MetronomeViewState} from "../js/practice/render"
+import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, type MetronomeViewState} from "../js/practice/render"
 import {completeBlock, createSession, selectBlock, setRemaining, type PracticeBlock, type Session} from "../js/practice/session"
+import type {RecorderViewState} from "../js/practice/recorder"
+import {t} from "../js/i18n/catalog"
 import {readingFor} from "../js/practice/tuner_model"
 
 function block(id: string, position: number, extra: Partial<PracticeBlock> = {}): PracticeBlock {
@@ -291,6 +293,14 @@ describe("renderToolsColumn", () => {
     expect(only.querySelector("#practice-tool-tuner")).toBeNull()
   })
 
+  it("puts the recorder well after the tuner and omits it without the tool", () => {
+    const all = renderToolsColumn({tools: ["metronome", "tuner", "recorder"], panels: {}})
+    const ids = Array.from(all.querySelectorAll("#practice-tool-wells > .practice-tool-well")).map(w => w.id)
+    expect(ids).toEqual(["practice-tool-metronome", "practice-tool-tuner", "practice-tool-recorder"])
+    const without = renderToolsColumn({tools: ["metronome", "tuner"], panels: {}})
+    expect(without.querySelector("#practice-tool-recorder")).toBeNull()
+  })
+
   it("renders the one-sentence no-tools state with an inline plan link", () => {
     const card = renderToolsColumn({tools: [], panels: {}})
     const none = card.querySelector("p#practice-tools-none")!
@@ -462,5 +472,265 @@ describe("renderTunerPanel failures (US4)", () => {
     expect(renderTunerPanel(listening).querySelector("#tuner-ambient")).not.toBeNull()
     expect(renderTunerPanel({...listening, ambient: false}).querySelector("#tuner-ambient")).toBeNull()
     expect(renderTunerPanel({...listening, phase: "start"}).querySelector("#tuner-ambient")).toBeNull()
+  })
+})
+
+describe("renderRecorderPanel (US1)", () => {
+  const base: RecorderViewState = {
+    phase: "ready",
+    error: null,
+    notice: null,
+    storageError: null,
+    metronome: false,
+    elapsedMs: 0,
+    limitMs: 120_000,
+    take: null,
+    recordings: [],
+    armedId: null,
+    keeping: false,
+  }
+
+  it("ready: a start button that is not pressed, and the device notice", () => {
+    const root = renderRecorderPanel(base)
+    expect(root.id).toBe("recorder")
+    expect(root.dataset.phase).toBe("ready")
+    const start = root.querySelector("#recorder-start")!
+    expect(start.getAttribute("aria-pressed")).toBe("false")
+    expect(start.classList.contains("record-button")).toBe(true)
+    expect(root.querySelector("#recorder-indicator")!.getAttribute("aria-hidden")).toBe("true")
+    expect(root.querySelector("#recorder-stop")).toBeNull()
+    expect(root.querySelector("#recorder-status")!.getAttribute("role")).toBe("status")
+    expect(root.querySelector("#recorder-device-notice")).not.toBeNull()
+  })
+
+  it("recording: a pressed stop button with the elapsed time, the limit and the bar", () => {
+    const root = renderRecorderPanel({...base, phase: "recording", elapsedMs: 42_000})
+    expect(root.dataset.phase).toBe("recording")
+    const stop = root.querySelector("#recorder-stop")!
+    expect(stop.getAttribute("aria-pressed")).toBe("true")
+    expect(root.querySelector("#recorder-start")).toBeNull()
+    expect(root.querySelector("#recorder-elapsed")!.textContent).toBe("0:42")
+    expect(root.querySelector("#recorder-limit")!.textContent).toContain("2:00")
+    const bar = root.querySelector<HTMLElement>("#recorder-limit-bar")!
+    expect(bar.getAttribute("role")).toBe("presentation")
+    expect(Number(bar.style.getPropertyValue("--recorder-fill"))).toBeCloseTo(0.35)
+  })
+
+  it("starting: the button is disabled", () => {
+    const root = renderRecorderPanel({...base, phase: "starting"})
+    expect(root.querySelector<HTMLButtonElement>("#recorder-start")!.disabled).toBe(true)
+  })
+
+  it("review: play, position, keep and discard", () => {
+    const take = {durationMs: 12_000, positionMs: 5000, playing: false}
+    const root = renderRecorderPanel({...base, phase: "review", take})
+    expect(root.dataset.phase).toBe("review")
+    expect(root.querySelector("#recorder-review")).not.toBeNull()
+    expect(root.querySelector("#recorder-review-play")).not.toBeNull()
+    expect(root.querySelector("#recorder-review-time")!.textContent).toContain("0:05")
+    expect(root.querySelector("#recorder-review-time")!.textContent).toContain("0:12")
+    expect(root.querySelector("#recorder-keep")).not.toBeNull()
+    expect(root.querySelector("#recorder-discard")).not.toBeNull()
+    expect(root.querySelector("#recorder-start")).toBeNull()
+  })
+
+  it("review: the play button switches to pause while playing", () => {
+    const idle = renderRecorderPanel({...base, phase: "review", take: {durationMs: 3000, positionMs: 0, playing: false}})
+    const playing = renderRecorderPanel({...base, phase: "review", take: {durationMs: 3000, positionMs: 0, playing: true}})
+    expect(idle.querySelector("#recorder-review-play .hero-play")).not.toBeNull()
+    expect(playing.querySelector("#recorder-review-play .hero-pause")).not.toBeNull()
+    expect(idle.querySelector("#recorder-review-play")!.getAttribute("aria-label")).not.toBe(
+      playing.querySelector("#recorder-review-play")!.getAttribute("aria-label"),
+    )
+  })
+
+  it("keep and discard are disabled while keeping", () => {
+    const root = renderRecorderPanel({...base, phase: "review", keeping: true, take: {durationMs: 3000, positionMs: 0, playing: false}})
+    expect(root.querySelector<HTMLButtonElement>("#recorder-keep")!.disabled).toBe(true)
+    expect(root.querySelector<HTMLButtonElement>("#recorder-discard")!.disabled).toBe(true)
+  })
+
+  it("limit notice shows in review and is a status", () => {
+    const take = {durationMs: 120_000, positionMs: 0, playing: false}
+    const root = renderRecorderPanel({...base, phase: "review", notice: "limit", take})
+    const notice = root.querySelector("#recorder-limit-notice")!
+    expect(notice.getAttribute("role")).toBe("status")
+    expect(notice.textContent).toContain("2:00")
+    expect(renderRecorderPanel({...base, phase: "review", take}).querySelector("#recorder-limit-notice")).toBeNull()
+  })
+
+  it("storage errors are alerts with their cause; no_space disables Start", () => {
+    const take = {durationMs: 3000, positionMs: 0, playing: false}
+    const full = renderRecorderPanel({...base, phase: "review", storageError: "no_space", take})
+    const alert = full.querySelector("#recorder-storage-error")!
+    expect(alert.getAttribute("role")).toBe("alert")
+    expect(alert.getAttribute("data-cause")).toBe("no_space")
+    expect(full.querySelector<HTMLButtonElement>("#recorder-start")!.disabled).toBe(true)
+    expect(full.querySelector("#recorder-keep")).not.toBeNull()
+    const failed = renderRecorderPanel({...base, phase: "review", storageError: "save_failed", take})
+    expect(failed.querySelector("#recorder-storage-error")!.getAttribute("data-cause")).toBe("save_failed")
+    expect(failed.querySelector("#recorder-start")).toBeNull()
+  })
+
+})
+
+describe("renderRecorderPanel explain phase (US2)", () => {
+  const explain: RecorderViewState = {
+    phase: "explain",
+    error: null,
+    notice: null,
+    storageError: null,
+    metronome: false,
+    elapsedMs: 0,
+    limitMs: 120_000,
+    take: null,
+    recordings: [],
+    armedId: null,
+    keeping: false,
+  }
+
+  it("shows the icon, the explanation and Allow, and no record button", () => {
+    const root = renderRecorderPanel(explain)
+    expect(root.dataset.phase).toBe("explain")
+    expect(root.querySelector("#recorder-mic-icon")!.getAttribute("aria-hidden")).toBe("true")
+    expect(root.querySelector("#recorder-explain")).not.toBeNull()
+    expect(root.querySelector("#recorder-allow")).not.toBeNull()
+    expect(root.querySelector("#recorder-start")).toBeNull()
+  })
+})
+
+describe("renderRecorderPanel recordings (US3)", () => {
+  const base: RecorderViewState = {
+    phase: "ready",
+    error: null,
+    notice: null,
+    storageError: null,
+    metronome: false,
+    elapsedMs: 0,
+    limitMs: 120_000,
+    take: null,
+    recordings: [],
+    armedId: null,
+    keeping: false,
+  }
+  const rows = [
+    {id: "r2", label: "Dec 14, 2026 · 7:42 PM", duration: "0:12", playing: false, unplayable: false},
+    {id: "r1", label: "Dec 13, 2026 · 6:00 PM", duration: "0:05", playing: true, unplayable: true},
+  ]
+
+  it("shows the empty state and no list without recordings", () => {
+    const root = renderRecorderPanel(base)
+    expect(root.querySelector("#recorder-empty")).not.toBeNull()
+    expect(root.querySelector("#recorder-recordings")).toBeNull()
+  })
+
+  it("lists one row per recording in the given order with play and delete buttons", () => {
+    const root = renderRecorderPanel({...base, recordings: rows})
+    expect(root.querySelector("#recorder-empty")).toBeNull()
+    const items = [...root.querySelectorAll("#recorder-recordings > li")].map(item => item.id)
+    expect(items).toEqual(["recording-r2", "recording-r1"])
+    expect(root.querySelector("li#recording-r2 [data-recording-play='r2']")).not.toBeNull()
+    expect(root.querySelector("li#recording-r2 [data-recording-delete='r2']")).not.toBeNull()
+    expect(root.querySelector("li#recording-r2")!.textContent).toContain("0:12")
+  })
+
+  it("marks the delete button armed only for the armed row", () => {
+    const root = renderRecorderPanel({...base, recordings: rows, armedId: "r1"})
+    expect(root.querySelector("[data-recording-delete='r1']")!.getAttribute("data-state")).toBe("armed")
+    expect(root.querySelector("[data-recording-delete='r2']")!.getAttribute("data-state")).toBe("idle")
+  })
+
+  it("keeps an unplayable row deletable with its play button disabled", () => {
+    const root = renderRecorderPanel({...base, recordings: rows})
+    expect(root.querySelector("li#recording-r1 .recording-unplayable")).not.toBeNull()
+    expect(root.querySelector<HTMLButtonElement>("[data-recording-play='r1']")!.disabled).toBe(true)
+    expect(root.querySelector<HTMLButtonElement>("[data-recording-delete='r1']")!.disabled).toBe(false)
+  })
+
+  it("lists recordings in the review phase too", () => {
+    const root = renderRecorderPanel({...base, phase: "review", take: {durationMs: 5000, positionMs: 0, playing: false}, recordings: rows})
+    expect(root.querySelector("#recorder-recordings")).not.toBeNull()
+  })
+})
+
+describe("renderRecorderPanel device notice (US4)", () => {
+  const base: RecorderViewState = {
+    phase: "ready",
+    error: null,
+    notice: null,
+    storageError: null,
+    metronome: false,
+    elapsedMs: 0,
+    limitMs: 120_000,
+    take: null,
+    recordings: [],
+    armedId: null,
+    keeping: false,
+  }
+  const take = {durationMs: 5000, positionMs: 0, playing: false}
+
+  it("shows the device notice in every phase after explain", () => {
+    const phases: RecorderViewState[] = [
+      base,
+      {...base, phase: "starting"},
+      {...base, phase: "recording", elapsedMs: 1000},
+      {...base, phase: "review", take},
+    ]
+    for (const state of phases) {
+      expect(renderRecorderPanel(state).querySelector("#recorder-device-notice"), state.phase).not.toBeNull()
+    }
+  })
+
+  it("explains other devices inside the empty state", () => {
+    const empty = renderRecorderPanel(base).querySelector("#recorder-empty")!
+    expect(empty.textContent).toContain(t("recorder.other_devices"))
+  })
+})
+
+describe("renderRecorderPanel (US6)", () => {
+  const base: RecorderViewState = {
+    phase: "ready",
+    error: null,
+    notice: null,
+    storageError: null,
+    metronome: false,
+    elapsedMs: 0,
+    limitMs: 120_000,
+    take: null,
+    recordings: [],
+    armedId: null,
+    keeping: false,
+  }
+
+  for (const cause of ["denied", "missing", "in_use", "unsupported"] as const) {
+    it(`error ${cause}: an alert with the cause and Try again, no record button`, () => {
+      const root = renderRecorderPanel({...base, phase: "error", error: cause})
+      expect(root.dataset.phase).toBe("error")
+      const error = root.querySelector("#recorder-error")!
+      expect(error.getAttribute("data-cause")).toBe(cause)
+      expect(error.getAttribute("role")).toBe("alert")
+      expect(root.querySelector("#recorder-retry")).not.toBeNull()
+      expect(root.querySelector("#recorder-start")).toBeNull()
+      expect(root.querySelector("#recorder-device-notice")).not.toBeNull()
+    })
+  }
+
+  it("keeps the kept recordings listed in the error phase", () => {
+    const row = {id: "r1", label: "x", duration: "0:05", playing: false, unplayable: false}
+    const root = renderRecorderPanel({...base, phase: "error", error: "missing", recordings: [row]})
+    expect(root.querySelector("[data-recording-play='r1']")).not.toBeNull()
+  })
+
+  it("review after a disconnection shows the disconnected notice", () => {
+    const take = {durationMs: 4000, positionMs: 0, playing: false}
+    const root = renderRecorderPanel({...base, phase: "review", notice: "disconnected", take})
+    expect(root.querySelector("#recorder-disconnected-notice")!.getAttribute("role")).toBe("status")
+    expect(renderRecorderPanel({...base, phase: "review", take}).querySelector("#recorder-disconnected-notice")).toBeNull()
+  })
+
+  it("recording with the metronome on shows the click notice", () => {
+    const on = renderRecorderPanel({...base, phase: "recording", metronome: true})
+    expect(on.querySelector("#recorder-metronome-notice")!.getAttribute("role")).toBe("status")
+    expect(renderRecorderPanel({...base, phase: "recording"}).querySelector("#recorder-metronome-notice")).toBeNull()
   })
 })

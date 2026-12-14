@@ -276,17 +276,26 @@ export type ToolKey = "metronome" | "tuner" | "recorder"
 const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder"]
 
 /** The tools with a built panel; the others are not shown as wells yet. */
-export const BUILT_TOOLS: ToolKey[] = ["metronome", "tuner"]
+export const BUILT_TOOLS: ToolKey[] = ["metronome", "tuner", "recorder"]
 
 /** The metronome needs the tool on the block and both tempos. */
 function hasMetronome(block: PracticeBlock): boolean {
   return block.tools.includes("metronome") && block.startBpm !== null && block.targetBpm !== null
 }
 
+/** The recorder files its takes under the exercise, so a block without one has no recorder well. */
+function hasRecorder(block: PracticeBlock): boolean {
+  return block.exerciseId !== null && block.exerciseId !== undefined
+}
+
 /** The tool wells of a block, in fixed order, limited to the built tools. */
 export function toolWells(block: PracticeBlock): ToolKey[] {
   return TOOL_ORDER.filter(
-    tool => BUILT_TOOLS.includes(tool) && block.tools.includes(tool) && (tool !== "metronome" || hasMetronome(block)),
+    tool =>
+      BUILT_TOOLS.includes(tool) &&
+      block.tools.includes(tool) &&
+      (tool !== "metronome" || hasMetronome(block)) &&
+      (tool !== "recorder" || hasRecorder(block)),
   )
 }
 

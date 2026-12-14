@@ -5,7 +5,11 @@ import {Metronome} from "../js/practice/metronome"
 import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
+import {Recorder} from "../js/practice/recorder"
 import {Tuner} from "../js/practice/tuner"
+import {ExplainedFlag} from "../js/practice/tuner_explained"
+import {FakeCapture} from "./support/fake_capture"
+import {MemoryRecordingStore} from "../js/practice/recorder_store"
 import {FakeMicrophone} from "./support/fake_microphone"
 import {MemoryStorage} from "./support/memory_storage"
 import {fakeFactory} from "./support/fake_video"
@@ -32,6 +36,7 @@ type SetupOptions = {
   audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
   tuner?: Tuner
+  recorder?: Recorder
   animateSessionEnd?: boolean
 }
 
@@ -62,6 +67,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       waveform: false,
       metronome: options.metronome,
       tuner: options.tuner,
+      recorder: options.recorder,
       uuid: () => `uuid-${++n}`,
     },
   )
@@ -1514,5 +1520,132 @@ describe("tuner failures and ambient sound (US4)", () => {
     click("#metronome-toggle")
     expect(tuner.viewState().ambient).toBe(false)
     expect($("#tuner-ambient")).toBeNull()
+  })
+})
+
+describe("recorder microphone permission (US2)", () => {
+  const BLOCKS_BOTH = [{...BLOCKS[0], id: "r1", exercise_id: "ex-1", tools: ["tuner", "recorder"]}]
+
+  function shared(flag = false) {
+    const storage = new MemoryStorage(flag ? {"fretmonk:tuner:explained": "1"} : {})
+    const explained = new ExplainedFlag(storage)
+    const mic = new FakeMicrophone()
+    const capture = new FakeCapture()
+    const tuner = new Tuner({microphone: mic.factory, explained, frame: cb => cb()})
+    const recorder = new Recorder({capture: capture.factory, store: async () => new MemoryRecordingStore(), explained})
+    return {storage, mic, capture, tuner, recorder}
+  }
+
+  it("shows the explanation and opens no microphone until Allow is pressed", async () => {
+    const {storage, capture, tuner, recorder} = shared()
+    await setup(okReply({blocks: BLOCKS_BOTH}), {tuner, recorder})
+    expect($("#recorder")!.dataset.phase).toBe("explain")
+    expect(capture.calls).toBe(0)
+    click("#recorder-allow")
+    expect(storage.getItem("fretmonk:tuner:explained")).toBe("1")
+    expect(capture.calls).toBe(1)
+  })
+
+  it("hides the recorder's explanation when the tuner's Allow is pressed", async () => {
+    const {capture, tuner, recorder} = shared()
+    await setup(okReply({blocks: BLOCKS_BOTH}), {tuner, recorder})
+    click("#tuner-allow")
+    await flush()
+    expect($("#recorder")!.dataset.phase).toBe("ready")
+    expect($("#recorder-allow")).toBeNull()
+    expect(capture.calls).toBe(0)
+  })
+})
+
+describe("recorder and tuner arbitrate the microphone (US6)", () => {
+  const CLIP = {id: "c1", video_id: "dQw4w9WgXcQ", start_seconds: 135, end_seconds: 165, name: "Solo", loop: false}
+  const AUDIO = {id: "a1", url: "https://site.com/track.mp3", start_seconds: 10, end_seconds: 20, name: "Backing A", kind: "backing", domain: "site.com"}
+  const BLOCKS_ALL = [
+    {...BLOCKS[0], id: "r1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, tools: ["metronome", "tuner", "recorder"], clips: [CLIP], audio: [AUDIO]},
+  ]
+
+  async function open() {
+    // The suite's fake requestAnimationFrame is a timeout, so the metronome's visual needs its pair.
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id))
+    const explained = new ExplainedFlag(new MemoryStorage({"fretmonk:tuner:explained": "1"}))
+    const mic = new FakeMicrophone()
+    const capture = new FakeCapture()
+    const tuner = new Tuner({microphone: mic.factory, explained, frame: cb => cb()})
+    const recorder = new Recorder({capture: capture.factory, store: async () => new MemoryRecordingStore(), explained})
+    const fake = fakeFactory()
+    const audioFake = fakeAudioFactory()
+    const env = await setup(okReply({blocks: BLOCKS_ALL} as never), {tuner, recorder, clipAdapter: fake.factory, audioAdapter: audioFake.factory})
+    await vi.advanceTimersByTimeAsync(100)
+    return {...env, tuner, recorder, capture, mic}
+  }
+
+  it("starting the recorder stops a listening tuner", async () => {
+    const {tuner, capture} = await open()
+    click("#tuner-start")
+    await flush()
+    expect(tuner.viewState().phase).toBe("listening")
+    click("#recorder-start")
+    await flush()
+    expect(capture.calls).toBe(1)
+    expect(tuner.viewState().phase).not.toBe("listening")
+  })
+
+  it("starting the tuner interrupts a recording into review", async () => {
+    const {tuner, recorder, capture} = await open()
+    click("#recorder-start")
+    await flush()
+    capture.started()
+    expect(recorder.viewState().phase).toBe("recording")
+    click("#tuner-start")
+    await flush()
+    expect(recorder.viewState().phase).toBe("review")
+    expect(capture.open).toBe(false)
+    expect(tuner.viewState().phase).toBe("listening")
+  })
+
+  it("starting a recording pauses the clip and the audio player", async () => {
+    const {capture} = await open()
+    click("#practice-player-play")
+    expect($("#practice-player")!.dataset.status).toBe("playing")
+    click("#recorder-start")
+    await flush()
+    expect($("#practice-player")!.dataset.status).toBe("paused")
+    capture.started()
+    click("#recorder-stop")
+    await flush()
+    click("#practice-audio-play")
+    await vi.advanceTimersByTimeAsync(500)
+    expect($("#practice-audio-player")!.dataset.status).toBe("playing")
+    click("#recorder-discard")
+    click("#recorder-start")
+    await flush()
+    expect($("#practice-audio-player")!.dataset.status).toBe("paused")
+  })
+
+  it("the metronome keeps running during a recording and the notice follows it", async () => {
+    const {capture} = await open()
+    click("#metronome-toggle")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    click("#recorder-start")
+    await flush()
+    capture.started()
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect($("#recorder-metronome-notice")).not.toBeNull()
+    click("#metronome-toggle")
+    expect($("#recorder-metronome-notice")).toBeNull()
+  })
+
+  it("a refused microphone shows the cause, focuses Try again, and Try again records", async () => {
+    const {capture} = await open()
+    capture.reject = "denied"
+    click("#recorder-start")
+    await flush()
+    expect($("#recorder-error")!.dataset.cause).toBe("denied")
+    expect(document.activeElement?.id).toBe("recorder-retry")
+    capture.reject = undefined
+    click("#recorder-retry")
+    await flush()
+    capture.started()
+    expect($("#recorder")!.dataset.phase).toBe("recording")
   })
 })

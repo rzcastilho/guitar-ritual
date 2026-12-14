@@ -164,6 +164,19 @@ Six states, drawn on the "States" board.
 - Recordings stay on the device and are never uploaded. The note in state 4 is always visible when there is at least one take.
 - Proposed, not drawn: deleting a take asks for confirmation in place, with the pattern used for deleting an exercise; recording and the metronome can run together; starting a recording pauses video and audio playback.
 
+**As built (044)**
+
+The recorder is the third built tool well in the plan block's tools (`#recorder`, `data-phase` = `explain`, `ready`, `recording`, `review`, `error`). Every phase keeps the same minimum height (`--recorder-panel-measure`), so the well never jumps, and one polite live region (`#recorder-status`) announces changes. The build adds these variants and states to the six above:
+
+- **Explanation:** shown before the first request for the microphone (a microphone icon, the reason and "Allow"); once accepted it is not repeated.
+- **Compact start:** after the explanation, the well opens on the Record button alone, with the empty state below.
+- **Four errors:** denied, missing, busy and unsupported, each a `notice-error` with `role="alert"`, `data-cause` and "Try again"; focus moves to "Try again". Kept recordings stay playable.
+- **Disconnection:** the microphone unplugged while recording ends the take and opens the review with a neutral notice; what was captured can be kept.
+- **Metronome notice:** a neutral notice while recording with the metronome running, saying the click is not part of the take.
+- **Save failure:** "Keep" that cannot write shows an error notice (`#recorder-storage-error`, `data-cause`); the take stays in the review. When the device is full the Record button is disabled until a take is deleted.
+- **Empty state:** "No recordings yet" followed by the sentence that recordings made on other devices do not show here.
+- **Take row:** play button, "recorded at" label, duration and an armed-on-first-press delete button (Escape disarms; focus lands on the next play button, or on Record when the list empties).
+
 ## 11. Guitar fretboard
 
 The most product-specific component. It exists in two densities: editor and session.

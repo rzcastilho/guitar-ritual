@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {classify} from "../js/practice/microphone"
 import {Tuner} from "../js/practice/tuner"
+import {ExplainedFlag} from "../js/practice/tuner_explained"
 import type {TunerReading} from "../js/practice/tuner_model"
 import {FakeMicrophone} from "./support/fake_microphone"
 import {MemoryStorage, seenStorage} from "./support/memory_storage"
@@ -203,6 +204,29 @@ describe("Tuner first-use explanation (US2)", () => {
     const {tuner} = make(new MemoryStorage())
     tuner.reset()
     expect(tuner.viewState().phase).toBe("explain")
+  })
+})
+
+describe("Tuner shared explanation flag (R-08)", () => {
+  it("leaves the explanation once the shared flag is set elsewhere", () => {
+    const flag = new ExplainedFlag(new MemoryStorage())
+    const tuner = new Tuner({microphone: new FakeMicrophone({sampleRate: RATE}).factory, explained: flag})
+    const phases: string[] = []
+    tuner.onChange(s => phases.push(s.phase))
+    expect(tuner.viewState().phase).toBe("explain")
+    flag.mark()
+    expect(tuner.viewState().phase).toBe("start")
+    expect(phases).toEqual(["start"])
+  })
+
+  it("starts in start when the shared flag is already set, and marks it on allow", async () => {
+    const flag = new ExplainedFlag(new MemoryStorage())
+    const fresh = new Tuner({microphone: new FakeMicrophone({sampleRate: RATE}).factory, explained: flag})
+    fresh.allow()
+    expect(flag.seen).toBe(true)
+    await settle()
+    const next = new Tuner({microphone: new FakeMicrophone({sampleRate: RATE}).factory, explained: flag})
+    expect(next.viewState().phase).toBe("start")
   })
 })
 

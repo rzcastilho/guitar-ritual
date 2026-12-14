@@ -4,7 +4,7 @@
 import type {Tuning} from "../music/theory"
 import {classify, openMicrophone, type MicError, type Microphone, type MicrophoneFactory} from "./microphone"
 import {WINDOW, detectPitch} from "./pitch"
-import {readExplained, writeExplained} from "./tuner_explained"
+import {ExplainedFlag} from "./tuner_explained"
 import {ReadingTracker, readingFor, type TunerReading} from "./tuner_model"
 
 export type TunerPhase = "explain" | "start" | "starting" | "listening" | "error"
@@ -23,7 +23,9 @@ export type TunerViewState = {
 export type TunerDeps = {
   microphone?: MicrophoneFactory
   clock?: {now(): number}
-  /** Device storage of the "explanation seen" flag; defaults to `localStorage`. */
+  /** The "explanation seen" flag shared with the recorder (R-08); defaults to one over `storage`. */
+  explained?: ExplainedFlag
+  /** Device storage of the flag when `explained` is not given; defaults to `localStorage`. */
   storage?: Storage
   /** Schedules a callback for the next animation frame; tests run it at once. */
   frame?: (callback: () => void) => void
@@ -45,9 +47,9 @@ export class Tuner {
   private readonly clock: {now(): number}
   private readonly frame: (callback: () => void) => void
 
-  private readonly storage: Storage | undefined
-  /** In-memory copy of the flag: survives a storage write failure for as long as the engine is open. */
-  private explained: boolean
+  /** Holds the flag in memory, so it survives a storage write failure for as long as the engine is open. */
+  private readonly explained: ExplainedFlag
+  private readonly unsubscribeExplained: () => void
   private phase: TunerPhase
   private error: MicError | null = null
   private notice: "disconnected" | null = null
@@ -73,14 +75,19 @@ export class Tuner {
     this.open = deps.microphone ?? openMicrophone
     this.clock = deps.clock ?? {now: () => performance.now()}
     this.frame = deps.frame ?? defaultFrame
-    this.storage = deps.storage
-    this.explained = this.storage ? readExplained(this.storage) : readExplained()
+    this.explained = deps.explained ?? new ExplainedFlag(deps.storage)
     this.phase = this.idlePhase()
+    // The recorder's "Allow microphone" marks the flag for both tools: leave the explanation at once.
+    this.unsubscribeExplained = this.explained.subscribe(() => {
+      if (this.destroyed || this.phase !== "explain") return
+      this.phase = "start"
+      this.notify()
+    })
   }
 
   /** The phase shown when nothing is running: the explanation until the user has pressed Allow. */
   private idlePhase(): TunerPhase {
-    return this.explained ? "start" : "explain"
+    return this.explained.seen ? "start" : "explain"
   }
 
   viewState(): TunerViewState {
@@ -126,10 +133,9 @@ export class Tuner {
   /** "Allow microphone": the flag is written before the request, so a reload never shows the explanation again. */
   allow(): void {
     if (this.destroyed || this.phase !== "explain") return
-    this.explained = true
-    if (this.storage) writeExplained(this.storage)
-    else writeExplained()
+    // The phase moves first, so this tool's own subscription to the flag does not redraw in between.
     this.phase = "start"
+    this.explained.mark()
     this.start()
   }
 
@@ -202,6 +208,7 @@ export class Tuner {
 
   destroy(): void {
     this.destroyed = true
+    this.unsubscribeExplained()
     this.attempt++
     this.release()
     this.changeListeners.clear()

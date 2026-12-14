@@ -112,6 +112,7 @@
   --fm-radius-xl: 14px;
   --fm-radius-pill: 999px;
   --fm-radius-circle: 50%;
+  --fm-radius-indicator: 3px;
   /* border-width */
   --fm-border-width-default: 1px;
   --fm-border-width-emphasis: 2px;

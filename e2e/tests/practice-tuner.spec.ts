@@ -231,11 +231,11 @@ test.describe("US4 ambient sound", () => {
 });
 
 test.describe("US5 tool availability", () => {
-  test("US5-1: the tuner well comes after the metronome, whatever the tool order", { tag: "@own-plan" }, async ({ page }) => {
+  test("US5-1: the tuner well comes after the metronome, and the recorder after it, whatever the tool order", { tag: "@own-plan" }, async ({ page }) => {
     await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["recorder", "tuner", "metronome"], start_bpm: 60, target_bpm: 80 }]);
     await openPractice(page);
     const ids = await page.locator("#practice-tool-wells > .practice-tool-well").evaluateAll((els) => els.map((el) => el.id));
-    expect(ids).toEqual(["practice-tool-metronome", "practice-tool-tuner"]);
+    expect(ids).toEqual(["practice-tool-metronome", "practice-tool-tuner", "practice-tool-recorder"]);
   });
 
   test("US5-2: a block without the tuner tool shows no tuner well", { tag: "@own-plan" }, async ({ page }) => {
