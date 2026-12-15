@@ -1,6 +1,23 @@
 <!--
 Sync Impact Report
-Version change: 1.4.2 -> 1.5.0 (MINOR: materially expanded guidance)
+Version change: 1.5.0 -> 1.6.0 (MINOR: materially expanded guidance)
+Modified: Development Workflow and Quality Gates gains three bullets on browser test runs: a
+targeted run (one spec or a few) MUST skip project dependencies (`npm --prefix e2e run test:only --
+<pattern>`); the full browser suite runs at most once per feature, as the final gate, and plans and
+tasks MUST NOT schedule extra full-suite runs; quickstart.md "Automated checks" tables list
+targeted commands, with the full suite only as the final `scripts/check.sh` row.
+Rationale: issue #90. The Playwright projects form one dependency chain, so a filtered run
+(`npm --prefix e2e test -- <spec>`) still ran about 1,169 tests in about 20 minutes. Polish tasks
+such as "verify the timing spec still passes" ran the whole suite and exhausted the 50-minute
+session deadline on every attempt (043-tuner; 042-chord-editor-and-box-root needed 5 attempts).
+Impact: features that have not reached `plan` follow the new rules; `analyze` flags a tasks.md or
+quickstart.md that schedules extra full-suite runs or a targeted run without `test:only`. Features
+already planned keep their tasks; sessions use the targeted command documented in `AGENTS.md`.
+Templates: `plan-template.md` and `tasks-template.md` derive their gates from this file; no change.
+`e2e/package.json` gains the `test:only` script; `AGENTS.md` gains an "E2E tests" section; a
+one-line `CLAUDE.md` imports `AGENTS.md`.
+Migration: none.
+Previous (1.4.2 -> 1.5.0): MINOR, materially expanded guidance.
 Modified: Principle VIII gains four rules (screen registry, runtime conformance audit, one formatter
 per data format, component variants) and its rationale cites issue #59. Development Workflow and
 Quality Gates gains three bullets: the plan names the picture and sections per touched screen, the
@@ -235,6 +252,14 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   `docs/system-design/screens/` and the sections of `02-components.md`, `03-domain-components.md`
   and `04-patterns.md` it builds from. A screen with no picture MUST get its composition recorded
   in `06-screens.md` by the same feature.
+- A targeted browser test run (one spec or a few) MUST skip project dependencies:
+  `npm --prefix e2e run test:only -- <pattern>`. A plain `npm --prefix e2e test -- <pattern>` runs
+  every project the selected specs depend on, which is nearly the whole suite.
+- The full browser suite (`npm --prefix e2e test`, run by `scripts/check.sh`) runs at most once per
+  feature, as the final gate. Plans and tasks MUST NOT schedule extra full-suite runs, and a task that
+  checks that an existing spec still passes MUST name the targeted command.
+- quickstart.md "Automated checks" tables MUST list targeted browser test commands with `test:only`;
+  the full suite appears only as the final `scripts/check.sh` row.
 - Every `tasks.md` that adds or changes a route MUST include a task that adds the route to the
   screen registry and to the runtime conformance audit (Principle VIII, rules 1 and 2).
 - After the pull requests of a wave are merged and deployed, every registry route MUST be opened in
@@ -257,4 +282,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.5.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-11
+**Version**: 1.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-14

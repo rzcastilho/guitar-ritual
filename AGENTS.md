@@ -5,6 +5,19 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
+### E2E tests (Playwright)
+
+- The Playwright projects in `e2e/playwright.config.ts` form one dependency chain
+  (`chromium → templates → gallery → gallery:* → i18n-pseudo → load-faults → timing`). A file filter,
+  `--grep` or `test.only` still runs every project the selected tests depend on, so a plain
+  `npm --prefix e2e test -- <pattern>` runs nearly the whole suite.
+- For one spec or a few, **always** use `npm --prefix e2e run test:only -- <pattern>` (it passes
+  `--no-deps`), e.g. `npm --prefix e2e run test:only -- practice-metronome-timing`. **Never** use plain
+  `npm --prefix e2e test -- <pattern>` for a targeted run
+- **Never** run the full suite to check that the e2e stack works; a targeted spec does that in seconds
+- The full suite (`npm --prefix e2e test`, also run by `scripts/check.sh`) takes about 20 minutes on one
+  worker: run it once per feature, last, as the final gate
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
