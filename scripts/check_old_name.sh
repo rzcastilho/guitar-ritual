@@ -26,6 +26,12 @@ allowed=(
   # 6. legacy localStorage keys read for migration, and their tests
   '^assets/js/(session_owner|practice/mute_preference)\.ts:'
   '^assets/test/(practice_mute|session_owner|storage_migration)\.test\.ts:'
+  # 6b. the IndexedDB database `guitar-ritual` is kept; features that guard it name it
+  '^assets/js/practice/recorder_store\.ts:'
+  '^e2e/tests/account-delete\.spec\.ts:'
+  '^specs/0(36-delete-account|44-recorder)/'
+  # 6c. seed files link to the GitHub repository, whose slug is guitar-ritual
+  '^specs/autonomous/ad-hoc/[^:]+:[0-9]+:Source: https://github\.com/rzcastilho/guitar-ritual/issues/'
   # 7. this script
   '^scripts/check_old_name\.sh:'
 )

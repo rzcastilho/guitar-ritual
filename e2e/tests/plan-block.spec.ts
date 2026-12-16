@@ -51,9 +51,9 @@ test("edit duration, tempos, notes and the metronome, and they persist", async (
   await expect(page.locator("#block-duration")).toHaveValue("15");
 });
 
-test("the tools group offers only the metronome chip", async ({ page }) => {
+test("the tools group offers the metronome, tuner and recorder chips", async ({ page }) => {
   await addFromLibrary(page, "Escalas maiores");
-  await expect(page.locator("#block-tools button")).toHaveCount(1);
+  await expect(page.locator("#block-tools button")).toHaveCount(3);
   await expect(page.locator("#block-metronome")).toBeVisible();
 });
 
