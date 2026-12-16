@@ -104,7 +104,7 @@ for (const { locale, left, typed } of LOCALES) {
       const authorContext = await openAsReader(browser, page, locale);
       await page.locator("#gallery-report-button").click();
       await page.locator("#report-send").click();
-      const alert = page.locator("#report-form-error");
+      const alert = page.locator("#report-reason-error");
       await expect(alert).toBeVisible();
       await expect(alert).toHaveAttribute("role", "alert");
       await expect(alert).toHaveText(/\S/);
@@ -125,7 +125,7 @@ for (const { locale, left, typed } of LOCALES) {
         await expectTargetsLargeEnough(page);
 
         await page.locator("#report-send").click();
-        await expect(page.locator("#report-form-error")).toBeVisible();
+        await expect(page.locator("#report-reason-error")).toBeVisible();
         await expectNoViolations(page);
         await expectTargetsLargeEnough(page);
 

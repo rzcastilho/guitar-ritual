@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
-import { openPlan } from "../support/plans";
+import { openPlan, seedPlan } from "../support/plans";
 import { expectTargetsLargeEnough } from "../support/targets";
-import { deleteAllPlans, loadStarterPlans } from "../support/gallery";
+import { deleteAllPlans, loadStarterPlans, publishPlan } from "../support/gallery";
 
 // Accessibility of the gallery screens: list, plan, exercise, unavailable state and the Plan empty
 // state that leads here (FR-024). Gallery data is global, so run serially.
@@ -99,4 +99,21 @@ test("the gallery screens run without motion when reduced motion is requested", 
     });
     expect(slow, path).toEqual([]);
   }
+});
+
+// 045 L19: the week scroller is a named group, so no two landmarks share a name.
+test("landmark-unique passes on a gallery plan and on a publication", async ({ page }) => {
+  await signInFresh(page);
+  await page.goto("/gallery/plans/pentatonic-starter");
+  await expect(page.locator("#gallery-week-card")).toBeVisible();
+  const plan = await new AxeBuilder({ page }).withRules(["landmark-unique"]).analyze();
+  expect(plan.violations).toEqual([]);
+  await expect(page.locator(".gallery-week-scroll")).toHaveAttribute("role", "group");
+
+  const planId = await seedPlan(page, [{ day: 1, count: 1, duration_minutes: 20 }], { name: "Landmark plan" });
+  await publishPlan(page, planId, { title: `Landmarks ${Date.now()}` });
+  await page.locator("#plan-published-link").click();
+  await expect(page.locator("#gallery-week-card")).toBeVisible();
+  const publication = await new AxeBuilder({ page }).withRules(["landmark-unique"]).analyze();
+  expect(publication.violations).toEqual([]);
 });

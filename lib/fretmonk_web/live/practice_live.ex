@@ -106,16 +106,19 @@ defmodule FretmonkWeb.PracticeLive do
         <:title>
           <h1 id="practice-heading">{PracticeMessages.heading()}</h1>
         </:title>
+        <:subtitle>
+          <div :if={@status == :active} id="practice-meta-slot" phx-update="ignore"></div>
+        </:subtitle>
       </.page_header>
-      <div :if={@status == :no_plans} id="practice-no-plan" class="practice-no-plan">
+      <div :if={@status == :no_plans} id="practice-no-plan" class="card empty-state">
         <p>{PracticeMessages.no_plan()}</p>
-        <.link navigate={~p"/plan"} id="practice-no-plan-link" class="practice-link">
+        <.link navigate={~p"/plan"} id="practice-no-plan-link" class="primary-button">
           {PracticeMessages.no_plan_link()}
         </.link>
       </div>
-      <div :if={@status == :no_active} id="practice-no-active-plan" class="practice-no-plan">
+      <div :if={@status == :no_active} id="practice-no-active-plan" class="card empty-state">
         <p>{PracticeMessages.no_active_plan()}</p>
-        <.link navigate="/plans" id="practice-choose-plan" class="practice-link">
+        <.link navigate="/plans" id="practice-choose-plan" class="primary-button">
           {PracticeMessages.choose_plan()}
         </.link>
       </div>

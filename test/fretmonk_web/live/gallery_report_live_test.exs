@@ -59,7 +59,9 @@ defmodule FretmonkWeb.GalleryReportLiveTest do
       |> form("#report-form", report_form: %{comment: "Please look at this"})
       |> render_submit()
 
-      assert has_element?(view, "#report-form-error")
+      assert has_element?(view, "#report-reason-error")
+      assert has_element?(view, "#report-reason[aria-describedby='report-reason-error']")
+      refute has_element?(view, "#report-form-error")
       assert has_element?(view, "#report-panel")
       assert render(view) =~ "Please look at this"
       assert Repo.aggregate(Report, :count) == 0

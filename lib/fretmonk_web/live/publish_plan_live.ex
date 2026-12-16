@@ -18,15 +18,15 @@ defmodule FretmonkWeb.PublishPlanLive do
     case {Publications.publish_state(scope, id), Publications.change_form(scope, id)} do
       {{:ok, %{status: :published, block_count: count}}, {:ok, changeset}}
       when action == :update and count > 0 ->
-        {:ok, init(socket, id, changeset, "page_title.publish_update")}
+        {:ok, init(socket, id, changeset, gettext("page_title.publish_update"))}
 
       {{:ok, %{status: status, block_count: count}}, {:ok, changeset}}
       when action == :new and status in [nil, :withdrawn_by_author] and count > 0 ->
-        {:ok, init(socket, id, changeset, "page_title.publish")}
+        {:ok, init(socket, id, changeset, gettext("page_title.publish"))}
 
       {{:ok, %{status: :withdrawn_by_team, changed?: true, block_count: count}}, {:ok, changeset}}
       when action == :new and count > 0 ->
-        {:ok, init(socket, id, changeset, "page_title.publish")}
+        {:ok, init(socket, id, changeset, gettext("page_title.publish"))}
 
       {{:ok, %{status: nil}}, {:ok, _}} when action == :new ->
         {:ok,
@@ -45,9 +45,9 @@ defmodule FretmonkWeb.PublishPlanLive do
     end
   end
 
-  defp init(socket, id, changeset, title_key) do
+  defp init(socket, id, changeset, title) do
     socket
-    |> assign(page_title: Gettext.gettext(FretmonkWeb.Gettext, title_key))
+    |> assign(page_title: title)
     |> assign(plan: Fretmonk.Plans.get_plan(socket.assigns.current_scope, id), step: :form)
     |> assign(form: to_form(changeset), preview: nil, form_params: %{})
     |> assign(request_id: Ecto.UUID.generate(), error: nil, error_href: nil, changed?: false)

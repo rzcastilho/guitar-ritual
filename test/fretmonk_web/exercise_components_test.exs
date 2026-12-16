@@ -255,7 +255,11 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert attrs(doc, "a#edit-7.outline-button", "href") == ["/exercises/7"]
       assert count(doc, "#customize-7") == 0
 
-      assert attrs(doc, "li#exercises-7 > .category-marker.exercise-row-dot", "aria-hidden") == [
+      assert attrs(
+               doc,
+               "li#exercises-7 .exercise-row-title > .category-marker.exercise-row-dot",
+               "aria-hidden"
+             ) == [
                "true"
              ]
     end

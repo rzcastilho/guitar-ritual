@@ -102,7 +102,8 @@ for (const { path, header } of FIVE) {
       expect(geometry.paddingLeft).toBe(width <= 480 ? 16 : 32);
 
       if (geometry.asideHasContent) {
-        if (width >= 768) expect(geometry.asideBesideTitle, "aside on the right").toBe(true);
+        // 045 (M17): the title block measures 480 px, so a two-button aside wraps below it until 1024.
+        if (width >= 1024) expect(geometry.asideBesideTitle, "aside on the right").toBe(true);
         if (width === 320) expect(geometry.asideBelowTitle, "aside stacked below").toBe(true);
       }
     });

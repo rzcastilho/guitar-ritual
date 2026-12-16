@@ -35,3 +35,20 @@ test("at 360 px the nav is hidden while the lockup, sign-in and hero CTA stay re
   await page.locator("#landing-hero-cta").scrollIntoViewIfNeeded();
   await expect(page.locator("#landing-hero-cta")).toBeInViewport();
 });
+
+// 045 L22: the landing radii are 20 and 28 and cards in one row are equally tall.
+test("cards and the demo frame have radius 20, the closing panel 28, and the lower cards match heights", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("#landing-hero-cta")).toBeVisible();
+  const radius = (selector: string) =>
+    page.locator(selector).first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+  expect(await radius(".landing-card")).toBe("20px");
+  expect(await radius(".landing-demo-frame")).toBe("20px");
+  expect(await radius(".landing-closing-panel")).toBe("28px");
+  const heights = await page.locator("#landing-card-tools, #landing-card-video").evaluateAll((all) =>
+    all.map((e) => e.getBoundingClientRect().height),
+  );
+  expect(heights).toHaveLength(2);
+  expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
+});

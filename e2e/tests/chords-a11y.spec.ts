@@ -91,7 +91,7 @@ test("the status line is a polite live region and the controls are named and rea
   await expect(page.locator("#chord-heard")).toHaveAttribute("aria-live", "polite");
   await expect(page.locator("#chord-root")).toHaveAccessibleName("Tônica");
   await expect(page.locator("#chord-variation")).toHaveAccessibleName("Variação");
-  await expect(page.locator("#chord-labels")).toHaveAccessibleName("Rótulos");
+  await expect(page.locator("#chord-labels")).toHaveAccessibleName("Mostrar dentro das notas");
   await expect(page.locator("#chord-shapes")).toHaveAccessibleName(/Formas sugeridas/);
   await expect(page.locator("#chord-finger-T")).toHaveAccessibleName("Polegar");
   await page.locator("#chord-cell-6-3").click();

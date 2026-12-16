@@ -76,8 +76,7 @@ test("#4 blank and over-long names are refused inline; Escape closes the form", 
   await input.fill("a".repeat(101));
   await page.locator(`${form} button[type='submit']`).click();
   await expect(page.locator(`${form} .field-error`)).toBeVisible();
-  await expect(page.locator(`#plans-name-${technique}`)).toHaveText("Technique");
-
   await page.keyboard.press("Escape");
   await expect(page.locator(form)).toHaveCount(0);
+  await expect(page.locator(`#plans-name-${technique}`)).toHaveText("Technique");
 });

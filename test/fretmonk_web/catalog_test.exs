@@ -146,7 +146,8 @@ defmodule FretmonkWeb.CatalogTest do
         "gallery.topic.ear_training" => "Ouvido",
         "practice.heading" => "Sessão de hoje",
         "gallery.heading" => "Galeria",
-        "login.feature.practice.text" => "Cronômetro, metrônomo e vídeos em uma tela.",
+        "login.feature.practice.text" =>
+          "Cronômetro, metrônomo, afinador, gravador, vídeos, tablatura e braço na mesma tela.",
         "plans.title" => "Meus planos",
         "plans.empty.title" => "Você ainda não tem um plano",
         "exercises.intro" =>
@@ -164,7 +165,8 @@ defmodule FretmonkWeb.CatalogTest do
         "exercise.category.ear_training" => "Ear training",
         "practice.heading" => "Today's session",
         "gallery.heading" => "Gallery",
-        "login.feature.practice.text" => "Timer, metronome and videos on one screen.",
+        "login.feature.practice.text" =>
+          "Timer, metronome, tuner, recorder, videos, tablature and fretboard on one screen.",
         "plans.title" => "My plans",
         "plans.empty.title" => "You don't have a plan yet",
         "editor.info.title" => "Details",
@@ -556,24 +558,24 @@ defmodule FretmonkWeb.CatalogTest do
 
     @landing_interim %{
       "landing.hero.badge" =>
-        {"Gratuito · no navegador · em português", "Free · in the browser · in Portuguese"},
+        {"Gratuito · no navegador · em português e inglês",
+         "Free · in the browser · in Portuguese and English"},
       "landing.hero.text" =>
-        {"Monte o plano da semana, pratique com cronômetro, metrônomo e trechos de vídeo na mesma tela, e registre o andamento limpo de cada exercício.",
-         "Build your week, practice with timer, metronome and video clips on one screen, and log the clean tempo of each exercise."},
+        {"Monte o plano da semana, pratique com cronômetro, metrônomo, afinador e gravador na mesma tela, com tablatura e braço como material, e registre o andamento limpo de cada exercício.",
+         "Build your week, practice with timer, metronome, tuner and recorder on one screen, with tablature and fretboard as material, and log the clean tempo of each exercise."},
       "landing.demo.alt" =>
-        {"Demonstração da tela de prática: lista de blocos da sessão, cronômetro do bloco atual e metrônomo",
-         "Demo of the practice screen: session block list, timer for the current block and metronome"},
+        {"Demonstração da tela de prática: lista de blocos da sessão, cronômetro do bloco atual, metrônomo e braço com a pentatônica menor de lá",
+         "Demo of the practice screen: session block list, timer for the current block, metronome and fretboard with the A minor pentatonic"},
       "landing.facts.tools.label" =>
-        {"Ferramentas na tela de prática: cronômetro, metrônomo e trechos de vídeo",
-         "Tools on the practice screen: timer, metronome and video clips"},
+        {"Ferramentas na tela de prática: metrônomo, afinador e gravador",
+         "Tools on the practice screen: metronome, tuner and recorder"},
       "landing.features.text" =>
         {"Chega de alternar entre o vídeo, o metrônomo do celular e um caderno de anotações.",
          "No more switching between the video, the metronome on your phone and a notebook."},
-      "landing.features.tools.title" =>
-        {"Metrônomo e andamento limpo", "Metronome and clean tempo"},
+      "landing.features.tools.title" => {"Metrônomo e afinador", "Metronome and tuner"},
       "landing.features.tools.text" =>
-        {"O metrônomo parte do seu último andamento limpo. Ao fim do bloco, você anota o bpm em que saiu limpo.",
-         "The metronome starts from your last clean tempo. At the end of the block, you log the bpm you played cleanly."},
+        {"O metrônomo parte do seu último andamento limpo. O afinador diz em palavras se a corda está abaixo ou acima.",
+         "The metronome starts from your last clean tempo. The tuner tells you in words whether the string is flat or sharp."},
       "landing.features.video.text" =>
         {"Cole um link do YouTube, marque início e fim, e o trecho toca em repetição dentro da sessão. Assim você estuda só a parte que importa.",
          "Paste a YouTube link, mark start and end, and the clip loops inside the session. That way you practice only the part that matters."},

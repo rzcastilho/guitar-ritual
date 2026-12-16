@@ -27,13 +27,17 @@ body {
   inline-size: 100%;
   max-inline-size: calc(var(--fm-size-container) + 2 * var(--fm-space-12));
   margin-inline: auto;
-  padding: var(--fm-space-7) var(--fm-space-12);
+  padding: var(--fm-space-7);
+  /* The app's container keeps 16 at 320 and 32 from 640 up (045, L2); 5vw is 16 at 320. */
+  padding-inline: min(var(--fm-space-12), 5vw);
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--fm-font-size-h3) / 2);
+  /* One 73 px bar on every page (045, L1): 44 px content between the 14 px paddings. */
+  min-block-size: var(--fm-size-target-min);
+  gap: var(--fm-space-4);
   color: var(--fm-color-text-primary);
 }
 

@@ -42,6 +42,8 @@ const DANGER_ALLOWED = [
   ".notice-error",
   "[role='alert']",
   "[data-state='error']",
+  // The armed confirmation inside the withdraw panel (06 § 2).
+  "#plan-withdraw-confirm",
 ];
 
 // Text sized with a clamp between two tokens (019 R-03), so its computed size lies between them.
@@ -59,7 +61,33 @@ const ACCENT_EXCEPTIONS: Record<string, number> = {
   "/practice": 2,
 };
 
+// Elements whose padding and gaps are geometry, not layout spacing. Each entry names the design doc
+// section that records it.
+const SPACING_EXEMPT = [
+  // Tablature and fretboard cells are sized by --fm-size-tab-* / --fm-size-fretboard-* (03 § 13, § 14).
+  ".tab-cell",
+  ".tablature",
+  ".tab-editor",
+  ".fretboard",
+  ".fretboard-diagram",
+  // Chord diagrams are drawn at fixed proportions (03 § 15).
+  ".chord-diagram",
+  ".chord-card-diagram",
+  // An inline text link keeps its 44 px hit area through vertical padding computed from the line
+  // height, so the value is not a token (018 R-16, 02 § 6.5).
+  ".inline-link",
+  // Landing illustrations are artwork (03 § 25.2).
+  ".landing-illustration",
+  ".landing-mock",
+];
+
+export type Failure = { check: string; selector: string; value: string; expected: string };
+
 export type AuditFindings = {
+  radiusFailures: Failure[];
+  spacingFailures: Failure[];
+  wellFailures: Failure[];
+  titleFailures: Failure[];
   untokenedColors: string[];
   untokenedSizes: string[];
   accentFills: string[];
@@ -72,8 +100,16 @@ export type AuditFindings = {
 
 /** Reads the page as rendered and returns every departure from the four rules. */
 export async function readConformance(page: Page): Promise<AuditFindings> {
+  // Let running transitions and animations end first, so colours and sizes are read at rest. The
+  // wait is capped; after 2 s the page is read as it is.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+      new Promise((done) => setTimeout(done, 2000)),
+    ]),
+  );
   return page.evaluate(
-    ({ uppercaseAllowed, dangerAllowed, fluidText, brandExempt }) => {
+    ({ uppercaseAllowed, dangerAllowed, fluidText, brandExempt, spacingExempt }) => {
       const root = getComputedStyle(document.documentElement);
       const tokenNames: string[] = [];
       for (const sheet of Array.from(document.styleSheets)) {
@@ -191,7 +227,82 @@ export async function readConformance(page: Page): Promise<AuditFindings> {
         if (Math.abs(l.left - h.left) > 2) backLink.push(`${name(link)} starts at ${Math.round(l.left)}, the h1 at ${Math.round(h.left)}`);
       }
 
+      // Resolve a length token the way the browser computes it.
+      const lengths = (prefix: string) => {
+        const values = new Set<number>();
+        for (const n of new Set(tokenNames.filter((t) => t.startsWith(prefix)))) {
+          probe.style.width = `var(${n})`;
+          const v = parseFloat(getComputedStyle(probe).width);
+          if (!Number.isNaN(v)) values.add(v);
+        }
+        return values;
+      };
+      document.body.appendChild(probe);
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      const radii = lengths("--fm-radius-");
+      const spaces = lengths("--fm-space-");
+      const sizes2 = lengths("--fm-size-");
+      const tokenPx = (token: string, prop: "width") => {
+        probe.style[prop] = `var(${token})`;
+        return parseFloat(getComputedStyle(probe)[prop]);
+      };
+      const wellRadius = tokenPx("--fm-radius-lg", "width");
+      const wellPad = tokenPx("--fm-space-9", "width");
+      probe.style.color = "var(--fm-color-bg-page)";
+      const pageBg = getComputedStyle(probe).color;
+      probe.style.color = "var(--fm-color-border-subtle)";
+      const subtleBorder = getComputedStyle(probe).color;
+      probe.remove();
+
+      const selectorOf = (e: Element) => {
+        const cls = Array.from(e.classList).slice(0, 2).map((c) => `.${c}`).join("");
+        return `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${cls}`;
+      };
+      const spaceOk = (px: number) => {
+        if (px === 0 || spaces.has(px) || sizes2.has(px)) return true;
+        for (const a of spaces) for (const b of spaces) if (Math.abs(a + b - px) < 0.01) return true;
+        return false;
+      };
+      const radiusFailures: Failure[] = [];
+      const spacingFailures: Failure[] = [];
+      const wellFailures: Failure[] = [];
+      for (const e of elements) {
+        const s = getComputedStyle(e);
+        const sel = selectorOf(e);
+        for (const prop of ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] as const) {
+          const raw = s[prop].split(" ")[0];
+          const px = parseFloat(raw);
+          if (raw.endsWith("%") ? px !== 50 : !(px === 0 || radii.has(px)))
+            radiusFailures.push({ check: "radius", selector: sel, value: `${prop} ${s[prop]}`, expected: "0, 50% or a --fm-radius-* value" });
+        }
+        if (spacingExempt.some((x) => e.closest(x))) continue;
+        const sides = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] as const;
+        const flex = s.display.includes("flex") || s.display.includes("grid");
+        const gaps = flex ? (["rowGap", "columnGap"] as const) : [];
+        for (const prop of [...sides, ...gaps]) {
+          const raw = s[prop];
+          const px = raw === "normal" ? 0 : parseFloat(raw);
+          if (!spaceOk(px)) spacingFailures.push({ check: "spacing", selector: sel, value: `${prop} ${raw}`, expected: "a --fm-space-* value or a sum of two" });
+        }
+        if (e.matches(".well, .practice-tool-well")) {
+          const bad = (value: string, expected: string) => wellFailures.push({ check: "well", selector: sel, value, expected });
+          if (s.backgroundColor !== pageBg) bad(`background ${s.backgroundColor}`, "bg.page");
+          if (!(parseFloat(s.borderTopWidth) > 0) || s.borderTopColor !== subtleBorder) bad(`border ${s.borderTopWidth} ${s.borderTopColor}`, "border.subtle, width > 0");
+          for (const prop of ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] as const)
+            if (parseFloat(s[prop]) !== wellRadius) bad(`${prop} ${s[prop]}`, "radius.lg");
+          for (const prop of sides) if (parseFloat(s[prop]) !== wellPad) bad(`${prop} ${s[prop]}`, "space-9");
+        }
+      }
+      const titleFailures: Failure[] = [];
+      if (document.title.trim() === "" || /(^|\s)[a-z_]+(\.[a-z0-9_]+)+(\s|$)/.test(document.title))
+        titleFailures.push({ check: "title", selector: "title", value: document.title, expected: "a translated, non-empty title" });
+
       return {
+        radiusFailures,
+        spacingFailures,
+        wellFailures,
+        titleFailures,
         untokenedColors,
         untokenedSizes,
         accentFills,
@@ -202,7 +313,7 @@ export async function readConformance(page: Page): Promise<AuditFindings> {
         backLink,
       };
     },
-    { uppercaseAllowed: UPPERCASE_ALLOWED, dangerAllowed: DANGER_ALLOWED, fluidText: FLUID_TEXT, brandExempt: BRAND_EXEMPT },
+    { uppercaseAllowed: UPPERCASE_ALLOWED, dangerAllowed: DANGER_ALLOWED, fluidText: FLUID_TEXT, brandExempt: BRAND_EXEMPT, spacingExempt: SPACING_EXEMPT },
   );
 }
 
@@ -217,6 +328,16 @@ export async function expectConformant(page: Page, route: string) {
   expect.soft(findings.unlabelled, "fields with no visible label").toEqual([]);
   expect.soft(findings.uppercase, "uppercase text not documented").toEqual([]);
   expect.soft(findings.backLink, "back link placement").toEqual([]);
+  expect.soft(findings.radiusFailures, "corner radii outside the tokens").toEqual([]);
+  expect.soft(findings.spacingFailures, "padding and gaps outside the tokens").toEqual([]);
+  expect.soft(findings.wellFailures, "wells off the documented style").toEqual([]);
+  expect.soft(findings.titleFailures, "document title").toEqual([]);
+}
+
+/** Checks only the document title; used by the pass over both languages. */
+export async function expectTitle(page: Page) {
+  const findings = await readConformance(page);
+  expect.soft(findings.titleFailures, "document title").toEqual([]);
 }
 
 /** The starter plan the gallery routes of the registry are visited with. */
@@ -278,9 +399,8 @@ export const VISITS: Record<string, Visit> = {
       // 042: the chosen suggested shape pressed, then the intervals label mode on the card box.
       await page.locator("#chord-labels-intervals").click();
       await expect(page.locator("#chord-labels-intervals")).toHaveAttribute("aria-pressed", "true");
-      // The pointer rests on "Add chord"; let its hover colour settle before the audit reads colours.
+      // The pointer rests on "Add chord"; move it away so its hover colour is not read.
       await page.mouse.move(0, 0);
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     },
   },
   // The own exercise and, as a second audited visit, the library view of a template with material.
@@ -296,7 +416,10 @@ export const VISITS: Record<string, Visit> = {
   "/plan/:id/publish": {
     signedIn: true,
     open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish`,
-    also: (ids) => [`/plan/${ids.publishedPlanId}/publish/update`],
+  },
+  "/plan/:id/publish/update": {
+    signedIn: true,
+    open: async (_page, ids) => `/plan/${ids.publishedPlanId}/publish/update`,
   },
   "/gallery/publications/:id": { signedIn: true, open: async (_page, ids) => `/gallery/publications/${ids.publicationId}` },
   "/gallery/publications/:id/exercises/:ref": {
@@ -360,7 +483,7 @@ export async function loadVisitFixtures(request: APIRequestContext) {
 }
 
 /** Seeds the signed-in user's plan, exercise and the template ids the visits open. */
-export async function seedVisitIds(page: Page): Promise<Ids> {
+export async function seedVisitIds(page: Page, templateName = "Cromático 1-2-3-4"): Promise<Ids> {
   const planId = await seedPlan(page, WEEK);
   // The own exercise carries a chord, so the editor and the tool wells are audited with material.
   await openNewExercise(page);
@@ -372,7 +495,7 @@ export async function seedVisitIds(page: Page): Promise<Ids> {
   const link = page.locator("#gallery-exercises a[id$='-open']").first();
   const templateKey = ((await link.getAttribute("id")) ?? "").replace(/^gallery-exercise-|-open$/g, "");
   await page.goto("/exercises");
-  await openTemplateView(page, "Cromático 1-2-3-4");
+  await openTemplateView(page, templateName);
   const templateId = page.url().split("/exercises/")[1].split("?")[0];
 
   // One plan stays unpublished for the publish page; a second one is published for the community routes.

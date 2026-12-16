@@ -135,16 +135,6 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   defp with_reportable(socket, _fun), do: {:noreply, socket}
 
-  defp invalid_message(changeset) do
-    case Keyword.keys(changeset.errors) do
-      [:comment | _] ->
-        gettext("report.error.comment_too_long", max: Reports.ReportForm.comment_max())
-
-      _ ->
-        gettext("report.error.reason_required")
-    end
-  end
-
   defp send_report(%{assigns: %{plan: plan, current_scope: scope}} = socket, params) do
     case Reports.submit(scope, plan.id, params, url: url(~p"/gallery/publications/#{plan.id}")) do
       {:ok, _report_or_already_reported} ->
@@ -158,7 +148,7 @@ defmodule FretmonkWeb.GalleryPlanLive do
       {:error, %Ecto.Changeset{} = changeset} ->
         assign(socket,
           report_form: to_form(changeset, action: :validate),
-          report_error: invalid_message(changeset)
+          report_error: nil
         )
 
       {:rate_limited, wait} ->

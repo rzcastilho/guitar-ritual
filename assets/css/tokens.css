@@ -20,6 +20,7 @@
   --fm-color-bg-media: #0c0d12;
   --fm-color-bg-meter-track: #33355a;
   --fm-color-bg-inverse: #ececf4;
+  --fm-color-bg-scrim: #0b0c12b8;
   --fm-color-text-primary: #ececf4;
   --fm-color-text-secondary: #b9bbcc;
   --fm-color-text-tertiary: #a3a5b8;
@@ -113,6 +114,8 @@
   --fm-radius-pill: 999px;
   --fm-radius-circle: 50%;
   --fm-radius-indicator: 3px;
+  --fm-radius-landing-card: 20px;
+  --fm-radius-landing-panel: 28px;
   /* border-width */
   --fm-border-width-default: 1px;
   --fm-border-width-emphasis: 2px;
@@ -178,6 +181,7 @@
   --fm-color-bg-media: #0c0d12;
   --fm-color-bg-meter-track: #d9daf5;
   --fm-color-bg-inverse: #14151c;
+  --fm-color-bg-scrim: #1c1d2766;
   --fm-color-text-primary: #14151c;
   --fm-color-text-secondary: #44475a;
   --fm-color-text-tertiary: #5b5e73;
@@ -235,6 +239,7 @@
     --fm-color-bg-media: #0c0d12;
     --fm-color-bg-meter-track: #d9daf5;
     --fm-color-bg-inverse: #14151c;
+    --fm-color-bg-scrim: #1c1d2766;
     --fm-color-text-primary: #14151c;
     --fm-color-text-secondary: #44475a;
     --fm-color-text-tertiary: #5b5e73;

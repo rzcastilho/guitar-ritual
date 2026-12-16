@@ -115,15 +115,16 @@ test("rows align their columns, keep Delete outlined at rest and centre the cate
 
   const row = page.locator("#exercises-mine li.exercise-row").first();
   const dot = await row.locator(".exercise-row-dot").boundingBox();
-  const identity = await row.locator(".exercise-row-col-identity").boundingBox();
-  expect(dot && identity).toBeTruthy();
+  const name = await row.locator(".exercise-row-name").boundingBox();
+  expect(dot && name).toBeTruthy();
+  // The dot sits before the name, on the name's first line (045, L14).
   const dotCentre = dot!.y + dot!.height / 2;
-  const identityCentre = identity!.y + identity!.height / 2;
-  expect(Math.abs(dotCentre - identityCentre)).toBeLessThanOrEqual(2);
-  expect(dot!.x + dot!.width).toBeLessThanOrEqual(identity!.x);
+  const nameCentre = name!.y + name!.height / 2;
+  expect(Math.abs(dotCentre - nameCentre)).toBeLessThanOrEqual(2);
+  expect(dot!.x + dot!.width).toBeLessThanOrEqual(name!.x);
 
   const gap = await page.locator("#new-exercise").evaluate((el) => getComputedStyle(el).columnGap);
-  expect(gap).toBe("8px");
+  expect(gap).toBe("6px");
 
   for (const width of [320, 375, 1440]) {
     await page.setViewportSize({ width, height: 900 });

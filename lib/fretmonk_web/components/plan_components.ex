@@ -45,14 +45,15 @@ defmodule FretmonkWeb.PlanComponents do
         <p id="plan-intro">{gettext("plan.intro")}</p>
         <p :if={@plan.origin in [:gallery, :community]} class="plan-origin">
           <span id="plan-origin" class="tag" data-user-data>
-            {gettext("plan.origin.copied_from",
-              title: @plan.source_title,
-              author:
-                if(@plan.origin == :community,
-                  do: @plan.source_author,
-                  else: gettext("gallery.author.team")
-                )
-            )}
+            <%= cond do %>
+              <% @plan.origin == :gallery -> %>
+                {gettext("plan.origin.copied_from_team")}
+              <% true -> %>
+                {gettext("plan.origin.copied_from",
+                  title: @plan.source_title,
+                  author: @plan.source_author
+                )}
+            <% end %>
           </span>
         </p>
         <.link navigate="/plans" id="plan-my-plans" class="text-link">
@@ -97,7 +98,7 @@ defmodule FretmonkWeb.PlanComponents do
           <.link
             id="plan-update-publication"
             navigate={"/plan/#{@plan.id}/publish/update"}
-            class="secondary-button action-link"
+            class="secondary-button"
           >
             {gettext("plan.update_publication")}
           </.link>
@@ -105,7 +106,7 @@ defmodule FretmonkWeb.PlanComponents do
             type="button"
             id="plan-withdraw"
             phx-click="withdraw"
-            class="outline-button action-link"
+            class="outline-button"
           >
             {gettext("plan.withdraw")}
           </button>
@@ -114,7 +115,7 @@ defmodule FretmonkWeb.PlanComponents do
           :if={publish_action?(@publish) && @publish.block_count > 0}
           id="plan-publish"
           navigate={"/plan/#{@plan.id}/publish"}
-          class="secondary-button action-link"
+          class="secondary-button"
         >
           {gettext("plan.publish")}
         </.link>
@@ -124,7 +125,7 @@ defmodule FretmonkWeb.PlanComponents do
           id="plan-publish"
           disabled
           aria-describedby="plan-publish-hint"
-          class="secondary-button action-link"
+          class="secondary-button"
         >
           {gettext("plan.publish")}
         </button>
@@ -136,7 +137,7 @@ defmodule FretmonkWeb.PlanComponents do
           {gettext("plan.publish_hint")}
         </p>
         <.link navigate="/practice" id="practice-today" class="primary-button action-link">
-          <.icon name="hero-play" />
+          <.icon name="hero-play-solid" />
           <span :if={@plan.active}>{gettext("plan.practice_today")}</span>
           <span :if={!@plan.active and @active_name} data-user-data>
             {gettext("plan.practice_today_active", name: @active_name)}
@@ -202,24 +203,26 @@ defmodule FretmonkWeb.PlanComponents do
     ~H"""
     <section id="plan-empty" class="card" aria-labelledby="plan-empty-heading">
       <h2 id="plan-empty-heading">{gettext("plan.empty.heading")}</h2>
-      <p>{gettext("plan.empty.body")}</p>
-      <.link
-        href="/gallery#gallery-team"
-        id="plan-empty-gallery"
-        class="primary-button"
-      >
-        {gettext("plan.empty.pick_ready_made")}
-      </.link>
-      <button
-        type="button"
-        id="create-plan"
-        class="secondary-button"
-        phx-click="create_plan"
-        phx-value-request_id={@request_id}
-        phx-disable-with={gettext("plan.creating")}
-      >
-        {gettext("plan.create")}
-      </button>
+      <p class="plan-empty-text">{gettext("plan.empty.body")}</p>
+      <div class="plan-empty-actions">
+        <.link
+          href="/gallery#gallery-team"
+          id="plan-empty-gallery"
+          class="primary-button"
+        >
+          {gettext("plan.empty.pick_ready_made")}
+        </.link>
+        <button
+          type="button"
+          id="create-plan"
+          class="secondary-button"
+          phx-click="create_plan"
+          phx-value-request_id={@request_id}
+          phx-disable-with={gettext("plan.creating")}
+        >
+          {gettext("plan.create")}
+        </button>
+      </div>
     </section>
     """
   end

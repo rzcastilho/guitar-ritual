@@ -148,3 +148,26 @@ for (const width of [320, 1440]) {
     expect(report.panelRight).toBeGreaterThanOrEqual(-1);
   });
 }
+
+// 045 M12: a plain scale keeps hollow notes; the layer style belongs to a chord drawn over a scale.
+test("M12 plain scale notes are hollow and the layer style returns under a highlighted chord", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInFresh(page);
+  await openNewWithFretboard(page);
+  await pickMode(page, "scale");
+  const board = page.locator("#fretboard-board .fretboard");
+  await expect(board).toHaveAttribute("data-chord-highlight", "false");
+  const note = page.locator('#fretboard-board .fb-cell[data-kind="scale"][data-highlighted="false"] .fb-note').first();
+  await expect(note).toBeVisible();
+  const read = () => note.evaluate((e) => ({ fill: getComputedStyle(e).backgroundColor, border: getComputedStyle(e).borderTopColor, size: e.getBoundingClientRect().width }));
+  const plain = await read();
+
+  await pickMode(page, "both");
+  await expect(board).toHaveAttribute("data-chord-highlight", "true");
+  const layered = await page
+    .locator('#fretboard-board .fb-cell[data-kind="scale"][data-highlighted="false"] .fb-note')
+    .first()
+    .evaluate((e) => ({ fill: getComputedStyle(e).backgroundColor, size: e.getBoundingClientRect().width }));
+  expect(layered.fill).not.toBe(plain.fill);
+  expect(layered.size).toBeLessThan(plain.size);
+});

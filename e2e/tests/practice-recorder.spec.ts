@@ -32,7 +32,7 @@ test("US1: stop opens the review; the take plays and pauses", async ({ page }) =
   await page.locator("#recorder-review-play").click();
   await expect(page.locator("#recorder-review-play .hero-pause")).toBeVisible();
   await page.locator("#recorder-review-play").click();
-  await expect(page.locator("#recorder-review-play .hero-play")).toBeVisible();
+  await expect(page.locator("#recorder-review-play .hero-play-solid")).toBeVisible();
 });
 
 test("US1: discard drops the take and goes back to ready", async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe("US3: kept recordings", () => {
     await expect(plays.nth(0).locator(".hero-pause")).toBeVisible();
     await plays.nth(1).click();
     await expect(plays.nth(1).locator(".hero-pause")).toBeVisible();
-    await expect(plays.nth(0).locator(".hero-play")).toBeVisible();
+    await expect(plays.nth(0).locator(".hero-play-solid")).toBeVisible();
   });
 
   test("US3: delete needs a confirming second press and survives a reload", async ({ page }) => {

@@ -160,13 +160,13 @@ defmodule FretmonkWeb.ExerciseComponents do
 
     ~H"""
     <li id={@id} class="exercise-row" data-origin={@origin}>
-      <span
-        class="category-marker exercise-row-dot"
-        aria-hidden="true"
-        style={"background: var(#{Category.css_token(@exercise.category)})"}
-      ></span>
       <div class="exercise-row-col exercise-row-col-identity">
         <div class="exercise-row-title">
+          <span
+            class="category-marker exercise-row-dot"
+            aria-hidden="true"
+            style={"background: var(#{Category.css_token(@exercise.category)})"}
+          ></span>
           <h3 id={"exercise-name-#{@exercise.id}"} class="exercise-row-name" data-user-data>
             {@exercise.name}
           </h3>
@@ -778,8 +778,8 @@ defmodule FretmonkWeb.ExerciseComponents do
       aria-labelledby={"#{@id}-title"}
       aria-describedby={"#{@id}-body"}
     >
-      <h2 id={"#{@id}-title"}>{@title}</h2>
-      <p id={"#{@id}-body"}>{@body} {render_slot(@extra)}</p>
+      <h2 id={"#{@id}-title"} class="confirm-dialog-title">{@title}</h2>
+      <p id={"#{@id}-body"} class="confirm-dialog-text">{@body} {render_slot(@extra)}</p>
       <div class="confirm-dialog-actions">
         {render_slot(@actions)}
       </div>
@@ -866,8 +866,13 @@ defmodule FretmonkWeb.ExerciseComponents do
 
     ~H"""
     <section id="exercise-chords" class="card" aria-labelledby="chords-heading">
-      <h2 id="chords-heading">{gettext("editor.chords.title")}</h2>
-      <p id="chords-intro" class="section-intro">{gettext("editor.chords.intro")}</p>
+      <div class="section-head">
+        <div class="section-head-main">
+          <h2 id="chords-heading">{gettext("editor.chords.title")}</h2>
+          <p id="chords-intro" class="section-intro">{gettext("editor.chords.intro")}</p>
+        </div>
+        <div id="chord-labels-slot" class="section-head-aside" phx-update="ignore"></div>
+      </div>
       <p :if={@error} id="chords-error" class="field-error" role="alert">
         {translate_error(@error)}
       </p>
@@ -1185,7 +1190,7 @@ defmodule FretmonkWeb.ExerciseComponents do
 
       <div id="clip-alert" role="alert" class="sr-only">{@alert}</div>
       <div id="clip-status" role="status" class="exercise-status">
-        <p :if={@announcement == :added}>{gettext("clip.added")}</p>
+        <p :if={@announcement == :added} class="inline-confirmation">{gettext("clip.added")}</p>
         <p :if={match?({:removed, _}, @announcement)}>
           {gettext("clip.removed", name: elem(@announcement, 1))}
         </p>
@@ -1425,7 +1430,7 @@ defmodule FretmonkWeb.ExerciseComponents do
 
       <div id="audio-alert" role="alert" class="sr-only">{@alert}</div>
       <div id="audio-status" role="status" class="exercise-status">
-        <p :if={@announcement == :added}>{gettext("audio.added")}</p>
+        <p :if={@announcement == :added} class="inline-confirmation">{gettext("audio.added")}</p>
         <p :if={match?({:removed, _}, @announcement)}>
           {gettext("audio.removed", name: elem(@announcement, 1))}
         </p>

@@ -52,106 +52,108 @@ defmodule FretmonkWeb.PublishComponents do
   @doc "Step `:form`: title, description, level and topics, what is public and what is not."
   def publish_form(assigns) do
     ~H"""
-    <.form
-      for={@form}
-      id="publish-form"
-      class="publish-form exercise-form"
-      phx-change="validate"
-      phx-submit="preview"
-    >
-      <.text_field
-        id="publish-title"
-        field={@form[:title]}
-        label={gettext("publish.field.title")}
-        maxlength="100"
-      />
-
-      <.text_field
-        id="publish-description"
-        field={@form[:description]}
-        label={gettext("publish.field.description")}
-        hint={gettext("publish.field.description_hint")}
-        type="textarea"
-      />
-
-      <fieldset
-        id="publish-level"
-        class="field gallery-chip-group"
-        aria-describedby={error_id(@form[:level])}
+    <div class="card publish-card">
+      <.form
+        for={@form}
+        id="publish-form"
+        class="publish-form exercise-form"
+        phx-change="validate"
+        phx-submit="preview"
       >
-        <legend class="field-label">{gettext("publish.field.level")}</legend>
-        <div class="gallery-chips">
-          <label :for={value <- Level.values()} class="chip">
-            <input
-              type="radio"
-              id={"publish-level-#{value}"}
-              name={@form[:level].name}
-              value={value}
-              checked={@form[:level].value == value}
-            />
-            {Level.label(value)}
-          </label>
+        <.text_field
+          id="publish-title"
+          field={@form[:title]}
+          label={gettext("publish.field.title")}
+          maxlength="100"
+        />
+
+        <.text_field
+          id="publish-description"
+          field={@form[:description]}
+          label={gettext("publish.field.description")}
+          hint={gettext("publish.field.description_hint")}
+          type="textarea"
+        />
+
+        <fieldset
+          id="publish-level"
+          class="field gallery-chip-group"
+          aria-describedby={error_id(@form[:level])}
+        >
+          <legend class="field-label">{gettext("publish.field.level")}</legend>
+          <div class="gallery-chips">
+            <label :for={value <- Level.values()} class="chip">
+              <input
+                type="radio"
+                id={"publish-level-#{value}"}
+                name={@form[:level].name}
+                value={value}
+                checked={@form[:level].value == value}
+              />
+              {Level.label(value)}
+            </label>
+          </div>
+          <.field_error id={error_id(@form[:level])} field={@form[:level]} />
+        </fieldset>
+
+        <fieldset
+          id="publish-topics"
+          class="field gallery-chip-group"
+          aria-describedby={error_id(@form[:topics])}
+        >
+          <legend class="field-label">{gettext("publish.field.topics")}</legend>
+          <input type="hidden" name={"#{@form[:topics].name}[]"} value="" />
+          <div class="gallery-chips">
+            <label :for={value <- Topic.values()} class="chip">
+              <input
+                type="checkbox"
+                id={"publish-topic-#{value}"}
+                name={"#{@form[:topics].name}[]"}
+                value={value}
+                checked={value in List.wrap(@form[:topics].value)}
+              />
+              {Topic.label(value)}
+            </label>
+          </div>
+          <.field_error id={error_id(@form[:topics])} field={@form[:topics]} />
+        </fieldset>
+
+        <div class="publish-wells">
+          <section id="publish-public" class="well" aria-labelledby="publish-public-heading">
+            <h2 id="publish-public-heading">{gettext("publish.public.title")}</h2>
+            <ul>
+              <li>{gettext("publish.public.week")}</li>
+              <li>{gettext("publish.public.exercises")}</li>
+              <li>{gettext("publish.public.links")}</li>
+              <li>{gettext("publish.public.name")}</li>
+            </ul>
+          </section>
+          <section id="publish-private" class="well" aria-labelledby="publish-private-heading">
+            <h2 id="publish-private-heading">{gettext("publish.private.title")}</h2>
+            <ul>
+              <li>{gettext("publish.private.notes")}</li>
+              <li>{gettext("publish.private.history")}</li>
+              <li>{gettext("publish.private.recordings")}</li>
+              <li>{gettext("publish.private.email")}</li>
+            </ul>
+          </section>
         </div>
-        <.field_error id={error_id(@form[:level])} field={@form[:level]} />
-      </fieldset>
 
-      <fieldset
-        id="publish-topics"
-        class="field gallery-chip-group"
-        aria-describedby={error_id(@form[:topics])}
-      >
-        <legend class="field-label">{gettext("publish.field.topics")}</legend>
-        <input type="hidden" name={"#{@form[:topics].name}[]"} value="" />
-        <div class="gallery-chips">
-          <label :for={value <- Topic.values()} class="chip">
-            <input
-              type="checkbox"
-              id={"publish-topic-#{value}"}
-              name={"#{@form[:topics].name}[]"}
-              value={value}
-              checked={value in List.wrap(@form[:topics].value)}
-            />
-            {Topic.label(value)}
-          </label>
+        <p id="publish-terms" class="publish-terms">
+          {gettext("publish.terms")}
+          <a id="publish-terms-link" href="/terms" class="text-link">{gettext("publish.terms_link")}</a>
+        </p>
+
+        <div class="publish-actions">
+          <.link id="publish-cancel" navigate={@cancel_href} class="outline-button action-link">
+            {gettext("publish.cancel")}
+          </.link>
+          <button id="publish-continue" type="submit" class="secondary-button">
+            {gettext("publish.continue")}
+          </button>
         </div>
-        <.field_error id={error_id(@form[:topics])} field={@form[:topics]} />
-      </fieldset>
-
-      <div class="publish-wells">
-        <section id="publish-public" class="well" aria-labelledby="publish-public-heading">
-          <h2 id="publish-public-heading">{gettext("publish.public.title")}</h2>
-          <ul>
-            <li>{gettext("publish.public.week")}</li>
-            <li>{gettext("publish.public.exercises")}</li>
-            <li>{gettext("publish.public.links")}</li>
-            <li>{gettext("publish.public.name")}</li>
-          </ul>
-        </section>
-        <section id="publish-private" class="well" aria-labelledby="publish-private-heading">
-          <h2 id="publish-private-heading">{gettext("publish.private.title")}</h2>
-          <ul>
-            <li>{gettext("publish.private.notes")}</li>
-            <li>{gettext("publish.private.history")}</li>
-            <li>{gettext("publish.private.recordings")}</li>
-            <li>{gettext("publish.private.email")}</li>
-          </ul>
-        </section>
-      </div>
-
-      <p id="publish-terms" class="publish-terms">
-        {gettext("publish.terms")}
-        <a id="publish-terms-link" href="/terms" class="text-link">{gettext("publish.terms_link")}</a>
-      </p>
-
-      <div class="publish-actions">
-        <.link id="publish-cancel" navigate={@cancel_href} class="outline-button action-link">
-          {gettext("publish.cancel")}
-        </.link>
-        <button id="publish-continue" type="submit" class="secondary-button">
-          {gettext("publish.continue")}
-        </button>
-      </div>
-    </.form>
+      </.form>
+    </div>
     """
   end
 

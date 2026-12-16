@@ -136,13 +136,13 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert has_element?(view, "nav a[aria-current='page'][href='/plan']")
     end
 
-    test "puts the week before the library and links to Meus planos", %{conn: conn} do
+    test "puts the library before the week and links to Meus planos", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/plan")
       html = render(view)
 
       {library, _} = :binary.match(html, ~s(id="plan-library"))
       {main, _} = :binary.match(html, ~s(id="plan-main"))
-      assert main < library
+      assert library < main
       assert has_element?(view, "a#plan-my-plans[href='/plans']")
     end
 
@@ -741,7 +741,9 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/plan/#{copy.id}")
       assert has_element?(view, "#plan-origin")
-      assert render(element(view, "#plan-origin")) =~ source.title
+      origin = render(element(view, "#plan-origin"))
+      assert origin =~ "Copiado da equipe Fretmonk"
+      refute origin =~ source.title
 
       {:ok, view, _} = live(conn, ~p"/plan/#{own.id}")
       refute has_element?(view, "#plan-origin")

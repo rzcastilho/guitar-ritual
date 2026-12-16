@@ -69,6 +69,20 @@ defmodule FretmonkWeb.ProgressLiveTest do
              |> render()
              |> String.split("data-today")
              |> length() == 2
+
+      assert has_element?(view, "#progress-chart .progress-chart-baseline .progress-day-bar")
+    end
+
+    test "the today caption names the weekday in lower case", %{conn: conn} do
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      weekday =
+        Enum.at(
+          ~w(segunda terça quarta quinta sexta sábado domingo),
+          Date.day_of_week(Date.utc_today()) - 1
+        )
+
+      assert has_element?(view, "#progress-today-caption", "Hoje é #{weekday}.")
     end
 
     test "other users' data is not shown", %{conn: conn} do
@@ -99,6 +113,24 @@ defmodule FretmonkWeb.ProgressLiveTest do
 
       refute has_element?(view, "#progress-no-tempos")
       assert has_element?(view, "#progress-practice-today[href='/practice']")
+    end
+
+    test "the sample copy uses the andamento terms and the catalog name", %{conn: conn} do
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-exercises h2", "Andamento por exercício")
+      assert has_element?(view, "#progress-row-sample-2", "Arpejos com sweep")
+
+      for term <- ["Tempo por exercício", "tempo limpo", " meta"] do
+        refute view |> element("#progress-exercises") |> render() =~ term
+      end
+    end
+
+    test "the headline splits the latest tempo from the target", %{conn: conn} do
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-row-sample-1 .progress-row-latest")
+      assert has_element?(view, "#progress-row-sample-1 .progress-row-target", "de ")
     end
 
     test "a single session ends the sample for good", %{conn: conn, scope: scope} do
@@ -393,7 +425,15 @@ defmodule FretmonkWeb.ProgressLiveTest do
       {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{last}")
 
       assert has_element?(view, "#progress-load-failed")
-      assert has_element?(view, "#progress-retry[href='/progress?week=#{last}']")
+      assert has_element?(view, "#progress-load-failed.load-failed")
+
+      assert has_element?(
+               view,
+               "a#progress-load-retry.secondary-button[href='/progress?week=#{last}']"
+             )
+
+      refute has_element?(view, ".progress-stat")
+      refute has_element?(view, "#progress-practice-today")
       assert has_element?(view, "#progress-week-nav #progress-week-label")
       assert has_element?(view, "#progress-week-previous")
       refute has_element?(view, "#progress-stats")

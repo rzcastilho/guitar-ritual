@@ -366,6 +366,24 @@ defmodule FretmonkWeb.StylesheetTokensTest do
     refute Regex.match?(@raw_unit, css)
   end
 
+  test "tokens-only sections never use a raw border-radius value" do
+    css = "assets/css/app.css" |> read() |> strip_comments_keep_markers()
+
+    for {name, body} <- tokens_only_sections(css),
+        [_, value] <- Regex.scan(~r/border(?:-[a-z]+){0,2}-radius:\s*([^;}]+)/, body) do
+      assert value =~ "var(--fm-radius-" or String.trim(value) in ["0", "inherit"],
+             "section #{name} uses a raw radius: #{String.trim(value)}"
+    end
+  end
+
+  test "the new scrim and landing radius tokens exist in tokens.css" do
+    css = read("assets/css/tokens.css")
+
+    for name <- ~w(--fm-color-bg-scrim --fm-radius-landing-card --fm-radius-landing-panel) do
+      assert css =~ name <> ":", "#{name} is missing from tokens.css"
+    end
+  end
+
   defp strip_comments_keep_markers(css) do
     Regex.replace(~r{/\*(?! @tokens-only).*?\*/}s, css, "")
   end

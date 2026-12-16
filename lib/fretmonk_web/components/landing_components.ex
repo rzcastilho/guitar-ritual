@@ -191,7 +191,7 @@ defmodule FretmonkWeb.LandingComponents do
     """
   end
 
-  @doc "Metronome and clean tempo card illustration: beat circles, tempo and an entry token."
+  @doc "Metronome and clean tempo card illustration: beat circles and the tempo, shown once."
   def tools_illustration(assigns) do
     ~H"""
     <div class="landing-tools-art">
@@ -202,10 +202,6 @@ defmodule FretmonkWeb.LandingComponents do
         <span class="metronome-bpm fm-numeral">{gettext("landing.demo.tempo")}</span>
         <span class="metronome-unit">{gettext("landing.demo.tempo_unit")}</span>
       </p>
-      <span class="landing-tempo-token fm-numeral">
-        <span>{gettext("landing.demo.tempo")}</span>
-        <span>{gettext("landing.demo.tempo_unit")}</span>
-      </span>
     </div>
     """
   end

@@ -97,7 +97,7 @@ export function renderBlockItem(
   mark.hidden = true
   button.append(
     number,
-    el("span", {class: "practice-block-name"}, block.exerciseName),
+    el("span", {class: "practice-block-name", "data-user-data": ""}, block.exerciseName),
     el(
       "span",
       {class: "practice-block-meta"},
@@ -168,12 +168,12 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
         minutes: block.durationMinutes,
       }),
     ),
-    el("h2", {id: "practice-focus-heading", tabindex: "-1"}, block.exerciseName),
+    el("h2", {id: "practice-focus-heading", tabindex: "-1", "data-user-data": ""}, block.exerciseName),
   )
-  if (block.instructions) card.append(el("p", {id: "practice-instructions"}, block.instructions))
+  if (block.instructions) card.append(el("p", {id: "practice-instructions", "data-user-data": ""}, block.instructions))
   if (block.notes) {
     const well = el("div", {id: "practice-notes-well", class: "well"})
-    well.append(el("h3", {}, t("practice.focus.notes")), el("p", {id: "practice-notes"}, block.notes))
+    well.append(el("h3", {}, t("practice.focus.notes")), el("p", {id: "practice-notes", "data-user-data": ""}, block.notes))
     card.append(well)
   }
 
@@ -194,7 +194,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
   } else {
     const start = el("button", {type: "button", id: "practice-start", class: "primary-button practice-primary-large"})
     if (atZero) start.setAttribute("aria-disabled", "true")
-    start.append(heroIcon("hero-play"), el("span", {}, t("practice.timer.start")))
+    start.append(heroIcon("hero-play-solid"), el("span", {}, t("practice.timer.start")))
     transport.append(start)
   }
   transport.append(
@@ -232,10 +232,12 @@ export type ToolsColumnState = {
 
 export function renderToolsColumn(state: ToolsColumnState): HTMLElement {
   const section = el("section", {id: "practice-tools", class: "card practice-tools", "aria-labelledby": "practice-tools-heading"})
-  section.append(
+  const head = el("div", {class: "practice-tools-head"})
+  head.append(
     el("h2", {id: "practice-tools-heading"}, t("practice.tools.heading")),
     el("p", {class: "practice-tools-note"}, t("practice.tools.note")),
   )
+  section.append(head)
   if (state.tools.length === 0) {
     const [before = "", after = ""] = t(state.hasClips ? "practice.tools.none_with_video" : "practice.tools.none", {link: "\u0000"}).split("\u0000")
     const none = el("p", {id: "practice-tools-none"}, before)
@@ -401,16 +403,21 @@ export function renderTempoLog(state: TempoLogViewState): HTMLElement {
     document.createTextNode(" · "),
     el("span", {id: "metronome-target"}, state.target),
   )
-  section.append(
+  const head = el("div", {class: "tempo-log-head"})
+  head.append(
     el(
       "h3",
       {id: "tempo-log-heading", class: "practice-notes-label"},
       `${t("practice.tempo_log.heading")} · ${tn("practice.tempo_log.count", state.entries.length)}`,
     ),
-    hint,
+  )
+  const actions = el("div", {class: "tempo-log-actions"})
+  actions.append(
     el("button", {type: "button", id: "tempo-log-add", class: "secondary-button tempo-log-add"}, t("practice.tempo_log.add", {bpm: state.bpm})),
     el("div", {id: "tempo-log-save-indicator", class: "save-indicator", role: "status", "phx-update": "ignore"}),
   )
+  head.append(actions)
+  section.append(head, hint)
   if (state.entries.length === 0) {
     section.append(el("p", {id: "tempo-log-empty", class: "metronome-note"}, t("practice.tempo_log.empty")))
     return section
@@ -468,7 +475,7 @@ export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLE
     el("a", {id: "practice-summary-plan-link", href: "/plan", class: "practice-link"}, t("practice.summary.plan_link")),
     el(
       "a",
-      {id: "practice-summary-progress-link", href: "/progress", class: "practice-link"},
+      {id: "practice-summary-progress-link", href: "/progress", class: "secondary-button"},
       t("practice.summary.progress_link"),
     ),
   )
@@ -559,7 +566,7 @@ export function renderTunerPanel(state: TunerViewState): HTMLElement {
     section.append(
       el("span", {id: "tuner-mic-icon", class: "tuner-mic-icon hero-microphone", "aria-hidden": "true"}),
       el("p", {id: "tuner-explanation", class: "tuner-explanation"}, t("tuner.permission.text")),
-      el("button", {type: "button", id: "tuner-allow", class: "primary-button tuner-action"}, t("tuner.permission.allow")),
+      el("button", {type: "button", id: "tuner-allow", class: "secondary-button tuner-action"}, t("tuner.permission.allow")),
     )
     return section
   }
@@ -568,7 +575,7 @@ export function renderTunerPanel(state: TunerViewState): HTMLElement {
     const body = el("div", {class: "notice-body"})
     body.append(el("p", {class: "notice-title"}, t(`tuner.${state.error}.title`)), el("p", {class: "tuner-notice-text"}, t(`tuner.${state.error}.text`)))
     const notice = el("div", {id: "tuner-error", class: "notice notice-error", role: "alert"})
-    notice.append(body)
+    notice.append(errorIcon(), body)
     section.append(notice, el("button", {type: "button", id: "tuner-retry", class: "outline-button tuner-action"}, t("tuner.retry")))
     return section
   }
@@ -631,7 +638,7 @@ export function renderRecorderPanel(state: RecorderViewState): HTMLElement {
     section.append(
       el("span", {id: "recorder-mic-icon", class: "recorder-mic-icon hero-microphone", "aria-hidden": "true"}),
       el("p", {id: "recorder-explain", class: "recorder-explain"}, t("recorder.permission.text")),
-      el("button", {type: "button", id: "recorder-allow", class: "primary-button recorder-action"}, t("recorder.permission.allow")),
+      el("button", {type: "button", id: "recorder-allow", class: "secondary-button recorder-action"}, t("recorder.permission.allow")),
       status,
     )
     return section
@@ -684,7 +691,7 @@ function renderRecorderList(state: RecorderViewState): HTMLElement {
       "data-recording-play": row.id,
       "aria-label": t(row.playing ? "recorder.pause_from" : "recorder.play_from", {date: row.label}),
     })
-    play.append(heroIcon(row.playing ? "hero-pause" : "hero-play"))
+    play.append(heroIcon(row.playing ? "hero-pause" : "hero-play-solid"))
     play.disabled = row.unplayable
     const info = el("div", {class: "recorder-row-info"})
     info.append(
@@ -711,12 +718,17 @@ function renderRecorderList(state: RecorderViewState): HTMLElement {
   return wrap
 }
 
+/** The decorative warning glyph of an error notice (the kind is also carried by the wording). */
+function errorIcon(): HTMLElement {
+  return el("span", {class: "notice-icon hero-exclamation-triangle", "aria-hidden": "true"})
+}
+
 /** The microphone could not be used: the cause as title and sentence, announced at once. */
 function renderRecorderError(cause: NonNullable<RecorderViewState["error"]>): HTMLElement {
   const body = el("div", {class: "notice-body"})
   body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
   const notice = el("div", {id: "recorder-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
-  notice.append(body)
+  notice.append(errorIcon(), body)
   return notice
 }
 
@@ -744,7 +756,7 @@ function renderRecorderStorageError(cause: NonNullable<RecorderViewState["storag
   const body = el("div", {class: "notice-body"})
   body.append(el("p", {class: "notice-title"}, t(`recorder.${cause}.title`)), el("p", {class: "recorder-notice-text"}, t(`recorder.${cause}.text`)))
   const notice = el("div", {id: "recorder-storage-error", class: "notice notice-error recorder-notice", role: "alert", "data-cause": cause})
-  notice.append(body)
+  notice.append(errorIcon(), body)
   return notice
 }
 
@@ -781,7 +793,7 @@ function renderRecorderReview(state: RecorderViewState, take: NonNullable<Record
     class: "recorder-play",
     "aria-label": t(take.playing ? "recorder.pause" : "recorder.play"),
   })
-  play.append(heroIcon(take.playing ? "hero-pause" : "hero-play"))
+  play.append(heroIcon(take.playing ? "hero-pause" : "hero-play-solid"))
   const bar = el("div", {id: "recorder-review-bar", class: "recorder-bar", role: "presentation"})
   bar.style.setProperty("--recorder-fill", String(limitFraction(take.positionMs, take.durationMs)))
   bar.append(el("div", {class: "recorder-bar-fill"}))

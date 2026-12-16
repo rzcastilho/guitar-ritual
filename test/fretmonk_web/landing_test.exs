@@ -5,22 +5,8 @@ defmodule FretmonkWeb.LandingTest do
 
   @sections ~w(landing-hero landing-demo-section landing-facts features how plans faq landing-closing)
 
-  @forbidden [
-    "inglês",
-    "english",
-    "afinador",
-    "tuner",
-    "tablatura",
-    "tablature",
-    "braço",
-    "fretboard",
-    "gravador",
-    "gravaç",
-    "recorder",
-    "recording",
-    "gráfico",
-    "chart"
-  ]
+  # The landing never promises a chart or a graph (045, L23 lifts the tool and language terms).
+  @forbidden ["gráfico", "chart"]
 
   defp landing(conn, locale \\ "pt_BR") do
     Gettext.put_locale(FretmonkWeb.Gettext, locale)
@@ -204,6 +190,23 @@ defmodule FretmonkWeb.LandingTest do
         refute attrs =~ term, "#{unquote(locale)} attributes contain #{inspect(term)}"
       end
     end
+  end
+
+  test "the badge names both languages and the hero names the real tools", %{conn: conn} do
+    doc = landing(conn)
+
+    badge = doc |> LazyHTML.query("#landing-status-tag") |> LazyHTML.text() |> String.downcase()
+    assert badge =~ "português e inglês"
+
+    hero = doc |> LazyHTML.query("#landing-hero-text") |> LazyHTML.text() |> String.downcase()
+    for tool <- ~w(metrônomo afinador gravador tablatura braço), do: assert(hero =~ tool)
+  end
+
+  test "the metronome card shows the tempo once", %{conn: conn} do
+    doc = landing(conn)
+
+    assert count(doc, "#landing-card-tools .metronome-bpm") == 1
+    refute has?(doc, "#landing-card-tools .landing-tempo-token")
   end
 
   test "there is no testimonial, rating or user-count markup", %{conn: conn} do

@@ -230,7 +230,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       copy_event(view)
       assert has_element?(view, "#gallery-copy-question")
-      assert has_element?(view, "#gallery-copy-yes")
+      assert has_element?(view, "#gallery-copy-yes", "Tornar ativo")
       assert has_element?(view, "#gallery-copy-not-now")
 
       assert render(element(view, "#gallery-copy-question-title")) =~
