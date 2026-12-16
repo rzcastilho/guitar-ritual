@@ -6,9 +6,11 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0]
   import Fretmonk.PracticeFixtures
 
-  # Friday 2026-12-11; base week Monday is 2026-12-07.
-  @today ~D[2026-12-11]
-  @base_monday ~D[2026-12-07]
+  # The server only accepts a client "today" within a day of its own clock, so the base week
+  # follows the real date; every other date below is relative to it.
+  @today Date.utc_today()
+  @base_monday Date.add(@today, 1 - Date.day_of_week(@today))
+  @prev_monday Date.add(@base_monday, -14)
 
   setup do
     scope = scope_fixture()
@@ -33,11 +35,11 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
 
       for {param, expected} <- [
             {nil, {@base_monday, true}},
-            {"2026-11-23", {~D[2026-11-23], true}},
-            {"2026-12-07", {@base_monday, false}},
-            {"2026-11-26", {~D[2026-11-23], false}},
-            {"2027-03-01", {@base_monday, false}},
-            {"2026-12-13", {@base_monday, false}},
+            {Date.to_iso8601(@prev_monday), {@prev_monday, true}},
+            {Date.to_iso8601(@base_monday), {@base_monday, false}},
+            {Date.to_iso8601(Date.add(@prev_monday, 3)), {@prev_monday, false}},
+            {Date.to_iso8601(Date.add(@base_monday, 90)), {@base_monday, false}},
+            {Date.to_iso8601(Date.add(@base_monday, 6)), {@base_monday, false}},
             {"2020-01-06", {earliest, false}},
             {"2026-09-28", {earliest, true}},
             {"nope", {@base_monday, false}},
@@ -55,15 +57,17 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
       week = Progress.week_for(base, @base_monday)
       assert week == base
       assert week.current?
-      assert week.today_weekday == 5
+      assert week.today_weekday == Date.day_of_week(@today)
     end
 
     test "past week has no today_weekday", %{base: base} do
-      week = Progress.week_for(base, ~D[2026-11-23])
+      week = Progress.week_for(base, @prev_monday)
+      prev_monday = @prev_monday
+      prev_sunday = Date.add(@prev_monday, 6)
 
       assert %{
-               monday: ~D[2026-11-23],
-               sunday: ~D[2026-11-29],
+               monday: ^prev_monday,
+               sunday: ^prev_sunday,
                current?: false,
                today_weekday: nil,
                zone: "UTC",
@@ -102,7 +106,7 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
     end
 
     test "never later than the base Monday", %{scope: scope, base: base} do
-      set_signup(scope, ~U[2026-12-11 12:00:00Z])
+      set_signup(scope, DateTime.new!(@today, ~T[12:00:00], "Etc/UTC"))
       assert Progress.earliest_monday(scope, base) == @base_monday
     end
 

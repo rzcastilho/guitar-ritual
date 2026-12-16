@@ -7,6 +7,9 @@ scripts/check_old_name.sh
 
 mix format --check-formatted
 mix compile --warnings-as-errors
+# priv/static assets (e.g. sw.js, which OfflineTest requests) are built, not committed
+mix assets.setup
+mix assets.build
 # test env: never binds the dev port (4000), which a running dev server may hold
 MIX_ENV=test mix gettext.extract --check-up-to-date
 MIX_ENV=test mix test
