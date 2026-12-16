@@ -97,6 +97,7 @@ check does not pass.
 | `backup-freshness.yml` | daily 15:03 UTC | Fails when the newest backup is older than 36 h |
 | `uptime-check.yml` | every 2 h | `GET https://fretmonk.app/health`, two attempts 60 s apart (cold-start grace) |
 | `capacity-check.yml` | every 2 h | Disk and memory of `fretmonk-db` through Fly Prometheus |
+| `tests.yml` | pull requests, pushes to `main`, daily 06:17 UTC, manual | Stages of `scripts/check.sh`: `fast` on every run, `browser` (Playwright) on every run except pull requests |
 | `restore-rehearsal.yml` | manual | Restores a dump into a throwaway Postgres and checks integrity |
 
 Repository secrets and variables:
@@ -112,6 +113,10 @@ Repository secrets and variables:
 
 Rehearse a restore after the first backup:
 `gh workflow run restore-rehearsal.yml` (blank key = newest).
+
+Run the browser suite on a branch before merging: `gh workflow run tests.yml --ref <branch>`. The
+run's page lists, per Playwright project, what passed, failed and did not run: a failed project
+stops every project after it, so "did not run" means unknown, not passed.
 
 ## Routine operations
 
