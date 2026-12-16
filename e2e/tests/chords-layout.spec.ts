@@ -90,3 +90,26 @@ test("the session label options have a 44-point target", async ({ page }) => {
     expect(hit).toEqual({ top: true, bottom: true });
   }
 });
+
+// 045 M9: the label mode sits in the section head; the draw well and the list share one row.
+for (const width of [1024, 1440]) {
+  test(`M9 at ${width} the label mode is in the section head and the well and the list share a row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInFresh(page);
+    await openNewWithChords(page);
+
+    const slot = page.locator("#exercise-chords .section-head #chord-labels-slot #chord-labels");
+    await expect(slot).toBeVisible();
+    await expect(page.locator("#chord-labels-label")).toHaveText("Mostrar dentro das notas");
+    const head = await page.locator("#exercise-chords .section-head").boundingBox();
+    const labels = await page.locator("#chord-labels").boundingBox();
+    expect(labels!.x + labels!.width).toBeGreaterThan(head!.x + head!.width * 0.5);
+
+    const well = await page.locator(".chord-draw").boundingBox();
+    const list = await page.locator(".chord-list").boundingBox();
+    expect(Math.abs(well!.y - list!.y)).toBeLessThanOrEqual(1);
+    expect(list!.x).toBeGreaterThan(well!.x + well!.width - 1);
+    if (width === 1440) expect(well!.width).toBeGreaterThanOrEqual(400);
+    await expectNoPageHScroll(page);
+  });
+}

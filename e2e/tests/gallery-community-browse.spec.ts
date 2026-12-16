@@ -67,12 +67,12 @@ test("the source filter rides in the address and separates team plans from publi
   await expect(page.locator("#gallery-source")).toBeVisible();
   await expect(page.locator("#gallery-source-all")).toBeChecked();
 
-  await page.locator("label.chip:has(#gallery-source-community)").click();
+  await page.locator("label.segmented-option:has(#gallery-source-community)").click();
   await expect(page).toHaveURL(/source=community/);
   await expect(page.locator("#gallery_plans > li", { hasText: title })).toHaveCount(1);
   await expect(page.locator("a[href^='/gallery/plans/']")).toHaveCount(0);
 
-  await page.locator("label.chip:has(#gallery-source-team)").click();
+  await page.locator("label.segmented-option:has(#gallery-source-team)").click();
   await expect(page).toHaveURL(/source=team/);
   await expect(page.locator("#gallery_plans > li", { hasText: title })).toHaveCount(0);
   await expect(page.locator("a[href^='/gallery/plans/']").first()).toBeVisible();

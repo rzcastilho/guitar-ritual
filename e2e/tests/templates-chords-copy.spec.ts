@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { signInFresh } from "../support/exercises";
 import { cardNames, storedChords, type StoredChord } from "../support/chords";
 import { mintTeamToken } from "../support/templates";
-import { deleteAllPlans, plan, pushPlans } from "../support/gallery";
+import { plan, pushPlans } from "../support/gallery";
 import { customizeTemplate, loadTemplates, openLibrary, openTemplateView, template } from "../support/templates";
 
 // 041 US4: chords travel with the exercise: template view, customize copy, data export.
@@ -75,11 +75,10 @@ test.describe("gallery copy keeps root, variation, T and mode", () => {
     const key = `chord-copy-${stamp}`;
     const name = `Chord copy ${stamp}`;
     const token = await mintTeamToken(request);
-    await deleteAllPlans(request);
     await pushPlans(
       request,
       token,
-      [plan(`plan-${key}`, `Plan ${key}`, { blocks: [{ template: key, day: 1, position: 1, duration_minutes: 10 }] })],
+      [plan(`plan-${key}`, `Plan ${key}`, { blocks: [{ template: key, day: 1, position: 1, duration_minutes: 10, start_bpm: 60, target_bpm: 80 }] })],
       [template(key, name, { chords: [am7], chord_label_mode: "intervals" })],
     );
 

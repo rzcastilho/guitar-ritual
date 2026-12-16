@@ -147,7 +147,7 @@ For integer values with a fixed step: duration, tempos, frets, position.
 
 **Well.** A recessed area inside a card.
 
-- `bg.page` background, 1-point `border.subtle` border, `radius.lg`, padding `space.7` to `space.8`.
+- `bg.page` background, 1-point `border.subtle` border, `radius.lg`, padding `space.9` (20), the same in the stepper, the publish lists and the practice tool wells.
 - Uses: stepper, degree grid, fretboard and tablature container, block notes.
 
 **List row.** A list item inside a card.
@@ -164,7 +164,8 @@ For integer values with a fixed step: duration, tempos, frets, position.
 - 1-point bottom line in `border.subtle`. No background of its own.
 - Container: maximum width `size.container`, padding 14 × 32, items vertically centered, spacing 12 × 32, wrapping.
 - Order: brand, main navigation (takes the free space), account menu.
-- **Brand:** the lockup from `05-brand.md`: the reduced symbol at 24 and the text "Fretmonk" in display 700, 18, with a gap of 9.
+- **Phone and tablet header (below 1024).** Two rows: the brand and the account menu on the first, the main navigation on the second, wrapping onto more lines instead of scrolling sideways. From 1024 the bar is one row. Every top bar is 73 high at desktop width, whether it holds the navigation or only the brand.
+- **Brand:** the lockup from `05-brand.md`: the reduced symbol at 24 and the text "Fretmonk" in display 700, 18, with a gap of `space.4` (8).
 
 ### 6.2 Main navigation
 
@@ -191,7 +192,7 @@ Above the page title, in 13, no underline, with an arrow: "← Back to exercises
 
 ### 6.5 Text link
 
-A link that navigates to another screen from inside a header or a card, such as "Meus planos" on the Plan screen: `text.link`, weight 500, no underline, underline on hover, 44-point target. It is not a button: it has no border and no fill (`.text-link`).
+A link that navigates to another screen from inside a header or a card, such as "Meus planos" on the Plan screen: `text.link`, weight 500, underlined at rest, 44-point target; the hover changes the colour to `text.link-hover`. Inline links inside running text (`.inline-link`) are underlined too and keep the 44-point target through vertical padding. It is not a button: it has no border and no fill (`.text-link`).
 
 ## 7. Page header
 
@@ -212,6 +213,8 @@ A strip inside a card or form. Padding 12 × 14, `radius.md`, `bg.page` backgrou
 The text starts with a short phrase in weight 600 that names the situation, followed by the explanation and what to do.
 
 **Inline confirmation.** Plain text in `text.success`, 14, next to the action: "Saved. View exercises" (Salvo. Ver exercícios).
+
+**Confirmation of a destructive action in place.** A neutral notice that opens below the action instead of a dialog, for example withdrawing a publication on the Plan screen: a heading that names the item, one sentence on the consequence, then "Cancel" (outline) and the confirm button (outline, armed in `text.danger` and `border.danger`). It takes focus when it opens, and Cancel returns focus to the button that opened it. The danger colour on the confirm button is allowed because it is a confirmation (`06-screens.md` section 2).
 
 **Tag.** Outline pill, padding 4 × 12, text 13 `text.secondary`. Use: "Sample data" (Dados de exemplo).
 
@@ -244,3 +247,14 @@ A card with one prominent number.
 | Category dot | circle of 8 (block), 10 (library) or 12 (list) | Always followed by the category name. |
 | Order number | 28-point circle, text 13 weight 600, `border.strong` border | Block position in the session. Completed: `accent.default` background, `text.on-accent` text, check mark. |
 | Inline definition list | label on the left, value in `text.secondary` on the right, 1-point `border.subtle` line below | Summary of attached material. |
+
+## 12. Dialog
+
+A modal confirmation or question, opened with the browser's modal dialog, so focus is held inside and Escape closes it.
+
+- **Position.** Centered in the viewport on both axes. When the content is taller than the viewport minus `space.10` on each side, the dialog scrolls inside itself.
+- **Width.** At most `min(600, viewport − 48)`.
+- **Surface.** `bg.raised`, 1-point `border.control` border, `radius.lg`, padding `space.10` (24).
+- **Backdrop.** `bg.scrim`: `#0b0c12` at 72 % in the dark theme, `#1c1d27` at 40 % in the light theme.
+- **Title and text.** The title is a level 2 heading. The text below it is in `text.secondary`, with `space.4` (8) between title and text.
+- **Actions.** `space.10` (24) below the text, spaced `space.6` (12), wrapping. The confirming action comes first, then the secondary or outline one that cancels.

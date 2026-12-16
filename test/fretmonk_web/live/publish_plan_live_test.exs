@@ -30,6 +30,25 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
     form(view, "#publish-form", %{"publish_form" => params})
   end
 
+  describe "page titles" do
+    test "the publish page title is translated", %{conn: conn, scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      {:ok, view, _} = open(conn, plan)
+
+      assert page_title(view) =~ "Publicar plano"
+      refute page_title(view) =~ "page_title."
+    end
+
+    test "the update page title is translated", %{conn: conn, scope: scope} do
+      plan = publishable_plan_fixture(scope)
+      publication_fixture(scope, plan, %{"title" => "Original"})
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}/publish/update")
+
+      assert page_title(view) =~ "Atualizar publicação"
+      refute page_title(view) =~ "page_title."
+    end
+  end
+
   describe "form step" do
     test "shows the fields, the wells and the terms", %{conn: conn, scope: scope} do
       plan = publishable_plan_fixture(scope)
@@ -40,6 +59,7 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
         assert has_element?(view, "##{id}"), "missing ##{id}"
       end
 
+      assert has_element?(view, ".card #publish-form")
       assert has_element?(view, "#publish-level-beginner")
       assert has_element?(view, "#publish-level-advanced")
       assert has_element?(view, "#publish-topic-scales")

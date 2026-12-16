@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { VISITS, expectConformant, loadVisitFixtures, registryRoutes, seedVisitIds, type Ids } from "../support/conformance";
+import { VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, type Ids } from "../support/conformance";
 import { signIn } from "../support/auth";
 import { signInFresh } from "../support/exercises";
 import { sendReport } from "../support/gallery";
@@ -118,5 +118,58 @@ test.describe("report states of /gallery/publications/:id", () => {
     }
 
     await readerContext.close();
+  });
+});
+
+// 045 D1: every page title is a translated sentence, never a raw message key, in both languages.
+for (const locale of ["pt-BR", "en-US"]) {
+  test.describe(`titles in both languages: ${locale}`, () => {
+    test.use({ locale });
+
+    test(`every VISITS path has a real title in ${locale}`, async ({ page }) => {
+      await signInFresh(page);
+      const ids = await seedVisitIds(page, locale === "en-US" ? "Chromatic 1-2-3-4" : "Cromático 1-2-3-4");
+      await emulateScheme(page, "dark");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      for (const [route, visit] of Object.entries(VISITS)) {
+        const paths = [await visit.open(page, ids), ...(visit.also?.(ids) ?? [])];
+        for (const path of paths) {
+          await page.goto(path);
+          await expect(page.locator("h1").first()).toBeVisible();
+          await visit.prepare?.(page, path, ids);
+          await test.step(`${route} ${path} ${locale}`, () => expectTitle(page));
+        }
+      }
+    });
+  });
+}
+
+// SC-007: the audit fails when a radius, a gap or a well style is deliberately broken.
+test.describe("audit detects drift", () => {
+  test("injected styles are reported, the clean pages are not", async ({ page }) => {
+    await signInFresh(page);
+    await seedVisitIds(page);
+    await emulateScheme(page, "dark");
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const cases = [
+      { path: "/practice", css: ".practice-tool-well { border-radius: 13px }", kind: "radiusFailures", pattern: /practice-tool-well/ },
+      { path: "/progress", css: ".progress-stats { gap: 17px }", kind: "spacingFailures", pattern: /progress-stats/ },
+      { path: "/practice", css: ".practice-tool-well { background: transparent }", kind: "wellFailures", pattern: /practice-tool-well/ },
+    ] as const;
+
+    for (const { path, css, kind, pattern } of cases) {
+      await page.goto(path);
+      await expect(page.locator("h1").first()).toBeVisible();
+      const clean = await readConformance(page);
+      expect(clean.radiusFailures, `${path} radius, unmodified`).toEqual([]);
+      expect(clean.spacingFailures, `${path} spacing, unmodified`).toEqual([]);
+      expect(clean.wellFailures, `${path} well, unmodified`).toEqual([]);
+
+      await page.addStyleTag({ content: css });
+      const drifted = await readConformance(page);
+      expect(drifted[kind].length, `${css} is reported as ${kind}`).toBeGreaterThan(0);
+      expect(drifted[kind].some((f) => pattern.test(f.selector)), `${css} names its selector`).toBe(true);
+    }
   });
 });

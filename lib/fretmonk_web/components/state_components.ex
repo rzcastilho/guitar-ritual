@@ -50,12 +50,25 @@ defmodule FretmonkWeb.StateComponents do
   attr :title, :string, required: true
   attr :retry, :any, default: nil, doc: "the `phx-click` value of the retry button"
 
+  attr :navigate, :string,
+    default: nil,
+    doc: "when set, the retry is a link to this path instead of a `phx-click` button"
+
   def load_failed(assigns) do
     ~H"""
     <div id={"#{@screen}-load-failed"} class="load-failed">
       <p class="load-failed-title" tabindex="-1">{@title}</p>
       <p class="load-failed-text">{gettext("state.load_failed.text")}</p>
+      <.link
+        :if={@navigate}
+        id={"#{@screen}-load-retry"}
+        navigate={@navigate}
+        class="secondary-button"
+      >
+        {gettext("common.retry")}
+      </.link>
       <button
+        :if={!@navigate}
         type="button"
         id={"#{@screen}-load-retry"}
         class="secondary-button"
@@ -109,12 +122,14 @@ defmodule FretmonkWeb.StateComponents do
       phx-update="ignore"
       hidden
     >
-      <.icon name="hero-signal-slash" class="offline-banner-icon size-5" />
-      <p class="offline-banner-text">
-        <strong class="offline-banner-title"></strong>
-        <span class="offline-banner-detail"></span>
-      </p>
-      <span id="offline-pending" class="tag offline-pending" hidden></span>
+      <div class="offline-banner-box">
+        <.icon name="hero-signal-slash" class="offline-banner-icon size-5" />
+        <p class="offline-banner-text">
+          <strong class="offline-banner-title"></strong>
+          <span class="offline-banner-detail"></span>
+        </p>
+        <span id="offline-pending" class="tag offline-pending" hidden></span>
+      </div>
     </div>
     """
   end

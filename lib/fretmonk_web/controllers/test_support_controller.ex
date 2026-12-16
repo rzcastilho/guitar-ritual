@@ -439,11 +439,12 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @doc """
-    `DELETE /__test__/team/plans`: removes every gallery plan (texts and blocks cascade), so specs
-    that expect "no plans yet" start from one. Call it before `DELETE /__test__/team/templates`.
+    `DELETE /__test__/team/plans`: removes every gallery plan (texts and blocks cascade) and every
+    community publication (reports cascade), so specs that count gallery cards start from none. Call it before `DELETE /__test__/team/templates`.
     """
     def reset_plans(conn, _params) do
       Repo.delete_all(Fretmonk.Gallery.ReadyPlan)
+      Repo.delete_all(Fretmonk.Publications.Publication)
       send_resp(conn, :no_content, "")
     end
 

@@ -87,7 +87,8 @@ defmodule FretmonkWeb.PracticeLiveTest do
       {:ok, view, _} = live(conn, ~p"/practice")
 
       assert has_element?(view, "#practice-no-plan")
-      assert has_element?(view, "#practice-no-plan-link[href='/plan']")
+      assert has_element?(view, "#practice-no-plan.card")
+      assert has_element?(view, "a#practice-no-plan-link.primary-button[href='/plan']")
       refute has_element?(view, "#practice-engine")
     end
 

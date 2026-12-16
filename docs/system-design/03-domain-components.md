@@ -85,7 +85,7 @@ A tool panel, centered content, spacing `space.9` (20).
 1. **Beat indicators:** one 18-point circle per beat of the bar, `border.strong` border, spaced `space.6` (12). The current beat is filled with `accent.default`.
 2. **Tempo:** `font.size.numeral` (72), display 700, tabular figures; "bpm" beside it in `text.tertiary`.
 3. **Fine adjustment:** four buttons in a four-column grid, spaced `space.4`: −5, −1, +1, +5. Height 44, `radius.md`, `bg.raised` background, `border.control` border.
-4. **Actions:** "Start metronome" or "Stop metronome" (Parar metrônomo) as primary, height 48, taking two thirds; "Tap" as outline, one third.
+4. **Actions:** "Start metronome" or "Stop metronome" (Parar metrônomo) as secondary, height 48, taking two thirds (the session's own start is the page's primary action, so a tool's start is never an accent fill); "Tap" as outline, one third.
 5. **Time signature:** label in 13 and a pill segmented control with 2/4, 3/4, 4/4, 6/8.
 
 The indicator changes at the same instant as the click, with no transition.
@@ -476,7 +476,7 @@ Used on "My plans".
 - Delete asks for confirmation in place: the first press turns the button into "Confirm deletion" with danger border and text; the second press deletes.
 - The active plan has no Delete action. To delete it, the user first makes another plan active. This guarantees there is always an answer to "what do I practice today" while any plan exists.
 
-**Built deviations.** `/plans` is built (see `06-screens.md`). Delete is offered on the active plan too, the publication actions and tags are omitted because publishing is not built, and Rename is added. The armed delete button reads "Confirmar exclusão".
+**Built deviations.** `/plans` is built (see `06-screens.md`). Delete is offered on the active plan too, Rename is added. Publishing is built (`03 §24`): the tags "Published in the gallery", "Unpublished changes" and "Withdrawn by the team" are shown, while the publish, update and withdraw actions are on the Plan screen and not in the row. The armed delete button reads "Confirmar exclusão".
 
 **Empty state.** With no plans, the list is replaced by a card with a heading, a paragraph explaining what a plan is, and two choices side by side as wells: start from a ready-made plan (link to the gallery) or build from scratch.
 
@@ -522,7 +522,7 @@ These do not appear inside the product.
 | Glow shadow | The hero's primary button and the demo frame cast an accent-tinted shadow (`0 12px 40px -8px` at 50% and `0 60px 140px -40px` at 35%). |
 | Feature card gradient | The two wide cards have a faint diagonal gradient from `#1f2030` to `bg.surface`. |
 | Outlined numerals | Step numbers are display 700, 56, drawn as a 1.5-point accent outline with no fill. Decorative and hidden from assistive technology. |
-| Large radii | 20 on feature cards and the demo frame, 28 on the closing panel. Inside the product the largest radius stays `radius.xl` (14). |
+| Large radii | `radius.landing-card` (20) on feature cards and the demo frame, `radius.landing-panel` (28) on the closing panel. Inside the product the largest radius stays `radius.xl` (14). |
 
 `#181922` (band background) and `#1f2030` (gradient start) are not tokens. If the landing page is built with the product's token set, add them as `color.bg.band` and `color.bg.surface-tint`; they are proposed, not yet in `tokens.json`.
 

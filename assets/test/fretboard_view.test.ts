@@ -18,6 +18,14 @@ beforeEach(() => {
   document.documentElement.lang = "en"
 })
 
+describe("renderBoard chord highlight flag", () => {
+  it("is false for a plain scale and true as soon as a chord is drawn", () => {
+    expect(mount(config()).dataset.chordHighlight).toBe("false")
+    expect(mount(config({mode: "both"})).dataset.chordHighlight).toBe("true")
+    expect(mount(config({mode: "chord"})).dataset.chordHighlight).toBe("true")
+  })
+})
+
 describe("renderBoard", () => {
   it("draws 6 rows of 18 cells with string 1 on top", () => {
     const board = mount(config())

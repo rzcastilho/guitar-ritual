@@ -154,7 +154,7 @@ msgstr "Informe um nome para o plano."
 msgid "plan.error.name_too_long"
 msgstr "O nome pode ter no máximo %{limit} caracteres."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:237
+#: lib/fretmonk_web/live/gallery_plan_live.ex:227
 #: lib/fretmonk_web/live/plan_live.ex:230
 #: lib/fretmonk_web/live/plans_live.ex:160
 #, elixir-autogen, elixir-format

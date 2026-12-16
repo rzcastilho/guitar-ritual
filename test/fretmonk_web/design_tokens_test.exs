@@ -176,6 +176,35 @@ defmodule FretmonkWeb.DesignTokensTest do
     end
   end
 
+  describe "scrim and landing radius tokens (feature 045)" do
+    test "color.bg.scrim is defined for dark and light, in every light block" do
+      assert Map.fetch!(first_values(), "--fm-color-bg-scrim") == "#0b0c12b8"
+      assert Map.fetch!(light_values(), "--fm-color-bg-scrim") == "#1c1d2766"
+
+      css = File.read!("assets/css/tokens.css")
+      [_, media] = Regex.run(~r/@media \(prefers-color-scheme: light\)\s*\{(.*?)\n\}/s, css)
+      media_values = media |> token_pairs() |> Map.new(fn [_, k, v] -> {k, v} end)
+      assert Map.fetch!(media_values, "--fm-color-bg-scrim") == "#1c1d2766"
+    end
+
+    test "the landing radii are 20px and 28px" do
+      values = first_values()
+      assert Map.fetch!(values, "--fm-radius-landing-card") == "20px"
+      assert Map.fetch!(values, "--fm-radius-landing-panel") == "28px"
+    end
+
+    test "tokens.json and tokens.light.json carry the new tokens" do
+      dark = "docs/system-design/tokens.json" |> File.read!() |> Jason.decode!()
+      light = "docs/system-design/tokens.light.json" |> File.read!() |> Jason.decode!()
+
+      assert get_in(dark, ["color", "bg", "scrim", "$value"]) == "#0b0c12b8"
+      assert get_in(light, ["color", "bg", "scrim", "$value"]) == "#1c1d2766"
+      assert get_in(dark, ["radius", "landing-card", "$value"]) == "20px"
+      assert get_in(dark, ["radius", "landing-panel", "$value"]) == "28px"
+      assert get_in(light, ["radius"]) == nil
+    end
+  end
+
   defp contrast(a, b) do
     {la, lb} = {luminance(a), luminance(b)}
     (max(la, lb) + 0.05) / (min(la, lb) + 0.05)

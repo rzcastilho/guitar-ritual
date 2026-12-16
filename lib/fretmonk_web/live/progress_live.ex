@@ -9,6 +9,7 @@ defmodule FretmonkWeb.ProgressLive do
   use FretmonkWeb, :live_view
 
   import FretmonkWeb.ProgressComponents
+  import FretmonkWeb.StateComponents, only: [load_failed: 1]
 
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Progress
@@ -178,27 +179,24 @@ defmodule FretmonkWeb.ProgressLive do
         <:subtitle>
           <p id="progress-intro">{gettext("progress.intro")}</p>
         </:subtitle>
-        <:aside>
+        <:aside :if={!@load_failed?}>
           <.link
             id="progress-practice-today"
             navigate={~p"/practice"}
             class="primary-button action-link"
           >
+            <.icon name="hero-play-solid" />
             {gettext("progress.practice_today")}
           </.link>
         </:aside>
       </.page_header>
 
-      <p :if={@load_failed?} id="progress-load-failed" class="progress-load-failed" role="alert">
-        {gettext("progress.load_failed")}
-        <.link
-          id="progress-retry"
-          navigate={retry_path(@base_week, @requested_monday)}
-          class="action-link progress-retry"
-        >
-          {gettext("progress.load_failed.retry")}
-        </.link>
-      </p>
+      <.load_failed
+        :if={@load_failed?}
+        screen="progress"
+        title={gettext("progress.load_failed")}
+        navigate={retry_path(@base_week, @requested_monday)}
+      />
 
       <p :if={is_nil(@week)} id="progress-loading" class="progress-loading" aria-busy="true">
         {gettext("progress.loading")}

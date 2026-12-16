@@ -125,6 +125,8 @@ function buildBoard(config: FretboardConfig, tuning: Tuning, options: BoardOptio
   const board = el("div", {
     class: session ? "fretboard fretboard--session" : "fretboard fretboard--editor",
     "data-mirrored": String(config.mirrored),
+    // The layer style of the scale notes applies only while a chord is drawn over them (R-14).
+    "data-chord-highlight": String(Array.from(marked.values()).some((p) => p.kind === "chord")),
   })
   stringNames(tuning).forEach((name, index) => {
     const string = index + 1
@@ -494,6 +496,6 @@ function renderStartDialog(): HTMLElement {
     el("button", {type: "button", id: "fretboard-start-confirm", class: "fb-chip"}, t("fretboard.manual.confirm")),
     el("button", {type: "button", id: "fretboard-start-cancel", class: "fb-chip"}, t("fretboard.manual.cancel")),
   )
-  dialog.append(el("p", {id: "fretboard-start-dialog-body"}), actions)
+  dialog.append(el("p", {id: "fretboard-start-dialog-body", class: "confirm-dialog-text"}), actions)
   return dialog
 }

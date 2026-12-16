@@ -53,7 +53,7 @@ defmodule FretmonkWeb.GalleryComponents do
         legend={gettext("gallery.source.label")}
         value={@source}
         all_label={gettext("gallery.source.all")}
-        class="gallery-segmented"
+        segmented
         options={[
           {"team", gettext("gallery.source.team")},
           {"community", gettext("gallery.source.community")}
@@ -83,12 +83,37 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :value, :string, default: nil
   attr :options, :list, required: true
   attr :all_label, :string, default: nil
-  attr :class, :string, default: nil
+  attr :segmented, :boolean, default: false, doc: "the rectangular segmented control (02 § 2.3)"
 
-  # One group of single-choice toggle chips with "All" first (02 § 2.1).
+  # One group of single-choice toggle chips with "All" first (02 § 2.1), or the same radios in a
+  # rectangular segmented control, the markup of the origin filter of Exercises.
+  defp chip_group(%{segmented: true} = assigns) do
+    ~H"""
+    <fieldset class="gallery-chip-group">
+      <legend class="field-label">{@legend}</legend>
+      <div id={@id} class="segmented segmented-rect">
+        <label class="segmented-option">
+          <input type="radio" id={"#{@id}-all"} name={@name} value="" checked={is_nil(@value)} />
+          {@all_label || gettext("gallery.filter.all")}
+        </label>
+        <label :for={{value, label} <- @options} class="segmented-option">
+          <input
+            type="radio"
+            id={"#{@id}-#{value}"}
+            name={@name}
+            value={value}
+            checked={@value == value}
+          />
+          {label}
+        </label>
+      </div>
+    </fieldset>
+    """
+  end
+
   defp chip_group(assigns) do
     ~H"""
-    <fieldset id={@id} class={["gallery-chip-group", @class]}>
+    <fieldset id={@id} class="gallery-chip-group">
       <legend class="field-label">{@legend}</legend>
       <div class="gallery-chips">
         <label class="chip">
@@ -321,9 +346,9 @@ defmodule FretmonkWeb.GalleryComponents do
       </div>
       <div
         class="gallery-week-scroll"
-        role="region"
+        role="group"
         tabindex="0"
-        aria-labelledby="gallery-week-heading"
+        aria-label={gettext("gallery.week.scroll_label")}
       >
         <ol id="gallery-week" class="plan-week gallery-week">
           <li
@@ -508,7 +533,7 @@ defmodule FretmonkWeb.GalleryComponents do
               {reason_label(reason)}
             </label>
           </div>
-          <p :if={@reason_error} id="report-reason-error" class="field-error">
+          <p :if={@reason_error} id="report-reason-error" role="alert" class="field-error">
             {error_text(@reason_error, @max)}
           </p>
         </fieldset>
@@ -720,7 +745,7 @@ defmodule FretmonkWeb.GalleryComponents do
           autofocus
           phx-click="activate_copy"
         >
-          {gettext("plan.copy.yes")}
+          {gettext("plan.copy.make_active")}
         </button>
         <button type="button" id="gallery-copy-not-now" class="secondary-button" phx-click="not_now">
           {gettext("plan.copy.not_now")}

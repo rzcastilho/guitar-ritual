@@ -3,8 +3,8 @@ import {initConnection, isOffline, pendingChanged, registerPendingSource} from "
 
 const BANNER = (context: string) =>
   `<div id="offline-banner" data-offline-context="${context}" hidden>` +
-  '<p><strong class="offline-banner-title"></strong><span class="offline-banner-detail"></span></p>' +
-  '<span id="offline-pending" hidden></span></div><main id="main"><p>content</p></main>'
+  '<div class="offline-banner-box"><p><strong class="offline-banner-title"></strong><span class="offline-banner-detail"></span></p>' +
+  '<span id="offline-pending" hidden></span></div></div><main id="main"><p>content</p></main>'
 
 describe("connection", () => {
   const banner = () => document.getElementById("offline-banner")!
@@ -37,11 +37,24 @@ describe("connection", () => {
   it("uses the practice and general texts of the context", () => {
     mount("practice")
     window.dispatchEvent(new Event("offline"))
-    expect(banner().querySelector(".offline-banner-detail")!.textContent).toContain("Timer and metronome")
+    expect(banner().querySelector(".offline-banner-detail")!.textContent).toContain("Timer, metronome, tuner, recorder")
 
     mount("general")
     window.dispatchEvent(new Event("offline"))
     expect(banner().querySelector(".offline-banner-detail")!.textContent).toContain("What's on screen")
+  })
+
+  it("names all six practice tools in both languages", () => {
+    const tools = {
+      en: ["timer", "metronome", "tuner", "recorder", "tablature", "fretboard"],
+      pt: ["cronômetro", "metrônomo", "afinador", "gravador", "tablatura", "braço"],
+    }
+    for (const [lang, words] of [["en", tools.en], ["pt-BR", tools.pt]] as const) {
+      mount("practice", lang)
+      window.dispatchEvent(new Event("offline"))
+      const text = banner().querySelector(".offline-banner-detail")!.textContent!.toLowerCase()
+      for (const word of words) expect(text, `${lang}: ${word}`).toContain(word)
+    }
   })
 
   it("leaves the existing content untouched", () => {

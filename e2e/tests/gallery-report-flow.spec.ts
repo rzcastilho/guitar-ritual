@@ -47,7 +47,7 @@ test("a reader reports a plan: confirmation, sent tag after reload, plan still l
 
   // No reason: refused, the typed comment stays.
   await page.locator("#report-send").click();
-  await expect(page.locator("#report-form-error")).toBeVisible();
+  await expect(page.locator("#report-reason-error")).toBeVisible();
   await expect(page.locator("#report-comment")).toHaveValue("Not suitable for the gallery");
 
   await page.locator("label.chip:has(#report-reason-copyright)").click();

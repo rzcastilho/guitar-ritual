@@ -133,7 +133,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     nameAuto.addEventListener("click", () => apply(restoreAutoName(state)))
     nameField.append(nameLabel, nameInput, nameAuto)
 
-    const fretField = el("div", {id: "chord-fret", class: "chord-fret", role: "group", "aria-labelledby": "chord-fret-label"})
+    const fretField = el("div", {id: "chord-fret", class: "chord-field chord-fret", role: "group", "aria-labelledby": "chord-fret-label"})
     const fretLabel = el("span", {id: "chord-fret-label", class: "chord-field-label"}, t("editor.chords.base_fret"))
     const fretRow = el("div", {class: "chord-fret-row"})
     const down = el("button", {type: "button", id: "chord-fret-down", class: "icon-button-circular-outline chord-fret-button", "aria-label": `${t("editor.chords.base_fret")} −`}, "−")
@@ -147,8 +147,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     const help = el("p", {id: "chord-help", class: "chord-help"}, t("editor.chords.help"))
     const boxHost = el("div", {id: "chord-box-host", class: "chord-box-host"})
 
-    const orientation = el("p", {id: "chord-orientation", class: "chord-help"}, t("editor.chords.caption.orientation"))
-    const heard = el("p", {id: "chord-heard", class: "chord-help", role: "status", "aria-live": "polite"})
+    const heard = el("p", {id: "chord-heard", class: "chord-status", role: "status", "aria-live": "polite"})
     const heardUse = el("button", {type: "button", id: "chord-heard-use", class: "chord-link"})
     heardUse.addEventListener("click", () => {
       const guess = recognizedChord(state)
@@ -198,8 +197,15 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     barreFromField.append(barreFromLabel, barreFrom)
 
     const error = el("p", {id: "chord-error", class: "chord-error", role: "alert"})
+    const added = el("p", {id: "chord-added", class: "inline-confirmation", role: "status"})
+    added.hidden = true
     const add = el("button", {type: "button", id: "chord-add", class: "secondary-button"})
-    add.addEventListener("click", () => apply(submit(state)))
+    add.addEventListener("click", () => {
+      const before = state.chords.length
+      const next = submit(state)
+      apply(next)
+      announceAdded(next.chords.length > before)
+    })
     const limit = el("p", {id: "chord-limit", class: "chord-help"}, t("editor.chords.limit"))
     const clear = el("button", {type: "button", id: "chord-reset", class: "outline-button"})
     clear.addEventListener("click", () => apply(reset(state)))
@@ -208,7 +214,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
 
     const fingerField = el("div", {class: "chord-field"})
     fingerField.append(fingerLabel, fingers, fingerHint)
-    draw.append(heading, selects, shapesField, nameField, fretField, help, boxHost, orientation, heardField, fingerField, barre, barreFretField, barreFromField, error, actions, limit)
+    draw.append(heading, selects, shapesField, nameField, fretField, help, boxHost, heardField, fingerField, barre, barreFretField, barreFromField, error, added, actions, limit)
 
     const labelsLabel = el("span", {id: "chord-labels-label", class: "chord-field-label"}, t("editor.chords.labels.title"))
     const labels = el("div", {id: "chord-labels", class: "segmented chord-segmented", role: "group", "aria-labelledby": "chord-labels-label"})
@@ -229,9 +235,9 @@ export function mountEditor(host: HTMLElement): EditorHandle {
 
     return {
       labelsField, labelButtons, draw, heading, rootLabel, rootSelect, variationLabel, variationSelect, shapesLabel, shapes, shapesEmpty, nameAuto,
-      nameLabel, nameInput, fretLabel, down, up, value, help, boxHost, orientation, heard, heardUse,
+      nameLabel, nameInput, fretLabel, down, up, value, help, boxHost, heard, heardUse,
       fingerLabel, fingers, fingerButtons, fingerHint, barre, barreFretLabel, barreFret, barreFretButtons,
-      barreFromLabel, barreFrom, barreFromButtons, barreFretField, barreFromField, error, add, limit, clear,
+      barreFromLabel, barreFrom, barreFromButtons, barreFretField, barreFromField, error, added, add, limit, clear,
       listHeading, listEmpty, cards, list,
     }
   }
@@ -305,7 +311,16 @@ export function mountEditor(host: HTMLElement): EditorHandle {
 
     const selected = state.selected === null ? undefined : state.strings[state.selected]
     const fingerOk = isFretted(selected)
-    s.fingerLabel.textContent = fingerOk && state.selected !== null ? t("editor.chords.finger", {string: formatOrdinal(stringNumber(state.selected))}) : t("editor.chords.finger.hint")
+    // Without a marked fret the hint under the chips is the only text; the group keeps its name.
+    s.fingerLabel.textContent = fingerOk && state.selected !== null ? t("editor.chords.finger", {string: formatOrdinal(stringNumber(state.selected))}) : ""
+    s.fingerLabel.hidden = !fingerOk
+    if (fingerOk) {
+      s.fingers.setAttribute("aria-labelledby", "chord-fingers-label")
+      s.fingers.removeAttribute("aria-label")
+    } else {
+      s.fingers.removeAttribute("aria-labelledby")
+      s.fingers.setAttribute("aria-label", t("editor.chords.finger.hint"))
+    }
     for (const {finger, button} of s.fingerButtons) {
       button.disabled = !fingerOk
       const on = fingerOk && (finger === null ? selected.finger === undefined : selected.finger === finger)
@@ -359,16 +374,29 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     return node
   }
 
+  const slot = host.closest("#exercise-chords")?.querySelector<HTMLElement>("#chord-labels-slot") ?? null
+
   const mountShell = () => {
     shell = buildShell()
     host.classList.add("chord-editor")
     for (const child of Array.from(host.children)) if (child !== hidden && child !== hiddenMode) child.remove()
-    host.append(shell.labelsField, shell.draw, shell.list)
+    // The label mode sits at the right of the section head (R-12); without the slot it leads the row.
+    if (slot) {
+      slot.replaceChildren(shell.labelsField)
+      host.append(shell.draw, shell.list)
+    } else host.append(shell.labelsField, shell.draw, shell.list)
     sync()
+  }
+
+  // The "Chord added." line (045, L12) stays until the next change of the draft or the list.
+  const announceAdded = (added: boolean) => {
+    shell.added.textContent = added ? t("editor.chords.added") : ""
+    shell.added.hidden = !added
   }
 
   const apply = (next: ChordState) => {
     if (next === state) return
+    if (shell.added.textContent) announceAdded(false)
     state = next
     hidden.value = serialize(state.chords)
     hiddenMode.value = state.labelMode
@@ -390,6 +418,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     },
     destroy() {
       offLanguage()
+      slot?.replaceChildren()
       host.replaceChildren(hidden, hiddenMode)
     },
   }

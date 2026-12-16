@@ -15,7 +15,7 @@ const box = async (page: Page, selector: string) => {
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the header stays within two rows on plan, practice and exercises", async ({ page }) => {
+  test("the header stays compact on plan, practice and exercises", async ({ page }) => {
     await signInFresh(page);
     for (const path of ["/plan", "/practice", "/exercises"]) {
       await page.goto(path);
@@ -49,7 +49,7 @@ test.describe("phone, 390 px", () => {
     }
   });
 
-  test("the week sits above the library with today in view and the page does not scroll", async ({ page }) => {
+  test("the library sits above the week with today in view and the page does not scroll", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-12-09T15:00:00Z") }); // Wednesday
     await signInFresh(page);
     await seedPlan(page, [{ day: 1, count: 1, duration_minutes: 20 }, { day: 5, count: 1, duration_minutes: 20 }]);
@@ -57,7 +57,8 @@ test.describe("phone, 390 px", () => {
 
     const week = await box(page, "#plan-main");
     const library = await box(page, "#plan-library");
-    expect(week.y + week.height).toBeLessThanOrEqual(library.y + 1);
+    // 045 (L8): the library comes first, the week follows it.
+    expect(library.y + library.height).toBeLessThanOrEqual(week.y + 1);
 
     const card = await box(page, "#plan-week-card");
     await expect

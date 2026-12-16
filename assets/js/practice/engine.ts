@@ -1100,6 +1100,11 @@ export class Engine {
       )
       header.querySelector("#practice-meta")!.after(practicing)
     }
+    // The meta line is the page header's subtitle (R-08): it moves into the server slot, so the
+    // 6-point gap under the title applies. Without the slot it stays in the header row.
+    const metaSlot = document.getElementById("practice-meta-slot")
+    const meta = header.querySelector("#practice-meta")
+    if (metaSlot && meta) metaSlot.replaceChildren(meta)
     const sync = el("p", {id: "practice-sync", class: "practice-sync tag offline-pending"})
     sync.hidden = true
     sync.append(el("span", {class: "practice-sync-text"}))

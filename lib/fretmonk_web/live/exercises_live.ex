@@ -381,8 +381,9 @@ defmodule FretmonkWeb.ExercisesLive do
           retry="retry_load"
         />
         <div
+          :if={!@load_failed?}
           id="exercises"
-          class={["exercise-groups", (@load_failed? or @library_empty?) && "hidden"]}
+          class={["exercise-groups", @library_empty? && "hidden"]}
         >
           <.exercise_group
             :if={show_mine?(@origin)}

@@ -4,7 +4,8 @@ import { expect, type Page } from "@playwright/test";
 export const MIN_LABEL_INSET = 12;
 
 // Upper bound for the app header at the 390 px viewport (ui-contract § 2).
-export const MAX_COMPACT_HEADER_HEIGHT = 120;
+// 045 (M23): the nav wraps instead of scrolling, so the phone header may take a third row.
+export const MAX_COMPACT_HEADER_HEIGHT = 180;
 
 const BUTTON_SCOPE = "button, a.primary-button, a.secondary-button, a.outline-button, a.action-link";
 

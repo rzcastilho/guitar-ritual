@@ -210,7 +210,7 @@ export function renderBlock(state: PlanState, block: BlockView, unsaved: Set<str
     item.dataset.pending = "true"
     meta.append(pendingMeta())
   }
-  button.append(category, el("span", {class: "plan-block-name"}, block.exerciseName), meta)
+  button.append(category, el("span", {class: "plan-block-name", "data-user-data": ""}, block.exerciseName), meta)
   item.append(button)
   return item
 }
@@ -221,7 +221,7 @@ export function renderHeader(day: DayNumber, block: BlockView): HTMLElement {
   const title = el("div")
   title.append(
     el("p", {id: "block-context", class: "block-context"}, t("plan.block.context", {category: t(`category.${block.category}`), day: dayName(day)})),
-    el("h2", {id: "block-heading", class: "block-heading"}, block.exerciseName),
+    el("h2", {id: "block-heading", class: "block-heading", "data-user-data": ""}, block.exerciseName),
   )
   header.append(title, actions())
   return header

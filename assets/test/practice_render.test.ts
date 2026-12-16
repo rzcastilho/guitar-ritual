@@ -78,7 +78,7 @@ describe("renderTimerCard", () => {
     const running = renderTimerCard(session(FULL), {running: true, zeroFilled: false})
     expect(idleCard.querySelector("#practice-prev .hero-backward[aria-hidden='true']")).not.toBeNull()
     expect(idleCard.querySelector("#practice-next .hero-forward[aria-hidden='true']")).not.toBeNull()
-    expect(idleCard.querySelector("#practice-start .hero-play[aria-hidden='true']")).not.toBeNull()
+    expect(idleCard.querySelector("#practice-start .hero-play-solid[aria-hidden='true']")).not.toBeNull()
     expect(running.querySelector("#practice-pause .hero-pause[aria-hidden='true']")).not.toBeNull()
     expect(idleCard.querySelector("#practice-start")!.textContent).toBe("Iniciar")
     expect(idleCard.querySelector("#practice-start")!.classList.contains("practice-primary-large")).toBe(true)
@@ -244,6 +244,10 @@ describe("renderTempoLog", () => {
     expect(hint.querySelector("#metronome-origin")!.textContent).toBe("Andamento inicial")
     expect(hint.querySelector("#metronome-target")!.textContent).toBe("Meta: 120 bpm")
     expect(log.querySelector("#tempo-log-add")!.textContent).toBe("Registrar 85 bpm limpo")
+    const head = log.querySelector(".tempo-log-head")!
+    expect(head.querySelector("#tempo-log-heading")!.textContent).toMatch(/^Registro de andamento/)
+    expect(head.contains(log.querySelector("#tempo-log-add"))).toBe(true)
+    expect(head.nextElementSibling).toBe(hint)
     expect(log.querySelector("#tempo-log-empty")).not.toBeNull()
     expect(log.querySelector("#tempo-log-list")).toBeNull()
   })
@@ -283,6 +287,13 @@ describe("renderToolsColumn", () => {
     expect(well.getAttribute("aria-labelledby")).toBe(heading.id)
     expect(well.contains(panel)).toBe(true)
     expect(card.querySelector("#practice-tools-none")).toBeNull()
+  })
+
+  it("puts the title and the note in one head row", () => {
+    const card = renderToolsColumn({tools: ["metronome"], panels: {}})
+    const head = card.querySelector(".practice-tools-head")!
+    expect(head.querySelector("#practice-tools-heading")).not.toBeNull()
+    expect(head.querySelector(".practice-tools-note")).not.toBeNull()
   })
 
   it("puts the tuner well after the metronome and only when the tool is listed", () => {
@@ -332,7 +343,10 @@ describe("renderSummary", () => {
       expect(card.querySelector(`#${id}`)).not.toBeNull()
     }
     expect(card.querySelector("#practice-summary-plan-link")!.getAttribute("href")).toBe("/plan")
-    expect(card.querySelector("#practice-summary-progress-link")!.getAttribute("href")).toBe("/progress")
+    const progress = card.querySelector("#practice-summary-progress-link")!
+    expect(progress.getAttribute("href")).toBe("/progress")
+    expect(progress.classList.contains("secondary-button")).toBe(true)
+    expect(progress.textContent).toBe("Ver progresso")
   })
 })
 
@@ -400,7 +414,8 @@ describe("renderTunerPanel (US2)", () => {
     expect(root.dataset.phase).toBe("explain")
     expect(root.querySelector("#tuner-mic-icon")!.getAttribute("aria-hidden")).toBe("true")
     expect(root.querySelector("#tuner-explanation")!.textContent!.length).toBeGreaterThan(0)
-    expect(root.querySelector("#tuner-allow")).not.toBeNull()
+    expect(root.querySelector("#tuner-allow")!.classList.contains("secondary-button")).toBe(true)
+    expect(root.querySelector("#tuner-allow")!.classList.contains("primary-button")).toBe(false)
     for (const id of ["tuner-dial", "tuner-strings", "tuner-start", "tuner-stop", "tuner-retry", "tuner-status"]) {
       expect(root.querySelector(`#${id}`), id).toBeNull()
     }
@@ -452,6 +467,7 @@ describe("renderTunerPanel failures (US4)", () => {
       const root = renderTunerPanel({...base, error})
       const alert = root.querySelector("#tuner-error")!
       expect(alert.getAttribute("role")).toBe("alert")
+      expect(alert.querySelector(".notice-icon")!.getAttribute("aria-hidden")).toBe("true")
       expect(alert.textContent!.length).toBeGreaterThan(0)
       titles.add(alert.textContent!)
       expect(root.querySelector("#tuner-retry")).not.toBeNull()
@@ -537,7 +553,7 @@ describe("renderRecorderPanel (US1)", () => {
   it("review: the play button switches to pause while playing", () => {
     const idle = renderRecorderPanel({...base, phase: "review", take: {durationMs: 3000, positionMs: 0, playing: false}})
     const playing = renderRecorderPanel({...base, phase: "review", take: {durationMs: 3000, positionMs: 0, playing: true}})
-    expect(idle.querySelector("#recorder-review-play .hero-play")).not.toBeNull()
+    expect(idle.querySelector("#recorder-review-play .hero-play-solid")).not.toBeNull()
     expect(playing.querySelector("#recorder-review-play .hero-pause")).not.toBeNull()
     expect(idle.querySelector("#recorder-review-play")!.getAttribute("aria-label")).not.toBe(
       playing.querySelector("#recorder-review-play")!.getAttribute("aria-label"),
@@ -594,7 +610,8 @@ describe("renderRecorderPanel explain phase (US2)", () => {
     expect(root.dataset.phase).toBe("explain")
     expect(root.querySelector("#recorder-mic-icon")!.getAttribute("aria-hidden")).toBe("true")
     expect(root.querySelector("#recorder-explain")).not.toBeNull()
-    expect(root.querySelector("#recorder-allow")).not.toBeNull()
+    expect(root.querySelector("#recorder-allow")!.classList.contains("secondary-button")).toBe(true)
+    expect(root.querySelector("#recorder-allow")!.classList.contains("primary-button")).toBe(false)
     expect(root.querySelector("#recorder-start")).toBeNull()
   })
 })
@@ -709,6 +726,7 @@ describe("renderRecorderPanel (US6)", () => {
       const error = root.querySelector("#recorder-error")!
       expect(error.getAttribute("data-cause")).toBe(cause)
       expect(error.getAttribute("role")).toBe("alert")
+      expect(error.querySelector(".notice-icon")!.getAttribute("aria-hidden")).toBe("true")
       expect(root.querySelector("#recorder-retry")).not.toBeNull()
       expect(root.querySelector("#recorder-start")).toBeNull()
       expect(root.querySelector("#recorder-device-notice")).not.toBeNull()

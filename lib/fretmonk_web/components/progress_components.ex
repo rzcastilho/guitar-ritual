@@ -86,14 +86,15 @@ defmodule FretmonkWeb.ProgressComponents do
         data-today={day.today? && "true"}
       >
         <span class="progress-day-tooltip" aria-hidden="true">{day_text(day)}</span>
-        <span class="progress-day-value" aria-hidden="true">
-          {if day.show_value?, do: day.minutes}
+        <span class="progress-chart-baseline" aria-hidden="true">
+          <span class="progress-day-value">
+            {if day.show_value?, do: day.minutes}
+          </span>
+          <span
+            class="progress-day-bar"
+            style={"block-size: calc(var(--progress-chart-height) * #{day.bar_height} / 140)"}
+          ></span>
         </span>
-        <span
-          class="progress-day-bar"
-          aria-hidden="true"
-          style={"block-size: calc(var(--progress-chart-height) * #{day.bar_height} / 140)"}
-        ></span>
         <span class="progress-day-label" aria-hidden="true">{weekday_short(day.weekday)}</span>
       </div>
     </div>
@@ -102,7 +103,7 @@ defmodule FretmonkWeb.ProgressComponents do
     </p>
     <p id="progress-today-caption" class="progress-today-caption">
       <%= if @today_weekday do %>
-        {gettext("progress.chart.today", weekday: Day.label(@today_weekday))}
+        {gettext("progress.chart.today", weekday: weekday_in_sentence(@today_weekday))}
       <% else %>
         {gettext("progress.chart.hint")}
       <% end %>
@@ -132,7 +133,12 @@ defmodule FretmonkWeb.ProgressComponents do
             {gettext("progress.row.deleted")}
           </span>
         </p>
-        <p class="progress-row-headline">{headline(@row)}</p>
+        <p class="progress-row-headline">
+          <span class="progress-row-latest">{latest(@row)}</span>
+          <span :if={!@row.deleted?} class="progress-row-target">
+            {gettext("progress.row.of_target", target: @row.target)}
+          </span>
+        </p>
       </div>
       <div
         :if={!@row.deleted?}
@@ -154,10 +160,10 @@ defmodule FretmonkWeb.ProgressComponents do
   defp regressed?(%{deleted?: true}), do: false
   defp regressed?(row), do: row.last < row.first
 
-  defp headline(%{deleted?: true} = row),
+  defp latest(%{deleted?: true} = row),
     do: gettext("progress.row.headline_deleted", last: row.last)
 
-  defp headline(row), do: gettext("progress.row.headline", last: row.last, target: row.target)
+  defp latest(row), do: gettext("progress.row.latest", last: row.last)
 
   defp bar_label(%{reached?: true} = row) do
     gettext("progress.row.bar_label_reached",
@@ -211,6 +217,14 @@ defmodule FretmonkWeb.ProgressComponents do
 
   defp day_text(day),
     do: gettext("progress.chart.day", day: Day.label(day.weekday), minutes: day.minutes)
+
+  defp weekday_in_sentence(1), do: gettext("progress.weekday.in_sentence.1")
+  defp weekday_in_sentence(2), do: gettext("progress.weekday.in_sentence.2")
+  defp weekday_in_sentence(3), do: gettext("progress.weekday.in_sentence.3")
+  defp weekday_in_sentence(4), do: gettext("progress.weekday.in_sentence.4")
+  defp weekday_in_sentence(5), do: gettext("progress.weekday.in_sentence.5")
+  defp weekday_in_sentence(6), do: gettext("progress.weekday.in_sentence.6")
+  defp weekday_in_sentence(7), do: gettext("progress.weekday.in_sentence.7")
 
   defp weekday_short(1), do: gettext("progress.weekday.short.1")
   defp weekday_short(2), do: gettext("progress.weekday.short.2")

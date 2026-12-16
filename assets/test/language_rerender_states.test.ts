@@ -84,7 +84,7 @@ describe("connection banner", () => {
     initConnection()
     window.dispatchEvent(new Event("offline"))
     const title = () => document.querySelector(".offline-banner-title")!.textContent
-    expect(title()).toBe("Você está sem conexão.")
+    expect(title()).toBe("Sem conexão.")
     lang("en-US")
     expect(title()).toBe("You're offline.")
     window.dispatchEvent(new Event("online"))

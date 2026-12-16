@@ -47,14 +47,15 @@ test.describe("US1 — the week at a glance", () => {
     await expect(page.locator("#block-panel-empty")).toBeVisible();
   });
 
-  test("the week comes first and the only way to other plans is the My plans link", async ({ page }) => {
+  test("the library comes first, then the week, and the only way to other plans is the My plans link", async ({ page }) => {
     await seedPlan(page, WEEK);
     await openPlanBoard(page);
     await page.setViewportSize({ width: 600, height: 900 });
 
     const library = await box(page, "#plan-library");
     const main = await box(page, "#plan-main");
-    expect(main.y + main.height).toBeLessThanOrEqual(library.y + 1);
+    // 045 (L8): the library sits above the week.
+    expect(library.y + library.height).toBeLessThanOrEqual(main.y + 1);
     await expect(page.locator("#plan-my-plans")).toHaveAttribute("href", "/plans");
     await expect(page.locator("#plan-list, #plan-items")).toHaveCount(0);
   });

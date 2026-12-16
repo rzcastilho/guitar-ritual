@@ -132,7 +132,7 @@ Drawn on the "States" board.
 
 - All text in the design exceeds 4.5 to 1; the lowest ratio is 6.2 (`text.tertiary` on `bg.raised`).
 - Text on the accent color and on data colors always uses `text.on-accent`; the lowest ratio is 8.4.
-- **Open issue:** field and control borders fall below 3 to 1. The proposed fix is in `01-foundations.md`, section 1.3.
+- Field and control borders use `border.control`, which meets 3 to 1; see `01-foundations.md`, section 1.3. The older open item is closed.
 - The string line (`#5a5d75`, 2.8 on `bg.page`) is decorative: the notes and numbers carry the information.
 
 ### 4.2 Targets

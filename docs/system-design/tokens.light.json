@@ -60,6 +60,11 @@
         "$value": "#d9daf5",
         "$description": "Track of the per-exercise tempo meter."
       },
+      "scrim": {
+        "$type": "color",
+        "$value": "#1c1d2766",
+        "$description": "Backdrop behind a modal dialog (40 %)."
+      },
       "inverse": {
         "$type": "color",
         "$value": "#14151c",

@@ -335,7 +335,60 @@ defmodule FretmonkWeb.PlansLive do
   defp plan_row(assigns) do
     ~H"""
     <div class="plans-row-main">
-      <h2 id={"plans-name-#{@row.id}"} class="plans-row-name" data-user-data>{@row.name}</h2>
+      <h2 :if={!@renaming?} id={"plans-name-#{@row.id}"} class="plans-row-name" data-user-data>
+        {@row.name}
+      </h2>
+      <.form
+        :if={@renaming?}
+        for={@rename_form}
+        id={"plans-rename-form-#{@row.id}"}
+        class="plan-name-form plans-rename-form"
+        phx-change="validate_plan_name"
+        phx-submit="save_rename"
+        phx-window-keydown="close_plan_form"
+        phx-key="Escape"
+      >
+        <input type="hidden" name="request_id" value={@request_id} />
+        <div class="field">
+          <label for={"plans-rename-form-#{@row.id}-name"} class="field-label">
+            {gettext("plan.name.label")}
+          </label>
+          <input
+            type="text"
+            class="text-input"
+            id={"plans-rename-form-#{@row.id}-name"}
+            name={@rename_form[:name].name}
+            value={@rename_form[:name].value}
+            autocomplete="off"
+            maxlength="200"
+            aria-invalid={if(@rename_error, do: "true")}
+            aria-describedby={if(@rename_error, do: "plans-rename-form-#{@row.id}-error")}
+            phx-hook=".SelectName"
+          />
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".SelectName">
+            export default {
+              mounted() {
+                this.el.focus()
+                this.el.select()
+              }
+            }
+          </script>
+          <p
+            :if={@rename_error}
+            id={"plans-rename-form-#{@row.id}-error"}
+            class="field-error"
+            role="alert"
+          >
+            {@rename_error}
+          </p>
+        </div>
+        <div class="plan-name-actions">
+          <button type="submit" class="secondary-button">{gettext("plan.rename.save")}</button>
+          <button type="button" class="outline-button" phx-click="close_plan_form">
+            {gettext("plan.rename.cancel")}
+          </button>
+        </div>
+      </.form>
       <p id={"plans-summary-#{@row.id}"} class="plans-row-summary">{summary(@row)}</p>
       <ul
         :if={@row.active or @row.origin == :gallery or published?(@row) or team_withdrawn?(@row)}
@@ -346,7 +399,11 @@ defmodule FretmonkWeb.PlansLive do
           {gettext("plans.status.active")}
         </li>
         <li :if={@row.origin == :gallery} id={"plans-copied-tag-#{@row.id}"} class="tag">
-          {gettext("plans.status.copied_from", author: author(@row))}
+          <%= if @row.source_author == "team" do %>
+            {gettext("plans.status.copied_from_team")}
+          <% else %>
+            {gettext("plans.status.copied_from", author: author(@row))}
+          <% end %>
         </li>
         <li :if={published?(@row)} id={"plans-published-#{@row.id}"} class="tag">
           {gettext("plan.published")}
@@ -423,59 +480,9 @@ defmodule FretmonkWeb.PlansLive do
         <span class="delete-idle">{gettext("plan.delete")}</span>
         <span class="delete-armed">{gettext("common.confirm_delete")}</span>
       </button>
-      <p id={"plans-delete-hint-#{@row.id}"} class="plans-delete-hint" aria-live="polite"></p>
-      <p id={"delete-error-#{@row.id}"} class="field-error" role="alert"></p>
     </div>
-    <.form
-      :if={@renaming?}
-      for={@rename_form}
-      id={"plans-rename-form-#{@row.id}"}
-      class="plan-name-form plans-rename-form"
-      phx-change="validate_plan_name"
-      phx-submit="save_rename"
-      phx-window-keydown="close_plan_form"
-      phx-key="Escape"
-    >
-      <input type="hidden" name="request_id" value={@request_id} />
-      <div class="field">
-        <label for={"plans-rename-form-#{@row.id}-name"} class="field-label">
-          {gettext("plan.name.label")}
-        </label>
-        <input
-          type="text"
-          id={"plans-rename-form-#{@row.id}-name"}
-          name={@rename_form[:name].name}
-          value={@rename_form[:name].value}
-          autocomplete="off"
-          maxlength="200"
-          aria-invalid={if(@rename_error, do: "true")}
-          aria-describedby={if(@rename_error, do: "plans-rename-form-#{@row.id}-error")}
-          phx-hook=".SelectName"
-        />
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".SelectName">
-          export default {
-            mounted() {
-              this.el.focus()
-              this.el.select()
-            }
-          }
-        </script>
-        <p
-          :if={@rename_error}
-          id={"plans-rename-form-#{@row.id}-error"}
-          class="field-error"
-          role="alert"
-        >
-          {@rename_error}
-        </p>
-      </div>
-      <div class="plan-name-actions">
-        <button type="submit" class="primary-button">{gettext("plan.rename.save")}</button>
-        <button type="button" class="secondary-button" phx-click="close_plan_form">
-          {gettext("plan.rename.cancel")}
-        </button>
-      </div>
-    </.form>
+    <p id={"plans-delete-hint-#{@row.id}"} class="plans-delete-hint" aria-live="polite"></p>
+    <p id={"delete-error-#{@row.id}"} class="field-error plans-delete-error" role="alert"></p>
     """
   end
 

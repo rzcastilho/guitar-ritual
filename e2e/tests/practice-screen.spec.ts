@@ -56,7 +56,7 @@ test("header meta line: weekday, blocks, total and the edit-plan link, then the 
 
 test("transport buttons carry aria-hidden Heroicons and the primary one is hero-sized", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [id, icon] of [["practice-prev", "hero-backward"], ["practice-next", "hero-forward"], ["practice-start", "hero-play"]]) {
+  for (const [id, icon] of [["practice-prev", "hero-backward"], ["practice-next", "hero-forward"], ["practice-start", "hero-play-solid"]]) {
     await expect(page.locator(`#${id} span.${icon}[aria-hidden]`)).toHaveCount(1);
   }
   expect((await page.locator("#practice-start").boundingBox())!.height).toBeGreaterThanOrEqual(56);

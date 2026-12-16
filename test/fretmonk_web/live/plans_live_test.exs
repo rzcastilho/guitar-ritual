@@ -75,7 +75,9 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/plans")
 
-      assert has_element?(view, "#plans-copied-tag-#{copy.id}")
+      assert has_element?(view, "#plans-copied-tag-#{copy.id}", "Copiado da equipe Fretmonk")
+      refute has_element?(view, "#plans-copied-tag-#{copy.id}", "Copiado de ")
+      assert has_element?(view, "#plans-header #plans-back")
       refute has_element?(view, "#plans-copied-tag-#{first.id}")
     end
 

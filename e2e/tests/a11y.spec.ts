@@ -20,6 +20,19 @@ for (const path of SCREENS) {
   });
 }
 
+// 045: /progress joins the baseline scan, signed in, at both widths.
+for (const width of [1440, 320]) {
+  test(`axe finds no violations on /progress at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page, { sub: `e2e-axe-progress-${width}` });
+    await page.goto("/progress");
+    await page.locator("h1").first().waitFor();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(results.violations).toEqual([]);
+    expect((await page.title()).trim().length).toBeGreaterThan(0);
+  });
+}
+
 test("titles are distinct across screens", async ({ page, request }) => {
   const seen = new Map<string, string>();
   let signedIn = false;

@@ -46,6 +46,35 @@ afterEach(() => {
   handle = null
 })
 
+describe("label mode placement", () => {
+  const withSlot = (initial: Chord[] = []) => {
+    document.documentElement.lang = "en"
+    document.body.innerHTML = `
+      <section id="exercise-chords">
+        <div class="section-head"><div id="chord-labels-slot" phx-update="ignore"></div></div>
+        <div id="chord-editor" data-initial='${JSON.stringify(initial)}'>
+          <input type="hidden" id="exercise_chords" name="exercise[chords]">
+        </div>
+      </section>`
+    handle = mountEditor(document.getElementById("chord-editor") as HTMLElement)
+  }
+
+  it("mounts the label mode in the section head slot with the 'Show inside the notes' label", () => {
+    withSlot()
+    expect(has("#chord-labels-slot #chord-labels")).toBe(true)
+    expect(has("#chord-editor #chord-labels")).toBe(false)
+    expect($("#chord-labels-label").textContent).toBe("Show inside the notes")
+  })
+
+  it("keeps a single label mode after the editor is mounted again", () => {
+    withSlot()
+    handle?.destroy()
+    expect($("#chord-labels-slot").children).toHaveLength(0)
+    handle = mountEditor(document.getElementById("chord-editor") as HTMLElement)
+    expect(document.querySelectorAll("#chord-labels")).toHaveLength(1)
+  })
+})
+
 describe("structure", () => {
   it("renders the ids of the UI contract", () => {
     page()
@@ -98,6 +127,11 @@ describe("drawing", () => {
     click("#chord-add")
     expect(stored()).toHaveLength(1)
     expect(stored()[0]).toMatchObject({name: "Am7", root: "A", variation: "m7"})
+    expect($("#chord-added").classList.contains("inline-confirmation")).toBe(true)
+    expect($("#chord-added").hidden).toBe(false)
+    expect($("#chord-added").textContent).toBe("Chord added.")
+    click("#chord-fret-up")
+    expect($("#chord-added").hidden).toBe(true)
     expect($<HTMLSelectElement>("#chord-root").value).toBe("A")
     expect($<HTMLSelectElement>("#chord-variation").value).toBe("m7")
     expect($<HTMLInputElement>("#chord-name").value).toBe("Am7")
@@ -339,12 +373,20 @@ describe("recognition status", () => {
     expect($("#chord-heard").getAttribute("role")).toBe("status")
     expect($("#chord-heard").getAttribute("aria-live")).toBe("polite")
     expect($("#chord-heard").contains($("#chord-heard-use"))).toBe(false)
-    expect(has("#chord-orientation")).toBe(true)
+    expect(has("#chord-orientation")).toBe(false)
+    expect($("#chord-heard").classList.contains("chord-status")).toBe(true)
+  })
+
+  it("has one orientation line and one finger hint: the diagram's caption and the chips' hint", () => {
+    page()
+    const texts = Array.from(document.querySelectorAll("*")).filter((node) => node.children.length === 0).map((node) => node.textContent)
+    expect(texts.filter((text) => text === "Fingers below each string · 6th string on the left")).toHaveLength(1)
+    expect(texts.filter((text) => text === "Finger: mark a fret to choose")).toHaveLength(1)
   })
 
   it("says nothing is heard for a blank draft and hides Use", () => {
     page()
-    expect($("#chord-heard").textContent).toBe("Mark strings to hear what the chord spells")
+    expect($("#chord-heard").textContent).toBe("No note marked yet.")
     expect($("#chord-heard-use").hidden).toBe(true)
   })
 

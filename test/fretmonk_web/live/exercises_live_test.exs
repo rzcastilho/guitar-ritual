@@ -496,6 +496,9 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       assert has_element?(view, "#exercises-load-failed")
       assert has_element?(view, "#exercises-load-retry")
       assert has_element?(view, "#top-bar")
+      refute has_element?(view, "#exercises")
+      refute has_element?(view, "#exercises-empty")
+      refute has_element?(view, ".exercise-group-empty")
 
       view |> element("#exercises-load-retry") |> render_click()
 

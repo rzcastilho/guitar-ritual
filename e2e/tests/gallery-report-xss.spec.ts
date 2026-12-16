@@ -54,7 +54,7 @@ test("markup in the comment stays text in the form, after a refused send and in 
 
   // Refused (no reason): the markup is shown back as text, nothing is injected.
   await page.locator("#report-send").click();
-  await expect(page.locator("#report-form-error")).toBeVisible();
+  await expect(page.locator("#report-reason-error")).toBeVisible();
   await expect(page.locator("#report-comment")).toHaveValue(MARKUP);
   await expect(page.locator("#report-panel img, #report-panel script, #report-panel b")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();

@@ -309,6 +309,15 @@ defmodule FretmonkWeb.PlanLive do
             </p>
 
             <div class="plan-layout">
+              <.library_panel
+                streams={@streams}
+                q={@q}
+                category={@category}
+                total_count={@total_count}
+                own_count={@own_count}
+                shown_count={@shown_count}
+              />
+
               <div id="plan-main" class="plan-main">
                 <div
                   id={"plan-board-#{@plan.id}"}
@@ -319,15 +328,6 @@ defmodule FretmonkWeb.PlanLive do
                 >
                 </div>
               </div>
-
-              <.library_panel
-                streams={@streams}
-                q={@q}
-                category={@category}
-                total_count={@total_count}
-                own_count={@own_count}
-                shown_count={@shown_count}
-              />
             </div>
 
             <div id="plan-alert" role="alert" class="exercise-alert" phx-update="ignore"></div>
