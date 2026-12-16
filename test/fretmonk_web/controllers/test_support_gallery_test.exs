@@ -5,6 +5,7 @@ defmodule FretmonkWeb.TestSupportGalleryTest do
 
   alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Gallery.{PlanChange, ReadyPlan}
+  alias Fretmonk.Publications.Publication
   alias Fretmonk.Repo
 
   defp templates, do: from(e in Exercise, where: is_nil(e.user_id))
@@ -43,5 +44,15 @@ defmodule FretmonkWeb.TestSupportGalleryTest do
     assert conn |> recycle() |> json_conn() |> delete("/__test__/team/templates") |> response(204)
     assert Repo.aggregate(ReadyPlan, :count) == 0
     refute Repo.exists?(templates())
+  end
+
+  test "delete plans also removes community publications", %{conn: conn} do
+    Fretmonk.PublicationsFixtures.publication_fixture(
+      Fretmonk.ReportsFixtures.reporter_scope_fixture()
+    )
+
+    assert Repo.exists?(Publication)
+    assert conn |> json_conn() |> delete("/__test__/team/plans") |> response(204)
+    refute Repo.exists?(Publication)
   end
 end
