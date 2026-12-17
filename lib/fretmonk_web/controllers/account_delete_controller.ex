@@ -33,16 +33,15 @@ defmodule FretmonkWeb.AccountDeleteController do
         for id <- socket_ids, id != own, do: Endpoint.broadcast(id, "disconnect", %{})
         Logger.info("account_deleted user_id=#{user_id}")
 
-        # The flash is written to the session by hand: Phoenix persists it only for redirects,
-        # and this answer is JSON the client follows with a navigation (FR-008).
+        # Only this answer carries the marker, so only this tab shows the notice (FR-016).
+        marker = AccountDeletion.sign_notice(locale)
+
         conn
         |> configure_session(renew: true)
         |> clear_session()
-        |> put_session("phoenix_flash", %{"account_deleted" => locale})
-        |> reply(:ok, %{status: "deleted", redirect: ~p"/sign-in"})
+        |> reply(:ok, %{status: "deleted", redirect: ~p"/sign-in?#{[deleted: marker]}"})
 
-      # Already deleted by another request. The session is left untouched: a cleared one would be
-      # sent back as a cookie and could overwrite the first request's "account deleted" flash.
+      # Already deleted by another request, which also cleared the session.
       {:error, :not_found} ->
         unauthorized(conn)
 

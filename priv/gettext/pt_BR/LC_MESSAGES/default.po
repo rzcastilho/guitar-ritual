@@ -51,12 +51,12 @@ msgstr "Galeria"
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:41
+#: lib/fretmonk_web/controllers/page_controller.ex:35
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:42
+#: lib/fretmonk_web/controllers/page_controller.ex:36
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
@@ -3233,7 +3233,7 @@ msgstr "Exportar meus dados"
 msgid "account.delete.recordings"
 msgstr "As gravações ficam neste aparelho. Elas estão fora do nosso alcance e continuam aqui até você limpar os dados do navegador."
 
-#: lib/fretmonk_web/account_deletion.ex:19
+#: lib/fretmonk_web/account_deletion.ex:28
 #, elixir-autogen, elixir-format
 msgid "account.delete.confirm_word"
 msgstr "EXCLUIR"

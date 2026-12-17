@@ -44,12 +44,12 @@ msgstr "Gallery"
 msgid "page_title.sign_in"
 msgstr "Sign in"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:41
+#: lib/fretmonk_web/controllers/page_controller.ex:35
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Terms of use"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:42
+#: lib/fretmonk_web/controllers/page_controller.ex:36
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Privacy policy"
@@ -3227,7 +3227,7 @@ msgstr "Export my data"
 msgid "account.delete.recordings"
 msgstr "Recordings stay on this device. They are outside our reach and remain until you clear your browser data."
 
-#: lib/fretmonk_web/account_deletion.ex:19
+#: lib/fretmonk_web/account_deletion.ex:28
 #, elixir-autogen, elixir-format
 msgid "account.delete.confirm_word"
 msgstr "DELETE"

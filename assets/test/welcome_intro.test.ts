@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe("WelcomeIntro hook (026)", () => {
-  const mount = () => {
+  const mount = (pushEvent = vi.fn()) => {
     document.body.innerHTML = `
       <header id="top-bar"><a id="brand-lockup" href="/plan">Fretmonk</a></header>
       <main id="main" tabindex="-1">
@@ -35,7 +35,6 @@ describe("WelcomeIntro hook (026)", () => {
         </div>
         <h1 id="plan-heading">My plan</h1>
       </main>`
-    const pushEvent = vi.fn()
     const hook = {el: document.getElementById("welcome-intro")!, pushEvent}
     WelcomeIntro.mounted.call(hook)
     return {hook, pushEvent}
@@ -48,6 +47,22 @@ describe("WelcomeIntro hook (026)", () => {
     expect(pushEvent).toHaveBeenCalledWith("welcome:seen", {})
     expect(welcome().hidden).toBe(false)
     expect(welcome().querySelector(".sr-only")!.textContent).toBe("Fretmonk")
+  })
+
+  it("marks data-seen only once the server has stored it", async () => {
+    let reply: (value: unknown) => void = () => {}
+    mount(vi.fn(() => new Promise(resolve => (reply = resolve))))
+    await settle()
+    expect(welcome().dataset.seen).toBeUndefined()
+    reply({ok: true})
+    await settle()
+    expect(welcome().dataset.seen).toBe("true")
+  })
+
+  it("leaves data-seen unset when the server does not answer", async () => {
+    mount(vi.fn(() => Promise.reject(new Error("disconnected"))))
+    await settle()
+    expect(welcome().dataset.seen).toBeUndefined()
   })
 
   it("starts with focus on Skip, so it is announced", () => {

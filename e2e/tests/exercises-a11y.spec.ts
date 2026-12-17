@@ -128,8 +128,12 @@ test("keyboard only: create, search, filter, open, edit, save, delete", async ({
   await page.locator("#category-chip-theory").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#exercises-count")).toContainText("1 exercício: 1 seu, 0 modelos");
+  // The search alone already gives that count: wait for the filter's own update, which re-renders
+  // the rows, so the link focused next is not replaced before Enter reaches it.
+  const edit = page.locator("#exercises a[id^=edit-]").first();
+  await expect(edit).toHaveAttribute("href", /category=theory/);
 
-  await page.locator("#exercises a[id^=edit-]").first().focus();
+  await edit.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#exercise-form")).toBeVisible();
   await expect(page.locator(".phx-connected")).toBeVisible();

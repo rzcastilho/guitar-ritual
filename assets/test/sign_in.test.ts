@@ -62,6 +62,20 @@ function setup(options: {returnTo?: string; outcome?: string; popup?: ReturnType
 
 const success = (destination = "/plan") => ({type: "sign-in-outcome", outcome: "success", destination})
 
+describe("the account-deleted marker", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"))
+
+  it("leaves the address, and the other parameters stay", () => {
+    window.history.replaceState(null, "", "/sign-in?deleted=abc")
+    setup()
+    expect(window.location.pathname + window.location.search).toBe("/sign-in")
+
+    window.history.replaceState(null, "", "/sign-in?return_to=%2Fplan&deleted=abc")
+    setup()
+    expect(window.location.pathname + window.location.search).toBe("/sign-in?return_to=%2Fplan")
+  })
+})
+
 describe("isSafeInternalPath", () => {
   it.each([
     ["/plan", true],

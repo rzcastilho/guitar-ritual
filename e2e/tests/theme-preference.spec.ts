@@ -48,8 +48,17 @@ test("switching the system scheme switches the page with no navigation", async (
 test("a system switch leaves no running color animation", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page, fresh());
+  // The page's colors follow the scheme before its change event runs, and reading them (the poll
+  // below) can start transitions that the app only cancels in that event. This listener is added
+  // after the app's, so it runs right after the app has handled the switch.
+  await page.evaluate(() => {
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+      (window as unknown as { __switchAnimations: number }).__switchAnimations = document.getAnimations().length;
+    });
+  });
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => pageColor(page)).toBe(DARK_PAGE);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __switchAnimations?: number }).__switchAnimations)).toBe(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-theme-switching", /.*/);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });

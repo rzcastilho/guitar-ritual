@@ -50,12 +50,12 @@ msgstr ""
 msgid "page_title.sign_in"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:41
+#: lib/fretmonk_web/controllers/page_controller.ex:35
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:42
+#: lib/fretmonk_web/controllers/page_controller.ex:36
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr ""
@@ -3232,7 +3232,7 @@ msgstr ""
 msgid "account.delete.recordings"
 msgstr ""
 
-#: lib/fretmonk_web/account_deletion.ex:19
+#: lib/fretmonk_web/account_deletion.ex:28
 #, elixir-autogen, elixir-format
 msgid "account.delete.confirm_word"
 msgstr ""

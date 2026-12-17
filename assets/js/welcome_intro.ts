@@ -32,7 +32,9 @@ export const WelcomeIntro = {
 
     try {
       const result = hook.pushEvent("welcome:seen", {})
-      if (result instanceof Promise) result.catch(() => {})
+      // `data-seen` marks that the server has stored it: until then, leaving the page can show the
+      // welcome again on the next one.
+      if (result instanceof Promise) result.then(() => (el.dataset.seen = "true")).catch(() => {})
     } catch {
       // Not connected: the next mount shows the welcome again, which is harmless.
     }

@@ -5,6 +5,7 @@ import { addShape } from "./chords";
 import { fillExercise, openNewExercise, saveExercise } from "./exercises";
 import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
+import { TUESDAY_NOON } from "./practice";
 import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, tablature, template } from "./templates";
 
 // The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
@@ -386,7 +387,18 @@ export const VISITS: Record<string, Visit> = {
     },
   },
   "/plans": { signedIn: true, open: async () => "/plans" },
-  "/practice": { signedIn: true, open: async () => "/practice" },
+  // WEEK has blocks on Monday to Wednesday only: on any other day /practice is the rest-day page and
+  // the tool wells are never audited, so the visit runs on a Tuesday and waits for the wells.
+  "/practice": {
+    signedIn: true,
+    open: async (page) => {
+      await page.clock.install({ time: TUESDAY_NOON });
+      return "/practice";
+    },
+    prepare: async (page) => {
+      await expect(page.locator(".practice-tool-well").first()).toBeVisible();
+    },
+  },
   "/exercises": { signedIn: true, open: async () => "/exercises" },
   // A chord added to the list shows the chord section in its populated state.
   "/exercises/new": {

@@ -4,7 +4,8 @@ import type { FullConfig, Reporter, Suite } from "@playwright/test/reporter";
 /**
  * Playwright skips every project that depends on a failed one, and only counts those tests as "did
  * not run". This names the projects, so one failure is not mistaken for the only one: on the
- * console, and as a table on the run's page in GitHub Actions.
+ * console, and as a table on the run's page in GitHub Actions. With retries on, it also names every
+ * test that passed only on a retry, so a flaky test is not hidden by the green run.
  */
 export default class ProjectSummaryReporter implements Reporter {
   private root?: Suite;
@@ -29,6 +30,15 @@ export default class ProjectSummaryReporter implements Reporter {
       };
     });
 
+    const flakyTests = (this.root?.allTests() ?? [])
+      .filter((test) => test.outcome() === "flaky")
+      .map((test) => {
+        const project = test.parent.project()?.name ?? "";
+        const file = test.location.file.replace(/^.*\/tests\//, "");
+        return `[${project}] ${file}:${test.location.line} › ${test.title}`;
+      });
+    if (flakyTests.length > 0) console.log(`\n${flakyTests.length} flaky test(s), passed only on a retry:\n${flakyTests.map((t) => `  ${t}`).join("\n")}`);
+
     const notRun = rows.filter((row) => row.notRun > 0);
     const warning =
       notRun.length > 0
@@ -48,6 +58,7 @@ export default class ProjectSummaryReporter implements Reporter {
       "| Project | Passed | Flaky | Failed | Skipped | Did not run |",
       "|---|---|---|---|---|---|",
       ...rows.map((r) => `| ${r.name} | ${r.passed} | ${r.flaky} | ${r.failed} | ${r.skipped} | ${r.notRun} |`),
+      ...(flakyTests.length > 0 ? ["", "#### Flaky: passed only on a retry", "", ...flakyTests.map((t) => `- \`${t}\``)] : []),
     ];
     appendFileSync(summaryFile, table.join("\n") + "\n");
   }

@@ -114,8 +114,18 @@ export function initOutcomePage(deps: SignInDeps): void {
   }, SELF_NAVIGATE_MS)
 }
 
+/** Drops the "account deleted" marker from the address, so a reload does not show the notice again. */
+function dropDeletedMarker(): void {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has("deleted")) return
+  url.searchParams.delete("deleted")
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+}
+
 /** The sign-in screen state machine (contracts/ui-screens.md § 3). */
 export function initSignInScreen(deps: SignInDeps): {state: () => SignInState} {
+  dropDeletedMarker()
+
   const button = document.getElementById("google-sign-in") as HTMLButtonElement
   const label = document.getElementById("google-sign-in-label")
   const returnTo = button.dataset.returnTo

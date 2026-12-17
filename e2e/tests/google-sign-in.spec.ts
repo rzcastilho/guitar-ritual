@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { fillConsent, openConsent, signIn } from "../support/auth";
+import { dismissWelcome, fillConsent, openConsent, signIn } from "../support/auth";
 
 // US1: first sign-in with Google through the popup and landing on the Plan.
 
@@ -11,6 +11,8 @@ test("US1-1: the popup sign-in lands on the Plan without a manual reload", async
 
   await expect(page).toHaveURL(/\/plan$/);
   await closed;
+  // A first sign-in plays the welcome over the page; on a slow machine it outlasts the wait below.
+  await dismissWelcome(page);
   await expect(page.locator("main h1")).toBeVisible();
 });
 

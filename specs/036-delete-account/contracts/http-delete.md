@@ -37,17 +37,17 @@ ignored (FR-013).
 3. `Accounts.delete_own_account(scope)`:
    - `{:ok, %{locale: l, socket_ids: ids}}` → broadcast `"disconnect"` to every id except the
      requester's own `live_socket_id`, log `account_deleted` (user_id only), then
-     `configure_session(renew: true)` + `clear_session()` + `put_flash(:account_deleted, l)`
-     → `200`.
-   - `{:error, :not_found}` (deleted by a concurrent request) → clear the session → `401`
-     (no flash, FR-016).
+     `configure_session(renew: true)` + `clear_session()` → `200`, with a marker signed by
+     `AccountDeletion.sign_notice(l)` in `redirect`.
+   - `{:error, :not_found}` (deleted by a concurrent request) → `401`, session untouched
+     (no marker, FR-016).
    - `{:error, :failed}` → `503`. The session row and every data row are unchanged (FR-012).
 
 **Responses** (JSON, never cached)
 
 | Status | Body | Client action |
 |---|---|---|
-| `200` | `{"status": "deleted", "redirect": "/sign-in"}` | discard device data, then `location.assign("/sign-in")` |
+| `200` | `{"status": "deleted", "redirect": "/sign-in?deleted=<marker>"}` | discard device data, then `location.assign(redirect)` |
 | `401` | `{"status": "unauthorized", "redirect": "/sign-in"}` | `location.assign("/sign-in")`, no notice |
 | `403` | Phoenix CSRF error (invalid token) | treated as failure → `failed` state |
 | `422` | `{"status": "confirmation_mismatch"}` | back to `idle`, field marked invalid |
@@ -57,12 +57,14 @@ Bodies never contain the email, name or any data of the account.
 
 ## 3. `GET /sign-in` (changed)
 
-- When the flash holds `account_deleted: <code>` and `<code>` is a supported language, the
-  page renders `#notice-account-deleted` (`kind: :info`, `lang=<code>`) inside the polite
+- When `?deleted=` holds a valid marker whose `<code>` is a supported language, the page renders `#notice-account-deleted` (`kind: :info`, `lang=<code>`) inside the polite
   live region `#sign-in-notice`. The text comes from the catalog in that language. It
   replaces the restricted notice for this request.
-- The flash is consumed. A reload or a second visit shows no notice (FR-008, FR-016).
-- An unsupported or tampered value renders no notice.
+- The marker is signed, expires after 5 minutes and holds only the language. It is not in the
+  session, because all tabs share that cookie and a second tab could show the notice too.
+- The client removes the marker from the address, so a reload or a second visit shows no notice
+  (FR-008, FR-016).
+- An unsupported, tampered or expired marker renders no notice.
 
 ## 4. Test seams (test and e2e builds only, `/__test__` scope, `:browser` pipeline)
 

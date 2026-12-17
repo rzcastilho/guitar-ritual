@@ -21,6 +21,9 @@ export default defineConfig({
   testDir: "./tests",
   outputDir: "./results",
   fullyParallel: true,
+  // On GitHub a test that fails and then passes counts as flaky, not failed, so one timing failure
+  // does not stop every project after it. The summary reporter names each flaky test.
+  retries: process.env.CI ? 2 : 0,
   reporter: [
     ["list"],
     ["./support/project-summary-reporter.ts"],

@@ -186,6 +186,23 @@ export async function failNextChange(page: Page) {
   expect(response.status()).toBeLessThan(300);
 }
 
+/**
+ * Waits until the stored plan has `count` blocks. The board draws a change at once and sends it in
+ * the background, so leaving the page right after drawing can lose it: this reads the stored plan
+ * in a second tab and leaves the first one alone.
+ */
+export async function expectStoredBlocks(page: Page, count: number) {
+  await expect(async () => {
+    const other = await page.context().newPage();
+    try {
+      await openPlanBoard(other);
+      await expect(drawnBlocks(other)).toHaveCount(count, { timeout: 2_000 });
+    } finally {
+      await other.close();
+    }
+  }).toPass({ timeout: 15_000 });
+}
+
 /** Number of blocks currently drawn on the screen. */
 export function drawnBlocks(page: Page) {
   return page.locator(".plan-board .plan-block");

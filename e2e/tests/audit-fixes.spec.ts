@@ -159,10 +159,18 @@ test.describe("copy, state and consistency polish", () => {
       expect(lines, id).toBe(1);
     }
 
-    // Show the loading state regardless of timing, then compare its box with the title's.
-    await page.locator("#clip-preview-player-loading").evaluate((el) => ((el as HTMLElement).hidden = false));
-    const loading = await box(page, "#clip-preview-player-loading");
-    const title = await box(page, "#clip-preview-player-title");
+    // Show the loading state regardless of timing, then compare its box with the title's. Both are
+    // read in the same task: the player becoming ready hides the loading box again.
+    const { loading, title } = await page.evaluate(() => {
+      const loadingEl = document.getElementById("clip-preview-player-loading")!;
+      loadingEl.hidden = false;
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      return { loading: rect(loadingEl), title: rect(document.getElementById("clip-preview-player-title")!) };
+    });
+    expect(loading.width * loading.height, "loading box is drawn").toBeGreaterThan(0);
     const apart =
       loading.x + loading.width <= title.x ||
       title.x + title.width <= loading.x ||
