@@ -28,11 +28,9 @@ web = { playwright = "1.65.2" }
 [[image.manager]]
 name = "mise"
 install = ["curl -fsSL https://mise.run | MISE_INSTALL_PATH=/opt/mise/bin/mise sh"]
+# `env` and `path` below take effect only after `run`, so this one command exports them itself.
 run = [
-  "mise trust mise.toml",
-  "mise install",
-  "mise exec -- mix local.hex --force",
-  "mise exec -- mix local.rebar --force",
+  "export PATH=/opt/mise/bin:$PATH MISE_DATA_DIR=/opt/mise MIX_HOME=/opt/mix KERL_BUILD_DOCS=no KERL_CONFIGURE_OPTIONS='--without-javac --without-odbc --without-wx' && mise trust mise.toml && mise install && mise exec -- mix local.hex --force && mise exec -- mix local.rebar --force",
 ]
 files = ["mise.toml"]
 path = ["/opt/mise/bin", "/opt/mise/shims"]
