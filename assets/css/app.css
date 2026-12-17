@@ -3658,6 +3658,14 @@ button.clip-thumb:hover .clip-thumb-play {
   color: var(--fm-color-text-secondary);
 }
 
+/* Each item of the meta line wraps as a whole, so no item is split across two lines (and its box
+   stays one rectangle instead of spanning the width of both lines). A longer item still wraps inside. */
+.practice-meta > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
 #practice-day {
   color: var(--fm-color-text-primary);
   font-weight: var(--fm-font-weight-semibold);
