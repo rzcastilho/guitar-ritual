@@ -21,7 +21,12 @@ export default defineConfig({
   testDir: "./tests",
   outputDir: "./results",
   fullyParallel: true,
-  reporter: [["list"]],
+  reporter: [
+    ["list"],
+    ["./support/project-summary-reporter.ts"],
+    // Marks each failure on the run's page in GitHub Actions.
+    ...(process.env.GITHUB_ACTIONS ? [["github"] as const] : []),
+  ],
   use: {
     baseURL,
     ignoreHTTPSErrors: true,
@@ -93,6 +98,7 @@ export default defineConfig({
     url: `${baseURL}/health`,
     ignoreHTTPSErrors: true,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    // The command builds the release first; without a cached build (CI) that takes several minutes.
+    timeout: 900_000,
   },
 });
