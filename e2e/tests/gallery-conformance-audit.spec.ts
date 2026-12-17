@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, type Ids } from "../support/conformance";
 import { signIn } from "../support/auth";
 import { signInFresh } from "../support/exercises";
+import { TUESDAY_NOON } from "../support/practice";
 import { sendReport } from "../support/gallery";
 import { emulateScheme, runningAnimations, type Scheme } from "../support/theme";
 
@@ -147,20 +148,24 @@ for (const locale of ["pt-BR", "en-US"]) {
 // SC-007: the audit fails when a radius, a gap or a well style is deliberately broken.
 test.describe("audit detects drift", () => {
   test("injected styles are reported, the clean pages are not", async ({ page }) => {
+    // The /practice cases need a day with blocks: WEEK has Monday to Wednesday only.
+    await page.clock.install({ time: TUESDAY_NOON });
     await signInFresh(page);
     await seedVisitIds(page);
     await emulateScheme(page, "dark");
     await page.setViewportSize({ width: 1440, height: 900 });
 
     const cases = [
-      { path: "/practice", css: ".practice-tool-well { border-radius: 13px }", kind: "radiusFailures", pattern: /practice-tool-well/ },
-      { path: "/progress", css: ".progress-stats { gap: 17px }", kind: "spacingFailures", pattern: /progress-stats/ },
-      { path: "/practice", css: ".practice-tool-well { background: transparent }", kind: "wellFailures", pattern: /practice-tool-well/ },
+      { path: "/practice", css: ".practice-tool-well { border-radius: 13px }", kind: "radiusFailures", pattern: /practice-tool-well/, ready: ".practice-tool-well" },
+      { path: "/progress", css: ".progress-stats { gap: 17px }", kind: "spacingFailures", pattern: /progress-stats/, ready: ".progress-stats" },
+      { path: "/practice", css: ".practice-tool-well { background: transparent }", kind: "wellFailures", pattern: /practice-tool-well/, ready: ".practice-tool-well" },
     ] as const;
 
-    for (const { path, css, kind, pattern } of cases) {
+    for (const { path, css, kind, pattern, ready } of cases) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
+      // The practice wells are built by JS after the heading shows: audit only once the target is there.
+      await expect(page.locator(ready).first()).toBeVisible();
       const clean = await readConformance(page);
       expect(clean.radiusFailures, `${path} radius, unmodified`).toEqual([]);
       expect(clean.spacingFailures, `${path} spacing, unmodified`).toEqual([]);
