@@ -48,6 +48,9 @@ export async function dismissWelcome(page: Page) {
     await page.keyboard.press("Escape");
     await expect(welcome).toBeHidden({ timeout: 250 });
   }).toPass({ timeout: 10_000 });
+  // The server stores that the welcome was seen in the background: leaving before it has would
+  // show the welcome again on the next page, over the page under test.
+  await expect(welcome).toHaveAttribute("data-seen", "true");
 }
 
 /** Ages this browser's session by `minutes` (test-only endpoint of the e2e build). */
