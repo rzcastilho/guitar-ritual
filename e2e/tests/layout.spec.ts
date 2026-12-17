@@ -119,7 +119,10 @@ for (const width of [320, 1440]) {
       if (isGated(path)) await signIn(page);
       await page.goto(path);
       await page.locator("h1").first().waitFor();
-      // A web font that finishes loading between the two measures would move the text.
+      // A web font that finishes loading between the two measures would move the text. Text drawn
+      // later by JS (the diagram SVG) can ask for a face after fonts.ready has resolved, so every
+      // declared face is loaded up front.
+      await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())).then(() => undefined));
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const boxes = (theme: string) =>

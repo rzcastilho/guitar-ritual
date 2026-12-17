@@ -50,7 +50,17 @@ describe("theme", () => {
     expect(listeners).toHaveLength(1)
     expect(root.hasAttribute("data-theme-switching")).toBe(false)
 
+    // The styles are applied while transitions are off, so color transitions that a style read
+    // started before the change event are cancelled at once.
+    let switchingWhenFlushed: boolean | undefined
+    const flush = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => {
+      switchingWhenFlushed = root.hasAttribute("data-theme-switching")
+      return 0
+    })
     listeners[0]()
+    expect(flush).toHaveBeenCalled()
+    expect(switchingWhenFlushed).toBe(true)
+    flush.mockRestore()
     expect(root.hasAttribute("data-theme-switching")).toBe(true)
     flushFrame()
     flushFrame()

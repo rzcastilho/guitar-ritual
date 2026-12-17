@@ -10,10 +10,14 @@ export type ThemePreference = "system" | "dark" | "light"
 const root = () => document.documentElement
 
 // Sets `data-theme-switching` for two animation frames so no color animates across the switch.
+// A system switch applies through the `prefers-color-scheme` rules before its change event runs, so
+// a style read in between can already have started color transitions: reading layout here applies
+// the styles with transitions off, which cancels any that started.
 function withoutTransitions(change: () => void): void {
   const el = root()
   el.setAttribute("data-theme-switching", "")
   change()
+  void el.offsetWidth
   requestAnimationFrame(() => requestAnimationFrame(() => el.removeAttribute("data-theme-switching")))
 }
 
