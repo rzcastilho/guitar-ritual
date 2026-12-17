@@ -51,6 +51,8 @@ test("the recorder uses tokens only: the recording indicator takes the status co
   await openRecorder(page);
   await recordFor(page, 400);
   await page.locator("#recorder-keep").click();
+  // The review has no indicator; it comes back with the record button once the take is stored.
+  await expect(page.locator("#recorder-start")).toBeVisible();
   const untokened = await page.evaluate(() => {
     const probe = document.createElement("div");
     probe.style.backgroundColor = "var(--fm-color-status-recording)";

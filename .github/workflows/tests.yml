@@ -31,8 +31,9 @@ jobs:
       - name: Install Erlang, Elixir and Node from mise.toml
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
-      - name: Cache deps and builds
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore deps and builds
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             deps
@@ -52,6 +53,16 @@ jobs:
       - name: Run the fast checks
         run: scripts/check.sh fast
 
+      # Saved here, not by actions/cache, which keeps nothing when a test fails.
+      - name: Save deps and builds
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
   browser:
     name: Browser suite
     # Too slow for every pull request: there, start it by hand (workflow_dispatch) when needed.
@@ -66,8 +77,9 @@ jobs:
       - name: Install Erlang, Elixir and Node from mise.toml
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
-      - name: Cache deps and builds
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore deps and builds
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             deps
@@ -84,6 +96,16 @@ jobs:
       # Playwright starts the server itself (scripts/e2e/start_prod.sh): database, build and release.
       - name: Run the browser suite
         run: scripts/check.sh browser
+
+      # Saved here, not by actions/cache, which keeps nothing when a test fails.
+      - name: Save deps and builds
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Upload failure details
         if: failure()

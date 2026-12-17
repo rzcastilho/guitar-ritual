@@ -23,14 +23,8 @@ defmodule FretmonkWeb.PageController do
     |> assign(:return_to, FretmonkWeb.ReturnTo.sanitize(params["return_to"]))
     |> assign(:outcome, outcome(params["outcome"]))
     |> assign(:restricted?, Phoenix.Flash.get(conn.assigns.flash, :restricted) != nil)
-    |> assign(:account_deleted, account_deleted(conn.assigns.flash))
+    |> assign(:account_deleted, FretmonkWeb.AccountDeletion.notice_language(params["deleted"]))
     |> render_page(:sign_in, gettext("page_title.sign_in"))
-  end
-
-  # The language the account was deleted in, from the one-time flash; unsupported values give none.
-  defp account_deleted(flash) do
-    code = Phoenix.Flash.get(flash, :account_deleted)
-    if is_binary(code) and Fretmonk.Languages.supported?(code), do: code
   end
 
   # `?outcome=` is the fallback when the popup ended up as a tab (R-03); nothing else is accepted.

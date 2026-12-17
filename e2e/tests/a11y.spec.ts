@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "../support/auth";
+import { dismissWelcome, signIn } from "../support/auth";
 import AxeBuilder from "@axe-core/playwright";
 import { createExercise, openList, signInFresh } from "../support/exercises";
 import { addFromLibrary, failNextChange, openPlan } from "../support/plans";
@@ -285,6 +285,8 @@ for (const scheme of ["dark", "light"] as const) {
         await signInFresh(page);
 
         await page.goto("/progress");
+        // The welcome replays when this page loads before the server has stored it as seen.
+        await dismissWelcome(page);
         await expect(page.locator("#progress-sample-tag")).toBeVisible();
         await expectNoViolations(page);
 

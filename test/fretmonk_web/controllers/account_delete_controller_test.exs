@@ -39,22 +39,25 @@ defmodule FretmonkWeb.AccountDeleteControllerTest do
        %{conn: conn, user: user} do
     conn = post(conn, ~p"/account/delete", %{"confirmation" => "excluir"})
 
-    assert %{"status" => "deleted", "redirect" => "/sign-in"} = json_response(conn, 200)
+    assert %{"status" => "deleted", "redirect" => "/sign-in?deleted=" <> _} =
+             json_response(conn, 200)
+
     assert ["no-store"] = get_resp_header(conn, "cache-control")
     refute exists?(user)
-    assert get_session(conn, "phoenix_flash") == %{"account_deleted" => "pt-BR"}
+    assert get_session(conn, "phoenix_flash") == nil
     assert get_session(conn, :user_token) == nil
   end
 
-  test "the notice shows once on the sign-in page after deleting", %{conn: conn} do
+  test "only the tab that deleted shows the notice, whichever opens sign-in first", %{conn: conn} do
     conn = post(conn, ~p"/account/delete", %{"confirmation" => "EXCLUIR"})
-    assert json_response(conn, 200)
+    %{"redirect" => redirect} = json_response(conn, 200)
 
-    next = conn |> recycle() |> put_req_header("accept", "text/html") |> get(~p"/sign-in")
-    assert html_response(next, 200) =~ "notice-account-deleted"
+    # Another tab of the same browser shares the session cookie but not the address.
+    other = conn |> recycle() |> put_req_header("accept", "text/html") |> get(~p"/sign-in")
+    refute html_response(other, 200) =~ "notice-account-deleted"
 
-    again = next |> recycle() |> put_req_header("accept", "text/html") |> get(~p"/sign-in")
-    refute html_response(again, 200) =~ "notice-account-deleted"
+    own = other |> recycle() |> put_req_header("accept", "text/html") |> get(redirect)
+    assert html_response(own, 200) =~ "notice-account-deleted"
   end
 
   describe "ownership" do
