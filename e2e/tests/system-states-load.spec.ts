@@ -7,8 +7,8 @@ import { delayNextLoad, failNextLoad } from "../support/states";
 // US3: a delayed skeleton and a never-empty failure block with "Try again" on the exercise list,
 // the plan and the practice session (contracts/ui-states.md §§ 1–2).
 //
-// The load seams are global to the server, so each test arms one immediately before the load it
-// observes.
+// A load fault is keyed by user id when a session exists (it is global only when armed without a
+// session, which no spec does), so each test arms one immediately before the load it observes.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 

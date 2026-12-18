@@ -1,21 +1,146 @@
-import { readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Tests run against a production-mode build served over HTTPS on localhost (plan.md R-17).
 const baseURL = "https://localhost:4443";
 
-// These specs reset and reload the shared plans (and the starter templates every user sees), so each
-// file is its own project, chained one after the other (the first is `gallery`); files within one
-// project would otherwise run in parallel, against each other and against the `chromium` specs.
-const galleryFiles = readdirSync("./tests")
-  .filter((f) => /^(gallery|moderation|publication|publish)-.*\.spec\.ts$/.test(f))
-  .sort();
-const galleryProjects = galleryFiles.map((file, i) => ({
-  name: i === 0 ? "gallery" : `gallery:${file.replace(/^gallery-|\.spec\.ts$/g, "")}`,
-  testMatch: file,
-  dependencies: [i === 0 ? "templates" : i === 1 ? "gallery" : `gallery:${galleryFiles[i - 1].replace(/^gallery-|\.spec\.ts$/g, "")}`],
-  use: { ...devices["Desktop Chrome"] },
-}));
+// `groups.json` is the only list of browser groups (one CI job each) and of the projects in each.
+// With `E2E_GROUP` set (scripts/check.sh browser <group>, CI) the projects have no cross-group
+// dependencies, so `--project` of one group runs exactly that group. With it unset (plain
+// `npm --prefix e2e test`) every project of group n depends on all projects of group n - 1, so one
+// invocation against one server still runs the whole suite in order (research.md R-04).
+type Group = { name: string; projects: string[]; workers?: number };
+const groups: Group[] = JSON.parse(readFileSync("./groups.json", "utf8")).groups;
+const splitGroup = process.env.E2E_GROUP;
+if (splitGroup && !groups.some((group) => group.name === splitGroup)) {
+  throw new Error(`E2E_GROUP names no group in groups.json: ${splitGroup}`);
+}
+
+// Gallery specs that only read: they never reset, load, publish, withdraw or report anything, nor arm
+// a fault, so they share one parallel project (research.md R-02). Unclear means writes (C-13).
+export const GALLERY_READ_ONLY = ["gallery-entry", "publish-a11y", "publish-empty-plan"];
+
+const specFile = (names: string[]) => new RegExp(`/(${names.join("|")})\\.spec\\.ts$`);
+const readOnlySpecs = specFile(GALLERY_READ_ONLY);
+const conformanceAuditSpec = specFile(["gallery-conformance-audit"]);
+const templatesSpecs = /\/(templates-.*|i18n-content)\.spec\.ts$/;
+const gallerySpecs = /\/gallery-.*\.spec\.ts$/;
+const communitySpecs = /\/(moderation|publication|publish)-.*\.spec\.ts$/;
+const i18nPseudoSpec = specFile(["i18n-pseudo-layout"]);
+const audit045Spec = specFile(["audit-045-layout"]);
+const loadFaultsSpec = specFile(["system-states-load"]);
+const timingSpec = specFile(["practice-metronome-timing"]);
+
+const desktop = { ...devices["Desktop Chrome"] };
+
+// `chromium` takes every spec the other projects do not select, so a new file lands there unless its
+// name starts with a prefix some other project owns.
+const otherSpecs = [
+  templatesSpecs,
+  gallerySpecs,
+  communitySpecs,
+  i18nPseudoSpec,
+  audit045Spec,
+  loadFaultsSpec,
+  timingSpec,
+];
+
+const projects = [
+  {
+    name: "chromium",
+    testIgnore: otherSpecs,
+    use: desktop,
+  },
+  {
+    // The templates are visible to every user, so the specs that load them run apart from the rest,
+    // which expect an empty template library (globalSetup clears it before the run).
+    name: "templates",
+    testMatch: templatesSpecs,
+    use: desktop,
+  },
+  {
+    name: "gallery-read",
+    testMatch: readOnlySpecs,
+    fullyParallel: true,
+    use: desktop,
+  },
+  {
+    // These specs reset and reload the shared plans (and the starter templates every user sees), so
+    // they run one file after the other on one worker.
+    name: "gallery-write",
+    testMatch: gallerySpecs,
+    testIgnore: [conformanceAuditSpec, readOnlySpecs],
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    // Publications, moderation and reports are shared state too: same rule as `gallery-write`.
+    name: "community-write",
+    testMatch: communitySpecs,
+    testIgnore: readOnlySpecs,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    name: "conformance-audit",
+    testMatch: conformanceAuditSpec,
+    use: desktop,
+  },
+  {
+    // The pseudo-language audit loads the global starter plans.
+    name: "i18n-pseudo",
+    testMatch: i18nPseudoSpec,
+    use: desktop,
+  },
+  {
+    // The 045 layout audit loads the global starter plans and arms load faults, so it runs alone.
+    name: "audit-045",
+    testMatch: audit045Spec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    // A load fault armed with a session is keyed by user id, so other tests would not consume it
+    // (research.md R-01); these specs still run alone on one worker, the cautious choice that the
+    // `quiet` group needs (FR-002).
+    name: "load-faults",
+    testMatch: loadFaultsSpec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    // The @timing specs measure frame and audio-clock latency on the real clock: they run alone on
+    // one worker, in a group with no other test, so nothing else loads the host while they measure.
+    name: "timing",
+    testMatch: timingSpec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+];
+
+// Every project belongs to exactly one group, and every group entry names a project.
+const projectNames = projects.map((project) => project.name);
+for (const group of groups) {
+  for (const name of group.projects) {
+    if (!projectNames.includes(name)) throw new Error(`group entry matches no project: ${group.name} → ${name}`);
+  }
+}
+for (const name of projectNames) {
+  const owners = groups.filter((group) => group.projects.includes(name)).map((group) => group.name);
+  if (owners.length === 0) throw new Error(`project in no group: ${name}`);
+  if (owners.length > 1) throw new Error(`project in more than one group: ${name} (${owners.join(", ")})`);
+}
+
+const dependenciesOf = (name: string): string[] => {
+  if (splitGroup) return [];
+  const index = groups.findIndex((group) => group.projects.includes(name));
+  return index === 0 ? [] : groups[index - 1].projects;
+};
 
 export default defineConfig({
   testDir: "./tests",
@@ -43,59 +168,7 @@ export default defineConfig({
     },
   },
   globalSetup: "./support/reset-templates.ts",
-  // Templates are visible to every user, so the specs that load them (and the gallery ones) run after the rest, which
-  // expect an empty template library (globalSetup clears it before the run).
-  projects: [
-    {
-      name: "chromium",
-      testIgnore: [/(templates|gallery|moderation|publication|publish)-.*\.spec\.ts/, /i18n-content\.spec\.ts/, /i18n-pseudo-layout\.spec\.ts/, /system-states-load\.spec\.ts/, /audit-045-layout\.spec\.ts/, /practice-metronome-timing\.spec\.ts/],
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "templates",
-      testMatch: /(templates-.*|i18n-content)\.spec\.ts/,
-      dependencies: ["chromium"],
-      use: { ...devices["Desktop Chrome"] },
-    },
-    ...galleryProjects,
-    {
-      // The pseudo-language audit loads the global starter plans, so it follows the gallery chain.
-      name: "i18n-pseudo",
-      testMatch: /i18n-pseudo-layout\.spec\.ts/,
-      dependencies: [galleryProjects[galleryProjects.length - 1].name],
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      // The 045 layout audit loads the global starter plans and arms global load faults, so it runs
-      // alone after the chain, like the pseudo-language audit.
-      name: "audit-045",
-      testMatch: /audit-045-layout\.spec\.ts/,
-      dependencies: ["i18n-pseudo"],
-      fullyParallel: false,
-      workers: 1,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      // The load fault seams are global to the server: any other list load would consume the armed
-      // fault, so these specs run alone, after everything else.
-      name: "load-faults",
-      testMatch: /system-states-load\.spec\.ts/,
-      dependencies: ["chromium", "templates", "i18n-pseudo", "audit-045", ...galleryProjects.map(project => project.name)],
-      fullyParallel: false,
-      workers: 1,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      // The @timing specs measure frame and audio-clock latency on the real clock: they run last
-      // and alone, so the other workers do not load the host while they measure.
-      name: "timing",
-      testMatch: /practice-metronome-timing\.spec\.ts/,
-      dependencies: ["load-faults"],
-      fullyParallel: false,
-      workers: 1,
-      use: { ...devices["Desktop Chrome"] },
-    },
-  ],
+  projects: projects.map((project) => ({ ...project, dependencies: dependenciesOf(project.name) })),
   webServer: {
     command: "../scripts/e2e/start_prod.sh",
     url: `${baseURL}/health`,

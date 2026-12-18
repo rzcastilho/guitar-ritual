@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "test:only": "playwright test --no-deps"
+    "test:only": "playwright test --no-deps",
+    "check:groups": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON support/check-groups.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

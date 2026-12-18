@@ -3,9 +3,11 @@ import type { FullConfig, Reporter, Suite } from "@playwright/test/reporter";
 
 /**
  * Playwright skips every project that depends on a failed one, and only counts those tests as "did
- * not run". This names the projects, so one failure is not mistaken for the only one: on the
- * console, and as a table on the run's page in GitHub Actions. With retries on, it also names every
- * test that passed only on a retry, so a flaky test is not hidden by the green run.
+ * not run". Projects are no longer chained across groups (e2e/groups.json), so "did not run" now
+ * means a setup error, a cancelled job, or a failed project inside the same group. This names the
+ * projects, so one failure is not mistaken for the only one: on the console, and as a table on the
+ * run's page in GitHub Actions, titled with the group when E2E_GROUP is set. With retries on, it
+ * also names every test that passed only on a retry, so a flaky test is not hidden by the green run.
  */
 export default class ProjectSummaryReporter implements Reporter {
   private root?: Suite;
@@ -51,8 +53,9 @@ export default class ProjectSummaryReporter implements Reporter {
 
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (!summaryFile || rows.length === 0) return;
+    const group = process.env.E2E_GROUP;
     const table = [
-      "### Browser suite",
+      group ? `### Browser suite: ${group}` : "### Browser suite",
       "",
       ...(warning ? ["> [!WARNING]", `> ${warning}`, ""] : []),
       "| Project | Passed | Flaky | Failed | Skipped | Did not run |",
