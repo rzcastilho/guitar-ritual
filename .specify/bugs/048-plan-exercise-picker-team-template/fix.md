@@ -73,7 +73,7 @@ end
 - `npm --prefix e2e run test:only -- templates-origin gallery-copy-flow templates-library gallery-copy-clash` → 9 passed.
 - `npm --prefix e2e run test:only -- templates-plan plan-library plan-a11y audit-045-layout audit-label-inset` → 113 passed (picker layout, axe and label-inset audits unchanged).
 - Not run: the full Playwright suite (final gate for the pipeline), `npm --prefix assets run typecheck`/`test` (no TypeScript changed; `tsc` is not installed in `assets/`, `npm ci` there was not run).
-- `scripts/check_old_name.sh` reports only `.specify/bugs/…/assessment.md` (it contains the repo name `guitar-ritual` in the issue URL). That file is the contract and was not edited; not caused by this change.
+- `scripts/check_old_name.sh` flagged the source issue URL in `.specify/bugs/…/assessment.md` (the GitHub repository slug still carries the old name). The script now allows source-issue URLs in bug records (exception 6d), as it already did for seed files (6c).
 
 ## Deviations from Assessment
 
