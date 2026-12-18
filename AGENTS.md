@@ -7,16 +7,26 @@ This is a web application written using the Phoenix web framework.
 
 ### E2E tests (Playwright)
 
-- The Playwright projects in `e2e/playwright.config.ts` form one dependency chain
-  (`chromium → templates → gallery → gallery:* → i18n-pseudo → load-faults → timing`). A file filter,
-  `--grep` or `test.only` still runs every project the selected tests depend on, so a plain
-  `npm --prefix e2e test -- <pattern>` runs nearly the whole suite.
+- The browser suite is split into six groups (`bulk`, `templates`, `gallery`, `community`, `audits`, `quiet`),
+  one CI job each. `e2e/groups.json` is the **only** list of the groups and of the Playwright projects in each:
+  never copy it into a script or the workflow; add a spec's project there
+- `scripts/check.sh browser [<group>...]` runs the groups of `e2e/groups.json` in turn (all of them, or only
+  those named; one name is the command each CI job runs). A failing group does not stop the next; an unknown
+  name exits 64
+- `npm --prefix e2e run check:groups` checks that every spec runs in exactly one project and group (no server,
+  no database, no browser; `scripts/check.sh fast` runs it). `-- --union` also checks that the groups' tests
+  add up to the whole suite
+- Plain `npm --prefix e2e test` (with `E2E_GROUP` unset) is the chained mode: group n depends on group n - 1, so
+  one invocation against one server runs the whole suite in order. A file filter, `--grep` or `test.only`
+  still runs every project the selected tests depend on, so a plain `npm --prefix e2e test -- <pattern>`
+  runs nearly the whole suite
 - For one spec or a few, **always** use `npm --prefix e2e run test:only -- <pattern>` (it passes
-  `--no-deps`), e.g. `npm --prefix e2e run test:only -- practice-metronome-timing`. **Never** use plain
-  `npm --prefix e2e test -- <pattern>` for a targeted run
+  `--no-deps`; unchanged by the groups), e.g. `npm --prefix e2e run test:only -- practice-metronome-timing`.
+  **Never** use plain `npm --prefix e2e test -- <pattern>` for a targeted run
 - **Never** run the full suite to check that the e2e stack works; a targeted spec does that in seconds
 - The full suite (`npm --prefix e2e test`, also run by `scripts/check.sh`) takes about 20 minutes on one
-  worker: run it once per feature, last, as the final gate
+  worker: run it once per feature, last, as the final gate. To recheck one group, use
+  `scripts/check.sh browser <group>`
 
 ### Phoenix v1.8 guidelines
 

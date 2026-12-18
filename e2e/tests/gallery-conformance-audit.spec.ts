@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, type Ids } from "../support/conformance";
+import { VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, seedVisitIdsFor, type Ids } from "../support/conformance";
 import { signIn } from "../support/auth";
 import { signInFresh } from "../support/exercises";
 import { TUESDAY_NOON } from "../support/practice";
@@ -123,25 +123,28 @@ test.describe("report states of /gallery/publications/:id", () => {
 });
 
 // 045 D1: every page title is a translated sentence, never a raw message key, in both languages.
+// One test per route and language (issue #103), each seeding only the ids its route reads.
 for (const locale of ["pt-BR", "en-US"]) {
   test.describe(`titles in both languages: ${locale}`, () => {
     test.use({ locale });
 
-    test(`every VISITS path has a real title in ${locale}`, async ({ page }) => {
-      await signInFresh(page);
-      const ids = await seedVisitIds(page, locale === "en-US" ? "Chromatic 1-2-3-4" : "Cromático 1-2-3-4");
-      await emulateScheme(page, "dark");
-      await page.setViewportSize({ width: 1440, height: 900 });
-      for (const [route, visit] of Object.entries(VISITS)) {
+    for (const [route, visit] of Object.entries(VISITS)) {
+      test(`title of ${route} in ${locale}`, async ({ page }) => {
+        await signInFresh(page);
+        const ids = await seedVisitIdsFor(page, visit.needs, locale === "en-US" ? "Chromatic 1-2-3-4" : "Cromático 1-2-3-4");
+        await emulateScheme(page, "dark");
+        await page.setViewportSize({ width: 1440, height: 900 });
         const paths = [await visit.open(page, ids), ...(visit.also?.(ids) ?? [])];
         for (const path of paths) {
+          // An id the route needs but `needs` does not name stays empty: the path then has an empty segment.
+          expect(path, `${route}: path built from an empty id, add it to the entry's needs`).not.toMatch(/\/\/|.\/(\?|$)/);
           await page.goto(path);
           await expect(page.locator("h1").first()).toBeVisible();
           await visit.prepare?.(page, path, ids);
           await test.step(`${route} ${path} ${locale}`, () => expectTitle(page));
         }
-      }
-    });
+      });
+    }
   });
 }
 

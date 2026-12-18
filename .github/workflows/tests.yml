@@ -1,6 +1,9 @@
 name: Tests
 
-# Both jobs run the stages of scripts/check.sh, so CI and the local check cannot drift apart.
+# Every job runs a stage of scripts/check.sh, so CI and the local check cannot drift apart.
+# The browser suite is split into the groups of e2e/groups.json, the only list of them: one matrix
+# leg per group, each on its own runner, server and database, started by
+# `scripts/check.sh browser <group>`.
 
 on:
   pull_request:
@@ -8,7 +11,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 6 * * *" # nightly: also catches tests that break with the date, not with a commit
-  workflow_dispatch: # runs both jobs on any branch
+  workflow_dispatch: # runs all jobs on any branch
 
 permissions:
   contents: read
@@ -46,6 +49,7 @@ jobs:
           mix local.rebar --force
           mix deps.get --check-locked
           npm --prefix assets ci
+          npm --prefix e2e ci
 
       - name: Start Postgres
         run: docker compose up -d --wait db
@@ -63,12 +67,34 @@ jobs:
             _build
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  browser:
-    name: Browser suite
+  # The group names come from e2e/groups.json, so a new group needs no edit here.
+  browser-groups:
+    name: Browser groups
     # Too slow for every pull request: there, start it by hand (workflow_dispatch) when needed.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 5
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List the groups
+        id: groups
+        run: echo "groups=$(jq -c '[.groups[].name]' e2e/groups.json)" >> "$GITHUB_OUTPUT"
+
+  browser-group:
+    name: "Browser group: ${{ matrix.group }}"
+    needs: browser-groups
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      # One failing, cancelled or timed-out group never stops another; no max-parallel either.
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.browser-groups.outputs.groups) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +103,7 @@ jobs:
       - name: Install Erlang, Elixir and Node from mise.toml
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
+      # The same key for every group: they all build the same release.
       - name: Restore deps and builds
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -94,12 +121,14 @@ jobs:
           npm --prefix e2e exec -- playwright install --with-deps chromium
 
       # Playwright starts the server itself (scripts/e2e/start_prod.sh): database, build and release.
-      - name: Run the browser suite
-        run: scripts/check.sh browser
+      - name: Run the browser group
+        run: scripts/check.sh browser ${{ matrix.group }}
 
-      # Saved here, not by actions/cache, which keeps nothing when a test fails.
+      # Saved here, not by actions/cache, which keeps nothing when a test fails. Only the `bulk`
+      # leg saves: one writer, and a save problem never fails or delays the job.
       - name: Save deps and builds
-        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.group == 'bulk' && !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -111,7 +140,25 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.group }}
           path: e2e/results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The one pass/fail signal of the browser suite, as before the split: a failed, cancelled or
+  # timed-out group fails it. `always()`: it also runs, and fails, when a group did not succeed.
+  browser:
+    name: Browser suite
+    needs: [browser-groups, browser-group]
+    if: ${{ always() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check every browser group
+        env:
+          GROUPS_RESULT: ${{ needs.browser-groups.result }}
+          GROUP_RESULT: ${{ needs.browser-group.result }}
+        run: |
+          echo "Browser groups (list of groups): $GROUPS_RESULT"
+          echo "Browser group (all legs): $GROUP_RESULT"
+          [ "$GROUPS_RESULT" = success ] && [ "$GROUP_RESULT" = success ]

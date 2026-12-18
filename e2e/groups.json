@@ -1,0 +1,10 @@
+{
+  "groups": [
+    { "name": "bulk", "projects": ["chromium"] },
+    { "name": "templates", "projects": ["templates"] },
+    { "name": "gallery", "projects": ["gallery-read", "gallery-write"] },
+    { "name": "community", "projects": ["community-write"] },
+    { "name": "audits", "projects": ["conformance-audit", "i18n-pseudo", "audit-045"], "workers": 1 },
+    { "name": "quiet", "projects": ["load-faults", "timing"], "workers": 1 }
+  ]
+}

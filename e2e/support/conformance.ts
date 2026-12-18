@@ -350,6 +350,8 @@ export type Visit = {
   also?: (ids: Ids) => string[];
   // Puts the opened page in the state to audit (e.g. a confirmation open); runs after each load.
   prepare?: (page: Page, path: string, ids: Ids) => Promise<void>;
+  // The `Ids` the route reads (open, also, prepare); the per-route title test seeds only these. Absent: none.
+  needs?: (keyof Ids)[];
 };
 export type Ids = {
   planId: string;
@@ -379,6 +381,7 @@ export const VISITS: Record<string, Visit> = {
     signedIn: true,
     open: async (_page, ids) => `/plan/${ids.planId}`,
     also: (ids) => [`/plan/${ids.publishedPlanId}`, `/plan/${ids.teamWithdrawnPlanId}`, `/plan/${ids.teamChangedPlanId}`],
+    needs: ["planId", "publishedPlanId", "teamWithdrawnPlanId", "teamChangedPlanId"],
     prepare: async (page, path, ids) => {
       if (!path.endsWith(ids.publishedPlanId)) return;
       await expect(page.locator(".phx-connected").first()).toBeVisible();
@@ -391,6 +394,7 @@ export const VISITS: Record<string, Visit> = {
   // the tool wells are never audited, so the visit runs on a Tuesday and waits for the wells.
   "/practice": {
     signedIn: true,
+    needs: ["planId"],
     open: async (page) => {
       await page.clock.install({ time: TUESDAY_NOON });
       return "/practice";
@@ -420,6 +424,7 @@ export const VISITS: Record<string, Visit> = {
     signedIn: true,
     open: async (_page, ids) => `/exercises/${ids.exerciseId}`,
     also: (ids) => [`/exercises/${ids.templateId}`],
+    needs: ["exerciseId", "templateId"],
   },
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
@@ -428,20 +433,28 @@ export const VISITS: Record<string, Visit> = {
   "/plan/:id/publish": {
     signedIn: true,
     open: async (_page, ids) => `/plan/${ids.publishPlanId}/publish`,
+    needs: ["publishPlanId"],
   },
   "/plan/:id/publish/update": {
     signedIn: true,
     open: async (_page, ids) => `/plan/${ids.publishedPlanId}/publish/update`,
+    needs: ["publishedPlanId"],
   },
-  "/gallery/publications/:id": { signedIn: true, open: async (_page, ids) => `/gallery/publications/${ids.publicationId}` },
+  "/gallery/publications/:id": {
+    signedIn: true,
+    open: async (_page, ids) => `/gallery/publications/${ids.publicationId}`,
+    needs: ["publicationId"],
+  },
   "/gallery/publications/:id/exercises/:ref": {
     signedIn: true,
     open: async (_page, ids) => `/gallery/publications/${ids.publicationId}/exercises/${ids.publicationRef}`,
+    needs: ["publicationId", "publicationRef"],
   },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {
     signedIn: true,
     open: async (_page, ids) => `/gallery/plans/${PLAN_KEY}/exercises/${ids.templateKey}`,
+    needs: ["templateKey"],
   },
 };
 
@@ -494,55 +507,101 @@ export async function loadVisitFixtures(request: APIRequestContext) {
   ]);
 }
 
-/** Seeds the signed-in user's plan, exercise and the template ids the visits open. */
-export async function seedVisitIds(page: Page, templateName = "Cromático 1-2-3-4"): Promise<Ids> {
-  const planId = await seedPlan(page, WEEK);
-  // The own exercise carries a chord, so the editor and the tool wells are audited with material.
-  await openNewExercise(page);
-  await fillExercise(page, { name: "Audit exercise" });
-  await addShape(page, "C", "maj");
-  await saveExercise(page);
-  const exerciseId = page.url().split("/exercises/")[1].split("?")[0];
-  await page.goto(`/gallery/plans/${PLAN_KEY}`);
-  const link = page.locator("#gallery-exercises a[id$='-open']").first();
-  const templateKey = ((await link.getAttribute("id")) ?? "").replace(/^gallery-exercise-|-open$/g, "");
-  await page.goto("/exercises");
-  await openTemplateView(page, templateName);
-  const templateId = page.url().split("/exercises/")[1].split("?")[0];
+const NO_IDS: Ids = {
+  planId: "",
+  exerciseId: "",
+  templateKey: "",
+  templateId: "",
+  publishPlanId: "",
+  publishedPlanId: "",
+  publicationId: "",
+  publicationRef: "",
+  teamWithdrawnPlanId: "",
+  teamChangedPlanId: "",
+};
 
-  // One plan stays unpublished for the publish page; a second one is published for the community routes.
-  const publishPlanId = await seedPlan(page, WEEK, { name: "Publish audit" });
-  const publishedPlanId = await seedPlan(page, WEEK, { name: "Published audit" });
-  await publishPlan(page, publishedPlanId, { title: "Audit publication" });
-  const href = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
-  const publicationId = href.split("/gallery/publications/")[1];
-  await page.goto(`/gallery/publications/${publicationId}`);
-  const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
-  const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
+// One seeder per group of `Ids` fields; each returns only the fields it owns (research.md R-05).
+type Seeder = { fields: (keyof Ids)[]; run: (page: Page, templateName: string) => Promise<Partial<Ids>> };
 
+const SEEDERS: Seeder[] = [
+  { fields: ["planId"], run: async (page) => ({ planId: await seedPlan(page, WEEK) }) },
+  {
+    // The own exercise carries a chord, so the editor and the tool wells are audited with material.
+    fields: ["exerciseId"],
+    run: async (page) => {
+      await openNewExercise(page);
+      await fillExercise(page, { name: "Audit exercise" });
+      await addShape(page, "C", "maj");
+      await saveExercise(page);
+      return { exerciseId: page.url().split("/exercises/")[1].split("?")[0] };
+    },
+  },
+  {
+    fields: ["templateKey", "templateId"],
+    run: async (page, templateName) => {
+      await page.goto(`/gallery/plans/${PLAN_KEY}`);
+      const link = page.locator("#gallery-exercises a[id$='-open']").first();
+      const templateKey = ((await link.getAttribute("id")) ?? "").replace(/^gallery-exercise-|-open$/g, "");
+      await page.goto("/exercises");
+      await openTemplateView(page, templateName);
+      return { templateKey, templateId: page.url().split("/exercises/")[1].split("?")[0] };
+    },
+  },
+  // One plan stays unpublished for the publish page.
+  {
+    fields: ["publishPlanId"],
+    run: async (page) => ({ publishPlanId: await seedPlan(page, WEEK, { name: "Publish audit" }) }),
+  },
+  // A second one is published for the community routes.
+  {
+    fields: ["publishedPlanId", "publicationId", "publicationRef"],
+    run: async (page) => {
+      const publishedPlanId = await seedPlan(page, WEEK, { name: "Published audit" });
+      await publishPlan(page, publishedPlanId, { title: "Audit publication" });
+      const href = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+      const publicationId = href.split("/gallery/publications/")[1];
+      await page.goto(`/gallery/publications/${publicationId}`);
+      const exerciseLink = page.locator("[id^='gallery-exercise-'][id$='-open']").first();
+      const publicationRef = ((await exerciseLink.getAttribute("href")) ?? "").split("/exercises/")[1];
+      return { publishedPlanId, publicationId, publicationRef };
+    },
+  },
   // 040: two publications the team withdrew; the second plan then gets a counted change, so the
   // Plan screen is audited with the notice before and after the publish action appears.
-  const token = await mintTeamToken(page.request, "Conformance audit");
-  const teamWithdrawnPlanId = await seedPlan(page, WEEK, { name: "Team withdrawn audit" });
-  await publishPlan(page, teamWithdrawnPlanId, { title: "Team withdrawn audit publication" });
-  const teamChangedPlanId = await seedPlan(page, WEEK, { name: "Team changed audit" });
-  await publishPlan(page, teamChangedPlanId, { title: "Team changed audit publication" });
-  for (const id of [teamWithdrawnPlanId, teamChangedPlanId]) {
-    await page.goto(`/plan/${id}`);
-    const link = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
-    await teamWithdraw(page.request, token, link.split("/gallery/publications/")[1]);
+  {
+    fields: ["teamWithdrawnPlanId", "teamChangedPlanId"],
+    run: async (page) => {
+      const token = await mintTeamToken(page.request, "Conformance audit");
+      const teamWithdrawnPlanId = await seedPlan(page, WEEK, { name: "Team withdrawn audit" });
+      await publishPlan(page, teamWithdrawnPlanId, { title: "Team withdrawn audit publication" });
+      const teamChangedPlanId = await seedPlan(page, WEEK, { name: "Team changed audit" });
+      await publishPlan(page, teamChangedPlanId, { title: "Team changed audit publication" });
+      for (const id of [teamWithdrawnPlanId, teamChangedPlanId]) {
+        await page.goto(`/plan/${id}`);
+        const link = (await page.locator("#plan-published-link").getAttribute("href")) ?? "";
+        await teamWithdraw(page.request, token, link.split("/gallery/publications/")[1]);
+      }
+      await editPlanBlock(page, teamChangedPlanId, 1);
+      return { teamWithdrawnPlanId, teamChangedPlanId };
+    },
+  },
+];
+
+/** Seeds only the seeders that own a field of `needs`; the other ids stay empty strings. */
+export async function seedVisitIdsFor(
+  page: Page,
+  needs: (keyof Ids)[] = [],
+  templateName = "Cromático 1-2-3-4",
+): Promise<Ids> {
+  const ids: Ids = { ...NO_IDS };
+  for (const seeder of SEEDERS) {
+    if (!seeder.fields.some((field) => needs.includes(field))) continue;
+    Object.assign(ids, await seeder.run(page, templateName));
   }
-  await editPlanBlock(page, teamChangedPlanId, 1);
-  return {
-    planId,
-    exerciseId,
-    templateKey,
-    templateId,
-    publishPlanId,
-    publishedPlanId,
-    publicationId,
-    publicationRef,
-    teamWithdrawnPlanId,
-    teamChangedPlanId,
-  };
+  return ids;
+}
+
+/** Seeds the signed-in user's plan, exercise and the template ids the visits open. */
+export function seedVisitIds(page: Page, templateName = "Cromático 1-2-3-4"): Promise<Ids> {
+  return seedVisitIdsFor(page, Object.keys(NO_IDS) as (keyof Ids)[], templateName);
 }
