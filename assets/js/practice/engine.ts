@@ -21,6 +21,8 @@ import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_ani
 import {Recorder} from "./recorder"
 import {Tuner, type TunerString} from "./tuner"
 import {ExplainedFlag} from "./tuner_explained"
+import {NoteReader} from "./note_reader"
+import {spellingFor} from "../music/theory"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
 import {getOutbox} from "./outbox"
@@ -69,6 +71,9 @@ import {
   renderRecorderPanel,
   renderTunerPanel,
   paintTunerReading,
+  renderNoteReaderPanel,
+  paintNoteReaderReading,
+  paintNoteReaderTrail,
   renderTempoLog,
   renderSummary,
   renderTimerCard,
@@ -119,6 +124,8 @@ export type EngineDeps = {
   metronome?: Metronome
   /** The tuner; tests inject one with a fake microphone. */
   tuner?: Tuner
+  /** Note Reader; tests inject one with a fake microphone. */
+  noteReader?: NoteReader
   /** The recorder; tests inject one with a fake capture and store. */
   recorder?: Recorder
   clock?: Clock
@@ -236,6 +243,7 @@ export class Engine {
   private readonly chime: Chime
   private readonly metronome: Metronome
   private readonly tuner: Tuner
+  private readonly noteReader: NoteReader
   private readonly recorder: Recorder
   private readonly clock: Clock
   private readonly timeZone: string | undefined
@@ -276,10 +284,13 @@ export class Engine {
     const explained = new ExplainedFlag()
     this.tuner = deps.tuner ?? new Tuner({explained})
     this.recorder = deps.recorder ?? new Recorder({explained})
+    this.noteReader = deps.noteReader ?? new NoteReader({explained})
     this.unsubscribeMetronome.push(
       this.tuner.onChange(() => this.refreshTuner()),
       this.tuner.onReading(() => this.paintTuner()),
       this.recorder.onChange(() => this.refreshRecorder()),
+      this.noteReader.onChange(() => this.refreshNoteReader()),
+      this.noteReader.onReading(() => this.paintNoteReader()),
     )
     this.muteVideo = readMuteVideo(this.ownerId())
     this.unsubscribeMetronome.push(
@@ -352,6 +363,7 @@ export class Engine {
     this.root.removeEventListener("change", this.onChange)
     this.metronome.destroy()
     this.tuner.destroy()
+    this.noteReader.destroy()
     this.recorder.destroy()
     for (const off of this.unsubscribeMetronome) off()
     if (this.tempoTimer) clearTimeout(this.tempoTimer)
@@ -628,6 +640,10 @@ export class Engine {
     }
     if (id.startsWith("tuner-")) {
       this.onTunerClick(id)
+      return
+    }
+    if (id.startsWith("note-reader-")) {
+      this.onNoteReaderClick(id)
       return
     }
     if (id.startsWith("recorder-")) {
@@ -962,6 +978,7 @@ export class Engine {
   private onPageHide = () => {
     this.material.pause()
     this.tuner.stop()
+    this.noteReader.stop()
     this.recorder.pageHidden()
     this.onHide()
   }
@@ -1071,7 +1088,10 @@ export class Engine {
     this.setView(viewOf(session))
 
     // The summary ends the recording; the take stays held until the page is left (research R-12).
-    if (this.summaryShowing()) this.recorder.stop()
+    if (this.summaryShowing()) {
+      this.recorder.stop()
+      this.noteReader.stop()
+    }
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
     const blocksHeading = frame.layout.querySelector("#practice-blocks-heading")
@@ -1165,6 +1185,7 @@ export class Engine {
     if (tools.includes("metronome")) panels.metronome = this.metronomeView()
     if (tools.includes("tuner")) panels.tuner = renderTunerPanel(this.tuner.viewState())
     if (tools.includes("recorder")) panels.recorder = renderRecorderPanel(this.recorder.viewState())
+    if (tools.includes("note_reader")) panels.note_reader = renderNoteReaderPanel(this.noteReader.viewState())
     return renderToolsColumn({tools, panels, hasClips: block.clips.length > 0})
   }
 
@@ -1184,8 +1205,11 @@ export class Engine {
   ///// Tuner (043)
 
   private onTunerClick(id: string): void {
-    // The microphone is the tuner's from here: a recording in progress stops into review first.
-    if (id === "tuner-allow" || id === "tuner-start" || id === "tuner-retry") this.recorder.interrupt()
+    // The microphone is the tuner's from here: a recording in progress stops into review first, and Note Reader stops.
+    if (id === "tuner-allow" || id === "tuner-start" || id === "tuner-retry") {
+      this.recorder.interrupt()
+      this.noteReader.stop()
+    }
     if (id === "tuner-allow") {
       this.pendingFocus = "tuner-stop"
       this.tuner.allow()
@@ -1216,6 +1240,59 @@ export class Engine {
     current.replaceWith(renderTunerPanel(state))
     if (state.phase === "error") document.getElementById("tuner-retry")?.focus()
     else if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
+  }
+
+  ///// Note Reader (101)
+
+  private onNoteReaderClick(id: string): void {
+    // The microphone is Note Reader's from here: the tuner stops and a recording stops into review first (FR-012).
+    if (id === "note-reader-allow" || id === "note-reader-start" || id === "note-reader-retry") {
+      this.tuner.stop()
+      this.recorder.interrupt()
+    }
+    if (id === "note-reader-allow") {
+      // Marking the shared flag redraws the tuner and recorder panels first, and that redraw would consume a
+      // pending focus: the Stop button is already in the page once allow() returns, so it takes the focus here.
+      this.noteReader.allow()
+      document.getElementById("note-reader-stop")?.focus()
+    }
+    else if (id === "note-reader-start" || id === "note-reader-retry") {
+      this.pendingFocus = "note-reader-stop"
+      this.noteReader.start()
+    }
+    else if (id === "note-reader-stop") {
+      this.pendingFocus = "note-reader-start"
+      this.noteReader.stop()
+    }
+  }
+
+  /** The phase or the spelling changed: redraw the panel, keeping the focused control. */
+  private refreshNoteReader(): void {
+    if (this.destroyed) return
+    const current = this.root.querySelector<HTMLElement>("#note-reader")
+    if (!current) return
+    const state = this.noteReader.viewState()
+    // Same phase and notices: only the trail, the announcement and the reading changed. They are written in place, so the
+    // polite live region keeps its node and a new stable note is spoken.
+    const ambientShown = current.querySelector("#note-reader-ambient") !== null
+    if (current.dataset.phase === state.phase && ambientShown === (state.phase === "listening" && state.ambient)) {
+      paintNoteReaderTrail(current, state)
+      paintNoteReaderReading(current, state.reading, state)
+      return
+    }
+    const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
+    this.pendingFocus = null
+    current.replaceWith(renderNoteReaderPanel(state))
+    // A new error moves focus to Try again.
+    if (state.phase === "error") document.getElementById("note-reader-retry")?.focus()
+    else if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
+  }
+
+  /** One reading per animation frame: only the changing nodes are written. */
+  private paintNoteReader(): void {
+    if (this.destroyed) return
+    const state = this.noteReader.viewState()
+    paintNoteReaderReading(this.root, state.reading, state)
   }
 
   ///// Recorder (044)
@@ -1263,6 +1340,7 @@ export class Engine {
   /** The microphone is the recorder's alone while it records; the clip and the video pause first. */
   private startRecording(allow = false): void {
     this.tuner.stop()
+    this.noteReader.stop()
     this.material.pause()
     if (allow) this.recorder.allow()
     else this.recorder.start()
@@ -1295,6 +1373,7 @@ export class Engine {
   /** The tuner is told whether the metronome or a clip is sounding (research R-11). */
   private syncAmbient(): void {
     this.tuner.setAmbient(this.metronome.on || this.mediaPlaying)
+    this.noteReader.setAmbient(this.metronome.on || this.mediaPlaying)
     this.recorder.setMetronome(this.metronome.on)
   }
 
@@ -1319,8 +1398,10 @@ export class Engine {
     if (id === this.metroFocus) return
     this.metroFocus = id
     this.tuner.reset()
+    this.noteReader.reset()
     this.recorder.focusBlock(block?.id ?? null, block?.exerciseId ?? null, this.ownerId())
     if (block) this.tuner.setTuning(block.tuning)
+    this.noteReader.setSpelling(block ? spellingFor(block.tuning) : "sharp")
     this.mediaPlaying = false
     this.applyMediaMute()
     this.syncAmbient()

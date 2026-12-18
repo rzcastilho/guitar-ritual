@@ -6,6 +6,7 @@ import {MutePreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
 import {Recorder} from "../js/practice/recorder"
+import {NoteReader} from "../js/practice/note_reader"
 import {Tuner} from "../js/practice/tuner"
 import {ExplainedFlag} from "../js/practice/tuner_explained"
 import {FakeCapture} from "./support/fake_capture"
@@ -36,6 +37,7 @@ type SetupOptions = {
   audioAdapter?: ReturnType<typeof fakeAudioFactory>["factory"]
   metronome?: Metronome
   tuner?: Tuner
+  noteReader?: NoteReader
   recorder?: Recorder
   animateSessionEnd?: boolean
 }
@@ -67,6 +69,7 @@ async function setup(reply: LoadReply = okReply(), options: SetupOptions = {}) {
       waveform: false,
       metronome: options.metronome,
       tuner: options.tuner,
+      noteReader: options.noteReader,
       recorder: options.recorder,
       uuid: () => `uuid-${++n}`,
     },
@@ -1647,5 +1650,350 @@ describe("recorder and tuner arbitrate the microphone (US6)", () => {
     await flush()
     capture.started()
     expect($("#recorder")!.dataset.phase).toBe("recording")
+  })
+})
+
+describe("note reader lifecycle (101 US1)", () => {
+  const READER_BLOCKS = [
+    {...BLOCKS[0], id: "n1", tools: ["note_reader"], tuning: "half_step_down"},
+    {...BLOCKS[1], id: "n2", tools: ["note_reader"], tuning: "drop_d"},
+    {...BLOCKS[2], id: "n3", tools: ["note_reader"]},
+    {...BLOCKS[0], id: "n4", tools: []},
+  ]
+
+  function readerSetup() {
+    const mic = new FakeMicrophone()
+    const noteReader = new NoteReader({microphone: mic.factory, storage: new MemoryStorage({"fretmonk:tuner:explained": "1"}), frame: cb => cb()})
+    return {mic, noteReader}
+  }
+
+  it("shows the well only for a block with the tool, with Start and no microphone yet", async () => {
+    const {mic, noteReader} = readerSetup()
+    await setup(okReply({blocks: READER_BLOCKS}), {noteReader})
+    expect($("#practice-tool-note_reader")).not.toBeNull()
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect($("#note-reader-start")).not.toBeNull()
+    expect(mic.calls).toBe(0)
+    click("#practice-block-n4")
+    expect($("#practice-tool-note_reader")).toBeNull()
+  })
+
+  it("Start listens and moves focus to Stop; Stop releases and moves focus to Start", async () => {
+    const {mic, noteReader} = readerSetup()
+    await setup(okReply({blocks: READER_BLOCKS}), {noteReader})
+    click("#note-reader-start")
+    expect(mic.calls).toBe(1)
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("listening")
+    expect(document.activeElement!.id).toBe("note-reader-stop")
+    click("#note-reader-stop")
+    expect(mic.open).toBe(false)
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect(document.activeElement!.id).toBe("note-reader-start")
+  })
+
+  it("names notes in the spelling of the block's tuning", async () => {
+    const {noteReader} = readerSetup()
+    await setup(okReply({blocks: READER_BLOCKS}), {noteReader})
+    // half-step down → flats
+    expect(noteReader.viewState().spelling).toBe("flat")
+    click("#practice-block-n2") // drop D → sharps
+    expect(noteReader.viewState().spelling).toBe("sharp")
+    click("#practice-block-n3") // no tuning → standard → sharps
+    expect(noteReader.viewState().spelling).toBe("sharp")
+    click("#practice-block-n1")
+    expect(noteReader.viewState().spelling).toBe("flat")
+  })
+
+  it("a block change releases the microphone", async () => {
+    const {mic, noteReader} = readerSetup()
+    await setup(okReply({blocks: READER_BLOCKS}), {noteReader})
+    click("#note-reader-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    click("#practice-block-n2")
+    expect(mic.open).toBe(false)
+    expect(noteReader.viewState().phase).toBe("start")
+  })
+
+  it("destroy releases the microphone", async () => {
+    const {mic, noteReader} = readerSetup()
+    const {engine} = await setup(okReply({blocks: READER_BLOCKS}), {noteReader})
+    click("#note-reader-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    engine.destroy()
+    expect(mic.open).toBe(false)
+  })
+})
+
+describe("note reader first-use explanation (101 US3)", () => {
+  const BLOCKS_SHARED = [{...BLOCKS[0], id: "s1", exercise_id: "ex-1", tools: ["tuner", "recorder", "note_reader"]}]
+
+  function shared(flag = false) {
+    const storage = new MemoryStorage(flag ? {"fretmonk:tuner:explained": "1"} : {})
+    const explained = new ExplainedFlag(storage)
+    const mic = new FakeMicrophone()
+    const capture = new FakeCapture()
+    const tuner = new Tuner({microphone: mic.factory, explained, frame: cb => cb()})
+    const recorder = new Recorder({capture: capture.factory, store: async () => new MemoryRecordingStore(), explained})
+    const noteReaderMic = new FakeMicrophone()
+    const noteReader = new NoteReader({microphone: noteReaderMic.factory, explained, frame: cb => cb()})
+    return {storage, mic, noteReaderMic, capture, tuner, recorder, noteReader}
+  }
+
+  it("shows the explanation and requests no microphone when the block opens", async () => {
+    const {noteReaderMic, tuner, recorder, noteReader} = shared()
+    await setup(okReply({blocks: BLOCKS_SHARED}), {tuner, recorder, noteReader})
+    expect($("#note-reader")!.dataset.phase).toBe("explain")
+    expect($("#note-reader-allow")).not.toBeNull()
+    expect($("#note-reader-start")).toBeNull()
+    expect(noteReaderMic.calls).toBe(0)
+  })
+
+  it("Allow stores the flag, listens and moves focus to Stop", async () => {
+    const {storage, noteReaderMic, tuner, recorder, noteReader} = shared()
+    await setup(okReply({blocks: BLOCKS_SHARED}), {tuner, recorder, noteReader})
+    click("#note-reader-allow")
+    expect(storage.getItem("fretmonk:tuner:explained")).toBe("1")
+    expect(noteReaderMic.calls).toBe(1)
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("listening")
+    expect(document.activeElement!.id).toBe("note-reader-stop")
+  })
+
+  it("moves to Start when the tuner's Allow marks the flag", async () => {
+    const {noteReaderMic, tuner, recorder, noteReader} = shared()
+    await setup(okReply({blocks: BLOCKS_SHARED}), {tuner, recorder, noteReader})
+    click("#tuner-allow")
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect($("#note-reader-allow")).toBeNull()
+    expect(noteReaderMic.calls).toBe(0)
+  })
+
+  it("moves to Start when the recorder's Allow marks the flag", async () => {
+    const {noteReaderMic, tuner, recorder, noteReader} = shared()
+    await setup(okReply({blocks: BLOCKS_SHARED}), {tuner, recorder, noteReader})
+    click("#recorder-allow")
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect(noteReaderMic.calls).toBe(0)
+  })
+
+  it("the tuner skips its explanation after Note Reader's Allow", async () => {
+    const {tuner, recorder, noteReader} = shared()
+    await setup(okReply({blocks: BLOCKS_SHARED}), {tuner, recorder, noteReader})
+    click("#note-reader-allow")
+    await flush()
+    expect($("#tuner")!.dataset.phase).toBe("start")
+    expect($("#recorder")!.dataset.phase).not.toBe("explain")
+  })
+})
+
+describe("note reader failures and ambient sound (101 US4)", () => {
+  const BLOCKS_N = [
+    {...BLOCKS[0], id: "m1", tools: ["metronome", "note_reader"], exercise_id: "ex-1", start_bpm: 60, target_bpm: 80},
+    {...BLOCKS[2], id: "m2", tools: ["note_reader"]},
+  ]
+
+  function readerSetup(options: ConstructorParameters<typeof FakeMicrophone>[0] = {}) {
+    const mic = new FakeMicrophone(options)
+    const noteReader = new NoteReader({microphone: mic.factory, storage: new MemoryStorage({"fretmonk:tuner:explained": "1"}), frame: cb => cb()})
+    const metronome = new Metronome({audio: new PracticeAudio({createContext: () => null})})
+    return {mic, noteReader, metronome}
+  }
+
+  it("an error shows the alert and moves focus to Try again, which reopens the microphone", async () => {
+    const {mic, noteReader, metronome} = readerSetup({reject: "denied"})
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("error")
+    expect($("#note-reader-error")!.getAttribute("role")).toBe("alert")
+    expect($("#note-reader-error")!.dataset.cause).toBe("denied")
+    expect(document.activeElement!.id).toBe("note-reader-retry")
+    mic.reject = undefined
+    click("#note-reader-retry")
+    await flush()
+    expect(mic.calls).toBe(2)
+    expect($("#note-reader")!.dataset.phase).toBe("listening")
+    expect(document.activeElement!.id).toBe("note-reader-stop")
+  })
+
+  it("the metronome and the timer keep working after an error", async () => {
+    const {noteReader, metronome} = readerSetup({reject: "missing"})
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    click("#metronome-toggle")
+    expect(metronome.on).toBe(true)
+    expect($("#practice-timer")).not.toBeNull()
+  })
+
+  it("a disconnected microphone shows the notice in the start state and does not restart", async () => {
+    const {mic, noteReader, metronome} = readerSetup()
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    mic.end()
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect($("#note-reader-disconnected")).not.toBeNull()
+    await flush()
+    expect(mic.calls).toBe(1)
+  })
+
+  it("the ambient notice follows the metronome while listening and never stops it", async () => {
+    const {noteReader, metronome} = readerSetup()
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    expect($("#note-reader-ambient")).toBeNull()
+    click("#metronome-toggle")
+    expect(noteReader.viewState().ambient).toBe(true)
+    expect($("#note-reader-ambient")).not.toBeNull()
+    expect(metronome.on).toBe(true)
+    click("#metronome-toggle")
+    expect(noteReader.viewState().ambient).toBe(false)
+    expect($("#note-reader-ambient")).toBeNull()
+  })
+
+  it("a focus change resets the reader and drops an error", async () => {
+    const {noteReader, metronome} = readerSetup({reject: "in_use"})
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    expect($("#note-reader")!.dataset.phase).toBe("error")
+    click("#practice-block-m2")
+    expect($("#note-reader")!.dataset.phase).toBe("start")
+    expect($("#note-reader-error")).toBeNull()
+  })
+
+  it("pagehide stops the microphone", async () => {
+    const {mic, noteReader, metronome} = readerSetup()
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    window.dispatchEvent(new Event("pagehide"))
+    expect(mic.open).toBe(false)
+  })
+
+  it("the session summary stops the microphone", async () => {
+    const {mic, noteReader, metronome} = readerSetup()
+    await setup(okReply({blocks: BLOCKS_N}), {noteReader, metronome})
+    click("#note-reader-start")
+    await flush()
+    expect(mic.open).toBe(true)
+    click("#practice-complete")
+    click("#practice-complete")
+    expect($("#practice-engine")!.dataset.view).toBe("summary")
+    expect(mic.open).toBe(false)
+    expect(noteReader.viewState().phase).toBe("start")
+  })
+})
+
+describe("tuner, recorder and note reader arbitrate the microphone (101 US5)", () => {
+  const BLOCKS_TRIO = [{...BLOCKS[0], id: "t1", exercise_id: "ex-1", tools: ["tuner", "recorder", "note_reader"]}]
+
+  async function open() {
+    const explained = new ExplainedFlag(new MemoryStorage({"fretmonk:tuner:explained": "1"}))
+    const mic = new FakeMicrophone()
+    const capture = new FakeCapture()
+    const noteReaderMic = new FakeMicrophone()
+    const tuner = new Tuner({microphone: mic.factory, explained, frame: cb => cb()})
+    const recorder = new Recorder({capture: capture.factory, store: async () => new MemoryRecordingStore(), explained})
+    const noteReader = new NoteReader({microphone: noteReaderMic.factory, explained, frame: cb => cb()})
+    await setup(okReply({blocks: BLOCKS_TRIO} as never), {tuner, recorder, noteReader})
+    await vi.advanceTimersByTimeAsync(100)
+    return {mic, capture, noteReaderMic, tuner, recorder, noteReader}
+  }
+
+  type Env = Awaited<ReturnType<typeof open>>
+
+  /** How many tools hold the microphone, from the three controllers' own states. */
+  function listening(env: Env): number {
+    return [
+      env.tuner.viewState().phase === "listening",
+      env.recorder.viewState().phase === "recording",
+      env.noteReader.viewState().phase === "listening",
+    ].filter(Boolean).length
+  }
+
+  async function press(env: Env, selector: string) {
+    click(selector)
+    await flush()
+    if (selector.startsWith("#recorder-")) env.capture.started()
+  }
+
+  it("Note Reader start stops a listening tuner without an error", async () => {
+    const env = await open()
+    await press(env, "#tuner-start")
+    expect(env.tuner.viewState().phase).toBe("listening")
+    await press(env, "#note-reader-start")
+    expect(env.noteReader.viewState().phase).toBe("listening")
+    expect(env.tuner.viewState().phase).toBe("start")
+    expect(env.mic.open).toBe(false)
+    expect($("#tuner-error")).toBeNull()
+    expect(listening(env)).toBe(1)
+  })
+
+  it("Note Reader start interrupts a recording into review", async () => {
+    const env = await open()
+    await press(env, "#recorder-start")
+    expect(env.recorder.viewState().phase).toBe("recording")
+    await press(env, "#note-reader-start")
+    expect(env.recorder.viewState().phase).toBe("review")
+    expect(env.recorder.viewState().take).not.toBeNull()
+    expect(env.capture.open).toBe(false)
+    expect(env.noteReader.viewState().phase).toBe("listening")
+    expect(listening(env)).toBe(1)
+  })
+
+  it("the tuner's start stops Note Reader and clears its trail", async () => {
+    const env = await open()
+    await press(env, "#note-reader-start")
+    await press(env, "#tuner-start")
+    expect(env.noteReader.viewState().phase).toBe("start")
+    expect(env.noteReader.viewState().trail).toEqual([])
+    expect(env.noteReaderMic.open).toBe(false)
+    expect(env.tuner.viewState().phase).toBe("listening")
+    expect($("#note-reader-error")).toBeNull()
+    expect(listening(env)).toBe(1)
+  })
+
+  it("starting a recording stops Note Reader", async () => {
+    const env = await open()
+    await press(env, "#note-reader-start")
+    await press(env, "#recorder-start")
+    expect(env.noteReader.viewState().phase).toBe("start")
+    expect(env.noteReaderMic.open).toBe(false)
+    expect(env.recorder.viewState().phase).toBe("recording")
+    expect(listening(env)).toBe(1)
+  })
+
+  it("tuner → Note Reader → recorder → Note Reader leaves exactly one tool listening each time", async () => {
+    const env = await open()
+    for (const selector of ["#tuner-start", "#note-reader-start", "#recorder-start", "#note-reader-start"]) {
+      await press(env, selector)
+      expect(listening(env)).toBe(1)
+      expect($("#tuner-error, #note-reader-error, #recorder-error")).toBeNull()
+    }
+    expect(env.recorder.viewState().phase).toBe("review")
+    expect(env.noteReader.viewState().phase).toBe("listening")
+  })
+
+  it("Try again on Note Reader also displaces the tuner", async () => {
+    const env = await open()
+    env.noteReaderMic.reject = "in_use"
+    await press(env, "#note-reader-start")
+    expect(env.noteReader.viewState().phase).toBe("error")
+    await press(env, "#tuner-start")
+    expect(env.tuner.viewState().phase).toBe("listening")
+    env.noteReaderMic.reject = undefined
+    await press(env, "#note-reader-retry")
+    expect(env.noteReader.viewState().phase).toBe("listening")
+    expect(env.tuner.viewState().phase).toBe("start")
+    expect(listening(env)).toBe(1)
   })
 })

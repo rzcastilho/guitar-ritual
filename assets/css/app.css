@@ -9696,6 +9696,112 @@ button.clip-thumb:hover .clip-thumb-play {
 }
 /* @tokens-only end recorder */
 
+/* Note Reader measures (101): lengths with no token. */
+:root {
+  --note-reader-panel-measure: 320px;
+  --note-reader-mic-measure: 40px;
+}
+
+/* @tokens-only begin note-reader */
+.note-reader {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--fm-space-6);
+  min-block-size: var(--note-reader-panel-measure);
+}
+
+.note-reader-mic-icon {
+  align-self: center;
+  inline-size: var(--note-reader-mic-measure);
+  block-size: var(--note-reader-mic-measure);
+  margin-block-start: var(--fm-space-6);
+  color: var(--fm-color-text-tertiary);
+}
+
+.note-reader-explanation {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body);
+  text-align: center;
+}
+
+.note-reader-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fm-space-3);
+  padding-block: var(--fm-space-6);
+}
+
+.note-reader-note {
+  display: block;
+  text-align: center;
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-numeral);
+  font-weight: var(--fm-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.note-reader-note-empty {
+  color: var(--fm-color-text-tertiary);
+}
+
+.note-reader-solfege {
+  margin: 0;
+  text-align: center;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-large);
+  font-weight: var(--fm-font-weight-medium);
+}
+
+.note-reader-solfege[hidden] {
+  display: none;
+}
+
+.note-reader-detail {
+  margin: 0;
+  text-align: center;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-reader-trail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--fm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-reader-trail-entry {
+  padding-block: var(--fm-space-2);
+  padding-inline: var(--fm-space-5);
+  background: var(--fm-color-bg-raised);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-primary);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-reader-notice-text {
+  margin: 0;
+}
+
+.note-reader-action {
+  inline-size: 100%;
+  min-block-size: var(--fm-size-target-min);
+  margin-block-start: auto;
+}
+/* @tokens-only end note-reader */
+
 /* Exercise origin control at phone width (045, R-23, L14): full width, the items sharing each row.
    Three items with a count do not fit one row at the 12 px label inset, so the counts are left out here: the count
    line below the control still reports them. The 480 px breakpoint is a literal, so the rule lives outside the

@@ -4,6 +4,7 @@ import {
   MARK_TYPES,
   SCALES,
   TUNINGS,
+  accidental,
   base,
   cagedShift,
   crop,
@@ -20,6 +21,7 @@ import {
   npsPattern,
   npsPerString,
   npsPositionCount,
+  octaveOf,
   openMidi,
   openPitches,
   positions,
@@ -590,5 +592,51 @@ describe("tuner targets", () => {
     for (let midi = 28; midi <= 90; midi++) expect(nearestMidi(midiFrequency(midi))).toBe(midi)
     expect(nearestMidi(445)).toBe(69)
     expect(nearestMidi(454)).toBe(70)
+  })
+})
+
+describe("accidental and octaveOf (Note Reader)", () => {
+  it("changes octave at C", () => {
+    expect(octaveOf(59)).toBe(3)
+    expect(octaveOf(60)).toBe(4)
+    expect(octaveOf(40)).toBe(2)
+    expect(octaveOf(69)).toBe(4)
+    expect(octaveOf(12)).toBe(0)
+  })
+
+  it("spells the five accidental pitch classes with sharps", () => {
+    const sharps = [1, 3, 6, 8, 10].map(pc => accidental(pc, "sharp"))
+    expect(sharps).toEqual([
+      {letter: "c", symbol: "♯"},
+      {letter: "d", symbol: "♯"},
+      {letter: "f", symbol: "♯"},
+      {letter: "g", symbol: "♯"},
+      {letter: "a", symbol: "♯"},
+    ])
+  })
+
+  it("spells the five accidental pitch classes with flats", () => {
+    const flats = [1, 3, 6, 8, 10].map(pc => accidental(pc, "flat"))
+    expect(flats).toEqual([
+      {letter: "d", symbol: "♭"},
+      {letter: "e", symbol: "♭"},
+      {letter: "g", symbol: "♭"},
+      {letter: "a", symbol: "♭"},
+      {letter: "b", symbol: "♭"},
+    ])
+  })
+
+  it("leaves the seven naturals bare in both spellings", () => {
+    const letters = [0, 2, 4, 5, 7, 9, 11]
+    for (const spelling of ["sharp", "flat"] as const) {
+      expect(letters.map(pc => accidental(pc, spelling))).toEqual(
+        ["c", "d", "e", "f", "g", "a", "b"].map(letter => ({letter, symbol: ""})),
+      )
+    }
+  })
+
+  it("wraps a pitch class outside 0…11", () => {
+    expect(accidental(12, "sharp")).toEqual({letter: "c", symbol: ""})
+    expect(accidental(-2, "flat")).toEqual({letter: "b", symbol: "♭"})
   })
 })

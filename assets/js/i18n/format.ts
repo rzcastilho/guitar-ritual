@@ -1,4 +1,5 @@
 import {currentLocale, t, tn} from "./catalog"
+import {accidental, octaveOf, type Spelling} from "../music/theory"
 
 /**
  * The client's one formatter for durations, numbers, dates and ordinals (04-patterns.md § 5.3;
@@ -32,6 +33,37 @@ export function formatDecimal(value: number, digits: number): string {
 /** A frequency with one decimal: "82.4 Hz" in en-US, "82,4 Hz" in pt-BR (client only, no server twin). */
 export function formatFrequency(hz: number): string {
   return t("tuner.frequency", {value: formatDecimal(hz, 1)})
+}
+
+/** A note with its octave: "E2", "E♭2", "D♯3" (client only, no server twin). */
+export function formatNoteName(midi: number, spelling: Spelling): string {
+  const {letter, symbol} = accidental(midi, spelling)
+  return t("note_reader.note", {note: `${letter.toUpperCase()}${symbol}`, octave: String(octaveOf(midi))})
+}
+
+/** A fixed-do solfege note with its octave: "Mi 2", "Mi♭ 2", "Ré♯ 3" (client only, no server twin). */
+export function formatSolfegeName(midi: number, spelling: Spelling): string {
+  const {letter, symbol} = accidental(midi, spelling)
+  return t("note_reader.solfege_name", {
+    syllable: t(`note_reader.solfege.${letter}`),
+    accidental: symbol,
+    octave: String(octaveOf(midi)),
+  })
+}
+
+/**
+ * Whole cents with their sign: "+20 cents", "−20 cents" (U+2212), "0 cents" (client only, no server
+ * twin). The plural follows the absolute value.
+ */
+export function formatCents(rounded: number): string {
+  const size = Math.abs(rounded)
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "\u2212" : ""
+  return tn("note_reader.cents", size, {cents: `${sign}${size}`})
+}
+
+/** Whether the language shows the solfege line: the catalog flag `note_reader.show_solfege` is not empty. */
+export function showsSolfege(): boolean {
+  return t("note_reader.show_solfege") !== ""
 }
 
 /** A playback rate with at most two fraction digits: "0.75×" in en-US, "0,75×" in pt-BR. */

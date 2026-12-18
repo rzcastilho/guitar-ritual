@@ -334,4 +334,19 @@ defmodule Fretmonk.DataExportTest do
     assert "tuner" in tools
     refute "fretboard_scales" in tools
   end
+
+  test "a block with note_reader lists it after the other tools", %{scope: scope} do
+    plan = Fretmonk.PlansFixtures.plan_fixture(scope, name: "Reader plan")
+    exercise = Fretmonk.ExercisesFixtures.exercise_fixture(scope)
+
+    Fretmonk.PlansFixtures.legacy_fretboard_block_fixture(scope, plan, exercise, [
+      "note_reader",
+      "recorder"
+    ])
+
+    doc = scope |> export() |> decode()
+    exported = Enum.find(doc["plans"], &(&1["name"] == "Reader plan"))
+
+    assert [%{"tools" => ["recorder", "note_reader"]}] = exported["blocks"]
+  end
 end

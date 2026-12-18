@@ -15,6 +15,7 @@ import {
   studyDays,
   todayFor,
   weekTotal,
+  type Change,
   type ServerBlock,
   type ServerPlan,
 } from "../js/plan/model"
@@ -171,6 +172,19 @@ describe("block edits", () => {
     expect(setBlockTool(on, "a", "metronome", true).days[2][0].tools).toEqual(["metronome"])
     expect(setBlockTool(on, "a", "metronome", false).days[2][0].tools).toEqual([])
     expect(setBlockTool(on, "zzz", "metronome", false)).toBe(on)
+  })
+
+  it("switches Note Reader on and off, keeping the other tools", () => {
+    const base = setBlockTool(state(), "a", "metronome", true)
+    const on = setBlockTool(base, "a", "note_reader", true)
+    expect(on.days[2][0].tools).toEqual(["metronome", "note_reader"])
+    expect(setBlockTool(on, "a", "note_reader", true).days[2][0].tools).toEqual(["metronome", "note_reader"])
+    expect(setBlockTool(on, "a", "note_reader", false).days[2][0].tools).toEqual(["metronome"])
+  })
+
+  it("accepts note_reader in the set_tool op", () => {
+    const change: Change = {id: "c1", plan_id: "p", op: "set_tool", block_id: "a", tool: "note_reader", on: true}
+    expect(change.op).toBe("set_tool")
   })
 })
 

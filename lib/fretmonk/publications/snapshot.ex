@@ -77,15 +77,16 @@ defmodule Fretmonk.Publications.Snapshot do
   def normalize(document), do: document |> Jason.encode!() |> Jason.decode!()
 
   @doc """
-  A stored document as it reads today: the legacy `fretboard_scales` tool is dropped from every
-  block, so a snapshot taken before it was retired compares equal to a fresh build (R-12).
+  A stored document as it reads today: the legacy `fretboard_scales` tool and `note_reader` are
+  dropped from every block, so a snapshot taken before they were retired or added compares equal
+  to a fresh build (R-12).
   """
   @spec readable(document()) :: document()
   def readable(%{"blocks" => blocks} = document) when is_list(blocks) do
     blocks =
       Enum.map(blocks, fn block ->
         Map.update(block, "tools", [], fn tools ->
-          tools |> Tool.readable() |> Enum.map(&Atom.to_string/1)
+          tools |> Tool.publishable() |> Enum.map(&Atom.to_string/1)
         end)
       end)
 
@@ -226,7 +227,7 @@ defmodule Fretmonk.Publications.Snapshot do
 
   defp category(value), do: Enum.find(Category.values(), &(Atom.to_string(&1) == value))
 
-  defp tools(values), do: Tool.readable(values || [])
+  defp tools(values), do: Tool.publishable(values || [])
 
   # Positions are renumbered per day from 0 without gaps, whatever the rows held.
   defp dense_positions(blocks) do
@@ -244,7 +245,7 @@ defmodule Fretmonk.Publications.Snapshot do
       "duration_minutes" => block.duration_minutes,
       "start_bpm" => block.start_bpm,
       "target_bpm" => block.target_bpm,
-      "tools" => block.tools |> Tool.readable() |> Enum.map(&Atom.to_string/1),
+      "tools" => block.tools |> Tool.publishable() |> Enum.map(&Atom.to_string/1),
       "exercise" => Map.fetch!(refs, block.exercise_id)
     }
   end

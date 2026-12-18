@@ -9,7 +9,7 @@ import {
   sessionsOn,
   signInFresh,
 } from "../support/practice";
-import { installFakeMicrophone } from "../support/microphone";
+import { installFakeMicrophone, setMicFrequency, silenceMic } from "../support/microphone";
 import { recorder, recordFor, recordingRows, skipExplanation } from "../support/recorder";
 
 // US2-3/4 and FR-017: progress made offline is kept, shown as pending, and stored exactly once.
@@ -97,5 +97,34 @@ test("the recorder records, keeps, plays and deletes while offline", async ({ br
   await page.locator("[data-recording-delete]").first().click();
   await expect(recordingRows(page)).toHaveCount(0);
   await expect(page.locator("#recorder-empty")).toBeVisible();
+  await context.close();
+});
+
+// Principle I: Note Reader listens, reads and keeps its trail with no network once the page is loaded.
+test("Note Reader starts, reads and keeps its trail while offline", async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: "America/Sao_Paulo" });
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem("fretmonk:tuner:explained", "1"));
+  await page.clock.install({ time: TUESDAY_NOON });
+  await page.clock.resume();
+  await installFakeMicrophone(page, { frequency: 82.41 });
+  await signInFresh(page);
+  await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 5, tools: ["note_reader"] }]);
+  await openPractice(page);
+  await expect(page.locator("#note-reader")).toHaveAttribute("data-phase", "start");
+
+  await context.setOffline(true);
+  await page.locator("#note-reader-start").click();
+  await expect(page.locator("#note-reader")).toHaveAttribute("data-phase", "listening");
+  await expect(page.locator("#note-reader-note")).toHaveText("E2");
+  await expect(page.locator("#note-reader-trail li")).toHaveText(["E2"], { timeout: 4000 });
+
+  await setMicFrequency(page, 110);
+  await expect(page.locator("#note-reader-note")).toHaveText("A2");
+  await expect(page.locator("#note-reader-trail li")).toHaveText(["E2", "A2"], { timeout: 4000 });
+
+  await silenceMic(page);
+  await expect(page.locator("#note-reader")).toHaveAttribute("data-has-reading", "false", { timeout: 4000 });
+  await expect(page.locator("#note-reader-trail li")).toHaveText(["E2", "A2"]);
   await context.close();
 });

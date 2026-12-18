@@ -123,6 +123,29 @@ export function noteKey(pc: number, spelling: Spelling = "sharp"): string {
   return `fretboard.note.${keys[mod12(pc)]}`
 }
 
+const NATURAL_LETTERS = ["c", "d", "e", "f", "g", "a", "b"] as const
+
+export type NoteLetter = (typeof NATURAL_LETTERS)[number]
+
+// Pitch class → index in NATURAL_LETTERS and accidental, per spelling.
+const SHARP_SPELLING: readonly (readonly [number, "" | "♯"])[] = [
+  [0, ""], [0, "♯"], [1, ""], [1, "♯"], [2, ""], [3, ""], [3, "♯"], [4, ""], [4, "♯"], [5, ""], [5, "♯"], [6, ""],
+]
+const FLAT_SPELLING: readonly (readonly [number, "" | "♭"])[] = [
+  [0, ""], [1, "♭"], [1, ""], [2, "♭"], [2, ""], [3, ""], [4, "♭"], [4, ""], [5, "♭"], [5, ""], [6, "♭"], [6, ""],
+]
+
+/** Natural letter key ("c"…"b") and accidental symbol ("", "♯", "♭") of a pitch class in a spelling. */
+export function accidental(pc: number, spelling: Spelling): {letter: NoteLetter; symbol: "" | "♯" | "♭"} {
+  const [letter, symbol] = (spelling === "flat" ? FLAT_SPELLING : SHARP_SPELLING)[mod12(pc)]
+  return {letter: NATURAL_LETTERS[letter], symbol}
+}
+
+/** Scientific-pitch octave of a MIDI number: floor(midi / 12) - 1 (C4 = 60). */
+export function octaveOf(midi: number): number {
+  return Math.floor(midi / 12) - 1
+}
+
 /** Frequency in Hz of a MIDI note number (A4 = 69 = 440 Hz). */
 export function midiFrequency(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12)

@@ -304,8 +304,11 @@ describe("locale files", () => {
   })
 
   it("every value is non-empty", () => {
+    // Catalog flags: an empty value means "off" in that language (research R-10).
+    const flags = new Set(["note_reader.show_solfege"])
     for (const file of files) {
       for (const [key, value] of Object.entries(load(file))) {
+        if (flags.has(key)) continue
         for (const text of typeof value === "string" ? [value] : Object.values(value)) {
           expect(text.trim(), `${file}: ${key}`).not.toBe("")
         }

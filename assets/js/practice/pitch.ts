@@ -17,8 +17,11 @@ const NO_PITCH = (rms: number): PitchFrame => ({frequency: 0, clarity: 0, rms, p
 // One NSDF buffer, grown on demand and reused by every window.
 let nsdf = new Float64Array(0)
 
-/** Pitch of one window of mono samples; `pitched` follows data-model.md § 4. */
-export function detectPitch(samples: Float32Array, sampleRate: number): PitchFrame {
+/**
+ * Pitch of one window of mono samples; `pitched` follows data-model.md § 4. `maxHz` is the highest
+ * frequency read as pitched: the tuner keeps `MAX_HZ`, Note Reader passes its own ceiling.
+ */
+export function detectPitch(samples: Float32Array, sampleRate: number, maxHz = MAX_HZ): PitchFrame {
   const n = samples.length
   let energy = 0
   for (let i = 0; i < n; i++) energy += samples[i] * samples[i]
@@ -68,6 +71,6 @@ export function detectPitch(samples: Float32Array, sampleRate: number): PitchFra
   const clarity = Math.min(1, b - 0.25 * (a - c) * shift)
   const frequency = sampleRate / lag
 
-  const pitched = clarity >= MIN_CLARITY && frequency >= MIN_HZ && frequency <= MAX_HZ
+  const pitched = clarity >= MIN_CLARITY && frequency >= MIN_HZ && frequency <= maxHz
   return {frequency, clarity, rms, pitched}
 }

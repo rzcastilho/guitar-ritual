@@ -59,7 +59,7 @@ export type Take = {
   durationMs: number
   mimeType: string
   audio: Blob
-  endedBy: "user" | "limit" | "disconnected" | "block" | "tuner"
+  endedBy: "user" | "limit" | "disconnected" | "block" | "displaced"
 }
 
 export type RecorderDeps = {
@@ -319,9 +319,9 @@ export class Recorder {
     if (this.active_) this.finish("user")
   }
 
-  /** The tuner took the microphone: the recording stops into review like a press of Stop (FR-012). */
+  /** The tuner or Note Reader took the microphone: the recording stops into review like a press of Stop (FR-012). */
   interrupt(): void {
-    if (this.active_) this.finish("tuner")
+    if (this.active_) this.finish("displaced")
   }
 
   /** Whether the metronome click will be part of the recording; only the notice depends on it. */

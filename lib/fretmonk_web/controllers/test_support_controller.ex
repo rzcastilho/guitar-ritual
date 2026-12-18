@@ -865,7 +865,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
         tools:
           for(
             tool <- tools,
-            tool in ~w(metronome tuner fretboard_scales recorder),
+            tool in ~w(metronome tuner fretboard_scales recorder note_reader),
             do: String.to_existing_atom(tool)
           )
       }

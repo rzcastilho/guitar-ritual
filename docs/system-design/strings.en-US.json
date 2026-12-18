@@ -728,5 +728,38 @@
   "recorder.count": {
     "one": "{count} recording",
     "other": "{count} recordings"
-  }
+  },
+  "practice.tool.note_reader": "Note Reader",
+  "plan.block.note_reader": "Note Reader",
+  "note_reader.permission.text": "Note Reader listens to your guitar through the microphone and shows which note you play. The sound is analyzed on this device and is neither recorded nor sent anywhere.",
+  "note_reader.permission.allow": "Allow microphone",
+  "note_reader.start": "Start Note Reader",
+  "note_reader.stop": "Stop Note Reader",
+  "note_reader.retry": "Try again",
+  "note_reader.listening": "Play a note",
+  "note_reader.note": "{note}{octave}",
+  "note_reader.solfege_name": "{syllable}{accidental} {octave}",
+  "note_reader.show_solfege": "",
+  "note_reader.solfege.c": "C",
+  "note_reader.solfege.d": "D",
+  "note_reader.solfege.e": "E",
+  "note_reader.solfege.f": "F",
+  "note_reader.solfege.g": "G",
+  "note_reader.solfege.a": "A",
+  "note_reader.solfege.b": "B",
+  "note_reader.cents": {
+    "one": "{cents} cent",
+    "other": "{cents} cents"
+  },
+  "note_reader.trail_label": "Notes just played",
+  "note_reader.ambient": "Sound from the metronome or from playback may interfere with the reading.",
+  "note_reader.disconnected.text": "The microphone was disconnected. Reconnect it and press Start Note Reader.",
+  "note_reader.denied.title": "No microphone access.",
+  "note_reader.denied.text": "Allow the microphone for this site in your browser permissions and try again. The rest of the session keeps working.",
+  "note_reader.missing.title": "No microphone found.",
+  "note_reader.missing.text": "Connect a microphone and try again. The rest of the session keeps working.",
+  "note_reader.in_use.title": "The microphone is in use.",
+  "note_reader.in_use.text": "Another program or tab is using the microphone. Close it and try again. The rest of the session keeps working.",
+  "note_reader.unsupported.title": "No microphone available in this browser.",
+  "note_reader.unsupported.text": "This browser can't open the microphone. Try an up-to-date Chrome, Edge, Firefox or Safari. The rest of the session keeps working."
 }

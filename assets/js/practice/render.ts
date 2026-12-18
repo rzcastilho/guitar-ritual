@@ -9,10 +9,12 @@ import type {Signature} from "./metronome"
 import {canStep} from "./tempo"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
-import {formatFrequency} from "../i18n/format"
+import {formatCents, formatFrequency, formatNoteName, formatSolfegeName, showsSolfege} from "../i18n/format"
 import {noteKey, spellingFor, stringTarget} from "../music/theory"
 import type {RecorderViewState} from "./recorder"
 import {elapsedText, limitFraction, limitText} from "./recorder_model"
+import type {NoteReaderViewState} from "./note_reader"
+import type {NoteReading} from "./note_reader_model"
 import type {TunerViewState} from "./tuner"
 import {statusText, type TunerReading} from "./tuner_model"
 
@@ -219,7 +221,7 @@ export function renderTimerCard(session: Session, state: TimerCardState = {runni
 }
 
 /** The tools the screen can show as tabs; the others in a plan are not built yet. */
-export type BuiltTool = "metronome" | "tuner" | "recorder"
+export type BuiltTool = "metronome" | "tuner" | "recorder" | "note_reader"
 
 export type ToolsColumnState = {
   /** Tabs in order; empty renders the one-sentence no-tools state. */
@@ -617,6 +619,122 @@ export function renderTunerPanel(state: TunerViewState): HTMLElement {
       : el("button", {type: "button", id: "tuner-start", class: "primary-button tuner-action"}, t("tuner.start")),
   )
   paintTunerReading(section, state)
+  return section
+}
+
+///// Note Reader (101)
+
+/** Writes the per-frame parts of the panel in place; a node is written only when its text changes. */
+export function paintNoteReaderReading(root: ParentNode, reading: NoteReading | null, state: NoteReaderViewState): void {
+  const section = root instanceof HTMLElement && root.id === "note-reader" ? root : root.querySelector<HTMLElement>("#note-reader")
+  if (!section) return
+  const has = String(reading !== null)
+  if (section.dataset.hasReading !== has) section.dataset.hasReading = has
+
+  const note = root.querySelector("#note-reader-note")
+  if (note) {
+    const text = reading ? formatNoteName(reading.midi, state.spelling) : "—"
+    if (note.textContent !== text) note.textContent = text
+    note.classList.toggle("note-reader-note-empty", !reading)
+  }
+
+  const solfege = root.querySelector<HTMLElement>("#note-reader-solfege")
+  if (solfege) {
+    const text = reading ? formatSolfegeName(reading.midi, state.spelling) : ""
+    if (solfege.textContent !== text) solfege.textContent = text
+    solfege.hidden = !reading
+  }
+
+  const detail = root.querySelector("#note-reader-detail")
+  if (detail) {
+    const text = reading ? `${formatFrequency(reading.frequency)} · ${formatCents(reading.rounded)}` : t("note_reader.listening")
+    if (detail.textContent !== text) detail.textContent = text
+  }
+}
+
+/** The announcement: the main line, plus the solfege line where the language shows it (ui-note-reader.md § 2). */
+function noteReaderAnnouncement(state: NoteReaderViewState): string {
+  if (state.announced === null) return ""
+  const main = formatNoteName(state.announced, state.spelling)
+  return showsSolfege() ? `${main}, ${formatSolfegeName(state.announced, state.spelling)}` : main
+}
+
+/**
+ * Writes the trail and the announcement in place, so the live region keeps its node and a change is spoken.
+ * A node is written only when its text changes.
+ */
+export function paintNoteReaderTrail(root: ParentNode, state: NoteReaderViewState): void {
+  const announce = root.querySelector("#note-reader-announce")
+  if (announce) {
+    const text = noteReaderAnnouncement(state)
+    if (announce.textContent !== text) announce.textContent = text
+  }
+  const trail = root.querySelector("#note-reader-trail")
+  if (!trail) return
+  const names = state.trail.map(midi => formatNoteName(midi, state.spelling))
+  const current = [...trail.children].map(li => li.textContent)
+  if (names.length === current.length && names.every((name, i) => name === current[i])) return
+  trail.replaceChildren(...names.map(name => el("li", {class: "note-reader-trail-entry"}, name)))
+}
+
+/** The Note Reader well's panel (contracts/ui-note-reader.md § 2). */
+export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
+  const active = state.phase === "starting" || state.phase === "listening"
+  const section = el("section", {
+    id: "note-reader",
+    class: "note-reader",
+    "aria-labelledby": "practice-tool-note_reader-heading",
+    "data-phase": state.phase,
+    "data-has-reading": "false",
+  })
+  // The announcement is written only for a stable note (US2); it is always present so the region is registered.
+  section.append(el("p", {id: "note-reader-announce", class: "practice-visually-hidden", role: "status", "aria-live": "polite"}))
+
+  if (state.phase === "explain") {
+    section.append(
+      el("span", {id: "note-reader-mic-icon", class: "note-reader-mic-icon hero-microphone", "aria-hidden": "true"}),
+      el("p", {id: "note-reader-explanation", class: "note-reader-explanation"}, t("note_reader.permission.text")),
+      el("button", {type: "button", id: "note-reader-allow", class: "secondary-button note-reader-action"}, t("note_reader.permission.allow")),
+    )
+    return section
+  }
+
+  if (state.phase === "error" && state.error) {
+    const body = el("div", {class: "notice-body"})
+    body.append(
+      el("p", {class: "notice-title"}, t(`note_reader.${state.error}.title`)),
+      el("p", {class: "note-reader-notice-text"}, t(`note_reader.${state.error}.text`)),
+    )
+    const notice = el("div", {id: "note-reader-error", class: "notice notice-error", role: "alert", "data-cause": state.error})
+    notice.append(errorIcon(), body)
+    section.append(notice, el("button", {type: "button", id: "note-reader-retry", class: "outline-button note-reader-action"}, t("note_reader.retry")))
+    return section
+  }
+
+  if (state.notice === "disconnected" && state.phase === "start") {
+    section.append(el("p", {id: "note-reader-disconnected", class: "notice notice-neutral", role: "status"}, t("note_reader.disconnected.text")))
+  }
+  const display = el("div", {class: "note-reader-display"})
+  display.append(el("output", {id: "note-reader-note", class: "note-reader-note note-reader-note-empty"}, "—"))
+  if (showsSolfege()) {
+    const solfege = el("p", {id: "note-reader-solfege", class: "note-reader-solfege"})
+    solfege.hidden = true
+    display.append(solfege)
+  }
+  display.append(el("p", {id: "note-reader-detail", class: "note-reader-detail fm-numeral"}, t("note_reader.listening")))
+  section.append(display)
+  if (state.phase === "listening" && state.ambient) {
+    section.append(el("p", {id: "note-reader-ambient", class: "notice notice-neutral"}, t("note_reader.ambient")))
+  }
+  section.append(el("ol", {id: "note-reader-trail", class: "note-reader-trail", "aria-label": t("note_reader.trail_label")}))
+
+  section.append(
+    active
+      ? el("button", {type: "button", id: "note-reader-stop", class: "outline-button note-reader-action"}, t("note_reader.stop"))
+      : el("button", {type: "button", id: "note-reader-start", class: "secondary-button note-reader-action"}, t("note_reader.start")),
+  )
+  paintNoteReaderReading(section, state.reading, state)
+  paintNoteReaderTrail(section, state)
   return section
 }
 

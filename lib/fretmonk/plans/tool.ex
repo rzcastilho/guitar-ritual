@@ -2,13 +2,14 @@ defmodule Fretmonk.Plans.Tool do
   @moduledoc """
   The tools a block can reference (data-model.md `Block.tools`, R-10).
 
-  All four values are storable. Only the metronome, tuner and recorder can be set; `fretboard_scales`
-  is a legacy value kept in stored rows and dropped on every read (`readable/1`).
+  All five values are storable. Only the metronome, tuner, recorder and Note Reader can be set;
+  `fretboard_scales` is a legacy value kept in stored rows and dropped on every read (`readable/1`).
+  A community publication carries every readable tool except `note_reader` (`publishable/1`, R-12).
   """
 
-  @values [:metronome, :tuner, :fretboard_scales, :recorder]
-  @settable [:metronome, :tuner, :recorder]
-  @readable [:metronome, :tuner, :recorder]
+  @values [:metronome, :tuner, :fretboard_scales, :recorder, :note_reader]
+  @settable [:metronome, :tuner, :recorder, :note_reader]
+  @readable [:metronome, :tuner, :recorder, :note_reader]
 
   @doc "Every stored value, for `Ecto.Enum`."
   def values, do: @values
@@ -29,6 +30,12 @@ defmodule Fretmonk.Plans.Tool do
   end
 
   def readable(_), do: []
+
+  @doc """
+  The readable tools a community publication carries: `readable/1` minus `:note_reader`, so the
+  frozen document and its fingerprint do not depend on it (R-12).
+  """
+  def publishable(tools), do: tools |> readable() |> List.delete(:note_reader)
 
   @doc "The settable tool for a client string, or `:error`."
   def cast_settable(value) when is_binary(value) do

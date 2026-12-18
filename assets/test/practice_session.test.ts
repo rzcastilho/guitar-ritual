@@ -266,7 +266,7 @@ describe("toolWells", () => {
   })
 
   it("lists the metronome when the block has it and both tempos", () => {
-    expect(BUILT_TOOLS).toEqual(["metronome", "tuner", "recorder"])
+    expect(BUILT_TOOLS).toEqual(["metronome", "tuner", "recorder", "note_reader"])
     expect(toolWells(withTools(["metronome"], 80))).toEqual(["metronome"])
   })
 
@@ -274,9 +274,15 @@ describe("toolWells", () => {
     expect(toolWells(withTools(["metronome"], null))).toEqual([])
   })
 
-  it("orders the wells metronome, tuner, recorder", () => {
-    const all = {...withTools(["recorder", "tuner", "metronome"], 80), exerciseId: "ex-1"}
-    expect(toolWells(all)).toEqual(["metronome", "tuner", "recorder"])
+  it("orders the wells metronome, tuner, recorder, note reader", () => {
+    const all = {...withTools(["note_reader", "recorder", "tuner", "metronome"], 80), exerciseId: "ex-1"}
+    expect(toolWells(all)).toEqual(["metronome", "tuner", "recorder", "note_reader"])
+  })
+
+  it("gives a block with no exercise the Note Reader well (FR-003)", () => {
+    const tools = ["note_reader", "recorder", "tuner", "metronome"]
+    expect(toolWells({...withTools(tools, 80), exerciseId: null})).toEqual(["metronome", "tuner", "note_reader"])
+    expect(toolWells({...withTools(["note_reader"], null), exerciseId: null})).toEqual(["note_reader"])
   })
 
   it("drops the recorder when the block has no exercise", () => {
