@@ -29,7 +29,7 @@ test("groups, tags and the own-version note", async ({ page, request }) => {
   const mine = page.locator("#exercises-mine");
   const templates = page.locator("#exercises-templates");
   await expect(mine.locator("h2")).toHaveText("Meus exercícios");
-  await expect(templates.locator("h2")).toHaveText("Modelos da equipe");
+  await expect(templates.locator("h2")).toHaveText("Modelos do time");
   const [mineTop, templatesTop] = await Promise.all([
     mine.evaluate((el) => el.getBoundingClientRect().top),
     templates.evaluate((el) => el.getBoundingClientRect().top),
@@ -45,7 +45,7 @@ test("groups, tags and the own-version note", async ({ page, request }) => {
   const beta = templates.locator("li.exercise-row", { hasText: `${id} beta` });
   await expect(alfa.locator(".origin-tag")).toHaveText("Modelo");
   await expect(alfa.locator(".origin-tag svg, .origin-tag .origin-tag-icon")).toHaveCount(1);
-  await expect(alfa.locator(".exercise-row-meta")).toContainText("Equipe Fretmonk · você tem uma versão sua");
+  await expect(alfa.locator(".exercise-row-meta")).toContainText("Time Fretmonk · você tem uma versão sua");
   await expect(beta.locator(".exercise-row-meta")).not.toContainText("versão sua");
 
   const background = (row: import("@playwright/test").Locator) => row.evaluate((el) => getComputedStyle(el).backgroundColor);

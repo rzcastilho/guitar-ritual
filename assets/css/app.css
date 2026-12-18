@@ -6657,12 +6657,18 @@ button.clip-thumb:hover .clip-thumb-play {
   margin: 0;
 }
 
-/* "From the team" label on copied exercises (012-copy-plan). */
-.exercise-row-team-origin,
-.library-item-team-origin {
+/* Provenance note on copied exercises in the plan picker (012-copy-plan). */
+.library-item-origin-note {
   font-size: var(--fm-font-size-body-small);
   font-weight: var(--fm-font-weight-medium);
   color: var(--fm-color-text-secondary);
+}
+
+.library-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-2) var(--fm-space-4);
 }
 
 @media (min-width: 920px) {

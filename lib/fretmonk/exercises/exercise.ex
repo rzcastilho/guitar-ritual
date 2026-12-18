@@ -175,6 +175,29 @@ defmodule Fretmonk.Exercises.Exercise do
   def from_team?(%__MODULE__{source_author: author}), do: author == "team"
 
   @doc """
+  Whether the exercise was copied from a community plan: it records an author other than
+  `"team"`. Rows from before the source was recorded (`source_author: nil`) are not community copies.
+  """
+  @spec from_community?(t()) :: boolean()
+  def from_community?(%__MODULE__{source_author: author}),
+    do: is_binary(author) and author != "team"
+
+  @doc """
+  Where an exercise comes from, one class for every surface that says so (library row, plan
+  picker, editor): a team `:template`, a `:team_copy` of one (copied with a ready-made plan or
+  customized in the editor), a `:community_copy`, or `:created` by the user.
+  """
+  @spec provenance(t()) :: :template | :team_copy | :community_copy | :created
+  def provenance(%__MODULE__{} = exercise) do
+    cond do
+      origin(exercise) == :template -> :template
+      customized?(exercise) -> :team_copy
+      from_community?(exercise) -> :community_copy
+      true -> :created
+    end
+  end
+
+  @doc """
   Whether an own exercise was copied from a team template: customized in the editor or copied
   with a ready-made plan. Copies made before the source was recorded still count through
   `from_team?/1`.

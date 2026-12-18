@@ -285,6 +285,17 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       end
     end
 
+    test "an own copy from a community plan names the gallery and the author, not \"created by you\"" do
+      meta =
+        %{@exercise | source_author: "Ana Souza"}
+        |> row()
+        |> LazyHTML.query("#exercise-meta-7")
+        |> LazyHTML.text()
+
+      assert meta =~ "Copiado da galeria · Ana Souza"
+      refute meta =~ "criado por você"
+    end
+
     test "a template row is tagged Template with an icon and notes an own version" do
       template = %{@exercise | team_key: "spider"}
       doc = row(template)
@@ -293,12 +304,12 @@ defmodule FretmonkWeb.ExerciseComponentsTest do
       assert doc |> LazyHTML.query("#exercise-tag-7") |> LazyHTML.text() =~ "Modelo"
       assert count(doc, "#exercise-tag-7 .origin-tag-icon") == 1
       meta = doc |> LazyHTML.query("#exercise-meta-7") |> LazyHTML.text()
-      assert meta =~ "Técnica · Equipe Fretmonk"
+      assert meta =~ "Técnica · Time Fretmonk"
       refute meta =~ "versão sua"
 
       assert row(%{template | has_own_version: true})
              |> LazyHTML.query("#exercise-meta-7")
-             |> LazyHTML.text() =~ "Equipe Fretmonk · você tem uma versão sua"
+             |> LazyHTML.text() =~ "Time Fretmonk · você tem uma versão sua"
     end
 
     test "the default duration goes through the single duration formatter" do

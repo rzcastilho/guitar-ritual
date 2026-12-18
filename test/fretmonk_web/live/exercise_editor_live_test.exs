@@ -2,6 +2,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
   # async: false: the failed-save test arms the global fault-injection seam (R-06).
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures
   import Fretmonk.TemplatesFixtures
@@ -1586,7 +1587,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
     setup :register_and_sign_in
     setup %{user: user}, do: %{scope: scope_fixture(user)}
 
-    test "shows #exercise-team-origin, kept after an edit; own exercises show none", %{
+    test "shows #exercise-origin, kept after an edit; own exercises show none", %{
       conn: conn,
       scope: scope
     } do
@@ -1595,7 +1596,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       own = exercise_fixture(scope)
 
       {:ok, view, _} = live(conn, ~p"/exercises/#{block.exercise_id}")
-      assert has_element?(view, "#exercise-team-origin")
+      assert has_element?(view, "#exercise-origin [data-provenance=team_copy]")
 
       view
       |> form("#exercise-form", exercise: %{name: "Renomeado"})
@@ -1606,7 +1607,35 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
              )
 
       {:ok, view, _} = live(conn, ~p"/exercises/#{own.id}")
-      refute has_element?(view, "#exercise-team-origin")
+      refute has_element?(view, "#exercise-origin")
+    end
+
+    test "a copy from a community plan names the gallery and the author", %{
+      conn: conn,
+      scope: scope
+    } do
+      copy = exercise_fixture(scope)
+
+      Fretmonk.Repo.update_all(
+        from(e in Fretmonk.Exercises.Exercise, where: e.id == ^copy.id),
+        set: [source_key: Ecto.UUID.generate(), source_title: "Plano", source_author: "Ana Souza"]
+      )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{copy.id}")
+
+      assert has_element?(
+               view,
+               "#exercise-origin [data-provenance=community_copy]",
+               "Copiado da galeria · Ana Souza"
+             )
+    end
+
+    test "a legacy copy with no recorded source shows no origin", %{conn: conn, scope: scope} do
+      legacy = exercise_fixture(scope)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{legacy.id}")
+
+      refute has_element?(view, "#exercise-origin")
     end
   end
 

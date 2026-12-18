@@ -16,7 +16,7 @@ test("a brand-new user sees the templates, the label and the invitation", async 
 
   const rows = page.locator("#exercises li", { hasText: id });
   await expect(rows).toHaveCount(2);
-  await expect(rows.first().locator(".exercise-row-meta")).toHaveText(/Equipe Fretmonk/);
+  await expect(rows.first().locator(".exercise-row-meta")).toHaveText(/Time Fretmonk/);
   await expect(rows.first().locator(".origin-tag")).toHaveText(/Modelo/);
   await expect(page.locator("#exercises-mine-empty")).toBeVisible();
   await expect(page.locator("#exercises-empty")).toHaveCount(0);
