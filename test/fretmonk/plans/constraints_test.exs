@@ -46,6 +46,21 @@ defmodule Fretmonk.Plans.ConstraintsTest do
     )
   end
 
+  # CHECK constraints are evaluated before the foreign-key triggers, so a random gallery plan id
+  # is enough to reach `gallery_plan_blocks_tools_valid`.
+  defp insert_gallery_block(_plan, exercise, tools) do
+    now = DateTime.utc_now()
+
+    Repo.query!(
+      """
+      INSERT INTO gallery_plan_blocks (id, gallery_plan_id, exercise_id, day, position,
+        duration_minutes, start_bpm, target_bpm, tools, inserted_at, updated_at)
+      VALUES ($1, $2, $3, 1, 1, 15, 60, 120, $4, $5, $5)
+      """,
+      [Ecto.UUID.bingenerate(), Ecto.UUID.bingenerate(), Ecto.UUID.dump!(exercise.id), tools, now]
+    )
+  end
+
   defp assert_constraint(name, fun) do
     error = assert_raise Postgrex.Error, fn -> fun.() end
     assert error.postgres.constraint == name
@@ -53,6 +68,29 @@ defmodule Fretmonk.Plans.ConstraintsTest do
 
   test "a valid row is accepted", %{plan: plan, exercise: exercise} do
     assert %{num_rows: 1} = insert_block(plan, exercise, %{})
+  end
+
+  test "plan_blocks_tools_valid accepts every storable tool, including note_reader", %{
+    plan: plan,
+    exercise: exercise
+  } do
+    tools = ["metronome", "tuner", "fretboard_scales", "recorder", "note_reader"]
+    assert %{num_rows: 1} = insert_block(plan, exercise, %{tools: tools})
+  end
+
+  test "plan_blocks_tools_valid still rejects an unknown value beside note_reader", %{
+    plan: plan,
+    exercise: exercise
+  } do
+    assert_constraint("plan_blocks_tools_valid", fn ->
+      insert_block(plan, exercise, %{tools: ["note_reader", "laser"]})
+    end)
+  end
+
+  test "the team gallery constraint still rejects note_reader", %{plan: plan, exercise: exercise} do
+    assert_constraint("gallery_plan_blocks_tools_valid", fn ->
+      insert_gallery_block(plan, exercise, ["note_reader"])
+    end)
   end
 
   for {{name, overrides}, index} <-

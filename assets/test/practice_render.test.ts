@@ -1,9 +1,11 @@
-import {describe, expect, it} from "vitest"
-import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, type MetronomeViewState} from "../js/practice/render"
+import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, renderNoteReaderPanel, paintNoteReaderReading, paintNoteReaderTrail, type MetronomeViewState} from "../js/practice/render"
 import {completeBlock, createSession, selectBlock, setRemaining, type PracticeBlock, type Session} from "../js/practice/session"
 import type {RecorderViewState} from "../js/practice/recorder"
 import {t} from "../js/i18n/catalog"
 import {readingFor} from "../js/practice/tuner_model"
+import {noteReadingFor} from "../js/practice/note_reader_model"
+import type {NoteReaderViewState} from "../js/practice/note_reader"
 
 function block(id: string, position: number, extra: Partial<PracticeBlock> = {}): PracticeBlock {
   return {
@@ -750,5 +752,270 @@ describe("renderRecorderPanel (US6)", () => {
     const on = renderRecorderPanel({...base, phase: "recording", metronome: true})
     expect(on.querySelector("#recorder-metronome-notice")!.getAttribute("role")).toBe("status")
     expect(renderRecorderPanel({...base, phase: "recording"}).querySelector("#recorder-metronome-notice")).toBeNull()
+  })
+})
+
+describe("renderNoteReaderPanel (US1)", () => {
+  const base: NoteReaderViewState = {phase: "listening", error: null, notice: null, ambient: false, spelling: "sharp", reading: null, trail: [], announced: null}
+  const e2 = noteReadingFor(82.41, 0, "sharp")
+
+  describe("en-US", () => {
+    beforeEach(() => {
+      document.documentElement.lang = "en-US"
+    })
+    afterEach(() => {
+      document.documentElement.lang = "pt-BR"
+    })
+
+    it("renders the listening state with no reading", () => {
+      const root = renderNoteReaderPanel(base)
+      expect(root.id).toBe("note-reader")
+      expect(root.tagName).toBe("SECTION")
+      expect(root.getAttribute("aria-labelledby")).toBe("practice-tool-note_reader-heading")
+      expect(root.dataset.phase).toBe("listening")
+      expect(root.dataset.hasReading).toBe("false")
+      const note = root.querySelector("#note-reader-note")!
+      expect(note.tagName).toBe("OUTPUT")
+      expect(note.textContent).toBe("—")
+      expect(note.classList.contains("note-reader-note-empty")).toBe(true)
+      expect(note.hasAttribute("aria-live")).toBe(false)
+      expect(root.querySelector("#note-reader-detail")!.textContent).toBe(t("note_reader.listening"))
+      expect(root.querySelector("#note-reader-solfege")).toBeNull()
+      const stop = root.querySelector("#note-reader-stop")!
+      expect(stop.classList.contains("outline-button")).toBe(true)
+      expect(root.querySelector("#note-reader-start")).toBeNull()
+      const announce = root.querySelector("#note-reader-announce")!
+      expect(announce.getAttribute("role")).toBe("status")
+      expect(announce.getAttribute("aria-live")).toBe("polite")
+      expect(announce.textContent).toBe("")
+    })
+
+    it("renders the start phase with a secondary Start button", () => {
+      const root = renderNoteReaderPanel({...base, phase: "start"})
+      expect(root.dataset.phase).toBe("start")
+      const start = root.querySelector("#note-reader-start")!
+      expect(start.classList.contains("secondary-button")).toBe(true)
+      expect(start.textContent).toBe("Start Note Reader")
+      expect(root.querySelector("#note-reader-stop")).toBeNull()
+      expect(root.querySelector("#note-reader-note")!.textContent).toBe("—")
+    })
+
+    it("renders the starting phase with the Stop button", () => {
+      const root = renderNoteReaderPanel({...base, phase: "starting"})
+      expect(root.dataset.phase).toBe("starting")
+      expect(root.querySelector("#note-reader-stop")).not.toBeNull()
+      expect(root.querySelector("#note-reader-start")).toBeNull()
+    })
+
+    it("shows the reading, in place of the dash", () => {
+      const root = renderNoteReaderPanel({...base, reading: e2})
+      expect(root.dataset.hasReading).toBe("true")
+      expect(root.querySelector("#note-reader-note")!.textContent).toBe("E2")
+      expect(root.querySelector("#note-reader-note")!.classList.contains("note-reader-note-empty")).toBe(false)
+      expect(root.querySelector("#note-reader-detail")!.textContent).toBe("82.4 Hz · 0 cents")
+      expect(root.querySelector("#note-reader-solfege")).toBeNull()
+    })
+
+    it("paints a reading in place and back to the dash", () => {
+      const root = renderNoteReaderPanel(base)
+      const note = root.querySelector("#note-reader-note")!
+      const detail = root.querySelector("#note-reader-detail")!
+      paintNoteReaderReading(root, e2, base)
+      expect(root.querySelector("#note-reader-note")).toBe(note)
+      expect(root.querySelector("#note-reader-detail")).toBe(detail)
+      expect(note.textContent).toBe("E2")
+      expect(detail.textContent).toBe("82.4 Hz · 0 cents")
+      expect(root.dataset.hasReading).toBe("true")
+      paintNoteReaderReading(root, noteReadingFor(440 * Math.pow(2, -20 / 1200), 0, "sharp"), base)
+      expect(note.textContent).toBe("A4")
+      expect(detail.textContent).toBe("434.9 Hz · −20 cents")
+      paintNoteReaderReading(root, null, base)
+      expect(note.textContent).toBe("—")
+      expect(note.classList.contains("note-reader-note-empty")).toBe(true)
+      expect(detail.textContent).toBe(t("note_reader.listening"))
+      expect(root.dataset.hasReading).toBe("false")
+    })
+
+    it("names flats in the flat spelling", () => {
+      const flat = noteReadingFor(77.78, 0, "flat")
+      const root = renderNoteReaderPanel({...base, spelling: "flat", reading: flat})
+      expect(root.querySelector("#note-reader-note")!.textContent).toBe("E♭2")
+    })
+  })
+
+  describe("pt-BR", () => {
+    it("shows the solfege line below the note and the comma frequency", () => {
+      const root = renderNoteReaderPanel({...base, reading: e2})
+      expect(root.querySelector("#note-reader-note")!.textContent).toBe("E2")
+      expect(root.querySelector("#note-reader-solfege")!.textContent).toBe("Mi 2")
+      expect(root.querySelector("#note-reader-detail")!.textContent).toBe("82,4 Hz · 0 cents")
+    })
+
+    it("paints the solfege line when a reading arrives and hides it when it clears", () => {
+      const root = renderNoteReaderPanel(base)
+      const solfege = root.querySelector<HTMLElement>("#note-reader-solfege")!
+      expect(solfege.hidden).toBe(true)
+      paintNoteReaderReading(root, noteReadingFor(77.78, 0, "flat"), {...base, spelling: "flat"})
+      expect(solfege.hidden).toBe(false)
+      expect(solfege.textContent).toBe("Mi♭ 2")
+      paintNoteReaderReading(root, null, base)
+      expect(solfege.hidden).toBe(true)
+    })
+  })
+})
+
+describe("renderNoteReaderPanel explain phase (US3)", () => {
+  beforeEach(() => {
+    document.documentElement.lang = "en-US"
+  })
+  afterEach(() => {
+    document.documentElement.lang = "pt-BR"
+  })
+
+  it("shows the icon, the explanation and Allow, without display or trail", () => {
+    const root = renderNoteReaderPanel({phase: "explain", error: null, notice: null, ambient: false, spelling: "sharp", reading: null, trail: [], announced: null})
+    expect(root.id).toBe("note-reader")
+    expect(root.dataset.phase).toBe("explain")
+    const icon = root.querySelector("span.hero-microphone")!
+    expect(icon.getAttribute("aria-hidden")).toBe("true")
+    expect(root.querySelector("p#note-reader-explanation")!.textContent).toBe(t("note_reader.permission.text"))
+    const allow = root.querySelector("button#note-reader-allow")!
+    expect(allow.classList.contains("secondary-button")).toBe(true)
+    expect(allow.textContent).toBe(t("note_reader.permission.allow"))
+    expect(root.querySelector("#note-reader-note")).toBeNull()
+    expect(root.querySelector("#note-reader-detail")).toBeNull()
+    expect(root.querySelector("#note-reader-trail")).toBeNull()
+    expect(root.querySelector("#note-reader-start")).toBeNull()
+    expect(root.querySelector("#note-reader-stop")).toBeNull()
+  })
+
+  it("keeps the polite announcement region registered", () => {
+    const root = renderNoteReaderPanel({phase: "explain", error: null, notice: null, ambient: false, spelling: "sharp", reading: null, trail: [], announced: null})
+    expect(root.querySelector("#note-reader-announce")!.getAttribute("aria-live")).toBe("polite")
+  })
+})
+
+describe("renderNoteReaderPanel trail and announcement (US2)", () => {
+  const base: NoteReaderViewState = {phase: "listening", error: null, notice: null, ambient: false, spelling: "sharp", reading: null, trail: [], announced: null}
+  const entries = (root: ParentNode) => [...root.querySelectorAll("#note-reader-trail > li.note-reader-trail-entry")].map(li => li.textContent)
+
+  describe("en-US", () => {
+    beforeEach(() => {
+      document.documentElement.lang = "en-US"
+    })
+    afterEach(() => {
+      document.documentElement.lang = "pt-BR"
+    })
+
+    it("renders the empty trail as a labeled ordered list in start, starting and listening", () => {
+      for (const phase of ["start", "starting", "listening"] as const) {
+        const root = renderNoteReaderPanel({...base, phase})
+        const trail = root.querySelector("ol#note-reader-trail")!
+        expect(trail.getAttribute("aria-label")).toBe(t("note_reader.trail_label"))
+        expect(trail.classList.contains("note-reader-trail")).toBe(true)
+        expect(entries(root)).toEqual([])
+      }
+    })
+
+    it("has no trail in the explain phase", () => {
+      expect(renderNoteReaderPanel({...base, phase: "explain"}).querySelector("#note-reader-trail")).toBeNull()
+    })
+
+    it("lists the entries oldest first, named with the spelling", () => {
+      const root = renderNoteReaderPanel({...base, trail: [45, 47, 45]})
+      expect(entries(root)).toEqual(["A2", "B2", "A2"])
+      const flat = renderNoteReaderPanel({...base, spelling: "flat", trail: [39, 40]})
+      expect(entries(flat)).toEqual(["E♭2", "E2"])
+    })
+
+    it("keeps the trail visible after a reading clears", () => {
+      const root = renderNoteReaderPanel({...base, trail: [45], reading: null})
+      expect(entries(root)).toEqual(["A2"])
+    })
+
+    it("writes the announcement from the announced note only", () => {
+      expect(renderNoteReaderPanel({...base, trail: [45]}).querySelector("#note-reader-announce")!.textContent).toBe("")
+      const root = renderNoteReaderPanel({...base, trail: [45], announced: 45, reading: noteReadingFor(440, 0, "sharp")})
+      expect(root.querySelector("#note-reader-announce")!.textContent).toBe("A2")
+    })
+
+    it("redraws the trail and the announcement in place", () => {
+      const root = renderNoteReaderPanel(base)
+      const announce = root.querySelector("#note-reader-announce")!
+      const trail = root.querySelector("#note-reader-trail")!
+      paintNoteReaderTrail(root, {...base, trail: [45, 47], announced: 47})
+      expect(root.querySelector("#note-reader-announce")).toBe(announce)
+      expect(root.querySelector("#note-reader-trail")).toBe(trail)
+      expect(entries(root)).toEqual(["A2", "B2"])
+      expect(announce.textContent).toBe("B2")
+      paintNoteReaderTrail(root, {...base, trail: [], announced: null})
+      expect(entries(root)).toEqual([])
+      expect(announce.textContent).toBe("")
+    })
+  })
+
+  describe("pt-BR", () => {
+    it("adds the solfege line to the announcement after a comma", () => {
+      const root = renderNoteReaderPanel({...base, trail: [45], announced: 45})
+      expect(root.querySelector("#note-reader-announce")!.textContent).toBe("A2, Lá 2")
+      expect(entries(root)).toEqual(["A2"])
+    })
+  })
+})
+
+describe("renderNoteReaderPanel failures (101 US4)", () => {
+  const base: NoteReaderViewState = {phase: "error", error: "denied", notice: null, ambient: false, spelling: "sharp", reading: null, trail: [], announced: null}
+
+  beforeEach(() => {
+    document.documentElement.lang = "en-US"
+  })
+  afterEach(() => {
+    document.documentElement.lang = "pt-BR"
+  })
+
+  it("shows an alert with a distinct text per cause, a retry button, and no display or Start", () => {
+    const texts = new Set<string>()
+    for (const error of ["denied", "missing", "in_use", "unsupported"] as const) {
+      const root = renderNoteReaderPanel({...base, error})
+      expect(root.dataset.phase).toBe("error")
+      const alert = root.querySelector("div#note-reader-error")!
+      expect(alert.classList.contains("notice")).toBe(true)
+      expect(alert.classList.contains("notice-error")).toBe(true)
+      expect(alert.getAttribute("role")).toBe("alert")
+      expect(alert.getAttribute("data-cause")).toBe(error)
+      expect(alert.querySelector(".notice-icon")!.getAttribute("aria-hidden")).toBe("true")
+      expect(alert.textContent).toContain(t(`note_reader.${error}.title`))
+      expect(alert.textContent).toContain(t(`note_reader.${error}.text`))
+      texts.add(alert.textContent!)
+      const retry = root.querySelector("button#note-reader-retry")!
+      expect(retry.classList.contains("outline-button")).toBe(true)
+      expect(retry.textContent).toBe(t("note_reader.retry"))
+      for (const id of ["note-reader-note", "note-reader-trail", "note-reader-start", "note-reader-stop", "note-reader-allow"]) {
+        expect(root.querySelector(`#${id}`)).toBeNull()
+      }
+      expect(root.querySelector("#note-reader-announce")).not.toBeNull()
+    }
+    expect(texts.size).toBe(4)
+  })
+
+  it("shows the disconnection notice only in the start phase", () => {
+    const start = renderNoteReaderPanel({...base, phase: "start", error: null, notice: "disconnected"})
+    const notice = start.querySelector("p#note-reader-disconnected")!
+    expect(notice.getAttribute("role")).toBe("status")
+    expect(notice.classList.contains("notice-neutral")).toBe(true)
+    expect(notice.textContent).toBe(t("note_reader.disconnected.text"))
+    expect(start.querySelector("#note-reader-start")).not.toBeNull()
+    expect(renderNoteReaderPanel({...base, phase: "start", error: null}).querySelector("#note-reader-disconnected")).toBeNull()
+    expect(renderNoteReaderPanel({...base, phase: "listening", error: null, notice: "disconnected"}).querySelector("#note-reader-disconnected")).toBeNull()
+  })
+
+  it("shows the ambient notice only while listening", () => {
+    const listening: NoteReaderViewState = {...base, phase: "listening", error: null, ambient: true}
+    const ambient = renderNoteReaderPanel(listening).querySelector("p#note-reader-ambient")!
+    expect(ambient.classList.contains("notice-neutral")).toBe(true)
+    expect(ambient.textContent).toBe(t("note_reader.ambient"))
+    expect(renderNoteReaderPanel({...listening, ambient: false}).querySelector("#note-reader-ambient")).toBeNull()
+    expect(renderNoteReaderPanel({...listening, phase: "start"}).querySelector("#note-reader-ambient")).toBeNull()
+    expect(renderNoteReaderPanel({...listening, phase: "starting"}).querySelector("#note-reader-ambient")).toBeNull()
   })
 })

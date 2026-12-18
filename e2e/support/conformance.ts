@@ -461,14 +461,14 @@ const AUDIT_CHORD = {
   barre: null,
 };
 
-// The blocks carry the three built tools, so the /practice audit sees the recorder well (044 T067).
+// The blocks carry the four built tools, so the /practice audit sees the recorder and Note Reader wells (044 T067, 101 T058).
 const WEEK = [1, 2, 3].map((day) => ({
   day,
   count: 2,
   duration_minutes: 15,
   start_bpm: 60,
   target_bpm: 80,
-  tools: ["metronome", "tuner", "recorder"],
+  tools: ["metronome", "tuner", "recorder", "note_reader"],
 }));
 
 /** The global fixtures the gallery and template visits need; call once before the visits. */

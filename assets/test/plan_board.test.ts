@@ -700,7 +700,7 @@ describe("block panel", () => {
     expect(document.getElementById("block-metronome")?.getAttribute("aria-pressed")).toBe("false")
   })
 
-  it.each(["tuner", "recorder"])("the %s chip toggles aria-pressed and sends set_tool", tool => {
+  it.each(["tuner", "recorder", "note_reader"])("the %s chip toggles aria-pressed and sends set_tool", tool => {
     const {changes} = open()
     const id = `block-${tool}`
     expect(document.getElementById(id)?.getAttribute("aria-pressed")).toBe("false")
@@ -712,10 +712,15 @@ describe("block panel", () => {
     expect(document.getElementById(id)?.getAttribute("aria-pressed")).toBe("false")
   })
 
-  it("the tools group holds the metronome, tuner and recorder chips", () => {
+  it("the tools group holds the metronome, tuner, recorder and Note Reader chips", () => {
     open()
     const group = document.getElementById("block-tools") as HTMLElement
-    expect(Array.from(group.querySelectorAll("button")).map(chip => chip.id)).toEqual(["block-metronome", "block-tuner", "block-recorder"])
+    expect(Array.from(group.querySelectorAll("button")).map(chip => chip.id)).toEqual([
+      "block-metronome",
+      "block-tuner",
+      "block-recorder",
+      "block-note_reader",
+    ])
     expect(document.getElementById("block-fretboard")).toBeNull()
   })
 

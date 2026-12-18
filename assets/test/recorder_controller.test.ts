@@ -650,7 +650,7 @@ describe("Recorder US6: problems with the microphone", () => {
     expect(h.recorder.viewState().recordings).toHaveLength(1)
   })
 
-  it("interrupt() stops into review with endedBy tuner", async () => {
+  it("interrupt() stops into review with endedBy displaced and keeps the take (101 US5)", async () => {
     const h = harness()
     await focus(h)
     await begin(h)
@@ -658,10 +658,13 @@ describe("Recorder US6: problems with the microphone", () => {
     h.recorder.interrupt()
     await settle()
     expect(h.recorder.viewState().phase).toBe("review")
+    expect(h.recorder.viewState().take!.durationMs).toBe(2000)
     expect(h.recorder.viewState().notice).toBeNull()
     expect(h.capture.open).toBe(false)
     h.recorder.interrupt()
     expect(h.capture.stops).toBe(1)
+    await h.recorder.keep()
+    expect(h.recorder.viewState().recordings).toHaveLength(1)
   })
 
   it("interrupt() while idle does nothing", async () => {

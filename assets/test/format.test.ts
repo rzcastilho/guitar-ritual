@@ -1,15 +1,19 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {
   formatBlock,
+  formatCents,
   formatDayMonth,
   formatDecimal,
   formatFrequency,
+  formatNoteName,
   formatOrdinal,
   formatRecordedAt,
   formatRelativeDay,
+  formatSolfegeName,
   formatSpeed,
   formatTime,
   formatTotal,
+  showsSolfege,
 } from "../js/i18n/format"
 
 const setLocale = (locale: string) => {
@@ -128,5 +132,78 @@ describe("formatRecordedAt", () => {
     expect(formatRecordedAt(recorded, UTC)).toBe("Dec 14, 2026 · 7:42 PM")
     setLocale("pt-BR")
     expect(formatRecordedAt(recorded, UTC)).toBe("14 de dez. de 2026 · 19:42")
+  })
+})
+
+describe("formatNoteName", () => {
+  it("writes the letter, accidental and octave", () => {
+    setLocale("en-US")
+    expect(formatNoteName(40, "sharp")).toBe("E2")
+    expect(formatNoteName(39, "flat")).toBe("E♭2")
+    expect(formatNoteName(51, "sharp")).toBe("D♯3")
+    expect(formatNoteName(60, "sharp")).toBe("C4")
+    expect(formatNoteName(59, "sharp")).toBe("B3")
+    setLocale("pt-BR")
+    expect(formatNoteName(40, "sharp")).toBe("E2")
+    expect(formatNoteName(51, "sharp")).toBe("D♯3")
+  })
+})
+
+describe("formatSolfegeName", () => {
+  it("reads fixed-do syllables with accidental and octave in pt-BR", () => {
+    setLocale("pt-BR")
+    expect(formatSolfegeName(40, "sharp")).toBe("Mi 2")
+    expect(formatSolfegeName(39, "flat")).toBe("Mi♭ 2")
+    expect(formatSolfegeName(51, "flat")).toBe("Mi♭ 3")
+    expect(formatSolfegeName(50, "sharp")).toBe("Ré 3")
+    expect(formatSolfegeName(51, "sharp")).toBe("Ré♯ 3")
+  })
+
+  it("covers the seven syllables, their accidentals and octaves 1 to 6 (SC-008)", () => {
+    setLocale("pt-BR")
+    const syllables = ["Dó", "Ré", "Mi", "Fá", "Sol", "Lá", "Si"]
+    const sharp = ["Dó", "Dó♯", "Ré", "Ré♯", "Mi", "Fá", "Fá♯", "Sol", "Sol♯", "Lá", "Lá♯", "Si"]
+    const flat = ["Dó", "Ré♭", "Ré", "Mi♭", "Mi", "Fá", "Sol♭", "Sol", "Lá♭", "Lá", "Si♭", "Si"]
+    for (let octave = 1; octave <= 6; octave++) {
+      for (let pc = 0; pc < 12; pc++) {
+        const midi = 12 * (octave + 1) + pc
+        expect(formatSolfegeName(midi, "sharp")).toBe(`${sharp[pc]} ${octave}`)
+        expect(formatSolfegeName(midi, "flat")).toBe(`${flat[pc]} ${octave}`)
+      }
+    }
+    expect(new Set([0, 2, 4, 5, 7, 9, 11].map(pc => formatSolfegeName(48 + pc, "sharp").split(" ")[0]))).toEqual(
+      new Set(syllables),
+    )
+  })
+})
+
+describe("formatCents", () => {
+  it("signs the deviation and keeps zero bare", () => {
+    setLocale("en-US")
+    expect(formatCents(20)).toBe("+20 cents")
+    expect(formatCents(-20)).toBe("\u221220 cents")
+    expect(formatCents(0)).toBe("0 cents")
+    expect(formatCents(-0)).toBe("0 cents")
+    setLocale("pt-BR")
+    expect(formatCents(20)).toBe("+20 cents")
+    expect(formatCents(-20)).toBe("\u221220 cents")
+    expect(formatCents(0)).toBe("0 cents")
+  })
+
+  it("uses the singular for one cent", () => {
+    setLocale("en-US")
+    expect(formatCents(1)).toBe("+1 cent")
+    expect(formatCents(-1)).toBe("\u22121 cent")
+    setLocale("pt-BR")
+    expect(formatCents(1)).toBe("+1 cent")
+  })
+})
+
+describe("showsSolfege", () => {
+  it("follows the catalog flag, not the language code", () => {
+    setLocale("pt-BR")
+    expect(showsSolfege()).toBe(true)
+    setLocale("en-US")
+    expect(showsSolfege()).toBe(false)
   })
 })

@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {PLAN_TOOL_CHIPS, renderEditor, renderWeek} from "../js/plan/render"
 import {applySnapshot, type PlanState, type ServerBlock} from "../js/plan/model"
+import {t} from "../js/i18n/catalog"
 
 function block(id: string, day: number, extra: Partial<ServerBlock> = {}): ServerBlock {
   return {
@@ -127,15 +128,24 @@ describe("renderEditor", () => {
     expect(document.getElementById("block-actions")).toBeNull()
   })
 
-  it("offers the metronome, tuner and recorder chips", () => {
-    expect(PLAN_TOOL_CHIPS).toEqual(["metronome", "tuner", "recorder"])
+  it("offers the metronome, tuner, recorder and Note Reader chips", () => {
+    expect(PLAN_TOOL_CHIPS).toEqual(["metronome", "tuner", "recorder", "note_reader"])
     editor("a")
     expect(Array.from(document.querySelectorAll("#block-tools button.tool-toggle")).map(chip => chip.id)).toEqual([
       "block-metronome",
       "block-tuner",
       "block-recorder",
+      "block-note_reader",
     ])
     expect(document.getElementById("block-fretboard")).toBeNull()
+  })
+
+  it("renders the Note Reader chip as an unpressed toggle with its label", () => {
+    editor("a")
+    const toggle = document.getElementById("block-note_reader")!
+    expect(toggle.classList.contains("tool-toggle")).toBe(true)
+    expect(toggle.getAttribute("aria-pressed")).toBe("false")
+    expect(toggle.textContent).toBe(t("plan.block.note_reader"))
   })
 
   it("lays out context, heading, actions, rule, steppers, metronome and notes in order", () => {

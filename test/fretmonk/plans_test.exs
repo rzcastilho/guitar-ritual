@@ -433,6 +433,19 @@ defmodule Fretmonk.PlansTest do
       end
     end
 
+    test "note_reader toggles on and off and is stored once when set twice",
+         %{scope: scope, block: block} do
+      assert {:ok, _} = set_tool(scope, block, "note_reader", true)
+      assert {:ok, _} = set_tool(scope, block, "note_reader", true)
+      assert stored(block).tools == [:note_reader]
+
+      assert {:ok, _} = set_tool(scope, block, "metronome", true)
+      assert stored(block).tools == [:note_reader, :metronome]
+
+      assert {:ok, _} = set_tool(scope, block, "note_reader", false)
+      assert stored(block).tools == [:metronome]
+    end
+
     test "two blocks of one exercise are independent and the exercise is unchanged",
          %{scope: scope, plan: plan, exercise: exercise, block: block} do
       other = block_fixture(scope, plan, exercise, %{day: 2})
@@ -567,6 +580,14 @@ defmodule Fretmonk.PlansTest do
       assert copy.start_bpm == source.start_bpm
       assert copy.exercise_name == exercise.name
       assert order(scope, 5) == [{source.id, 0}, {new_id, 1}, {after_source.id, 2}]
+    end
+
+    test "duplicate keeps note_reader", %{scope: scope, plan: plan, exercise: exercise} do
+      source = block_fixture(scope, plan, exercise, %{day: 6})
+      {:ok, _} = set_tool(scope, source, "note_reader", true)
+
+      assert {:ok, %{block: copy}} = duplicate(scope, source)
+      assert copy.tools == [:note_reader]
     end
 
     test "remove renumbers the day", %{scope: scope, blocks: [a, b, c]} do
@@ -1569,6 +1590,22 @@ defmodule Fretmonk.PlansTest do
 
       assert [[:metronome]] =
                Repo.all(from(b in Block, where: b.plan_id == ^copy.id, select: b.tools))
+    end
+
+    test "a plan duplicate keeps note_reader and still drops the legacy value", %{
+      scope: scope,
+      plan: plan,
+      exercise: exercise
+    } do
+      block = legacy_fretboard_block_fixture(scope, plan, exercise, ["note_reader"])
+      assert Enum.sort(block.tools) == [:fretboard_scales, :note_reader]
+
+      assert {:ok, %{plan: copy}} =
+               Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      copied = Repo.all(from(b in Block, where: b.plan_id == ^copy.id, select: b.tools))
+      assert [:note_reader] in copied
+      refute Enum.any?(copied, &(:fretboard_scales in &1))
     end
   end
 end

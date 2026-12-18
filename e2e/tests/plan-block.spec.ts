@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { addFromLibrary, createExercise, openPlan, signInFresh } from "../support/plans";
+import { addFromLibrary, createExercise, openPlan, openPlans, seedPlan, selectPlan, signInFresh } from "../support/plans";
+import { TUESDAY_NOON, openPractice, practiceItems } from "../support/practice";
 
 // US2: adjust a block, its notes and tools (quickstart § 3).
 
@@ -51,10 +52,71 @@ test("edit duration, tempos, notes and the metronome, and they persist", async (
   await expect(page.locator("#block-duration")).toHaveValue("15");
 });
 
-test("the tools group offers the metronome, tuner and recorder chips", async ({ page }) => {
+test("the tools group offers the metronome, tuner, recorder and Note Reader chips", async ({ page }) => {
   await addFromLibrary(page, "Escalas maiores");
-  await expect(page.locator("#block-tools button")).toHaveCount(3);
+  await expect(page.locator("#block-tools button")).toHaveCount(4);
   await expect(page.locator("#block-metronome")).toBeVisible();
+  await expect(page.locator("#block-note_reader")).toBeVisible();
+});
+
+test("the Note Reader chip toggles and persists across a reload", async ({ page }) => {
+  await addFromLibrary(page, "Escalas maiores");
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#block-note_reader").click();
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#block-metronome")).toHaveAttribute("aria-pressed", "false");
+  await savedAll(page);
+
+  await page.reload();
+  await page.locator("#day-3 .plan-block button").first().click();
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#block-note_reader").click();
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "false");
+  await savedAll(page);
+  await page.reload();
+  await page.locator("#day-3 .plan-block button").first().click();
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a copied plan keeps the Note Reader chip", async ({ page }) => {
+  const source = await seedPlan(page, [{ day: 1, count: 1, duration_minutes: 10, tools: ["note_reader"] }], {
+    name: "Leitura",
+    active: false,
+  });
+  await openPlans(page);
+  await page.locator(`#plans-duplicate-${source}`).click();
+  await expect(page.locator("#plans-list > li")).toHaveCount(3);
+  await page.keyboard.press("Escape"); // close the rename form so the name shows again
+
+  await selectPlan(page, "Cópia de Leitura");
+  await page.locator("#day-1 .plan-block button").first().click();
+  await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "true");
+});
+
+test.describe("practice session", () => {
+  test.use({ timezoneId: "America/Sao_Paulo" });
+
+  test("the Note Reader well shows only for the block that has it", async ({ page }) => {
+    await page.locator("#day-2-select").click();
+    await addFromLibrary(page, "Escalas maiores");
+    await page.locator("#block-note_reader").click();
+    await expect(page.locator("#block-note_reader")).toHaveAttribute("aria-pressed", "true");
+    await savedAll(page);
+    await page.locator("#day-2-select").click();
+    await addFromLibrary(page, "Escalas maiores");
+    await savedAll(page);
+
+    await page.clock.install({ time: TUESDAY_NOON });
+    await openPractice(page);
+    await expect(practiceItems(page)).toHaveCount(2);
+
+    await expect(page.locator("#practice-tool-note_reader")).toBeVisible();
+    await practiceItems(page).nth(1).click();
+    await expect(page.locator("#practice-tool-note_reader")).toHaveCount(0);
+    await practiceItems(page).nth(0).click();
+    await expect(page.locator("#practice-tool-note_reader")).toBeVisible();
+  });
 });
 
 test("notes are saved after one second without typing", async ({ page }) => {

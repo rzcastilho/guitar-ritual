@@ -664,5 +664,38 @@
   "recorder.count": {
     "one": "{count} gravação",
     "other": "{count} gravações"
-  }
+  },
+  "practice.tool.note_reader": "Leitor de Notas",
+  "plan.block.note_reader": "Leitor de Notas",
+  "note_reader.permission.text": "O Leitor de Notas ouve a guitarra pelo microfone e mostra a nota que você toca. O som é analisado neste dispositivo e não é gravado nem enviado.",
+  "note_reader.permission.allow": "Permitir microfone",
+  "note_reader.start": "Iniciar Leitor de Notas",
+  "note_reader.stop": "Parar Leitor de Notas",
+  "note_reader.retry": "Tentar de novo",
+  "note_reader.listening": "Toque uma nota",
+  "note_reader.note": "{note}{octave}",
+  "note_reader.solfege_name": "{syllable}{accidental} {octave}",
+  "note_reader.show_solfege": "1",
+  "note_reader.solfege.c": "Dó",
+  "note_reader.solfege.d": "Ré",
+  "note_reader.solfege.e": "Mi",
+  "note_reader.solfege.f": "Fá",
+  "note_reader.solfege.g": "Sol",
+  "note_reader.solfege.a": "Lá",
+  "note_reader.solfege.b": "Si",
+  "note_reader.cents": {
+    "one": "{cents} cent",
+    "other": "{cents} cents"
+  },
+  "note_reader.trail_label": "Notas tocadas",
+  "note_reader.ambient": "O som do metrônomo ou da reprodução pode atrapalhar a leitura.",
+  "note_reader.disconnected.text": "O microfone foi desconectado. Reconecte-o e toque em Iniciar Leitor de Notas.",
+  "note_reader.denied.title": "Sem acesso ao microfone.",
+  "note_reader.denied.text": "Libere o microfone para este site nas permissões do navegador e tente de novo. O resto da sessão continua funcionando.",
+  "note_reader.missing.title": "Nenhum microfone encontrado.",
+  "note_reader.missing.text": "Conecte um microfone e tente de novo. O resto da sessão continua funcionando.",
+  "note_reader.in_use.title": "O microfone está em uso.",
+  "note_reader.in_use.text": "Outro programa ou aba está usando o microfone. Feche-o e tente de novo. O resto da sessão continua funcionando.",
+  "note_reader.unsupported.title": "Nenhum microfone disponível neste navegador.",
+  "note_reader.unsupported.text": "Este navegador não consegue abrir o microfone. Tente uma versão atual do Chrome, Edge, Firefox ou Safari. O resto da sessão continua funcionando."
 }

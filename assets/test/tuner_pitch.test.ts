@@ -59,6 +59,40 @@ describe("range", () => {
   })
 })
 
+describe("raised ceiling (Note Reader, maxHz = 1,400)", () => {
+  const CEILING = 1400
+  const rate = 48000
+
+  it("keeps 1,000 Hz as the default ceiling", () => {
+    expect(MAX_HZ).toBe(1000)
+    const frame = detectPitch(windowOf(pluck(1174.66, 0, rate), rate), rate)
+    expect(frame.pitched && frame.frequency > MAX_HZ).toBe(false)
+  })
+
+  // A tone at exactly 1,400 Hz is measured a few hundredths of a hertz above it, on the boundary, so
+  // the test uses 1,399 Hz for the top of the range.
+  it("reads D6, E6 and the top of the range within 3 cents", () => {
+    for (const f of [1174.66, 1318.51, 1399]) {
+      const frame = detectPitch(windowOf(pluck(f, 0, rate), rate), rate, CEILING)
+      expect(frame.pitched, `${f} Hz`).toBe(true)
+      expect(centsBetween(frame.frequency, f), `${f} Hz`).toBeLessThan(3)
+    }
+  })
+
+  it("reads unpitched at 1,450 Hz and at 65 Hz", () => {
+    for (const f of [1450, 65]) {
+      const frame = detectPitch(windowOf(pluck(f, 0, rate), rate), rate, CEILING)
+      expect(frame.pitched, `${f} Hz`).toBe(false)
+    }
+  })
+
+  it("reads D2 (73.42 Hz)", () => {
+    const frame = detectPitch(windowOf(pluck(73.42, 0, rate), rate), rate, CEILING)
+    expect(frame.pitched).toBe(true)
+    expect(centsBetween(frame.frequency, 73.42)).toBeLessThan(3)
+  })
+})
+
 describe("noise and silence (SC-006)", () => {
   it("reads silence as unpitched", () => {
     expect(detectPitch(silence(48000).slice(0, WINDOW), 48000).pitched).toBe(false)

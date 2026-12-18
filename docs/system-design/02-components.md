@@ -247,6 +247,7 @@ A card with one prominent number.
 | Category dot | circle of 8 (block), 10 (library) or 12 (list) | Always followed by the category name. |
 | Order number | 28-point circle, text 13 weight 600, `border.strong` border | Block position in the session. Completed: `accent.default` background, `text.on-accent` text, check mark. |
 | Inline definition list | label on the left, value in `text.secondary` on the right, 1-point `border.subtle` line below | Summary of attached material. |
+| Note trail entry | `bg.raised` surface, 1-point `border.subtle` border, `radius.md`, padding `space.2` (4) by `space.5` (10), text 13 weight 600 with tabular figures in `text.primary`; non-interactive | One note just played in the Note Reader trail (`03-domain-components.md`, section 30). Entries wrap with `space.4` (8) between them; the newest is not color-coded, because order carries the meaning. |
 
 ## 12. Dialog
 

@@ -43,7 +43,7 @@ A card below the week.
 - Header: category and day in 13 `text.tertiary`; name in `h2-large`. On the right, a group of actions as secondary buttons with 14 text: move up, move down, previous day, next day, duplicate; "Remove block" as outline, last.
 - Explanatory text for the tempo rule, 14 `text.tertiary`.
 - Three steppers: duration, starting tempo, target tempo.
-- Two columns: tool chips; block notes in a text area. The tools are three: metronome, tuner, recorder (section 29).
+- Two columns: tool chips; block notes in a text area. The tools are four: metronome, tuner, recorder, Note Reader (section 29).
 - With no block selected, the card shows a single sentence asking the user to select one.
 
 ## 5. Session block list
@@ -564,11 +564,11 @@ The "States" board also defines loading, saving and offline states. They are des
 
 In the practice session, the tools chosen for the current block sit in one card directly under the timer card, in the main column. There is no separate tools column.
 
-- **Three tools:** metronome, tuner and recorder. The fretboard and the chord diagrams are not tools; they are exercise material (section 29).
+- **Four tools:** metronome, tuner, recorder and Note Reader. The fretboard and the chord diagrams are not tools; they are exercise material (section 29).
 - **Card:** `bg.surface`, `border.subtle`, `radius.xl`, padding 24. Header: "Block tools" (`h2`, display 600, 20) on the left and "Set in the plan for this block" in 13 `text.tertiary` on the right.
 - **All tools at once.** Every tool chosen for the block is visible; there are no tabs. Each tool is its own well: `bg.page`, `border.subtle`, `radius.lg`, padding 20, with the tool's name as `h3` (display 600, 16) and the tool content from sections 8 to 10 below it.
 - **Row.** The wells wrap in a row with a 16 gap and stretch to equal height. Each takes a base width of 300, one share of the remaining space, and a maximum width of 520, so a single tool does not stretch across the card.
-- **Order:** metronome, tuner, recorder.
+- **Order:** metronome, tuner, recorder, Note Reader.
 - **No tools:** the card keeps its header and shows one sentence in `text.secondary`.
 - **Page order in the main column:** timer, tools, exercise material, tempo log.
 
@@ -725,13 +725,49 @@ Everything shown beside the timer is one of two kinds. The kind decides where it
 | Resource | Kind |
 |---|---|
 | Instructions, tablature, chord diagrams, fretboard diagram, video clips, audio | Material |
-| Metronome, tuner, recorder | Tool |
+| Metronome, tuner, recorder, Note Reader | Tool |
 
 Rules that follow:
 
 - Material never has a switch. If an author draws it, the player sees it.
-- The plan's block editor offers exactly the three tools.
+- The plan's block editor offers exactly the four tools.
 - Order inside the material card: tablature, chords, fretboard, video clips, audio.
 - A new kind of resource is classified with the three questions in the first table before it is designed.
 
 Until December 12, 2026 the fretboard was a tool, switched on per block, and showed a generic scale for exercises that had no diagram. Blocks saved with that switch on need no migration beyond ignoring it: the diagram now shows on its own. A free fretboard reference, not tied to an exercise, would be a real tool; it does not exist and is not planned here.
+
+## 30. Note Reader
+
+A tool well that listens to the guitar through the microphone and shows the note being played, with its octave, its frequency and how far it is from the note in cents, plus a short trail of the notes just played (issue #104, feature 046). It needs no exercise, no owner and no tuning choice: it reads any pitch from about 70 Hz to 1,400 Hz and names it, sharp or flat by the block's tuning. The analysis runs on the device; nothing it hears or reads is recorded, stored or sent (`04-patterns.md`, section 4.4).
+
+It is the fourth built tool well, after the recorder (section 27). It is the tuner's sibling: the same microphone, the same one-time explanation flag, the same four microphone errors. Where the tuner answers "is this string in tune?", Note Reader answers "which note is this?".
+
+**Composition**
+
+- **Root:** `<section id="note-reader" class="note-reader" aria-labelledby="practice-tool-note_reader-heading" data-phase>`. The well heading is the `h3` `practice.tool.note_reader`. `data-has-reading` is `"true"` or `"false"`. Every phase keeps one minimum height (`--note-reader-panel-measure`, 320), so the well does not jump when the phase changes.
+- **Display block**, painted in place on every frame and never announced: the note with octave (`output#note-reader-note`, display 700 at `font-size.numeral`, tabular figures, `text.primary`; the dash `—` in `text.tertiary` when there is no reading); the solfege line (`p#note-reader-solfege`, 16 weight 500, `text.secondary`, pt-BR only); the detail line (`p#note-reader-detail`, 13 `text.tertiary`, tabular figures) with the frequency and the cents, or "Play a note" with no reading.
+- **Trail:** `ol#note-reader-trail`, labeled "Notes just played", the last eight stable notes oldest first, each a note trail entry (`02-components.md`, section 11); the entries wrap. It stays on screen after a reading clears and is emptied on Stop and on a block change.
+- **Announcement:** `p#note-reader-announce` (visually hidden, `role="status"`, polite). It changes once when a note becomes stable and differs from the last announced one; frequency, cents and clearing are never written to it.
+- **Start button:** `button#note-reader-start`, a full-width **secondary** button, height 48, not the accent fill, so a session with a tuner block keeps two accent fills and the conformance allowance for `/practice` stays at two. While starting or listening it becomes the outline `button#note-reader-stop`. Under `prefers-reduced-motion` no transition applies.
+
+**Phases** (`data-phase`)
+
+| Phase | What shows |
+|---|---|
+| `explain` | Microphone icon, the explanation sentence (`#note-reader-explanation`) and a secondary "Allow microphone" (`#note-reader-allow`). Shown until the shared flag `fretmonk:tuner:explained` is set by the tuner, the recorder or Note Reader. |
+| `start` | The display block with the dash, the empty trail and "Start Note Reader". A neutral notice (`#note-reader-disconnected`) first when the microphone was unplugged. No microphone request until the button is pressed. |
+| `starting`, `listening` | The display block, the trail, "Stop Note Reader", and in `listening` the neutral ambient notice (`#note-reader-ambient`) while the metronome or playback sounds. |
+| `error` | `div#note-reader-error` (`notice-error`, `role="alert"`, `data-cause` = `denied`, `missing`, `in_use` or `unsupported`) with the tuner's wording, and "Try again" (`#note-reader-retry`). |
+
+**Focus**
+
+| Action | Focus after |
+|---|---|
+| Allow, Start, Try again | `#note-reader-stop` |
+| Stop | `#note-reader-start` |
+| A new error | `#note-reader-retry` |
+| Displaced by the tuner or the recorder | unchanged |
+
+**One microphone at a time.** Starting the tuner or the recorder stops Note Reader, which returns to its start state with an empty trail; starting Note Reader stops the tuner and, during a recording, ends the take into its review.
+
+No sound is made and nothing is written to the device apart from the shared flag. The plan chip is `button#block-note_reader` (`02-components.md`, section 2.1).

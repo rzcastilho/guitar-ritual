@@ -245,4 +245,49 @@ defmodule Fretmonk.Publications.SnapshotTest do
                Snapshot.readable(stored)
     end
   end
+
+  describe "note_reader tool" do
+    @all_tools [:note_reader, :recorder, :tuner, :metronome]
+
+    test "build/3 omits it and keeps the tuner and recorder" do
+      {:ok, document} =
+        Snapshot.build([block("e1", 1, 0, %{tools: @all_tools})], [exercise("e1")])
+
+      assert [%{"tools" => ["metronome", "tuner", "recorder"]}] =
+               Snapshot.normalize(document)["blocks"]
+    end
+
+    test "readable/1 drops it from a stored document" do
+      stored = %{
+        "blocks" => [
+          %{"tools" => ["note_reader", "tuner", "recorder"]},
+          %{"tools" => ["note_reader"]}
+        ]
+      }
+
+      assert %{"blocks" => [%{"tools" => ["tuner", "recorder"]}, %{"tools" => []}]} =
+               Snapshot.readable(stored)
+    end
+
+    test "detail/1 omits it from a stored document" do
+      {:ok, document} = Snapshot.build([block("e1", 1, 0)], [exercise("e1")])
+
+      stored =
+        update_in(document, ["blocks", Access.at(0), "tools"], &["note_reader" | &1])
+        |> Jason.encode!()
+        |> Jason.decode!()
+
+      assert %{blocks: [%{tools: [:metronome]}]} = Snapshot.detail(stored)
+    end
+
+    test "toggling it does not change the fingerprint" do
+      {:ok, without} =
+        Snapshot.build([block("e1", 1, 0, %{tools: [:metronome]})], [exercise("e1")])
+
+      {:ok, with_reader} =
+        Snapshot.build([block("e1", 1, 0, %{tools: [:metronome, :note_reader]})], [exercise("e1")])
+
+      assert Snapshot.digest(with_reader, @form) == Snapshot.digest(without, @form)
+    end
+  end
 end

@@ -128,7 +128,7 @@ function toolButton(id: string, labelKey: string): HTMLElement {
 export const metronomeButton = (): HTMLElement => toolButton("block-metronome", "plan.block.metronome")
 
 /** The tools the block editor offers, in display order; the others are not set from the plan. */
-export const PLAN_TOOL_CHIPS = ["metronome", "tuner", "recorder"] as const
+export const PLAN_TOOL_CHIPS = ["metronome", "tuner", "recorder", "note_reader"] as const
 export type PlanTool = (typeof PLAN_TOOL_CHIPS)[number]
 
 /** The chip id of a plan tool, e.g. `block-tuner`. */

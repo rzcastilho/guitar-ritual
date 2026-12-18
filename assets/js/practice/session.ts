@@ -271,12 +271,12 @@ export function adjacentBlock(session: Session, focusId: string | null, directio
   return session.blocks[direction === "next" ? index + 1 : index - 1] ?? null
 }
 
-export type ToolKey = "metronome" | "tuner" | "recorder"
+export type ToolKey = "metronome" | "tuner" | "recorder" | "note_reader"
 
-const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder"]
+const TOOL_ORDER: ToolKey[] = ["metronome", "tuner", "recorder", "note_reader"]
 
 /** The tools with a built panel; the others are not shown as wells yet. */
-export const BUILT_TOOLS: ToolKey[] = ["metronome", "tuner", "recorder"]
+export const BUILT_TOOLS: ToolKey[] = ["metronome", "tuner", "recorder", "note_reader"]
 
 /** The metronome needs the tool on the block and both tempos. */
 function hasMetronome(block: PracticeBlock): boolean {

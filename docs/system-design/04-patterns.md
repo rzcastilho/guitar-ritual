@@ -157,6 +157,7 @@ Drawn on the "States" board.
 | Validation error, sign-in failure | Immediate |
 | Block time is up, sign-in canceled, saved, filtered list count, tablature selection | Polite, without interrupting |
 | Running timer, metronome indicator | None |
+| Note Reader reading | Polite, once when a note becomes stable and differs from the last announced one: the note with octave, plus the solfege line in pt-BR. Never the frequency, the cents or a cleared reading (`#note-reader-announce`; the display itself is not a live region). |
 
 ### 4.5 Not relying on color
 
@@ -219,6 +220,9 @@ Direct, one musician to another. It says what to do and what happens. No exclama
 | Frequency | one decimal and "Hz" (client only: `formatFrequency`, no server twin) | 82.4 Hz | 82,4 Hz |
 | Recorded date and time | medium date, spaced middle dot, short time (client only: `formatRecordedAt`, no server twin) | Dec 14, 2026 · 7:42 PM | 14 de dez. de 2026 · 19:42 |
 | Note | letter name | C, F♯ | C, F♯ |
+| Note with octave | letter name and scientific octave (client only: `formatNoteName`, no server twin) | E2, D♯3 | E2, D♯3 |
+| Solfege note | syllable, accidental, space, octave; shown in pt-BR only (client only: `formatSolfegeName`, no server twin) | — | Mi 2, Ré♯ 3 |
+| Cents deviation | whole cents with `+` or `−` (U+2212), no sign at 0 (client only: `formatCents`, no server twin) | +20 cents, −20 cents, 0 cents | +20 cents, −20 cents, 0 cents |
 | String | letter name; the first string in lowercase | e B G D A E | e B G D A E |
 
 Only the decimal separator, ordinals, day names and running text differ between the two languages.

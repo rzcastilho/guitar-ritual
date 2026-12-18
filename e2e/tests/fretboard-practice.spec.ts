@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   await signInFresh(page);
 });
 
-test("the block editor offers the metronome, tuner and recorder chips", async ({ page }) => {
+test("the block editor offers the metronome, tuner, recorder and Note Reader chips", async ({ page }) => {
   await createExercise(page, { name: "Escalas maiores", duration: "15" });
   await openPlan(page);
   await page.locator("#create-plan").click();
@@ -34,7 +34,8 @@ test("the block editor offers the metronome, tuner and recorder chips", async ({
   await page.locator("#day-3-select").click();
   await addFromLibrary(page, "Escalas maiores");
 
-  await expect(page.locator("#block-tools button")).toHaveCount(3);
+  await expect(page.locator("#block-tools button")).toHaveCount(4);
+  await expect(page.locator("#block-note_reader")).toBeVisible();
   await expect(page.locator("#block-metronome")).toBeVisible();
   await expect(page.locator("#block-fretboard")).toHaveCount(0);
 });
