@@ -577,7 +577,7 @@ defmodule FretmonkWeb.PlanLiveTest do
   end
 
   describe "templates in the library" do
-    test "the picker lists templates (no badge) and an invitation while own is 0",
+    test "the picker lists templates (tagged Modelo) and an invitation while own is 0",
          %{conn: conn, scope: scope} do
       template = template_fixture()
       plan_fixture(scope)
@@ -585,7 +585,8 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       item = "#library-exercise-#{template.id}"
       assert has_element?(view, item <> "[data-origin='template']")
-      refute has_element?(view, "#{item} [data-role=origin-badge]")
+      assert has_element?(view, "#library-origin-#{template.id}[data-origin='template']")
+      refute has_element?(view, "#{item} [data-role=origin-note]")
       assert has_element?(view, "#library-invitation")
 
       assert has_element?(
@@ -594,6 +595,61 @@ defmodule FretmonkWeb.PlanLiveTest do
              )
 
       refute has_element?(view, "#library-empty")
+    end
+
+    test "a team template and the user's copy of it are told apart in the picker",
+         %{conn: conn, scope: scope} do
+      template = template_fixture()
+      copy = exercise_fixture(scope, %{name: template.name})
+
+      Fretmonk.Repo.update_all(from(e in Fretmonk.Exercises.Exercise, where: e.id == ^copy.id),
+        set: [
+          source_key: Ecto.UUID.generate(),
+          source_title: "Plano",
+          source_author: "team",
+          template_id: template.id
+        ]
+      )
+
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#library-origin-#{template.id}[data-origin='template']")
+      assert has_element?(view, "#library-origin-#{copy.id}[data-origin='own']")
+      refute has_element?(view, "#library-exercise-#{template.id} [data-role=origin-note]")
+
+      assert has_element?(
+               view,
+               "#library-exercise-#{copy.id} [data-role=origin-note][data-provenance=team_copy]"
+             )
+    end
+
+    test "a copy from a community plan is tagged own and names the gallery and author",
+         %{conn: conn, scope: scope} do
+      copy = exercise_fixture(scope)
+      created = exercise_fixture(scope, %{name: "Criado por mim"})
+
+      Fretmonk.Repo.update_all(from(e in Fretmonk.Exercises.Exercise, where: e.id == ^copy.id),
+        set: [
+          source_key: Ecto.UUID.generate(),
+          source_title: "Plano",
+          source_author: "<b>Ana</b>"
+        ]
+      )
+
+      plan_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#library-origin-#{copy.id}[data-origin='own']")
+
+      assert has_element?(
+               view,
+               "#library-exercise-#{copy.id} [data-role=origin-note][data-provenance=community_copy]",
+               "<b>Ana</b>"
+             )
+
+      refute has_element?(view, "#library-exercise-#{copy.id} b")
+      refute has_element?(view, "#library-exercise-#{created.id} [data-role=origin-note]")
     end
 
     test "no invitation once the user has an own exercise", %{conn: conn, scope: scope} do
@@ -742,7 +798,7 @@ defmodule FretmonkWeb.PlanLiveTest do
       {:ok, view, _} = live(conn, ~p"/plan/#{copy.id}")
       assert has_element?(view, "#plan-origin")
       origin = render(element(view, "#plan-origin"))
-      assert origin =~ "Copiado da equipe Fretmonk"
+      assert origin =~ "Copiado do time Fretmonk"
       refute origin =~ source.title
 
       {:ok, view, _} = live(conn, ~p"/plan/#{own.id}")

@@ -151,12 +151,14 @@ defmodule FretmonkWeb.CatalogTest do
         "plans.title" => "Meus planos",
         "plans.empty.title" => "Você ainda não tem um plano",
         "exercises.intro" =>
-          "Sua biblioteca: os exercícios que você criou e os modelos prontos da equipe. Qualquer um deles pode virar um bloco em qualquer dia do plano.",
+          "Sua biblioteca: os exercícios que você criou e os modelos prontos do time. Qualquer um deles pode virar um bloco em qualquer dia do plano.",
         "editor.info.title" => "Informações",
         "editor.summary.material" => "Material anexado",
         "gallery.intro" =>
-          "Planos prontos da equipe. Copie um plano para a sua conta e adapte como quiser.",
+          "Planos prontos do time. Copie um plano para a sua conta e adapte como quiser.",
         "gallery.empty.action" => "Voltar ao plano",
+        "exercise.origin.from_team" => "Sua cópia de um modelo do time",
+        "exercise.origin.from_community" => "Copiado da galeria · %{author}",
         "landing.nav.plans" => "Planos prontos",
         "landing.plans.cta" => "Entrar para ver a galeria"
       },
@@ -172,6 +174,8 @@ defmodule FretmonkWeb.CatalogTest do
         "editor.info.title" => "Details",
         "editor.summary.material" => "Attached material",
         "gallery.empty.action" => "Back to the plan",
+        "exercise.origin.from_team" => "Your copy of a team template",
+        "exercise.origin.from_community" => "Copied from the gallery · %{author}",
         "landing.nav.plans" => "Ready-made plans",
         "landing.plans.cta" => "Sign in to see the gallery"
       }
@@ -187,6 +191,18 @@ defmodule FretmonkWeb.CatalogTest do
         assert message, "#{unquote(id)} is missing in #{unquote(locale)}"
         assert texts(message) == [unquote(value)]
       end
+    end
+
+    test "pt_BR calls the team \"time\", never \"equipe\"" do
+      catalog = Expo.PO.parse_file!("#{@priv}/pt_BR/LC_MESSAGES/default.po")
+
+      offenders =
+        for message <- catalog.messages,
+            text <- texts(message),
+            text =~ ~r/equipe/i,
+            do: IO.iodata_to_binary(message.msgid)
+
+      assert offenders == []
     end
 
     test "plans.summary has both plural forms in both locales" do

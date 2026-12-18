@@ -1080,8 +1080,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         </:title>
         <:subtitle>
           <p id="exercise-editor-intro">{gettext("exercise.editor.intro")}</p>
-          <p :if={@exercise && Exercise.from_team?(@exercise)} id="exercise-team-origin">
-            {gettext("exercise.origin.from_team")}
+          <p
+            :if={@exercise && Exercise.provenance(@exercise) in [:team_copy, :community_copy]}
+            id="exercise-origin"
+          >
+            <.origin_note exercise={@exercise} />
           </p>
         </:subtitle>
         <:aside>

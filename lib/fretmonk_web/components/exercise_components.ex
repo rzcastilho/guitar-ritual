@@ -243,12 +243,14 @@ defmodule FretmonkWeb.ExerciseComponents do
     """
   end
 
-  # "created by you" / "customized from a template"; "Fretmonk team", plus
+  # "created by you" / "customized from a template" / "copied from the gallery"; "Fretmonk team", plus
   # "you have your own version" when the user has a copy of the template.
   defp row_origin_text(exercise, :own) do
-    if Exercise.customized?(exercise),
-      do: gettext("exercises.origin.customized"),
-      else: gettext("exercises.origin.created")
+    case Exercise.provenance(exercise) do
+      :team_copy -> gettext("exercises.origin.customized")
+      :community_copy -> origin_note_text(exercise)
+      _created -> gettext("exercises.origin.created")
+    end
   end
 
   defp row_origin_text(exercise, :template) do
@@ -315,16 +317,37 @@ defmodule FretmonkWeb.ExerciseComponents do
     """
   end
 
-  @doc "The \"From the team\" label of an exercise copied from a ready-made plan (text, not colour)."
+  @doc """
+  The provenance note of an own exercise copied from elsewhere (text, not colour): "Your copy of a
+  team template" or "Copied from the gallery · author". Nothing for a team template (its badge says
+  so) or an exercise the user created. Shared by the plan picker and the exercise editor.
+  """
   attr :exercise, :map, required: true
   attr :rest, :global
 
-  def team_origin(assigns) do
+  def origin_note(assigns) do
+    assigns = assign(assigns, :provenance, Exercise.provenance(assigns.exercise))
+
     ~H"""
-    <span :if={Exercise.from_team?(@exercise)} data-role="team-origin" {@rest}>
-      {gettext("exercise.origin.from_team")}
+    <span
+      :if={@provenance in [:team_copy, :community_copy]}
+      data-role="origin-note"
+      data-provenance={@provenance}
+      {@rest}
+    >
+      {origin_note_text(@exercise)}
     </span>
     """
+  end
+
+  defp origin_note_text(exercise) do
+    case Exercise.provenance(exercise) do
+      :community_copy ->
+        gettext("exercise.origin.from_community", author: exercise.source_author)
+
+      _team_copy ->
+        gettext("exercise.origin.from_team")
+    end
   end
 
   defp origin_label(:template), do: gettext("exercise.origin.template")

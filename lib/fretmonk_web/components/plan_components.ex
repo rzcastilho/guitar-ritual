@@ -8,7 +8,7 @@ defmodule FretmonkWeb.PlanComponents do
   use Gettext, backend: FretmonkWeb.Gettext
 
   import FretmonkWeb.ExerciseComponents,
-    only: [category_chip: 1, invitation: 1, team_origin: 1]
+    only: [category_chip: 1, invitation: 1, origin_note: 1, origin_tag: 1]
 
   import FretmonkWeb.CoreComponents, only: [icon: 1]
   import FretmonkWeb.ShellComponents, only: [page_header: 1]
@@ -320,14 +320,20 @@ defmodule FretmonkWeb.PlanComponents do
               style={"background: var(#{Category.css_token(exercise.category)})"}
             ></span>
             <span class="library-item-text">
-              <span class="library-item-name" data-user-data>{exercise.name}</span>
+              <span class="library-item-title">
+                <span class="library-item-name" data-user-data>{exercise.name}</span>
+                <.origin_tag
+                  origin={Exercise.origin(exercise)}
+                  id={"library-origin-#{exercise.id}"}
+                />
+              </span>
               <span class="library-item-meta">
                 {gettext("plan.library.item_meta",
                   category: Category.label(exercise.category),
                   minutes: exercise.default_duration_minutes
                 )}
               </span>
-              <.team_origin exercise={exercise} class="library-item-team-origin" />
+              <.origin_note exercise={exercise} class="library-item-origin-note" />
             </span>
             <.icon name="hero-plus" class="library-item-icon" />
           </button>

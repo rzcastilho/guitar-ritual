@@ -410,7 +410,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises")
 
       assert has_element?(view, "#exercises-templates #exercises-#{t.id}[data-origin=template]")
-      assert has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "Equipe Fretmonk")
+      assert has_element?(view, "#exercises-#{t.id} .exercise-row-meta", "Time Fretmonk")
       assert has_element?(view, "#exercises-#{t.id} .origin-tag", "Modelo")
       assert has_element?(view, "#exercises-#{t.id} .exercise-row-material", "Só instruções")
       assert has_element?(view, "#customize-#{t.id}[href^='/exercises/new?template=#{t.id}']")

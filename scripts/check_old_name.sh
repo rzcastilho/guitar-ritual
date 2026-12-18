@@ -32,6 +32,8 @@ allowed=(
   '^specs/0(36-delete-account|44-recorder)/'
   # 6c. seed files link to the GitHub repository, whose slug is guitar-ritual
   '^specs/autonomous/ad-hoc/[^:]+:[0-9]+:Source: https://github\.com/rzcastilho/guitar-ritual/issues/'
+  # 6d. bug records (Spec Kit bug extension) cite their source issue in the GitHub repository
+  '^\.specify/bugs/[^:]+:[0-9]+:.*https://github\.com/rzcastilho/guitar-ritual/issues/'
   # 7. this script
   '^scripts/check_old_name\.sh:'
 )
