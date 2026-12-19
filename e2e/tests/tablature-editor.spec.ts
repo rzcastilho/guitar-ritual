@@ -126,6 +126,66 @@ for (const width of [320, 1440]) {
   });
 }
 
+test("a lone last measure keeps the width of the measures above and its string stops at its end (#114)", async ({ page }) => {
+  await openNewWithStaff(page);
+  await page.locator("#tablature-add-measure").click();
+
+  const box = (string: number, position: number) => cell(page, string, position).boundingBox();
+  const first = await box(1, 1);
+  const lone = await box(1, 33);
+  expect(first).not.toBeNull();
+  expect(lone).not.toBeNull();
+  expect(lone!.x).toBeCloseTo(first!.x, 0);
+  expect(lone!.width).toBeCloseTo(first!.width, 0);
+
+  // the row's string line stops where the lone measure ends: half the width of a full line's
+  const widths = await page.locator("#tablature-staff .tab-line").evaluateAll((lines) =>
+    lines.map((l) => {
+      const row = l.querySelector<HTMLElement>(".tab-row[data-string='1']")!;
+      const last = row.lastElementChild!.getBoundingClientRect();
+      return Math.round(last.right - row.getBoundingClientRect().left);
+    }),
+  );
+  expect(widths[1]).toBeLessThan(widths[0]);
+});
+
+test("the string stays visible between notes: only the fret glyph is masked (#114)", async ({ page }) => {
+  await openNewWithStaff(page);
+  for (const [position, fret] of [[1, "1"], [2, "2"], [3, "3"], [4, "4"]] as const) {
+    await selectCell(page, 3, position);
+    await page.keyboard.type(fret);
+  }
+
+  // Typing keeps the last cell selected and the click leaves the pointer over it, and a selected or
+  // hovered cell keeps its own highlight: move both off the run before checking the colours.
+  await selectCell(page, 1, 10);
+  await page.mouse.move(0, 0);
+
+  for (const position of [1, 2, 3, 4]) {
+    const note = cell(page, 3, position);
+    await expect(note).not.toHaveAttribute("aria-pressed", "true");
+    await expect(note).toHaveClass(/tab-cell--note/);
+    await expect(note).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const masks = await note.locator(".tab-fret").evaluate((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)");
+    expect(masks).toBe(true);
+  }
+});
+
+test("a selected note's glyph mask follows the selection highlight (#114)", async ({ page }) => {
+  await openNewWithStaff(page);
+  await selectCell(page, 3, 1);
+  await page.keyboard.type("5");
+
+  const note = cell(page, 3, 1);
+  await expect(note).toHaveAttribute("aria-pressed", "true");
+  // the cell's background eases in, so poll until it settles on the highlight
+  await expect
+    .poll(() =>
+      note.evaluate((e) => getComputedStyle(e.querySelector(".tab-fret")!).backgroundColor === getComputedStyle(e).backgroundColor),
+    )
+    .toBe(true);
+});
+
 test("a keystroke reaches the screen in under 100 ms", async ({ page }) => {
   await openNewWithStaff(page);
   await selectCell(page, 3, 1);

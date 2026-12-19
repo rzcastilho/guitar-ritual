@@ -48,6 +48,15 @@ describe("renderEditor", () => {
     expect(lines[1].querySelectorAll(".tab-row[data-string='1'] .tab-cell")).toHaveLength(16)
   })
 
+  it("sizes every line for two measures, so a lone last measure keeps its width (#114)", () => {
+    const staff = mount({...defaultState(), measures: 3})
+    const lines = [...staff.querySelectorAll<HTMLElement>(".tab-line")]
+    expect(lines.map((line) => line.style.getPropertyValue("--tab-positions"))).toEqual(["32", "32"])
+    expect(lines.map((line) => line.style.getPropertyValue("--tab-measures"))).toEqual(["2", "1"])
+    expect(lines[1].querySelectorAll(".tab-beats .tab-beat")).toHaveLength(16)
+    expect(lines[1].querySelector(".tab-row[data-string='1'] .tab-cell:last-child")?.hasAttribute("data-bar-end")).toBe(true)
+  })
+
   it("gives cells ids, labels and bar markers", () => {
     const staff = mount()
     const cell = staff.querySelector<HTMLElement>("#tab-cell-3-17")
@@ -127,6 +136,14 @@ describe("renderReadOnly", () => {
     const figure = renderReadOnly(tablature, "session")
     expect(figure.querySelectorAll("button, [tabindex]:not(.tab-well), [aria-pressed], input")).toHaveLength(0)
     expect(figure.querySelectorAll("[id^='tab-cell-']")).toHaveLength(0)
+  })
+
+  it("sizes a lone last measure like one of two (#114)", () => {
+    const figure = renderReadOnly({signature: "4/4", measures: 3, notes: []}, "session")
+    const lines = [...figure.querySelectorAll<HTMLElement>(".tab-line")]
+    expect(lines.map((line) => line.style.getPropertyValue("--tab-positions"))).toEqual(["32", "32"])
+    expect(lines.map((line) => line.style.getPropertyValue("--tab-measures"))).toEqual(["2", "1"])
+    expect(lines[1].querySelectorAll(".tab-row[data-string='1'] .tab-cell")).toHaveLength(16)
   })
 
   it("uses the singular for one measure", () => {

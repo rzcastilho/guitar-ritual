@@ -97,7 +97,10 @@ function buildLine(state: TabState, firstMeasure: number, count: number, readOnl
   const names = stringNames(state.tuning)
   const line = document.createElement("div")
   line.className = "tab-line"
-  line.style.setProperty("--tab-positions", String(count * per))
+  // The grid is always a full line wide, so a lone last measure keeps its single-measure width;
+  // only the measures that exist get cells, and the string line spans just those (#114).
+  line.style.setProperty("--tab-positions", String(MEASURES_PER_LINE * per))
+  line.style.setProperty("--tab-measures", String(count))
   line.append(buildBeats(state, firstMeasure, count))
   for (let string = 1; string <= 6; string += 1) {
     const row = document.createElement("div")
