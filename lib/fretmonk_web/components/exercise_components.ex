@@ -360,7 +360,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :template, :map, required: true
   attr :customize_path, :string, required: true
   attr :back_path, :string, required: true
-  attr :tablature, :map, default: nil
+  attr :tablatures, :list, default: nil
   attr :chords, :list, default: []
   attr :chord_label_mode, :string, default: "notes"
   attr :fretboard, :map, default: nil
@@ -396,7 +396,8 @@ defmodule FretmonkWeb.ExerciseComponents do
       <.material_view
         clips={Map.get(@template, :clips, [])}
         audio_items={Map.get(@template, :audio_items, [])}
-        tablature={@tablature}
+        tablatures={@tablatures}
+        tuning={to_string(Map.get(@template, :tuning) || :standard)}
         chords={@chords}
         chord_label_mode={@chord_label_mode}
         fretboard={@fretboard}
@@ -429,7 +430,8 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :id, :string, default: "template-material"
   attr :clips, :list, default: []
   attr :audio_items, :list, default: []
-  attr :tablature, :map, default: nil
+  attr :tablatures, :list, default: nil
+  attr :tuning, :string, default: "standard"
   attr :chords, :list, default: []
   attr :chord_label_mode, :string, default: "notes"
   attr :fretboard, :map, default: nil
@@ -444,7 +446,7 @@ defmodule FretmonkWeb.ExerciseComponents do
     ~H"""
     <section
       :if={
-        @clips != [] or @audio_items != [] or @tablature != nil or @chords != [] or
+        @clips != [] or @audio_items != [] or @tablatures != nil or @chords != [] or
           @fretboard != nil
       }
       id={@id}
@@ -484,13 +486,14 @@ defmodule FretmonkWeb.ExerciseComponents do
         >
         </div>
       </div>
-      <div :if={@tablature} id={"#{@id}-tablature"} class="material-part">
+      <div :if={@tablatures} id={"#{@id}-tablature"} class="material-part">
         <h3>{gettext("tablature.heading")}</h3>
         <div
           id="template-tablature"
           phx-hook="MaterialView"
           phx-update="ignore"
-          data-tablature={Jason.encode!(@tablature)}
+          data-tablatures={Jason.encode!(@tablatures)}
+          data-tuning={@tuning}
           data-unavailable={gettext("material.unavailable")}
         >
         </div>
@@ -815,19 +818,19 @@ defmodule FretmonkWeb.ExerciseComponents do
   and the hidden inputs live in `#tablature-editor`, which the `TablatureEditor` hook owns
   (`phx-update="ignore"`); everything around it is rendered by the server.
 
-  `initial` is the payload the hook starts from (`tuning`, `signature`, `measures`, `notes`).
+  `initial` is the payload the hook starts from (`tuning` and the list of `tablatures`).
   """
   attr :form, Phoenix.HTML.Form, required: true
   attr :initial, :map, required: true
 
   def tablature_section(assigns) do
-    error = Enum.at(assigns.form[:tablature].errors ++ assigns.form[:tuning].errors, 0)
+    error = Enum.at(assigns.form[:tablatures].errors ++ assigns.form[:tuning].errors, 0)
 
     assigns =
       assign(assigns,
         error: error,
         initial_json: Jason.encode!(assigns.initial),
-        value_json: Jason.encode!(Map.delete(assigns.initial, :tuning))
+        value_json: Jason.encode!(assigns.initial.tablatures)
       )
 
     ~H"""
@@ -859,8 +862,8 @@ defmodule FretmonkWeb.ExerciseComponents do
           <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value={@initial.tuning} />
           <input
             type="hidden"
-            id="exercise_tablature"
-            name="exercise[tablature]"
+            id="exercise_tablatures"
+            name="exercise[tablatures]"
             value={@value_json}
           />
         </div>
@@ -955,9 +958,44 @@ defmodule FretmonkWeb.ExerciseComponents do
     """
   end
 
-  @doc "The confirmation dialogs of the tablature editor; the hook fills in the body text."
+  @doc "The dialogs of the tablature editor (the add choice and the confirmations); the hook fills in the body text."
   def tablature_dialogs(assigns) do
     ~H"""
+    <.confirm_dialog
+      id="tablature-add-dialog"
+      title={gettext("tablature.variations.add_dialog.title")}
+      body=""
+      close_click="#tablature-add-cancel"
+    >
+      <:actions>
+        <button type="button" id="tablature-add-blank" class="primary-button" autofocus>
+          {gettext("tablature.variations.blank")}
+        </button>
+        <button type="button" id="tablature-add-copy" class="secondary-button">
+          {gettext("tablature.variations.copy")}
+        </button>
+        <button type="button" id="tablature-add-cancel" class="secondary-button">
+          {gettext("tablature.dialog.cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
+    <.confirm_dialog
+      id="tablature-remove-dialog"
+      title={gettext("tablature.variations.remove_dialog.title")}
+      body=""
+      close_click="#tablature-remove-cancel"
+    >
+      <:actions>
+        <button type="button" id="tablature-remove-continue" class="primary-button" autofocus>
+          {gettext("tablature.dialog.continue")}
+        </button>
+        <button type="button" id="tablature-remove-cancel" class="secondary-button">
+          {gettext("tablature.dialog.cancel")}
+        </button>
+      </:actions>
+    </.confirm_dialog>
+
     <.confirm_dialog
       id="tablature-signature-dialog"
       title={gettext("tablature.dialog.signature.title")}

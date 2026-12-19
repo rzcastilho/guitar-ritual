@@ -41,6 +41,15 @@ File name: `fretmonk-data-YYYY-MM-DD.json` (UTC date of `generated_at`).
           { "string": 6, "position": 1, "fret": 5, "muted": false, "technique": null }
         ]
       },
+      "tablatures": [
+        {
+          "position": 1, "label": null, "tempo_hint": null, "time_signature": "4/4", "measures": 2,
+          "notes": [
+            { "string": 6, "position": 1, "fret": 5, "muted": false, "technique": null }
+          ]
+        },
+        { "position": 2, "label": "Legato", "tempo_hint": 96, "time_signature": "3/4", "measures": 1, "notes": [] }
+      ],
       "fretboard": { "mode": "scale", "root": "A", "scale": "minor_pentatonic", "region": { "kind": "caged", "shape": "E" } },
       "video_clips": [
         { "position": 1, "name": "Intro", "video_url": "https://www.youtube.com/watch?v=abc123DEF45", "start_seconds": 12, "end_seconds": 40, "loop": true }
@@ -103,7 +112,12 @@ File name: `fretmonk-data-YYYY-MM-DD.json` (UTC date of `generated_at`).
 | `exercises[].category` | string | no | `warm_up` \| `technique` \| `theory` \| `repertoire` \| `improvisation` \| `ear_training` |
 | `exercises[].default_start_bpm` / `default_target_bpm` | integer | yes | |
 | `exercises[].tuning` | string | no | `standard` \| `drop_d` \| `half_step_down` |
-| `exercises[].tablature.time_signature` | string | no | `4/4` \| `3/4` \| `6/8` |
+| `exercises[].tablature` | object | no | the **first** tablature (feature 049), kept for existing readers |
+| `exercises[].tablatures` | array | no | additive (feature 049): every tablature in order, 1 to 8 elements; `format_version` stays 1 |
+| `exercises[].tablatures[].position` | integer | no | 1-based |
+| `exercises[].tablatures[].label` | string | yes | `null` when the exercise has one unlabeled tablature |
+| `exercises[].tablatures[].tempo_hint` | integer | yes | 40 to 240, `null` when not set |
+| `exercises[].tablature.time_signature` / `exercises[].tablatures[].time_signature` | string | no | `4/4` \| `3/4` \| `6/8` |
 | `exercises[].tablature.notes[].fret` | integer | yes | `null` when muted |
 | `exercises[].tablature.notes[].technique` | string | yes | `h` \| `p` \| `/` \| `b` \| `~` |
 | `exercises[].fretboard` | object | yes | stored configuration, unchanged |

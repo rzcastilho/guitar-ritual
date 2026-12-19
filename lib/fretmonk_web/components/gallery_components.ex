@@ -883,7 +883,8 @@ defmodule FretmonkWeb.GalleryComponents do
       <ExerciseComponents.material_view
         clips={@view.template.clips}
         audio_items={@view.template.audio_items}
-        tablature={@payloads.tablature}
+        tablatures={@payloads.tablatures}
+        tuning={to_string(@view.template.tuning)}
         chords={@payloads.chords}
         chord_label_mode={@payloads.chord_label_mode}
         fretboard={@payloads.fretboard}

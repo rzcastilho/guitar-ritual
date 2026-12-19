@@ -17,6 +17,9 @@ export type TemplateTabNote = [number, number, number | "x", string | null];
 
 export type TemplateTablature = { signature: string; measures: number; notes: TemplateTabNote[] };
 
+/** One element of the `tablatures` list of a template item (049): a tablature with a label and a tempo hint. */
+export type TemplateVariation = TemplateTablature & { label: string | null; tempo_hint: number | null };
+
 export type TemplateInput = {
   key: string;
   category?: string;
@@ -28,6 +31,8 @@ export type TemplateInput = {
   clips?: TemplateClip[];
   audio_items?: TemplateAudioItem[];
   tablature?: TemplateTablature;
+  /** The 049 list shape; never sent together with `tablature`. */
+  tablatures?: TemplateVariation[];
   fretboard?: Record<string, unknown>;
   chords?: unknown[];
   chord_label_mode?: "notes" | "intervals";
@@ -85,6 +90,11 @@ export function tablature(overrides: Partial<TemplateTablature> = {}): TemplateT
     ],
     ...overrides,
   };
+}
+
+/** A valid tablature of the list shape: `tablature()` plus a label and a tempo hint. */
+export function variation(label: string | null, overrides: Partial<TemplateVariation> = {}): TemplateVariation {
+  return { ...tablature(), label, tempo_hint: null, ...overrides };
 }
 
 /** A valid fretboard diagram (scale mode, whole neck) in the form the editor produces. */

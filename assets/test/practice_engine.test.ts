@@ -1997,3 +1997,105 @@ describe("tuner, recorder and note reader arbitrate the microphone (101 US5)", (
     expect(listening(env)).toBe(1)
   })
 })
+
+describe("tablature variations and the metronome (049)", () => {
+  const variations = [
+    {label: "Position 5", signature: "4/4", measures: 1, tempo_hint: null, notes: [[1, 1, 5, null]]},
+    {label: "Legato", signature: "4/4", measures: 1, tempo_hint: 96, notes: [[1, 1, 7, null]]},
+  ]
+  const VARIATION_BLOCKS = [
+    {...BLOCKS[0], id: "v1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, tablatures: variations},
+    {...BLOCKS[1], id: "v2", tools: ["metronome"], exercise_id: "ex-2", start_bpm: 60, target_bpm: 80, tablatures: variations},
+    {...BLOCKS[2], id: "v3", tools: [], tablatures: variations},
+  ]
+  const open = (extra: Partial<Extract<LoadReply, {status: "ok"}>> = {}, options: SetupOptions = {}) =>
+    setup(okReply({blocks: VARIATION_BLOCKS, ...extra}), options)
+  const tab = (index: number) => $(`#practice-tablature-tab-${index}`)!
+  const selected = () => [0, 1].map(i => tab(i).getAttribute("aria-selected"))
+
+  beforeEach(() => sessionStorage.clear())
+
+  it("opens on the first tablature, with the block's own tempo when it has no hint", async () => {
+    await open()
+    expect($("#practice-tablature-switcher")).not.toBeNull()
+    expect(selected()).toEqual(["true", "false"])
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("90")
+    expect(text("#metronome-origin")).toBe("Andamento inicial do bloco")
+  })
+
+  it("applies the hint of the selected tablature and falls back to the opening tempo", async () => {
+    await open()
+    tab(1).click()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("96")
+    expect(text("#metronome-origin")).toBe("Tempo da variação")
+    expect(text("#tempo-log-add")).toContain("96")
+    tab(0).click()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("90")
+    expect(text("#metronome-origin")).toBe("Andamento inicial do bloco")
+  })
+
+  it("falls back to the last clean tempo of the exercise, not the start tempo", async () => {
+    const entry = {id: "e1", exercise_id: "ex-1", exercise_name: "Escala", bpm: 85, logged_at: "2026-12-01T12:00:00Z"}
+    await open({tempo_entries: [entry]})
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("85")
+    tab(1).click()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("96")
+    tab(0).click()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("85")
+  })
+
+  it("ignores hints in a block without the metronome", async () => {
+    await open()
+    click("#practice-block-v3")
+    expect($("#metronome")).toBeNull()
+    tab(1).click()
+    expect($("#metronome")).toBeNull()
+    expect(selected()).toEqual(["false", "true"])
+  })
+
+  it("remembers the choice per block while the player moves to another block and back", async () => {
+    await open()
+    tab(1).click()
+    click("#practice-block-v2")
+    expect(selected()).toEqual(["true", "false"])
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("60")
+    click("#practice-block-v1")
+    expect(selected()).toEqual(["false", "true"])
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("96")
+    expect(sessionStorage.getItem("fretmonk:variation:plan-1:2026-12-08:v1")).toBe("legato")
+  })
+
+  it("never writes the tempo log on a switch", async () => {
+    const {facts} = await open()
+    tab(1).click()
+    tab(0).click()
+    expect(facts.filter(fact => fact.kind === "tempo_logged" || fact.kind === "tempo_deleted")).toEqual([])
+    expect(document.querySelectorAll("#tempo-log-list > li")).toHaveLength(0)
+  })
+
+  it("keeps a manual tempo change until the next switch", async () => {
+    await open()
+    tab(1).click()
+    click("#metronome-step-p5")
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("101")
+    tab(0).click()
+    expect($("#metronome-bpm")!.dataset.bpm).toBe("90")
+  })
+
+  it("keeps a running metronome running across a switch and hands it the new tempo", async () => {
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: () => 1, cancelFrame: () => undefined})
+    const setBpm = vi.spyOn(metronome, "setBpm")
+    const stop = vi.spyOn(metronome, "stop")
+    await open({}, {metronome})
+    click("#metronome-toggle")
+    await flush()
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    stop.mockClear()
+    tab(1).click()
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect(setBpm).toHaveBeenLastCalledWith(96)
+    expect(stop).not.toHaveBeenCalled()
+    expect(metronome.bpm).toBe(96)
+  })
+})

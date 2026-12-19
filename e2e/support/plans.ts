@@ -17,12 +17,25 @@ export type SeedGroup = {
   audio?: SeedAudio[];
   /** The exercise's tablature (compact notes `[string, position, fret | "x", technique | null]`). */
   tablature?: SeedTablature;
+  /** The exercise's labeled tablatures in order (049); wins over `tablature`. */
+  tablatures?: SeedVariation[];
+  /** Tuning of `tablatures`. */
+  tuning?: SeedTablature["tuning"];
   /** The exercise's fretboard diagram, the editor's configuration (absent: Blank). */
   fretboard?: Record<string, unknown>;
   /** The exercise's chord diagrams, in the stored shape (absent: none). */
   chords?: Record<string, unknown>[];
   /** How the chord boxes label their circles: `notes` (default) or `intervals`. */
   chord_label_mode?: string;
+};
+
+export type SeedVariation = {
+  label: string | null;
+  signature?: "4/4" | "3/4" | "6/8";
+  measures?: number;
+  /** A whole number 40-240. */
+  tempo_hint?: number | null;
+  notes?: [number, number, number | "x", string | null][];
 };
 
 export type SeedTablature = {
@@ -88,7 +101,17 @@ export async function seedPlan(
   const fields = Object.entries(form).map(([key, value]) => [key, value]);
   blocks.forEach((group, index) => {
     for (const tool of group.tools ?? []) fields.push([`blocks[${index}][tools][]`, tool]);
-    if (group.tablature) {
+    if (group.tablatures) {
+      const list = group.tablatures.map((v) => ({
+        label: v.label,
+        signature: v.signature ?? "4/4",
+        measures: v.measures ?? 1,
+        tempo_hint: v.tempo_hint ?? null,
+        notes: v.notes ?? [],
+      }));
+      fields.push([`blocks[${index}][tablatures]`, JSON.stringify(list)]);
+      if (group.tuning) fields.push([`blocks[${index}][tuning]`, group.tuning]);
+    } else if (group.tablature) {
       const { tuning, ...tablature } = group.tablature;
       fields.push([`blocks[${index}][tablature]`, JSON.stringify(tablature)]);
       if (tuning) fields.push([`blocks[${index}][tuning]`, tuning]);

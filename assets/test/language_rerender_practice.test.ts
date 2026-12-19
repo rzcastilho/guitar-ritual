@@ -89,6 +89,44 @@ describe("practice re-render on language change", () => {
     expect(text("#practice-rest-title")).toBe("Today is a rest day.")
   })
 
+  describe("tablature variations (049)", () => {
+    const variations = [
+      {label: "Position 5", signature: "4/4", measures: 1, tempo_hint: null, notes: [[1, 1, 5, null]]},
+      {label: "Legato", signature: "4/4", measures: 1, tempo_hint: 96, notes: [[1, 1, 7, null]]},
+    ]
+    const withVariations = () =>
+      okReply({
+        blocks: [{...BLOCKS[0]!, tools: ["metronome"], exercise_id: "ex-1", start_bpm: 90, target_bpm: 120, tablatures: variations}] as never,
+      })
+    const tab = (index: number) => $(`#practice-tablature-tab-${index}`)!
+
+    beforeEach(() => sessionStorage.clear())
+
+    it("relabels the switcher name, the announcement and the tempo origin, keeping the choice", async () => {
+      await setup(withVariations())
+      tab(1).click()
+      expect(text("#practice-tablature-announce")).toBe("Legato, 2 de 2")
+      expect(text("#metronome-origin")).toBe("Tempo da variação")
+      expect($("#practice-tablature-switcher")!.getAttribute("aria-label")).toBe("Variações")
+
+      changeLanguage("en-US")
+
+      expect($("#practice-tablature-switcher")!.getAttribute("aria-label")).toBe("Variations")
+      expect(text("#practice-tablature-announce")).toBe("Legato, 2 of 2")
+      expect(text("#metronome-origin")).toBe("Variation tempo")
+      expect(tab(1).getAttribute("aria-selected")).toBe("true")
+      expect([tab(0), tab(1)].map(node => node.textContent)).toEqual(["Position 5", "Legato"])
+      expect($("#metronome-bpm")!.dataset.bpm).toBe("96")
+    })
+
+    it("does not announce anything before the player has chosen", async () => {
+      await setup(withVariations())
+      changeLanguage("en-US")
+      expect(text("#practice-tablature-announce")).toBe("")
+      expect($("#practice-tablature-switcher")!.getAttribute("aria-label")).toBe("Variations")
+    })
+  })
+
   it("stops re-rendering after destroy", async () => {
     const {engine} = await setup(okReply())
     engine.destroy()

@@ -219,6 +219,26 @@ describe("clips mapping", () => {
   })
 })
 
+describe("tablatures mapping (049)", () => {
+  const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
+  const variation = {label: "Legato", signature: "4/4" as const, measures: 1, tempo_hint: 96, notes: [[1, 1, 5, null]] as [number, number, number, null][]}
+
+  it("keeps the ordered list of tablatures", () => {
+    const mapped = toPracticeBlock({...server, tablatures: [{...variation, label: "Position 5", tempo_hint: null}, variation]})
+    expect(mapped.tablatures?.map(tab => tab.label)).toEqual(["Position 5", "Legato"])
+  })
+
+  it("reads the legacy tablature object as one unlabeled tablature with no hint", () => {
+    const mapped = toPracticeBlock({...server, tablature: {tuning: "standard", signature: "3/4", measures: 2, notes: variation.notes}})
+    expect(mapped.tablatures).toEqual([{label: null, tempo_hint: null, signature: "3/4", measures: 2, notes: variation.notes}])
+  })
+
+  it("maps a missing or null tablatures to null", () => {
+    expect(toPracticeBlock(server).tablatures).toBeNull()
+    expect(toPracticeBlock({...server, tablatures: null, tablature: null}).tablatures).toBeNull()
+  })
+})
+
 describe("tempo mapping", () => {
   const server = {id: "b1", position: 0, duration_minutes: 10, exercise_name: "X", category: "technique"}
 

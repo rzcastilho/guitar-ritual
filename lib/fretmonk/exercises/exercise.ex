@@ -18,7 +18,7 @@ defmodule Fretmonk.Exercises.Exercise do
     Chords,
     Fretboard,
     NameKey,
-    TabNote,
+    TabVariation,
     Tablature,
     VideoClip
   }
@@ -48,8 +48,6 @@ defmodule Fretmonk.Exercises.Exercise do
     field :clip_count, :integer, virtual: true
     field :audio_count, :integer, virtual: true
     field :tuning, Ecto.Enum, values: [:standard, :drop_d, :half_step_down], default: :standard
-    field :tab_signature, :string, default: "4/4"
-    field :tab_measures, :integer, default: 2
     field :has_tablature, :boolean, virtual: true
     field :fretboard, :map
     field :has_fretboard, :boolean, virtual: true
@@ -61,7 +59,7 @@ defmodule Fretmonk.Exercises.Exercise do
     # On a template row of the library: whether the user has an exercise copied from it.
     field :has_own_version, :boolean, virtual: true, default: false
 
-    embeds_many :tab_notes, TabNote, on_replace: :delete
+    embeds_many :tablatures, TabVariation, on_replace: :delete
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
     has_many :audio_items, AudioItem, preload_order: [asc: :position], on_replace: :delete
@@ -125,9 +123,14 @@ defmodule Fretmonk.Exercises.Exercise do
     |> put_name_key()
     |> put_clips(attrs)
     |> put_audio_items(attrs)
-    |> put_tablature(attrs)
+    |> cast_tablatures(attrs)
+    |> ensure_tablature()
     |> put_fretboard(attrs)
     |> put_chords(attrs)
+    |> check_constraint(:tablatures,
+      name: :exercises_tablatures_shape,
+      message: "tablature.error.limit"
+    )
     |> check_constraint(:chords,
       name: :exercises_chords_valid,
       message: "chords.error.limit"
@@ -223,12 +226,10 @@ defmodule Fretmonk.Exercises.Exercise do
       :default_start_bpm,
       :default_target_bpm,
       :tuning,
-      :tab_signature,
-      :tab_measures,
       :fretboard
     ])
     |> cast(attrs, [:chord_label_mode], message: fn _, _ -> "chords.error.label_mode" end)
-    |> put_template_tab_notes(attrs)
+    |> put_template_tablatures(attrs)
     |> put_chords(attrs)
     |> validate_required([
       :team_key,
@@ -244,20 +245,17 @@ defmodule Fretmonk.Exercises.Exercise do
     |> check_constraint(:team_key, name: :exercises_owner_xor_team_key)
   end
 
-  # Absent `tab_notes` leaves the stored notes untouched; present (already validated team
-  # input, maps or `TabNote` structs) replaces them.
-  defp put_template_tab_notes(changeset, attrs) do
-    case Map.fetch(attrs, :tab_notes) do
-      {:ok, notes} when is_list(notes) ->
-        put_embed(changeset, :tab_notes, Enum.map(notes, &to_tab_note/1))
+  # Absent `tablatures` leaves the stored list untouched; present (already validated team input,
+  # maps or `TabVariation` structs) replaces it whole.
+  defp put_template_tablatures(changeset, attrs) do
+    case Map.fetch(attrs, :tablatures) do
+      {:ok, tablatures} when is_list(tablatures) ->
+        put_embed(changeset, :tablatures, Enum.map(tablatures, &TabVariation.from_decoded/1))
 
       _ ->
         changeset
     end
   end
-
-  defp to_tab_note(%TabNote{} = note), do: note
-  defp to_tab_note(note), do: struct!(TabNote, note)
 
   # Absent `clips` leaves the stored list untouched; present replaces it (R-03).
   defp put_clips(changeset, attrs) do
@@ -281,19 +279,47 @@ defmodule Fretmonk.Exercises.Exercise do
     end
   end
 
-  # Absent `tablature` leaves the stored value untouched; present is validated whole (R-02).
-  defp put_tablature(changeset, attrs) do
-    case Map.fetch(attrs, "tablature") do
+  # Absent `tablatures` leaves the stored list untouched; present is validated whole (R-02, R-03):
+  # one invalid tablature refuses the list and nothing is stored.
+  defp cast_tablatures(changeset, attrs) do
+    case Map.fetch(attrs, "tablatures") do
       {:ok, raw} ->
-        Tablature.put_changes(changeset, raw)
+        put_tablatures(changeset, raw)
 
       :error ->
-        case Map.fetch(attrs, :tablature) do
-          {:ok, raw} -> Tablature.put_changes(changeset, raw)
+        case Map.fetch(attrs, :tablatures) do
+          {:ok, raw} -> put_tablatures(changeset, raw)
           :error -> changeset
         end
     end
   end
+
+  @doc """
+  Decodes the list value `raw` (data-model.md § 3) and puts it as the exercise's `tablatures`,
+  or adds the single error `{:tablatures, {key, bindings}}` naming the failing tablature and
+  changes nothing.
+  """
+  @spec put_tablatures(Ecto.Changeset.t(), term()) :: Ecto.Changeset.t()
+  def put_tablatures(%Ecto.Changeset{} = changeset, raw) do
+    case Tablature.decode_list(raw) do
+      {:ok, list} ->
+        put_embed(changeset, :tablatures, Enum.map(list, &TabVariation.from_decoded/1))
+
+      {:error, {code, detail}} ->
+        add_error(changeset, :tablatures, "tablature.error.#{code}", error_bindings(code, detail))
+    end
+  end
+
+  # A new exercise written without a `tablatures` value starts with one blank tablature.
+  defp ensure_tablature(changeset) do
+    if get_field(changeset, :tablatures) == [],
+      do: put_embed(changeset, :tablatures, [%TabVariation{}]),
+      else: changeset
+  end
+
+  defp error_bindings(:invalid, _), do: []
+  defp error_bindings(:limit, count), do: [count: count]
+  defp error_bindings(_code, name), do: [name: name]
 
   # Absent `fretboard` leaves the stored value untouched; present is validated whole (R-02).
   defp put_fretboard(changeset, attrs) do

@@ -214,9 +214,7 @@ defmodule Fretmonk.Plans do
               origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
               instructions: e.instructions,
               tuning: e.tuning,
-              tab_signature: e.tab_signature,
-              tab_measures: e.tab_measures,
-              tab_notes: e.tab_notes,
+              tablatures: e.tablatures,
               fretboard: e.fretboard,
               chords: e.chords,
               chord_label_mode: e.chord_label_mode
@@ -230,7 +228,7 @@ defmodule Fretmonk.Plans do
           )
           |> Enum.map(&%{&1 | tools: Tool.readable(&1.tools)})
           |> Enum.map(&with_fretboard/1)
-          |> Enum.map(&with_tablature/1)
+          |> Enum.map(&with_tablatures/1)
 
         %{plan_id: plan.id, blocks: blocks |> with_clips() |> with_audio()}
     end
@@ -258,11 +256,12 @@ defmodule Fretmonk.Plans do
   defp localized_exercise(%Exercise{} = exercise, user_id),
     do: Templates.localize(exercise, Languages.content(user_locale(user_id)))
 
-  # The stored tablature rides on the block's own query row; `nil` when there are no notes.
-  defp with_tablature(row) do
-    {tab, row} = Map.split(row, [:tuning, :tab_signature, :tab_measures, :tab_notes])
-    row = Map.put(row, :tuning, tab.tuning)
-    Map.put(row, :tablature, if(Tablature.has_notes?(tab), do: Tablature.to_payload(tab)))
+  # The stored tablatures ride on the block's own query row; `nil` when no tablature has a note,
+  # otherwise the whole ordered list, blank variations included (practice-payload.md § 1).
+  defp with_tablatures(row) do
+    {tab, row} = Map.split(row, [:tuning, :tablatures])
+    tablatures = if Tablature.has_notes?(tab), do: Tablature.to_payload(tab).tablatures
+    row |> Map.put(:tuning, tab.tuning) |> Map.put(:tablatures, tablatures)
   end
 
   # The stored diagram plus the exercise tuning (contracts/practice-payload.md § 1); `nil` for Blank.
@@ -675,9 +674,7 @@ defmodule Fretmonk.Plans do
           fretboard: template.fretboard,
           chords: template.chords || [],
           chord_label_mode: copied_label_mode(template),
-          tab_signature: template.tab_signature,
-          tab_measures: template.tab_measures,
-          tab_notes: template.tab_notes,
+          tablatures: template.tablatures,
           lock_version: 1,
           listed: false,
           inserted_at: now,

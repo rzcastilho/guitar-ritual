@@ -8,7 +8,7 @@ defmodule Fretmonk.MigrationsTest do
     20261209181257 20261209193001 20261209205634 20261210174501 20261210193602 20261210211558
     20261210222059 20261210234754 20261211020132 20261211202028
     20261211214052 20261211231411 20261212032912 20261212110547 20261212125053 20261212143918 20261212174610 20261213023815 20261213173707 20261213230000
-    20261217223129
+    20261217223129 20261219000208
   )
 
   test "the migration files keep their versions" do
@@ -60,25 +60,54 @@ defmodule Fretmonk.MigrationsTest do
     test "a row inserted without the new columns reads back the defaults", %{user_id: user_id} do
       assert {:ok, _} = insert_exercise(user_id)
 
-      assert %{rows: [["standard", "4/4", 2, []]]} =
+      assert %{rows: [["standard", [tablature]]]} =
                Ecto.Adapters.SQL.query!(
                  Fretmonk.Repo,
-                 "SELECT tuning, tab_signature, tab_measures, tab_notes FROM exercises WHERE user_id = $1",
+                 "SELECT tuning, tablatures FROM exercises WHERE user_id = $1",
                  [user_id]
                )
+
+      assert tablature == %{
+               "label" => nil,
+               "signature" => "4/4",
+               "measures" => 2,
+               "tempo_hint" => nil,
+               "notes" => []
+             }
     end
 
     test "the CHECK constraints reject out-of-range values", %{user_id: user_id} do
+      one = ~s({"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":[]})
+      notes = fn count -> "[" <> Enum.join(List.duplicate("[1,1,0,null]", count), ",") <> "]" end
+
+      with_notes = fn count ->
+        ~s([{"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":#{notes.(count)}}])
+      end
+
       for {column, value, constraint} <- [
-            {"tab_measures", "0", "exercises_tab_measures_range"},
-            {"tab_measures", "17", "exercises_tab_measures_range"},
             {"tuning", "'open_g'", "exercises_tuning_valid"},
-            {"tab_signature", "'2/4'", "exercises_tab_signature_valid"},
-            {"tab_notes", "'{}'::jsonb", "exercises_tab_notes_shape"}
+            {"tablatures", "'[]'::jsonb", "exercises_tablatures_shape"},
+            {"tablatures", "'[#{Enum.join(List.duplicate(one, 9), ",")}]'::jsonb",
+             "exercises_tablatures_shape"},
+            {"tablatures", "'#{with_notes.(1537)}'::jsonb", "exercises_tablatures_shape"},
+            {"tablatures", "'{}'::jsonb", "exercises_tablatures_shape"}
           ] do
         assert {:error, %Postgrex.Error{postgres: %{constraint: ^constraint}}} =
                  insert_exercise(user_id, {column, value})
       end
+    end
+
+    test "the CHECK constraint accepts 1 and 8 tablatures and 1,536 notes", %{user_id: user_id} do
+      one = ~s({"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":[]})
+      eight = "'[#{Enum.join(List.duplicate(one, 8), ",")}]'::jsonb"
+      assert {:ok, _} = insert_exercise(user_id, {"tablatures", eight})
+
+      notes = "[" <> Enum.join(List.duplicate("[1,1,0,null]", 1536), ",") <> "]"
+
+      full =
+        ~s('[{"label":null,"signature":"4/4","measures":16,"tempo_hint":null,"notes":#{notes}}]'::jsonb)
+
+      assert {:ok, _} = insert_exercise(user_id, {"tablatures", full})
     end
   end
 

@@ -49,6 +49,17 @@ defmodule Fretmonk.TemplateMaterialFixtures do
   end
 
   @doc """
+  A valid `tablatures` list in the API form: each element is `tablature_attrs/1` with a `label`
+  and a `tempo_hint` (`nil`), so two or more elements need distinct labels. `overrides` is one
+  map of overrides per element; the default is two tablatures, "Ascending" and "Descending".
+  """
+  def tablatures_attrs(overrides \\ [%{"label" => "Ascending"}, %{"label" => "Descending"}]) do
+    for element <- overrides do
+      Map.merge(%{"label" => nil, "tempo_hint" => nil}, tablature_attrs(element))
+    end
+  end
+
+  @doc """
   A fretboard diagram as the fretboard editor produces it (every key present, with a region);
   `overrides` replace keys.
   """

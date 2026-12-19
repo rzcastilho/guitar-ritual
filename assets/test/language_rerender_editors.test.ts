@@ -19,8 +19,8 @@ describe("tablature editor", () => {
   afterEach(() => handle?.destroy())
 
   function mount() {
-    document.body.innerHTML = `<form id="exercise-form"><div id="tablature-editor" data-initial='${JSON.stringify({tuning: "standard", signature: "4/4", measures: 2, notes: []})}'>
-      <input type="hidden" id="exercise_tuning"><input type="hidden" id="exercise_tablature"></div></form>`
+    document.body.innerHTML = `<form id="exercise-form"><div id="tablature-editor" data-initial='${JSON.stringify({tuning: "standard", tablatures: [{label: null, signature: "4/4", measures: 2, tempo_hint: null, notes: []}]})}'>
+      <input type="hidden" id="exercise_tuning"><input type="hidden" id="exercise_tablatures"></div></form>`
     handle = mountTab(document.getElementById("tablature-editor") as HTMLElement)
   }
 
@@ -30,7 +30,7 @@ describe("tablature editor", () => {
     ;(document.querySelector("#tab-cell-1-1") as HTMLElement).click()
     document.getElementById("tablature-digit-5")!.click()
     const before = JSON.stringify(handle.state())
-    const stored = (document.getElementById("exercise_tablature") as HTMLInputElement).value
+    const stored = (document.getElementById("exercise_tablatures") as HTMLInputElement).value
     expect(text("#tablature-clear")).toBe("Limpar")
 
     lang("en-US")
@@ -39,8 +39,46 @@ describe("tablature editor", () => {
     expect(text("#tablature-add-measure")).not.toBe("")
     expect(document.getElementById("tablature-prev")?.getAttribute("aria-label")).toBe("Previous position")
     expect(JSON.stringify(handle.state())).toBe(before)
-    expect((document.getElementById("exercise_tablature") as HTMLInputElement).value).toBe(stored)
+    expect((document.getElementById("exercise_tablatures") as HTMLInputElement).value).toBe(stored)
     expect(text("#tab-cell-1-1 .tab-fret")).toBe("5")
+  })
+
+  it("re-renders the strip, the placeholder tab and the field labels, then keeps the selection", () => {
+    mount()
+    expect(text("#tablature-tab-0")).toBe("Tablatura")
+    expect(text("#tablature-add")).toBe("Adicionar tablatura")
+    expect(document.getElementById("tablature-tabs")?.getAttribute("aria-label")).toBe("Tablaturas")
+    expect(text("label[for=tablature-label]")).toBe("Nome")
+    document.getElementById("tablature-add")!.click()
+    document.getElementById("tablature-add-blank")?.click()
+    expect(document.querySelectorAll("#tablature-tabs [role=tab]")).toHaveLength(2)
+    expect(text("#tablature-tab-0")).toBe("Variação 1")
+
+    lang("en-US")
+
+    expect(text("#tablature-tab-0")).toBe("Variação 1")
+    expect(document.getElementById("tablature-tab-1")?.getAttribute("aria-selected")).toBe("true")
+    expect(text("#tablature-add")).toBe("Add tablature")
+    expect(document.getElementById("tablature-tabs")?.getAttribute("aria-label")).toBe("Tablatures")
+    expect(text("label[for=tablature-label]")).toBe("Label")
+    expect(text("label[for=tablature-tempo-hint]")).toBe("Tempo (BPM)")
+    expect(document.getElementById("tablature-move-earlier")?.getAttribute("aria-label")).toBe("Move Variação 2 earlier")
+  })
+
+  it("re-renders the placeholder tab of an unlabeled tablature", () => {
+    mount()
+    lang("en-US")
+    expect(text("#tablature-tab-0")).toBe("Tablature")
+  })
+
+  it("re-renders the error text of an invalid label", () => {
+    mount()
+    const label = document.getElementById("tablature-label") as HTMLInputElement
+    label.value = "a".repeat(41)
+    label.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(text("#tablature-label-error")).toBe("Use até 40 caracteres")
+    lang("en-US")
+    expect(text("#tablature-label-error")).toBe("Use up to 40 characters")
   })
 
   it("stops after destroy", () => {

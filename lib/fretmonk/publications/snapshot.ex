@@ -11,8 +11,8 @@ defmodule Fretmonk.Publications.Snapshot do
     * block rows: `:day`, `:position`, `:duration_minutes`, `:start_bpm`, `:target_bpm`,
       `:tools`, `:exercise_id`;
     * exercise rows: `:id`, `:name`, `:category`, `:default_duration_minutes`,
-      `:default_start_bpm`, `:default_target_bpm`, `:instructions`, `:tuning`, `:tab_signature`,
-      `:tab_measures`, `:tab_notes`, `:fretboard`, `:clips` and `:audio_items` (in position order).
+      `:default_start_bpm`, `:default_target_bpm`, `:instructions`, `:tuning`, `:tablatures`
+      (`TabVariation` structs), `:fretboard`, `:clips` and `:audio_items` (in position order).
   """
 
   alias Fretmonk.Exercises.{
@@ -21,6 +21,7 @@ defmodule Fretmonk.Publications.Snapshot do
     Category,
     ChordLabelMode,
     TabNote,
+    TabVariation,
     VideoClip,
     YouTubeLink
   }
@@ -158,15 +159,41 @@ defmodule Fretmonk.Publications.Snapshot do
       default_target_bpm: exercise["default_target_bpm"],
       instructions: exercise["instructions"],
       tuning: Enum.find(@tunings, :standard, &(Atom.to_string(&1) == exercise["tuning"])),
-      tab_signature: exercise["tab_signature"],
-      tab_measures: exercise["tab_measures"],
-      tab_notes: Enum.map(exercise["tab_notes"], &tab_note_struct/1),
+      tablatures: exercise |> tablatures() |> Enum.map(&tab_variation_struct/1),
       fretboard: exercise["fretboard"],
       chords: chords(exercise),
       chord_label_mode: ChordLabelMode.read(exercise["chord_label_mode"]),
       clips: exercise["clips"] |> Enum.with_index() |> Enum.map(&clip_struct/1),
       audio_items: exercise["audio"] |> Enum.with_index() |> Enum.map(&audio_struct/1),
       material: detail_exercise(exercise).material
+    }
+  end
+
+  # The frozen tablatures of an exercise for both document shapes (contracts/sharing-formats.md
+  # § 1): `"tablatures"` when present, otherwise the legacy keys of a single unlabeled tablature
+  # with no tempo hint, so documents published before this feature still load.
+  @spec tablatures(map()) :: [map()]
+  def tablatures(%{"tablatures" => list}) when is_list(list), do: list
+
+  def tablatures(exercise) do
+    [
+      %{
+        "label" => nil,
+        "signature" => exercise["tab_signature"],
+        "measures" => exercise["tab_measures"],
+        "tempo_hint" => nil,
+        "notes" => exercise["tab_notes"] || []
+      }
+    ]
+  end
+
+  defp tab_variation_struct(variation) do
+    %TabVariation{
+      label: variation["label"],
+      signature: variation["signature"],
+      measures: variation["measures"],
+      tempo_hint: variation["tempo_hint"],
+      notes: Enum.map(variation["notes"], &tab_note_struct/1)
     }
   end
 
@@ -214,7 +241,7 @@ defmodule Fretmonk.Publications.Snapshot do
       material: %{
         clips: length(exercise["clips"]),
         audio: length(exercise["audio"]),
-        tablature?: exercise["tab_notes"] != [],
+        tablature?: Enum.any?(tablatures(exercise), &(&1["notes"] != [])),
         fretboard?: not is_nil(exercise["fretboard"]),
         chords: length(chords(exercise))
       },
@@ -260,15 +287,38 @@ defmodule Fretmonk.Publications.Snapshot do
       "default_target_bpm" => exercise.default_target_bpm,
       "instructions" => exercise.instructions || "",
       "tuning" => to_string(exercise.tuning),
-      "tab_signature" => exercise.tab_signature,
-      "tab_measures" => exercise.tab_measures,
-      "tab_notes" => Enum.map(exercise.tab_notes || [], &tab_note/1),
       "fretboard" => exercise.fretboard,
       "clips" => exercise.clips |> Enum.map(&clip/1),
       "audio" => exercise.audio_items |> Enum.map(&audio/1)
     }
+    |> put_tablatures(exercise.tablatures)
     |> put_chords(Map.get(exercise, :chords))
     |> put_label_mode(Map.get(exercise, :chord_label_mode))
+  end
+
+  # One unlabeled tablature with no tempo hint keeps the legacy keys, so documents of existing
+  # publications stay byte-identical and their digests do not change; anything else is a
+  # `"tablatures"` list without the legacy keys (contracts/sharing-formats.md § 1).
+  defp put_tablatures(document, [%{label: nil, tempo_hint: nil} = tab]) do
+    Map.merge(document, %{
+      "tab_signature" => tab.signature,
+      "tab_measures" => tab.measures,
+      "tab_notes" => Enum.map(tab.notes || [], &tab_note/1)
+    })
+  end
+
+  defp put_tablatures(document, tablatures) do
+    Map.put(document, "tablatures", Enum.map(tablatures, &tab_variation/1))
+  end
+
+  defp tab_variation(tab) do
+    %{
+      "label" => tab.label,
+      "signature" => tab.signature,
+      "measures" => tab.measures,
+      "tempo_hint" => tab.tempo_hint,
+      "notes" => Enum.map(tab.notes || [], &tab_note/1)
+    }
   end
 
   # Emitted only for `intervals`, so documents of existing publications stay byte-identical.

@@ -326,9 +326,7 @@ defmodule Fretmonk.Templates do
       default_start_bpm: item.default_start_bpm,
       default_target_bpm: item.default_target_bpm,
       tuning: item.tuning,
-      tab_signature: item.tablature.signature,
-      tab_measures: item.tablature.measures,
-      tab_notes: item.tablature.notes,
+      tablatures: item.tablatures,
       fretboard: item.fretboard,
       chords: item.chords,
       chord_label_mode: item.chord_label_mode

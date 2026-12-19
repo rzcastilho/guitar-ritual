@@ -7,7 +7,7 @@ import type {Clip} from "../clip_player/clip_model"
 import type {Chord} from "../chords/model"
 import type {LabelMode} from "../music/chords"
 import type {FretboardPayload} from "../fretboard/model"
-import type {Tablature} from "../tablature/model"
+import type {Tablature, Variation} from "../tablature/model"
 import {TUNINGS, type Tuning} from "../music/theory"
 import {t} from "../i18n/catalog"
 import {restoreRemaining} from "./timer"
@@ -24,8 +24,8 @@ export type PracticeBlock = {
   clips: Clip[]
   /** The exercise's audio links in order; `[]` when it has none. */
   audio: AudioItem[]
-  /** The exercise's saved tablature; `null` when it has none. */
-  tablature: Tablature | null
+  /** The exercise's tablatures in order (blank ones kept); `null` when none of them has a note. */
+  tablatures: Variation[] | null
   /** The exercise's chord diagrams in order; `[]` when it has none. */
   chords: Chord[]
   /** How the chord boxes label their circles at the start of the block; unknown reads as notes. */
@@ -76,6 +76,8 @@ export type ServerBlock = {
   exercise_id?: string
   clips?: ServerClip[] | null
   audio?: ServerAudio[] | null
+  tablatures?: Variation[] | null
+  /** The 021 key of a payload cached before the deploy: read as one unlabeled tablature. */
   tablature?: Tablature | null
   chords?: Chord[] | null
   chord_label_mode?: string | null
@@ -132,7 +134,7 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     instructions: block.instructions ?? null,
     clips: (block.clips ?? []).map((clip, index) => toClip(clip, index)),
     audio: (block.audio ?? []).map(toAudio),
-    tablature: block.tablature ?? null,
+    tablatures: toTablatures(block),
     // A block cached before chords existed has no `chords` key: read as `[]`.
     chords: block.chords ?? [],
     chordLabelMode: block.chord_label_mode === "intervals" ? "intervals" : "notes",
@@ -143,6 +145,13 @@ export function toPracticeBlock(block: ServerBlock): PracticeBlock {
     startBpm: block.start_bpm ?? null,
     targetBpm: block.target_bpm ?? null,
   }
+}
+
+function toTablatures(block: ServerBlock): Variation[] | null {
+  if (block.tablatures) return block.tablatures
+  const legacy = block.tablature
+  if (!legacy) return null
+  return [{label: null, tempo_hint: null, signature: legacy.signature, measures: legacy.measures, notes: legacy.notes}]
 }
 
 function toAudio(item: ServerAudio): AudioItem {

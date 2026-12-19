@@ -5,7 +5,8 @@ import {readClip} from "../js/clip_preview"
 import {readAudio} from "../js/audio_preview"
 
 const tablature = {
-  tuning: "standard",
+  label: null,
+  tempo_hint: null,
   signature: "4/4",
   measures: 1,
   notes: [
@@ -16,10 +17,11 @@ const tablature = {
 
 const fretboard = {...defaultConfig("scale"), tuning: "standard"}
 
-function host(attr: "tablature" | "fretboard", value: unknown): HTMLElement {
-  document.body.innerHTML = `<div id="template-${attr}"></div>`
-  const el = document.getElementById(`template-${attr}`) as HTMLElement
+function host(attr: "tablatures" | "fretboard", value: unknown): HTMLElement {
+  document.body.innerHTML = `<div id="template-${attr === "tablatures" ? "tablature" : attr}"></div>`
+  const el = document.getElementById(`template-${attr === "tablatures" ? "tablature" : attr}`) as HTMLElement
   el.dataset[attr] = typeof value === "string" ? value : JSON.stringify(value)
+  if (attr === "tablatures") el.dataset.tuning = "standard"
   return el
 }
 
@@ -32,12 +34,42 @@ afterEach(() => {
 
 describe("MaterialView", () => {
   it("renders the tablature as a read-only staff on mount", () => {
-    const el = host("tablature", tablature)
+    const el = host("tablatures", [tablature])
     MaterialView.mounted.call({el})
 
     expect(el.querySelector("figure.tab--session")).not.toBeNull()
     expect(el.querySelector("[role=img]")).not.toBeNull()
     expect(el.querySelector("button")).toBeNull()
+  })
+
+  it("shows no switcher, label or live region for one tablature, even a labeled one", () => {
+    const el = host("tablatures", [{...tablature, label: "Position 5"}])
+    renderMaterial(el)
+
+    expect(el.querySelector("figure.tab--session")).not.toBeNull()
+    expect(el.querySelector("#template-tablature-switcher")).toBeNull()
+    expect(el.querySelector("#template-tablature-announce")).toBeNull()
+    expect(el.textContent).not.toContain("Position 5")
+  })
+
+  it("shows the switcher with two or more tablatures, opening on the first", () => {
+    const el = host("tablatures", [
+      {...tablature, label: "Position 5"},
+      {...tablature, label: "Legato", notes: [[1, 1, 12, null]]},
+    ])
+    renderMaterial(el)
+
+    const tabs = [...el.querySelectorAll<HTMLElement>("#template-tablature-switcher [role=tab]")]
+    expect(tabs.map(tab => tab.textContent)).toEqual(["Position 5", "Legato"])
+    expect(tabs.map(tab => tab.getAttribute("aria-selected"))).toEqual(["true", "false"])
+    expect(el.querySelector("#template-tablature-announce")).not.toBeNull()
+    const first = el.querySelector("figure")
+
+    tabs[1]!.click()
+
+    expect(tabs[1]!.getAttribute("aria-selected")).toBe("true")
+    expect(el.querySelector("figure")).not.toBe(first)
+    expect(el.querySelector("#template-tablature-announce")?.textContent).toBe("Legato, 2 of 2")
   })
 
   it("renders the diagram session view", () => {
@@ -49,7 +81,7 @@ describe("MaterialView", () => {
   })
 
   it("shows the catalog line when the payload cannot be drawn", () => {
-    const el = host("tablature", "{not json")
+    const el = host("tablatures", "{not json")
     renderMaterial(el)
 
     expect(el.querySelector(".material-unavailable")?.textContent).toBe(

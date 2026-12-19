@@ -105,7 +105,7 @@ export class TempoLog {
 
 export type Opening = {
   bpm: number
-  origin: "last" | "start"
+  origin: "last" | "start" | "variation"
   /** Local date of the last entry (`YYYY-MM-DD`), when `origin` is `"last"`. */
   date?: string
   target: number

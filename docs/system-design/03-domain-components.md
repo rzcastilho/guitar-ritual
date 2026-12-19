@@ -315,6 +315,20 @@ A graphic six-string staff. It exists in two densities.
 - Each editor position is a button with a name: string, bar, position and content.
 - Cells are 32 high, below the minimum target. The compensation is full keyboard entry (arrows, digits, Backspace) and the on-screen numeric keypad.
 - In the session, the staff is an image with a text description.
+- The strip and the switcher follow the tab set pattern (02 §2.4): arrows, Home, End, Enter and Space, a name for each tab, and a polite announcement of the selection.
+
+### 13.7 Variations (049)
+
+An exercise holds one to eight tablatures, each with an optional label (up to 40 characters, unique ignoring case and surrounding spaces) and an optional tempo hint (a whole number of BPM from 40 to 240). The order is meaningful: the first tablature is the one that opens, and it is the one the old single-tablature readers see.
+
+- **Editor strip.** Inside `#exercise-tablature`, above the staff: the tab strip of 02 §2.4 (`#tablature-tabs`, tabs `#tablature-tab-<i>`), `#tablature-add` ("Add tablature", opens `#tablature-add-dialog` with "Blank", "Copy of current" and Cancel; disabled at 8, where `#tablature-variation-limit` explains it). New names are "Variation N", taking the lowest free number.
+- **Controls of the selected tablature.** `#tablature-label` (text field with `#tablature-label-error`: over 40 characters, empty when there are two or more, or already used), `#tablature-tempo-hint` ("Tempo (BPM)", optional, `#tablature-tempo-hint-error`), then icon-only `#tablature-move-earlier`, `#tablature-move-later`, `#tablature-duplicate` and `#tablature-remove`. Removing a tablature with notes (visible or hidden) asks for confirmation in `#tablature-remove-dialog` (Continue / Cancel); a blank one is removed at once. The remove button is disabled with one tablature.
+- **Announcement.** `#tablature-variations-announce` reads "{label}, {position} of {total}".
+- **Warnings.** The tuning warning (13.5) counts the notes of every tablature, not only the selected one. Save is refused with a message that names the tablature when a label or tempo is invalid.
+- **Switcher (read-only and practice).** `#practice-tablature-switcher` above `#practice-tablature` in the Material card (§ 29), and `#template-tablature-switcher` above `#template-tablature` in the library template view and the gallery exercise. It is the strip of 02 §2.4 without the editing controls, drawn only with two or more tablatures, with its live region (`#practice-tablature-announce`, `#template-tablature-announce`). Switching redraws the staff in place, needs no server call and works offline.
+- **Practice memory.** The tablature chosen in a block is remembered on the device for the rest of that session (a reload keeps it); a new session opens on the first. The editor and the read-only views always open on the first.
+- **Tempo hint in practice.** With a metronome in the block, selecting a tablature that has a tempo hint sets the metronome to it without stopping it, and the origin line reads "Variation tempo" ("Tempo da variação"). A tablature with no hint leaves the tempo of the block as it was (last logged, else start).
+- **Library line and summary.** Unchanged: "Tablature" appears when any tablature has a note.
 
 ## 14. Video clip player
 

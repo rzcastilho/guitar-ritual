@@ -372,12 +372,41 @@ defmodule Fretmonk.GalleryTest do
         Gallery.get_plan_exercise(scope, "mat-plan", "chromatic-1-2-3-4")
 
       assert template.tuning == :drop_d
-      assert template.tab_measures == 1
-      assert length(template.tab_notes) == 4
+      assert [%{measures: 1, label: nil, tempo_hint: nil, notes: notes}] = template.tablatures
+      assert length(notes) == 4
       assert is_map(template.fretboard)
       assert [%{position: 0}, %{position: 1}] = template.clips
       assert [%{kind: :backing}, %{kind: :reference}] = template.audio_items
       refute Map.has_key?(template, :id)
+    end
+
+    test "returns every tablature of the template with label, order, hint and notes" do
+      item =
+        Fretmonk.TemplateMaterialFixtures.template_with_material_attrs(%{
+          "key" => "chromatic-1-2-3-4",
+          "tablature" => nil,
+          "tablatures" =>
+            Fretmonk.TemplateMaterialFixtures.tablatures_attrs([
+              %{"label" => "Position 5", "tempo_hint" => 90},
+              %{"label" => "Legato", "notes" => []},
+              %{"label" => "Alternate", "tempo_hint" => 120}
+            ])
+        })
+
+      {:ok, _} = Fretmonk.Templates.apply_batch(team_identity_fixture(), %{"templates" => [item]})
+      load(plan_input(%{key: "variations-plan"}))
+      scope = scope_fixture(user_fixture())
+
+      {:ok, %{template: template}} =
+        Gallery.get_plan_exercise(scope, "variations-plan", "chromatic-1-2-3-4")
+
+      assert [
+               %{label: "Position 5", tempo_hint: 90, notes: [_ | _]},
+               %{label: "Legato", tempo_hint: nil, notes: []},
+               %{label: "Alternate", tempo_hint: 120, notes: [_ | _]}
+             ] = template.tablatures
+
+      assert template.material.tablature?
     end
 
     test "reads the material with exactly two extra queries (no N+1)" do
@@ -752,6 +781,56 @@ defmodule Fretmonk.GalleryTest do
                {:error, :not_found}
 
       assert Gallery.get_publication_exercise(reader, "nope", ref) == {:error, :not_found}
+    end
+
+    test "a published exercise with three tablatures reads them in order; one gives a list of one",
+         %{author_scope: author_scope, reader: reader} do
+      {:ok, multi, _} =
+        Fretmonk.Exercises.create_exercise(
+          author_scope,
+          Fretmonk.ExercisesFixtures.exercise_attrs_with_tablature(
+            [
+              tablatures: [
+                %{"label" => "Position 5", "tempo_hint" => 90, "notes" => [[1, 5, 7, nil]]},
+                %{"label" => "Legato"},
+                %{"label" => "Alternate", "notes" => [[2, 1, 3, "h"]]}
+              ]
+            ],
+            %{name: "Three ways"}
+          )
+        )
+
+      plan = Fretmonk.PlansFixtures.plan_fixture(author_scope, name: "Variations")
+      Fretmonk.PlansFixtures.block_fixture(author_scope, plan, multi, %{day: 1})
+
+      Fretmonk.PlansFixtures.block_fixture(
+        author_scope,
+        plan,
+        Fretmonk.ExercisesFixtures.exercise_fixture(author_scope, %{name: "Single"}),
+        %{day: 2}
+      )
+
+      publication = publication_fixture(author_scope, plan)
+      {:ok, detail} = Gallery.get_publication(reader, publication.id)
+
+      refs = Map.new(detail.exercises, &{&1.name, &1.key})
+
+      assert {:ok, %{template: three}} =
+               Gallery.get_publication_exercise(reader, publication.id, refs["Three ways"])
+
+      assert [
+               %{label: "Position 5", tempo_hint: 90, notes: [_]},
+               %{label: "Legato", notes: []},
+               %{label: "Alternate", notes: [_]}
+             ] = three.tablatures
+
+      assert three.material.tablature?
+
+      assert {:ok, %{template: single}} =
+               Gallery.get_publication_exercise(reader, publication.id, refs["Single"])
+
+      assert [%{label: nil, tempo_hint: nil, notes: []}] = single.tablatures
+      refute single.material.tablature?
     end
 
     test "fetch_publication_for_copy/1 reads inside a transaction", %{author_scope: author_scope} do

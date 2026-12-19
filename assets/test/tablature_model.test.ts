@@ -24,7 +24,9 @@ import {
   techniquesEnabled,
   toggleMuted,
   toggleTechnique,
+  type TablaturePayload,
   type TabState,
+  type Variation,
 } from "../js/tablature/model"
 import {stringNames} from "../js/music/theory"
 
@@ -315,5 +317,32 @@ suite("tuning", () => {
     const state = setTuning(digit(select(defaultState(), 6, 1), 3), "drop_d")
     expect(noteAt(state, 6, 1)?.fret).toBe(3)
     expect(stringNames(state.tuning)[5]).toBe("D")
+  })
+})
+
+suite("variation wire types", () => {
+  const variation: Variation = {
+    label: "Position 5",
+    signature: "3/4",
+    measures: 1,
+    tempo_hint: 90,
+    notes: [[3, 1, 7, "h"], [2, 5, "x", null]],
+  }
+
+  it("builds a state from a variation of the payload", () => {
+    const payload: TablaturePayload = {tuning: "drop_d", tablatures: [variation]}
+    const state = fromPayload({...payload.tablatures[0], tuning: payload.tuning})
+    expect(state.signature).toBe("3/4")
+    expect(state.measures).toBe(1)
+    expect(state.tuning).toBe("drop_d")
+    expect(noteAt(state, 3, 1)).toMatchObject({fret: 7, technique: "h"})
+    expect(noteAt(state, 2, 5)).toMatchObject({fret: null, muted: true})
+  })
+
+  it("keeps the label and the tempo hint nullable", () => {
+    const blank: Variation = {label: null, signature: "4/4", measures: 2, tempo_hint: null, notes: []}
+    expect(fromPayload(blank).notes.size).toBe(0)
+    expect(blank.label).toBeNull()
+    expect(blank.tempo_hint).toBeNull()
   })
 })

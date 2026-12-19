@@ -162,12 +162,12 @@ msgid_plural "plan.error.limit.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/tablature_catalog.ex:18
+#: lib/fretmonk_web/tablature_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "tablature.error.tuning_invalid"
 msgstr ""
 
-#: lib/fretmonk_web/tablature_catalog.ex:17
+#: lib/fretmonk_web/tablature_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "tablature.error.invalid"
 msgstr ""
@@ -216,3 +216,40 @@ msgid "audio.error.limit"
 msgid_plural "audio.error.limit"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:27
+#, elixir-autogen, elixir-format
+msgid "tablature.error.invalid_named"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_duplicate"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:23
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_required"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:24
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_too_long"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:22
+#, elixir-autogen, elixir-format
+msgid "tablature.error.limit"
+msgid_plural "tablature.error.limit"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "tablature.error.tempo_hint_range"
+msgstr ""
+
+#: lib/fretmonk_web/tablature_catalog.ex:28
+#, elixir-autogen, elixir-format
+msgid "tablature.error.unnamed"
+msgstr ""

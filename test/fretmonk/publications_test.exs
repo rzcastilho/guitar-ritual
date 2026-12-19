@@ -399,6 +399,48 @@ defmodule Fretmonk.PublicationsTest do
       assert kept.source_plan_id == nil
     end
 
+    test "a publication keeps the tablatures as published after the exercise is edited",
+         %{scope: scope} do
+      {:ok, exercise, _} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            [
+              tablatures: [
+                %{"label" => "Position 5", "tempo_hint" => 90, "notes" => [[1, 5, 7, nil]]},
+                %{"label" => "Legato"},
+                %{"label" => "Alternate", "notes" => [[2, 1, 3, "h"]]}
+              ]
+            ],
+            %{name: "Variations"}
+          )
+        )
+
+      plan = plan_fixture(scope, name: "With variations")
+      block_fixture(scope, plan, exercise, %{day: 1})
+      publication = publication_fixture(scope, plan)
+
+      assert [
+               %{"label" => "Position 5", "tempo_hint" => 90, "notes" => [_]},
+               %{"label" => "Legato", "tempo_hint" => nil, "notes" => []},
+               %{"label" => "Alternate", "notes" => [%{"technique" => "h"}]}
+             ] = hd(publication.content["exercises"])["tablatures"]
+
+      before = publication.content
+
+      assert {:ok, _, _} =
+               Fretmonk.Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 exercise.lock_version,
+                 exercise_attrs_with_tablature([tablatures: [%{"label" => "Only edited"}]], %{
+                   name: "Variations"
+                 })
+               )
+
+      assert Repo.get!(Publication, publication.id).content == before
+    end
+
     test "never copies notes, ids or the email", %{scope: scope} do
       plan = plan_fixture(scope, name: "Private")
       block_fixture(scope, plan, exercise_fixture(scope), %{day: 1, notes: "my secret notes"})

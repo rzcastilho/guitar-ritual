@@ -5,7 +5,8 @@ import {installLeaveGuard} from "./leave_guard"
 import {SaveIndicator} from "./states/save_indicator"
 import {bindTwoPressDelete} from "./two_press_delete"
 import {stepValue, stepperInput, syncSteppers} from "./stepper"
-import {sameTablature, type Tablature} from "./tablature/model"
+import type {Variation} from "./tablature/model"
+import {sameVariations} from "./tablature/variations"
 import {sameFretboard, type FretboardConfig} from "./fretboard/model"
 import {diagramName} from "./music/theory"
 import {parseList as parseChords, sameChords} from "./chords/model"
@@ -54,8 +55,8 @@ export function renderSummary(form: HTMLFormElement, panel: HTMLElement): void {
   set("summary-clips-count", String(clipRows))
   set("summary-audio-count", String(audioRows))
 
-  const tablature = parseTablature(form)
-  const tablatureWritten = !!tablature && tablature.notes.length > 0
+  const tablatures = parseTablatures(form)
+  const tablatureWritten = !!tablatures && tablatures.some(v => v.notes.length > 0)
   set("summary-tablature-state", t(tablatureWritten ? "tablature.summary.written" : "tablature.summary.blank"))
 
   const fretboard = parseFretboard(form)
@@ -92,12 +93,13 @@ export function materialParts(clips: number, audio: number, tablature: boolean, 
   return parts
 }
 
-/** The tablature in the hidden input of the form; `null` when absent or unreadable. */
-function parseTablature(form: HTMLFormElement): Tablature | null {
-  const input = form.querySelector<HTMLInputElement>("#exercise_tablature")
+/** The tablatures in the hidden input of the form; `null` when absent or unreadable. */
+function parseTablatures(form: HTMLFormElement): Variation[] | null {
+  const input = form.querySelector<HTMLInputElement>("#exercise_tablatures")
   if (!input) return null
   try {
-    return JSON.parse(input.value) as Tablature
+    const list = JSON.parse(input.value) as unknown
+    return Array.isArray(list) ? (list as Variation[]) : null
   } catch {
     return null
   }
@@ -207,14 +209,17 @@ export function audioTuples(form: HTMLFormElement): AudioTuple[] {
   })
 }
 
-/** Tuning and tablature differ from the baseline, compared by value (editor-form.md § 3). */
-function tablatureDirty(form: HTMLFormElement, baseline: {tablature?: Tablature; tuning?: string}): boolean {
-  const input = form.querySelector<HTMLInputElement>("#exercise_tablature")
-  if (!input || !baseline.tablature) return false
+/**
+ * Tuning and tablatures differ from the baseline, compared by value (editor-form.md § 6): a label,
+ * the order, an added or removed tablature, a tempo hint or a note all count.
+ */
+function tablatureDirty(form: HTMLFormElement, baseline: {tablatures?: Variation[]; tuning?: string}): boolean {
+  const input = form.querySelector<HTMLInputElement>("#exercise_tablatures")
+  if (!input || !baseline.tablatures) return false
   const tuning = form.querySelector<HTMLInputElement>("#exercise_tuning")
   if (tuning && baseline.tuning !== undefined && tuning.value !== baseline.tuning) return true
-  const current = parseTablature(form)
-  return current === null || !sameTablature(current, baseline.tablature)
+  const current = parseTablatures(form)
+  return current === null || !sameVariations(current, baseline.tablatures)
 }
 
 /** True when the form differs from the stored values in `data-baseline`. */
@@ -231,7 +236,7 @@ export function isDirty(form: HTMLFormElement): boolean {
   if (JSON.stringify(clipTuples(form)) !== JSON.stringify(stored)) return true
   const storedAudio = (baseline as unknown as {audio_items?: unknown}).audio_items ?? []
   if (JSON.stringify(audioTuples(form)) !== JSON.stringify(storedAudio)) return true
-  if (tablatureDirty(form, baseline as unknown as {tablature?: Tablature; tuning?: string})) return true
+  if (tablatureDirty(form, baseline as unknown as {tablatures?: Variation[]; tuning?: string})) return true
   if (fretboardDirty(form, baseline as unknown as {fretboard?: string})) return true
   if (chordsDirty(form, baseline as unknown as {chords?: unknown})) return true
   if (chordModeDirty(form, baseline as unknown as {chord_label_mode?: string})) return true

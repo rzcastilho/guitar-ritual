@@ -38,6 +38,23 @@ export type Tablature = {
   notes: WireNote[]
 }
 
+/** One tablature of an exercise on the wire (contracts/editor-form.md § 2). */
+export type Variation = {
+  /** `null` only when the exercise has exactly one tablature. */
+  label: string | null
+  signature: Signature
+  measures: number
+  /** A whole number 40–240, or `null`. */
+  tempo_hint: number | null
+  notes: WireNote[]
+}
+
+/** The editor, read-only and practice payload: the shared tuning and the ordered tablatures. */
+export type TablaturePayload = {
+  tuning: Tuning
+  tablatures: Variation[]
+}
+
 export const SIGNATURES: readonly Signature[] = ["4/4", "3/4", "6/8"]
 export const PER_MEASURE: Record<Signature, number> = {"4/4": 16, "3/4": 12, "6/8": 12}
 export const MIN_MEASURES = 1

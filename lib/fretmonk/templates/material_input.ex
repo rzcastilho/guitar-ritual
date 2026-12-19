@@ -1,11 +1,11 @@
 defmodule Fretmonk.Templates.MaterialInput do
   @moduledoc """
   Validation of the material of one template item (data-model.md § 8): `clips`, `audio_items`,
-  `tablature`, `fretboard` and `tuning`.
+  `tablature` or `tablatures`, `fretboard` and `tuning`.
 
   The JSON shape is checked here (so `"90"` is not silently cast to a number); the value rules
   are those of an own exercise, reused from `VideoClip.changeset/3`, `AudioItem.changeset/3`,
-  `YouTubeLink`, `Tablature.decode/1` and `Fretboard.decode/1`. Messages are fixed texts and
+  `YouTubeLink`, `Tablature.decode_list_at/1` and `Fretboard.decode/1`. Messages are fixed texts and
   never echo the submitted values.
   """
   alias Fretmonk.Exercises.{AudioItem, Chords, Fretboard, Tablature, VideoClip, YouTubeLink}
@@ -20,7 +20,7 @@ defmodule Fretmonk.Templates.MaterialInput do
   @type material :: %{
           clips: [map()],
           audio_items: [map()],
-          tablature: Tablature.t(),
+          tablatures: [Tablature.variation()],
           fretboard: map() | nil,
           chords: [map()],
           chord_label_mode: String.t(),
@@ -35,7 +35,10 @@ defmodule Fretmonk.Templates.MaterialInput do
   def validate(item) when is_map(item) do
     {clips, clip_problems} = entries(get(item, "clips"), "clips", &clip/2)
     {audio, audio_problems} = entries(get(item, "audio_items"), "audio_items", &audio/2)
-    {tablature, tablature_problems} = tablature(get(item, "tablature"))
+
+    {tablatures, tablature_problems} =
+      tablatures(get(item, "tablature"), get(item, "tablatures"))
+
     {fretboard, fretboard_problems} = fretboard(get(item, "fretboard"))
     {chords, chords_problems} = chords(get(item, "chords"))
     {label_mode, label_mode_problems} = label_mode(get(item, "chord_label_mode"))
@@ -44,7 +47,7 @@ defmodule Fretmonk.Templates.MaterialInput do
     material = %{
       clips: clips,
       audio_items: audio,
-      tablature: tablature,
+      tablatures: tablatures,
       fretboard: fretboard,
       chords: chords,
       chord_label_mode: label_mode,
@@ -76,16 +79,76 @@ defmodule Fretmonk.Templates.MaterialInput do
   defp tuning_problem,
     do: problem("tuning", "tuning_invalid", "must be one of standard, drop_d, half_step_down")
 
-  defp tablature(nil), do: {Tablature.default(), []}
+  # The legacy `tablature` map is read as one unlabeled tablature with no tempo hint; `tablatures`
+  # is the ordered list. Both together are refused (contracts/sharing-formats.md § 2).
+  defp tablatures(nil, nil), do: {blank_tablatures(), []}
 
-  defp tablature(%{} = raw) do
-    case Tablature.decode(raw) do
-      {:ok, tablature} -> {tablature, []}
-      :error -> {Tablature.default(), [tablature_problem()]}
+  defp tablatures(legacy, list) when not is_nil(legacy) and not is_nil(list) do
+    {blank_tablatures(),
+     [problem("tablature", "tablature_conflict", "send tablature or tablatures, not both")]}
+  end
+
+  defp tablatures(%{} = legacy, nil) do
+    legacy
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.merge(%{"label" => nil, "tempo_hint" => nil})
+    |> List.wrap()
+    |> decode_tablatures("tablature")
+  end
+
+  defp tablatures(nil, list) when is_list(list), do: decode_tablatures(list, "tablatures")
+
+  defp tablatures(nil, _),
+    do: {blank_tablatures(), [list_problem("tablatures", {:invalid, nil, nil})]}
+
+  defp tablatures(_, _), do: {blank_tablatures(), [tablature_problem()]}
+
+  defp decode_tablatures(list, field) do
+    case Tablature.decode_list_at(list |> Enum.map(&stringify/1)) do
+      {:ok, tablatures} -> {tablatures, []}
+      {:error, _} when field == "tablature" -> {blank_tablatures(), [tablature_problem()]}
+      {:error, error} -> {blank_tablatures(), [list_problem(field, error)]}
     end
   end
 
-  defp tablature(_), do: {Tablature.default(), [tablature_problem()]}
+  defp stringify(%{} = map), do: Map.new(map, fn {key, value} -> {to_string(key), value} end)
+  defp stringify(other), do: other
+
+  defp blank_tablatures, do: [Map.merge(Tablature.default(), %{label: nil, tempo_hint: nil})]
+
+  defp list_problem(field, {:limit, _, _}),
+    do: problem(field, "tablature_limit", "send 1 to 8 tablatures")
+
+  defp list_problem(field, {code, _name, position})
+       when code in [:label_required, :label_too_long],
+       do:
+         problem(
+           field,
+           "tablature_label",
+           "tablature #{position} needs a label of 1–40 characters"
+         )
+
+  defp list_problem(field, {:label_duplicate, _name, position}),
+    do:
+      problem(
+        field,
+        "tablature_label_duplicate",
+        "tablature #{position} repeats the label of an earlier tablature"
+      )
+
+  defp list_problem(field, {:tempo_hint_range, _name, position}),
+    do:
+      problem(
+        field,
+        "tablature_tempo_hint",
+        "tablature #{position} needs a tempo hint that is a whole number from 40 to 240"
+      )
+
+  defp list_problem(field, {:invalid_named, _name, position}),
+    do: problem(field, "tablature_invalid", "tablature #{position} is not valid")
+
+  defp list_problem(field, {:invalid, _, _}),
+    do: problem(field, "tablature_invalid", "tablature is not valid")
 
   defp tablature_problem,
     do: problem("tablature", "tablature_invalid", "tablature is not valid")

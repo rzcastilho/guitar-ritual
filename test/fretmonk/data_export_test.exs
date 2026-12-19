@@ -77,10 +77,59 @@ defmodule Fretmonk.DataExportTest do
     assert tab["tuning"] == "drop_d"
     assert [%{"string" => _, "fret" => _, "muted" => _} | _] = tab["tablature"]["notes"]
 
+    assert [%{"position" => 1, "label" => nil, "tempo_hint" => nil} = first] = tab["tablatures"]
+    assert first["notes"] == tab["tablature"]["notes"]
+    assert first["time_signature"] == tab["tablature"]["time_signature"]
+    assert first["measures"] == tab["tablature"]["measures"]
+
     assert by_id[seeded.exercises.fretboard.id]["fretboard"] |> is_map()
     assert [%{"kind" => kind} | _] = by_id[seeded.exercises.audio.id]["audio_links"]
     assert kind in ["backing", "reference"]
     refute Enum.any?(doc["exercises"], &Map.has_key?(&1, "name_key"))
+  end
+
+  test "every tablature is exported in order, \"tablature\" is the first, the version stays 1",
+       %{scope: scope} do
+    {:ok, exercise, _} =
+      Fretmonk.Exercises.create_exercise(
+        scope,
+        Fretmonk.ExercisesFixtures.exercise_attrs_with_tablature(
+          [
+            tablatures: [
+              %{
+                "label" => "Position 5",
+                "signature" => "3/4",
+                "measures" => 3,
+                "tempo_hint" => 90,
+                "notes" => [[1, 5, 7, nil], [2, 5, "x", nil]]
+              },
+              %{"label" => "Legato", "signature" => "6/8", "measures" => 1},
+              %{"label" => "Alternate", "tempo_hint" => 120, "notes" => [[3, 1, 2, "h"]]}
+            ]
+          ],
+          %{name: "Three ways"}
+        )
+      )
+
+    doc = scope |> export() |> decode()
+    assert doc["format_version"] == 1
+
+    exported = Enum.find(doc["exercises"], &(&1["id"] == exercise.id))
+
+    assert [
+             %{"position" => 1, "label" => "Position 5", "tempo_hint" => 90} = first,
+             %{"position" => 2, "label" => "Legato", "tempo_hint" => nil} = second,
+             %{"position" => 3, "label" => "Alternate", "tempo_hint" => 120} = third
+           ] = exported["tablatures"]
+
+    assert {first["time_signature"], first["measures"]} == {"3/4", 3}
+    assert [%{"string" => 1, "fret" => 7, "muted" => false}, %{"muted" => true}] = first["notes"]
+    assert {second["time_signature"], second["measures"], second["notes"]} == {"6/8", 1, []}
+    assert [%{"technique" => "h"}] = third["notes"]
+
+    assert exported["tablature"]["notes"] == first["notes"]
+    assert exported["tablature"]["time_signature"] == first["time_signature"]
+    assert exported["tablature"]["measures"] == first["measures"]
   end
 
   test "timestamps are ISO 8601 UTC and dates are plain", %{scope: scope} do
@@ -171,9 +220,7 @@ defmodule Fretmonk.DataExportTest do
           default_target_bpm: 90,
           instructions: "",
           tuning: :standard,
-          tab_signature: "4/4",
-          tab_measures: 2,
-          tab_notes: [],
+          tablatures: [%Fretmonk.Exercises.TabVariation{}],
           inserted_at: now,
           updated_at: now
         }

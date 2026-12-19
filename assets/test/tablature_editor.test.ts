@@ -3,15 +3,21 @@ import {TablatureEditor, mountEditor, type EditorHandle} from "../js/tablature/e
 
 const INITIAL = {tuning: "standard", signature: "4/4", measures: 2, notes: []}
 
+/** The payload of one unlabeled tablature, from the single-tablature shorthand of these tests. */
+const single = (tab: {tuning: string; signature: string; measures: number; notes: unknown[]}) => ({
+  tuning: tab.tuning,
+  tablatures: [{label: null, signature: tab.signature, measures: tab.measures, tempo_hint: null, notes: tab.notes}],
+})
+
 let handle: EditorHandle | null = null
 
-function page(initial: unknown = INITIAL) {
+function page(initial: unknown = single(INITIAL)) {
   document.documentElement.lang = "en"
   document.body.innerHTML = `
     <form id="exercise-form">
       <div id="tablature-editor" data-initial='${JSON.stringify(initial)}'>
         <input type="hidden" id="exercise_tuning" name="exercise[tuning]">
-        <input type="hidden" id="exercise_tablature" name="exercise[tablature]">
+        <input type="hidden" id="exercise_tablatures" name="exercise[tablatures]">
       </div>
     </form>
     <dialog id="tablature-clear-dialog">
@@ -24,6 +30,16 @@ function page(initial: unknown = INITIAL) {
       <button type="button" id="tablature-signature-continue">Continue</button>
       <button type="button" id="tablature-signature-cancel">Cancel</button>
     </dialog>
+    <dialog id="tablature-add-dialog">
+      <button type="button" id="tablature-add-blank">Blank</button>
+      <button type="button" id="tablature-add-copy">Copy of current</button>
+      <button type="button" id="tablature-add-cancel">Cancel</button>
+    </dialog>
+    <dialog id="tablature-remove-dialog">
+      <p id="tablature-remove-dialog-body"></p>
+      <button type="button" id="tablature-remove-continue">Continue</button>
+      <button type="button" id="tablature-remove-cancel">Cancel</button>
+    </dialog>
     <dialog id="tablature-tuning-dialog">
       <p id="tablature-tuning-dialog-body"></p>
       <button type="button" id="tablature-tuning-continue">Continue</button>
@@ -35,7 +51,8 @@ function page(initial: unknown = INITIAL) {
 }
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
-const stored = () => JSON.parse($<HTMLInputElement>("#exercise_tablature").value)
+const storedList = () => JSON.parse($<HTMLInputElement>("#exercise_tablatures").value)
+const stored = () => storedList()[0]
 const press = (target: HTMLElement, key: string) =>
   target.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}))
 const click = (selector: string) => $(selector).click()
@@ -60,7 +77,7 @@ describe("hidden inputs", () => {
   it("are written on mount", () => {
     page()
     expect($<HTMLInputElement>("#exercise_tuning").value).toBe("standard")
-    expect(stored()).toEqual({signature: "4/4", measures: 2, notes: []})
+    expect(stored()).toEqual({label: null, signature: "4/4", measures: 2, tempo_hint: null, notes: []})
   })
 
   it("follow every change without input or change events", () => {
@@ -172,7 +189,7 @@ describe("measures", () => {
     click("#tab-cell-1-20")
     press($("#tab-cell-1-20"), "3")
     click("#tablature-remove-measure")
-    expect(stored()).toEqual({signature: "4/4", measures: 1, notes: []})
+    expect(stored()).toEqual({label: null, signature: "4/4", measures: 1, tempo_hint: null, notes: []})
     expect($<HTMLButtonElement>("#tablature-remove-measure").disabled).toBe(true)
   })
 
@@ -219,8 +236,8 @@ describe("hook", () => {
     handle?.destroy()
     el.replaceChildren(...el.querySelectorAll("input"))
     TablatureEditor.mounted.call(ctx)
-    handlers["tablature:stored"]({tuning: "drop_d", signature: "3/4", measures: 1, notes: [[6, 2, 0, null]]} as never)
-    expect(stored()).toEqual({signature: "3/4", measures: 1, notes: [[6, 2, 0, null]]})
+    handlers["tablature:stored"](single({tuning: "drop_d", signature: "3/4", measures: 1, notes: [[6, 2, 0, null]]}) as never)
+    expect(stored()).toEqual({label: null, signature: "3/4", measures: 1, tempo_hint: null, notes: [[6, 2, 0, null]]})
     expect($<HTMLInputElement>("#exercise_tuning").value).toBe("drop_d")
     expect($("#tab-cell-6-2").textContent).toBe("0")
     expect($("#tablature-meta").textContent).toContain("Drop D")
@@ -228,7 +245,7 @@ describe("hook", () => {
   })
 
   it("starts from data-initial", () => {
-    page({tuning: "standard", signature: "4/4", measures: 1, notes: [[3, 1, 12, null]]})
+    page(single({tuning: "standard", signature: "4/4", measures: 1, notes: [[3, 1, 12, null]]}))
     expect($("#tab-cell-3-1").textContent).toBe("12")
   })
 })
@@ -296,7 +313,7 @@ describe("signature and tuning", () => {
   })
 
   it("warns with a plural count, Cancel leaves the state, Continue applies", () => {
-    page(withHidden)
+    page(single(withHidden))
     click("#tablature-signature-3-4")
     expect($<HTMLDialogElement>("#tablature-signature-dialog").open).toBe(true)
     expect($("#tablature-signature-dialog-body").textContent).toContain("2 notes")
@@ -311,13 +328,13 @@ describe("signature and tuning", () => {
   })
 
   it("uses the singular for one note", () => {
-    page({...withHidden, notes: [[3, 25, 5, null]]})
+    page(single({...withHidden, notes: [[3, 25, 5, null]]}))
     click("#tablature-signature-3-4")
     expect($("#tablature-signature-dialog-body").textContent).toContain("1 note ")
   })
 
   it("asks before a tuning change when notes exist, and renames strings", () => {
-    page(withHidden)
+    page(single(withHidden))
     click("#tablature-tuning-drop_d")
     expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(true)
     click("#tablature-tuning-cancel")
@@ -428,7 +445,267 @@ describe("keyboard and screen-reader access", () => {
   it("labels the cells in Portuguese", () => {
     page()
     document.documentElement.lang = "pt-BR"
-    handle?.replace({tuning: "standard", signature: "4/4", measures: 2, notes: []})
+    handle?.replace(single(INITIAL))
     expect($("#tab-cell-1-1").getAttribute("aria-label")).toBe("Corda e, compasso 1, posição 1, vazia")
+  })
+})
+
+describe("tab strip", () => {
+  const wire = (label: string | null, over: Record<string, unknown> = {}) => ({
+    label,
+    signature: "4/4",
+    measures: 2,
+    tempo_hint: null,
+    notes: [],
+    ...over,
+  })
+  const two = () =>
+    page({tuning: "standard", tablatures: [wire("Position 5", {notes: [[3, 1, 5, null]]}), wire("Legato", {tempo_hint: 96})]})
+  const tabs = () => [...document.querySelectorAll<HTMLElement>("#tablature-tabs [role=tab]")].map((t) => t.textContent)
+  const value = (selector: string) => $<HTMLInputElement>(selector).value
+  const type = (selector: string, text: string) => {
+    const input = $<HTMLInputElement>(selector)
+    input.value = text
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+
+  it("shows the placeholder tab for one unlabeled tablature and keeps the data null", () => {
+    page()
+    expect($("#tablature-tabs").getAttribute("role")).toBe("tablist")
+    expect(tabs()).toEqual(["Tablature"])
+    expect(stored().label).toBeNull()
+    expect($<HTMLButtonElement>("#tablature-remove").disabled).toBe(true)
+    expect($<HTMLButtonElement>("#tablature-move-earlier").disabled).toBe(true)
+    expect($<HTMLButtonElement>("#tablature-move-later").disabled).toBe(true)
+  })
+
+  it("lists the tablatures in order with the first selected and its fields filled", () => {
+    two()
+    expect(tabs()).toEqual(["Position 5", "Legato"])
+    expect($("#tablature-tab-0").getAttribute("aria-selected")).toBe("true")
+    expect(value("#tablature-label")).toBe("Position 5")
+    expect(value("#tablature-tempo-hint")).toBe("")
+    expect($("#tab-cell-3-1").textContent).toBe("5")
+  })
+
+  it("switches without losing the edits of the others", () => {
+    two()
+    click("#tab-cell-1-1")
+    press($("#tab-cell-1-1"), "7")
+    click("#tablature-tab-1")
+    expect($("#tablature-tab-1").getAttribute("aria-selected")).toBe("true")
+    expect(value("#tablature-label")).toBe("Legato")
+    expect(value("#tablature-tempo-hint")).toBe("96")
+    expect($("#tab-cell-1-1").textContent).toBe("")
+    click("#tab-cell-2-2")
+    press($("#tab-cell-2-2"), "3")
+    click("#tablature-tab-0")
+    expect($("#tab-cell-1-1").textContent).toBe("7")
+    expect(storedList().map((v: {notes: unknown[]}) => v.notes.length)).toEqual([2, 1])
+    expect($("#tablature-variations-announce").textContent).toBe("Position 5, 1 of 2")
+  })
+
+  it("moves the focus with the arrows, Home and End", () => {
+    two()
+    $("#tablature-tab-0").focus()
+    press($("#tablature-tab-0"), "ArrowRight")
+    expect(document.activeElement?.id).toBe("tablature-tab-1")
+    press($("#tablature-tab-1"), "ArrowRight")
+    expect(document.activeElement?.id).toBe("tablature-tab-0")
+    press($("#tablature-tab-0"), "End")
+    expect(document.activeElement?.id).toBe("tablature-tab-1")
+  })
+
+  it("renames the selected tablature while typing, with the hidden input in step", () => {
+    two()
+    const events: string[] = []
+    document.addEventListener("fm:tablature-change", () => events.push("change"))
+    type("#tablature-label", "Position 7")
+    expect(tabs()[0]).toBe("Position 7")
+    expect(storedList()[0].label).toBe("Position 7")
+    expect(events).toHaveLength(1)
+  })
+
+  it("keeps the typing away from the form (no server round trip)", () => {
+    two()
+    const seen: string[] = []
+    $("#exercise-form").addEventListener("input", () => seen.push("input"))
+    type("#tablature-label", "X")
+    expect(seen).toEqual([])
+  })
+
+  it("shows the inline errors of the label and the tempo", () => {
+    two()
+    type("#tablature-label", "a".repeat(41))
+    expect($("#tablature-label-error").hidden).toBe(false)
+    expect($("#tablature-label-error").textContent).toBe("Use up to 40 characters")
+    expect($("#tablature-label").getAttribute("aria-invalid")).toBe("true")
+    type("#tablature-label", "")
+    expect($("#tablature-label-error").textContent).toBe("Give this tablature a name")
+    type("#tablature-label", "legato ")
+    expect($("#tablature-label-error").textContent).toBe("Another tablature already uses this name")
+    type("#tablature-label", "Position 5")
+    expect($("#tablature-label-error").hidden).toBe(true)
+    type("#tablature-tempo-hint", "1.5")
+    expect($("#tablature-tempo-hint-error").textContent).toBe("Use a whole number from 40 to 240")
+    expect(storedList()[0].tempo_hint).toBe("1.5")
+    type("#tablature-tempo-hint", "90")
+    expect($("#tablature-tempo-hint-error").hidden).toBe(true)
+    expect(storedList()[0].tempo_hint).toBe(90)
+    type("#tablature-tempo-hint", "")
+    expect(storedList()[0].tempo_hint).toBeNull()
+  })
+
+  describe("add", () => {
+    it("opens the choice dialog and adds a blank tablature, naming the unlabeled original", () => {
+      page()
+      click("#tablature-add")
+      expect($<HTMLDialogElement>("#tablature-add-dialog").open).toBe(true)
+      click("#tablature-add-blank")
+      expect($<HTMLDialogElement>("#tablature-add-dialog").open).toBe(false)
+      expect(tabs()).toEqual(["Variation 1", "Variation 2"])
+      expect($("#tablature-tab-1").getAttribute("aria-selected")).toBe("true")
+      expect(storedList().map((v: {label: string}) => v.label)).toEqual(["Variation 1", "Variation 2"])
+      expect(storedList()[1].notes).toEqual([])
+    })
+
+    it("adds an independent copy of the current tablature with its hint", () => {
+      two()
+      click("#tablature-add")
+      click("#tablature-add-copy")
+      expect(tabs()).toEqual(["Position 5", "Legato", "Variation 1"])
+      expect(storedList()[2].notes).toEqual([[3, 1, 5, null]])
+      click("#tab-cell-1-1")
+      press($("#tab-cell-1-1"), "9")
+      expect(storedList()[0].notes).toEqual([[3, 1, 5, null]])
+      expect(storedList()[2].notes).toHaveLength(2)
+    })
+
+    it("cancel adds nothing", () => {
+      two()
+      click("#tablature-add")
+      click("#tablature-add-cancel")
+      expect(tabs()).toHaveLength(2)
+    })
+
+    it("duplicates without a dialog", () => {
+      two()
+      click("#tablature-duplicate")
+      expect(tabs()).toEqual(["Position 5", "Legato", "Variation 1"])
+    })
+
+    it("stops at 8 with the limit text and a disabled add", () => {
+      page({tuning: "standard", tablatures: Array.from({length: 7}, (_, i) => wire(`T${i + 1}`))})
+      expect($("#tablature-variation-limit").hidden).toBe(true)
+      click("#tablature-add")
+      click("#tablature-add-blank")
+      expect(tabs()).toHaveLength(8)
+      expect($("#tablature-variation-limit").hidden).toBe(false)
+      expect($<HTMLButtonElement>("#tablature-add").disabled).toBe(true)
+      expect($<HTMLButtonElement>("#tablature-duplicate").disabled).toBe(true)
+    })
+  })
+
+  describe("reorder", () => {
+    it("moves the selected tablature earlier and later with the selection following it", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B"), wire("C")]})
+      click("#tablature-tab-1")
+      click("#tablature-move-earlier")
+      expect(tabs()).toEqual(["B", "A", "C"])
+      expect($("#tablature-tab-0").getAttribute("aria-selected")).toBe("true")
+      expect($<HTMLButtonElement>("#tablature-move-earlier").disabled).toBe(true)
+      click("#tablature-move-later")
+      click("#tablature-move-later")
+      expect(tabs()).toEqual(["A", "C", "B"])
+      expect(storedList().map((v: {label: string}) => v.label)).toEqual(["A", "C", "B"])
+      expect($("#tablature-move-earlier").getAttribute("aria-label")).toBe("Move B earlier")
+    })
+
+    it("keeps the focus on a usable control at the end of the list", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B")]})
+      click("#tablature-tab-1")
+      $("#tablature-move-earlier").focus()
+      click("#tablature-move-earlier")
+      expect($<HTMLButtonElement>("#tablature-move-earlier").disabled).toBe(true)
+      expect(document.activeElement?.id).toBe("tablature-move-later")
+    })
+
+    it("reorders by dropping a tab on another", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B"), wire("C")]})
+      $("#tablature-tab-0").dispatchEvent(new Event("dragstart", {bubbles: true}))
+      $("#tablature-tab-2").dispatchEvent(new Event("drop", {bubbles: true, cancelable: true}))
+      expect(tabs()).toEqual(["B", "C", "A"])
+    })
+  })
+
+  describe("remove", () => {
+    it("removes a blank tablature at once and selects the neighbour", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B"), wire("C")]})
+      click("#tablature-tab-2")
+      click("#tablature-remove")
+      expect($<HTMLDialogElement>("#tablature-remove-dialog").open).toBe(false)
+      expect(tabs()).toEqual(["A", "B"])
+      expect($("#tablature-tab-1").getAttribute("aria-selected")).toBe("true")
+      expect($("#tablature-variations-announce").textContent).toBe("B, 2 of 2")
+    })
+
+    it("asks first when the tablature has notes, Cancel keeps it and Continue removes it", () => {
+      two()
+      click("#tablature-remove")
+      expect($<HTMLDialogElement>("#tablature-remove-dialog").open).toBe(true)
+      expect($("#tablature-remove-dialog-body").textContent).toBe("This tablature has notes. Remove it anyway?")
+      click("#tablature-remove-cancel")
+      expect(tabs()).toHaveLength(2)
+      click("#tablature-remove")
+      click("#tablature-remove-continue")
+      expect(tabs()).toEqual(["Legato"])
+      expect(storedList()).toHaveLength(1)
+    })
+
+    it("counts hidden notes as notes", () => {
+      page({tuning: "standard", tablatures: [wire("A", {signature: "3/4", measures: 1, notes: [[3, 14, 5, null]]}), wire("B")]})
+      expect($("#tab-cell-3-12")).not.toBeNull()
+      expect(document.querySelector("#tab-cell-3-14")).toBeNull()
+      click("#tablature-remove")
+      expect($<HTMLDialogElement>("#tablature-remove-dialog").open).toBe(true)
+    })
+  })
+
+  describe("tuning", () => {
+    it("warns about every tablature when only a non-selected one has notes", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B", {notes: [[3, 1, 5, null]]})]})
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(true)
+      expect($("#tablature-tuning-dialog-body").textContent).toContain("every tablature")
+      click("#tablature-tuning-continue")
+      expect($<HTMLInputElement>("#exercise_tuning").value).toBe("drop_d")
+      click("#tablature-tab-1")
+      expect($("#tab-cell-6-1").getAttribute("aria-label")).toContain("D")
+    })
+
+    it("changes the tuning at once when no tablature has notes", () => {
+      page({tuning: "standard", tablatures: [wire("A"), wire("B")]})
+      click("#tablature-tuning-drop_d")
+      expect($<HTMLDialogElement>("#tablature-tuning-dialog").open).toBe(false)
+      expect($<HTMLInputElement>("#exercise_tuning").value).toBe("drop_d")
+    })
+  })
+
+  it("replaces the whole list on tablature:stored and keeps the selection index when it exists", () => {
+    two()
+    click("#tablature-tab-1")
+    handle?.replace({tuning: "standard", tablatures: [wire("X"), wire("Y"), wire("Z")]})
+    expect(tabs()).toEqual(["X", "Y", "Z"])
+    expect($("#tablature-tab-1").getAttribute("aria-selected")).toBe("true")
+    handle?.replace({tuning: "standard", tablatures: [wire("Only")]})
+    expect($("#tablature-tab-0").getAttribute("aria-selected")).toBe("true")
+    expect(value("#tablature-label")).toBe("Only")
+  })
+
+  it("names every strip control", () => {
+    two()
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#tablature-strip button")) {
+      expect((b.getAttribute("aria-label") || b.textContent)?.trim(), b.id).not.toBe("")
+    }
   })
 })

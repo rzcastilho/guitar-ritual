@@ -180,8 +180,8 @@ msgstr "A janela de login foi bloqueada"
 msgid "sign_in.notice.blocked.body"
 msgstr "Permita pop-ups para este site no navegador e pressione o botão novamente."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1071
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1285
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1067
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1281
 #, elixir-autogen, elixir-format
 msgid "exercise.back_to_list"
 msgstr "Voltar aos exercícios"
@@ -216,95 +216,95 @@ msgstr "Teoria"
 msgid "exercise.category.warm_up"
 msgstr "Aquecimento"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1297
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1293
 #, elixir-autogen, elixir-format
 msgid "exercise.duplicate_name_warning"
 msgstr "Você já tem um exercício com este nome. Ele foi salvo mesmo assim."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1078
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1074
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.edit_heading"
 msgstr "Editar exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1077
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1073
 #, elixir-autogen, elixir-format
 msgid "exercise.editor.new_heading"
 msgstr "Novo exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1133
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1129
 #, elixir-autogen, elixir-format
 msgid "exercise.field.category"
 msgstr "Categoria"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1150
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1146
 #, elixir-autogen, elixir-format
 msgid "exercise.field.duration"
 msgstr "Duração padrão"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1176
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1172
 #, elixir-autogen, elixir-format
 msgid "exercise.field.instructions"
 msgstr "Instruções e pontos de atenção"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1128
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1124
 #, elixir-autogen, elixir-format
 msgid "exercise.field.name"
 msgstr "Nome do exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1159
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1155
 #, elixir-autogen, elixir-format
 msgid "exercise.field.start_bpm"
 msgstr "Andamento inicial"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1167
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1163
 #, elixir-autogen, elixir-format
 msgid "exercise.field.target_bpm"
 msgstr "Andamento alvo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:765
+#: lib/fretmonk_web/components/exercise_components.ex:768
 #, elixir-autogen, elixir-format
 msgid "exercise.material.instructions_only"
 msgstr "Só instruções"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1105
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1260
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1101
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1256
 #, elixir-autogen, elixir-format
 msgid "exercise.save"
 msgstr "Salvar exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1103
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1258
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1099
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1254
 #, elixir-autogen, elixir-format
 msgid "exercise.saving"
 msgstr "Salvando…"
 
-#: lib/fretmonk_web/components/exercise_components.ex:585
-#: lib/fretmonk_web/components/exercise_components.ex:595
+#: lib/fretmonk_web/components/exercise_components.ex:588
+#: lib/fretmonk_web/components/exercise_components.ex:598
 #, elixir-autogen, elixir-format
 msgid "exercise.summary.untitled"
 msgstr "Exercício sem nome"
 
 #: lib/fretmonk_web/components/exercise_components.ex:378
-#: lib/fretmonk_web/components/exercise_components.ex:587
-#: lib/fretmonk_web/components/exercise_components.ex:602
+#: lib/fretmonk_web/components/exercise_components.ex:590
+#: lib/fretmonk_web/components/exercise_components.ex:605
 #: lib/fretmonk_web/components/gallery_components.ex:851
 #, elixir-autogen, elixir-format
 msgid "exercise.tempo_range"
 msgstr "%{start} → %{target} bpm"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1160
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1168
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1156
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1164
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.bpm"
 msgstr "bpm"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1151
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1147
 #, elixir-autogen, elixir-format
 msgid "exercise.unit.minutes"
 msgstr "min"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:150
-#: lib/fretmonk_web/live/exercise_editor_live.ex:170
+#: lib/fretmonk_web/live/exercise_editor_live.ex:148
+#: lib/fretmonk_web/live/exercise_editor_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "page_title.exercise_edit"
 msgstr "Editar exercício"
@@ -350,105 +350,105 @@ msgstr "Novo exercício"
 msgid "exercises.search.label"
 msgstr "Buscar exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1310
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1306
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.body"
 msgstr "Você tem alterações que não foram salvas. Se sair agora, elas serão perdidas."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1317
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1313
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.discard"
 msgstr "Descartar alterações"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1314
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1310
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.stay"
 msgstr "Continuar editando"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1309
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1305
 #, elixir-autogen, elixir-format
 msgid "exercise.unsaved.title"
 msgstr "Alterações não salvas"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:429
+#: lib/fretmonk_web/live/exercise_editor_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "exercise.already_deleted"
 msgstr "Este exercício já foi excluído."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:428
+#: lib/fretmonk_web/live/exercise_editor_live.ex:426
 #: lib/fretmonk_web/live/exercises_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "exercise.deleted"
 msgstr "Exercício excluído."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1270
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1266
 #, elixir-autogen, elixir-format
 msgid "exercise.deleted_elsewhere.body"
 msgstr "Este exercício foi excluído em outro lugar. Você pode salvá-lo como um novo exercício."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1278
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1274
 #, elixir-autogen, elixir-format
 msgid "exercise.save_as_new"
 msgstr "Salvar como novo exercício"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1268
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1326
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1264
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1322
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.body"
 msgstr "Este exercício foi alterado em outro lugar desde que você o abriu."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1348
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1344
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.overwrite"
 msgstr "Sobrescrever com minhas alterações"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1338
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1334
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.reload"
 msgstr "Recarregar a versão mais recente"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1325
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1321
 #, elixir-autogen, elixir-format
 msgid "exercise.stale.title"
 msgstr "Exercício alterado em outro lugar"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1157
+#: lib/fretmonk_web/components/exercise_components.ex:1195
 #, elixir-format, elixir-autogen
 msgid "clip.empty"
 msgstr "Nenhum trecho adicionado ainda."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1162
+#: lib/fretmonk_web/components/exercise_components.ex:1200
 #, elixir-format, elixir-autogen
 msgid "clip.form.legend"
 msgstr "Adicionar um trecho de vídeo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1166
+#: lib/fretmonk_web/components/exercise_components.ex:1204
 #, elixir-format, elixir-autogen
 msgid "clip.field.url"
 msgstr "Link do vídeo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1167
-#: lib/fretmonk_web/components/exercise_components.ex:1208
+#: lib/fretmonk_web/components/exercise_components.ex:1205
+#: lib/fretmonk_web/components/exercise_components.ex:1246
 #, elixir-format, elixir-autogen
 msgid "clip.field.url_hint"
 msgstr "Cole o link de um vídeo do YouTube."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1176
+#: lib/fretmonk_web/components/exercise_components.ex:1214
 #, elixir-format, elixir-autogen
 msgid "clip.field.start"
 msgstr "Início"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1185
+#: lib/fretmonk_web/components/exercise_components.ex:1223
 #, elixir-format, elixir-autogen
 msgid "clip.field.end"
 msgstr "Fim"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1194
+#: lib/fretmonk_web/components/exercise_components.ex:1232
 #, elixir-format, elixir-autogen
 msgid "clip.field.name"
 msgstr "Nome do trecho"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1206
+#: lib/fretmonk_web/components/exercise_components.ex:1244
 #, elixir-format, elixir-autogen
 msgid "clip.add"
 msgstr "Adicionar trecho"
@@ -457,17 +457,17 @@ msgstr "Adicionar trecho"
 msgid "clip.adding"
 msgstr "Adicionando…"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1216
+#: lib/fretmonk_web/components/exercise_components.ex:1254
 #, elixir-format, elixir-autogen
 msgid "clip.added"
 msgstr "Trecho adicionado"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1218
+#: lib/fretmonk_web/components/exercise_components.ex:1256
 #, elixir-format, elixir-autogen
 msgid "clip.removed"
 msgstr "Trecho removido: %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1093
+#: lib/fretmonk_web/components/exercise_components.ex:1131
 #, elixir-format, elixir-autogen
 msgid "clip.unavailable"
 msgstr "Indisponível"
@@ -476,33 +476,33 @@ msgstr "Indisponível"
 msgid "clip.open_on_youtube_named"
 msgstr "Abrir %{name} no YouTube"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1089
-#: lib/fretmonk_web/components/exercise_components.ex:1105
+#: lib/fretmonk_web/components/exercise_components.ex:1127
+#: lib/fretmonk_web/components/exercise_components.ex:1143
 #, elixir-format, elixir-autogen
 msgid "clip.new_tab_hint"
 msgstr "(abre em uma nova aba)"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1067
+#: lib/fretmonk_web/components/exercise_components.ex:1105
 #, elixir-format, elixir-autogen
 msgid "clip.interval_label"
 msgstr "Intervalo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1210
+#: lib/fretmonk_web/components/exercise_components.ex:1248
 #, elixir-format, elixir-autogen
 msgid "clip.limit_reached"
 msgstr "Um exercício pode ter no máximo 20 trechos. Remova um para adicionar outro."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1221
+#: lib/fretmonk_web/components/exercise_components.ex:1259
 #, elixir-format, elixir-autogen
 msgid "clip.offline"
 msgstr "Você está offline. Reconecte para adicionar trechos; o que você digitou foi mantido."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1481
+#: lib/fretmonk_web/components/exercise_components.ex:1519
 #, elixir-format, elixir-autogen
 msgid "clip.default_name"
 msgstr "Trecho %{n}"
 
-#: lib/fretmonk/plans.ex:385
+#: lib/fretmonk/plans.ex:384
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -577,7 +577,7 @@ msgstr "Ficar"
 msgid "plan.leave.discard"
 msgstr "Sair mesmo assim"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:413
+#: lib/fretmonk_web/live/exercise_editor_live.ex:411
 #: lib/fretmonk_web/live/exercises_live.ex:86
 #, elixir-autogen
 msgid "plan.used_in_blocks.one"
@@ -668,39 +668,39 @@ msgstr "seu exercício"
 msgid "exercise.origin.template"
 msgstr "Modelo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:543
+#: lib/fretmonk_web/components/exercise_components.ex:546
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.body"
 msgstr "Veja os modelos abaixo ou crie seu primeiro exercício."
 
-#: lib/fretmonk_web/components/exercise_components.ex:544
+#: lib/fretmonk_web/components/exercise_components.ex:547
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.customize_hint"
 msgstr "Abra um modelo e use Personalizar para criar sua própria cópia."
 
-#: lib/fretmonk_web/components/exercise_components.ex:546
+#: lib/fretmonk_web/components/exercise_components.ex:549
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.new_exercise"
 msgstr "Novo exercício"
 
-#: lib/fretmonk_web/components/exercise_components.ex:542
+#: lib/fretmonk_web/components/exercise_components.ex:545
 #, elixir-autogen, elixir-format
 msgid "exercises.invitation.title"
 msgstr "Sua biblioteca já tem modelos"
 
 #: lib/fretmonk_web/components/exercise_components.ex:222
-#: lib/fretmonk_web/components/exercise_components.ex:411
+#: lib/fretmonk_web/components/exercise_components.ex:412
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize"
 msgstr "Personalizar"
 
 #: lib/fretmonk_web/components/exercise_components.ex:220
-#: lib/fretmonk_web/components/exercise_components.ex:409
+#: lib/fretmonk_web/components/exercise_components.ex:410
 #, elixir-autogen, elixir-format
 msgid "exercise.template.customize_named"
 msgstr "Personalizar %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:418
+#: lib/fretmonk_web/components/exercise_components.ex:419
 #, elixir-autogen, elixir-format
 msgid "exercise.template.back"
 msgstr "Voltar para a biblioteca"
@@ -717,14 +717,14 @@ msgstr "Instruções e pontos de atenção"
 msgid "exercise.template.no_instructions"
 msgstr "Este modelo não tem instruções."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:191
-#: lib/fretmonk_web/live/exercise_editor_live.ex:430
-#: lib/fretmonk_web/live/exercise_editor_live.ex:507
+#: lib/fretmonk_web/live/exercise_editor_live.ex:189
+#: lib/fretmonk_web/live/exercise_editor_live.ex:428
+#: lib/fretmonk_web/live/exercise_editor_live.ex:505
 #, elixir-autogen, elixir-format
 msgid "exercise.template.read_only"
 msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:159
+#: lib/fretmonk_web/live/exercise_editor_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "page_title.template"
 msgstr "Modelo de exercício"
@@ -886,7 +886,7 @@ msgstr "O Google não confirmou o seu acesso desta vez. Verifique a conexão e t
 msgid "common.confirm_delete"
 msgstr "Confirmar exclusão"
 
-#: lib/fretmonk_web/components/exercise_components.ex:689
+#: lib/fretmonk_web/components/exercise_components.ex:692
 #: lib/fretmonk_web/exercise_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "common.decrease"
@@ -903,7 +903,7 @@ msgstr "Excluir"
 msgid "common.edit"
 msgstr "Editar"
 
-#: lib/fretmonk_web/components/exercise_components.ex:716
+#: lib/fretmonk_web/components/exercise_components.ex:719
 #: lib/fretmonk_web/exercise_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "common.increase"
@@ -914,38 +914,38 @@ msgstr "Aumentar %{label}"
 msgid "editor.error.name"
 msgstr "Dê um nome ao exercício antes de salvar."
 
-#: lib/fretmonk_web/components/exercise_components.ex:589
+#: lib/fretmonk_web/components/exercise_components.ex:592
 #: lib/fretmonk_web/exercise_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "editor.summary.in_plan"
 msgstr "Como aparece no plano"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1076
+#: lib/fretmonk_web/components/exercise_components.ex:1114
 #: lib/fretmonk_web/exercise_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "editor.video.length"
 msgstr "%{length} de duração"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1121
+#: lib/fretmonk_web/components/exercise_components.ex:1159
 #: lib/fretmonk_web/exercise_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "editor.video.loop"
 msgstr "Repetir trecho"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1196
+#: lib/fretmonk_web/components/exercise_components.ex:1234
 #: lib/fretmonk_web/exercise_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "editor.video.name_placeholder"
 msgstr "Ex.: demonstração lenta"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1130
+#: lib/fretmonk_web/components/exercise_components.ex:1168
 #: lib/fretmonk_web/exercise_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "editor.video.remove"
 msgstr "Remover trecho %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:456
-#: lib/fretmonk_web/components/exercise_components.ex:1150
+#: lib/fretmonk_web/components/exercise_components.ex:458
+#: lib/fretmonk_web/components/exercise_components.ex:1188
 #: lib/fretmonk_web/exercise_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "editor.video.title"
@@ -963,8 +963,8 @@ msgid "exercises.defaults"
 msgstr "Duração e andamento padrão"
 
 #: lib/fretmonk_web/exercise_catalog.ex:19
-#: lib/fretmonk_web/live/exercise_editor_live.ex:445
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1120
+#: lib/fretmonk_web/live/exercise_editor_live.ex:443
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1116
 #: lib/fretmonk_web/live/exercises_live.ex:115
 #: lib/fretmonk_web/live/exercises_live.ex:375
 #, elixir-autogen, elixir-format
@@ -998,18 +998,18 @@ msgstr "%{duration} · %{start}→%{target} bpm"
 msgid "exercises.row.meta"
 msgstr "%{category} · %{origin}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1104
+#: lib/fretmonk_web/components/exercise_components.ex:1142
 #, elixir-autogen, elixir-format
 msgid "clip.open_on_youtube"
 msgstr "Abrir no YouTube"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1179
-#: lib/fretmonk_web/components/exercise_components.ex:1417
+#: lib/fretmonk_web/components/exercise_components.ex:1217
+#: lib/fretmonk_web/components/exercise_components.ex:1455
 #, elixir-autogen, elixir-format
 msgid "clip.field.time_placeholder"
 msgstr "0:00"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1170
+#: lib/fretmonk_web/components/exercise_components.ex:1208
 #, elixir-autogen, elixir-format
 msgid "clip.field.url_placeholder"
 msgstr "https://www.youtube.com/watch?v=…"
@@ -1549,7 +1549,7 @@ msgstr "Plano criado."
 msgid "plan.status.renamed"
 msgstr "Plano renomeado."
 
-#: lib/fretmonk/plans.ex:483
+#: lib/fretmonk/plans.ex:482
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Cópia de %{name}"
@@ -1585,7 +1585,7 @@ msgstr "Plano excluído."
 msgid "plan.empty.pick_ready_made"
 msgstr "Escolher um plano pronto"
 
-#: lib/fretmonk/data_export.ex:184
+#: lib/fretmonk/data_export.ex:197
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:227
 #, elixir-autogen, elixir-format
@@ -1745,17 +1745,17 @@ msgstr "Voltar ao plano"
 msgid "gallery.plan.rest"
 msgstr "Descanso"
 
-#: lib/fretmonk_web/components/gallery_components.ex:904
+#: lib/fretmonk_web/components/gallery_components.ex:905
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.back"
 msgstr "Voltar à galeria"
 
-#: lib/fretmonk_web/components/gallery_components.ex:902
+#: lib/fretmonk_web/components/gallery_components.ex:903
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.body"
 msgstr "O endereço pode estar desatualizado. Volte à galeria para ver os planos disponíveis."
 
-#: lib/fretmonk_web/components/gallery_components.ex:901
+#: lib/fretmonk_web/components/gallery_components.ex:902
 #, elixir-autogen, elixir-format
 msgid "gallery.unavailable.heading"
 msgstr "Este plano não está mais disponível"
@@ -1776,7 +1776,7 @@ msgstr "Copiar para a minha conta"
 msgid "gallery.copy.in_progress"
 msgstr "Copiando…"
 
-#: lib/fretmonk/plans.ex:723
+#: lib/fretmonk/plans.ex:720
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (do time)"
@@ -1971,12 +1971,12 @@ msgstr "Crie um plano vazio e adicione exercícios dia a dia."
 msgid "exercises.intro"
 msgstr "Sua biblioteca: os exercícios que você criou e os modelos prontos do time. Qualquer um deles pode virar um bloco em qualquer dia do plano."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1124
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1120
 #, elixir-autogen
 msgid "editor.info.title"
 msgstr "Informações"
 
-#: lib/fretmonk_web/components/exercise_components.ex:608
+#: lib/fretmonk_web/components/exercise_components.ex:611
 #, elixir-autogen
 msgid "editor.summary.material"
 msgstr "Material anexado"
@@ -2045,65 +2045,68 @@ msgstr "Serve para quem está começando?"
 msgid "landing.faq.beginners.a"
 msgstr "Serve. A galeria tem planos do time para iniciantes, intermediários e avançados, e você pode copiar um e adaptar."
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1096
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1252
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1092
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1248
 #, elixir-autogen
 msgid "common.cancel"
 msgstr "Cancelar"
 
-#: lib/fretmonk_web/components/exercise_components.ex:972
-#: lib/fretmonk_web/components/exercise_components.ex:988
-#: lib/fretmonk_web/components/exercise_components.ex:1004
+#: lib/fretmonk_web/components/exercise_components.ex:978
+#: lib/fretmonk_web/components/exercise_components.ex:994
+#: lib/fretmonk_web/components/exercise_components.ex:1010
+#: lib/fretmonk_web/components/exercise_components.ex:1026
+#: lib/fretmonk_web/components/exercise_components.ex:1042
 #, elixir-autogen, elixir-format
 msgid "tablature.dialog.cancel"
 msgstr "Cancelar"
 
-#: lib/fretmonk_web/components/exercise_components.ex:995
+#: lib/fretmonk_web/components/exercise_components.ex:1033
 #, elixir-autogen, elixir-format
 msgid "tablature.dialog.clear.title"
 msgstr "Limpar a tablatura?"
 
-#: lib/fretmonk_web/components/exercise_components.ex:969
-#: lib/fretmonk_web/components/exercise_components.ex:985
-#: lib/fretmonk_web/components/exercise_components.ex:1001
+#: lib/fretmonk_web/components/exercise_components.ex:991
+#: lib/fretmonk_web/components/exercise_components.ex:1007
+#: lib/fretmonk_web/components/exercise_components.ex:1023
+#: lib/fretmonk_web/components/exercise_components.ex:1039
 #, elixir-autogen, elixir-format
 msgid "tablature.dialog.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/exercise_components.ex:963
+#: lib/fretmonk_web/components/exercise_components.ex:1001
 #: lib/fretmonk_web/tablature_catalog.ex:12
 #, elixir-autogen, elixir-format
 msgid "tablature.dialog.signature.title"
 msgstr "Mudar a fórmula de compasso?"
 
-#: lib/fretmonk_web/components/exercise_components.ex:979
+#: lib/fretmonk_web/components/exercise_components.ex:1017
 #: lib/fretmonk_web/tablature_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "tablature.dialog.tuning.title"
 msgstr "Mudar a afinação?"
 
-#: lib/fretmonk_web/components/exercise_components.ex:488
-#: lib/fretmonk_web/components/exercise_components.ex:838
+#: lib/fretmonk_web/components/exercise_components.ex:490
+#: lib/fretmonk_web/components/exercise_components.ex:841
 #, elixir-autogen, elixir-format
 msgid "tablature.heading"
 msgstr "Tablatura"
 
-#: lib/fretmonk_web/components/exercise_components.ex:843
+#: lib/fretmonk_web/components/exercise_components.ex:846
 #, elixir-autogen, elixir-format
 msgid "tablature.hint"
 msgstr "Selecione uma posição na pauta e digite o número da casa. Use as setas para se mover."
 
-#: lib/fretmonk_web/components/exercise_components.ex:619
+#: lib/fretmonk_web/components/exercise_components.ex:622
 #, elixir-autogen, elixir-format
 msgid "tablature.summary"
 msgstr "Tablatura"
 
-#: lib/fretmonk_web/components/exercise_components.ex:623
+#: lib/fretmonk_web/components/exercise_components.ex:626
 #, elixir-autogen, elixir-format
 msgid "tablature.summary.blank"
 msgstr "Em branco"
 
-#: lib/fretmonk_web/components/exercise_components.ex:622
+#: lib/fretmonk_web/components/exercise_components.ex:625
 #, elixir-autogen, elixir-format
 msgid "tablature.summary.written"
 msgstr "Escrita"
@@ -2123,133 +2126,133 @@ msgstr "Meio tom abaixo"
 msgid "tablature.tuning.standard"
 msgstr "Padrão"
 
-#: lib/fretmonk_web/components/exercise_components.ex:511
-#: lib/fretmonk_web/components/exercise_components.ex:940
+#: lib/fretmonk_web/components/exercise_components.ex:514
+#: lib/fretmonk_web/components/exercise_components.ex:943
 #, elixir-autogen, elixir-format
 msgid "fretboard.heading"
 msgstr "Braço da guitarra"
 
-#: lib/fretmonk_web/components/exercise_components.ex:941
+#: lib/fretmonk_web/components/exercise_components.ex:944
 #, elixir-autogen, elixir-format
 msgid "fretboard.hint"
 msgstr "O diagrama que aparece no material do exercício durante a prática."
 
-#: lib/fretmonk_web/components/exercise_components.ex:641
+#: lib/fretmonk_web/components/exercise_components.ex:644
 #: lib/fretmonk_web/fretboard_catalog.ex:12
 #, elixir-autogen, elixir-format
 msgid "fretboard.summary"
 msgstr "Braço"
 
-#: lib/fretmonk_web/components/exercise_components.ex:586
-#: lib/fretmonk_web/components/exercise_components.ex:643
+#: lib/fretmonk_web/components/exercise_components.ex:589
+#: lib/fretmonk_web/components/exercise_components.ex:646
 #: lib/fretmonk_web/fretboard_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "fretboard.summary.blank"
 msgstr "Em branco"
 
-#: lib/fretmonk_web/components/exercise_components.ex:469
-#: lib/fretmonk_web/components/exercise_components.ex:1382
+#: lib/fretmonk_web/components/exercise_components.ex:471
+#: lib/fretmonk_web/components/exercise_components.ex:1420
 #, elixir-format, elixir-autogen
 msgid "audio.heading"
 msgstr "Áudios"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1387
+#: lib/fretmonk_web/components/exercise_components.ex:1425
 #, elixir-format, elixir-autogen
 msgid "audio.empty"
 msgstr "Nenhum áudio adicionado ainda."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1398
+#: lib/fretmonk_web/components/exercise_components.ex:1436
 #, elixir-format, elixir-autogen
 msgid "audio.form.legend"
 msgstr "Adicionar áudio"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1403
+#: lib/fretmonk_web/components/exercise_components.ex:1441
 #, elixir-format, elixir-autogen
 msgid "audio.field.url"
 msgstr "Link do áudio"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1404
-#: lib/fretmonk_web/components/exercise_components.ex:1448
+#: lib/fretmonk_web/components/exercise_components.ex:1442
+#: lib/fretmonk_web/components/exercise_components.ex:1486
 #, elixir-format, elixir-autogen
 msgid "audio.field.url_hint"
 msgstr "Cole o link https completo de um arquivo de áudio."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1414
+#: lib/fretmonk_web/components/exercise_components.ex:1452
 #, elixir-format, elixir-autogen
 msgid "audio.field.start"
 msgstr "Início (opcional)"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1424
+#: lib/fretmonk_web/components/exercise_components.ex:1462
 #, elixir-format, elixir-autogen
 msgid "audio.field.end"
 msgstr "Fim (opcional)"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1434
+#: lib/fretmonk_web/components/exercise_components.ex:1472
 #, elixir-format, elixir-autogen
 msgid "audio.field.name"
 msgstr "Nome (opcional)"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1436
+#: lib/fretmonk_web/components/exercise_components.ex:1474
 #, elixir-format, elixir-autogen
 msgid "audio.field.name_placeholder"
 msgstr "Ex.: base lenta"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1446
+#: lib/fretmonk_web/components/exercise_components.ex:1484
 #, elixir-format, elixir-autogen
 msgid "audio.add"
 msgstr "Adicionar áudio"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1456
+#: lib/fretmonk_web/components/exercise_components.ex:1494
 #, elixir-format, elixir-autogen
 msgid "audio.added"
 msgstr "Áudio adicionado"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1458
+#: lib/fretmonk_web/components/exercise_components.ex:1496
 #, elixir-format, elixir-autogen
 msgid "audio.removed"
 msgstr "Áudio removido: %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1461
+#: lib/fretmonk_web/components/exercise_components.ex:1499
 #, elixir-format, elixir-autogen
 msgid "audio.kind_changed"
 msgstr "Tipo alterado para %{type}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1504
+#: lib/fretmonk_web/components/exercise_components.ex:1542
 #, elixir-format, elixir-autogen
 msgid "audio.kind.backing"
 msgstr "Base"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1503
+#: lib/fretmonk_web/components/exercise_components.ex:1541
 #, elixir-format, elixir-autogen
 msgid "audio.kind.reference"
 msgstr "Referência"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1500
+#: lib/fretmonk_web/components/exercise_components.ex:1538
 #, elixir-format, elixir-autogen
 msgid "audio.interval.range"
 msgstr "%{start}–%{end}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1493
+#: lib/fretmonk_web/components/exercise_components.ex:1531
 #, elixir-format, elixir-autogen
 msgid "audio.interval.from"
 msgstr "a partir de %{start}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1496
+#: lib/fretmonk_web/components/exercise_components.ex:1534
 #, elixir-format, elixir-autogen
 msgid "audio.interval.until"
 msgstr "até %{end}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1484
+#: lib/fretmonk_web/components/exercise_components.ex:1522
 #, elixir-format, elixir-autogen
 msgid "audio.interval.whole"
 msgstr "áudio inteiro"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1320
+#: lib/fretmonk_web/components/exercise_components.ex:1358
 #, elixir-format, elixir-autogen
 msgid "audio.interval_label"
 msgstr "Intervalo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1316
+#: lib/fretmonk_web/components/exercise_components.ex:1354
 #, elixir-format, elixir-autogen
 msgid "audio.source_label"
 msgstr "Origem"
@@ -2258,41 +2261,41 @@ msgstr "Origem"
 msgid "audio.kind_label"
 msgstr "Tipo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1362
+#: lib/fretmonk_web/components/exercise_components.ex:1400
 #, elixir-format, elixir-autogen
 msgid "audio.remove"
 msgstr "Remover %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1450
+#: lib/fretmonk_web/components/exercise_components.ex:1488
 #, elixir-format, elixir-autogen
 msgid "audio.limit_reached"
 msgstr "Um exercício pode ter no máximo 20 áudios. Remova um para adicionar outro."
 
-#: lib/fretmonk_web/components/exercise_components.ex:746
+#: lib/fretmonk_web/components/exercise_components.ex:749
 #, elixir-autogen, elixir-format
 msgid "exercise.material.part.audio.one"
 msgid_plural "exercise.material.part.audio.other"
 msgstr[0] "%{count} áudio"
 msgstr[1] "%{count} áudios"
 
-#: lib/fretmonk_web/components/exercise_components.ex:760
+#: lib/fretmonk_web/components/exercise_components.ex:763
 #, elixir-autogen, elixir-format
 msgid "exercise.material.part.fretboard"
 msgstr "braço"
 
-#: lib/fretmonk_web/components/exercise_components.ex:752
+#: lib/fretmonk_web/components/exercise_components.ex:755
 #, elixir-autogen, elixir-format
 msgid "exercise.material.part.tablature"
 msgstr "tablatura"
 
-#: lib/fretmonk_web/components/exercise_components.ex:739
+#: lib/fretmonk_web/components/exercise_components.ex:742
 #, elixir-autogen, elixir-format
 msgid "exercise.material.part.videos.one"
 msgid_plural "exercise.material.part.videos.other"
 msgstr[0] "%{count} vídeo"
 msgstr[1] "%{count} vídeos"
 
-#: lib/fretmonk_web/components/exercise_components.ex:766
+#: lib/fretmonk_web/components/exercise_components.ex:769
 #, elixir-autogen, elixir-format
 msgid "exercise.material.separator"
 msgstr " · "
@@ -2327,47 +2330,47 @@ msgstr "Continuar"
 msgid "welcome.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1182
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1178
 #, elixir-autogen
 msgid "exercise.field.instructions_placeholder"
 msgstr "O que este exercício desenvolve, o que ouvir, erros comuns"
 
-#: lib/fretmonk_web/live/exercise_editor_live.ex:1082
+#: lib/fretmonk_web/live/exercise_editor_live.ex:1078
 #, elixir-autogen
 msgid "exercise.editor.intro"
 msgstr "Reúna aqui tudo o que você precisa na hora de praticar: trechos de vídeo, áudios, tablatura e o desenho no braço."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1383
+#: lib/fretmonk_web/components/exercise_components.ex:1421
 #, elixir-autogen
 msgid "audio.description"
 msgstr "Backing tracks, o trecho original ou uma gravação de referência. Informe links para arquivos de áudio."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1407
+#: lib/fretmonk_web/components/exercise_components.ex:1445
 #, elixir-autogen
 msgid "audio.field.url_placeholder"
 msgstr "https://…"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1152
+#: lib/fretmonk_web/components/exercise_components.ex:1190
 #, elixir-autogen
 msgid "editor.video.description"
 msgstr "Cole o link e marque onde o trecho começa e termina. Na prática, o vídeo abre direto nesse ponto."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1052
+#: lib/fretmonk_web/components/exercise_components.ex:1090
 #, elixir-autogen
 msgid "editor.preview.open"
 msgstr "Pré-visualizar o trecho %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:611
+#: lib/fretmonk_web/components/exercise_components.ex:614
 #, elixir-autogen
 msgid "editor.summary.clips"
 msgstr "Trechos de vídeo"
 
-#: lib/fretmonk_web/components/exercise_components.ex:615
+#: lib/fretmonk_web/components/exercise_components.ex:618
 #, elixir-autogen
 msgid "editor.summary.audio_links"
 msgstr "Áudios (links)"
 
-#: lib/fretmonk_web/components/exercise_components.ex:648
+#: lib/fretmonk_web/components/exercise_components.ex:651
 #, elixir-autogen
 msgid "editor.summary.note"
 msgstr "Na sessão, instruções, tablatura, acordes, braço, vídeos e áudios aparecem junto do cronômetro do bloco."
@@ -2977,41 +2980,41 @@ msgstr "A semana"
 msgid "legal.provisional_title"
 msgstr "Texto provisório."
 
-#: lib/fretmonk_web/components/exercise_components.ex:1307
+#: lib/fretmonk_web/components/exercise_components.ex:1345
 #, elixir-autogen, elixir-format
 msgid "audio.preview.open"
 msgstr "Pré-visualizar o áudio %{name}"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1487
+#: lib/fretmonk_web/components/exercise_components.ex:1525
 #, elixir-autogen, elixir-format
 msgid "clip.interval.whole"
 msgstr "vídeo inteiro"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1188
-#: lib/fretmonk_web/components/exercise_components.ex:1427
+#: lib/fretmonk_web/components/exercise_components.ex:1226
+#: lib/fretmonk_web/components/exercise_components.ex:1465
 #, elixir-autogen, elixir-format
 msgid "media.field.end_placeholder"
 msgstr "opcional"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1353
+#: lib/fretmonk_web/components/exercise_components.ex:1391
 #, elixir-autogen, elixir-format
 msgid "audio.loop"
 msgstr "Repetir áudio"
 
-#: lib/fretmonk_web/components/exercise_components.ex:454
+#: lib/fretmonk_web/components/exercise_components.ex:456
 #, elixir-autogen, elixir-format
 msgid "exercise.template.material_heading"
 msgstr "Material"
 
-#: lib/fretmonk_web/components/exercise_components.ex:1109
-#: lib/fretmonk_web/components/exercise_components.ex:1330
+#: lib/fretmonk_web/components/exercise_components.ex:1147
+#: lib/fretmonk_web/components/exercise_components.ex:1368
 #, elixir-autogen, elixir-format
 msgid "material.loop_on"
 msgstr "Repete"
 
-#: lib/fretmonk_web/components/exercise_components.ex:494
-#: lib/fretmonk_web/components/exercise_components.ex:506
-#: lib/fretmonk_web/components/exercise_components.ex:517
+#: lib/fretmonk_web/components/exercise_components.ex:497
+#: lib/fretmonk_web/components/exercise_components.ex:509
+#: lib/fretmonk_web/components/exercise_components.ex:520
 #, elixir-autogen, elixir-format
 msgid "material.unavailable"
 msgstr "Este material não pôde ser exibido."
@@ -3347,7 +3350,7 @@ msgstr "Do time"
 msgid "gallery.tag.yours"
 msgstr "Seu"
 
-#: lib/fretmonk/plans.ex:724
+#: lib/fretmonk/plans.ex:721
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"
@@ -3845,35 +3848,35 @@ msgstr "Você alterou o plano, então pode publicá-lo de novo."
 msgid "plan.team_withdrawn.tag"
 msgstr "Retirado pelo time"
 
-#: lib/fretmonk_web/components/exercise_components.ex:895
+#: lib/fretmonk_web/components/exercise_components.ex:898
 #, elixir-autogen, elixir-format
 msgid "editor.chords.intro"
 msgstr "Escolha a tônica e a variação, parta de uma forma sugerida e ajuste. Os dedos aparecem abaixo de cada corda. Na prática, os acordes aparecem no material do exercício."
 
-#: lib/fretmonk_web/components/exercise_components.ex:499
-#: lib/fretmonk_web/components/exercise_components.ex:894
+#: lib/fretmonk_web/components/exercise_components.ex:502
+#: lib/fretmonk_web/components/exercise_components.ex:897
 #, elixir-autogen, elixir-format
 msgid "editor.chords.title"
 msgstr "Diagramas de acorde"
 
-#: lib/fretmonk_web/components/exercise_components.ex:627
+#: lib/fretmonk_web/components/exercise_components.ex:630
 #, elixir-autogen, elixir-format
 msgid "editor.summary.chords"
 msgstr "Acordes"
 
-#: lib/fretmonk_web/components/exercise_components.ex:631
+#: lib/fretmonk_web/components/exercise_components.ex:634
 #, elixir-autogen, elixir-format
 msgid "editor.summary.chords.count.one"
 msgid_plural "editor.summary.chords.count.other"
 msgstr[0] "%{count} diagrama"
 msgstr[1] "%{count} diagramas"
 
-#: lib/fretmonk_web/components/exercise_components.ex:637
+#: lib/fretmonk_web/components/exercise_components.ex:640
 #, elixir-autogen, elixir-format
 msgid "editor.summary.chords.none"
 msgstr "Nenhum"
 
-#: lib/fretmonk_web/components/exercise_components.ex:754
+#: lib/fretmonk_web/components/exercise_components.ex:757
 #, elixir-autogen, elixir-format
 msgid "exercise.material.part.chords.one"
 msgid_plural "exercise.material.part.chords.other"
@@ -3955,3 +3958,38 @@ msgstr "sábado"
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.7"
 msgstr "domingo"
+
+#: lib/fretmonk_web/tablature_catalog.ex:18
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.add"
+msgstr "Adicionar tablatura"
+
+#: lib/fretmonk_web/components/exercise_components.ex:966
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.add_dialog.title"
+msgstr "Nova tablatura"
+
+#: lib/fretmonk_web/components/exercise_components.ex:972
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.blank"
+msgstr "Em branco"
+
+#: lib/fretmonk_web/components/exercise_components.ex:975
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.copy"
+msgstr "Cópia da atual"
+
+#: lib/fretmonk_web/tablature_catalog.ex:19
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.limit"
+msgstr "Você atingiu o limite de 8 tablaturas."
+
+#: lib/fretmonk_web/components/exercise_components.ex:985
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.remove_dialog.title"
+msgstr "Remover esta tablatura?"
+
+#: lib/fretmonk_web/tablature_catalog.ex:17
+#, elixir-autogen, elixir-format
+msgid "tablature.variations.tablist"
+msgstr "Tablaturas"
