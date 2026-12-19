@@ -163,12 +163,12 @@ msgid_plural "plan.error.limit.other"
 msgstr[0] "Você pode ter no máximo %{limit} plano."
 msgstr[1] "Você pode ter no máximo %{limit} planos."
 
-#: lib/fretmonk_web/tablature_catalog.ex:18
+#: lib/fretmonk_web/tablature_catalog.ex:21
 #, elixir-autogen, elixir-format
 msgid "tablature.error.tuning_invalid"
 msgstr "Escolha uma das afinações disponíveis."
 
-#: lib/fretmonk_web/tablature_catalog.ex:17
+#: lib/fretmonk_web/tablature_catalog.ex:20
 #, elixir-autogen, elixir-format, fuzzy
 msgid "tablature.error.invalid"
 msgstr "Escolha uma das afinações disponíveis."
@@ -217,3 +217,40 @@ msgid "audio.error.limit"
 msgid_plural "audio.error.limit"
 msgstr[0] "limite de %{count} áudio atingido; remova um antes"
 msgstr[1] "limite de %{count} áudios atingido; remova um antes"
+
+#: lib/fretmonk_web/tablature_catalog.ex:27
+#, elixir-autogen, elixir-format
+msgid "tablature.error.invalid_named"
+msgstr "Confira %{name}: as notas ou os ajustes não são válidos."
+
+#: lib/fretmonk_web/tablature_catalog.ex:25
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_duplicate"
+msgstr "Outra tablatura já usa o nome \"%{name}\"."
+
+#: lib/fretmonk_web/tablature_catalog.ex:23
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_required"
+msgstr "Dê um nome a %{name}."
+
+#: lib/fretmonk_web/tablature_catalog.ex:24
+#, elixir-autogen, elixir-format
+msgid "tablature.error.label_too_long"
+msgstr "O nome \"%{name}\" é longo demais. Use até 40 caracteres."
+
+#: lib/fretmonk_web/tablature_catalog.ex:22
+#, elixir-autogen, elixir-format
+msgid "tablature.error.limit"
+msgid_plural "tablature.error.limit"
+msgstr[0] "Um exercício pode ter no máximo %{count} tablatura."
+msgstr[1] "Um exercício pode ter no máximo %{count} tablaturas."
+
+#: lib/fretmonk_web/tablature_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "tablature.error.tempo_hint_range"
+msgstr "O tempo de %{name} deve ser um número inteiro de 40 a 240."
+
+#: lib/fretmonk_web/tablature_catalog.ex:28
+#, elixir-autogen, elixir-format
+msgid "tablature.error.unnamed"
+msgstr "Tablatura %{n}"

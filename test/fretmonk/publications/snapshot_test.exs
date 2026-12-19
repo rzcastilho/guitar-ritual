@@ -1,7 +1,7 @@
 defmodule Fretmonk.Publications.SnapshotTest do
   use ExUnit.Case, async: true
 
-  alias Fretmonk.Exercises.TabNote
+  alias Fretmonk.Exercises.{TabNote, TabVariation}
   alias Fretmonk.Publications.Snapshot
 
   @form %{title: "Week", description: "Warm-ups", level: "beginner", topics: ["scales"]}
@@ -17,9 +17,7 @@ defmodule Fretmonk.Publications.SnapshotTest do
         default_target_bpm: 90,
         instructions: "Play slowly",
         tuning: :standard,
-        tab_signature: "4/4",
-        tab_measures: 2,
-        tab_notes: [],
+        tablatures: [%TabVariation{}],
         fretboard: nil,
         clips: [],
         audio_items: [],
@@ -61,7 +59,12 @@ defmodule Fretmonk.Publications.SnapshotTest do
       assert {:ok, document} =
                Snapshot.build(
                  [block("a", 1, 0)],
-                 [exercise("a", %{tab_notes: [note], email: "someone@example.com"})]
+                 [
+                   exercise("a", %{
+                     tablatures: [%TabVariation{notes: [note]}],
+                     email: "someone@example.com"
+                   })
+                 ]
                )
 
       encoded = inspect(document, limit: :infinity)
@@ -196,6 +199,240 @@ defmodule Fretmonk.Publications.SnapshotTest do
     test "survives a JSON round trip", %{document: document} do
       round_tripped = document |> Jason.encode!() |> Jason.decode!()
       assert Snapshot.detail(round_tripped) == Snapshot.detail(document)
+    end
+  end
+
+  describe "tablatures (049)" do
+    defp built(tablatures) do
+      {:ok, document} =
+        Snapshot.build([block("a", 1, 0)], [exercise("a", %{tablatures: tablatures})])
+
+      hd(document["exercises"])
+    end
+
+    @note %TabNote{string: 1, position: 1, fret: 3, muted: false, technique: "h"}
+
+    test "one unlabeled tablature without a hint keeps the legacy keys, byte for byte" do
+      doc = built([%TabVariation{signature: "3/4", measures: 3, notes: [@note]}])
+
+      assert doc["tab_signature"] == "3/4"
+      assert doc["tab_measures"] == 3
+
+      assert doc["tab_notes"] == [
+               %{
+                 "string" => 1,
+                 "position" => 1,
+                 "fret" => 3,
+                 "muted" => false,
+                 "technique" => "h"
+               }
+             ]
+
+      refute Map.has_key?(doc, "tablatures")
+    end
+
+    test "the document of a plan with one default tablature is unchanged by the feature" do
+      doc = built([%TabVariation{}])
+
+      assert Map.take(doc, ["tab_signature", "tab_measures", "tab_notes", "tablatures"]) ==
+               %{"tab_signature" => "4/4", "tab_measures" => 2, "tab_notes" => []}
+    end
+
+    test "a label, a tempo hint or several tablatures write the list without the legacy keys" do
+      for list <- [
+            [%TabVariation{label: "Legato"}],
+            [%TabVariation{tempo_hint: 90}],
+            [
+              %TabVariation{label: "A", notes: [@note]},
+              %TabVariation{label: "B", tempo_hint: 100}
+            ]
+          ] do
+        doc = built(list)
+        refute Map.has_key?(doc, "tab_signature")
+        refute Map.has_key?(doc, "tab_measures")
+        refute Map.has_key?(doc, "tab_notes")
+
+        assert Enum.map(doc["tablatures"], &{&1["label"], &1["tempo_hint"]}) ==
+                 Enum.map(list, &{&1.label, &1.tempo_hint})
+      end
+
+      assert [%{"label" => "A", "notes" => [%{"fret" => 3}]}, %{"label" => "B", "notes" => []}] =
+               built([%TabVariation{label: "A", notes: [@note]}, %TabVariation{label: "B"}])[
+                 "tablatures"
+               ]
+    end
+
+    test "template/1 reads both shapes as a list of variations, through a JSON round trip" do
+      legacy = built([%TabVariation{measures: 4, notes: [@note]}])
+
+      multi =
+        built([
+          %TabVariation{label: "A", tempo_hint: 80, notes: [@note]},
+          %TabVariation{label: "B", signature: "6/8"}
+        ])
+
+      roundtrip = &(&1 |> Jason.encode!() |> Jason.decode!())
+
+      assert [%TabVariation{label: nil, tempo_hint: nil, measures: 4, notes: [%TabNote{fret: 3}]}] =
+               Snapshot.template(roundtrip.(legacy)).tablatures
+
+      assert [
+               %TabVariation{label: "A", tempo_hint: 80, notes: [%TabNote{technique: "h"}]},
+               %TabVariation{label: "B", signature: "6/8", notes: []}
+             ] = Snapshot.template(roundtrip.(multi)).tablatures
+
+      assert Snapshot.template(roundtrip.(multi)).material.tablature?
+    end
+
+    test "a document published before the feature still loads, and tablature? reads any note" do
+      old =
+        built([%TabVariation{notes: [@note]}])
+        |> Map.take(
+          ~w(ref name category tuning clips audio fretboard instructions default_duration_minutes default_start_bpm default_target_bpm tab_signature tab_measures tab_notes)
+        )
+
+      assert [%{"notes" => [_], "label" => nil, "tempo_hint" => nil}] = Snapshot.tablatures(old)
+      assert Snapshot.template(old).material.tablature?
+
+      blank_multi = built([%TabVariation{label: "A"}, %TabVariation{label: "B"}])
+      refute Snapshot.template(blank_multi).material.tablature?
+    end
+
+    test "a plan of unlabeled single tablatures yields the document and digest of before the feature" do
+      written = [%TabVariation{signature: "3/4", measures: 3, notes: [@note]}]
+
+      {:ok, document} =
+        Snapshot.build(
+          [block("a", 1, 0), block("b", 1, 1)],
+          [exercise("a", %{tablatures: written}), exercise("b")]
+        )
+
+      legacy_exercise = fn ref, name, signature, measures, notes ->
+        %{
+          "ref" => ref,
+          "name" => name,
+          "category" => "technique",
+          "default_duration_minutes" => 10,
+          "default_start_bpm" => 60,
+          "default_target_bpm" => 90,
+          "instructions" => "Play slowly",
+          "tuning" => "standard",
+          "fretboard" => nil,
+          "clips" => [],
+          "audio" => [],
+          "tab_signature" => signature,
+          "tab_measures" => measures,
+          "tab_notes" => notes
+        }
+      end
+
+      legacy_block = fn position, exercise ->
+        %{
+          "day" => 1,
+          "position" => position,
+          "duration_minutes" => 15,
+          "start_bpm" => 60,
+          "target_bpm" => 90,
+          "tools" => ["metronome"],
+          "exercise" => exercise
+        }
+      end
+
+      legacy = %{
+        "v" => 1,
+        "blocks" => [legacy_block.(0, "1"), legacy_block.(1, "2")],
+        "exercises" => [
+          legacy_exercise.("1", "Exercise a", "3/4", 3, [
+            %{
+              "string" => 1,
+              "position" => 1,
+              "fret" => 3,
+              "muted" => false,
+              "technique" => "h"
+            }
+          ]),
+          legacy_exercise.("2", "Exercise b", "4/4", 2, [])
+        ]
+      }
+
+      assert document == legacy
+      assert Jason.encode!(document) == Jason.encode!(legacy)
+      assert Snapshot.digest(document, @form) == Snapshot.digest(legacy, @form)
+    end
+
+    test "three labeled tablatures survive the JSON round trip with label, order, hint and notes" do
+      other = %TabNote{string: 2, position: 3, fret: nil, muted: true, technique: nil}
+
+      doc =
+        built([
+          %TabVariation{label: "Position 5", tempo_hint: 90, measures: 3, notes: [@note, other]},
+          %TabVariation{label: "Legato", signature: "6/8", measures: 1},
+          %TabVariation{label: "Alternate", tempo_hint: 120, notes: [other]}
+        ])
+        |> Jason.encode!()
+        |> Jason.decode!()
+
+      assert [
+               %TabVariation{
+                 label: "Position 5",
+                 tempo_hint: 90,
+                 measures: 3,
+                 notes: [
+                   %TabNote{string: 1, position: 1, fret: 3, technique: "h"},
+                   %TabNote{string: 2, position: 3, fret: nil, muted: true}
+                 ]
+               },
+               %TabVariation{label: "Legato", tempo_hint: nil, signature: "6/8", notes: []},
+               %TabVariation{label: "Alternate", tempo_hint: 120, notes: [%TabNote{muted: true}]}
+             ] = Snapshot.template(doc).tablatures
+
+      assert Enum.map(Snapshot.tablatures(doc), & &1["label"]) ==
+               ["Position 5", "Legato", "Alternate"]
+    end
+
+    test "a document keeps its tablatures after the exercise is edited" do
+      {:ok, before} =
+        Snapshot.build(
+          [block("a", 1, 0)],
+          [exercise("a", %{tablatures: [%TabVariation{label: "A"}, %TabVariation{label: "B"}]})]
+        )
+
+      frozen = Jason.encode!(before)
+
+      # An edit of the exercise builds another document; the first value is plain data.
+      {:ok, edited} =
+        Snapshot.build(
+          [block("a", 1, 0)],
+          [exercise("a", %{tablatures: [%TabVariation{label: "B"}, %TabVariation{label: "C"}]})]
+        )
+
+      assert Jason.encode!(before) == frozen
+      refute Jason.encode!(edited) == frozen
+
+      assert Enum.map(Snapshot.template(hd(before["exercises"])).tablatures, & &1.label) ==
+               ["A", "B"]
+    end
+
+    test "one tablature, labeled or not, is a list of one: nothing for a switcher to show" do
+      for list <- [[%TabVariation{}], [%TabVariation{label: "Only"}]] do
+        assert [_] = Snapshot.template(built(list)).tablatures
+        assert [_] = Snapshot.tablatures(built(list))
+      end
+    end
+
+    test "the digest changes with a label, an order or a hint" do
+      digest = fn list ->
+        {:ok, document} =
+          Snapshot.build([block("a", 1, 0)], [exercise("a", %{tablatures: list})])
+
+        Snapshot.digest(document, @form)
+      end
+
+      a = %TabVariation{label: "A"}
+      b = %TabVariation{label: "B"}
+      assert digest.([a, b]) == digest.([a, b])
+      refute digest.([a, b]) == digest.([b, a])
+      refute digest.([a, b]) == digest.([%{a | tempo_hint: 60}, b])
     end
   end
 

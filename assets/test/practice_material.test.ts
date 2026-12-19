@@ -5,6 +5,7 @@ import {registerLocale} from "../js/i18n/catalog"
 import type {Clip} from "../js/clip_player/clip_model"
 import {Material} from "../js/practice/material"
 import type {PracticeBlock} from "../js/practice/session"
+import type {Variation} from "../js/tablature/model"
 import type {AudioItem} from "../js/audio_player/audio_model"
 import {fakeFactory, type FakeVideoOptions} from "./support/fake_video"
 import {fakeAudioFactory, type FakeAudioOptions} from "./support/fake_audio"
@@ -15,13 +16,13 @@ const CLIPS: Clip[] = [
 ]
 
 function block(id: string, clips: Clip[]): PracticeBlock {
-  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablature: null, chords: [], chordLabelMode: "notes", fretboard: null, tuning: "standard", exerciseId: null, startBpm: null, targetBpm: null}
+  return {id, position: 0, durationMinutes: 10, notes: null, tools: [], exerciseName: id, category: "technique", instructions: null, clips, tablatures: null, chords: [], chordLabelMode: "notes", fretboard: null, tuning: "standard", exerciseId: null, startBpm: null, targetBpm: null}
 }
 
-const TAB = {tuning: "standard" as const, signature: "4/4" as const, measures: 1, notes: [[2, 1, 3, null]] as [number, number, number | "x", null][]}
-const withTab = (id: string, clips: Clip[] = [], tablature: PracticeBlock["tablature"] = TAB): PracticeBlock => ({
+const TAB: Variation = {label: null, tempo_hint: null, signature: "4/4", measures: 1, notes: [[2, 1, 3, null]]}
+const withTab = (id: string, clips: Clip[] = [], tablatures: PracticeBlock["tablatures"] = [TAB]): PracticeBlock => ({
   ...block(id, clips),
-  tablature,
+  tablatures,
 })
 
 const $ = (selector: string) =>
@@ -375,7 +376,7 @@ describe("tablature", () => {
     material.focus(withTab("a", CLIPS, null))
     expect($("#practice-tablature")).toBeNull()
     const legacy = block("b", CLIPS) as Partial<PracticeBlock>
-    delete legacy.tablature
+    delete legacy.tablatures
     material.focus(legacy as PracticeBlock)
     expect($("#practice-tablature")).toBeNull()
     expect($("#practice-material")!.hidden).toBe(false)
@@ -400,10 +401,114 @@ describe("tablature", () => {
 
   it("a malformed tablature never throws out of focus", () => {
     const {material} = setup()
-    const broken = {signature: "4/4", measures: 1, notes: null} as unknown as PracticeBlock["tablature"]
+    const broken = [{label: null, tempo_hint: null, signature: "4/4", measures: 1, notes: null}] as unknown as PracticeBlock["tablatures"]
     expect(() => material.focus(withTab("a", CLIPS, broken))).not.toThrow()
     expect($("#practice-tablature")).toBeNull()
     expect($("#practice-clips")!.hidden).toBe(false)
+  })
+})
+
+describe("tablature variations (049)", () => {
+  const two = (): Variation[] => [
+    {...TAB, label: "Position 5"},
+    {...TAB, label: "Legato", tempo_hint: 96, notes: [[1, 1, 12, null]]},
+  ]
+  const tabs = () => [...document.querySelectorAll<HTMLElement>("#practice-tablature-switcher [role=tab]")]
+
+  it("keeps the 021 DOM for one tablature, even a labeled one", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], [{...TAB, label: "Position 5"}]))
+    expect($("#practice-tablature")).not.toBeNull()
+    expect($("#practice-tablature-switcher")).toBeNull()
+    expect($("#practice-tablature-announce")).toBeNull()
+    expect($("#practice-tablature-host")!.textContent).not.toContain("Position 5")
+  })
+
+  it("shows a tablist with a tab per tablature, the first selected, and a polite live region", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], two()))
+    const list = $("#practice-tablature-switcher")!
+    expect(list.getAttribute("role")).toBe("tablist")
+    expect(tabs().map(tab => tab.textContent)).toEqual(["Position 5", "Legato"])
+    expect(tabs().map(tab => tab.getAttribute("aria-selected"))).toEqual(["true", "false"])
+    expect(tabs().map(tab => tab.id)).toEqual(["practice-tablature-tab-0", "practice-tablature-tab-1"])
+    expect(tabs()[0]!.getAttribute("aria-controls")).toBe("practice-tablature")
+    expect($("#practice-tablature-announce")!.getAttribute("aria-live")).toBe("polite")
+    expect(list.nextElementSibling).toBe($("#practice-tablature-announce"))
+  })
+
+  it("lists a blank variation", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], [{...TAB, label: "Written"}, {...TAB, label: "Blank", notes: []}]))
+    expect(tabs().map(tab => tab.textContent)).toEqual(["Written", "Blank"])
+  })
+
+  it("selects by click, redraws the staff in place, announces and reports the choice", () => {
+    const {material} = setup()
+    const chosen: [string, number][] = []
+    material.onVariation((id, index) => chosen.push([id, index]))
+    material.focus(withTab("a", [], two()))
+    const first = $("#practice-tablature")
+    tabs()[1]!.click()
+    expect(tabs().map(tab => tab.getAttribute("aria-selected"))).toEqual(["false", "true"])
+    expect($("#practice-tablature")).not.toBe(first)
+    expect(document.querySelectorAll("#practice-tablature")).toHaveLength(1)
+    expect(text("#practice-tablature-announce")).toBe("Legato, 2 de 2")
+    expect(chosen).toEqual([["a", 1]])
+    tabs()[1]!.click()
+    expect(chosen).toHaveLength(1)
+  })
+
+  it("opens on the given variation and does not report it", () => {
+    const {material} = setup()
+    const chosen: number[] = []
+    material.onVariation((_, index) => chosen.push(index))
+    material.focus(withTab("a", [], two()), 1)
+    expect(tabs().map(tab => tab.getAttribute("aria-selected"))).toEqual(["false", "true"])
+    expect(chosen).toEqual([])
+    material.focus(withTab("b", [], two()), 9)
+    expect(tabs()[0]!.getAttribute("aria-selected")).toBe("true")
+  })
+
+  it("moves focus with the arrows, wrapping, and Home and End", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], [...two(), {...TAB, label: "Third"}]))
+    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}))
+    tabs()[0]!.focus()
+    press("ArrowLeft")
+    expect(document.activeElement).toBe(tabs()[2])
+    press("ArrowRight")
+    expect(document.activeElement).toBe(tabs()[0])
+    press("End")
+    expect(document.activeElement).toBe(tabs()[2])
+    press("Home")
+    expect(document.activeElement).toBe(tabs()[0])
+    expect(tabs().map(tab => tab.tabIndex)).toEqual([0, -1, -1])
+  })
+
+  it("selects with Enter or Space, which a button turns into a click", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], two()))
+    tabs()[1]!.focus()
+    tabs()[1]!.click()
+    expect(tabs()[1]!.getAttribute("aria-selected")).toBe("true")
+  })
+
+  it("renders and switches without any network call", () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal("fetch", fetchSpy)
+    const {material} = setup()
+    material.focus(withTab("a", [], two()))
+    tabs()[1]!.click()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it("inserts labels as text, never as HTML", () => {
+    const {material} = setup()
+    material.focus(withTab("a", [], [{...TAB, label: "<b>x</b>"}, {...TAB, label: "Other"}]))
+    expect(tabs()[0]!.textContent).toBe("<b>x</b>")
+    expect(tabs()[0]!.querySelector("b")).toBeNull()
   })
 })
 

@@ -309,7 +309,7 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
   describe "tablature in a copy" do
     alias Fretmonk.Exercises
-    alias Fretmonk.Exercises.TabNote
+    alias Fretmonk.Exercises.{TabNote, TabVariation}
 
     setup do
       source = shared_template_plan!()
@@ -335,22 +335,75 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
         %TabNote{string: 2, position: 1, fret: nil, muted: true, technique: nil}
       ]
 
+      tablatures = [
+        %TabVariation{
+          label: "Position 5",
+          signature: "3/4",
+          measures: 3,
+          tempo_hint: 90,
+          notes: notes
+        },
+        %TabVariation{label: "Legato", signature: "6/8", measures: 1}
+      ]
+
       template
-      |> Ecto.Changeset.change(
-        tuning: :drop_d,
-        tab_signature: "3/4",
-        tab_measures: 3,
-        tab_notes: notes
-      )
+      |> Ecto.Changeset.change(tuning: :drop_d)
+      |> Ecto.Changeset.put_embed(:tablatures, tablatures)
       |> Repo.update!()
 
       %{plan: plan} = copy!(scope, source.key)
       copy = copy_of(scope, plan, template)
 
-      assert {copy.tuning, copy.tab_signature, copy.tab_measures} == {:drop_d, "3/4", 3}
+      assert copy.tuning == :drop_d
 
-      assert Enum.map(copy.tab_notes, &{&1.string, &1.position, &1.fret, &1.muted}) ==
+      assert [
+               %{label: "Position 5", signature: "3/4", measures: 3, tempo_hint: 90},
+               %{label: "Legato", signature: "6/8", measures: 1, tempo_hint: nil, notes: []}
+             ] = copy.tablatures
+
+      assert copy.tablatures
+             |> hd()
+             |> Map.fetch!(:notes)
+             |> Enum.map(&{&1.string, &1.position, &1.fret, &1.muted}) ==
                [{1, 1, 3, false}, {2, 1, nil, true}]
+    end
+
+    test "editing the copy's tablatures leaves the template's list unchanged, and vice versa", %{
+      scope: scope,
+      source: source,
+      template: template
+    } do
+      list = [
+        %TabVariation{label: "Up", tempo_hint: 80},
+        %TabVariation{label: "Down", notes: [%TabNote{string: 1, position: 1, fret: 3}]}
+      ]
+
+      template
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.put_embed(:tablatures, list)
+      |> Repo.update!()
+
+      %{plan: plan} = copy!(scope, source.key)
+      copy = copy_of(scope, plan, template)
+      assert Enum.map(copy.tablatures, & &1.label) == ["Up", "Down"]
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [tablatures: [%{"label" => "Only mine", "notes" => [[1, 1, 5, nil]]}]],
+          %{name: copy.name}
+        )
+
+      assert {:ok, _, _} = Exercises.update_exercise(scope, copy.id, copy.lock_version, attrs)
+
+      assert [%{label: "Up", tempo_hint: 80}, %{label: "Down", notes: [_]}] =
+               Repo.get!(Exercise, template.id).tablatures
+
+      template
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.put_embed(:tablatures, [%TabVariation{label: "Pushed"}])
+      |> Repo.update!()
+
+      assert [%{label: "Only mine"}] = Repo.get!(Exercise, copy.id).tablatures
     end
 
     test "carries the fretboard configuration, and either side is independent afterwards", %{
@@ -392,7 +445,12 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
       %{plan: plan} = copy!(scope, source.key)
       copy = copy_of(scope, plan, template)
 
-      assert %{tuning: :standard, tab_signature: "4/4", tab_measures: 2, tab_notes: []} = copy
+      assert %{
+               tuning: :standard,
+               tablatures: [
+                 %{label: nil, signature: "4/4", measures: 2, tempo_hint: nil, notes: []}
+               ]
+             } = copy
     end
 
     test "editing the copy leaves the template unchanged and vice versa", %{
@@ -414,7 +472,7 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
       assert updated.tuning == :half_step_down
 
       untouched = Repo.get!(Exercise, template.id)
-      assert {untouched.tuning, untouched.tab_notes} == {:standard, []}
+      assert {untouched.tuning, Enum.map(untouched.tablatures, & &1.notes)} == {:standard, [[]]}
 
       template |> Ecto.Changeset.change(tuning: :drop_d) |> Repo.update!()
       assert Repo.get!(Exercise, copy.id).tuning == :half_step_down

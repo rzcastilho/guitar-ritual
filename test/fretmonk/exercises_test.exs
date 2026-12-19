@@ -951,8 +951,16 @@ defmodule Fretmonk.ExercisesTest do
     test "a create without tablature gives a blank 2 x 4/4 Standard staff", %{scope: scope} do
       exercise = exercise_fixture(scope)
 
-      assert %{tuning: :standard, tab_signature: "4/4", tab_measures: 2, tab_notes: []} = exercise
-      assert Tablature.to_payload(exercise).notes == []
+      assert %{
+               tuning: :standard,
+               tablatures: [
+                 %{label: nil, signature: "4/4", measures: 2, tempo_hint: nil, notes: []}
+               ]
+             } = exercise
+
+      assert Tablature.to_payload(exercise).tablatures == [
+               %{label: nil, signature: "4/4", measures: 2, tempo_hint: nil, notes: []}
+             ]
     end
 
     test "an update with a tablature normalizes the order and bumps the version", %{scope: scope} do
@@ -970,7 +978,9 @@ defmodule Fretmonk.ExercisesTest do
 
       stored = Exercises.get_exercise(scope, exercise.id)
 
-      assert Tablature.to_payload(stored).notes == [
+      assert [%{notes: notes}] = Tablature.to_payload(stored).tablatures
+
+      assert notes == [
                [1, 2, 0, nil],
                [6, 2, "x", nil],
                [3, 17, 12, "h"]
@@ -992,7 +1002,7 @@ defmodule Fretmonk.ExercisesTest do
                Exercises.update_exercise(scope, exercise.id, 1, %{name: "From the other tab"})
 
       assert latest.lock_version == 2
-      assert [%{fret: 3}] = latest.tab_notes
+      assert [%{notes: [%{fret: 3}]}] = latest.tablatures
     end
 
     test "an invalid tablature stores nothing, other fields included", %{scope: scope} do
@@ -1002,12 +1012,88 @@ defmodule Fretmonk.ExercisesTest do
         exercise_attrs_with_tablature([notes: [[1, 1, 25, nil]]], %{name: "After"})
 
       assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
-      assert {"tablature.error.invalid", _} = changeset.errors[:tablature]
+
+      assert {"tablature.error.invalid_named", [name: _]} =
+               changeset.errors[:tablatures]
 
       stored = Exercises.get_exercise(scope, exercise.id)
       assert stored.name == "Before"
       assert stored.lock_version == 1
-      assert stored.tab_notes == []
+      assert [%{notes: []}] = stored.tablatures
+    end
+
+    test "several labeled tablatures are stored whole, in order", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [
+            tablatures: [
+              %{"label" => " Position 5 ", "tempo_hint" => 90, "notes" => [[1, 1, 5, nil]]},
+              %{"label" => "Legato", "signature" => "3/4", "measures" => 1}
+            ]
+          ],
+          %{name: exercise.name}
+        )
+
+      assert {:ok, updated, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      assert updated.lock_version == 2
+
+      assert [
+               %{label: "Position 5", tempo_hint: 90, notes: [%{fret: 5}]},
+               %{label: "Legato", signature: "3/4", measures: 1, tempo_hint: nil, notes: []}
+             ] = Exercises.get_exercise(scope, exercise.id).tablatures
+
+      assert Enum.find(Exercises.list_exercises(scope), &(&1.id == exercise.id)).has_tablature
+    end
+
+    test "has_tablature is false when every tablature is blank", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [tablatures: [%{"label" => "A"}, %{"label" => "B"}]],
+          %{name: exercise.name}
+        )
+
+      assert {:ok, _, _} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+      refute Enum.find(Exercises.list_exercises(scope), &(&1.id == exercise.id)).has_tablature
+    end
+
+    test "one invalid tablature among valid ones stores nothing, naming it", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{name: "Before"})
+
+      attrs =
+        exercise_attrs_with_tablature(
+          [tablatures: [%{"label" => "A"}, %{"label" => "A "}]],
+          %{name: "After"}
+        )
+
+      assert {:error, changeset} = Exercises.update_exercise(scope, exercise.id, 1, attrs)
+
+      assert {"tablature.error.label_duplicate", [name: "A"]} =
+               changeset.errors[:tablatures]
+
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Before"
+      assert stored.lock_version == 1
+    end
+
+    test "an absent tablatures value leaves the stored list untouched", %{scope: scope} do
+      exercise = exercise_fixture(scope)
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(
+                 scope,
+                 exercise.id,
+                 1,
+                 exercise_attrs_with_tablature([notes: [[1, 1, 3, nil]]], %{name: exercise.name})
+               )
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(scope, exercise.id, 2, %{name: "Renamed"})
+
+      assert [%{notes: [%{fret: 3}]}] = Exercises.get_exercise(scope, exercise.id).tablatures
     end
 
     test "an unknown tuning stores nothing", %{scope: scope} do
@@ -1031,7 +1117,7 @@ defmodule Fretmonk.ExercisesTest do
                  exercise_attrs_with_tablature(notes: [[1, 1, 3, nil]])
                )
 
-      assert Exercises.get_exercise(scope, exercise.id).tab_notes == []
+      assert [%{notes: []}] = Exercises.get_exercise(scope, exercise.id).tablatures
     end
 
     test "has_tablature in the lists", %{scope: scope} do
@@ -1362,8 +1448,32 @@ defmodule Fretmonk.ExercisesTest do
       {:ok, chorded, _} =
         Exercises.create_exercise(scope, exercise_attrs_with_chords([chord_fixture()]))
 
-      assert %{chords: [%{"name" => "Am"}], tablature: nil, fretboard: nil} =
+      assert %{chords: [%{"name" => "Am"}], tablatures: nil, fretboard: nil} =
                Exercises.material_payloads(chorded)
+    end
+
+    test "material_payloads/1 carries every tablature, nil when none has a note", %{scope: scope} do
+      {:ok, written, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            tablatures: [
+              %{"label" => "Written", "notes" => [[1, 1, 5, nil]]},
+              %{"label" => "Blank", "tempo_hint" => 90}
+            ]
+          )
+        )
+
+      assert %{tablatures: [%{label: "Written"}, %{label: "Blank", tempo_hint: 90, notes: []}]} =
+               Exercises.material_payloads(written)
+
+      {:ok, blanks, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(tablatures: [%{"label" => "A"}, %{"label" => "B"}])
+        )
+
+      assert %{tablatures: nil} = Exercises.material_payloads(blanks)
     end
 
     test "a new exercise without the param has no chords", %{scope: scope} do

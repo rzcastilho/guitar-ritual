@@ -15,7 +15,7 @@ defmodule Fretmonk.Templates.MaterialInputTest do
       assert material.audio_items == []
       assert material.fretboard == nil
       assert material.tuning == :standard
-      assert material.tablature.notes == []
+      assert [%{label: nil, tempo_hint: nil, notes: []}] = material.tablatures
     end
 
     test "null and empty lists mean no material" do
@@ -36,7 +36,8 @@ defmodule Fretmonk.Templates.MaterialInputTest do
       assert material.tuning == :drop_d
       assert [%{video_id: "dQw4w9WgXcQ", name: "Shape E", loop: true}] = material.clips
       assert [%{kind: :backing, url: "https://example.com/" <> _}] = material.audio_items
-      assert length(material.tablature.notes) == 4
+      assert [%{label: nil, tempo_hint: nil, notes: notes}] = material.tablatures
+      assert length(notes) == 4
       assert is_map(material.fretboard)
     end
   end
@@ -152,6 +153,65 @@ defmodule Fretmonk.Templates.MaterialInputTest do
       assert codes(%{"fretboard" => %{"mode" => "nope"}}) == [{"fretboard", "fretboard_invalid"}]
       assert codes(%{"tuning" => "open_g"}) == [{"tuning", "tuning_invalid"}]
       assert codes(%{"tuning" => 1}) == [{"tuning", "tuning_invalid"}]
+    end
+
+    test "tablatures: the list shape and the legacy shape" do
+      item = %{"tablatures" => tablatures_attrs([%{"label" => "  Up "}, %{"label" => "Down"}])}
+      assert {material, []} = MaterialInput.validate(item)
+      assert [%{label: "Up"}, %{label: "Down"}] = material.tablatures
+
+      assert {material, []} = MaterialInput.validate(%{"tablature" => tablature_attrs()})
+      assert [%{label: nil, tempo_hint: nil, notes: [_ | _]}] = material.tablatures
+
+      assert {material, []} = MaterialInput.validate(%{"tablatures" => tablatures_attrs([%{}])})
+      assert [%{label: nil}] = material.tablatures
+    end
+
+    test "tablatures: every problem names the field and has its own code" do
+      one = fn overrides -> tablatures_attrs([overrides]) end
+      two = fn a, b -> tablatures_attrs([a, b]) end
+
+      assert codes(%{"tablature" => tablature_attrs(), "tablatures" => one.(%{})}) ==
+               [{"tablature", "tablature_conflict"}]
+
+      assert codes(%{"tablatures" => []}) == [{"tablatures", "tablature_limit"}]
+
+      assert codes(%{"tablatures" => List.duplicate(hd(one.(%{"label" => "A"})), 9)}) ==
+               [{"tablatures", "tablature_limit"}]
+
+      assert codes(%{"tablatures" => "x"}) == [{"tablatures", "tablature_invalid"}]
+
+      assert codes(%{"tablatures" => two.(%{"label" => "A"}, %{"label" => nil})}) ==
+               [{"tablatures", "tablature_label"}]
+
+      assert codes(%{
+               "tablatures" => two.(%{"label" => "A"}, %{"label" => String.duplicate("x", 41)})
+             }) ==
+               [{"tablatures", "tablature_label"}]
+
+      assert codes(%{"tablatures" => two.(%{"label" => "A"}, %{"label" => " a "})}) ==
+               [{"tablatures", "tablature_label_duplicate"}]
+
+      for hint <- [39, 241, 1.5, "90"] do
+        assert codes(%{"tablatures" => one.(%{"tempo_hint" => hint})}) ==
+                 [{"tablatures", "tablature_tempo_hint"}]
+      end
+
+      assert {_, []} = MaterialInput.validate(%{"tablatures" => one.(%{"tempo_hint" => 40})})
+      assert {_, []} = MaterialInput.validate(%{"tablatures" => one.(%{"tempo_hint" => 240})})
+
+      assert codes(%{
+               "tablatures" => two.(%{"label" => "A"}, %{"label" => "B", "signature" => "5/4"})
+             }) ==
+               [{"tablatures", "tablature_invalid"}]
+    end
+
+    test "tablatures: a problem names the position, not the submitted label" do
+      item = %{"tablatures" => tablatures_attrs([%{"label" => "SECRET"}, %{"label" => "secret"}])}
+      assert [%{message: message}] = problems(item)
+      assert message =~ "2"
+      refute message =~ "SECRET"
+      refute message =~ "secret"
     end
 
     test "messages never echo submitted values" do

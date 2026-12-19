@@ -1,7 +1,7 @@
 defmodule Fretmonk.Templates.MaterialTest do
   use ExUnit.Case, async: true
 
-  alias Fretmonk.Exercises.{AudioItem, TabNote, VideoClip}
+  alias Fretmonk.Exercises.{AudioItem, TabVariation, VideoClip}
   alias Fretmonk.Templates.Material
 
   @fretboard %{
@@ -20,11 +20,18 @@ defmodule Fretmonk.Templates.MaterialTest do
     ]
   end
 
+  defp tab(notes, overrides \\ %{}) do
+    Map.merge(
+      %{label: nil, signature: "4/4", measures: 2, tempo_hint: nil, notes: notes},
+      overrides
+    )
+  end
+
   defp input(overrides \\ %{}) do
     Map.merge(
       %{
         tuning: :drop_d,
-        tablature: %{signature: "4/4", measures: 2, notes: notes()},
+        tablatures: [tab(notes())],
         fretboard: nil,
         clips: [
           %{video_id: "dQw4w9WgXcQ", start_seconds: 1, end_seconds: 9, name: "A", loop: false},
@@ -48,9 +55,7 @@ defmodule Fretmonk.Templates.MaterialTest do
   defp exercise(item) do
     %{
       tuning: item.tuning,
-      tab_signature: item.tablature.signature,
-      tab_measures: item.tablature.measures,
-      tab_notes: Enum.map(item.tablature.notes, &struct!(TabNote, &1)),
+      tablatures: Enum.map(item.tablatures, &TabVariation.from_decoded/1),
       fretboard: item.fretboard,
       clips: Enum.map(item.clips, &struct!(VideoClip, &1)),
       audio_items: Enum.map(item.audio_items, &struct!(AudioItem, &1))
@@ -63,10 +68,21 @@ defmodule Fretmonk.Templates.MaterialTest do
   end
 
   test "tab note order does not matter" do
-    reordered =
-      input(%{tablature: %{signature: "4/4", measures: 2, notes: Enum.reverse(notes())}})
+    reordered = input(%{tablatures: [tab(Enum.reverse(notes()))]})
 
     assert Material.from_input(reordered) == Material.from_input(input())
+  end
+
+  test "tablatures compare as an ordered list with label and tempo hint" do
+    a = tab(notes(), %{label: "A", tempo_hint: 80})
+    b = tab(notes(), %{label: "B"})
+
+    same = Material.from_input(input(%{tablatures: [a, b]}))
+    assert same == Material.from_input(input(%{tablatures: [a, b]}))
+    refute same == Material.from_input(input(%{tablatures: [b, a]}))
+    refute same == Material.from_input(input(%{tablatures: [a]}))
+    refute same == Material.from_input(input(%{tablatures: [%{a | tempo_hint: 81}, b]}))
+    refute same == Material.from_input(input(%{tablatures: [%{a | label: "C"}, b]}))
   end
 
   test "names are trimmed and blank equals none" do

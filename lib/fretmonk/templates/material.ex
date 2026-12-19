@@ -1,18 +1,21 @@
 defmodule Fretmonk.Templates.Material do
   @moduledoc """
-  The comparable material of a template (data-model.md § 5): tuning, tablature, diagram, clips
+  The comparable material of a template (data-model.md § 5): tuning, tablatures, diagram, clips
   and audio items in one normalized value.
 
   Pure: built from a stored template (`from_exercise/1`, with `clips` and `audio_items`
   preloaded) and from a validated item (`from_input/1`). Equal values mean no material change
-  (FR-005). Tab notes are sorted by position and string; clips and audio keep their order.
+  (FR-005). The tablatures are an ordered list of `{label, signature, measures, tempo_hint, notes}`, with
+  the notes sorted by position and string; clips and audio keep their order.
   """
 
   alias Fretmonk.Exercises.{ChordLabelMode, Chords, Fretboard}
 
   @type t :: %{
           tuning: atom(),
-          tablature: {String.t(), pos_integer(), [tuple()]},
+          tablatures: [
+            {String.t() | nil, String.t(), pos_integer(), pos_integer() | nil, [tuple()]}
+          ],
           fretboard: map() | nil,
           chords: [map()],
           chord_label_mode: String.t(),
@@ -25,9 +28,7 @@ defmodule Fretmonk.Templates.Material do
   def from_exercise(exercise) do
     build(
       exercise.tuning,
-      exercise.tab_signature,
-      exercise.tab_measures,
-      exercise.tab_notes,
+      exercise.tablatures,
       exercise.fretboard,
       Map.get(exercise, :chords),
       Map.get(exercise, :chord_label_mode),
@@ -39,13 +40,9 @@ defmodule Fretmonk.Templates.Material do
   @doc "The material of a validated template item (`Fretmonk.Templates.Input`)."
   @spec from_input(map()) :: t()
   def from_input(item) do
-    tablature = item.tablature
-
     build(
       item.tuning,
-      tablature.signature,
-      tablature.measures,
-      tablature.notes,
+      item.tablatures,
       item.fretboard,
       Map.get(item, :chords),
       Map.get(item, :chord_label_mode),
@@ -56,9 +53,7 @@ defmodule Fretmonk.Templates.Material do
 
   defp build(
          tuning,
-         signature,
-         measures,
-         notes,
+         tablatures,
          fretboard,
          chords,
          label_mode,
@@ -67,13 +62,18 @@ defmodule Fretmonk.Templates.Material do
        ) do
     %{
       tuning: tuning || :standard,
-      tablature: {signature, measures, notes |> Enum.map(&note/1) |> Enum.sort()},
+      tablatures: Enum.map(tablatures || [], &tablature/1),
       fretboard: normalize_fretboard(fretboard),
       chords: Chords.normalize(chords || []),
       chord_label_mode: ChordLabelMode.read(label_mode),
       clips: Enum.map(clips, &clip/1),
       audio: Enum.map(audio_items, &audio/1)
     }
+  end
+
+  defp tablature(tab) do
+    {name(tab.label), tab.signature, tab.measures, tab.tempo_hint,
+     tab.notes |> Enum.map(&note/1) |> Enum.sort()}
   end
 
   defp note(note),

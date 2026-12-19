@@ -4,7 +4,7 @@ defmodule Fretmonk.TemplatesTest do
   import Fretmonk.TemplateMaterialFixtures
   import Fretmonk.TemplatesFixtures
 
-  alias Fretmonk.Exercises.Exercise
+  alias Fretmonk.Exercises.{Exercise, Tablature}
   alias Fretmonk.Templates
   alias Fretmonk.Templates.{TemplateChange, TemplateText}
 
@@ -480,9 +480,11 @@ defmodule Fretmonk.TemplatesTest do
 
       exercise = stored("mat-1")
       assert exercise.tuning == :drop_d
-      assert exercise.tab_signature == "4/4"
-      assert exercise.tab_measures == 1
-      assert length(exercise.tab_notes) == 4
+
+      assert [%{label: nil, signature: "4/4", measures: 1, tempo_hint: nil, notes: notes}] =
+               exercise.tablatures
+
+      assert length(notes) == 4
       assert is_map(exercise.fretboard)
 
       assert Enum.map(exercise.clips, &{&1.position, &1.video_id, &1.start_seconds}) ==
@@ -528,7 +530,7 @@ defmodule Fretmonk.TemplatesTest do
         exercise = stored(key)
         assert exercise.clips == []
         assert exercise.audio_items == []
-        assert exercise.tab_notes == []
+        assert [%{label: nil, notes: []}] = exercise.tablatures
         assert exercise.fretboard == nil
         assert exercise.tuning == :standard
       end
@@ -569,7 +571,8 @@ defmodule Fretmonk.TemplatesTest do
       assert {:ok, results} = Templates.apply_batch(identity, batch(items))
       assert length(results) == 200
       assert Enum.all?(results, &(&1.status == :loaded))
-      assert length(stored("sc006-200").tab_notes) == 64
+      assert [%{notes: notes}] = stored("sc006-200").tablatures
+      assert length(notes) == 64
     end
   end
 
@@ -645,6 +648,97 @@ defmodule Fretmonk.TemplatesTest do
     end
   end
 
+  describe "tablatures (049)" do
+    test "a list of labeled tablatures is stored whole, in order" do
+      identity = team_identity_fixture()
+      list = tablatures_attrs([%{"label" => "Up", "tempo_hint" => 80}, %{"label" => "Down"}])
+
+      item =
+        template_with_material_attrs(%{
+          "key" => "tabs-1",
+          "tablature" => nil,
+          "tablatures" => list
+        })
+
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+
+      assert [
+               %{label: "Up", tempo_hint: 80, notes: [_ | _]},
+               %{label: "Down", tempo_hint: nil}
+             ] = stored("tabs-1").tablatures
+    end
+
+    test "the legacy single tablature is one unlabeled tablature" do
+      identity = team_identity_fixture()
+      item = template_with_material_attrs(%{"key" => "tabs-legacy"})
+
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+      assert [%{label: nil, tempo_hint: nil, notes: [_ | _]}] = stored("tabs-legacy").tablatures
+    end
+
+    test "both keys refuse the whole load" do
+      identity = team_identity_fixture()
+
+      item =
+        template_with_material_attrs(%{"key" => "tabs-both", "tablatures" => tablatures_attrs()})
+
+      assert {:error, [%{key: "tabs-both", code: "tablature_conflict"}]} =
+               Templates.apply_batch(identity, batch([item]))
+
+      assert Repo.get_by(Exercise, team_key: "tabs-both") == nil
+    end
+
+    test "each list problem refuses the whole batch, naming the item and the tablature" do
+      identity = team_identity_fixture()
+      good = template_with_material_attrs(%{"key" => "tabs-good"})
+
+      cases = [
+        {"tablature_limit", [], nil},
+        {"tablature_limit", List.duplicate(%{"label" => "A"}, 9), nil},
+        {"tablature_label", [%{"label" => "A"}, %{"label" => nil}], "2"},
+        {"tablature_label", [%{"label" => "A"}, %{"label" => String.duplicate("x", 41)}], "2"},
+        {"tablature_label_duplicate", [%{"label" => "A"}, %{"label" => " a "}], "2"},
+        {"tablature_tempo_hint", [%{"label" => "A"}, %{"label" => "B", "tempo_hint" => 241}],
+         "2"},
+        {"tablature_invalid", [%{"label" => "A"}, %{"label" => "B", "signature" => "5/4"}], "2"}
+      ]
+
+      for {code, overrides, position} <- cases do
+        bad =
+          template_with_material_attrs(%{
+            "key" => "tabs-bad",
+            "tablature" => nil,
+            "tablatures" => tablatures_attrs(overrides)
+          })
+
+        assert {:error, [%{key: "tabs-bad", code: ^code} = problem]} =
+                 Templates.apply_batch(identity, batch([good, bad]))
+
+        if position, do: assert(problem.message =~ position)
+        assert Repo.get_by(Exercise, team_key: "tabs-good") == nil
+        assert Repo.get_by(Exercise, team_key: "tabs-bad") == nil
+      end
+    end
+
+    test "resending the same list is unchanged, a reorder is an update" do
+      identity = team_identity_fixture()
+
+      item =
+        template_with_material_attrs(%{
+          "key" => "tabs-order",
+          "tablature" => nil,
+          "tablatures" => tablatures_attrs()
+        })
+
+      assert {:ok, [%{status: :loaded}]} = Templates.apply_batch(identity, batch([item]))
+      assert {:ok, [%{status: :unchanged}]} = Templates.apply_batch(identity, batch([item]))
+
+      reordered = Map.update!(item, "tablatures", &Enum.reverse/1)
+      assert {:ok, [%{status: :updated}]} = Templates.apply_batch(identity, batch([reordered]))
+      assert [%{label: "Descending"}, %{label: "Ascending"}] = stored("tabs-order").tablatures
+    end
+  end
+
   describe "starter file material (033)" do
     @starter Path.expand("../../priv/content/templates.json", __DIR__)
 
@@ -658,11 +752,11 @@ defmodule Fretmonk.TemplatesTest do
           from e in Exercise, where: not is_nil(e.team_key), preload: [:clips, :audio_items]
         )
 
-      assert Enum.any?(stored_templates, &(&1.tab_notes != [] and is_map(&1.fretboard)))
+      assert Enum.any?(stored_templates, &(Tablature.has_notes?(&1) and is_map(&1.fretboard)))
 
       assert Enum.any?(
                stored_templates,
-               &(&1.team_key == "chromatic-1-2-3-4" and &1.tab_notes != [])
+               &(&1.team_key == "chromatic-1-2-3-4" and Tablature.has_notes?(&1))
              )
 
       assert Enum.all?(stored_templates, &(&1.clips == [] and &1.audio_items == []))

@@ -7044,6 +7044,108 @@ button.clip-thumb:hover .clip-thumb-play {
     outline: var(--fm-border-width-emphasis) solid Highlight;
   }
 }
+
+/* Tab strip and switcher (049): one row that scrolls inside its well, never the page. */
+.tablature-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--fm-space-3);
+  max-inline-size: 100%;
+  margin: 0 0 var(--fm-space-6);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.tablature-tab {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-block-size: var(--fm-size-target-min);
+  min-inline-size: var(--fm-size-target-min);
+  padding: var(--fm-space-3) var(--fm-space-8);
+  background: transparent;
+  border: var(--fm-border-width-default) solid var(--fm-color-border-default);
+  border-radius: var(--fm-radius-sm);
+  color: var(--fm-color-text-secondary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-medium);
+  white-space: nowrap;
+  transition:
+    background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard),
+    color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.tablature-tab:hover:not([aria-selected="true"]) {
+  color: var(--fm-color-text-primary);
+}
+
+/* Selected: bg.selected, an accent border and a heavier weight, so color is never the only cue. */
+.tablature-tab[aria-selected="true"] {
+  background: var(--fm-color-bg-selected);
+  border-color: var(--fm-color-accent-default);
+  color: var(--fm-color-text-primary);
+  font-weight: var(--fm-font-weight-bold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablature-tab {
+    transition-duration: 0s;
+  }
+}
+
+/* Editor strip: the tabs scroll inside their own cell, the add button stays in reach. */
+.tab-strip {
+  min-inline-size: 0;
+  margin: 0 0 var(--fm-space-6);
+}
+
+.tab-strip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fm-space-5);
+  min-inline-size: 0;
+}
+
+.tab-strip-tabs {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.tab-strip-tabs .tablature-tabs {
+  margin-block-end: var(--fm-space-5);
+}
+
+.tab-strip-row > .outline-button {
+  flex: 0 0 auto;
+  min-block-size: var(--fm-size-target-min);
+}
+
+.tab-strip .tab-limit {
+  margin: 0 0 var(--fm-space-5);
+}
+
+.tab-variation {
+  align-items: flex-start;
+  margin-block-end: 0;
+}
+
+.tab-variation-field input {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.tab-variation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3);
+  align-self: flex-end;
+}
+
+.tab-variation-action {
+  min-inline-size: var(--fm-size-target-min);
+  min-block-size: var(--fm-size-target-min);
+  justify-content: center;
+}
 /* @tokens-only end tablature */
 
 /* Fretboard editor (022): controls, the neck and the status line. Tokens only. */

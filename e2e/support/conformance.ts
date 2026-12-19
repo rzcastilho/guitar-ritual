@@ -5,8 +5,9 @@ import { addShape } from "./chords";
 import { fillExercise, openNewExercise, saveExercise } from "./exercises";
 import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
 import { seedPlan } from "./plans";
+import { POSITION_5_AND_LEGATO, addTablature } from "./tablature";
 import { TUESDAY_NOON } from "./practice";
-import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, tablature, template } from "./templates";
+import { audioItem, clip, diagram, loadTemplates, mintTeamToken, openTemplateView, template, variation } from "./templates";
 
 // The runtime conformance audit of constitution Principle VIII, rule 2 (issue #59 § N). Token
 // checks on the stylesheet cannot see how components are put together; this audit reads the
@@ -366,6 +367,12 @@ export type Ids = {
   teamChangedPlanId: string;
 };
 
+/** 049: the read-only switcher of an exercise with two tablatures is drawn with two tabs. */
+async function expectSwitcher(page: Page, selector: string) {
+  await expect(page.locator(selector)).toBeVisible();
+  await expect(page.locator(`${selector} [role=tab]`)).toHaveCount(2);
+}
+
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
   "/": { signedIn: false, open: async () => "/" },
@@ -401,10 +408,15 @@ export const VISITS: Record<string, Visit> = {
     },
     prepare: async (page) => {
       await expect(page.locator(".practice-tool-well").first()).toBeVisible();
+      // 049: the exercises carry two tablatures; audit the switcher with the second one selected.
+      await expectSwitcher(page, "#practice-tablature-switcher");
+      await page.locator("#practice-tablature-tab-1").click();
+      await expect(page.locator("#practice-tablature-tab-1")).toHaveAttribute("aria-selected", "true");
     },
   },
   "/exercises": { signedIn: true, open: async () => "/exercises" },
-  // A chord added to the list shows the chord section in its populated state.
+  // A chord added to the list shows the chord section in its populated state, and (049) a second
+  // tablature shows the tab strip with two tabs.
   "/exercises/new": {
     signedIn: true,
     open: async () => "/exercises/new",
@@ -412,6 +424,8 @@ export const VISITS: Record<string, Visit> = {
       await expect(page.locator(".phx-connected").first()).toBeVisible();
       await addShape(page, "C", "maj");
       await expect(page.locator("#chord-cards .chord-card")).toHaveCount(1);
+      await addTablature(page, "blank");
+      await expect(page.locator("#tablature-tabs [role=tab]")).toHaveCount(2);
       // 042: the chosen suggested shape pressed, then the intervals label mode on the card box.
       await page.locator("#chord-labels-intervals").click();
       await expect(page.locator("#chord-labels-intervals")).toHaveAttribute("aria-pressed", "true");
@@ -425,6 +439,14 @@ export const VISITS: Record<string, Visit> = {
     open: async (_page, ids) => `/exercises/${ids.exerciseId}`,
     also: (ids) => [`/exercises/${ids.templateId}`],
     needs: ["exerciseId", "templateId"],
+    // 049: the own exercise shows the editor's tab strip, the template the read-only switcher.
+    prepare: async (page, path, ids) => {
+      if (path.endsWith(ids.exerciseId)) {
+        await expect(page.locator("#tablature-tabs [role=tab]")).toHaveCount(2);
+      } else {
+        await expectSwitcher(page, "#template-tablature-switcher");
+      }
+    },
   },
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
@@ -449,12 +471,14 @@ export const VISITS: Record<string, Visit> = {
     signedIn: true,
     open: async (_page, ids) => `/gallery/publications/${ids.publicationId}/exercises/${ids.publicationRef}`,
     needs: ["publicationId", "publicationRef"],
+    prepare: async (page) => expectSwitcher(page, "#template-tablature-switcher"),
   },
   "/gallery/plans/:key": { signedIn: true, open: async () => `/gallery/plans/${PLAN_KEY}` },
   "/gallery/plans/:key/exercises/:template_key": {
     signedIn: true,
     open: async (_page, ids) => `/gallery/plans/${PLAN_KEY}/exercises/${ids.templateKey}`,
     needs: ["templateKey"],
+    prepare: async (page) => expectSwitcher(page, "#template-tablature-switcher"),
   },
 };
 
@@ -482,13 +506,16 @@ const WEEK = [1, 2, 3].map((day) => ({
   start_bpm: 60,
   target_bpm: 80,
   tools: ["metronome", "tuner", "recorder", "note_reader"],
+  // 049: every exercise has two labeled tablatures, so the practice and the gallery exercise
+  // routes are audited with the switcher.
+  tablatures: POSITION_5_AND_LEGATO,
 }));
 
 /** The global fixtures the gallery and template visits need; call once before the visits. */
 export async function loadVisitFixtures(request: APIRequestContext) {
   await deleteAllPlans(request);
   await loadStarterPlans(request);
-  // A starter template the plan uses carries a clip, an audio item, a tablature and a diagram, so
+  // A starter template the plan uses carries a clip, an audio item, two tablatures and a diagram, so
   // both changed routes (the gallery exercise and the library template view) are audited with material.
   await loadTemplates(request, [
     template("chromatic-1-2-3-4", "Cromático 1-2-3-4", {
@@ -500,7 +527,7 @@ export async function loadVisitFixtures(request: APIRequestContext) {
       },
       clips: [clip()],
       audio_items: [audioItem()],
-      tablature: tablature(),
+      tablatures: [variation("Position 5"), variation("Legato", { tempo_hint: 96 })],
       fretboard: diagram(),
       chords: [AUDIT_CHORD],
     }),
@@ -526,12 +553,13 @@ type Seeder = { fields: (keyof Ids)[]; run: (page: Page, templateName: string) =
 const SEEDERS: Seeder[] = [
   { fields: ["planId"], run: async (page) => ({ planId: await seedPlan(page, WEEK) }) },
   {
-    // The own exercise carries a chord, so the editor and the tool wells are audited with material.
+    // The own exercise carries a chord and two tablatures, so the editor and the tool wells are audited with material.
     fields: ["exerciseId"],
     run: async (page) => {
       await openNewExercise(page);
       await fillExercise(page, { name: "Audit exercise" });
       await addShape(page, "C", "maj");
+      await addTablature(page, "blank");
       await saveExercise(page);
       return { exerciseId: page.url().split("/exercises/")[1].split("?")[0] };
     },

@@ -95,27 +95,57 @@ defmodule Fretmonk.ExercisesFixtures do
   end
 
   @doc """
-  Exercise attrs (string keys) carrying a tablature and optional tuning.
+  A tablature of the editor's list value (string keys: `label`, `signature`, `measures`,
+  `tempo_hint`, `notes`). `overrides` replace any key; a blank unlabeled 4/4 tablature of two
+  measures by default.
+  """
+  def tablature_variation(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "label" => nil,
+        "signature" => "4/4",
+        "measures" => 2,
+        "tempo_hint" => nil,
+        "notes" => []
+      },
+      Map.new(overrides, fn {key, value} -> {to_string(key), value} end)
+    )
+  end
 
-  Options: `:signature` (default `"4/4"`), `:measures` (default `2`), `:notes`
-  (compact `[string, position, fret | "x", technique | nil]` rows, default none),
-  `:tuning` (omitted when not given) and `:form` (`true` gives the compact JSON string the
-  editor sends, `false` the equivalent map).
+  @doc """
+  Exercise attrs (string keys) carrying tablatures and optional tuning.
+
+  Options: `:tablatures` (a list of `tablature_variation/1` maps or override maps; when given it
+  replaces the single-tablature options below), else one unlabeled tablature built from
+  `:signature` (default `"4/4"`), `:measures` (default `2`) and `:notes` (compact
+  `[string, position, fret | "x", technique | nil]` rows, default none); `:tuning` (omitted
+  when not given) and `:form` (`true` gives the compact JSON string the editor sends, `false`
+  the equivalent list).
   """
   def exercise_attrs_with_tablature(opts \\ [], attrs \\ %{}) do
-    tablature = %{
-      "signature" => Keyword.get(opts, :signature, "4/4"),
-      "measures" => Keyword.get(opts, :measures, 2),
-      "notes" => Keyword.get(opts, :notes, [])
-    }
+    tablatures =
+      case Keyword.fetch(opts, :tablatures) do
+        {:ok, list} ->
+          Enum.map(list, &tablature_variation/1)
 
-    tablature = if Keyword.get(opts, :form, true), do: Jason.encode!(tablature), else: tablature
+        :error ->
+          [
+            tablature_variation(%{
+              "signature" => Keyword.get(opts, :signature, "4/4"),
+              "measures" => Keyword.get(opts, :measures, 2),
+              "notes" => Keyword.get(opts, :notes, [])
+            })
+          ]
+      end
+
+    tablatures =
+      if Keyword.get(opts, :form, true), do: Jason.encode!(tablatures), else: tablatures
 
     base =
       attrs
       |> valid_exercise_attrs()
       |> Map.new(fn {key, value} -> {to_string(key), value} end)
-      |> Map.put("tablature", tablature)
+      |> Map.put("tablatures", tablatures)
 
     case Keyword.fetch(opts, :tuning) do
       {:ok, tuning} -> Map.put(base, "tuning", tuning)

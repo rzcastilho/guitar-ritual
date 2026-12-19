@@ -678,16 +678,63 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, tabbed, %{day: 6})
 
       assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
-      assert a.tablature == nil
+      assert a.tablatures == nil
+      assert b.tuning == :drop_d
 
-      assert b.tablature == %{
-               tuning: "drop_d",
-               signature: "3/4",
-               measures: 2,
-               notes: [[6, 1, "x", nil], [1, 5, 7, "h"]]
-             }
+      assert b.tablatures == [
+               %{
+                 label: nil,
+                 signature: "3/4",
+                 measures: 2,
+                 tempo_hint: nil,
+                 notes: [[6, 1, "x", nil], [1, 5, 7, "h"]]
+               }
+             ]
 
+      refute Map.has_key?(b, :tablature)
       refute Map.has_key?(b, :tab_notes)
+    end
+
+    test "carries every tablature in order, blank variations kept; nil when none has a note",
+         ctx do
+      %{scope: scope, plan: plan} = ctx
+
+      {:ok, several, _warnings} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            [
+              tablatures: [
+                %{"label" => "Position 5", "notes" => [[1, 5, 7, nil]]},
+                %{"label" => "Blank", "tempo_hint" => 80},
+                %{"label" => "Legato", "tempo_hint" => 96, "notes" => [[2, 1, 3, "h"]]}
+              ]
+            ],
+            %{name: "Several"}
+          )
+        )
+
+      {:ok, blanks, _warnings} =
+        Fretmonk.Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            [tablatures: [%{"label" => "A"}, %{"label" => "B"}]],
+            %{name: "Blanks"}
+          )
+        )
+
+      block_fixture(scope, plan, several, %{day: 6})
+      block_fixture(scope, plan, blanks, %{day: 6})
+
+      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+
+      assert [
+               %{label: "Position 5", tempo_hint: nil, notes: [[1, 5, 7, nil]]},
+               %{label: "Blank", tempo_hint: 80, notes: []},
+               %{label: "Legato", tempo_hint: 96, notes: [[2, 1, 3, "h"]]}
+             ] = a.tablatures
+
+      assert b.tablatures == nil
     end
 
     test "carries the exercise tuning on every block, standard by default", ctx do
@@ -699,7 +746,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, dropped, %{day: 6})
 
       assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
-      assert b.tablature == nil and b.fretboard == nil
+      assert b.tablatures == nil and b.fretboard == nil
       assert a.tuning == :standard
       assert b.tuning == :drop_d
     end
@@ -1187,9 +1234,10 @@ defmodule Fretmonk.PlansTest do
       copy = load.()
       assert length(copy.clips) == 2
       assert length(copy.audio_items) == 2
-      assert length(copy.tab_notes) == 4
+      assert [%{notes: notes}] = copy.tablatures
+      assert length(notes) == 4
       assert is_map(copy.fretboard)
-      assert copy.tab_signature == template.tab_signature
+      assert copy.tablatures == template.tablatures
 
       # A later push with different material changes the template but not the copy.
       push_material(source.shared_key, %{
@@ -1218,17 +1266,17 @@ defmodule Fretmonk.PlansTest do
 
       assert %{blocks: blocks} = Plans.day_blocks(scope, 3)
       [plain_row, row] = blocks
-      assert plain_row.tablature == nil
+      assert plain_row.tablatures == nil
       assert length(row.clips) == 2
       assert length(row.audio) == 2
-      assert row.tablature.tuning == "drop_d"
-      assert %{notes: [_ | _]} = row.tablature
+      assert row.tuning == :drop_d
+      assert [%{notes: [_ | _]}] = row.tablatures
 
       push_material(template.team_key, %{"clips" => [], "tuning" => "standard"})
 
       assert %{blocks: [_, updated]} = Plans.day_blocks(scope, 3)
       assert updated.clips == []
-      assert updated.tablature.tuning == "standard"
+      assert updated.tuning == :standard
     end
   end
 
@@ -1454,6 +1502,56 @@ defmodule Fretmonk.PlansTest do
       assert shared.source_author == "Ana Souza"
       assert Repo.aggregate(from(c in VideoClip, where: c.exercise_id == ^shared.id), :count) == 3
       assert Repo.aggregate(from(a in AudioItem, where: a.exercise_id == ^shared.id), :count) == 2
+    end
+
+    test "a community copy carries every tablature and stays independent of the original",
+         %{reader: reader} do
+      author = scope_fixture(user_fixture(%{name: "Bia Lima"}))
+      plan = plan_fixture(author, name: "Variations week")
+
+      {:ok, original, _} =
+        Exercises.create_exercise(
+          author,
+          exercise_attrs_with_tablature(
+            [
+              tablatures: [
+                %{"label" => "Position 5", "tempo_hint" => 90, "notes" => [[1, 5, 7, nil]]},
+                %{"label" => "Legato", "signature" => "6/8", "measures" => 1},
+                %{"label" => "Alternate", "tempo_hint" => 120, "notes" => [[2, 1, 3, "h"]]}
+              ]
+            ],
+            %{name: "Three ways"}
+          )
+        )
+
+      block_fixture(author, plan, original, %{day: 1})
+      publication = publication_fixture(author, plan)
+
+      {:ok, _} = copy_p(reader, publication)
+      assert [copy] = user_exercises(reader)
+
+      assert [
+               %{label: "Position 5", tempo_hint: 90, notes: [%{string: 1, fret: 7}]},
+               %{label: "Legato", signature: "6/8", measures: 1, tempo_hint: nil, notes: []},
+               %{label: "Alternate", tempo_hint: 120, notes: [%{technique: "h"}]}
+             ] = copy.tablatures
+
+      assert copy.tablatures == original.tablatures
+
+      assert {:ok, _, _} =
+               Exercises.update_exercise(
+                 reader,
+                 copy.id,
+                 copy.lock_version,
+                 exercise_attrs_with_tablature([tablatures: [%{"label" => "Mine"}]], %{
+                   name: "Three ways"
+                 })
+               )
+
+      assert [%{label: "Mine"}] = Repo.get!(Exercise, copy.id).tablatures
+
+      assert ["Position 5", "Legato", "Alternate"] ==
+               Enum.map(Repo.get!(Exercise, original.id).tablatures, & &1.label)
     end
 
     test "marks a name clash with the community mark", %{publication: publication, reader: reader} do

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { metronomeProbe, openPractice, seedPlan, setVisibility, signInFresh } from "../support/practice";
+import { practiceTab } from "../support/tablature";
 
 // @timing — SC-001, SC-003: click intervals and indicator alignment on the real audio clock.
 // 60 s by default; TIMING_LONG=1 runs the 10 minutes of the manual measurement.
@@ -51,4 +52,46 @@ test("@timing 120 bpm keeps its intervals while part of the run is hidden", asyn
   const byLateness = [...probeLate].sort((a, b) => a - b);
   const late = byLateness[Math.min(byLateness.length - 1, Math.ceil(byLateness.length * 0.95) - 1)];
   expect(late, `p95 indicator − click = ${late.toFixed(2)} ms`).toBeLessThanOrEqual(17);
+});
+
+// 049, Principle III: a switch to a variation with a tempo hint keeps the metronome running and
+// the click grid stays within 5 ms of the tempo, with no drift of one click.
+test("@timing switching variation while running keeps the interval within 5 ms", async ({ page }) => {
+  await signInFresh(page);
+  const weekday = ((new Date().getUTCDay() + 6) % 7) + 1;
+  await seedPlan(page, [
+    {
+      day: weekday,
+      count: 1,
+      duration_minutes: 5,
+      tools: ["metronome"],
+      start_bpm: 120,
+      target_bpm: 140,
+      tablatures: [
+        { label: "Position 5", notes: [[1, 5, 7, null]] },
+        { label: "Legato", tempo_hint: 100, notes: [[2, 1, 3, "h"]] },
+      ],
+    },
+  ]);
+  await openPractice(page);
+
+  await page.locator("#metronome-toggle").click();
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome-sound", "running");
+  await page.waitForTimeout(RUN_MS / 3);
+
+  await practiceTab(page, 1).click();
+  await expect(page.locator("#metronome-bpm")).toHaveAttribute("data-bpm", "100");
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome", "on");
+  const switchedAt = await page.evaluate(() => performance.now());
+  await page.waitForTimeout((RUN_MS * 2) / 3);
+
+  const { clicks } = await metronomeProbe(page);
+  // Clicks are timestamped on the page's performance clock; skip the two around the switch.
+  const after = [...clicks].filter(time => time > switchedAt + 1500).sort((a, b) => a - b);
+  expect(after.length).toBeGreaterThan(10);
+  let worst = 0;
+  for (let i = 1; i < after.length; i++) worst = Math.max(worst, Math.abs(after[i] - after[i - 1] - 600));
+  expect(worst, `max |interval − 600 ms| = ${worst.toFixed(2)} ms`).toBeLessThanOrEqual(5);
+  const drift = after[after.length - 1] - after[0] - (after.length - 1) * 600;
+  expect(Math.abs(drift), `drift ${drift.toFixed(2)} ms`).toBeLessThan(600);
 });

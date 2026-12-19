@@ -3,7 +3,7 @@
 // by the engine's `render()`, so timer ticks never reload the platform iframe (R-07).
 // Nothing here reaches the server (FR-017) and no failure here may reach the timer (FR-010).
 
-import {t} from "../i18n/catalog"
+import {onLanguageChanged, t} from "../i18n/catalog"
 import type {AudioItem} from "../audio_player/audio_model"
 import {AudioController, type AudioAdapterFactory} from "../audio_player/controller"
 import {htmlAudioAdapter} from "../audio_player/html_audio_adapter"
@@ -19,6 +19,8 @@ import {renderChordRow} from "../chords/view"
 import {fromPayload} from "../fretboard/model"
 import {renderSession} from "../fretboard/view"
 import {renderReadOnly} from "../tablature/staff"
+import {renderSwitcher, type Switcher} from "../tablature/switcher"
+import type {Variation} from "../tablature/model"
 import type {Clock} from "./timer"
 import type {PracticeBlock} from "./session"
 
@@ -65,6 +67,10 @@ export class Material {
   private readonly fretboardHeading: HTMLElement
   private readonly clipsHeading: HTMLElement
   private block: PracticeBlock | null = null
+  private variation = 0
+  private switcher: Switcher | null = null
+  private readonly offLanguage: () => void
+  private readonly variationListeners = new Set<(blockId: string, index: number) => void>()
   private buttons = new Map<string, HTMLButtonElement>()
   private readonly playbackListeners = new Set<(playing: boolean) => void>()
   private clipPlaying = false
@@ -169,6 +175,8 @@ export class Material {
       if (this.audioPlaying) this.guard(() => this.controller.pause())
       this.syncPlaying()
     }
+    // The switcher keeps its labels (the author's text) and selection; only its catalog text follows.
+    this.offLanguage = onLanguageChanged(() => this.guard(() => this.switcher?.relabel()))
   }
 
   private syncPlaying(): void {
@@ -193,13 +201,22 @@ export class Material {
     }
   }
 
-  /** Shows the block's tablature, clips and audio (first of each cued), or hides the section when it has none. */
-  focus(block: PracticeBlock | undefined): void {
-    this.guard(() => this.show(block))
+  /** Reports a tablature chosen with the switcher (not the one the block opened on); returns the unsubscribe. */
+  onVariation(cb: (blockId: string, index: number) => void): () => void {
+    this.variationListeners.add(cb)
+    return () => void this.variationListeners.delete(cb)
   }
 
-  private show(block: PracticeBlock | undefined): void {
-    const tablature = block?.tablature ?? null
+  /**
+   * Shows the block's tablature, clips and audio (first of each cued), or hides the section when it has none.
+   * A block with several tablatures opens on `variation` (the first when it is out of range).
+   */
+  focus(block: PracticeBlock | undefined, variation = 0): void {
+    this.guard(() => this.show(block, variation))
+  }
+
+  private show(block: PracticeBlock | undefined, variation: number): void {
+    const tablature = block?.tablatures ?? null
     // A block cached before audio existed has no `audio` key: read as `[]`.
     const audio = block?.audio ?? []
     const chords = block?.chords ?? []
@@ -215,7 +232,7 @@ export class Material {
     this.controller.resetForBlock()
     this.guard(() => this.audioController.stop())
     this.guard(() => this.audioController.resetForBlock())
-    this.showTablature(tablature)
+    this.showTablature(tablature, block.tuning, variation)
     this.chordMode = block.chordLabelMode === "intervals" ? "intervals" : "notes"
     const hasChords = this.showChords(chords)
     const hasFretboard = this.showFretboard(fretboard)
@@ -266,14 +283,42 @@ export class Material {
   }
 
   // The staff is drawn apart from the player so a failure here cannot stop a clip (and vice versa).
-  private showTablature(tablature: PracticeBlock["tablature"]): void {
-    if (tablature === null) {
+  private showTablature(tablatures: Variation[] | null, tuning: PracticeBlock["tuning"], opening: number): void {
+    this.variation = 0
+    this.switcher = null
+    if (tablatures === null || tablatures.length === 0) {
       this.tablatureHost.hidden = true
       this.tablatureHost.replaceChildren()
       return
     }
     try {
-      this.tablatureHost.replaceChildren(renderReadOnly(tablature, "session"))
+      const index = opening >= 0 && opening < tablatures.length ? opening : 0
+      const staff = (i: number) => renderReadOnly({...tablatures[i]!, tuning}, "session")
+      const figure = {el: staff(index)}
+      this.variation = index
+      if (tablatures.length === 1) {
+        this.tablatureHost.replaceChildren(figure.el)
+      } else {
+        const switcher = renderSwitcher({
+          idPrefix: "practice-tablature",
+          labels: tablatures.map(tab => tab.label ?? ""),
+          selected: index,
+          controls: figure.el.id,
+          onSelect: next => {
+            this.variation = next
+            // The staff is redrawn in place; a failure leaves the previous one and the player alone.
+            this.guard(() => {
+              const drawn = staff(next)
+              figure.el.replaceWith(drawn)
+              figure.el = drawn
+            })
+            const blockId = this.block?.id
+            if (blockId) for (const cb of this.variationListeners) this.guard(() => cb(blockId, next))
+          },
+        })
+        this.switcher = switcher
+        this.tablatureHost.replaceChildren(switcher.el, switcher.announce, figure.el)
+      }
       this.tablatureHost.hidden = false
     } catch {
       this.tablatureHost.hidden = true
@@ -323,6 +368,7 @@ export class Material {
 
   hide(): void {
     this.block = null
+    this.switcher = null
     this.el.hidden = true
     this.tablatureHost.replaceChildren()
     this.chordsHost.replaceChildren()
@@ -342,6 +388,7 @@ export class Material {
   }
 
   destroy(): void {
+    this.offLanguage()
     this.hide()
   }
 

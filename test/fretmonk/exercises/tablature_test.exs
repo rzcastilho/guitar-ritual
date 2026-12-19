@@ -1,7 +1,12 @@
 defmodule Fretmonk.Exercises.TablatureTest do
   use ExUnit.Case, async: true
 
-  alias Fretmonk.Exercises.{Exercise, TabNote, Tablature}
+  alias Fretmonk.Exercises.{Exercise, TabNote, TabVariation, Tablature}
+
+  setup do
+    Gettext.put_locale(FretmonkWeb.Gettext, "en")
+    :ok
+  end
 
   describe "signatures" do
     test "lists the three signatures" do
@@ -112,55 +117,275 @@ defmodule Fretmonk.Exercises.TablatureTest do
     end
   end
 
-  describe "put_changes/2" do
-    test "puts sorted notes and the signature on the changeset" do
-      raw = ~s({"signature":"3/4","measures":3,"notes":[[2,5,3,null],[1,5,0,"/"],[1,1,"x",null]]})
-      changeset = Tablature.put_changes(Ecto.Changeset.change(%Exercise{}), raw)
+  defp tab(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "label" => nil,
+        "signature" => "4/4",
+        "measures" => 2,
+        "tempo_hint" => nil,
+        "notes" => []
+      },
+      overrides
+    )
+  end
 
-      assert changeset.valid?
-      assert Ecto.Changeset.get_field(changeset, :tab_signature) == "3/4"
-      assert Ecto.Changeset.get_field(changeset, :tab_measures) == 3
+  defp variation(attrs) do
+    struct!(
+      TabVariation,
+      Map.merge(%{label: nil, signature: "4/4", measures: 2, tempo_hint: nil, notes: []}, attrs)
+    )
+  end
+
+  describe "decode_list/1" do
+    test "decodes a JSON array and a list of maps, storing labels trimmed and notes sorted" do
+      list = [
+        tab(%{
+          "label" => "  Position 5 ",
+          "tempo_hint" => 90,
+          "notes" => [[2, 5, 3, nil], [1, 1, 0, nil]]
+        }),
+        tab(%{"label" => "Legato", "signature" => "3/4", "measures" => 1})
+      ]
+
+      assert {:ok, decoded} = Tablature.decode_list(list)
+      assert Tablature.decode_list(Jason.encode!(list)) == {:ok, decoded}
 
       assert [
-               %TabNote{string: 1, position: 1, muted: true, fret: nil},
-               %TabNote{string: 1, position: 5, fret: 0, technique: "/"},
-               %TabNote{string: 2, position: 5, fret: 3, technique: nil}
-             ] = Ecto.Changeset.get_field(changeset, :tab_notes)
+               %{
+                 label: "Position 5",
+                 signature: "4/4",
+                 measures: 2,
+                 tempo_hint: 90,
+                 notes: [%{string: 1, position: 1}, %{string: 2, position: 5}]
+               },
+               %{label: "Legato", signature: "3/4", measures: 1, tempo_hint: nil, notes: []}
+             ] = decoded
     end
 
-    test "adds a single error for an invalid value and changes nothing" do
-      changeset =
-        Tablature.put_changes(Ecto.Changeset.change(%Exercise{}), ~s({"signature":"9/9"}))
+    test "one tablature may have no label; an empty or space-only label is stored as nil" do
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab()])
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => ""})])
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => "   "})])
+    end
+
+    test "accepts 1 and 8 tablatures" do
+      assert {:ok, [_]} = Tablature.decode_list([tab()])
+
+      eight = for n <- 1..8, do: tab(%{"label" => "V#{n}"})
+      assert {:ok, decoded} = Tablature.decode_list(eight)
+      assert length(decoded) == 8
+    end
+
+    test "L1 refuses a wrong shape" do
+      for raw <- [
+            "not json",
+            "{}",
+            ~s({"a":1}),
+            42,
+            nil,
+            [1],
+            ["x"],
+            [Map.delete(tab(), "label")],
+            [Map.delete(tab(), "tempo_hint")],
+            [Map.put(tab(), "extra", 1)],
+            [tab(%{"label" => 5})]
+          ] do
+        assert Tablature.decode_list(raw) == {:error, {:invalid, nil}}, inspect(raw)
+      end
+    end
+
+    test "L2 refuses 0 and 9 tablatures" do
+      assert Tablature.decode_list([]) == {:error, {:limit, 8}}
+
+      nine = for n <- 1..9, do: tab(%{"label" => "V#{n}"})
+      assert Tablature.decode_list(nine) == {:error, {:limit, 8}}
+    end
+
+    test "L3 refuses one invalid 021 tablature among valid ones, naming it" do
+      bad = tab(%{"label" => "Broken", "notes" => [[1, 1, 25, nil]]})
+
+      assert Tablature.decode_list([tab(%{"label" => "A"}), bad]) ==
+               {:error, {:invalid_named, "Broken"}}
+
+      assert Tablature.decode_list([
+               tab(%{"label" => "A"}),
+               tab(%{"label" => "B", "signature" => "2/4"})
+             ]) ==
+               {:error, {:invalid_named, "B"}}
+    end
+
+    test "an unlabeled tablature is named by position in the locale" do
+      Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
+
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()]) ==
+               {:error, {:label_required, "Tablatura 2"}}
+    end
+
+    test "L3 names an unlabeled tablature by position" do
+      assert Tablature.decode_list([tab(%{"measures" => 0})]) ==
+               {:error, {:invalid_named, "Tablature 1"}}
+    end
+
+    test "L4 tempo hint is an integer in 40..240, never rounded or clamped" do
+      for hint <- [39, 241, 1.5, "90", 0, -90, true] do
+        assert Tablature.decode_list([tab(%{"label" => "A", "tempo_hint" => hint})]) ==
+                 {:error, {:tempo_hint_range, "A"}},
+               inspect(hint)
+      end
+
+      for hint <- [40, 240, nil] do
+        assert {:ok, [%{tempo_hint: ^hint}]} =
+                 Tablature.decode_list([tab(%{"tempo_hint" => hint})])
+      end
+    end
+
+    test "L5 label is at most 40 code points" do
+      ok = String.duplicate("é", 40)
+      assert {:ok, [%{label: ^ok}]} = Tablature.decode_list([tab(%{"label" => ok})])
+
+      long = String.duplicate("é", 41)
+
+      assert Tablature.decode_list([tab(%{"label" => long})]) ==
+               {:error, {:label_too_long, String.duplicate("é", 40) <> "…"}}
+    end
+
+    test "L5 counts the trimmed label" do
+      padded = "  " <> String.duplicate("a", 40) <> "  "
+      assert {:ok, [%{label: label}]} = Tablature.decode_list([tab(%{"label" => padded})])
+      assert String.length(label) == 40
+    end
+
+    test "L6 requires a label on every tablature when there are two or more" do
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()]) ==
+               {:error, {:label_required, "Tablature 2"}}
+
+      assert Tablature.decode_list([tab(%{"label" => ""}), tab(%{"label" => "B"})]) ==
+               {:error, {:label_required, "Tablature 1"}}
+    end
+
+    test "L6 counts a space-only label as empty" do
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab(%{"label" => "   "})]) ==
+               {:error, {:label_required, "Tablature 2"}}
+    end
+
+    test "L7 refuses a duplicate label ignoring case and surrounding spaces" do
+      list = [tab(%{"label" => "Legato"}), tab(%{"label" => "  lEGATO "})]
+      assert Tablature.decode_list(list) == {:error, {:label_duplicate, "lEGATO"}}
+    end
+
+    test "the first failing rule wins" do
+      # L2 before L3
+      nine = for n <- 1..9, do: tab(%{"label" => "V#{n}", "measures" => 0})
+      assert Tablature.decode_list(nine) == {:error, {:limit, 8}}
+
+      # L3 before L4
+      list = [tab(%{"label" => "A", "tempo_hint" => 10}), tab(%{"label" => "B", "measures" => 0})]
+      assert Tablature.decode_list(list) == {:error, {:invalid_named, "B"}}
+
+      # L6 before L7
+      list = [tab(%{"label" => "A"}), tab(%{"label" => "a"}), tab()]
+      assert Tablature.decode_list(list) == {:error, {:label_required, "Tablature 3"}}
+    end
+  end
+
+  describe "default_label/2" do
+    test "is the lowest free Variation N" do
+      assert Tablature.default_label([], "en") == "Variation 1"
+      assert Tablature.default_label([nil], "en") == "Variation 1"
+      assert Tablature.default_label(["Variation 1"], "en") == "Variation 2"
+      assert Tablature.default_label(["Variation 1", "Variation 3"], "en") == "Variation 2"
+      assert Tablature.default_label(["  variation 1 ", "Legato"], "en") == "Variation 2"
+    end
+
+    test "is localized for pt-BR" do
+      assert Tablature.default_label([], "pt-BR") == "Variação 1"
+      assert Tablature.default_label(["Variação 1"], "pt_BR") == "Variação 2"
+      assert Tablature.default_label(["Variation 1"], "pt-BR") == "Variação 1"
+    end
+  end
+
+  describe "put_tablatures/2" do
+    test "puts the decoded list as embedded variations" do
+      raw =
+        Jason.encode!([
+          tab(%{"label" => " A ", "tempo_hint" => 60, "notes" => [[1, 1, "x", nil]]}),
+          tab(%{"label" => "B"})
+        ])
+
+      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw)
+
+      assert changeset.valid?
+
+      assert [
+               %TabVariation{
+                 label: "A",
+                 tempo_hint: 60,
+                 notes: [%TabNote{muted: true, fret: nil}]
+               },
+               %TabVariation{label: "B", signature: "4/4", measures: 2, notes: []}
+             ] = Ecto.Changeset.get_field(changeset, :tablatures)
+    end
+
+    test "adds a single error naming the tablature and changes nothing" do
+      raw = Jason.encode!([tab(%{"label" => "A"}), tab(%{"label" => "B", "tempo_hint" => 241})])
+      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw)
 
       refute changeset.valid?
-      assert changeset.errors == [tablature: {"tablature.error.invalid", []}]
+      assert changeset.errors == [tablatures: {"tablature.error.tempo_hint_range", [name: "B"]}]
       assert changeset.changes == %{}
+    end
+
+    test "limit and shape errors" do
+      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "[]")
+      assert cs.errors == [tablatures: {"tablature.error.limit", [count: 8]}]
+
+      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "oops")
+      assert cs.errors == [tablatures: {"tablature.error.invalid", []}]
     end
   end
 
   describe "has_notes?/1 and to_payload/1" do
-    test "reports notes and builds the compact payload" do
-      blank = %Exercise{}
-      refute Tablature.has_notes?(blank)
+    test "reports notes on a list, visible or hidden" do
+      refute Tablature.has_notes?([])
+      refute Tablature.has_notes?([variation(%{}), variation(%{label: "B"})])
+      refute Tablature.has_notes?(%Exercise{})
 
+      note = %TabNote{string: 1, position: 1, fret: 0, muted: false}
+      assert Tablature.has_notes?([variation(%{}), variation(%{label: "B", notes: [note]})])
+      assert Tablature.has_notes?(%Exercise{tablatures: [variation(%{notes: [note]})]})
+    end
+
+    test "builds the compact payload with every tablature" do
       exercise = %Exercise{
         tuning: :drop_d,
-        tab_signature: "6/8",
-        tab_measures: 2,
-        tab_notes: [
-          %TabNote{string: 3, position: 1, fret: 12, muted: false, technique: nil},
-          %TabNote{string: 6, position: 2, fret: nil, muted: true, technique: nil},
-          %TabNote{string: 1, position: 17, fret: 7, muted: false, technique: "h"}
+        tablatures: [
+          variation(%{
+            label: "Position 5",
+            signature: "6/8",
+            tempo_hint: 90,
+            notes: [
+              %TabNote{string: 1, position: 17, fret: 7, muted: false, technique: "h"},
+              %TabNote{string: 3, position: 1, fret: 12, muted: false, technique: nil},
+              %TabNote{string: 6, position: 2, fret: nil, muted: true, technique: nil}
+            ]
+          }),
+          variation(%{label: "Legato", measures: 1})
         ]
       }
 
-      assert Tablature.has_notes?(exercise)
-
       assert Tablature.to_payload(exercise) == %{
                tuning: "drop_d",
-               signature: "6/8",
-               measures: 2,
-               notes: [[3, 1, 12, nil], [6, 2, "x", nil], [1, 17, 7, "h"]]
+               tablatures: [
+                 %{
+                   label: "Position 5",
+                   signature: "6/8",
+                   measures: 2,
+                   tempo_hint: 90,
+                   notes: [[3, 1, 12, nil], [6, 2, "x", nil], [1, 17, 7, "h"]]
+                 },
+                 %{label: "Legato", signature: "4/4", measures: 1, tempo_hint: nil, notes: []}
+               ]
              }
     end
   end

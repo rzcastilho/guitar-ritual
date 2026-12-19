@@ -59,6 +59,7 @@ import type {OutboxEvent} from "./outbox"
 import {SaveIndicator} from "../states/save_indicator"
 import {sharedStore, takeUnavailableNotice, type DayStateRecord, type Fact, type FactKind, type FactState, type PracticeStore} from "./store"
 import {LogGuard, TempoLog, openingTempo, type Opening, type TempoEntry} from "./tempo_log"
+import {forgetSession, remember, remembered} from "./variation_memory"
 import {MAX_BPM, MIN_BPM, canStep, step, tap, type StepDelta, type TapState} from "./tempo"
 import {
   STEPS,
@@ -230,6 +231,8 @@ export class Engine {
   private muteVideo = false
   private mediaPlaying = false
   private metroOpening: Opening | null = null
+  /** The tablature the focused block shows; kept for the session by `variation_memory` (049). */
+  private variationIndex = 0
   private tempoLog = new TempoLog()
   private readonly logGuard = new LogGuard()
   private metroBeat: number | null = null
@@ -294,6 +297,7 @@ export class Engine {
     )
     this.muteVideo = readMuteVideo(this.ownerId())
     this.unsubscribeMetronome.push(
+      this.material.onVariation((blockId, index) => this.selectVariation(blockId, index)),
       this.material.onPlayback(playing => {
         this.mediaPlaying = playing
         this.applyMediaMute()
@@ -1091,6 +1095,7 @@ export class Engine {
     if (this.summaryShowing()) {
       this.recorder.stop()
       this.noteReader.stop()
+      forgetSession(session.planId ?? "", session.date)
     }
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
@@ -1104,7 +1109,10 @@ export class Engine {
     for (const slot of [frame.summary, frame.focus, frame.log]) slot.hidden = slot.childElementCount === 0
     this.announceZero()
     frame.blocks.replaceChildren(...this.listItems())
-    this.material.focus(!this.summaryShowing() ? findBlock(session, session.focusBlockId) : undefined)
+    this.material.focus(
+      !this.summaryShowing() ? findBlock(session, session.focusBlockId) : undefined,
+      this.variationIndex,
+    )
     if (keep) document.getElementById(keep)?.focus()
     this.updateLive()
   }
@@ -1397,6 +1405,14 @@ export class Engine {
     const id = block?.id ?? null
     if (id === this.metroFocus) return
     this.metroFocus = id
+    this.variationIndex = block?.tablatures
+      ? remembered(
+          session.planId ?? "",
+          session.date,
+          block.id,
+          block.tablatures.map(tab => tab.label),
+        )
+      : 0
     this.tuner.reset()
     this.noteReader.reset()
     this.recorder.focusBlock(block?.id ?? null, block?.exerciseId ?? null, this.ownerId())
@@ -1406,17 +1422,49 @@ export class Engine {
     this.applyMediaMute()
     this.syncAmbient()
     if (block && this.hasMetronome(block)) {
-      const opening = openingTempo(
-        {exercise_id: block.exerciseId, start_bpm: block.startBpm!, target_bpm: block.targetBpm!},
-        this.tempoLog,
-        this.timeZone,
-      )
+      const opening = this.openingFor(block)
       this.metroOpening = opening
       this.metroBpm = opening.bpm
       this.metronome.setBpm(this.metroBpm)
     } else {
       this.leaveMetronome(true)
     }
+  }
+
+  /** The tempo a block opens at: the selected tablature's hint, else the tempo of the exercise's last clean practice. */
+  private openingFor(block: PracticeBlock): Opening {
+    const hint = block.tablatures?.[this.variationIndex]?.tempo_hint ?? null
+    if (hint !== null) {
+      return {bpm: Math.min(Math.max(hint, MIN_BPM), MAX_BPM), origin: "variation", target: block.targetBpm!}
+    }
+    return openingTempo(
+      {exercise_id: block.exerciseId, start_bpm: block.startBpm!, target_bpm: block.targetBpm!},
+      this.tempoLog,
+      this.timeZone,
+    )
+  }
+
+  /**
+   * The player chose another tablature of the focused block (contracts/practice-payload.md § 5):
+   * the choice is remembered, and the tempo follows it. A running metronome keeps running and
+   * takes the new tempo from its next scheduled beat; the tempo log is never written.
+   */
+  private selectVariation(blockId: string, index: number): void {
+    const session = this.session
+    const block = this.focusedBlock()
+    if (!session || !block || block.id !== blockId) return
+    const tablature = block.tablatures?.[index]
+    if (!tablature) return
+    this.variationIndex = index
+    if (tablature.label !== null) remember(session.planId ?? "", session.date, block.id, tablature.label)
+    if (!this.hasMetronome(block)) return
+    const opening = this.openingFor(block)
+    this.metroOpening = opening
+    this.metroBpm = opening.bpm
+    this.metronome.setBpm(this.metroBpm)
+    this.refreshMetronome()
+    this.refreshTempoViews()
+    this.status(t("practice.metronome.tempo_changed", {bpm: this.metroBpm}))
   }
 
   /** Silences the clicks only while a clip or an audio item really plays and the option is on (FR-013). */
@@ -1435,6 +1483,7 @@ export class Engine {
   private originText(): string {
     const opening = this.metroOpening
     if (!opening) return ""
+    if (opening.origin === "variation") return t("practice.metronome.origin_variation")
     if (opening.origin === "start" || !opening.date) return t("practice.metronome.origin_start")
     const [year, month, day] = opening.date.split("-").map(Number)
     const date = formatDayMonth(new Date(year, month - 1, day))

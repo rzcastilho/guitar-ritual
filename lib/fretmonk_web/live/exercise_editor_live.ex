@@ -136,9 +136,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :default_target_bpm,
       :instructions,
       :tuning,
-      :tab_signature,
-      :tab_measures,
-      :tab_notes,
+      :tablatures,
       :fretboard,
       :chords,
       :chord_label_mode
@@ -211,7 +209,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
-     |> assign(:tablature_draft, recovered_tablature(base(socket), params))
+     |> assign(:tablature_draft, recovered_tablatures(base(socket), params))
      |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign(:chords_draft, recovered_chords(params))
      |> assign(:label_mode_draft, recovered_label_mode(params))
@@ -574,23 +572,18 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # Clips, tablature and tuning are written by their own hooks: typing in another field never
   # validates them, and the clips have their own list (editor-form.md § 4).
   defp without_hook_fields(params),
-    do: Map.drop(params, ["clips", "audio_items", "tablature", "tuning", "fretboard", "chords"])
+    do: Map.drop(params, ["clips", "audio_items", "tablatures", "tuning", "fretboard", "chords"])
 
   # The draft of the tablature section from a recovered form: decoded with the same rules as
-  # `Tablature.decode/1`, keeping the stored value when it is not valid (editor-form.md § 4).
-  defp recovered_tablature(base, params) do
+  # `Tablature.decode_list/1`, keeping the stored value when it is not valid (editor-form.md § 3).
+  defp recovered_tablatures(base, params) do
     tuning = recovered_tuning(params["tuning"], base.tuning)
 
-    case Tablature.decode(params["tablature"]) do
-      {:ok, %{signature: signature, measures: measures, notes: notes}} ->
-        Tablature.to_payload(%{
-          tuning: tuning,
-          tab_signature: signature,
-          tab_measures: measures,
-          tab_notes: notes
-        })
+    case Tablature.decode_list(params["tablatures"]) do
+      {:ok, tablatures} ->
+        Tablature.to_payload(%{tuning: tuning, tablatures: tablatures})
 
-      :error ->
+      {:error, _} ->
         if tuning == base.tuning, do: nil, else: Tablature.to_payload(%{base | tuning: tuning})
     end
   end
@@ -983,6 +976,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   defp base(%{assigns: %{exercise: exercise}}), do: exercise
 
+  defp draft_has_notes?(%{tablatures: tablatures}), do: Enum.any?(tablatures, &(&1.notes != []))
+  defp draft_has_notes?(_), do: false
+
   defp base_defaults, do: struct(Exercise, Exercises.new_exercise_defaults())
 
   # The last stored values (or the new-exercise defaults), compared by the hook to find
@@ -1000,7 +996,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       "clips" => baseline_clips(exercise),
       "audio_items" => baseline_audio(exercise),
       "tuning" => to_string(exercise.tuning),
-      "tablature" => exercise |> Tablature.to_payload() |> Map.delete(:tuning),
+      "tablatures" => exercise |> Tablature.to_payload() |> Map.fetch!(:tablatures),
       "fretboard" => serialize_fretboard(exercise.fretboard),
       "chords" => exercise.chords || [],
       "chord_label_mode" => ChordLabelMode.read(exercise.chord_label_mode)
@@ -1047,7 +1043,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     >
       <.template_view
         template={@template}
-        tablature={@material.tablature}
+        tablatures={@material.tablatures}
         chords={@material.chords}
         chord_label_mode={@material.chord_label_mode}
         fretboard={@material.fretboard}
@@ -1360,7 +1356,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           target_bpm={summary_number(@form[:default_target_bpm])}
           tablature_written?={
             Tablature.has_notes?(@exercise || @prefill || base_defaults()) or
-              match?(%{notes: [_ | _]}, @tablature_draft)
+              draft_has_notes?(@tablature_draft)
           }
           chords={length(chords_initial(@chords_draft, @exercise || @prefill || base_defaults()))}
         />

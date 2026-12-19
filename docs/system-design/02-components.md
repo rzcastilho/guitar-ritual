@@ -55,7 +55,7 @@ Used in the tablature numeric keypad.
 
 ## 2. Selection: the single rule
 
-Three components represent a choice. All follow the same visual rule.
+Four components represent a choice. All follow the same visual rule.
 
 > **Selected** = `bg.selected` background + `accent.default` border.
 > **Not selected** = transparent background (or `bg.raised` on keys) + `border.control` border (or `border.control` on keys).
@@ -109,6 +109,22 @@ Uses: video speed, metronome time signature.
 In the app the rectangular control is the class `.segmented` and the pill control is `.segmented .segmented-pill`. The theme choice in the account menu uses the rectangular control, with its three items sharing the menu's width on one row.
 
 When a segmented control switches a content panel, it is exposed as a tab set to assistive technology. When it only picks a value, each item is a button that reports whether it is pressed.
+
+### 2.4 Tab strip
+
+One choice among two to eight named panels of the same kind, where the names are user text (the labels of an exercise's tablatures). It is a tab set: `role="tablist"` with the accessible name "Tablatures" (editor) or "Variations" (read-only views), and `role="tab"` items with `aria-selected`.
+
+- Row of tabs that never wraps. It scrolls horizontally inside its own container (04 §1.3), so the page never overflows from 320 to 1920 points; spacing between tabs `space.3` (6).
+- Tab: minimum height and width 44, padding `space.3` × `space.8`, `radius.sm`, text 14, weight 500, no wrapping.
+- Not selected: transparent background, `border.default` border, `text.secondary` text (`text.primary` on hover).
+- Selected: the single rule above (`bg.selected` background + `accent.default` border), and the weight rises to bold, so the state is never carried by color alone (04 §4.5).
+- The text of a tab is a text node, never HTML. A tab with no label shows the placeholder "Tablature" / "Tablatura".
+- Editor variant: the strip sits in a row with its "Add tablature" outline button, which keeps its place while the tabs scroll. The controls of the selected panel follow the strip: a text field (§ 3) for the label, a numeric field for the optional tempo, and icon-only buttons (§ 1.2) to move it earlier or later, duplicate and remove. Tabs are draggable for pointer reorder; the buttons are the keyboard path.
+- Read-only variant (practice, library template view, gallery exercise): the same markup without the editing controls. It appears only with two or more panels; with one, no strip, label or announcement is drawn.
+- Keyboard: Arrow Left and Right move focus with wrap-around, Home and End go to the ends, Enter or Space selects. A polite live region announces "{label}, {position} of {total}" after a selection, add, move or remove.
+- Reduced motion: the color and background transitions drop to zero. Forced colors: the selected tab keeps its border.
+
+Uses: the tablature variations of an exercise (03 §13.7).
 
 ## 3. Text field
 

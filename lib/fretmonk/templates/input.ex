@@ -15,7 +15,7 @@ defmodule Fretmonk.Templates.Input do
   @key_format ~r/\A[a-z0-9][a-z0-9-]{0,63}\z/
   @languages ["pt", "en"]
   @durations Enum.to_list(5..120//5)
-  @item_fields ~w(key category default_duration_minutes default_start_bpm default_target_bpm texts clips audio_items tablature fretboard chords chord_label_mode tuning)
+  @item_fields ~w(key category default_duration_minutes default_start_bpm default_target_bpm texts clips audio_items tablature tablatures fretboard chords chord_label_mode tuning)
   @categories Map.new(Category.values(), &{Atom.to_string(&1), &1})
 
   @primary_key false
@@ -28,7 +28,7 @@ defmodule Fretmonk.Templates.Input do
     field :texts, :map
     field :clips, {:array, :map}, default: []
     field :audio_items, {:array, :map}, default: []
-    field :tablature, :map
+    field :tablatures, {:array, :map}, default: []
     field :fretboard, :map
     field :chords, {:array, :map}, default: []
     field :chord_label_mode, :string, default: "notes"
@@ -186,7 +186,7 @@ defmodule Fretmonk.Templates.Input do
       texts: texts,
       clips: material.clips,
       audio_items: material.audio_items,
-      tablature: material.tablature,
+      tablatures: material.tablatures,
       fretboard: material.fretboard,
       chords: material.chords,
       chord_label_mode: material.chord_label_mode,

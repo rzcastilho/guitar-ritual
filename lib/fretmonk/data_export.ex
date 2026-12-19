@@ -118,7 +118,8 @@ defmodule Fretmonk.DataExport do
       {"default_target_bpm", e.default_target_bpm},
       {"instructions", e.instructions || ""},
       {"tuning", Atom.to_string(e.tuning)},
-      {"tablature", tablature(e)},
+      {"tablature", tablature(List.first(e.tablatures))},
+      {"tablatures", e.tablatures |> Enum.with_index(1) |> Enum.map(&tablature_entry/1)},
       {"fretboard", e.fretboard},
       {"chords", e.chords},
       {"chord_label_mode", Atom.to_string(e.chord_label_mode)},
@@ -130,11 +131,23 @@ defmodule Fretmonk.DataExport do
     ])
   end
 
-  defp tablature(e) do
+  # The first tablature in its 021 shape, kept so readers of `format_version` 1 keep working.
+  defp tablature(tab) do
     object([
-      {"time_signature", e.tab_signature},
-      {"measures", e.tab_measures},
-      {"notes", Enum.map(e.tab_notes, &tab_note/1)}
+      {"time_signature", tab.signature},
+      {"measures", tab.measures},
+      {"notes", Enum.map(tab.notes, &tab_note/1)}
+    ])
+  end
+
+  defp tablature_entry({tab, position}) do
+    object([
+      {"position", position},
+      {"label", tab.label},
+      {"tempo_hint", tab.tempo_hint},
+      {"time_signature", tab.signature},
+      {"measures", tab.measures},
+      {"notes", Enum.map(tab.notes, &tab_note/1)}
     ])
   end
 

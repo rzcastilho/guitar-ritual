@@ -9,7 +9,7 @@ defmodule Fretmonk.Gallery do
   import Ecto.Query
 
   alias Fretmonk.Accounts.{Scope, User}
-  alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, VideoClip}
+  alias Fretmonk.Exercises.{AudioItem, Exercise, NameKey, Tablature, VideoClip}
 
   alias Fretmonk.Gallery.{
     Level,
@@ -27,6 +27,8 @@ defmodule Fretmonk.Gallery do
   alias Fretmonk.Repo
   alias Fretmonk.Templates
   alias Fretmonk.Templates.TeamIdentity
+
+  require Tablature
 
   @repo_opts [log: false]
   @max_changes 500
@@ -521,9 +523,7 @@ defmodule Fretmonk.Gallery do
           fretboard: e.fretboard,
           chords: e.chords,
           chord_label_mode: e.chord_label_mode,
-          tab_signature: e.tab_signature,
-          tab_measures: e.tab_measures,
-          tab_notes: e.tab_notes
+          tablatures: e.tablatures
         }
       )
       |> Repo.all(@repo_opts)
@@ -599,7 +599,7 @@ defmodule Fretmonk.Gallery do
           material: %{
             clips: subquery(clip_count_query()),
             audio: subquery(audio_count_query()),
-            tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+            tablature?: Tablature.has_tablature(e.tablatures),
             fretboard?: not is_nil(e.fretboard),
             chords: fragment("jsonb_array_length(?)", e.chords)
           }
@@ -652,9 +652,7 @@ defmodule Fretmonk.Gallery do
           name: e.name,
           category: e.category,
           tuning: e.tuning,
-          tab_signature: e.tab_signature,
-          tab_measures: e.tab_measures,
-          tab_notes: e.tab_notes,
+          tablatures: e.tablatures,
           fretboard: e.fretboard,
           chords: e.chords,
           chord_label_mode: e.chord_label_mode,
@@ -665,7 +663,7 @@ defmodule Fretmonk.Gallery do
           material: %{
             clips: subquery(clip_count_query()),
             audio: subquery(audio_count_query()),
-            tablature?: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+            tablature?: Tablature.has_tablature(e.tablatures),
             fretboard?: not is_nil(e.fretboard),
             chords: fragment("jsonb_array_length(?)", e.chords)
           }

@@ -25,6 +25,8 @@ defmodule Fretmonk.Exercises do
   alias Fretmonk.{Languages, Practice, Repo, Templates}
   alias Fretmonk.Templates.TemplateText
 
+  require Tablature
+
   # Bound parameters hold names, instructions and search text, so queries are never logged.
   @repo_opts [log: false]
 
@@ -57,7 +59,7 @@ defmodule Fretmonk.Exercises do
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
       audio_count: subquery(audio_count_query()),
-      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+      has_tablature: Tablature.has_tablature(e.tablatures),
       has_fretboard: not is_nil(e.fretboard),
       chord_count: fragment("jsonb_array_length(?)", e.chords)
     })
@@ -96,7 +98,7 @@ defmodule Fretmonk.Exercises do
     |> select_merge([e], %{
       clip_count: subquery(clip_count_query()),
       audio_count: subquery(audio_count_query()),
-      has_tablature: fragment("jsonb_array_length(?) > 0", e.tab_notes),
+      has_tablature: Tablature.has_tablature(e.tablatures),
       has_fretboard: not is_nil(e.fretboard),
       chord_count: fragment("jsonb_array_length(?)", e.chords),
       has_own_version:
@@ -148,22 +150,27 @@ defmodule Fretmonk.Exercises do
   end
 
   @doc """
-  The tablature and diagram payloads of a template for the read-only views (`nil` when the
+  The tablatures and diagram payloads of a template for the read-only views (`nil` when the
   template has no notes or a Blank diagram).
   """
   @spec material_payloads(map()) :: %{
-          tablature: map() | nil,
+          tablatures: [map()] | nil,
           chords: [map()],
           chord_label_mode: String.t(),
           fretboard: map() | nil
         }
   def material_payloads(template) when is_map(template) do
     %{
-      tablature: if(Tablature.has_notes?(template), do: Tablature.to_payload(template)),
+      tablatures: tablatures_payload(template),
       chords: Map.get(template, :chords) || [],
       chord_label_mode: ChordLabelMode.read(Map.get(template, :chord_label_mode)),
       fretboard: Fretboard.to_payload(template.fretboard, template.tuning)
     }
+  end
+
+  # `nil` when no tablature has a note; otherwise the whole list, blank variations included.
+  defp tablatures_payload(%{tablatures: tablatures} = template) do
+    if Tablature.has_notes?(tablatures), do: Tablature.to_payload(template).tablatures
   end
 
   @doc "A visible team template, or `nil` when missing, malformed, hidden or not a template."

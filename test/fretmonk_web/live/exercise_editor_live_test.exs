@@ -1551,7 +1551,8 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert own.tuning == :drop_d
       assert length(own.clips) == 2
       assert length(own.audio_items) == 2
-      assert length(own.tab_notes) == 4
+      assert [%{notes: notes}] = own.tablatures
+      assert length(notes) == 4
       assert is_map(own.fretboard)
     end
 
@@ -1900,7 +1901,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
 
     setup %{user: user}, do: %{scope: scope_fixture(user)}
 
-    @written ~s({"signature":"4/4","measures":2,"notes":[[3,1,12,null],[1,17,7,"h"]]})
+    @written ~s([{"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":[[3,1,12,null],[1,17,7,"h"]]}])
 
     test "renders the section, the hidden inputs and the summary row", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
@@ -1913,7 +1914,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
              )
 
       assert has_element?(view, "#tablature-editor #exercise_tuning[value='standard']")
-      assert has_element?(view, "#tablature-editor #exercise_tablature")
+      assert has_element?(view, "#tablature-editor #exercise_tablatures")
       assert has_element?(view, "#summary-tablature-state", "Em branco")
       assert has_element?(view, "#tablature-clear-dialog")
       assert has_element?(view, "#tablature-signature-dialog #tablature-signature-continue")
@@ -1930,20 +1931,26 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       view
       |> element("#exercise-form")
       |> render_submit(%{
-        "exercise" => %{name: "With tab", tablature: @written, tuning: "drop_d"}
+        "exercise" => %{name: "With tab", tablatures: @written, tuning: "drop_d"}
       })
 
       assert_push_event(view, "tablature:stored", %{
         tuning: "drop_d",
-        signature: "4/4",
-        measures: 2,
-        notes: [[3, 1, 12, nil], [1, 17, 7, "h"]]
+        tablatures: [
+          %{
+            label: nil,
+            signature: "4/4",
+            measures: 2,
+            tempo_hint: nil,
+            notes: [[3, 1, 12, nil], [1, 17, 7, "h"]]
+          }
+        ]
       })
 
       assert_push_event(view, "exercise:save_result", %{status: "saved"})
       [exercise] = Exercises.list_exercises(scope)
       assert exercise.tuning == :drop_d
-      assert length(Exercises.get_exercise(scope, exercise.id).tab_notes) == 2
+      assert [%{notes: [_, _]}] = Exercises.get_exercise(scope, exercise.id).tablatures
     end
 
     test "a save after a signature change stores only the visible notes", %{conn: conn} do
@@ -1954,11 +1961,15 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       |> render_submit(%{
         "exercise" => %{
           name: "Three four",
-          tablature: ~s({"signature":"3/4","measures":2,"notes":[[3,14,5,null]]})
+          tablatures:
+            ~s([{"label":null,"signature":"3/4","measures":2,"tempo_hint":null,"notes":[[3,14,5,null]]}])
         }
       })
 
-      assert_push_event(view, "tablature:stored", %{signature: "3/4", notes: [[3, 14, 5, nil]]})
+      assert_push_event(view, "tablature:stored", %{
+        tablatures: [%{signature: "3/4", notes: [[3, 14, 5, nil]]}]
+      })
+
       assert_push_event(view, "exercise:save_result", %{status: "saved"})
     end
 
@@ -1970,7 +1981,8 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       |> render_submit(%{
         "exercise" => %{
           name: "Too far",
-          tablature: ~s({"signature":"3/4","measures":2,"notes":[[3,1,5,null],[3,25,5,null]]})
+          tablatures:
+            ~s([{"label":null,"signature":"3/4","measures":2,"tempo_hint":null,"notes":[[3,1,5,null],[3,25,5,null]]}])
         }
       })
 
@@ -1998,7 +2010,8 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       |> render_submit(%{
         "exercise" => %{
           name: "Forged",
-          tablature: ~s({"signature":"4/4","measures":2,"notes":[[7,1,3,null]]})
+          tablatures:
+            ~s([{"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":[[7,1,3,null]]}])
         }
       })
 
@@ -2014,7 +2027,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
 
       view
       |> element("#exercise-form")
-      |> render_change(%{"exercise" => %{name: "Typing", tablature: "not json", tuning: "nope"}})
+      |> render_change(%{"exercise" => %{name: "Typing", tablatures: "not json", tuning: "nope"}})
 
       refute has_element?(view, "#tablature-error")
     end
@@ -2023,14 +2036,264 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
       render_hook(view, "recover", %{
-        "exercise" => %{"name" => "Recovered", "tablature" => @written, "tuning" => "drop_d"}
+        "exercise" => %{"name" => "Recovered", "tablatures" => @written, "tuning" => "drop_d"}
       })
 
       assert has_element?(view, "#tablature-editor[data-initial*='drop_d']")
       assert has_element?(view, "#tablature-editor[data-initial*='[1,17,7,\"h\"]']")
 
-      render_hook(view, "recover", %{"exercise" => %{"name" => "Garbage", "tablature" => "{"}})
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Garbage", "tablatures" => "{"}})
       refute has_element?(view, "#tablature-editor[data-initial*='drop_d']")
+    end
+
+    @two ~s([{"label":"Position 5","signature":"4/4","measures":2,"tempo_hint":90,"notes":[[3,1,12,null]]},{"label":"Legato","signature":"3/4","measures":1,"tempo_hint":null,"notes":[]}])
+
+    test "several tablatures are saved whole and pushed back", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{name: "Two tabs", tablatures: @two}})
+
+      assert_push_event(view, "tablature:stored", %{
+        tablatures: [
+          %{label: "Position 5", tempo_hint: 90, notes: [[3, 1, 12, nil]]},
+          %{label: "Legato", signature: "3/4", measures: 1, tempo_hint: nil, notes: []}
+        ]
+      })
+
+      [exercise] = Exercises.list_exercises(scope)
+
+      assert [%{label: "Position 5"}, %{label: "Legato"}] =
+               Exercises.get_exercise(scope, exercise.id).tablatures
+    end
+
+    test "one invalid tablature refuses the whole save and the banner names it", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      dup =
+        ~s([{"label":"Same","signature":"4/4","measures":2,"tempo_hint":null,"notes":[]},{"label":"same","signature":"4/4","measures":2,"tempo_hint":null,"notes":[]}])
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{name: "Dup labels", tablatures: dup}})
+
+      assert has_element?(view, "#tablature-error", "same")
+      assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+      assert Exercises.list_exercises(scope) == []
+    end
+
+    test "an edit page opens with every stored tablature", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            tablatures: [
+              %{"label" => "Position 5", "tempo_hint" => 90, "notes" => [[3, 1, 12, nil]]},
+              %{"label" => "Legato"}
+            ]
+          )
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#tablature-editor[data-initial*='Position 5']")
+      assert has_element?(view, "#tablature-editor[data-initial*='Legato']")
+      assert has_element?(view, "#exercise_tablatures[value*='\"tempo_hint\":90']")
+      assert has_element?(view, "#exercise-form[data-baseline*='Legato']")
+      assert has_element?(view, "#summary-tablature-state", "Escrita")
+    end
+
+    test "a hidden note in another tablature counts as written", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            tablatures: [
+              %{"label" => "Blank"},
+              %{"label" => "Written", "notes" => [[3, 1, 12, nil]]}
+            ]
+          )
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(view, "#summary-tablature-state", "Escrita")
+    end
+
+    test "recover keeps a valid list and ignores an invalid one", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Recovered", "tablatures" => @two}})
+
+      assert has_element?(view, "#tablature-editor[data-initial*='Legato']")
+
+      no_labels =
+        ~s([{"label":"A","signature":"4/4","measures":2,"tempo_hint":null,"notes":[]},{"label":null,"signature":"4/4","measures":2,"tempo_hint":null,"notes":[]}])
+
+      render_hook(view, "recover", %{"exercise" => %{"name" => "Bad", "tablatures" => no_labels}})
+      refute has_element?(view, "#tablature-editor[data-initial*='\"A\"']")
+    end
+
+    test "renders the add and remove dialogs of the tab strip", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#tablature-add-dialog #tablature-add-blank")
+      assert has_element?(view, "#tablature-add-dialog #tablature-add-copy")
+      assert has_element?(view, "#tablature-add-dialog #tablature-add-cancel")
+      assert has_element?(view, "#tablature-remove-dialog #tablature-remove-continue")
+      assert has_element?(view, "#tablature-remove-dialog #tablature-remove-cancel")
+    end
+
+    test "the tablatures param is stored whole and the version moves", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_tablature())
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{tablatures: @two}})
+
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.lock_version == exercise.lock_version + 1
+
+      assert [%{label: "Position 5", tempo_hint: 90}, %{label: "Legato", measures: 1}] =
+               stored.tablatures
+    end
+
+    test "an absent tablatures param leaves the stored value", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(
+            tablatures: [
+              %{"label" => "A", "notes" => [[3, 1, 12, nil]]},
+              %{"label" => "B"}
+            ]
+          )
+        )
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{name: "Renamed"}})
+
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+
+      assert [%{label: "A", notes: [_]}, %{label: "B"}] =
+               Exercises.get_exercise(scope, exercise.id).tablatures
+    end
+
+    test "SC-006: every rule refuses the whole save and names the tablature", %{
+      conn: conn,
+      scope: scope
+    } do
+      tab = fn label, extra ->
+        Map.merge(
+          %{
+            "label" => label,
+            "signature" => "4/4",
+            "measures" => 2,
+            "tempo_hint" => nil,
+            "notes" => []
+          },
+          extra
+        )
+      end
+
+      cases = [
+        {"41 characters", [tab.(String.duplicate("a", 41), %{})]},
+        {"duplicate", [tab.("Same", %{}), tab.(" same ", %{})]},
+        {"missing label", [tab.("A", %{}), tab.(nil, %{})]},
+        {"ninth", Enum.map(1..9, &tab.("T#{&1}", %{}))},
+        {"hint 39", [tab.("A", %{"tempo_hint" => 39})]},
+        {"hint 241", [tab.("A", %{"tempo_hint" => 241})]},
+        {"hint decimal", [tab.("A", %{"tempo_hint" => 1.5})]},
+        {"hint text", [tab.("A", %{"tempo_hint" => "90"})]}
+      ]
+
+      for {title, list} <- cases do
+        {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+        view
+        |> element("#exercise-form")
+        |> render_submit(%{
+          "exercise" => %{name: "Refused #{title}", tablatures: Jason.encode!(list)}
+        })
+
+        assert has_element?(view, "#tablature-error"), title
+        assert_push_event(view, "exercise:save_result", %{status: "invalid"})
+        assert Exercises.list_exercises(scope) == [], title
+      end
+    end
+
+    test "overwrite replaces every tablature with this tab's", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(tablatures: [%{"label" => "A"}, %{"label" => "B"}])
+        )
+
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a |> form("#exercise-form", exercise: %{name: "From A"}) |> render_submit()
+
+      b
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "From B", "tablatures" => @two}})
+
+      b |> element("#stale-overwrite") |> render_click()
+
+      assert_push_event(b, "tablature:stored", %{
+        tablatures: [%{label: "Position 5"}, %{label: "Legato"}]
+      })
+
+      assert [%{label: "Position 5"}, %{label: "Legato"}] =
+               Exercises.get_exercise(scope, exercise.id).tablatures
+    end
+
+    test "reload shows the latest stored tablatures", %{conn: conn, scope: scope} do
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          scope,
+          exercise_attrs_with_tablature(tablatures: [%{"label" => "A"}, %{"label" => "B"}])
+        )
+
+      {:ok, a, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      {:ok, b, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      a
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "From A", "tablatures" => @two}})
+
+      b
+      |> element("#exercise-form")
+      |> render_submit(%{"exercise" => %{"name" => "From B"}})
+
+      b |> element("#stale-reload") |> render_click()
+
+      assert_push_event(b, "tablature:stored", %{
+        tablatures: [%{label: "Position 5"}, %{label: "Legato"}]
+      })
+    end
+
+    test "another user cannot open or change these tablatures", %{conn: conn} do
+      other = scope_fixture()
+
+      {:ok, exercise, _} =
+        Exercises.create_exercise(
+          other,
+          exercise_attrs_with_tablature(tablatures: [%{"label" => "Secret"}, %{"label" => "B"}])
+        )
+
+      assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/exercises/#{exercise.id}") end
+
+      assert [%{label: "Secret"}, %{label: "B"}] =
+               Exercises.get_exercise(other, exercise.id).tablatures
     end
 
     test "another user's exercise is not found", %{conn: conn} do

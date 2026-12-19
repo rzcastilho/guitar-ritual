@@ -174,6 +174,24 @@ describe("Metronome grid", () => {
     expect(new Set(t).size).toBe(t.length)
   })
 
+  it("keeps running across a variation tempo switch: interval within 5 ms, no drift of one click over 10 minutes (049)", async () => {
+    const env = setup()
+    env.metronome.setBpm(90)
+    await env.metronome.start()
+    run(env, 20)
+    env.metronome.setBpm(96) // the player switched to a variation with a hint
+    expect(env.metronome.on).toBe(true)
+    const switchedAt = env.ctx.currentTime
+    run(env, 600)
+    const after = times(env.ctx).filter(time => time > switchedAt + 1)
+    const interval = 60 / 96
+    for (let k = 1; k < after.length; k++) expect(Math.abs(after[k] - after[k - 1] - interval)).toBeLessThan(0.005)
+    // Clicks stay on one grid: the last one is within one click of where the first predicts it.
+    const predicted = after[0] + (after.length - 1) * interval
+    expect(Math.abs(after[after.length - 1] - predicted)).toBeLessThan(interval)
+    expect(new Set(times(env.ctx)).size).toBe(times(env.ctx).length)
+  })
+
   it("applies a new time signature at the next measure start", async () => {
     const env = setup()
     env.metronome.setBpm(240)

@@ -175,29 +175,43 @@ describe("dirty tracking and leave guard", () => {
   })
 
   describe("tablature", () => {
-    const STORED = {signature: "4/4", measures: 2, notes: [[3, 1, 12, null], [1, 5, 7, "h"]]}
-    const setup = (value: string) => {
+    const tab = (over: Record<string, unknown> = {}) => ({
+      label: null,
+      signature: "4/4",
+      measures: 2,
+      tempo_hint: null,
+      notes: [[3, 1, 12, null], [1, 5, 7, "h"]],
+      ...over,
+    })
+    const STORED = [tab()]
+    const setup = (value: string, stored: unknown[] = STORED) => {
       const ctx = editor()
       ctx.form.insertAdjacentHTML(
         "beforeend",
         `<div id="tablature-editor">
            <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value="standard">
-           <input type="hidden" id="exercise_tablature" name="exercise[tablature]" value='${value}'>
+           <input type="hidden" id="exercise_tablatures" name="exercise[tablatures]" value='${value}'>
          </div>`,
       )
       document
         .getElementById("exercise-summary")
         ?.insertAdjacentHTML("beforeend", `<p id="summary-tablature"><span id="summary-tablature-state"></span></p>`)
-      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, tuning: "standard", tablature: STORED})
+      ctx.form.dataset.baseline = JSON.stringify({...BASELINE, tuning: "standard", tablatures: stored})
       ctx.hook.updated()
       return ctx
     }
-    const input = () => document.getElementById("exercise_tablature") as HTMLInputElement
+    const input = () => document.getElementById("exercise_tablatures") as HTMLInputElement
+    const change = (form: HTMLFormElement, value: unknown[]) => {
+      input().value = JSON.stringify(value)
+      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+    }
 
     it("compares by value, not by string", () => {
       // other key order and note order than the baseline
       const {hook} = setup(
-        JSON.stringify({notes: [[1, 5, 7, "h"], [3, 1, 12, null]], measures: 2, signature: "4/4"}),
+        JSON.stringify([
+          {notes: [[1, 5, 7, "h"], [3, 1, 12, null]], measures: 2, signature: "4/4", tempo_hint: null, label: null},
+        ]),
       )
       expect(hook.dirty).toBe(false)
     })
@@ -205,8 +219,7 @@ describe("dirty tracking and leave guard", () => {
     it("is dirty after a tablature change and runs the check on fm:tablature-change", () => {
       const {hook, form} = setup(JSON.stringify(STORED))
       expect(hook.dirty).toBe(false)
-      input().value = JSON.stringify({...STORED, notes: [[3, 1, 12, null]]})
-      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      change(form, [tab({notes: [[3, 1, 12, null]]})])
       expect(hook.dirty).toBe(true)
     })
 
@@ -217,14 +230,54 @@ describe("dirty tracking and leave guard", () => {
       expect(hook.dirty).toBe(true)
     })
 
-    it("updates the summary row", () => {
+    describe("with several tablatures", () => {
+      const TWO = [tab({label: "A", tempo_hint: 90}), tab({label: "B", notes: []})]
+      const dirtyAfter = (value: unknown[]) => {
+        const {hook, form} = setup(JSON.stringify(TWO), TWO)
+        expect(hook.dirty).toBe(false)
+        change(form, value)
+        return hook.dirty
+      }
+
+      it("is clean for the same list", () => {
+        expect(dirtyAfter([tab({label: "A", tempo_hint: 90}), tab({label: "B", notes: []})])).toBe(false)
+      })
+
+      it("is dirty after a changed label", () => {
+        expect(dirtyAfter([tab({label: "A2", tempo_hint: 90}), TWO[1]])).toBe(true)
+      })
+
+      it("is dirty after a reorder", () => {
+        expect(dirtyAfter([TWO[1], TWO[0]])).toBe(true)
+      })
+
+      it("is dirty after an added or a removed tablature", () => {
+        expect(dirtyAfter([...TWO, tab({label: "C", notes: []})])).toBe(true)
+        expect(dirtyAfter([TWO[0]])).toBe(true)
+      })
+
+      it("is dirty after a changed tempo hint", () => {
+        expect(dirtyAfter([tab({label: "A", tempo_hint: 91}), TWO[1]])).toBe(true)
+        expect(dirtyAfter([tab({label: "A", tempo_hint: null}), TWO[1]])).toBe(true)
+      })
+
+      it("is dirty when the value cannot be read", () => {
+        const {hook, form} = setup(JSON.stringify(TWO), TWO)
+        input().value = "{"
+        form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+        expect(hook.dirty).toBe(true)
+      })
+    })
+
+    it("updates the summary row from any tablature", () => {
       document.documentElement.lang = "en"
       const {form} = setup(JSON.stringify(STORED))
       const state = () => document.getElementById("summary-tablature-state")?.textContent
       expect(state()).toBe("Written")
-      input().value = JSON.stringify({...STORED, notes: []})
-      form.dispatchEvent(new CustomEvent("fm:tablature-change", {bubbles: true}))
+      change(form, [tab({notes: []})])
       expect(state()).toBe("Blank")
+      change(form, [tab({label: "A", notes: []}), tab({label: "B"})])
+      expect(state()).toBe("Written")
     })
   })
 

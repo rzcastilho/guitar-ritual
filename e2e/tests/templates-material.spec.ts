@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
 import { addFromLibrary, createPlanBoard } from "../support/plans";
 import { TUESDAY_NOON, openPractice } from "../support/practice";
-import { customizeTemplate, loadTemplates, openLibrary, openTemplateView, template, templateWithMaterial } from "../support/templates";
+import { customizeTemplate, loadTemplates, openLibrary, openTemplateView, tablature, template, templateWithMaterial, variation } from "../support/templates";
 
 // US4: the material of a template is shown read-only where the template is shown, carried into
 // Customize, and practiced from a block that points at the template.
@@ -43,6 +43,49 @@ test("the library view shows the material read-only and a template without mater
   await openLibrary(page);
   await openTemplateView(page, `Sem material ${id}`);
   await expect(page.locator("#template-material")).toHaveCount(0);
+});
+
+test("a template with labeled tablatures shows the read-only switcher, the legacy shape shows none", async ({ page, request }) => {
+  const id = uniqueId();
+  await loadTemplates(request, [
+    templateWithMaterial(`many-${id}`, `Variações ${id}`, {
+      tablature: undefined,
+      tablatures: [
+        variation("Position 5", { tempo_hint: 90 }),
+        variation("Legato", { notes: [[2, 1, 3, "h"]] }),
+        variation("Alternate", { signature: "3/4", notes: [] }),
+      ],
+    }),
+    templateWithMaterial(`legacy-${id}`, `Legado ${id}`, { tablature: tablature() }),
+  ]);
+
+  await signInFresh(page);
+  await openLibrary(page);
+  await openTemplateView(page, `Variações ${id}`);
+
+  const tablist = page.locator("#template-tablature-switcher");
+  await expect(tablist).toHaveAttribute("role", "tablist");
+  await expect(tablist.getByRole("tab")).toHaveText(["Position 5", "Legato", "Alternate"]);
+  await expect(page.locator("#template-tablature-tab-0")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#template-tablature figure")).toHaveCount(1);
+  await expect(page.locator("#template-tablature .tab-row[data-string='6'] .tab-cell[data-position='1']")).toHaveText("5");
+
+  await page.locator("#template-tablature-tab-1").click();
+  await expect(page.locator("#template-tablature-tab-1")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#template-tablature-announce")).toHaveText("Legato, 2 de 3");
+  await expect(page.locator("#template-tablature .tab-row[data-string='2'] .tab-cell[data-position='1']")).toHaveText("3h");
+
+  // The view keeps no selection between visits: it opens on the first tablature again.
+  await openLibrary(page);
+  await openTemplateView(page, `Variações ${id}`);
+  await expect(page.locator("#template-tablature-tab-0")).toHaveAttribute("aria-selected", "true");
+
+  // The legacy single-tablature shape of the same push is one unlabeled tablature: no switcher.
+  await openLibrary(page);
+  await openTemplateView(page, `Legado ${id}`);
+  await expect(page.locator("#template-tablature figure")).toBeVisible();
+  await expect(page.locator("#template-tablature-switcher")).toHaveCount(0);
+  await expect(page.locator("#template-tablature-announce")).toHaveCount(0);
 });
 
 test("Customize holds the material and Save stores it on the own exercise", async ({ page, request }) => {

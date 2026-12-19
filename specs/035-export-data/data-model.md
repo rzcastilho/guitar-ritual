@@ -51,7 +51,8 @@ included (R-04). Order: `name_key, inserted_at, id`.
 | `default_start_bpm`, `default_target_bpm` | same | integer or `null` |
 | `instructions` | `instructions` | Verbatim (may be `""`). |
 | `tuning` | `tuning` | English code. |
-| `tablature` | `tab_signature`, `tab_measures`, `tab_notes` | `{time_signature, measures, notes[]}`. `notes` is `[]` when empty. Each note is `{string, position, fret, muted, technique}`. |
+| `tablature` | `tablatures->0` | `{time_signature, measures, notes[]}` of the **first** tablature, unchanged for existing readers (feature 049). `notes` is `[]` when empty. Each note is `{string, position, fret, muted, technique}`. |
+| `tablatures[]` | `tablatures` (jsonb list, feature 049) | Additive. The complete ordered list, 1 to 8 elements, each `{position, label, tempo_hint, time_signature, measures, notes[]}`. `position` counts from 1; `label` and `tempo_hint` are `null` when not set. `format_version` stays 1. |
 | `fretboard` | `fretboard` (jsonb) | The stored map as is, or `null`. |
 | `video_clips[]` | `video_clips` by `position` | `{position, name, video_url, start_seconds, end_seconds, loop}`. `video_url` = `YoutubeLink.watch_url(video_id)`. |
 | `audio_links[]` | `audio_items` by `position` | `{position, name, url, kind, start_seconds, end_seconds, loop}` |

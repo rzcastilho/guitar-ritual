@@ -1,14 +1,12 @@
 defmodule Fretmonk.Exercises.Tablature do
   @moduledoc """
-  Pure rules for an exercise's tablature (data-model.md § 3): the signature catalog,
-  decoding and validating the compact form value, and building the client payload.
+  Pure rules for an exercise's tablatures (049 data-model.md § 3, 021 data-model.md § 3): the
+  signature catalog, decoding and validating the compact form value of one tablature or of the
+  list, and building the client payload.
 
-  Any invalid value refuses the whole tablature (FR-016); nothing is partly accepted.
+  Any invalid value refuses the whole tablature or list (FR-016, FR-002); nothing is partly
+  accepted.
   """
-  import Ecto.Changeset
-
-  alias Fretmonk.Exercises.TabNote
-
   @signatures %{"4/4" => 16, "3/4" => 12, "6/8" => 12}
   @beats %{
     "4/4" => [{1, 1}, {5, 2}, {9, 3}, {13, 4}],
@@ -29,6 +27,21 @@ defmodule Fretmonk.Exercises.Tablature do
           technique: String.t() | nil
         }
   @type t :: %{signature: String.t(), measures: pos_integer(), notes: [note()]}
+  @type variation :: %{
+          label: String.t() | nil,
+          signature: String.t(),
+          measures: pos_integer(),
+          tempo_hint: 40..240 | nil,
+          notes: [note()]
+        }
+  @type error_code ::
+          :invalid
+          | :limit
+          | :invalid_named
+          | :tempo_hint_range
+          | :label_too_long
+          | :label_required
+          | :label_duplicate
 
   @doc "The supported time signatures."
   @spec signatures() :: [String.t()]
@@ -94,44 +107,245 @@ defmodule Fretmonk.Exercises.Tablature do
   def decode(_), do: :error
 
   @doc """
-  Decodes `raw` and puts `tab_signature`, `tab_measures` and `tab_notes` on the changeset, or
-  adds the single error `{:tablature, "tablature.error.invalid"}`.
-  """
-  @spec put_changes(Ecto.Changeset.t(), term()) :: Ecto.Changeset.t()
-  def put_changes(%Ecto.Changeset{} = changeset, raw) do
-    case decode(raw) do
-      {:ok, %{signature: signature, measures: measures, notes: notes}} ->
-        changeset
-        |> put_change(:tab_signature, signature)
-        |> put_change(:tab_measures, measures)
-        |> put_embed(:tab_notes, Enum.map(notes, &struct!(TabNote, &1)))
+  Decodes the editor's list value (JSON array string, or the equivalent list of maps) and
+  validates it (data-model.md § 3, rules L1–L7; the first failure refuses the whole value).
 
-      :error ->
-        add_error(changeset, :tablature, "tablature.error.invalid")
+  Returns the list of `%{label, signature, measures, tempo_hint, notes}` with labels trimmed
+  (an empty label becomes `nil`) and notes sorted, or `{:error, {code, detail}}`: `detail` is
+  `nil` for `:invalid`, the maximum count for `:limit`, and the tablature's name otherwise.
+  """
+  @spec decode_list(String.t() | list() | term()) ::
+          {:ok, [variation()]} | {:error, {error_code(), term()}}
+  def decode_list(raw) do
+    case decode_list_at(raw) do
+      {:ok, list} -> {:ok, list}
+      {:error, {code, detail, _position}} -> {:error, {code, detail}}
     end
   end
 
-  @doc "Whether the exercise has at least one stored note."
-  @spec has_notes?(%{tab_notes: list()}) :: boolean()
-  def has_notes?(%{tab_notes: notes}), do: notes != []
+  @doc """
+  Like `decode_list/1`, with the 1-based position of the failing tablature (`nil` when the
+  failure concerns the whole value) as the third element of the error.
+  """
+  @spec decode_list_at(String.t() | list() | term()) ::
+          {:ok, [variation()]} | {:error, {error_code(), term(), pos_integer() | nil}}
+  def decode_list_at(raw) when is_binary(raw) do
+    case Jason.decode(raw) do
+      {:ok, list} when is_list(list) -> decode_list_at(list)
+      _ -> {:error, {:invalid, nil, nil}}
+    end
+  end
 
-  @doc "The compact map sent to the client (contracts/editor-form.md § 2)."
-  @spec to_payload(map()) :: map()
-  def to_payload(exercise) do
+  def decode_list_at(list) when is_list(list) do
+    with :ok <- check_shape(list),
+         :ok <- check_count(list),
+         {:ok, decoded} <- decode_variations(list),
+         :ok <- check_tempo_hints(decoded),
+         :ok <- check_label_lengths(decoded),
+         :ok <- check_labels_present(decoded),
+         :ok <- check_labels_unique(decoded) do
+      {:ok, Enum.map(decoded, &store/1)}
+    end
+  end
+
+  def decode_list_at(_), do: {:error, {:invalid, nil, nil}}
+
+  @doc """
+  The lowest free default label, "Variation N" (pt-BR "Variação N"), among `labels`
+  (compared trimmed and case-insensitively; `nil` entries are ignored).
+  """
+  @spec default_label([String.t() | nil], String.t()) :: String.t()
+  def default_label(labels, locale) do
+    taken = for label <- labels, is_binary(label), into: MapSet.new(), do: label_key(label)
+    prefix = if String.starts_with?(to_string(locale), "pt"), do: "Variação", else: "Variation"
+
+    1
+    |> Stream.iterate(&(&1 + 1))
+    |> Stream.map(&"#{prefix} #{&1}")
+    |> Enum.find(&(not MapSet.member?(taken, label_key(&1))))
+  end
+
+  @doc """
+  Whether any tablature has at least one stored note, visible or hidden. Takes the list or
+  anything with a `tablatures` list.
+  """
+  @spec has_notes?([%{notes: list()}] | %{tablatures: [%{notes: list()}]}) :: boolean()
+  def has_notes?(%{tablatures: tablatures}), do: has_notes?(tablatures)
+
+  def has_notes?(tablatures) when is_list(tablatures),
+    do: Enum.any?(tablatures, &(&1.notes != []))
+
+  @doc """
+  SQL twin of `has_notes?/1` for a `tablatures` column: true when any tablature has a note
+  (data-model.md § 1). Use it inside a query expression, after `require`.
+  """
+  defmacro has_tablature(tablatures) do
+    quote do
+      fragment("jsonb_path_exists(?, '$[*].notes[0]')", unquote(tablatures))
+    end
+  end
+
+  @doc "The compact map sent to the client (contracts/editor-form.md § 4)."
+  @spec to_payload(%{tuning: atom() | String.t(), tablatures: [map()]}) :: map()
+  def to_payload(%{tuning: tuning, tablatures: tablatures}) do
+    # A new exercise has no stored tablature yet: the editor starts with one blank.
+    tablatures =
+      if tablatures == [],
+        do: [Map.merge(default(), %{label: nil, tempo_hint: nil})],
+        else: tablatures
+
+    %{tuning: to_string(tuning), tablatures: Enum.map(tablatures, &variation_payload/1)}
+  end
+
+  @doc "The compact map of one tablature (practice, read-only and editor payloads)."
+  @spec variation_payload(map()) :: map()
+  def variation_payload(variation) do
     notes =
-      exercise.tab_notes
+      variation.notes
       |> Enum.sort_by(&{&1.position, &1.string})
       |> Enum.map(fn note ->
         [note.string, note.position, if(note.muted, do: "x", else: note.fret), note.technique]
       end)
 
     %{
-      tuning: to_string(exercise.tuning),
-      signature: exercise.tab_signature,
-      measures: exercise.tab_measures,
+      label: variation.label,
+      signature: variation.signature,
+      measures: variation.measures,
+      tempo_hint: variation.tempo_hint,
       notes: notes
     }
   end
+
+  @variation_keys ["label", "measures", "notes", "signature", "tempo_hint"]
+  @tab_keys ["signature", "measures", "notes"]
+  @max_variations 8
+  @max_label 40
+  @min_tempo_hint 40
+  @max_tempo_hint 240
+
+  @spec max_variations() :: pos_integer()
+  def max_variations, do: @max_variations
+
+  defp check_shape(list) do
+    valid? =
+      Enum.all?(list, fn
+        %{} = map ->
+          Enum.sort(Map.keys(map)) == @variation_keys and
+            (is_nil(map["label"]) or is_binary(map["label"]))
+
+        _ ->
+          false
+      end)
+
+    if valid?, do: :ok, else: {:error, {:invalid, nil, nil}}
+  end
+
+  defp check_count(list) when length(list) in 1..@max_variations, do: :ok
+  defp check_count(_), do: {:error, {:limit, @max_variations, nil}}
+
+  # L3: every element passes the 021 per-tablature decode.
+  defp decode_variations(list) do
+    list
+    |> Enum.with_index(1)
+    |> Enum.reduce_while({:ok, []}, fn {map, position}, {:ok, acc} ->
+      label = normalize_label(map["label"])
+
+      case decode(Map.take(map, @tab_keys)) do
+        {:ok, tab} ->
+          variation = Map.merge(tab, %{label: label, tempo_hint: map["tempo_hint"]})
+          {:cont, {:ok, [{position, variation} | acc]}}
+
+        :error ->
+          {:halt, {:error, {:invalid_named, name(label, position), position}}}
+      end
+    end)
+    |> case do
+      {:ok, acc} -> {:ok, Enum.reverse(acc)}
+      error -> error
+    end
+  end
+
+  defp check_tempo_hints(decoded) do
+    bad =
+      Enum.find(decoded, fn {_, %{tempo_hint: hint}} ->
+        not (is_nil(hint) or (is_integer(hint) and hint in @min_tempo_hint..@max_tempo_hint))
+      end)
+
+    case bad do
+      nil ->
+        :ok
+
+      {position, variation} ->
+        {:error, {:tempo_hint_range, name(variation.label, position), position}}
+    end
+  end
+
+  defp check_label_lengths(decoded) do
+    case Enum.find(decoded, fn {_, %{label: label}} ->
+           is_binary(label) and codepoint_count(label) > @max_label
+         end) do
+      nil ->
+        :ok
+
+      {position, %{label: label}} ->
+        {:error, {:label_too_long, first_codepoints(label, @max_label) <> "…", position}}
+    end
+  end
+
+  defp check_labels_present(decoded) when length(decoded) < 2, do: :ok
+
+  defp check_labels_present(decoded) do
+    case Enum.find(decoded, fn {_, %{label: label}} -> is_nil(label) end) do
+      nil ->
+        :ok
+
+      {position, variation} ->
+        {:error, {:label_required, name(variation.label, position), position}}
+    end
+  end
+
+  defp check_labels_unique(decoded) do
+    decoded
+    |> Enum.reduce_while(MapSet.new(), fn
+      {_, %{label: nil}}, seen ->
+        {:cont, seen}
+
+      {position, %{label: label}}, seen ->
+        key = label_key(label)
+
+        if MapSet.member?(seen, key),
+          do: {:halt, {:error, {:label_duplicate, label, position}}},
+          else: {:cont, MapSet.put(seen, key)}
+    end)
+    |> case do
+      {:error, _} = error -> error
+      _ -> :ok
+    end
+  end
+
+  defp codepoint_count(string), do: string |> String.to_charlist() |> length()
+
+  defp first_codepoints(string, count),
+    do: string |> String.codepoints() |> Enum.take(count) |> Enum.join()
+
+  defp store({_position, variation}), do: variation
+
+  defp normalize_label(nil), do: nil
+
+  defp normalize_label(label) do
+    case String.trim(label) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp label_key(label), do: label |> String.trim() |> String.downcase()
+
+  # The label, or "Tablature N" (1-based position) when it is empty.
+  defp name(nil, position),
+    do: Gettext.dgettext(FretmonkWeb.Gettext, "errors", "tablature.error.unnamed", n: position)
+
+  defp name(label, _position), do: label
 
   defp decode_notes(notes, capacity) do
     Enum.reduce_while(notes, {:ok, []}, fn raw, {:ok, acc} ->
