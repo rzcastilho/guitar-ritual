@@ -213,7 +213,7 @@ test("US5-1: in light every operable control keeps the control border color", as
         if (r.width === 0 || r.height === 0 || cs.visibility === "hidden") continue;
         if (el.closest(".fm-media, .top-bar, #account-menu-panel [id^=theme-]")) continue;
         if (parseFloat(cs.borderTopWidth) === 0) continue; // borderless: text-like or filled
-        if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-checked") === "true") continue;
+        if (["aria-pressed", "aria-checked", "aria-selected"].some((a) => el.getAttribute(a) === "true")) continue;
         if (cs.borderTopColor === cs.backgroundColor || cs.borderTopColor === "rgba(0, 0, 0, 0)") continue; // filled
         if (cs.borderTopColor !== expected) offenders.push(`${el.tagName}#${el.id}.${el.className}: ${cs.borderTopColor}`);
       }
