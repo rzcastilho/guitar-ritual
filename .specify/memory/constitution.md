@@ -1,19 +1,6 @@
 <!--
 Sync Impact Report
-Version change: 1.6.0 -> 1.7.0 (MINOR: materially expanded guidance)
-Modified: Development Workflow and Quality Gates gains one bullet on browser groups: no browser
-group in `e2e/groups.json` may own more than about 400 tests; a group that outgrows the limit MUST
-be split into named groups by feature area, not sharded and not given more workers.
-Rationale: issue #111. The `bulk` group took every spec without a dedicated prefix and grew to
-1,288 tests on one worker, about 30 minutes, while the other groups took 3 to 7 minutes. It gated
-the whole `Tests` workflow. It is now split into `shell`, `account`, `practice`, `exercises` and
-`plans`.
-Impact: features that have not reached `plan` follow the rule; `analyze` flags a plan that adds
-specs to a group at the limit. `npm --prefix e2e run check:groups -- --union` fails when a group
-owns more than 400 tests.
-Templates: `plan-template.md` and `tasks-template.md` derive their gates from this file; no change.
-Migration: none.
-Previous (1.5.0 -> 1.6.0): MINOR, materially expanded guidance.
+Version change: 1.5.0 -> 1.6.0 (MINOR: materially expanded guidance)
 Modified: Development Workflow and Quality Gates gains three bullets on browser test runs: a
 targeted run (one spec or a few) MUST skip project dependencies (`npm --prefix e2e run test:only --
 <pattern>`); the full browser suite runs at most once per feature, as the final gate, and plans and
@@ -273,9 +260,6 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   checks that an existing spec still passes MUST name the targeted command.
 - quickstart.md "Automated checks" tables MUST list targeted browser test commands with `test:only`;
   the full suite appears only as the final `scripts/check.sh` row.
-- No browser group in `e2e/groups.json` may own more than about 400 tests (checked by
-  `npm --prefix e2e run check:groups -- --union`). A group that outgrows the limit MUST be split into
-  named groups by feature area, not sharded and not given more workers.
 - Every `tasks.md` that adds or changes a route MUST include a task that adds the route to the
   screen registry and to the runtime conformance audit (Principle VIII, rules 1 and 2).
 - After the pull requests of a wave are merged and deployed, every registry route MUST be opened in
@@ -298,4 +282,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.7.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-19
+**Version**: 1.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-14

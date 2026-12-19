@@ -30,24 +30,12 @@ const i18nPseudoSpec = specFile(["i18n-pseudo-layout"]);
 const audit045Spec = specFile(["audit-045-layout"]);
 const loadFaultsSpec = specFile(["system-states-load"]);
 const timingSpec = specFile(["practice-metronome-timing"]);
-// Feature-area projects split out of the old catch-all, so no group owns more than ~400 tests
-// (constitution, Development Workflow and Quality Gates).
-const practiceSpecs = /\/practice-.*\.spec\.ts$/;
-const exercisesSpecs = /\/((exercises|fretboard|chords|tablature|audio|clips)-.*|clip-player-real)\.spec\.ts$/;
-const plansSpecs = /\/(plans?-.*|progress(-.*)?)\.spec\.ts$/;
-const accountSpecs =
-  /\/(sign-in(-.*)?|google-sign-in|account-.*|restricted|session-expiry|data-export|landing(-.*)?|logo-animation|i18n-detection|i18n-switch|not-found|health|brand|fonts|theme(-.*)?)\.spec\.ts$/;
 
 const desktop = { ...devices["Desktop Chrome"] };
 
-// `shell` takes every spec the other projects do not select, so a new file lands there unless its
-// name starts with a prefix some other project owns. Name a new spec after its feature area to keep
-// it out of `shell`.
+// `chromium` takes every spec the other projects do not select, so a new file lands there unless its
+// name starts with a prefix some other project owns.
 const otherSpecs = [
-  practiceSpecs,
-  exercisesSpecs,
-  plansSpecs,
-  accountSpecs,
   templatesSpecs,
   gallerySpecs,
   communitySpecs,
@@ -59,30 +47,8 @@ const otherSpecs = [
 
 const projects = [
   {
-    name: "shell",
+    name: "chromium",
     testIgnore: otherSpecs,
-    use: desktop,
-  },
-  {
-    name: "account",
-    testMatch: accountSpecs,
-    use: desktop,
-  },
-  {
-    // The metronome timing spec has its own project and group (`timing`).
-    name: "practice",
-    testMatch: practiceSpecs,
-    testIgnore: timingSpec,
-    use: desktop,
-  },
-  {
-    name: "exercises",
-    testMatch: exercisesSpecs,
-    use: desktop,
-  },
-  {
-    name: "plans",
-    testMatch: plansSpecs,
     use: desktop,
   },
   {

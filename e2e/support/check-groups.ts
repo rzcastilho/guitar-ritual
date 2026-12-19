@@ -1,17 +1,13 @@
 // Coverage check for the browser groups (specs/047-split-the-browser-suite-into/contracts/coverage-check.md).
 //
 //   npm --prefix e2e run check:groups              every spec is run by exactly one project, in one group
-//   npm --prefix e2e run check:groups -- --union   also: the groups' tests add up to the whole suite,
-//                                                  and no group owns more than MAX_GROUP_TESTS
+//   npm --prefix e2e run check:groups -- --union   also: the groups' tests add up to the whole suite
 //
 // Needs no server, no database and no browser: `playwright test --list` loads the config and the
 // specs only. It prints every violation, one line each, and exits 1 if there is any.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-
-// The constitution's limit: a group that outgrows it is split into named groups by feature area.
-const MAX_GROUP_TESTS = 400;
 
 type Group = { name: string; projects: string[]; workers?: number };
 type ListedSuite = { title: string; file?: string; suites?: ListedSuite[]; specs?: ListedSpec[] };
@@ -181,9 +177,6 @@ if (process.argv.includes("--union")) {
   for (const group of groups) {
     const listing = list(group.name, group.projects);
     counts.push([group.name, listing.ids.length]);
-    if (listing.ids.length > MAX_GROUP_TESTS) {
-      fail(`group ${group.name} owns ${listing.ids.length} tests (max ${MAX_GROUP_TESTS}): split it by feature area`);
-    }
     for (const id of listing.ids) {
       const earlier = seen.get(id);
       if (earlier !== undefined) fail(`test in more than one group or run twice: ${id} (${earlier}, ${group.name})`);

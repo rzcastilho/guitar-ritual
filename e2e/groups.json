@@ -1,10 +1,6 @@
 {
   "groups": [
-    { "name": "shell", "projects": ["shell"] },
-    { "name": "account", "projects": ["account"] },
-    { "name": "practice", "projects": ["practice"] },
-    { "name": "exercises", "projects": ["exercises"] },
-    { "name": "plans", "projects": ["plans"] },
+    { "name": "bulk", "projects": ["chromium"] },
     { "name": "templates", "projects": ["templates"] },
     { "name": "gallery", "projects": ["gallery-read", "gallery-write"] },
     { "name": "community", "projects": ["community-write"] },
