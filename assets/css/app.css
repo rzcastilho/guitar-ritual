@@ -6836,11 +6836,14 @@ button.clip-thumb:hover .clip-thumb-play {
   padding-inline-start: var(--fm-space-2);
 }
 
-/* The string line starts after the name gutter, so no name is struck through (#52). */
+/* The string line starts after the name gutter, so no name is struck through (#52). It spans only
+   the measures drawn (--tab-measures of a full line's two), so a lone last measure keeps its
+   single-measure width and leaves the rest of the staff empty (#114). The `/ 2` is
+   MEASURES_PER_LINE in assets/js/tablature/staff.ts: keep the two in step. */
 .tab-row {
   block-size: var(--fm-size-tab-cell);
-  background: linear-gradient(var(--fm-color-border-default), var(--fm-color-border-default)) right center /
-    calc(100% - var(--fm-space-8)) var(--fm-border-width-default) no-repeat;
+  background: linear-gradient(var(--fm-color-border-default), var(--fm-color-border-default)) var(--fm-space-8)
+    center / calc((100% - var(--fm-space-8)) * var(--tab-measures, 2) / 2) var(--fm-border-width-default) no-repeat;
 }
 
 .tab-string-name {
@@ -6872,15 +6875,25 @@ button.clip-thumb:hover .clip-thumb-play {
   transition: background-color var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
 }
 
+/* The cell stays transparent so the string runs between notes (#114); only the glyph is masked,
+   in the colour behind it (--tab-glyph-bg follows hover and selection). */
 .tab-cell--note {
-  background: var(--fm-color-bg-page);
+  --tab-glyph-bg: var(--fm-color-bg-page);
+}
+
+.tab-cell--note .tab-fret,
+.tab-cell--note .tab-mark:not(:empty) {
+  background: var(--tab-glyph-bg);
+  padding-inline: var(--fm-space-1);
 }
 
 .tab-cell:hover {
+  --tab-glyph-bg: var(--fm-color-bg-selected);
   background: var(--fm-color-bg-selected);
 }
 
 .tab-cell[aria-pressed="true"] {
+  --tab-glyph-bg: var(--fm-color-bg-selected);
   background: var(--fm-color-bg-selected);
   box-shadow: inset 0 0 0 var(--fm-border-width-emphasis) var(--fm-color-accent-default);
 }
@@ -7025,11 +7038,8 @@ button.clip-thumb:hover .clip-thumb-play {
 }
 
 .tab--session .tab-cell:hover {
+  --tab-glyph-bg: var(--fm-color-bg-page);
   background: transparent;
-}
-
-.tab--session .tab-cell--note:hover {
-  background: var(--fm-color-bg-page);
 }
 
 @media (prefers-reduced-motion: reduce) {
