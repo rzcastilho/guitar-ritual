@@ -7073,7 +7073,7 @@ button.clip-thumb:hover .clip-thumb-play {
   min-inline-size: var(--fm-size-target-min);
   padding: var(--fm-space-3) var(--fm-space-8);
   background: transparent;
-  border: var(--fm-border-width-default) solid var(--fm-color-border-default);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
   border-radius: var(--fm-radius-sm);
   color: var(--fm-color-text-secondary);
   font-family: var(--fm-font-family-body);
