@@ -1,6 +1,20 @@
 <!--
 Sync Impact Report
-Version change: 1.5.0 -> 1.6.0 (MINOR: materially expanded guidance)
+Version change: 1.6.0 -> 1.7.0 (MINOR: materially expanded guidance)
+Modified: Development Workflow and Quality Gates gains one bullet on the size of a browser group: no
+group in `e2e/groups.json` owns more than ~400 tests or ~8 minutes of single-worker test time; a group
+that outgrows this is split into named groups by feature area, not sharded and not given more workers.
+Rationale: issue #111. The `bulk` group (the catch-all project) owned about 82% of the browser tests
+and took 29 to 35 minutes on one runner, the long pole of the `Tests` workflow. A split by test count
+alone was not enough: per-test cost varies about 3x between areas, so the duration limit is part of
+the rule.
+Impact: features that have not reached `plan` follow the rule; `analyze` flags a plan or tasks.md that
+adds specs to a group over the limit without splitting it. `bulk` is replaced by nine groups (`shell`,
+`a11y`, `account`, `practice`, `practice-tools`, `exercises`, `diagrams`, `media`, `plans`);
+`check:groups -- --union` fails a group over 400 tests (it cannot check time).
+Templates: no change. `AGENTS.md` and `docs/operations/fly-deploy.md` updated.
+Migration: none.
+Previous (1.5.0 -> 1.6.0): MINOR, materially expanded guidance.
 Modified: Development Workflow and Quality Gates gains three bullets on browser test runs: a
 targeted run (one spec or a few) MUST skip project dependencies (`npm --prefix e2e run test:only --
 <pattern>`); the full browser suite runs at most once per feature, as the final gate, and plans and
@@ -258,6 +272,10 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
 - The full browser suite (`npm --prefix e2e test`, run by `scripts/check.sh`) runs at most once per
   feature, as the final gate. Plans and tasks MUST NOT schedule extra full-suite runs, and a task that
   checks that an existing spec still passes MUST name the targeted command.
+- No browser group in `e2e/groups.json` owns more than ~400 tests or ~8 minutes of single-worker test
+  time (a CI leg stays within 10 minutes with set-up). A group that outgrows this MUST be split into
+  named groups by feature area, not sharded and not given more workers. `check:groups -- --union`
+  enforces the test count; the minutes are judged from the CI run.
 - quickstart.md "Automated checks" tables MUST list targeted browser test commands with `test:only`;
   the full suite appears only as the final `scripts/check.sh` row.
 - Every `tasks.md` that adds or changes a route MUST include a task that adds the route to the
@@ -282,4 +300,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-14
+**Version**: 1.7.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-19

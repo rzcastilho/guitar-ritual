@@ -7,8 +7,12 @@ This is a web application written using the Phoenix web framework.
 
 ### E2E tests (Playwright)
 
-- The browser suite is split into six groups (`bulk`, `templates`, `gallery`, `community`, `audits`, `quiet`),
-  one CI job each. `e2e/groups.json` is the **only** list of the groups and of the Playwright projects in each:
+- The browser suite is split into fourteen groups (`shell`, `a11y`, `account`, `practice`, `practice-tools`,
+  `exercises`, `diagrams`, `media`, `plans`, `templates`, `gallery`, `community`, `audits`, `quiet`), one CI job
+  each. No group owns more than ~400 tests or ~8 minutes of single-worker test time: when one outgrows that,
+  split it by feature area in `e2e/groups.json` (not shards, not more workers). `check:groups -- --union`
+  fails a group over 400 tests. A new spec lands in `shell` (the catch-all) unless its name matches the prefix
+  of another project in `e2e/playwright.config.ts`. `e2e/groups.json` is the **only** list of the groups and of the Playwright projects in each:
   never copy it into a script or the workflow; add a spec's project there
 - `scripts/check.sh browser [<group>...]` runs the groups of `e2e/groups.json` in turn (all of them, or only
   those named; one name is the command each CI job runs). A failing group does not stop the next; an unknown

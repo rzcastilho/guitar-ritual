@@ -31,11 +31,31 @@ const audit045Spec = specFile(["audit-045-layout"]);
 const loadFaultsSpec = specFile(["system-states-load"]);
 const timingSpec = specFile(["practice-metronome-timing"]);
 
+// The catch-all is split by feature area into groups of at most ~400 tests and ~8 minutes of
+// single-worker test time (constitution, Development Workflow). Patterns anchor on the file name:
+// `/clips-` does not match `practice-clips-*`, `/audio-` does not match `audit-*`.
+const a11ySpec = specFile(["a11y"]);
+const accountSpecs =
+  /\/(sign-in.*|google-sign-in|account-.*|restricted|session-expiry|data-export|landing.*|logo-animation|i18n-detection|i18n-switch|not-found|health|brand|fonts|theme.*)\.spec\.ts$/;
+const practiceToolsSpecs = /\/practice-(tuner|metronome|recorder|note-reader)(-.*)?\.spec\.ts$/;
+const practiceSpecs = /\/practice-.*\.spec\.ts$/;
+const exercisesSpecs = /\/(exercises|tablature)-.*\.spec\.ts$/;
+const diagramsSpecs = /\/(fretboard|chords)-.*\.spec\.ts$/;
+const mediaSpecs = /\/(clips-.*|clip-player-real|audio-.*)\.spec\.ts$/;
+const plansSpecs = /\/(plan-.*|plans-.*|progress.*)\.spec\.ts$/;
+
 const desktop = { ...devices["Desktop Chrome"] };
 
-// `chromium` takes every spec the other projects do not select, so a new file lands there unless its
+// `shell` takes every spec the other projects do not select, so a new file lands there unless its
 // name starts with a prefix some other project owns.
 const otherSpecs = [
+  a11ySpec,
+  accountSpecs,
+  practiceSpecs,
+  exercisesSpecs,
+  diagramsSpecs,
+  mediaSpecs,
+  plansSpecs,
   templatesSpecs,
   gallerySpecs,
   communitySpecs,
@@ -46,8 +66,17 @@ const otherSpecs = [
 ];
 
 const projects = [
+  { name: "a11y", testMatch: a11ySpec, use: desktop },
+  { name: "account", testMatch: accountSpecs, use: desktop },
+  // `practice-metronome-timing` stays in `timing`; the tool specs run apart in `practice-tools`.
+  { name: "practice", testMatch: practiceSpecs, testIgnore: [timingSpec, practiceToolsSpecs], use: desktop },
+  { name: "practice-tools", testMatch: practiceToolsSpecs, testIgnore: timingSpec, use: desktop },
+  { name: "exercises", testMatch: exercisesSpecs, use: desktop },
+  { name: "diagrams", testMatch: diagramsSpecs, use: desktop },
+  { name: "media", testMatch: mediaSpecs, use: desktop },
+  { name: "plans", testMatch: plansSpecs, use: desktop },
   {
-    name: "chromium",
+    name: "shell",
     testIgnore: otherSpecs,
     use: desktop,
   },

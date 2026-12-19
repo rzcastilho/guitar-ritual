@@ -1,6 +1,14 @@
 {
   "groups": [
-    { "name": "bulk", "projects": ["chromium"] },
+    { "name": "shell", "projects": ["shell"] },
+    { "name": "a11y", "projects": ["a11y"] },
+    { "name": "account", "projects": ["account"] },
+    { "name": "practice", "projects": ["practice"] },
+    { "name": "practice-tools", "projects": ["practice-tools"] },
+    { "name": "exercises", "projects": ["exercises"] },
+    { "name": "diagrams", "projects": ["diagrams"] },
+    { "name": "media", "projects": ["media"] },
+    { "name": "plans", "projects": ["plans"] },
     { "name": "templates", "projects": ["templates"] },
     { "name": "gallery", "projects": ["gallery-read", "gallery-write"] },
     { "name": "community", "projects": ["community-write"] },
