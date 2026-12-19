@@ -115,8 +115,8 @@ Rehearse a restore after the first backup:
 `gh workflow run restore-rehearsal.yml` (blank key = newest).
 
 Run the browser suite on a branch before merging: `gh workflow run tests.yml --ref <branch>`. The
-run's page lists, per Playwright project, what passed, failed and did not run: a failed project
-stops every project after it, so "did not run" means unknown, not passed.
+run has one job per group of `e2e/groups.json` (`Browser group: <name>`), and a failed group never
+stops another. The run's page lists, per Playwright project, what passed, failed and was flaky.
 
 ## Routine operations
 

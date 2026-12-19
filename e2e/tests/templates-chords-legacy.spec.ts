@@ -3,7 +3,7 @@ import { saveExercise, signInFresh } from "../support/exercises";
 import { cardNames } from "../support/chords";
 import { customizeTemplate, loadTemplates, openLibrary, template } from "../support/templates";
 
-// Loads a template, which every user sees, so it belongs to the `templates` project: the `chromium`
+// Loads a template, which every user sees, so it belongs to the `templates` project: the `shell`
 // specs run in parallel and expect an empty library.
 
 test.beforeEach(async ({ page }) => {
