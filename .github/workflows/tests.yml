@@ -76,6 +76,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
+      cache-writer: ${{ steps.groups.outputs.cache-writer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,7 +84,9 @@ jobs:
 
       - name: List the groups
         id: groups
-        run: echo "groups=$(jq -c '[.groups[].name]' e2e/groups.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "groups=$(jq -c '[.groups[].name]' e2e/groups.json)" >> "$GITHUB_OUTPUT"
+          echo "cache-writer=$(jq -r '.groups[0].name' e2e/groups.json)" >> "$GITHUB_OUTPUT"
 
   browser-group:
     name: "Browser group: ${{ matrix.group }}"
@@ -124,10 +127,10 @@ jobs:
       - name: Run the browser group
         run: scripts/check.sh browser ${{ matrix.group }}
 
-      # Saved here, not by actions/cache, which keeps nothing when a test fails. Only the `bulk`
-      # leg saves: one writer, and a save problem never fails or delays the job.
+      # Saved here, not by actions/cache, which keeps nothing when a test fails. Only the first
+      # group of e2e/groups.json saves: one writer, and a save problem never fails or delays the job.
       - name: Save deps and builds
-        if: ${{ matrix.group == 'bulk' && !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.group == needs.browser-groups.outputs.cache-writer && !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
