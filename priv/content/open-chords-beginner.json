@@ -1,0 +1,961 @@
+{
+  "templates": [
+    {
+      "key": "open-chords-em-am",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 50,
+      "default_target_bpm": 70,
+      "texts": {
+        "pt": {
+          "name": "Acordes abertos: Em e Am",
+          "instructions": "Monte o Em (dedos 2 e 3 na 2ª casa da 5ª e da 4ª corda) e toque corda por corda, da 6ª à 1ª, uma nota por tempo, como na tablatura; depois faça o mesmo com o Am, da 5ª à 1ª corda (a 6ª não soa).\nSão os dois acordes mais fáceis de montar e já ensinam o principal: dedos curvados, ponta do dedo perto do traste e cordas soltas soando livres.\nOuça cada corda: se uma soar abafada ou trastejar, ajuste o dedo antes de seguir, sem apertar mais forte. Erro comum: o dedo deitado encostando na corda de baixo. Quando as seis notas soarem limpas, tire a mão, monte de novo e repita."
+        },
+        "en": {
+          "name": "Open chords: Em and Am",
+          "instructions": "Fret Em (fingers 2 and 3 on the 2nd fret of the 5th and 4th strings) and pick it string by string, 6th to 1st, one note per beat, as in the tab; then do the same with Am, 5th to 1st string (the 6th stays silent).\nThese are the two easiest grips, and they teach what matters most: curved fingers, fingertips close to the fret, open strings ringing free.\nListen to each string: if one is muffled or buzzes, adjust the finger before moving on instead of pressing harder. Common mistake: a flat finger touching the string below it. Once all six notes ring clean, take the hand off, fret the chord again and repeat."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "Em",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "E",
+          "variation": "m",
+          "strings": [
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "Am",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "A",
+          "variation": "m",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            }
+          ]
+        }
+      ],
+      "tablature": {
+        "signature": "4/4",
+        "measures": 2,
+        "notes": [
+          [
+            6,
+            1,
+            0,
+            null
+          ],
+          [
+            5,
+            5,
+            2,
+            null
+          ],
+          [
+            4,
+            9,
+            2,
+            null
+          ],
+          [
+            3,
+            13,
+            0,
+            null
+          ],
+          [
+            2,
+            17,
+            0,
+            null
+          ],
+          [
+            1,
+            21,
+            0,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "key": "open-chords-a-d-e",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 50,
+      "default_target_bpm": 70,
+      "texts": {
+        "pt": {
+          "name": "Acordes abertos: A, D e E",
+          "instructions": "Monte A, D e E, um de cada vez, e toque corda por corda, uma nota por tempo: A a partir da 5ª corda, D a partir da 4ª, E a partir da 6ª. As cordas marcadas com X não são tocadas.\nCom esses três acordes maiores se toca uma infinidade de músicas em Lá; o D é o primeiro acorde em que os dedos formam um triângulo, e o A exige três dedos na mesma casa (aqui com o dedo 1 no meio, na 3ª corda, o que facilita as trocas para D e E).\nOuça a 1ª corda do A e do D: é a que mais abafa, quase sempre porque o dedo 3 está encostando nela. No D, comece a batida na 4ª corda; tocar a 5ª e a 6ª deixa o acorde embolado. Suba o andamento só quando os três soarem limpos na primeira tentativa."
+        },
+        "en": {
+          "name": "Open chords: A, D and E",
+          "instructions": "Fret A, D and E, one at a time, and pick each string by string, one note per beat: A from the 5th string, D from the 4th, E from the 6th. Strings marked X are not played.\nThese three major chords cover countless songs in the key of A; D is the first grip where the fingers form a triangle, and A asks for three fingers on the same fret (here with finger 1 in the middle, on the 3rd string, which makes the changes to D and E easier).\nListen to the 1st string of A and D: it is the one that gets muffled, nearly always because finger 3 is leaning on it. On D, start the strum on the 4th string; hitting the 5th and 6th makes the chord muddy. Raise the tempo only when all three ring clean on the first try."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "A",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "A",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "D",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "name": "E",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "E",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "open-chords-g-c",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 50,
+      "default_target_bpm": 70,
+      "texts": {
+        "pt": {
+          "name": "Acordes abertos: G e C",
+          "instructions": "Monte o G (dedo 2 na 3ª casa da 6ª corda, dedo 1 na 2ª casa da 5ª, dedo 3 na 3ª casa da 1ª) e toque as seis cordas, uma por tempo; depois o C (dedo 3 na 3ª casa da 5ª corda, dedo 2 na 2ª casa da 4ª, dedo 1 na 1ª casa da 2ª), da 5ª à 1ª corda.\nSão as duas montagens mais abertas do plano: a mão precisa esticar e os dedos têm de ficar bem em pé para não abafar as cordas soltas no meio do acorde.\nOuça as cordas soltas: no G, a 4ª, a 3ª e a 2ª; no C, a 3ª e a 1ª. Erro comum: no C, o dedo 1 deitado abafando a 1ª corda. Traga o cotovelo para perto do corpo e mantenha o polegar atrás do braço para ganhar alcance."
+        },
+        "en": {
+          "name": "Open chords: G and C",
+          "instructions": "Fret G (finger 2 on the 3rd fret of the 6th string, finger 1 on the 2nd fret of the 5th, finger 3 on the 3rd fret of the 1st) and pick all six strings, one per beat; then C (finger 3 on the 3rd fret of the 5th string, finger 2 on the 2nd fret of the 4th, finger 1 on the 1st fret of the 2nd), 5th to 1st string.\nThese are the two widest grips in the plan: the hand has to stretch and the fingers must stand upright so they do not mute the open strings in the middle of the chord.\nListen to the open strings: on G the 4th, 3rd and 2nd; on C the 3rd and the 1st. Common mistake: on C, a flat finger 1 muting the 1st string. Bring the elbow in toward your body and keep the thumb behind the neck to gain reach."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "G",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "G",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "C",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "open-chord-changes-em-am",
+      "category": "technique",
+      "default_duration_minutes": 5,
+      "default_start_bpm": 50,
+      "default_target_bpm": 80,
+      "texts": {
+        "pt": {
+          "name": "Troca de acordes: Em ↔ Am",
+          "instructions": "Com o metrônomo, dê uma batida para baixo no tempo 1 e use os tempos 2, 3 e 4 para trocar: um compasso de Em, um de Am, sem parar.\nTocar música é trocar de acorde sem perder o tempo; este é o par mais fácil porque os dedos 2 e 3 mantêm o mesmo desenho e só descem uma corda (em direção ao chão); no Am entra ainda o dedo 1 na 1ª casa da 2ª corda.\nMova os dedos 2 e 3 juntos, como um bloco, e chegue no tempo 1 mesmo que o acorde saia imperfeito: o tempo vem primeiro. Erro comum: parar o metrônomo mentalmente para arrumar os dedos. Quando a troca ficar fácil, dê duas batidas por compasso (tempos 1 e 3) antes de subir o andamento."
+        },
+        "en": {
+          "name": "Chord changes: Em ↔ Am",
+          "instructions": "With the metronome, strum down once on beat 1 and use beats 2, 3 and 4 to change: one bar of Em, one bar of Am, without stopping.\nPlaying songs means changing chords without losing the beat; this is the easiest pair because fingers 2 and 3 keep the same shape and just move one string over (toward the floor); Am adds finger 1 on the 1st fret of the 2nd string.\nMove fingers 2 and 3 together, as one block, and land on beat 1 even if the chord is not perfect: time comes first. Common mistake: pausing the beat in your head to fix the fingers. When the change feels easy, strum twice per bar (beats 1 and 3) before raising the tempo."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "Em",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "E",
+          "variation": "m",
+          "strings": [
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "Am",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "A",
+          "variation": "m",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "open-chord-changes-a-d-e",
+      "category": "technique",
+      "default_duration_minutes": 5,
+      "default_start_bpm": 50,
+      "default_target_bpm": 80,
+      "texts": {
+        "pt": {
+          "name": "Troca de acordes: A – D – E",
+          "instructions": "Com o metrônomo, uma batida para baixo no tempo 1 e troca nos tempos 2, 3 e 4: um compasso de cada, na ordem A, D, A, E, em ciclo.\nÉ a sequência I–IV–V em Lá, base de blues, rock e muita música popular; treina as três trocas entre os acordes maiores do plano.\nEm A ↔ D, o dedo 1 nunca sai da 3ª corda (2ª casa): deixe-o apoiado e gire os outros em volta dele. Em A ↔ E, o dedo 1 escorrega da 2ª para a 1ª casa na mesma corda. Erro comum: tirar todos os dedos e remontar do zero. Suba 5 bpm quando fizer quatro ciclos seguidos sem atrasar."
+        },
+        "en": {
+          "name": "Chord changes: A – D – E",
+          "instructions": "With the metronome, one downstrum on beat 1 and change during beats 2, 3 and 4: one bar each, in the order A, D, A, E, round and round.\nThis is the I–IV–V in A, the backbone of blues, rock and a lot of popular music; it drills the three changes between the plan's major chords.\nFor A ↔ D, finger 1 never leaves the 3rd string (2nd fret): keep it down and pivot the others around it. For A ↔ E, finger 1 slides from the 2nd to the 1st fret on the same string. Common mistake: lifting every finger and rebuilding from scratch. Go up 5 bpm once you play four cycles in a row without arriving late."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "A",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "A",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "D",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "name": "E",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "E",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "open-chord-changes-g-c-d",
+      "category": "technique",
+      "default_duration_minutes": 5,
+      "default_start_bpm": 50,
+      "default_target_bpm": 80,
+      "texts": {
+        "pt": {
+          "name": "Troca de acordes: G – C – D",
+          "instructions": "Com o metrônomo, uma batida para baixo no tempo 1 e troca nos tempos 2, 3 e 4: um compasso de cada, na ordem G, C, G, D, em ciclo.\nÉ a sequência I–IV–V em Sol e a troca mais longa do plano: G ↔ C move os três dedos ao mesmo tempo.\nEm G ↔ C nenhum dedo fica no lugar: levante os três só o necessário e pouse primeiro os dedos 3 e 2 nas cordas graves (5ª e 4ª), que a batida alcança antes; o dedo 1 chega por último. Em G ↔ D, o dedo 3 fica na 3ª casa e só passa da 1ª para a 2ª corda. Erro comum: olhar para a mão direita; os olhos ficam na mão que troca. Suba 5 bpm quando fizer quatro ciclos seguidos sem atrasar."
+        },
+        "en": {
+          "name": "Chord changes: G – C – D",
+          "instructions": "With the metronome, one downstrum on beat 1 and change during beats 2, 3 and 4: one bar each, in the order G, C, G, D, round and round.\nThis is the I–IV–V in G and the longest move in the plan: G ↔ C shifts all three fingers at once.\nFor G ↔ C no finger stays put: lift all three only as far as needed and land fingers 3 and 2 on the bass strings first (5th and 4th), which the strum reaches first; finger 1 arrives last. For G ↔ D, finger 3 stays on the 3rd fret and only moves from the 1st to the 2nd string. Common mistake: watching the strumming hand; keep your eyes on the hand that changes. Go up 5 bpm once you play four cycles in a row without arriving late."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "G",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "G",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "C",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "D",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "open-chords-progression-g-em-c-d",
+      "category": "repertoire",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 50,
+      "default_target_bpm": 80,
+      "texts": {
+        "pt": {
+          "name": "Progressão G – Em – C – D",
+          "instructions": "Toque G, Em, C e D, um compasso de cada, com quatro batidas para baixo por compasso (uma por tempo), repetindo o ciclo sem parar.\nÉ uma das progressões mais usadas da música popular e junta os acordes da semana em algo que já soa como música: aqui o objetivo é continuar tocando, não a perfeição.\nSe a troca ainda atrasa, toque só três batidas e use o tempo 4 para trocar. Ouça se as quatro batidas têm o mesmo volume e se o pulso não acelera nos acordes fáceis. Erro comum: parar para corrigir um acorde; siga em frente e acerte na próxima volta. Suba 5 bpm quando completar dois minutos sem parar."
+        },
+        "en": {
+          "name": "Progression G – Em – C – D",
+          "instructions": "Play G, Em, C and D, one bar each, with four downstrums per bar (one per beat), looping the cycle without stopping.\nOne of the most used progressions in popular music, it turns the week's chords into something that already sounds like a song: the goal here is to keep going, not perfection.\nIf a change still arrives late, strum only three beats and use beat 4 to move. Listen for four strums of equal volume and a pulse that does not speed up on the easy chords. Common mistake: stopping to fix a chord; keep going and get it on the next round. Go up 5 bpm once you manage two minutes without stopping."
+        }
+      },
+      "chord_label_mode": "notes",
+      "chords": [
+        {
+          "name": "G",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "G",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "name": "Em",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "E",
+          "variation": "m",
+          "strings": [
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 3
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "C",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 1,
+              "finger": 1
+            },
+            {
+              "state": "open"
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "starting_fret": 1,
+          "barre": null,
+          "root": "D",
+          "variation": "maj",
+          "strings": [
+            {
+              "state": "muted"
+            },
+            {
+              "state": "muted"
+            },
+            {
+              "state": "open"
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 1
+            },
+            {
+              "state": "fretted",
+              "row": 3,
+              "finger": 3
+            },
+            {
+              "state": "fretted",
+              "row": 2,
+              "finger": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "key": "open-chords-beginner",
+      "level": "beginner",
+      "topics": [
+        "chords",
+        "rhythm"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Acordes abertos para iniciantes",
+          "description": "Quatro dias por semana (segunda, terça, quinta e sexta), 20 minutos por dia. Cada sessão começa com 5 minutos de aquecimento, apresenta um grupo de acordes com diagrama (Em e Am; A, D e E; G e C) e termina com a troca entre eles no metrônomo. Na sexta, você revisa as trocas e junta tudo na progressão G – Em – C – D. Quarta e fim de semana são descanso para os dedos. Repita a semana até as trocas chegarem no tempo, subindo o andamento aos poucos."
+        },
+        "en": {
+          "title": "Open chords for beginners",
+          "description": "Four days a week (Monday, Tuesday, Thursday and Friday), 20 minutes a day. Each session starts with a 5-minute warm-up, introduces one group of chords with diagrams (Em and Am; A, D and E; G and C) and ends with changes between them against the metronome. On Friday you review the changes and put it all together in the G – Em – C – D progression. Wednesday and the weekend are rest days for the fingertips. Repeat the week until the changes land in time, raising the tempo little by little."
+        }
+      },
+      "blocks": [
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chords-em-am",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chord-changes-em-am",
+          "day": 1,
+          "position": 3,
+          "duration_minutes": 5,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chords-a-d-e",
+          "day": 2,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chord-changes-a-d-e",
+          "day": 2,
+          "position": 3,
+          "duration_minutes": 5,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chords-g-c",
+          "day": 4,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chord-changes-g-c-d",
+          "day": 4,
+          "position": 3,
+          "duration_minutes": 5,
+          "start_bpm": 50,
+          "target_bpm": 70,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "chromatic-1-2-3-4",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 65,
+          "target_bpm": 85,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chord-changes-a-d-e",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 5,
+          "start_bpm": 55,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "open-chords-progression-g-em-c-d",
+          "day": 5,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 50,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    }
+  ]
+}

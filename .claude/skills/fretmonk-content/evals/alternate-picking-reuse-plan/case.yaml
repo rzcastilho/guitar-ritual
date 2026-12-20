@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: alternate-picking-reuse-plan
+expected_outcome: |
+  One content file with an intermediate plan of 6 study days of 45 minutes each that reuses existing template keys, adds a few new templates, progresses tempo over the week, bilingual, passing the validators.

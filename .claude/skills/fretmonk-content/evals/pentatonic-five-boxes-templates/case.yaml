@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pentatonic-five-boxes-templates
+expected_outcome: |
+  One content file with five templates (one per A minor pentatonic box), each with a musically correct tablature and a fretboard diagram, bilingual, passing the validators.

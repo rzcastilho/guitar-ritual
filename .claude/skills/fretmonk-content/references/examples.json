@@ -1,0 +1,681 @@
+{
+ "templates": [
+  {
+   "key": "example-tab-variations",
+   "category": "theory",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 60,
+   "default_target_bpm": 100,
+   "texts": {
+    "pt": {
+     "name": "Exemplo: pentatônica menor de Lá, forma 1",
+     "instructions": "Toque a forma 1 da pentatônica menor de Lá na 5ª casa, em colcheias.\nMostra: três tablaturas rotuladas e diagrama no modo \"both\"."
+    },
+    "en": {
+     "name": "Example: A minor pentatonic, box 1",
+     "instructions": "Play box 1 of the A minor pentatonic at the 5th fret, in eighth notes.\nShows: three labelled tablatures and a diagram in \"both\" mode."
+    }
+   },
+   "tablatures": [
+    {
+     "label": "Ascending",
+     "tempo_hint": 60,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       5,
+       null
+      ],
+      [
+       6,
+       3,
+       8,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       7,
+       7,
+       null
+      ],
+      [
+       4,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       11,
+       7,
+       null
+      ],
+      [
+       3,
+       13,
+       5,
+       null
+      ],
+      [
+       3,
+       15,
+       7,
+       null
+      ],
+      [
+       2,
+       17,
+       5,
+       null
+      ],
+      [
+       2,
+       19,
+       8,
+       null
+      ],
+      [
+       1,
+       21,
+       5,
+       null
+      ],
+      [
+       1,
+       23,
+       8,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Descending",
+     "tempo_hint": 60,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       1,
+       1,
+       8,
+       null
+      ],
+      [
+       1,
+       3,
+       5,
+       null
+      ],
+      [
+       2,
+       5,
+       8,
+       null
+      ],
+      [
+       2,
+       7,
+       5,
+       null
+      ],
+      [
+       3,
+       9,
+       7,
+       null
+      ],
+      [
+       3,
+       11,
+       5,
+       null
+      ],
+      [
+       4,
+       13,
+       7,
+       null
+      ],
+      [
+       4,
+       15,
+       5,
+       null
+      ],
+      [
+       5,
+       17,
+       7,
+       null
+      ],
+      [
+       5,
+       19,
+       5,
+       null
+      ],
+      [
+       6,
+       21,
+       8,
+       null
+      ],
+      [
+       6,
+       23,
+       5,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Legato",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       5,
+       null
+      ],
+      [
+       6,
+       3,
+       8,
+       "h"
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       7,
+       7,
+       "h"
+      ],
+      [
+       4,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       11,
+       7,
+       "h"
+      ],
+      [
+       3,
+       13,
+       5,
+       null
+      ],
+      [
+       3,
+       15,
+       7,
+       "h"
+      ],
+      [
+       2,
+       17,
+       5,
+       null
+      ],
+      [
+       2,
+       19,
+       8,
+       "h"
+      ],
+      [
+       1,
+       21,
+       5,
+       null
+      ],
+      [
+       1,
+       23,
+       8,
+       "h"
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "both",
+    "root": 9,
+    "scale": "minor_pentatonic",
+    "chord": "min7",
+    "chord_root": 9,
+    "extras": [
+     6
+    ],
+    "highlights": [
+     0,
+     3,
+     7
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 5,
+     "to": 8,
+     "shape": "E",
+     "position": 1
+    }
+   }
+  },
+  {
+   "key": "example-drop-d-riff",
+   "category": "technique",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 60,
+   "default_target_bpm": 120,
+   "tuning": "drop_d",
+   "texts": {
+    "pt": {
+     "name": "Exemplo: riff em Drop D, 6/8",
+     "instructions": "Power chords de um dedo nas cordas 6, 5 e 4, com notas abafadas entre eles.\nMostra: afinação drop_d, compasso 6/8, notas simultâneas, nota abafada \"x\", slide e diagrama manual."
+    },
+    "en": {
+     "name": "Example: Drop D riff, 6/8",
+     "instructions": "One-finger power chords on strings 6, 5 and 4, with muted notes between them.\nShows: drop_d tuning, 6/8, simultaneous notes, muted \"x\" note, slide and a manual diagram."
+    }
+   },
+   "tablature": {
+    "signature": "6/8",
+    "measures": 1,
+    "notes": [
+     [
+      6,
+      1,
+      0,
+      null
+     ],
+     [
+      5,
+      1,
+      0,
+      null
+     ],
+     [
+      4,
+      1,
+      0,
+      null
+     ],
+     [
+      6,
+      3,
+      "x",
+      null
+     ],
+     [
+      6,
+      5,
+      "x",
+      null
+     ],
+     [
+      6,
+      7,
+      3,
+      null
+     ],
+     [
+      5,
+      7,
+      3,
+      null
+     ],
+     [
+      4,
+      7,
+      3,
+      null
+     ],
+     [
+      6,
+      9,
+      "x",
+      null
+     ],
+     [
+      6,
+      11,
+      5,
+      "/"
+     ],
+     [
+      5,
+      11,
+      5,
+      "/"
+     ],
+     [
+      4,
+      11,
+      5,
+      "/"
+     ]
+    ]
+   },
+   "fretboard": {
+    "mode": "manual",
+    "root": 2,
+    "scale": "minor",
+    "chord": "major",
+    "chord_root": 2,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     false,
+     false,
+     false,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "marks": [
+     {
+      "string": 6,
+      "fret": 0,
+      "type": "root"
+     },
+     {
+      "string": 5,
+      "fret": 0,
+      "type": "fifth"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "type": "root"
+     },
+     {
+      "string": 6,
+      "fret": 5,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 5,
+      "type": "note"
+     },
+     {
+      "string": 4,
+      "fret": 5,
+      "type": "note"
+     }
+    ],
+    "name": "D5 · G5"
+   }
+  },
+  {
+   "key": "example-3nps-major",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 60,
+   "default_target_bpm": 110,
+   "texts": {
+    "pt": {
+     "name": "Exemplo: Sol maior, três notas por corda",
+     "instructions": "Toque a posição 1 de Sol maior com três notas por corda.\nMostra: região \"nps\" e notas do acorde em destaque."
+    },
+    "en": {
+     "name": "Example: G major, three notes per string",
+     "instructions": "Play position 1 of G major with three notes per string.\nShows: \"nps\" region and highlighted chord tones."
+    }
+   },
+   "fretboard": {
+    "mode": "scale",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [],
+    "highlights": [
+     0,
+     4,
+     7
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "nps",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    }
+   }
+  },
+  {
+   "key": "example-barre-chords",
+   "category": "technique",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 50,
+   "default_target_bpm": 80,
+   "chord_label_mode": "intervals",
+   "texts": {
+    "pt": {
+     "name": "Exemplo: pestanas e polegar",
+     "instructions": "Troque entre Fá, Si menor e Ré com baixo em Fá#, um acorde por compasso.\nMostra: pestana, casa inicial acima da 1ª e dedo \"T\" (polegar)."
+    },
+    "en": {
+     "name": "Example: barre and thumb chords",
+     "instructions": "Change between F, B minor and D over F#, one chord per measure.\nShows: barre, a starting fret above the 1st and the \"T\" (thumb) finger."
+    }
+   },
+   "chords": [
+    {
+     "name": "F",
+     "starting_fret": 1,
+     "barre": {
+      "row": 1,
+      "from": 6
+     },
+     "root": "F",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "Bm",
+     "starting_fret": 2,
+     "barre": {
+      "row": 1,
+      "from": 5
+     },
+     "root": "B",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "D/F#",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "D",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": "T"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "example-media",
+   "category": "improvisation",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 70,
+   "default_target_bpm": 90,
+   "texts": {
+    "pt": {
+     "name": "Exemplo: vídeo e áudio",
+     "instructions": "Mostra: clipe mínimo (só o link), clipe com trecho em loop, base em loop e áudio de referência.\nOs links deste exemplo são marcadores de formato: nunca os use em conteúdo real."
+    },
+    "en": {
+     "name": "Example: video and audio",
+     "instructions": "Shows: a minimal clip (link only), a clip with a looped section, a looped backing track and a reference audio.\nThe links of this example are shape placeholders: never use them in real content."
+    }
+   },
+   "clips": [
+    {
+     "url": "https://youtu.be/dQw4w9WgXcQ"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+     "start_seconds": 30,
+     "end_seconds": 95,
+     "name": "Section A",
+     "loop": true
+    }
+   ],
+   "audio_items": [
+    {
+     "url": "https://example.com/backing-a-minor-90.mp3",
+     "name": "Backing in A minor, 90 bpm",
+     "kind": "backing",
+     "loop": true
+    },
+    {
+     "url": "https://example.com/reference-lick.mp3",
+     "start_seconds": 4,
+     "end_seconds": 12,
+     "name": "Reference lick",
+     "kind": "reference",
+     "loop": false
+    }
+   ]
+  }
+ ]
+}
