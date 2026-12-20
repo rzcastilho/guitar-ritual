@@ -1,0 +1,1157 @@
+{
+ "templates": [
+  {
+   "key": "alt-picking-outside-inside-crossing",
+   "category": "technique",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 60,
+   "default_target_bpm": 100,
+   "texts": {
+    "pt": {
+     "name": "Palhetada alternada: troca de corda por fora e por dentro",
+     "instructions": "Em semicolcheias, nas cordas 2 e 1. Por fora: 5-6-8 na 2ª corda (dedos 1-2-4) e a casa 7 da 1ª corda (dedo 3), começando com palhetada para baixo. Por dentro: 8-7-5 na 1ª corda (dedos 4-3-1) e a casa 6 da 2ª corda (dedo 2), também começando para baixo. Repita cada forma em loop, sem nunca quebrar a alternância.\nO que desenvolve: as duas trocas de corda que existem na palhetada alternada. Por fora a palheta contorna o par de cordas; por dentro ela fica presa entre as duas. Toda frase rápida é uma mistura dessas duas trocas.\nOuça: a nota que cai na corda nova com o mesmo volume e no mesmo tempo das outras. Quase todo mundo tem uma troca mais fraca: dê a ela o dobro do tempo.\nErros comuns: repetir a direção da palhetada na troca de corda, abrir demais o movimento para alcançar a outra corda, acentuar sem querer a primeira nota depois da troca.\nSuba 5 bpm só depois de quatro repetições seguidas limpas de cada forma."
+    },
+    "en": {
+     "name": "Alternate picking: outside and inside string changes",
+     "instructions": "Sixteenth notes on strings 2 and 1. Outside: 5-6-8 on the 2nd string (fingers 1-2-4) and fret 7 on the 1st string (finger 3), starting on a downstroke. Inside: 8-7-5 on the 1st string (fingers 4-3-1) and fret 6 on the 2nd string (finger 2), also starting on a downstroke. Loop each form and never break the down-up alternation.\nWhat it builds: the only two string changes alternate picking has. Outside, the pick travels around the pair of strings; inside, it is trapped between them. Every fast line is a mix of these two changes.\nListen for: the note that lands on the new string at the same volume and in the same time as the others. Almost everyone has a weaker change: give it twice the time.\nCommon mistakes: repeating the pick direction at the string change, opening the motion too wide to reach the other string, accenting the first note after the change without meaning to.\nGo up 5 bpm only after four clean repetitions in a row of each form."
+    }
+   },
+   "tablatures": [
+    {
+     "label": "Outside",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       2,
+       1,
+       5,
+       null
+      ],
+      [
+       2,
+       2,
+       6,
+       null
+      ],
+      [
+       2,
+       3,
+       8,
+       null
+      ],
+      [
+       1,
+       4,
+       7,
+       null
+      ],
+      [
+       2,
+       5,
+       5,
+       null
+      ],
+      [
+       2,
+       6,
+       6,
+       null
+      ],
+      [
+       2,
+       7,
+       8,
+       null
+      ],
+      [
+       1,
+       8,
+       7,
+       null
+      ],
+      [
+       2,
+       9,
+       5,
+       null
+      ],
+      [
+       2,
+       10,
+       6,
+       null
+      ],
+      [
+       2,
+       11,
+       8,
+       null
+      ],
+      [
+       1,
+       12,
+       7,
+       null
+      ],
+      [
+       2,
+       13,
+       5,
+       null
+      ],
+      [
+       2,
+       14,
+       6,
+       null
+      ],
+      [
+       2,
+       15,
+       8,
+       null
+      ],
+      [
+       1,
+       16,
+       7,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Inside",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       1,
+       1,
+       8,
+       null
+      ],
+      [
+       1,
+       2,
+       7,
+       null
+      ],
+      [
+       1,
+       3,
+       5,
+       null
+      ],
+      [
+       2,
+       4,
+       6,
+       null
+      ],
+      [
+       1,
+       5,
+       8,
+       null
+      ],
+      [
+       1,
+       6,
+       7,
+       null
+      ],
+      [
+       1,
+       7,
+       5,
+       null
+      ],
+      [
+       2,
+       8,
+       6,
+       null
+      ],
+      [
+       1,
+       9,
+       8,
+       null
+      ],
+      [
+       1,
+       10,
+       7,
+       null
+      ],
+      [
+       1,
+       11,
+       5,
+       null
+      ],
+      [
+       2,
+       12,
+       6,
+       null
+      ],
+      [
+       1,
+       13,
+       8,
+       null
+      ],
+      [
+       1,
+       14,
+       7,
+       null
+      ],
+      [
+       1,
+       15,
+       5,
+       null
+      ],
+      [
+       2,
+       16,
+       6,
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "alt-picking-3nps-a-minor",
+   "category": "technique",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 60,
+   "default_target_bpm": 100,
+   "texts": {
+    "pt": {
+     "name": "Palhetada alternada: Lá menor com três notas por corda",
+     "instructions": "Toque Lá menor natural com três notas por corda a partir da 5ª casa da 6ª corda, subindo até a 10ª casa da 1ª corda e descendo pelo mesmo caminho, em semicolcheias e com palhetada alternada estrita (comece para baixo).\nO que desenvolve: resistência e regularidade em linhas longas. Com três notas por corda, a troca de corda alterna sozinha entre por fora e por dentro, e o acento do tempo muda de dedo e de direção a cada corda.\nOuça: o acento caindo no clique, a cada quatro notas, e não na primeira nota de cada corda. Se a escala soar em grupos de três, você está acentuando a troca de corda.\nErros comuns: emendar duas palhetadas na mesma direção ao trocar de corda, apressar nas cordas agudas, deixar o dedo 4 longe do braço nas aberturas de três casas.\nQuando subir e descer sem parar estiver limpo, suba 5 bpm."
+    },
+    "en": {
+     "name": "Alternate picking: A minor, three notes per string",
+     "instructions": "Play A natural minor with three notes per string from the 5th fret of the 6th string, up to the 10th fret of the 1st string and back down the same way, in sixteenth notes with strict alternate picking (start on a downstroke).\nWhat it builds: stamina and evenness over long lines. With three notes per string the string change alternates by itself between outside and inside, and the beat accent moves to a new finger and a new pick direction on every string.\nListen for: the accent landing on the click, every four notes, and not on the first note of each string. If the scale sounds in groups of three, you are accenting the string change.\nCommon mistakes: sweeping two strokes in the same direction at the string change, rushing on the high strings, letting finger 4 fly away from the neck on the wide stretches.\nWhen up and down without stopping is clean, go up 5 bpm."
+    }
+   },
+   "tablatures": [
+    {
+     "label": "Asc",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       5,
+       null
+      ],
+      [
+       6,
+       2,
+       7,
+       null
+      ],
+      [
+       6,
+       3,
+       8,
+       null
+      ],
+      [
+       5,
+       4,
+       5,
+       null
+      ],
+      [
+       5,
+       5,
+       7,
+       null
+      ],
+      [
+       5,
+       6,
+       8,
+       null
+      ],
+      [
+       4,
+       7,
+       5,
+       null
+      ],
+      [
+       4,
+       8,
+       7,
+       null
+      ],
+      [
+       4,
+       9,
+       9,
+       null
+      ],
+      [
+       3,
+       10,
+       5,
+       null
+      ],
+      [
+       3,
+       11,
+       7,
+       null
+      ],
+      [
+       3,
+       12,
+       9,
+       null
+      ],
+      [
+       2,
+       13,
+       6,
+       null
+      ],
+      [
+       2,
+       14,
+       8,
+       null
+      ],
+      [
+       2,
+       15,
+       10,
+       null
+      ],
+      [
+       1,
+       16,
+       7,
+       null
+      ],
+      [
+       1,
+       17,
+       8,
+       null
+      ],
+      [
+       1,
+       18,
+       10,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Desc",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       1,
+       1,
+       10,
+       null
+      ],
+      [
+       1,
+       2,
+       8,
+       null
+      ],
+      [
+       1,
+       3,
+       7,
+       null
+      ],
+      [
+       2,
+       4,
+       10,
+       null
+      ],
+      [
+       2,
+       5,
+       8,
+       null
+      ],
+      [
+       2,
+       6,
+       6,
+       null
+      ],
+      [
+       3,
+       7,
+       9,
+       null
+      ],
+      [
+       3,
+       8,
+       7,
+       null
+      ],
+      [
+       3,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       10,
+       9,
+       null
+      ],
+      [
+       4,
+       11,
+       7,
+       null
+      ],
+      [
+       4,
+       12,
+       5,
+       null
+      ],
+      [
+       5,
+       13,
+       8,
+       null
+      ],
+      [
+       5,
+       14,
+       7,
+       null
+      ],
+      [
+       5,
+       15,
+       5,
+       null
+      ],
+      [
+       6,
+       16,
+       8,
+       null
+      ],
+      [
+       6,
+       17,
+       7,
+       null
+      ],
+      [
+       6,
+       18,
+       5,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 9,
+    "scale": "minor",
+    "chord": "minor",
+    "chord_root": 9,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "nps",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    }
+   }
+  },
+  {
+   "key": "alt-picking-string-skipping-pentatonic",
+   "category": "technique",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 90,
+   "texts": {
+    "pt": {
+     "name": "Palhetada alternada: salto de corda na pentatônica",
+     "instructions": "Na posição 1 da pentatônica menor de Lá (5ª casa), toque duas notas por corda em semicolcheias, pulando uma corda e voltando uma: 6ª, 4ª, 5ª, 3ª, 4ª, 2ª, 3ª, 1ª. Palhetada alternada estrita, começando para baixo; depois de subir, faça o caminho inverso.\nO que desenvolve: precisão da mão direita em distâncias maiores que a corda vizinha, sem olhar para ela, e o abafamento das cordas que ficam no meio do salto.\nOuça: silêncio na corda pulada e a primeira nota depois do salto soando cheia, sem o estalo de quem chegou atrasado.\nErros comuns: tirar o apoio da mão direita para saltar, deixar a corda do meio soar, encurtar a segunda nota de cada corda para ganhar tempo.\nEste é o exercício mais lento do plano: comece abaixo do andamento dos outros e só suba 5 bpm com o salto no tempo."
+    },
+    "en": {
+     "name": "Alternate picking: pentatonic string skipping",
+     "instructions": "In box 1 of the A minor pentatonic (5th fret), play two notes per string in sixteenth notes, skipping one string and coming back one: 6th, 4th, 5th, 3rd, 4th, 2nd, 3rd, 1st. Strict alternate picking, starting on a downstroke; after going up, play the same path backwards.\nWhat it builds: picking-hand accuracy over distances wider than the next string, without looking at it, and muting of the strings in the middle of the skip.\nListen for: silence on the skipped string and a full first note after the skip, without the click of arriving late.\nCommon mistakes: lifting the picking-hand anchor to make the skip, letting the middle string ring, cutting the second note of each string short to buy time.\nThis is the slowest exercise of the plan: start below the tempo of the others and go up 5 bpm only when the skip lands in time."
+    }
+   },
+   "tablatures": [
+    {
+     "label": "Asc",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       6,
+       1,
+       5,
+       null
+      ],
+      [
+       6,
+       2,
+       8,
+       null
+      ],
+      [
+       4,
+       3,
+       5,
+       null
+      ],
+      [
+       4,
+       4,
+       7,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       6,
+       7,
+       null
+      ],
+      [
+       3,
+       7,
+       5,
+       null
+      ],
+      [
+       3,
+       8,
+       7,
+       null
+      ],
+      [
+       4,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       10,
+       7,
+       null
+      ],
+      [
+       2,
+       11,
+       5,
+       null
+      ],
+      [
+       2,
+       12,
+       8,
+       null
+      ],
+      [
+       3,
+       13,
+       5,
+       null
+      ],
+      [
+       3,
+       14,
+       7,
+       null
+      ],
+      [
+       1,
+       15,
+       5,
+       null
+      ],
+      [
+       1,
+       16,
+       8,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Desc",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       1,
+       1,
+       8,
+       null
+      ],
+      [
+       1,
+       2,
+       5,
+       null
+      ],
+      [
+       3,
+       3,
+       7,
+       null
+      ],
+      [
+       3,
+       4,
+       5,
+       null
+      ],
+      [
+       2,
+       5,
+       8,
+       null
+      ],
+      [
+       2,
+       6,
+       5,
+       null
+      ],
+      [
+       4,
+       7,
+       7,
+       null
+      ],
+      [
+       4,
+       8,
+       5,
+       null
+      ],
+      [
+       3,
+       9,
+       7,
+       null
+      ],
+      [
+       3,
+       10,
+       5,
+       null
+      ],
+      [
+       5,
+       11,
+       7,
+       null
+      ],
+      [
+       5,
+       12,
+       5,
+       null
+      ],
+      [
+       4,
+       13,
+       7,
+       null
+      ],
+      [
+       4,
+       14,
+       5,
+       null
+      ],
+      [
+       6,
+       15,
+       8,
+       null
+      ],
+      [
+       6,
+       16,
+       5,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 9,
+    "scale": "minor_pentatonic",
+    "chord": "minor",
+    "chord_root": 9,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 5,
+     "to": 8,
+     "shape": "E",
+     "position": 1
+    }
+   }
+  },
+  {
+   "key": "alt-picking-speed-bursts",
+   "category": "technique",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 70,
+   "default_target_bpm": 110,
+   "texts": {
+    "pt": {
+     "name": "Palhetada alternada: rajadas de velocidade",
+     "instructions": "Na 2ª corda, casas 5-6-8-6 (dedos 1-2-4-2): dois tempos em colcheias e, sem parar, dois tempos com as mesmas notas em semicolcheias. Repita em loop, sempre alternando a palhetada.\nO que desenvolve: velocidade em doses curtas. A mão aprende o movimento rápido durante dois tempos e descansa nas colcheias antes que a tensão se instale.\nOuça: as semicolcheias com o mesmo som das colcheias, só mais próximas; a volta para as colcheias exatamente no clique.\nErros comuns: apertar a palheta e travar o antebraço na rajada, aumentar o movimento para tocar mais forte, atropelar a primeira colcheia depois da rajada.\nSe a rajada sair limpa quatro vezes seguidas, suba 5 bpm; se o ombro ou o antebraço endurecerem, desça 10."
+    },
+    "en": {
+     "name": "Alternate picking: speed bursts",
+     "instructions": "On the 2nd string, frets 5-6-8-6 (fingers 1-2-4-2): two beats in eighth notes and, without stopping, two beats of the same notes in sixteenths. Loop it, always alternating the pick.\nWhat it builds: speed in small doses. The hand learns the fast motion for two beats and rests on the eighth notes before tension sets in.\nListen for: sixteenths that sound like the eighths, only closer together; the return to eighth notes exactly on the click.\nCommon mistakes: squeezing the pick and locking the forearm in the burst, widening the motion to play louder, rushing the first eighth note after the burst.\nIf the burst is clean four times in a row, go up 5 bpm; if the shoulder or forearm stiffens, drop 10."
+    }
+   },
+   "tablature": {
+    "signature": "4/4",
+    "measures": 1,
+    "notes": [
+     [
+      2,
+      1,
+      5,
+      null
+     ],
+     [
+      2,
+      3,
+      6,
+      null
+     ],
+     [
+      2,
+      5,
+      8,
+      null
+     ],
+     [
+      2,
+      7,
+      6,
+      null
+     ],
+     [
+      2,
+      9,
+      5,
+      null
+     ],
+     [
+      2,
+      10,
+      6,
+      null
+     ],
+     [
+      2,
+      11,
+      8,
+      null
+     ],
+     [
+      2,
+      12,
+      6,
+      null
+     ],
+     [
+      2,
+      13,
+      5,
+      null
+     ],
+     [
+      2,
+      14,
+      6,
+      null
+     ],
+     [
+      2,
+      15,
+      8,
+      null
+     ],
+     [
+      2,
+      16,
+      6,
+      null
+     ]
+    ]
+   }
+  }
+ ],
+ "plans": [
+  {
+   "key": "alternate-picking-six-days",
+   "level": "intermediate",
+   "topics": [
+    "technique",
+    "scales"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Palhetada alternada em 6 dias",
+     "description": "Seis dias por semana, 45 minutos por dia, domingo livre. Todo dia começa com 5 minutos de cromático e segue com o trabalho pesado enquanto as mãos estão frescas; o foco gira: segunda, uma corda e trocas de corda; terça e quinta, trocas de corda, três notas por corda e rajadas; quarta e sexta, salto de corda; sábado, revisão em blocos curtos de 10 minutos. A pentatônica fecha segunda, quarta e sábado como aplicação, em colcheias. Os mesmos exercícios voltam 5 a 10 bpm mais rápidos ao longo da semana: se um andamento ainda não sair limpo, repita o da sessão anterior."
+    },
+    "en": {
+     "title": "Alternate picking in 6 days",
+     "description": "Six days a week, 45 minutes a day, Sunday off. Every day opens with 5 minutes of chromatic warm-up and goes on to the hard work while the hands are fresh; the focus rotates: Monday, one string and string changes; Tuesday and Thursday, string changes, three notes per string and speed bursts; Wednesday and Friday, string skipping; Saturday, a review in short 10-minute blocks. The pentatonic closes Monday, Wednesday and Saturday as application, in eighth notes. The same exercises come back 5 to 10 bpm faster through the week: if a tempo is not clean yet, repeat the one from the previous session."
+    }
+   },
+   "blocks": [
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alternate-picking-single-string",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 10,
+     "start_bpm": 80,
+     "target_bpm": 120,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-outside-inside-crossing",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "pentatonic-minor-box-1",
+     "day": 1,
+     "position": 4,
+     "duration_minutes": 15,
+     "start_bpm": 100,
+     "target_bpm": 130,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-outside-inside-crossing",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-3nps-a-minor",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 20,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-speed-bursts",
+     "day": 2,
+     "position": 4,
+     "duration_minutes": 10,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 80,
+     "target_bpm": 110,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alternate-picking-single-string",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 10,
+     "start_bpm": 90,
+     "target_bpm": 130,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-string-skipping-pentatonic",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 20,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "pentatonic-minor-box-1",
+     "day": 3,
+     "position": 4,
+     "duration_minutes": 10,
+     "start_bpm": 110,
+     "target_bpm": 140,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 80,
+     "target_bpm": 110,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-outside-inside-crossing",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-3nps-a-minor",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 15,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-speed-bursts",
+     "day": 4,
+     "position": 4,
+     "duration_minutes": 10,
+     "start_bpm": 80,
+     "target_bpm": 110,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 90,
+     "target_bpm": 120,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alternate-picking-single-string",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 10,
+     "start_bpm": 100,
+     "target_bpm": 140,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-string-skipping-pentatonic",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-3nps-a-minor",
+     "day": 5,
+     "position": 4,
+     "duration_minutes": 15,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "chromatic-1-2-3-4",
+     "day": 6,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 90,
+     "target_bpm": 120,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-speed-bursts",
+     "day": 6,
+     "position": 2,
+     "duration_minutes": 10,
+     "start_bpm": 90,
+     "target_bpm": 120,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-outside-inside-crossing",
+     "day": 6,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "alt-picking-string-skipping-pentatonic",
+     "day": 6,
+     "position": 4,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "pentatonic-minor-box-1",
+     "day": 6,
+     "position": 5,
+     "duration_minutes": 10,
+     "start_bpm": 120,
+     "target_bpm": 150,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  }
+ ]
+}

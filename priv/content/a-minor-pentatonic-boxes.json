@@ -1,0 +1,979 @@
+{
+  "templates": [
+    {
+      "key": "a-minor-pentatonic-box-1",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 110,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor de Lá — posição 1",
+          "instructions": "Toque a posição 1 na 5ª casa, da 6ª à 1ª corda e de volta, em colcheias com palhetada alternada: dedo 1 na casa 5, dedo 3 na casa 7, dedo 4 na casa 8. As tônicas (Lá) estão na 6ª corda casa 5, na 4ª corda casa 7 e na 1ª corda casa 5.\nÉ o desenho mais usado em solos de rock e blues e o ponto de partida para ligar as outras quatro posições.\nOuça se as duas notas de cada corda têm o mesmo volume; o erro comum é levantar demais o dedo 4. Suba 5 bpm só depois de três voltas limpas seguidas."
+        },
+        "en": {
+          "name": "A minor pentatonic — box 1",
+          "instructions": "Play box 1 at the 5th fret, from the 6th string to the 1st and back, in eighth notes with alternate picking: finger 1 on fret 5, finger 3 on fret 7, finger 4 on fret 8. The roots (A) are on the 6th string fret 5, the 4th string fret 7 and the 1st string fret 5.\nIt is the most used shape in rock and blues solos and the starting point for linking the other four boxes.\nListen for both notes of each string at the same volume; the common mistake is lifting finger 4 too far. Go up 5 bpm only after three clean rounds in a row."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            5,
+            null
+          ],
+          [
+            6,
+            3,
+            8,
+            null
+          ],
+          [
+            5,
+            5,
+            5,
+            null
+          ],
+          [
+            5,
+            7,
+            7,
+            null
+          ],
+          [
+            4,
+            9,
+            5,
+            null
+          ],
+          [
+            4,
+            11,
+            7,
+            null
+          ],
+          [
+            3,
+            13,
+            5,
+            null
+          ],
+          [
+            3,
+            15,
+            7,
+            null
+          ],
+          [
+            2,
+            17,
+            5,
+            null
+          ],
+          [
+            2,
+            19,
+            8,
+            null
+          ],
+          [
+            1,
+            21,
+            5,
+            null
+          ],
+          [
+            1,
+            23,
+            8,
+            null
+          ],
+          [
+            1,
+            25,
+            8,
+            null
+          ],
+          [
+            1,
+            27,
+            5,
+            null
+          ],
+          [
+            2,
+            29,
+            8,
+            null
+          ],
+          [
+            2,
+            31,
+            5,
+            null
+          ],
+          [
+            3,
+            33,
+            7,
+            null
+          ],
+          [
+            3,
+            35,
+            5,
+            null
+          ],
+          [
+            4,
+            37,
+            7,
+            null
+          ],
+          [
+            4,
+            39,
+            5,
+            null
+          ],
+          [
+            5,
+            41,
+            7,
+            null
+          ],
+          [
+            5,
+            43,
+            5,
+            null
+          ],
+          [
+            6,
+            45,
+            8,
+            null
+          ],
+          [
+            6,
+            47,
+            5,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 9,
+        "scale": "minor_pentatonic",
+        "chord": "minor",
+        "chord_root": 9,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "nps",
+          "from": 0,
+          "to": 17,
+          "shape": "E",
+          "position": 1
+        }
+      }
+    },
+    {
+      "key": "a-minor-pentatonic-box-2",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor de Lá — posição 2",
+          "instructions": "Toque a posição 2 entre as casas 7 e 10, da 6ª à 1ª corda e de volta, em colcheias: dedos 2 e 4 nas cordas 6, 2 e 1 (casas 8 e 10), dedos 1 e 4 nas cordas 5 e 4 (casas 7 e 10), dedos 1 e 3 na 3ª corda (casas 7 e 9). As tônicas estão na 4ª corda casa 7 e na 2ª corda casa 10.\nContinua a posição 1 para o agudo (as notas mais altas da posição 1 são as mais baixas daqui) e traz a abertura de três casas entre os dedos 1 e 4.\nMantenha o polegar atrás do braço para a abertura não puxar a nota para fora da afinação; o erro comum é perder a 3ª corda, a única com casas 7 e 9. Suba o andamento só com todas as notas iguais."
+        },
+        "en": {
+          "name": "A minor pentatonic — box 2",
+          "instructions": "Play box 2 between frets 7 and 10, from the 6th string to the 1st and back, in eighth notes: fingers 2 and 4 on strings 6, 2 and 1 (frets 8 and 10), fingers 1 and 4 on strings 5 and 4 (frets 7 and 10), fingers 1 and 3 on the 3rd string (frets 7 and 9). The roots are on the 4th string fret 7 and the 2nd string fret 10.\nIt continues box 1 up the neck (the higher notes of box 1 are the lower notes here) and brings in the three-fret stretch between fingers 1 and 4.\nKeep the thumb behind the neck so the stretch does not pull notes sharp; the common mistake is missing the 3rd string, the only one with frets 7 and 9. Raise the tempo only when every note sounds the same."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            8,
+            null
+          ],
+          [
+            6,
+            3,
+            10,
+            null
+          ],
+          [
+            5,
+            5,
+            7,
+            null
+          ],
+          [
+            5,
+            7,
+            10,
+            null
+          ],
+          [
+            4,
+            9,
+            7,
+            null
+          ],
+          [
+            4,
+            11,
+            10,
+            null
+          ],
+          [
+            3,
+            13,
+            7,
+            null
+          ],
+          [
+            3,
+            15,
+            9,
+            null
+          ],
+          [
+            2,
+            17,
+            8,
+            null
+          ],
+          [
+            2,
+            19,
+            10,
+            null
+          ],
+          [
+            1,
+            21,
+            8,
+            null
+          ],
+          [
+            1,
+            23,
+            10,
+            null
+          ],
+          [
+            1,
+            25,
+            10,
+            null
+          ],
+          [
+            1,
+            27,
+            8,
+            null
+          ],
+          [
+            2,
+            29,
+            10,
+            null
+          ],
+          [
+            2,
+            31,
+            8,
+            null
+          ],
+          [
+            3,
+            33,
+            9,
+            null
+          ],
+          [
+            3,
+            35,
+            7,
+            null
+          ],
+          [
+            4,
+            37,
+            10,
+            null
+          ],
+          [
+            4,
+            39,
+            7,
+            null
+          ],
+          [
+            5,
+            41,
+            10,
+            null
+          ],
+          [
+            5,
+            43,
+            7,
+            null
+          ],
+          [
+            6,
+            45,
+            10,
+            null
+          ],
+          [
+            6,
+            47,
+            8,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 9,
+        "scale": "minor_pentatonic",
+        "chord": "minor",
+        "chord_root": 9,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "nps",
+          "from": 0,
+          "to": 17,
+          "shape": "E",
+          "position": 2
+        }
+      }
+    },
+    {
+      "key": "a-minor-pentatonic-box-3",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor de Lá — posição 3",
+          "instructions": "Toque a posição 3 entre as casas 9 e 13, da 6ª à 1ª corda e de volta, em colcheias: dedos 1 e 3 nas casas 10 e 12 das cordas 6, 5, 4 e 1; na 3ª corda recue o dedo 1 para a casa 9 (casas 9 e 12); na 2ª corda use as casas 10 e 13. As tônicas estão na 5ª corda casa 12 e na 2ª corda casa 10.\nÉ a posição do meio do braço: ensina as pequenas mudanças de posição da mão nas cordas 3 e 2 sem perder o desenho.\nOuça a passagem da 4ª para a 3ª corda, onde a mão se desloca; o erro comum é tocar a casa 10 na 3ª corda por hábito. Pratique devagar até a mudança sair sem olhar."
+        },
+        "en": {
+          "name": "A minor pentatonic — box 3",
+          "instructions": "Play box 3 between frets 9 and 13, from the 6th string to the 1st and back, in eighth notes: fingers 1 and 3 on frets 10 and 12 of strings 6, 5, 4 and 1; on the 3rd string pull finger 1 back to fret 9 (frets 9 and 12); on the 2nd string use frets 10 and 13. The roots are on the 5th string fret 12 and the 2nd string fret 10.\nIt is the middle of the neck: it teaches the small hand shifts on strings 3 and 2 without losing the shape.\nListen to the move from the 4th to the 3rd string, where the hand shifts; the common mistake is playing fret 10 on the 3rd string out of habit. Practice slowly until the shift happens without looking."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            10,
+            null
+          ],
+          [
+            6,
+            3,
+            12,
+            null
+          ],
+          [
+            5,
+            5,
+            10,
+            null
+          ],
+          [
+            5,
+            7,
+            12,
+            null
+          ],
+          [
+            4,
+            9,
+            10,
+            null
+          ],
+          [
+            4,
+            11,
+            12,
+            null
+          ],
+          [
+            3,
+            13,
+            9,
+            null
+          ],
+          [
+            3,
+            15,
+            12,
+            null
+          ],
+          [
+            2,
+            17,
+            10,
+            null
+          ],
+          [
+            2,
+            19,
+            13,
+            null
+          ],
+          [
+            1,
+            21,
+            10,
+            null
+          ],
+          [
+            1,
+            23,
+            12,
+            null
+          ],
+          [
+            1,
+            25,
+            12,
+            null
+          ],
+          [
+            1,
+            27,
+            10,
+            null
+          ],
+          [
+            2,
+            29,
+            13,
+            null
+          ],
+          [
+            2,
+            31,
+            10,
+            null
+          ],
+          [
+            3,
+            33,
+            12,
+            null
+          ],
+          [
+            3,
+            35,
+            9,
+            null
+          ],
+          [
+            4,
+            37,
+            12,
+            null
+          ],
+          [
+            4,
+            39,
+            10,
+            null
+          ],
+          [
+            5,
+            41,
+            12,
+            null
+          ],
+          [
+            5,
+            43,
+            10,
+            null
+          ],
+          [
+            6,
+            45,
+            12,
+            null
+          ],
+          [
+            6,
+            47,
+            10,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 9,
+        "scale": "minor_pentatonic",
+        "chord": "minor",
+        "chord_root": 9,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "nps",
+          "from": 0,
+          "to": 17,
+          "shape": "E",
+          "position": 3
+        }
+      }
+    },
+    {
+      "key": "a-minor-pentatonic-box-4",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor de Lá — posição 4",
+          "instructions": "Toque a posição 4 na 12ª casa, da 6ª à 1ª corda e de volta, em colcheias: casas 12 e 15 nas cordas 6, 5 e 1 (dedos 1 e 4), casas 12 e 14 nas cordas 4 e 3 (dedos 1 e 3), casas 13 e 15 na 2ª corda (dedos 2 e 4). As tônicas estão na 5ª corda casa 12 e na 3ª corda casa 14.\nLeva a escala para a região aguda, onde as casas são mais estreitas, e é o mesmo desenho das cordas soltas uma oitava acima.\nNa 2ª corda a mão não sai do lugar: só trocam os dedos; o erro comum é deslocar a mão inteira e errar a volta. Suba o andamento só quando a 2ª corda soar tão firme quanto as outras."
+        },
+        "en": {
+          "name": "A minor pentatonic — box 4",
+          "instructions": "Play box 4 at the 12th fret, from the 6th string to the 1st and back, in eighth notes: frets 12 and 15 on strings 6, 5 and 1 (fingers 1 and 4), frets 12 and 14 on strings 4 and 3 (fingers 1 and 3), frets 13 and 15 on the 2nd string (fingers 2 and 4). The roots are on the 5th string fret 12 and the 3rd string fret 14.\nIt takes the scale to the upper register, where the frets are narrower, and it is the open-position shape one octave up.\nOn the 2nd string the hand stays put: only the fingers change; the common mistake is moving the whole hand and missing the way back. Raise the tempo only when the 2nd string sounds as solid as the others."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            12,
+            null
+          ],
+          [
+            6,
+            3,
+            15,
+            null
+          ],
+          [
+            5,
+            5,
+            12,
+            null
+          ],
+          [
+            5,
+            7,
+            15,
+            null
+          ],
+          [
+            4,
+            9,
+            12,
+            null
+          ],
+          [
+            4,
+            11,
+            14,
+            null
+          ],
+          [
+            3,
+            13,
+            12,
+            null
+          ],
+          [
+            3,
+            15,
+            14,
+            null
+          ],
+          [
+            2,
+            17,
+            13,
+            null
+          ],
+          [
+            2,
+            19,
+            15,
+            null
+          ],
+          [
+            1,
+            21,
+            12,
+            null
+          ],
+          [
+            1,
+            23,
+            15,
+            null
+          ],
+          [
+            1,
+            25,
+            15,
+            null
+          ],
+          [
+            1,
+            27,
+            12,
+            null
+          ],
+          [
+            2,
+            29,
+            15,
+            null
+          ],
+          [
+            2,
+            31,
+            13,
+            null
+          ],
+          [
+            3,
+            33,
+            14,
+            null
+          ],
+          [
+            3,
+            35,
+            12,
+            null
+          ],
+          [
+            4,
+            37,
+            14,
+            null
+          ],
+          [
+            4,
+            39,
+            12,
+            null
+          ],
+          [
+            5,
+            41,
+            15,
+            null
+          ],
+          [
+            5,
+            43,
+            12,
+            null
+          ],
+          [
+            6,
+            45,
+            15,
+            null
+          ],
+          [
+            6,
+            47,
+            12,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 9,
+        "scale": "minor_pentatonic",
+        "chord": "minor",
+        "chord_root": 9,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "frets",
+          "from": 12,
+          "to": 15,
+          "shape": "E",
+          "position": 1
+        }
+      }
+    },
+    {
+      "key": "a-minor-pentatonic-box-5",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "Pentatônica menor de Lá — posição 5",
+          "instructions": "Toque a posição 5 entre as casas 2 e 5, da 6ª à 1ª corda e de volta, em colcheias: dedos 2 e 4 nas casas 3 e 5 das cordas 6, 5, 2 e 1; dedos 1 e 4 nas casas 2 e 5 das cordas 4 e 3. As tônicas estão na 6ª corda casa 5, na 3ª corda casa 2 e na 1ª corda casa 5.\nFecha o ciclo: fica logo abaixo da posição 1 (as notas da casa 5 são as mesmas) e se repete doze casas acima, entre as casas 14 e 17.\nAqui as casas são largas: mantenha o dedo 4 curvado e perto da corda; o erro comum é abafar a casa 5 nas cordas 4 e 3 por causa da abertura. Quando estiver limpa, emende com a posição 1 sem parar."
+        },
+        "en": {
+          "name": "A minor pentatonic — box 5",
+          "instructions": "Play box 5 between frets 2 and 5, from the 6th string to the 1st and back, in eighth notes: fingers 2 and 4 on frets 3 and 5 of strings 6, 5, 2 and 1; fingers 1 and 4 on frets 2 and 5 of strings 4 and 3. The roots are on the 6th string fret 5, the 3rd string fret 2 and the 1st string fret 5.\nIt closes the cycle: it sits right below box 1 (the fret-5 notes are shared) and repeats twelve frets up, between frets 14 and 17.\nThe frets are wide here: keep finger 4 curved and close to the string; the common mistake is muting fret 5 on strings 4 and 3 because of the stretch. Once it is clean, run straight into box 1 without stopping."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            3,
+            null
+          ],
+          [
+            6,
+            3,
+            5,
+            null
+          ],
+          [
+            5,
+            5,
+            3,
+            null
+          ],
+          [
+            5,
+            7,
+            5,
+            null
+          ],
+          [
+            4,
+            9,
+            2,
+            null
+          ],
+          [
+            4,
+            11,
+            5,
+            null
+          ],
+          [
+            3,
+            13,
+            2,
+            null
+          ],
+          [
+            3,
+            15,
+            5,
+            null
+          ],
+          [
+            2,
+            17,
+            3,
+            null
+          ],
+          [
+            2,
+            19,
+            5,
+            null
+          ],
+          [
+            1,
+            21,
+            3,
+            null
+          ],
+          [
+            1,
+            23,
+            5,
+            null
+          ],
+          [
+            1,
+            25,
+            5,
+            null
+          ],
+          [
+            1,
+            27,
+            3,
+            null
+          ],
+          [
+            2,
+            29,
+            5,
+            null
+          ],
+          [
+            2,
+            31,
+            3,
+            null
+          ],
+          [
+            3,
+            33,
+            5,
+            null
+          ],
+          [
+            3,
+            35,
+            2,
+            null
+          ],
+          [
+            4,
+            37,
+            5,
+            null
+          ],
+          [
+            4,
+            39,
+            2,
+            null
+          ],
+          [
+            5,
+            41,
+            5,
+            null
+          ],
+          [
+            5,
+            43,
+            3,
+            null
+          ],
+          [
+            6,
+            45,
+            5,
+            null
+          ],
+          [
+            6,
+            47,
+            3,
+            null
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 9,
+        "scale": "minor_pentatonic",
+        "chord": "minor",
+        "chord_root": 9,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "nps",
+          "from": 0,
+          "to": 17,
+          "shape": "E",
+          "position": 5
+        }
+      }
+    }
+  ]
+}
