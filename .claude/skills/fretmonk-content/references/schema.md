@@ -77,9 +77,11 @@ All of these keys are required (`region`, `marks`, `name` may be omitted and def
   `lydian` `mixolydian` `locrian` `harmonic_minor` `melodic_minor`.
 - `chord`: `major` `minor` `dom7` `maj7` `min7` `min_maj7` `maj6` `min6` `sus2` `sus4` `add9`
   `dom9` `diminished` `dim7` `half_dim` `augmented`.
-- `extras`, `highlights`: lists of intervals 0–11 in semitones from the root (extra tones to
+- `extras`, `highlights`: lists of intervals 0–11 in semitones from the reference root — `root`
+  in `scale`/`chord` mode, `chord_root` in `both` mode (extra tones to
   show; tones to emphasize — the root 0 is always highlighted).
-- `strings`: six booleans, which strings are shown.
+- `strings`: six booleans, which strings are shown, **1st (high e) first** — the opposite order of
+  a chord's `strings`.
 - `label`: `interval` | `note`. `mirrored`: boolean (left-handed view).
 - `region`: all five keys. `kind` `whole` | `frets` | `caged` | `nps`; `from` ≤ `to`, both 0–17;
   `shape` `C` `A` `G` `E` `D`; `position` 1–7. `nps` only in `scale`/`manual` mode, never with
