@@ -305,7 +305,8 @@ const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
 /** The mode control: Fixed or Speed trainer, two native radios in a pill segmented control (02 § 2.3). */
 function renderTrainerMode(mode: TrainerMode): HTMLElement {
   const fieldset = el("fieldset", {id: "metronome-mode", class: "metronome-signature metronome-mode"})
-  fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.mode_legend")))
+  // The two options name themselves: the legend stays for assistive technology only.
+  fieldset.append(el("legend", {class: "metronome-legend sr-only"}, t("practice.metronome.trainer.mode_legend")))
   const options = el("div", {class: "metronome-signature-options"})
   fieldset.append(options)
   for (const value of ["fixed", "trainer"] as const) {
@@ -321,7 +322,7 @@ function renderTrainerMode(mode: TrainerMode): HTMLElement {
 
 /** What happens at the target: Hold or Stop, two toggle chips as a radio group (02 § 2.1, FR-010). */
 function renderTrainerAtTarget(atTarget: AtTarget): HTMLElement {
-  const fieldset = el("fieldset", {id: "metronome-trainer-at-target", class: "metronome-signature metronome-trainer-at-target"})
+  const fieldset = el("fieldset", {id: "metronome-trainer-at-target", class: "metronome-signature metronome-signature-inline metronome-trainer-at-target"})
   fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.at_target_legend")))
   const options = el("div", {class: "metronome-signature-options"})
   fieldset.append(options)
@@ -442,7 +443,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     options.append(label)
   }
 
-  // An on/off option is a toggle chip (02 § 2.1); the label wraps inside the card.
+  // An on/off option: one row, the label on the left and a switch on the right.
   const mute = el("button", {
     type: "button",
     id: "metronome-mute-video",
@@ -450,8 +451,8 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     "aria-pressed": String(state.muteVideo),
   })
   mute.append(
-    el("span", {class: "hero-check tool-toggle-check", "aria-hidden": "true"}),
     el("span", {class: "metronome-mute-label"}, t("practice.metronome.mute_video")),
+    el("span", {class: "metronome-switch", "aria-hidden": "true"}),
   )
   const beatText = el(
     "span",
