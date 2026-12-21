@@ -50,3 +50,6 @@ node_modules/
 
 # Playwright MCP browser session artifacts.
 /.playwright-mcp/
+
+# Skill benchmark workspaces (skill-creator eval runs and grading).
+/.claude/skills/*-workspace/
