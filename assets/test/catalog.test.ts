@@ -286,7 +286,7 @@ describe("locale files", () => {
     const en = load("en-US.json")
     const isTrainerKey = (k: string) => k.startsWith("practice.metronome.trainer.") || k === "format.tempo_range"
     const keys = Object.keys(en).filter(isTrainerKey)
-    expect(keys.length).toBe(25)
+    expect(keys.length).toBe(31)
     expect(Object.keys(pt).filter(isTrainerKey).sort()).toEqual(keys.slice().sort())
     for (const key of keys) {
       expect(placeholders(pt[key]), key).toEqual(placeholders(en[key]))

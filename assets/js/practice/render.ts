@@ -6,7 +6,7 @@ import {currentLocale, t, tn} from "../i18n/catalog"
 import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMinutes} from "./session"
 import type {BlockStatus, DisplayStatus, PracticeBlock, Session} from "./session"
 import type {Signature} from "./metronome"
-import {canStep} from "./tempo"
+import {MAX_BPM, MIN_BPM, canStep} from "./tempo"
 import {prefillTrainer, type AtTarget, type TrainerDraft, type TrainerField, type TrainerMode} from "./speed_trainer"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
@@ -288,9 +288,25 @@ export type MetronomeViewState = {
   beat: number | null
   signature: Signature
   muteVideo: boolean
+  /** Starting the block timer starts the metronome too (and pausing it stops the clicks). */
+  withTimer?: boolean
   soundBlocked: boolean
   /** Speed trainer (052); absent means Fixed mode with the default form. */
   trainer?: TrainerView
+}
+
+/** A speed-trainer run in progress, as the panel shows it: read-only settings and a meter. */
+export type TrainerRunView = {
+  startBpm: number
+  targetBpm: number
+  increment: number
+  barsPerStep: number
+  atTarget: AtTarget
+  /** Zero-based step that plays, and the number of steps. */
+  stepIndex: number
+  steps: number
+  /** The run plays its last step or holds the target: no next step to count down to. */
+  holding: boolean
 }
 
 export type TrainerView = {
@@ -298,14 +314,19 @@ export type TrainerView = {
   draft: TrainerDraft
   /** The progress line of a run in progress ("70→80 bpm · Step 3 of 5"); absent outside a run. */
   progress?: string | null
+  /** The run in progress; absent outside a run, where the form is shown. */
+  run?: TrainerRunView | null
 }
 
 const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
+/** The unit written inside each trainer field (the visible label stays short). */
+const TRAINER_UNITS: Record<TrainerField, string | null> = {start: "bpm", target: "bpm", increment: "bpm", bars: null}
 
 /** The mode control: Fixed or Speed trainer, two native radios in a pill segmented control (02 § 2.3). */
 function renderTrainerMode(mode: TrainerMode): HTMLElement {
   const fieldset = el("fieldset", {id: "metronome-mode", class: "metronome-signature metronome-mode"})
-  fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.mode_legend")))
+  // The two options name themselves: the legend stays for assistive technology only.
+  fieldset.append(el("legend", {class: "metronome-legend sr-only"}, t("practice.metronome.trainer.mode_legend")))
   const options = el("div", {class: "metronome-signature-options"})
   fieldset.append(options)
   for (const value of ["fixed", "trainer"] as const) {
@@ -321,7 +342,7 @@ function renderTrainerMode(mode: TrainerMode): HTMLElement {
 
 /** What happens at the target: Hold or Stop, two toggle chips as a radio group (02 § 2.1, FR-010). */
 function renderTrainerAtTarget(atTarget: AtTarget): HTMLElement {
-  const fieldset = el("fieldset", {id: "metronome-trainer-at-target", class: "metronome-signature metronome-trainer-at-target"})
+  const fieldset = el("fieldset", {id: "metronome-trainer-at-target", class: "metronome-signature metronome-signature-inline metronome-trainer-at-target"})
   fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.at_target_legend")))
   const options = el("div", {class: "metronome-signature-options"})
   fieldset.append(options)
@@ -336,7 +357,11 @@ function renderTrainerAtTarget(atTarget: AtTarget): HTMLElement {
   return fieldset
 }
 
-/** The trainer form: four labelled text fields kept as the draft strings (R-06). Hidden outside trainer mode. */
+/**
+ * The trainer: four short-labelled text fields kept as the draft strings (R-06), hidden outside
+ * trainer mode. During a run the fields give way to a read-only summary, a step meter and an edit
+ * action, so a setting cannot change under a run.
+ */
 function renderTrainerForm(view: TrainerView): HTMLElement {
   const form = el("div", {id: "metronome-trainer", class: "metronome-trainer"})
   if (view.mode !== "trainer") form.setAttribute("hidden", "")
@@ -344,8 +369,14 @@ function renderTrainerForm(view: TrainerView): HTMLElement {
   const progress = el("p", {id: "metronome-trainer-progress", class: "metronome-trainer-progress fm-numeral"}, view.progress ?? "")
   if (!view.progress) progress.setAttribute("hidden", "")
   form.append(progress)
+  if (view.run) {
+    form.dataset.running = "true"
+    form.append(...renderTrainerRun(view.run))
+    return form
+  }
   for (const field of TRAINER_FIELDS) {
     const id = `metronome-trainer-${field}`
+    const labelId = `${id}-label`
     const row = el("div", {class: "metronome-trainer-field"})
     const input = el("input", {
       type: "text",
@@ -356,7 +387,16 @@ function renderTrainerForm(view: TrainerView): HTMLElement {
       autocomplete: "off",
     })
     input.value = view.draft[field]
-    row.append(el("label", {for: id, class: "metronome-trainer-label"}, t(`practice.metronome.trainer.${field}`)), input)
+    const box = el("div", {class: "metronome-trainer-box"})
+    box.append(input)
+    const unit = TRAINER_UNITS[field]
+    if (unit) {
+      // The unit sits inside the field and is part of its name ("Start bpm").
+      const unitId = `${id}-unit`
+      box.append(el("span", {id: unitId, class: "metronome-trainer-unit", "aria-hidden": "true"}, unit))
+      input.setAttribute("aria-labelledby", `${labelId} ${unitId}`)
+    }
+    row.append(el("label", {for: id, id: labelId, class: "metronome-trainer-label"}, t(`practice.metronome.trainer.${field}`)), box)
     // Icon + text, never color alone (Principle V); the field points at its own error (FR-005).
     const code = view.draft.errors[field]
     if (code) {
@@ -374,6 +414,39 @@ function renderTrainerForm(view: TrainerView): HTMLElement {
   return form
 }
 
+/** The run's meter, its countdown to the next step, the settings it runs with and the edit action. */
+function renderTrainerRun(run: TrainerRunView): HTMLElement[] {
+  const meter = el("div", {id: "metronome-trainer-meter", class: "metronome-trainer-meter", "aria-hidden": "true"})
+  const fill = el("span", {class: "metronome-trainer-meter-fill"})
+  meter.append(fill)
+  meter.style.setProperty("--trainer-progress", String(trainerFraction(run.stepIndex, run.steps)))
+  const next = el("p", {id: "metronome-trainer-next", class: "metronome-note metronome-trainer-next fm-numeral"})
+  if (run.holding) next.setAttribute("hidden", "")
+
+  const summary = el(
+    "p",
+    {id: "metronome-trainer-summary", class: "metronome-note metronome-trainer-summary"},
+    tn("practice.metronome.trainer.summary", run.barsPerStep, {increment: run.increment}),
+  )
+  const plan = el(
+    "p",
+    {id: "metronome-trainer-plan", class: "metronome-note metronome-trainer-plan fm-numeral"},
+    t(`practice.metronome.trainer.run_plan_${run.atTarget}`, {bpm: run.targetBpm}),
+  )
+  const edit = el("button", {type: "button", id: "metronome-trainer-edit", class: "outline-button button-compact metronome-trainer-edit"})
+  edit.append(heroIcon("hero-pencil-square-mini"), el("span", {}, t("practice.metronome.trainer.edit")))
+  const settings = el("div", {class: "metronome-trainer-settings"})
+  const text = el("div", {class: "metronome-trainer-settings-text"})
+  text.append(summary, plan)
+  settings.append(text, edit)
+  return [meter, next, settings]
+}
+
+/** How much of the climb the meter fills: one share per step, full at the target. */
+export function trainerFraction(stepIndex: number, steps: number): number {
+  return steps <= 1 ? 1 : Math.min(Math.max((stepIndex + 1) / steps, 0), 1)
+}
+
 /** "+5 bpm every 4 bars" for the draft; empty while either number is not a whole number (nothing is corrected). */
 function trainerSummary(draft: TrainerDraft): string {
   const increment = draft.increment.trim()
@@ -382,9 +455,121 @@ function trainerSummary(draft: TrainerDraft): string {
   return tn("practice.metronome.trainer.summary", Number(bars), {increment: Number(increment)})
 }
 
+/** The toggle's label: the trainer starts a "training", a run in progress stops it. */
+export function toggleLabel(on: boolean, mode: TrainerMode, running: boolean): string {
+  if (on) return t(running ? "practice.metronome.trainer.stop_training" : "practice.metronome.turn_off")
+  return t(mode === "trainer" ? "practice.metronome.trainer.start_training" : "practice.metronome.turn_on")
+}
+
+/** Writes the toggle's state in place: accent fill and a stop icon while the clicks play. */
+export function paintToggle(button: HTMLElement, on: boolean, label: string): void {
+  button.className = `${on ? "primary-button" : "secondary-button"} metronome-toggle`
+  button.toggleAttribute("data-running", on)
+  button.replaceChildren(heroIcon(on ? "hero-stop-solid" : "hero-play-solid"), el("span", {class: "metronome-toggle-label"}, label))
+}
+
+/** An on/off option of the panel: one row, the label on the left and a switch on the right. */
+function switchRow(id: string, label: string, on: boolean): HTMLElement {
+  const button = el("button", {type: "button", id, class: "chip metronome-mute", "aria-pressed": String(on)})
+  button.append(el("span", {class: "metronome-mute-label"}, label), el("span", {class: "metronome-switch", "aria-hidden": "true"}))
+  return button
+}
+
+/** The tempo numeral is a spin button: arrows, wheel and a vertical drag change it, Enter or a click types it. */
+function tempoDial(bpm: number): HTMLElement {
+  const dial = el("div", {
+    id: "metronome-bpm-edit",
+    class: "metronome-bpm-edit",
+    role: "spinbutton",
+    tabindex: "0",
+    "aria-label": t("practice.metronome.tempo_label"),
+    "aria-valuemin": String(MIN_BPM),
+    "aria-valuemax": String(MAX_BPM),
+    "aria-valuenow": String(bpm),
+    "aria-valuetext": `${bpm} ${t("practice.metronome.bpm_unit")}`,
+    "aria-describedby": "metronome-bpm-hint",
+  })
+  dial.append(
+    el("output", {id: "metronome-bpm", class: "metronome-bpm fm-numeral", "data-bpm": String(bpm)}, String(bpm)),
+    el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`),
+  )
+  return dial
+}
+
+/** The field that replaces the numeral while the player types a tempo. */
+export function renderTempoInput(bpm: number): HTMLInputElement {
+  const input = el("input", {
+    type: "text",
+    id: "metronome-bpm-input",
+    class: "metronome-bpm-input fm-numeral",
+    inputmode: "numeric",
+    autocomplete: "off",
+    maxlength: "3",
+    "aria-label": t("practice.metronome.tempo_input_label", {min: MIN_BPM, max: MAX_BPM}),
+  })
+  input.value = String(bpm)
+  return input
+}
+
+/** The tempo-dependent controls, written in place so a drag on the slider or the numeral is never cut. */
+export function paintTempo(root: ParentNode, bpm: number): void {
+  const output = root.querySelector<HTMLElement>("#metronome-bpm")
+  if (output) {
+    output.dataset.bpm = String(bpm)
+    output.textContent = String(bpm)
+  }
+  const dial = root.querySelector<HTMLElement>("#metronome-bpm-edit")
+  dial?.setAttribute("aria-valuenow", String(bpm))
+  dial?.setAttribute("aria-valuetext", `${bpm} ${t("practice.metronome.bpm_unit")}`)
+  const slider = root.querySelector<HTMLInputElement>("#metronome-slider")
+  if (slider && slider.value !== String(bpm)) slider.value = String(bpm)
+  slider?.setAttribute("aria-valuetext", `${bpm} ${t("practice.metronome.bpm_unit")}`)
+  const mini = root.querySelector<HTMLElement>("#metronome-mini-bpm")
+  if (mini) mini.textContent = String(bpm)
+  const steps = [...STEPS.map(s => ({id: `step-${s.id}`, delta: s.delta})), ...MINI_STEPS]
+  for (const {id, delta} of steps) {
+    const button = root.querySelector<HTMLElement>(`#metronome-${id}`)
+    if (!button) continue
+    if (canStep(bpm, delta)) button.removeAttribute("aria-disabled")
+    else button.setAttribute("aria-disabled", "true")
+  }
+}
+
+const MINI_STEPS: {id: string; delta: StepDelta}[] = [
+  {id: "mini-m1", delta: -1},
+  {id: "mini-p1", delta: 1},
+]
+
+/**
+ * The narrow-screen mini bar: tempo, ±1 and play/stop, pinned to the bottom of the viewport while
+ * the metronome itself is scrolled out of view (the CSS shows it only then).
+ */
+function renderMiniBar(state: MetronomeViewState, label: string): HTMLElement {
+  const bar = el("div", {id: "metronome-mini", class: "metronome-mini", role: "group", "aria-label": t("practice.metronome.mini_label")})
+  const down = el("button", {type: "button", id: "metronome-mini-m1", class: "outline-button button-compact metronome-mini-step", "aria-label": t("practice.metronome.step_down", {n: 1})}, "−")
+  const up = el("button", {type: "button", id: "metronome-mini-p1", class: "outline-button button-compact metronome-mini-step", "aria-label": t("practice.metronome.step_up", {n: 1})}, "+")
+  if (!canStep(state.bpm, -1)) down.setAttribute("aria-disabled", "true")
+  if (!canStep(state.bpm, 1)) up.setAttribute("aria-disabled", "true")
+  // The tempo jumps back to the full metronome; its name is the visible tempo after a hidden "Go to the metronome:".
+  const tempo = el("a", {href: "#practice-tool-metronome", id: "metronome-mini-jump", class: "metronome-mini-tempo fm-numeral"})
+  tempo.append(
+    el("span", {class: "sr-only"}, `${t("practice.metronome.mini_jump")} `),
+    el("span", {id: "metronome-mini-bpm", class: "metronome-mini-bpm"}, String(state.bpm)),
+    // The unit is spoken, not shown: the narrow bar keeps the number clear of the buttons.
+    el("span", {class: "sr-only"}, ` ${t("practice.metronome.bpm_unit")}`),
+  )
+  const toggle = el("button", {type: "button", id: "metronome-mini-toggle", class: `${state.on ? "primary-button" : "secondary-button"} metronome-mini-toggle`, "aria-label": label})
+  toggle.toggleAttribute("data-running", state.on)
+  toggle.append(heroIcon(state.on ? "hero-stop-solid" : "hero-play-solid"))
+  bar.append(down, tempo, up, toggle)
+  return bar
+}
+
 export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
-  const section = el("section", {id: "metronome", class: "metronome", "aria-labelledby": "metronome-heading"})
-  section.append(el("h3", {id: "metronome-heading", class: "sr-only"}, t("practice.metronome.heading")))
+  // The well's heading names the metronome; the section adds no second name (#122).
+  const section = el("section", {id: "metronome", class: "metronome"})
+  const trainer = state.trainer ?? {mode: "fixed" as const, draft: prefillTrainer(null, null)}
+  const label = toggleLabel(state.on, trainer.mode, !!trainer.run)
 
   const indicator = el("ol", {id: "metronome-indicator", class: "metronome-indicator", "aria-hidden": "true"})
   for (let i = 0; i < state.beats; i++) {
@@ -393,14 +578,26 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     indicator.append(mark)
   }
 
-  const tempo = el("p", {class: "metronome-tempo"})
+  const tempo = el("div", {class: "metronome-tempo"})
   tempo.append(
-    el("output", {id: "metronome-bpm", class: "metronome-bpm fm-numeral", "data-bpm": String(state.bpm)}, String(state.bpm)),
-    el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`),
+    tempoDial(state.bpm),
+    el("span", {id: "metronome-bpm-hint", class: "sr-only"}, t("practice.metronome.tempo_hint")),
   )
+  const slider = el("input", {
+    type: "range",
+    id: "metronome-slider",
+    class: "metronome-slider",
+    min: String(MIN_BPM),
+    max: String(MAX_BPM),
+    step: "1",
+    // Named by the visible tempo control above it ("Tempo"), the value spoken as "60 bpm".
+    "aria-labelledby": "metronome-bpm-edit",
+    "aria-valuetext": `${state.bpm} ${t("practice.metronome.bpm_unit")}`,
+  })
+  slider.value = String(state.bpm)
 
-  const steps = el("div", {class: "metronome-steps", role: "group", "aria-label": t("practice.metronome.heading")})
-  for (const {id, delta, label} of STEPS) {
+  const steps = el("div", {class: "metronome-steps", role: "group", "aria-label": t("practice.metronome.steps_label")})
+  for (const {id, delta, label: text} of STEPS) {
     const button = el(
       "button",
       {
@@ -409,22 +606,20 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
         class: "outline-button button-compact metronome-step",
         "aria-label": t(delta < 0 ? "practice.metronome.step_down" : "practice.metronome.step_up", {n: Math.abs(delta)}),
       },
-      label,
+      text,
     )
     if (!canStep(state.bpm, delta)) button.setAttribute("aria-disabled", "true")
     steps.append(button)
   }
 
   const actions = el("div", {class: "metronome-actions"})
+  const toggle = el("button", {type: "button", id: "metronome-toggle", "aria-describedby": "metronome-beat-text", "aria-keyshortcuts": "Space"})
+  paintToggle(toggle, state.on, label)
   actions.append(
+    toggle,
     el(
       "button",
-      {type: "button", id: "metronome-toggle", class: "secondary-button metronome-toggle", "aria-describedby": "metronome-beat-text"},
-      t(state.on ? "practice.metronome.turn_off" : "practice.metronome.turn_on"),
-    ),
-    el(
-      "button",
-      {type: "button", id: "metronome-tap", class: "outline-button metronome-tap", "aria-label": t("practice.metronome.tap_label")},
+      {type: "button", id: "metronome-tap", class: "outline-button metronome-tap", "aria-label": t("practice.metronome.tap_label"), "aria-keyshortcuts": "T"},
       t("practice.metronome.tap"),
     ),
   )
@@ -437,22 +632,17 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     const id = `metronome-signature-${sig.replace("/", "-")}`
     const input = el("input", {type: "radio", id, name: "metronome-signature", value: sig})
     input.checked = state.signature === sig
-    const label = el("label", {for: id, class: "metronome-signature-option"})
-    label.append(input, el("span", {}, sig))
-    options.append(label)
+    const option = el("label", {for: id, class: "metronome-signature-option"})
+    option.append(input, el("span", {}, sig))
+    options.append(option)
   }
 
-  // An on/off option is a toggle chip (02 § 2.1); the label wraps inside the card.
-  const mute = el("button", {
-    type: "button",
-    id: "metronome-mute-video",
-    class: "chip metronome-mute",
-    "aria-pressed": String(state.muteVideo),
-  })
-  mute.append(
-    el("span", {class: "hero-check tool-toggle-check", "aria-hidden": "true"}),
-    el("span", {class: "metronome-mute-label"}, t("practice.metronome.mute_video")),
+  const switches = el("div", {class: "metronome-switches"})
+  switches.append(
+    switchRow("metronome-with-timer", t("practice.metronome.with_timer"), !!state.withTimer),
+    switchRow("metronome-mute-video", t("practice.metronome.mute_video"), state.muteVideo),
   )
+  const shortcuts = el("p", {id: "metronome-shortcuts", class: "metronome-note metronome-shortcuts"}, t("practice.metronome.shortcuts"))
   const beatText = el(
     "span",
     {id: "metronome-beat-text", class: "sr-only"},
@@ -464,8 +654,21 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     state.soundBlocked ? t("practice.metronome.sound_blocked") : "",
   )
 
-  const trainer = state.trainer ?? {mode: "fixed" as const, draft: prefillTrainer(null, null)}
-  section.append(indicator, tempo, steps, actions, signature, renderTrainerMode(trainer.mode), renderTrainerForm(trainer), mute, beatText, sound)
+  section.append(
+    indicator,
+    tempo,
+    slider,
+    steps,
+    actions,
+    signature,
+    renderTrainerMode(trainer.mode),
+    renderTrainerForm(trainer),
+    switches,
+    shortcuts,
+    beatText,
+    sound,
+    renderMiniBar(state, label),
+  )
   return section
 }
 

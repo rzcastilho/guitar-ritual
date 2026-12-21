@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {PracticeAudio} from "../js/practice/audio"
 import {Chime} from "../js/practice/chime"
 import {Metronome} from "../js/practice/metronome"
-import {MutePreference} from "../js/practice/mute_preference"
+import {MutePreference, WithTimerPreference} from "../js/practice/mute_preference"
 import {Engine, type DayReply, type LoadReply} from "../js/practice/engine"
 import type {OutboxEvent} from "../js/practice/outbox"
 import {Recorder} from "../js/practice/recorder"
@@ -904,7 +904,7 @@ describe("metronome speed trainer (052 US1)", () => {
     click("#metronome-toggle")
     await flush()
     expect($("#practice-engine")!.dataset.metronome).toBe("on")
-    expect(text("#metronome-toggle")).toBe("Parar metrônomo")
+    expect(text("#metronome-toggle")).toBe("Parar treino")
     const program = setProgram.mock.calls.at(-1)![0]!
     expect([0, 1, 2, 3, 4, 7, 8, 100].map(bar => program(bar))).toEqual([60, 60, 65, 65, 70, 75, 80, 80])
     expect(bpm()).toBe("60")
@@ -949,7 +949,7 @@ describe("metronome speed trainer (052 US1)", () => {
     expect($("#practice-engine")!.dataset.metronome).toBe("off")
   })
 
-  it("keeps what the player typed across a redraw, and editing during a run does not change it (FR-021)", async () => {
+  it("keeps what the player typed across a run, whose settings are read-only while it plays (FR-021, #122)", async () => {
     const {metronome, advance} = driven()
     const setProgram = vi.spyOn(metronome, "setProgram")
     await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
@@ -957,13 +957,46 @@ describe("metronome speed trainer (052 US1)", () => {
     type("#metronome-trainer-increment", "10")
     click("#metronome-toggle")
     await flush()
-    expect(($("#metronome-trainer-increment") as HTMLInputElement).value).toBe("10")
+    // During the run the fields give way to a summary of the settings it plays.
+    expect($("#metronome-trainer-increment")).toBeNull()
+    expect(text("#metronome-trainer-summary")).toBe("+10 bpm a cada 4 compassos")
+    expect(text("#metronome-trainer-plan")).toBe("Até 80 bpm, mantendo no alvo")
     const program = setProgram.mock.calls.at(-1)![0]!
-    type("#metronome-trainer-increment", "1")
     advance(0)
     expect(setProgram).toHaveBeenCalledTimes(1)
     expect(program(4)).toBe(70)
-    expect(($("#metronome-trainer-increment") as HTMLInputElement).value).toBe("1")
+    click("#metronome-toggle")
+    expect(($("#metronome-trainer-increment") as HTMLInputElement).value).toBe("10")
+  })
+
+  it("Edit stops a run and brings the form back, focused on its first field (#122)", async () => {
+    const {metronome} = driven()
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    choose("#metronome-mode-trainer")
+    click("#metronome-toggle")
+    await flush()
+    expect($("#metronome-trainer-meter")).not.toBeNull()
+    click("#metronome-trainer-edit")
+    expect(metronome.on).toBe(false)
+    expect($("#practice-engine")!.dataset.trainer).toBe("idle")
+    expect($("#metronome-trainer-meter")).toBeNull()
+    expect(document.activeElement?.id).toBe("metronome-trainer-start")
+    expect(text("#metronome-toggle")).toBe("Iniciar treino")
+  })
+
+  it("choosing the trainer while the metronome plays starts the run at once (#122)", async () => {
+    const {metronome} = driven()
+    const setProgram = vi.spyOn(metronome, "setProgram")
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    click("#metronome-toggle")
+    await flush()
+    expect(metronome.on).toBe(true)
+    choose("#metronome-mode-trainer")
+    await flush()
+    expect(setProgram).toHaveBeenCalledTimes(1)
+    expect(metronome.on).toBe(true)
+    expect($("#practice-engine")!.dataset.trainer).toBe("climbing")
+    expect(bpm()).toBe("60")
   })
 })
 
@@ -2888,5 +2921,148 @@ describe("tablature variations and the metronome (049)", () => {
     expect(setBpm).toHaveBeenLastCalledWith(96)
     expect(stop).not.toHaveBeenCalled()
     expect(metronome.bpm).toBe(96)
+  })
+})
+
+describe("metronome design review (#122)", () => {
+  const BLOCKS_122 = [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}]
+
+  function driven() {
+    let now = 0
+    let frames: (() => void)[] = []
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: cb => frames.push(() => cb(now)), cancelFrame: () => undefined, visualNow: () => now})
+    const advance = (ms: number) => {
+      now += ms
+      const due = frames
+      frames = []
+      for (const frame of due) frame()
+    }
+    return {metronome, advance}
+  }
+
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+  const key = (target: EventTarget, k: string, init: KeyboardEventInit = {}) =>
+    target.dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true, cancelable: true, ...init}))
+
+  beforeEach(() => localStorage.clear())
+
+  it("paints the toggle as running: accent fill and a stop icon, back to play when stopped", async () => {
+    const {metronome} = driven()
+    await setup(okReply({blocks: BLOCKS_122}), {metronome})
+    expect($("#metronome-toggle")!.classList.contains("secondary-button")).toBe(true)
+    expect($("#metronome-toggle .hero-play-solid")).not.toBeNull()
+    click("#metronome-toggle")
+    await flush()
+    expect($("#metronome-toggle")!.classList.contains("primary-button")).toBe(true)
+    expect($("#metronome-toggle")!.hasAttribute("data-running")).toBe(true)
+    expect($("#metronome-toggle .hero-stop-solid")).not.toBeNull()
+    click("#metronome-toggle")
+    expect($("#metronome-toggle")!.classList.contains("secondary-button")).toBe(true)
+  })
+
+  it("changes the tempo from the numeral's keys, the wheel and the slider, in place", async () => {
+    await setup(okReply({blocks: BLOCKS_122}))
+    const dial = $("#metronome-bpm-edit")!
+    expect(dial.getAttribute("role")).toBe("spinbutton")
+    key(dial, "ArrowUp")
+    expect(bpm()).toBe("61")
+    key(dial, "ArrowDown", {shiftKey: true})
+    expect(bpm()).toBe("56")
+    key(dial, "End")
+    expect(bpm()).toBe("240")
+    expect(dial.getAttribute("aria-valuenow")).toBe("240")
+    expect($("#metronome-step-p1")!.getAttribute("aria-disabled")).toBe("true")
+    // The numeral was written in place, not redrawn.
+    expect($("#metronome-bpm-edit")).toBe(dial)
+    dial.dispatchEvent(new WheelEvent("wheel", {deltaY: 100, bubbles: true, cancelable: true}))
+    expect(bpm()).toBe("239")
+    const slider = $("#metronome-slider") as HTMLInputElement
+    expect(slider.value).toBe("239")
+    slider.value = "120"
+    slider.dispatchEvent(new Event("input", {bubbles: true}))
+    expect(bpm()).toBe("120")
+    expect($("#metronome-slider")).toBe(slider)
+    expect(text("#tempo-log-add")).toContain("120")
+  })
+
+  it("types a tempo: a click opens the field, Enter applies it clamped, Escape keeps the old one", async () => {
+    await setup(okReply({blocks: BLOCKS_122}))
+    click("#metronome-bpm-edit")
+    const input = $("#metronome-bpm-input") as HTMLInputElement
+    expect(document.activeElement).toBe(input)
+    expect($("#metronome-bpm-edit")!.hidden).toBe(true)
+    input.value = "140"
+    key(input, "Enter")
+    expect(bpm()).toBe("140")
+    expect($("#metronome-bpm-input")).toBeNull()
+    expect(document.activeElement?.id).toBe("metronome-bpm-edit")
+
+    key($("#metronome-bpm-edit")!, "Enter")
+    const again = $("#metronome-bpm-input") as HTMLInputElement
+    again.value = "999"
+    key(again, "Enter")
+    expect(bpm()).toBe("240")
+
+    key($("#metronome-bpm-edit")!, "Enter")
+    const cancelled = $("#metronome-bpm-input") as HTMLInputElement
+    cancelled.value = "50"
+    key(cancelled, "Escape")
+    expect(bpm()).toBe("240")
+  })
+
+  it("answers the keyboard shortcuts only while no control has the focus", async () => {
+    const {metronome} = driven()
+    await setup(okReply({blocks: BLOCKS_122}), {metronome})
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    key(document.body, "ArrowUp", {shiftKey: true})
+    expect(bpm()).toBe("65")
+    key(document.body, "ArrowLeft")
+    expect(bpm()).toBe("64")
+    key(document.body, " ")
+    await flush()
+    expect(metronome.on).toBe(true)
+    key(document.body, " ")
+    expect(metronome.on).toBe(false)
+    // A focused button keeps its own Space.
+    $("#metronome-tap")!.focus()
+    key($("#metronome-tap")!, "ArrowUp")
+    expect(bpm()).toBe("64")
+  })
+
+  it("starts the metronome with the timer and stops it on pause when the option is on (stored per owner)", async () => {
+    const {metronome} = driven()
+    await setup(okReply({blocks: BLOCKS_122}), {metronome})
+    expect($("#metronome-with-timer")!.getAttribute("aria-pressed")).toBe("false")
+    click("#practice-start")
+    await flush()
+    expect(metronome.on).toBe(false)
+    click("#practice-pause")
+
+    click("#metronome-with-timer")
+    expect($("#metronome-with-timer")!.getAttribute("aria-pressed")).toBe("true")
+    expect(localStorage.getItem(WithTimerPreference.key("owner-1"))).toBe("1")
+    click("#practice-start")
+    await flush()
+    expect(metronome.on).toBe(true)
+    click("#practice-pause")
+    expect(metronome.on).toBe(false)
+  })
+
+  it("shows the run's meter and counts down the bars to the next step", async () => {
+    const {metronome, advance} = driven()
+    await setup(okReply({blocks: BLOCKS_122}), {metronome})
+    const mode = $("#metronome-mode-trainer") as HTMLInputElement
+    mode.checked = true
+    mode.dispatchEvent(new Event("change", {bubbles: true}))
+    expect(text("#metronome-toggle")).toBe("Iniciar treino")
+    click("#metronome-toggle")
+    await flush()
+    advance(0)
+    expect(text("#metronome-trainer-next")).toBe("+5 bpm em 4 compassos")
+    expect($("#metronome-trainer-meter")!.style.getPropertyValue("--trainer-progress")).toBe("0.2")
+    for (let i = 0; i < 4; i++) advance(1000)
+    expect(text("#metronome-trainer-next")).toBe("+5 bpm em 3 compassos")
+    expect($("#practice-tool-metronome")!.dataset.downbeat).toBeDefined()
   })
 })

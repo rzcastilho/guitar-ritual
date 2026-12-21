@@ -36,3 +36,26 @@ export function writeMuteVideo(ownerId: string | null, on: boolean, storage: Sto
     // quota or privacy mode: the in-memory value stays in effect
   }
 }
+
+// "Start the metronome with the timer" (#122): the same device-and-owner storage, off by default.
+const WITH_TIMER_KEY = "fretmonk:metronome:with-timer"
+
+export const WithTimerPreference = {
+  key: (ownerId: string | null): string => `${WITH_TIMER_KEY}:${ownerId ?? "anonymous"}`,
+}
+
+export function readWithTimer(ownerId: string | null, storage: Storage | undefined = defaultStorage()): boolean {
+  try {
+    return storage?.getItem(WithTimerPreference.key(ownerId)) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function writeWithTimer(ownerId: string | null, on: boolean, storage: Storage | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(WithTimerPreference.key(ownerId), on ? "1" : "0")
+  } catch {
+    // quota or privacy mode: the in-memory value stays in effect
+  }
+}

@@ -52,6 +52,13 @@ async function spills(page: Page) {
       }
       return false;
     };
+    // A fixed overlay (the metronome's mini bar, #122) is laid out against the viewport, not its card.
+    const pinned = (e: Element, stop: Element) => {
+      for (let p: Element | null = e; p && p !== stop; p = p.parentElement) {
+        if (getComputedStyle(p).position === "fixed") return true;
+      }
+      return false;
+    };
     const buttons = Array.from(document.querySelectorAll("#main button"))
       .filter(shown)
       .filter((b) => b.scrollWidth > b.clientWidth + 1)
@@ -60,7 +67,7 @@ async function spills(page: Page) {
     for (const card of Array.from(document.querySelectorAll("#main .card")).filter(shown)) {
       const c = card.getBoundingClientRect();
       for (const e of Array.from(card.querySelectorAll("*")).filter(shown)) {
-        if (scrolls(e, card) || e.closest(".sr-only")) continue;
+        if (scrolls(e, card) || pinned(e, card) || e.closest(".sr-only")) continue;
         const r = e.getBoundingClientRect();
         if (r.left < c.left - 1 || r.right > c.right + 1) {
           outside.push(`${card.id || card.className} > ${e.id || e.tagName.toLowerCase() + "." + e.className}`);
@@ -109,6 +116,26 @@ for (const width of WIDTHS) {
     });
   }
 }
+
+test("practice at 320: the metronome mini bar stays inside the viewport with 44 px targets (#122)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openPractice(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome-in-view", "false");
+  const bar = page.locator("#metronome-mini");
+  await expect(bar).toBeVisible();
+  const box = (await bar.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  for (const id of ["metronome-mini-m1", "metronome-mini-p1", "metronome-mini-toggle"]) {
+    const target = (await page.locator(`#${id}`).boundingBox())!;
+    expect(target.width, id).toBeGreaterThanOrEqual(44);
+    expect(target.height, id).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator("#metronome-toggle").scrollIntoViewIfNeeded();
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome-in-view", "true");
+  await expect(bar).toBeHidden();
+});
 
 test("practice: the tools card follows the timer in the main column", async ({ page }) => {
   for (const width of WIDTHS) {

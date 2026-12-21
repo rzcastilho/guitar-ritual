@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
-import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, renderMetronomePanel, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, renderNoteReaderPanel, paintNoteReaderReading, paintNoteReaderTrail, type MetronomeViewState} from "../js/practice/render"
+import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, renderMetronomePanel, trainerFraction, renderSummary, renderTempoLog, renderTimerCard, renderToolsColumn, renderTunerPanel, paintTunerReading, renderNoteReaderPanel, paintNoteReaderReading, paintNoteReaderTrail, type MetronomeViewState} from "../js/practice/render"
 import {completeBlock, createSession, selectBlock, setRemaining, type PracticeBlock, type Session} from "../js/practice/session"
 import type {RecorderViewState} from "../js/practice/recorder"
 import {t} from "../js/i18n/catalog"
@@ -219,18 +219,23 @@ describe("renderMetronomePanel", () => {
     expect(panel.querySelector("#metronome-origin")).toBeNull()
     expect(panel.querySelector("#metronome-mute-video")!.getAttribute("aria-pressed")).toBe("false")
     expect(Array.from(panel.children).map(node => node.id || node.className)).toEqual([
-      "metronome-heading",
       "metronome-indicator",
       "metronome-tempo",
+      "metronome-slider",
       "metronome-steps",
       "metronome-actions",
       "metronome-signature",
       "metronome-mode",
       "metronome-trainer",
-      "metronome-mute-video",
+      "metronome-switches",
+      "metronome-shortcuts",
       "metronome-beat-text",
       "metronome-sound-message",
+      "metronome-mini",
     ])
+    // The well's heading names the metronome: the section has no second heading (#122).
+    expect(panel.querySelector("h3")).toBeNull()
+    expect(panel.hasAttribute("aria-labelledby")).toBe(false)
   })
 
   it("disables a step at the tempo limit", () => {
@@ -285,13 +290,13 @@ describe("renderMetronomePanel speed trainer end of run (052 US3)", () => {
   it("draws the end-of-run radio group inside the form with Hold checked by default", () => {
     const panel = renderMetronomePanel({...METRO, trainer: {mode: "trainer", draft: prefillTrainer(80, 120)}})
     const group = panel.querySelector("#metronome-trainer fieldset#metronome-trainer-at-target")!
-    expect(group.querySelector("legend")!.textContent).toBe("Ao chegar no alvo")
+    expect(group.querySelector("legend")!.textContent).toBe("No alvo")
     const radios = group.querySelectorAll<HTMLInputElement>("input[type=radio][name=metronome-trainer-at-target]")
     expect(Array.from(radios).map(radio => radio.id)).toEqual(["metronome-trainer-hold", "metronome-trainer-stop"])
     expect(Array.from(radios).map(radio => radio.value)).toEqual(["hold", "stop"])
     expect((panel.querySelector("#metronome-trainer-hold") as HTMLInputElement).checked).toBe(true)
     expect((panel.querySelector("#metronome-trainer-stop") as HTMLInputElement).checked).toBe(false)
-    expect(group.querySelector('label[for="metronome-trainer-stop"]')!.textContent).toBe("Parar no alvo")
+    expect(group.querySelector('label[for="metronome-trainer-stop"]')!.textContent).toBe("Parar")
   })
 
   it("checks Stop when the draft says so", () => {
@@ -1152,5 +1157,42 @@ describe("renderNoteReaderPanel failures (101 US4)", () => {
     expect(renderNoteReaderPanel({...listening, ambient: false}).querySelector("#note-reader-ambient")).toBeNull()
     expect(renderNoteReaderPanel({...listening, phase: "start"}).querySelector("#note-reader-ambient")).toBeNull()
     expect(renderNoteReaderPanel({...listening, phase: "starting"}).querySelector("#note-reader-ambient")).toBeNull()
+  })
+})
+
+describe("renderMetronomePanel design review (#122)", () => {
+  it("names each trainer field by its short label and the unit written inside it", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: {mode: "trainer", draft: prefillTrainer(80, 120)}})
+    const start = panel.querySelector("#metronome-trainer-start")!
+    expect(panel.querySelector("#metronome-trainer-start-label")!.textContent).toBe("Início")
+    expect(start.getAttribute("aria-labelledby")).toBe("metronome-trainer-start-label metronome-trainer-start-unit")
+    expect(panel.querySelector("#metronome-trainer-start-unit")!.textContent).toBe("bpm")
+    expect(panel.querySelector("#metronome-trainer-bars")!.hasAttribute("aria-labelledby")).toBe(false)
+  })
+
+  it("replaces the fields with read-only settings, a meter and Edit during a run", () => {
+    const run = {startBpm: 80, targetBpm: 120, increment: 10, barsPerStep: 2, atTarget: "stop" as const, stepIndex: 1, steps: 5, holding: false}
+    const panel = renderMetronomePanel({...METRO, on: true, trainer: {mode: "trainer", draft: prefillTrainer(80, 120), progress: "90→120 bpm · Etapa 2 de 5", run}})
+    expect(panel.querySelector("#metronome-trainer-start")).toBeNull()
+    expect(panel.querySelector("#metronome-trainer-at-target")).toBeNull()
+    expect(panel.querySelector("#metronome-trainer-summary")!.textContent).toBe("+10 bpm a cada 2 compassos")
+    expect(panel.querySelector("#metronome-trainer-plan")!.textContent).toBe("Até 120 bpm, parando no alvo")
+    expect(panel.querySelector<HTMLElement>("#metronome-trainer-meter")!.style.getPropertyValue("--trainer-progress")).toBe("0.4")
+    expect(panel.querySelector("#metronome-trainer-edit")).not.toBeNull()
+    expect(panel.querySelector("#metronome-toggle")!.textContent).toBe("Parar treino")
+  })
+
+  it("labels the idle toggle for the trainer and keeps the mini bar's buttons in step with the tempo", () => {
+    const panel = renderMetronomePanel({...METRO, bpm: 40, trainer: {mode: "trainer", draft: prefillTrainer(80, 120)}})
+    expect(panel.querySelector("#metronome-toggle")!.textContent).toBe("Iniciar treino")
+    expect(panel.querySelector("#metronome-mini-m1")!.getAttribute("aria-disabled")).toBe("true")
+    expect(panel.querySelector("#metronome-mini-bpm")!.textContent).toBe("40")
+    expect(panel.querySelector("#metronome-with-timer")!.getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("fills the meter one share per step, full at the target", () => {
+    expect(trainerFraction(0, 5)).toBe(0.2)
+    expect(trainerFraction(4, 5)).toBe(1)
+    expect(trainerFraction(0, 1)).toBe(1)
   })
 })
