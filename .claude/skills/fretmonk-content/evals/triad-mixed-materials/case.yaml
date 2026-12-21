@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: triad-mixed-materials
+expected_outcome: |
+  One content file whose templates each combine tablature, a fretboard diagram and chord grips that agree with each other: every tab note is drawn by the diagram, every grip sounds the chord it names, and the instructions describe what the materials show; the validator prints OK with no material_mismatch.

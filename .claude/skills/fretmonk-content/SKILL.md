@@ -37,7 +37,10 @@ content must be worth practicing.
        mix run --no-start .claude/skills/fretmonk-content/scripts/validate.exs priv/content/<topic>.json
 
    Fix every `ERROR`, read every `WARN`, and compare the `INFO` minutes-per-day line with what
-   the plan's description promises. Repeat until it prints `OK`.
+   the plan's description promises. Repeat until it prints `OK`. Beyond the server's rules it
+   checks the materials of each template against each other (`material_mismatch`, see
+   "Materials agree with each other"); then do the by-eye checks of that section, which no
+   script can make.
 6. **Report, do not push.** Summarize templates and the week grid, and give the push command
    (`FRETMONK_TEAM_TOKEN=… mix content.push priv/content/<topic>.json [--url …]`). Pushing
    changes what every user sees in the gallery and writes a permanent audit record, so run it
@@ -112,6 +115,34 @@ shape below — copy the shape from there, not from memory.
   `loop: true`, and put key and tempo in `name`), `reference` for how the exercise should sound.
   A backing track fixes the tempo: set the template's start and target bpm to match it, and do
   not give the block the metronome tool against it.
+
+**Materials agree with each other.** A template's tab, diagram, chords and text are one lesson
+seen from different sides; the user reads them together, so any disagreement looks like a
+mistake in the user's playing. Design them together: choose the key, root, chord qualities and
+neck region first, then write every material from that one choice.
+
+- **Tab ↔ diagram**: every tab note, in every variation, is drawn by the diagram: its pitch is in
+  the scale/chord (plus `extras`), its string is shown in `strings`, its fret is inside a
+  `whole`/`frets` region (diagrams draw frets 0–17; notes above are fine when the region reaches
+  the 17th), and in `manual` mode it has a mark. When variations differ in key or quality, do
+  not let the diagram show only one of them: put the variations in the same key (same root on
+  another string or position), add the other quality's tones as `extras` (the minor 3rd for a
+  major/minor pair, `[3, 6]` for major/minor/diminished), or split the template.
+- **Chords ↔ their own names**: a grip with `root`/`variation` sounds exactly that chord (all
+  tones except an omittable 5th, nothing else); a slash chord names its bass in `name`.
+- **Chords ↔ tab**: every chord the tab stacks (three or more notes on one slot) is one of the
+  template's grips, and the grips are listed in the order the tab plays them.
+- **Chords ↔ diagram**: every note a grip sounds is in the diagram's note set.
+- **Tuning**: tab, diagram and chords are all read in the template's `tuning`.
+- **Text ↔ material** (by eye): the key, strings, frets, root positions and fingering the
+  instructions name are the ones the material shows; a sentence about the diagram ("the diagram
+  shows G major and the minor 3rd") matches its mode, root, extras and region; the diagram
+  `name` and tab labels name what they show. A `caged`/`nps` region's window is drawn by the
+  app from shape and position: check by eye that the tab stays inside it.
+
+The validator checks every point except the last one and reports each as
+`ERROR templates <key> material_mismatch: …`; the server accepts such a file, so the skill's
+validator is the only guard.
 
 **Other people's work.** For a published method, song or lesson: write original text, reference
 the source by part/topic, never transcribe its notation or copy its wording, and say in the

@@ -1,0 +1,2288 @@
+{
+  "templates": [
+    {
+      "key": "petrucci-five-1-finger-combinations",
+      "category": "warm_up",
+      "default_duration_minutes": 5,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "5 de Petrucci 1 — Combinações de dedos",
+          "instructions": "Na 3ª corda, com os dedos 1, 2 e 4 nas casas 4, 5 e 7, toque em semicolcheias e palhetada alternada três células de quatro notas, um a dois minutos cada: 5-7-5-4 (o dedo 2 toca duas vezes), 4-7-5-7 (o dedo 4 toca duas vezes) e 7-4-5-4 (o dedo 1 toca duas vezes).\nO que desenvolve: velocidade dos dedos pela combinação, não pela força. Cada célula faz um dedo diferente trabalhar em dobro; o dedo que repete é o que trava antes da palheta.\nOuça: quatro notas com o mesmo volume e a mesma duração, sem a nota do dedo 4 mais curta ou mais fraca.\nErros comuns: levantar muito os dedos que não estão tocando, apertar o braço com o polegar, ficar só na célula mais fácil. Suba 4 bpm quando as três células saírem iguais.\nTablatura transcrita do exercício 1 da aula em vídeo de Justin Hombach, sobre os exercícios de John Petrucci; assista ao trecho para ouvir como soa. O material completo do autor (tablaturas em PDF e licks extras) está no link da descrição do vídeo."
+        },
+        "en": {
+          "name": "Petrucci five 1 — Finger combinations",
+          "instructions": "On the 3rd string, with fingers 1, 2 and 4 on frets 4, 5 and 7, play in alternate-picked sixteenth notes three four-note cells, one to two minutes each: 5-7-5-4 (finger 2 plays twice), 4-7-5-7 (finger 4 plays twice) and 7-4-5-4 (finger 1 plays twice).\nWhat it builds: finger speed through combinations, not through force. Each cell makes a different finger work twice as much; the repeating finger is the one that gives up before the pick does.\nListen for: four notes of the same volume and the same length, with no shorter or weaker note under finger 4.\nCommon mistakes: lifting the idle fingers far from the string, squeezing the neck with the thumb, staying on the easiest cell. Go up 4 bpm when all three cells sound the same.\nTab transcribed from exercise 1 of Justin Hombach's video lesson on John Petrucci's exercises; watch the excerpt to hear how it sounds. The author's full material (PDF tabs and extra licks) is at the link in the video description."
+        }
+      },
+      "tablatures": [
+        {
+          "label": "Dedo 2",
+          "tempo_hint": null,
+          "signature": "4/4",
+          "measures": 1,
+          "notes": [
+            [
+              3,
+              1,
+              5,
+              null
+            ],
+            [
+              3,
+              2,
+              7,
+              null
+            ],
+            [
+              3,
+              3,
+              5,
+              null
+            ],
+            [
+              3,
+              4,
+              4,
+              null
+            ],
+            [
+              3,
+              5,
+              5,
+              null
+            ],
+            [
+              3,
+              6,
+              7,
+              null
+            ],
+            [
+              3,
+              7,
+              5,
+              null
+            ],
+            [
+              3,
+              8,
+              4,
+              null
+            ],
+            [
+              3,
+              9,
+              5,
+              null
+            ],
+            [
+              3,
+              10,
+              7,
+              null
+            ],
+            [
+              3,
+              11,
+              5,
+              null
+            ],
+            [
+              3,
+              12,
+              4,
+              null
+            ],
+            [
+              3,
+              13,
+              5,
+              null
+            ],
+            [
+              3,
+              14,
+              7,
+              null
+            ],
+            [
+              3,
+              15,
+              5,
+              null
+            ],
+            [
+              3,
+              16,
+              4,
+              null
+            ]
+          ]
+        },
+        {
+          "label": "Dedo 4",
+          "tempo_hint": null,
+          "signature": "4/4",
+          "measures": 1,
+          "notes": [
+            [
+              3,
+              1,
+              4,
+              null
+            ],
+            [
+              3,
+              2,
+              7,
+              null
+            ],
+            [
+              3,
+              3,
+              5,
+              null
+            ],
+            [
+              3,
+              4,
+              7,
+              null
+            ],
+            [
+              3,
+              5,
+              4,
+              null
+            ],
+            [
+              3,
+              6,
+              7,
+              null
+            ],
+            [
+              3,
+              7,
+              5,
+              null
+            ],
+            [
+              3,
+              8,
+              7,
+              null
+            ],
+            [
+              3,
+              9,
+              4,
+              null
+            ],
+            [
+              3,
+              10,
+              7,
+              null
+            ],
+            [
+              3,
+              11,
+              5,
+              null
+            ],
+            [
+              3,
+              12,
+              7,
+              null
+            ],
+            [
+              3,
+              13,
+              4,
+              null
+            ],
+            [
+              3,
+              14,
+              7,
+              null
+            ],
+            [
+              3,
+              15,
+              5,
+              null
+            ],
+            [
+              3,
+              16,
+              7,
+              null
+            ]
+          ]
+        },
+        {
+          "label": "Dedo 1",
+          "tempo_hint": null,
+          "signature": "4/4",
+          "measures": 1,
+          "notes": [
+            [
+              3,
+              1,
+              7,
+              null
+            ],
+            [
+              3,
+              2,
+              4,
+              null
+            ],
+            [
+              3,
+              3,
+              5,
+              null
+            ],
+            [
+              3,
+              4,
+              4,
+              null
+            ],
+            [
+              3,
+              5,
+              7,
+              null
+            ],
+            [
+              3,
+              6,
+              4,
+              null
+            ],
+            [
+              3,
+              7,
+              5,
+              null
+            ],
+            [
+              3,
+              8,
+              4,
+              null
+            ],
+            [
+              3,
+              9,
+              7,
+              null
+            ],
+            [
+              3,
+              10,
+              4,
+              null
+            ],
+            [
+              3,
+              11,
+              5,
+              null
+            ],
+            [
+              3,
+              12,
+              4,
+              null
+            ],
+            [
+              3,
+              13,
+              7,
+              null
+            ],
+            [
+              3,
+              14,
+              4,
+              null
+            ],
+            [
+              3,
+              15,
+              5,
+              null
+            ],
+            [
+              3,
+              16,
+              4,
+              null
+            ]
+          ]
+        }
+      ],
+      "clips": [
+        {
+          "url": "https://www.youtube.com/watch?v=mb1wlfDi8n4",
+          "start_seconds": 115,
+          "end_seconds": 153,
+          "name": "Justin Hombach — Exercise 1: finger speed",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "petrucci-five-2-chromatic-sync-shifts",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 96,
+      "texts": {
+        "pt": {
+          "name": "5 de Petrucci 2 — Cromático com mudança de posição",
+          "instructions": "Em semicolcheias e palhetada alternada, toque 5-6-7-8 com os dedos 1-2-3-4 da 6ª à 3ª corda; na 3ª corda o dedo 4 salta para a 9ª casa e desce 9-8-7-6, a mão sobe para 7-8-9-10 e repete 7-8-9-10 nas cordas 2 e 1. A volta desce 11-10-9-8 da 1ª à 4ª corda, recua na 4ª corda (7-8-9-10 e 9-8-7-6) e termina com 9-8-7-6 nas cordas 5 e 6.\nO que desenvolve: sincronia entre as mãos. O alvo aqui não é velocidade: é a nota pisada e a palhetada chegarem no mesmo instante, inclusive na mudança de posição, que é onde a sincronia se perde.\nOuça: um ataque só por nota, seco e definido. Nota abafada, dupla ou com um estalo antes significa que uma mão chegou antes da outra.\nErros comuns: tocar no limite da velocidade, acentuar ou atrasar a primeira nota depois do salto, olhar só para a mão esquerda. Fique num andamento médio; só suba 4 bpm depois de três repetições seguidas sem falha.\nTablatura transcrita do exercício 2 da aula em vídeo de Justin Hombach, sobre os exercícios de John Petrucci; assista ao trecho para ouvir como soa. O material completo do autor (tablaturas em PDF e licks extras) está no link da descrição do vídeo."
+        },
+        "en": {
+          "name": "Petrucci five 2 — Chromatic with position shifts",
+          "instructions": "In alternate-picked sixteenth notes, play 5-6-7-8 with fingers 1-2-3-4 from the 6th to the 3rd string; on the 3rd string finger 4 jumps to the 9th fret and comes down 9-8-7-6, the hand moves up to 7-8-9-10 and repeats 7-8-9-10 on strings 2 and 1. The way back goes down 11-10-9-8 from the 1st to the 4th string, steps back on the 4th string (7-8-9-10 and 9-8-7-6) and ends with 9-8-7-6 on strings 5 and 6.\nWhat it builds: hand synchronization. Speed is not the target here: the fretted note and the pick stroke must arrive at the same instant, including on the position shift, which is where synchronization is lost.\nListen for: one attack per note, dry and defined. A choked note, a double note or a click before the note means one hand arrived before the other.\nCommon mistakes: playing at top speed, accenting or delaying the first note after the shift, watching only the fretting hand. Stay at a medium tempo; go up 4 bpm only after three clean repetitions in a row.\nTab transcribed from exercise 2 of Justin Hombach's video lesson on John Petrucci's exercises; watch the excerpt to hear how it sounds. The author's full material (PDF tabs and extra licks) is at the link in the video description."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 4,
+        "notes": [
+          [
+            6,
+            1,
+            5,
+            null
+          ],
+          [
+            6,
+            2,
+            6,
+            null
+          ],
+          [
+            6,
+            3,
+            7,
+            null
+          ],
+          [
+            6,
+            4,
+            8,
+            null
+          ],
+          [
+            5,
+            5,
+            5,
+            null
+          ],
+          [
+            5,
+            6,
+            6,
+            null
+          ],
+          [
+            5,
+            7,
+            7,
+            null
+          ],
+          [
+            5,
+            8,
+            8,
+            null
+          ],
+          [
+            4,
+            9,
+            5,
+            null
+          ],
+          [
+            4,
+            10,
+            6,
+            null
+          ],
+          [
+            4,
+            11,
+            7,
+            null
+          ],
+          [
+            4,
+            12,
+            8,
+            null
+          ],
+          [
+            3,
+            13,
+            5,
+            null
+          ],
+          [
+            3,
+            14,
+            6,
+            null
+          ],
+          [
+            3,
+            15,
+            7,
+            null
+          ],
+          [
+            3,
+            16,
+            8,
+            null
+          ],
+          [
+            3,
+            17,
+            9,
+            null
+          ],
+          [
+            3,
+            18,
+            8,
+            null
+          ],
+          [
+            3,
+            19,
+            7,
+            null
+          ],
+          [
+            3,
+            20,
+            6,
+            null
+          ],
+          [
+            3,
+            21,
+            7,
+            null
+          ],
+          [
+            3,
+            22,
+            8,
+            null
+          ],
+          [
+            3,
+            23,
+            9,
+            null
+          ],
+          [
+            3,
+            24,
+            10,
+            null
+          ],
+          [
+            2,
+            25,
+            7,
+            null
+          ],
+          [
+            2,
+            26,
+            8,
+            null
+          ],
+          [
+            2,
+            27,
+            9,
+            null
+          ],
+          [
+            2,
+            28,
+            10,
+            null
+          ],
+          [
+            1,
+            29,
+            7,
+            null
+          ],
+          [
+            1,
+            30,
+            8,
+            null
+          ],
+          [
+            1,
+            31,
+            9,
+            null
+          ],
+          [
+            1,
+            32,
+            10,
+            null
+          ],
+          [
+            1,
+            33,
+            11,
+            null
+          ],
+          [
+            1,
+            34,
+            10,
+            null
+          ],
+          [
+            1,
+            35,
+            9,
+            null
+          ],
+          [
+            1,
+            36,
+            8,
+            null
+          ],
+          [
+            2,
+            37,
+            11,
+            null
+          ],
+          [
+            2,
+            38,
+            10,
+            null
+          ],
+          [
+            2,
+            39,
+            9,
+            null
+          ],
+          [
+            2,
+            40,
+            8,
+            null
+          ],
+          [
+            3,
+            41,
+            11,
+            null
+          ],
+          [
+            3,
+            42,
+            10,
+            null
+          ],
+          [
+            3,
+            43,
+            9,
+            null
+          ],
+          [
+            3,
+            44,
+            8,
+            null
+          ],
+          [
+            4,
+            45,
+            11,
+            null
+          ],
+          [
+            4,
+            46,
+            10,
+            null
+          ],
+          [
+            4,
+            47,
+            9,
+            null
+          ],
+          [
+            4,
+            48,
+            8,
+            null
+          ],
+          [
+            4,
+            49,
+            7,
+            null
+          ],
+          [
+            4,
+            50,
+            8,
+            null
+          ],
+          [
+            4,
+            51,
+            9,
+            null
+          ],
+          [
+            4,
+            52,
+            10,
+            null
+          ],
+          [
+            4,
+            53,
+            9,
+            null
+          ],
+          [
+            4,
+            54,
+            8,
+            null
+          ],
+          [
+            4,
+            55,
+            7,
+            null
+          ],
+          [
+            4,
+            56,
+            6,
+            null
+          ],
+          [
+            5,
+            57,
+            9,
+            null
+          ],
+          [
+            5,
+            58,
+            8,
+            null
+          ],
+          [
+            5,
+            59,
+            7,
+            null
+          ],
+          [
+            5,
+            60,
+            6,
+            null
+          ],
+          [
+            6,
+            61,
+            9,
+            null
+          ],
+          [
+            6,
+            62,
+            8,
+            null
+          ],
+          [
+            6,
+            63,
+            7,
+            null
+          ],
+          [
+            6,
+            64,
+            6,
+            null
+          ]
+        ]
+      },
+      "clips": [
+        {
+          "url": "https://www.youtube.com/watch?v=mb1wlfDi8n4",
+          "start_seconds": 170,
+          "end_seconds": 239,
+          "name": "Justin Hombach — Exercise 2: hand synchronization",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "petrucci-five-3-even-legato",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 60,
+      "default_target_bpm": 100,
+      "texts": {
+        "pt": {
+          "name": "5 de Petrucci 3 — Ligados iguais em Mi menor",
+          "instructions": "Em Mi menor, três compassos de semicolcheias que sobem da 2ª casa da 6ª corda até a 15ª casa da 1ª, terminando numa nota longa. Palhete só a primeira nota: o resto é hammer-on e pull-off, e a primeira nota de cada corda nova (sem marca na tablatura) entra com um hammer-on do dedo 1, sem palheta.\nO que desenvolve: ligados com subdivisão igual e força na mão esquerda para começar uma corda sem palhetar, a base das linhas fluidas de legato.\nOuça: todas as notas com a mesma duração e o mesmo volume. O ligado costuma correr nos hammer-ons e encurtar a nota depois do pull-off: conte em voz alta as quatro notas de cada tempo.\nErros comuns: pull-off sem puxar a corda de lado (a nota some), hammer-on fraco do dedo 1 na corda nova, cordas vizinhas soando por falta de abafamento com a mão direita. Use pouco ganho no começo; aprenda um compasso por vez e suba 4 bpm quando os três saírem iguais, sem parar.\nTablatura transcrita do exercício 3 da aula em vídeo de Justin Hombach, sobre os exercícios de John Petrucci; assista ao trecho para ouvir como soa. O material completo do autor (tablaturas em PDF e licks extras) está no link da descrição do vídeo."
+        },
+        "en": {
+          "name": "Petrucci five 3 — Even legato in E minor",
+          "instructions": "In E minor, three bars of sixteenth notes that climb from the 2nd fret of the 6th string to the 15th fret of the 1st, ending on a long note. Pick only the first note: everything else is hammer-ons and pull-offs, and the first note on each new string (unmarked in the tab) comes from a finger-1 hammer-on, with no pick.\nWhat it builds: legato with an even subdivision and a fretting hand strong enough to start a string without picking, the base of fluid legato lines.\nListen for: every note the same length and the same volume. Legato tends to rush the hammer-ons and shorten the note after the pull-off: count 1-e-and-a out loud.\nCommon mistakes: pulling off without flicking the string sideways (the note dies), a weak finger-1 hammer-on on the new string, neighbouring strings ringing for lack of picking-hand muting. Use little gain at first; learn one bar at a time and go up 4 bpm when all three come out even, without stopping.\nTab transcribed from exercise 3 of Justin Hombach's video lesson on John Petrucci's exercises; watch the excerpt to hear how it sounds. The author's full material (PDF tabs and extra licks) is at the link in the video description."
+        }
+      },
+      "tablature": {
+        "signature": "4/4",
+        "measures": 3,
+        "notes": [
+          [
+            6,
+            1,
+            2,
+            null
+          ],
+          [
+            6,
+            2,
+            3,
+            "h"
+          ],
+          [
+            6,
+            3,
+            5,
+            "h"
+          ],
+          [
+            5,
+            4,
+            2,
+            null
+          ],
+          [
+            5,
+            5,
+            5,
+            "h"
+          ],
+          [
+            5,
+            6,
+            2,
+            "p"
+          ],
+          [
+            5,
+            7,
+            3,
+            "h"
+          ],
+          [
+            5,
+            8,
+            5,
+            "h"
+          ],
+          [
+            5,
+            9,
+            3,
+            "p"
+          ],
+          [
+            5,
+            10,
+            5,
+            "h"
+          ],
+          [
+            5,
+            11,
+            7,
+            "h"
+          ],
+          [
+            4,
+            12,
+            4,
+            null
+          ],
+          [
+            4,
+            13,
+            7,
+            "h"
+          ],
+          [
+            4,
+            14,
+            4,
+            "p"
+          ],
+          [
+            4,
+            15,
+            5,
+            "h"
+          ],
+          [
+            4,
+            16,
+            7,
+            "h"
+          ],
+          [
+            4,
+            17,
+            5,
+            null
+          ],
+          [
+            4,
+            18,
+            7,
+            "h"
+          ],
+          [
+            4,
+            19,
+            9,
+            "h"
+          ],
+          [
+            3,
+            20,
+            5,
+            null
+          ],
+          [
+            3,
+            21,
+            9,
+            "h"
+          ],
+          [
+            3,
+            22,
+            5,
+            "p"
+          ],
+          [
+            3,
+            23,
+            7,
+            "h"
+          ],
+          [
+            3,
+            24,
+            9,
+            "h"
+          ],
+          [
+            3,
+            25,
+            7,
+            "p"
+          ],
+          [
+            3,
+            26,
+            9,
+            "h"
+          ],
+          [
+            3,
+            27,
+            11,
+            "h"
+          ],
+          [
+            2,
+            28,
+            8,
+            null
+          ],
+          [
+            2,
+            29,
+            12,
+            "h"
+          ],
+          [
+            2,
+            30,
+            8,
+            "p"
+          ],
+          [
+            2,
+            31,
+            10,
+            "h"
+          ],
+          [
+            2,
+            32,
+            12,
+            "h"
+          ],
+          [
+            2,
+            33,
+            10,
+            null
+          ],
+          [
+            2,
+            34,
+            12,
+            "h"
+          ],
+          [
+            2,
+            35,
+            13,
+            "h"
+          ],
+          [
+            1,
+            36,
+            10,
+            null
+          ],
+          [
+            1,
+            37,
+            14,
+            "h"
+          ],
+          [
+            1,
+            38,
+            10,
+            "p"
+          ],
+          [
+            1,
+            39,
+            12,
+            "h"
+          ],
+          [
+            1,
+            40,
+            14,
+            "h"
+          ],
+          [
+            1,
+            41,
+            15,
+            "h"
+          ]
+        ]
+      },
+      "fretboard": {
+        "mode": "scale",
+        "root": 4,
+        "scale": "minor",
+        "chord": "minor",
+        "chord_root": 4,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "whole",
+          "from": 0,
+          "to": 15,
+          "shape": "E",
+          "position": 1
+        }
+      },
+      "clips": [
+        {
+          "url": "https://www.youtube.com/watch?v=mb1wlfDi8n4",
+          "start_seconds": 276,
+          "end_seconds": 337,
+          "name": "Justin Hombach — Exercise 3: legato",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "petrucci-five-4-two-string-pick-slanting",
+      "category": "technique",
+      "default_duration_minutes": 10,
+      "default_start_bpm": 80,
+      "default_target_bpm": 132,
+      "texts": {
+        "pt": {
+          "name": "5 de Petrucci 4 — Inclinação da palheta em duas cordas",
+          "instructions": "Nas cordas 1 e 2, em Mi menor (casas 8-10-12), toque três notas por corda com palhetada alternada estrita e três notas por clique. \"Por dentro\": comece para baixo na 1ª corda subindo 8-10-12 e desça 12-10-8 na 2ª; toda troca de corda fica por dentro. \"Por fora\": o mesmo desenho começando para baixo na 2ª corda.\nO que desenvolve: a rotação do punho que tira a ponta da palheta do meio das cordas. Com três notas por corda, a última palhetada de cada corda muda de direção, então a inclinação precisa alternar a cada troca: depois de uma palhetada para baixo a palheta sai por cima do plano das cordas, depois de uma para cima também, mas com o punho girado para o outro lado.\nOuça: o clique caindo sempre na primeira nota de cada corda e nenhuma corda vizinha esbarrada na troca.\nErros comuns: emendar duas palhetadas na mesma direção, pular a corda com o braço em vez de girar o punho, enterrar demais a palheta. Estude primeiro devagar exagerando o giro; suba 4 bpm quando as duas versões saírem limpas por um minuto.\nO vídeo não mostra a tablatura do exercício 4 de Justin Hombach: este é um exercício original do Fretmonk sobre o mesmo tema. Assista ao trecho para ver o original; a tablatura do autor está no link da descrição do vídeo."
+        },
+        "en": {
+          "name": "Petrucci five 4 — Two-string pick slanting",
+          "instructions": "On strings 1 and 2, in E minor (frets 8-10-12), play three notes per string with strict alternate picking and three notes per click. \"Por dentro\" (inside): start on a downstroke on the 1st string going up 8-10-12 and come down 12-10-8 on the 2nd; every string change is an inside change. \"Por fora\" (outside): the same shape starting on a downstroke on the 2nd string.\nWhat it builds: the wrist rotation that frees the tip of the pick from between the strings. With three notes per string the last stroke on each string changes direction, so the slant has to alternate on every change: after a downstroke the pick leaves above the plane of the strings, after an upstroke too, but with the wrist rotated the other way.\nListen for: the click always landing on the first note of each string, and no neighbouring string brushed at the change.\nCommon mistakes: sweeping two strokes in the same direction, hopping over the string with the forearm instead of rotating the wrist, digging the pick in too deep. Practise slowly first, exaggerating the rotation; go up 4 bpm when both versions are clean for a minute.\nThe video does not show the tab of Justin Hombach's exercise 4: this is an original Fretmonk exercise on the same theme. Watch the excerpt to see the original; the author's tab is at the link in the video description."
+        }
+      },
+      "tablatures": [
+        {
+          "label": "Por dentro",
+          "tempo_hint": null,
+          "signature": "6/8",
+          "measures": 1,
+          "notes": [
+            [
+              1,
+              1,
+              8,
+              null
+            ],
+            [
+              1,
+              2,
+              10,
+              null
+            ],
+            [
+              1,
+              3,
+              12,
+              null
+            ],
+            [
+              2,
+              4,
+              12,
+              null
+            ],
+            [
+              2,
+              5,
+              10,
+              null
+            ],
+            [
+              2,
+              6,
+              8,
+              null
+            ],
+            [
+              1,
+              7,
+              8,
+              null
+            ],
+            [
+              1,
+              8,
+              10,
+              null
+            ],
+            [
+              1,
+              9,
+              12,
+              null
+            ],
+            [
+              2,
+              10,
+              12,
+              null
+            ],
+            [
+              2,
+              11,
+              10,
+              null
+            ],
+            [
+              2,
+              12,
+              8,
+              null
+            ]
+          ]
+        },
+        {
+          "label": "Por fora",
+          "tempo_hint": null,
+          "signature": "6/8",
+          "measures": 1,
+          "notes": [
+            [
+              2,
+              1,
+              8,
+              null
+            ],
+            [
+              2,
+              2,
+              10,
+              null
+            ],
+            [
+              2,
+              3,
+              12,
+              null
+            ],
+            [
+              1,
+              4,
+              12,
+              null
+            ],
+            [
+              1,
+              5,
+              10,
+              null
+            ],
+            [
+              1,
+              6,
+              8,
+              null
+            ],
+            [
+              2,
+              7,
+              8,
+              null
+            ],
+            [
+              2,
+              8,
+              10,
+              null
+            ],
+            [
+              2,
+              9,
+              12,
+              null
+            ],
+            [
+              1,
+              10,
+              12,
+              null
+            ],
+            [
+              1,
+              11,
+              10,
+              null
+            ],
+            [
+              1,
+              12,
+              8,
+              null
+            ]
+          ]
+        }
+      ],
+      "clips": [
+        {
+          "url": "https://www.youtube.com/watch?v=mb1wlfDi8n4",
+          "start_seconds": 338,
+          "end_seconds": 404,
+          "name": "Justin Hombach — Exercise 4: pick slanting",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "petrucci-five-5-e-minor-master-run",
+      "category": "technique",
+      "default_duration_minutes": 15,
+      "default_start_bpm": 70,
+      "default_target_bpm": 120,
+      "texts": {
+        "pt": {
+          "name": "5 de Petrucci 5 — Corrida longa em Mi menor",
+          "instructions": "Em Mi menor, três notas por corda, palhetada alternada estrita e três notas por clique (na aula são sextinas: cada compasso do vídeo ocupa dois compassos aqui). \"Subida\": da 12ª casa da 6ª corda até a 22ª casa da 1ª, repetindo o desenho na corda seguinte e mudando de posição. \"Descida\": da 19ª casa de volta à 12ª, em células de duas cordas com uma nota isolada na corda de cima e saltos de corda. Estude cada metade sozinha e depois emende subida e descida sem parar.\nO que desenvolve: junta tudo do plano numa frase longa: combinações de dedos, sincronia, e inclinação da palheta nos dois sentidos, com o movimento rápido do punho para atravessar a corda saltada.\nOuça: o clique na primeira nota de cada corda e o mesmo volume do começo ao fim; a frase não pode perder força nas cordas agudas nem embolar nos saltos.\nErros comuns: estudar a frase inteira rápido antes de cada metade estar limpa, acertar a corda errada no salto, tensionar o ombro nas últimas cordas. Isole a troca que falha e repita só duas cordas; suba 4 bpm quando a frase inteira sair três vezes seguidas.\nTablatura transcrita do exercício 5 da aula em vídeo de Justin Hombach, sobre os exercícios de John Petrucci; assista ao trecho para ouvir como soa. O material completo do autor (tablaturas em PDF e licks extras) está no link da descrição do vídeo."
+        },
+        "en": {
+          "name": "Petrucci five 5 — Long run in E minor",
+          "instructions": "In E minor, three notes per string, strict alternate picking and three notes per click (sextuplets in the lesson: each bar of the video takes two bars here). \"Subida\" (ascending): from the 12th fret of the 6th string to the 22nd fret of the 1st, repeating the shape on the next string and shifting position. \"Descida\" (descending): from the 19th fret back to the 12th, in two-string cells with a single note on the upper string and string skips. Practise each half alone, then join ascent and descent without stopping.\nWhat it builds: brings the whole plan together in one long phrase: finger combinations, synchronization, and pick slanting in both directions, with the quick wrist snap that carries the pick across the skipped string.\nListen for: the click on the first note of each string and the same volume from start to end; the phrase must not lose power on the high strings or blur on the skips.\nCommon mistakes: playing the whole phrase fast before each half is clean, hitting the wrong string on the skip, tensing the shoulder on the last strings. Isolate the change that fails and loop just those two strings; go up 4 bpm when the whole phrase comes out three times in a row.\nTab transcribed from exercise 5 of Justin Hombach's video lesson on John Petrucci's exercises; watch the excerpt to hear how it sounds. The author's full material (PDF tabs and extra licks) is at the link in the video description."
+        }
+      },
+      "tablatures": [
+        {
+          "label": "Subida",
+          "tempo_hint": null,
+          "signature": "6/8",
+          "measures": 4,
+          "notes": [
+            [
+              6,
+              1,
+              12,
+              null
+            ],
+            [
+              6,
+              2,
+              14,
+              null
+            ],
+            [
+              6,
+              3,
+              15,
+              null
+            ],
+            [
+              5,
+              4,
+              12,
+              null
+            ],
+            [
+              5,
+              5,
+              14,
+              null
+            ],
+            [
+              5,
+              6,
+              15,
+              null
+            ],
+            [
+              6,
+              7,
+              14,
+              null
+            ],
+            [
+              6,
+              8,
+              15,
+              null
+            ],
+            [
+              6,
+              9,
+              17,
+              null
+            ],
+            [
+              5,
+              10,
+              14,
+              null
+            ],
+            [
+              5,
+              11,
+              15,
+              null
+            ],
+            [
+              5,
+              12,
+              17,
+              null
+            ],
+            [
+              5,
+              13,
+              14,
+              null
+            ],
+            [
+              5,
+              14,
+              15,
+              null
+            ],
+            [
+              5,
+              15,
+              17,
+              null
+            ],
+            [
+              4,
+              16,
+              14,
+              null
+            ],
+            [
+              4,
+              17,
+              16,
+              null
+            ],
+            [
+              4,
+              18,
+              17,
+              null
+            ],
+            [
+              4,
+              19,
+              14,
+              null
+            ],
+            [
+              4,
+              20,
+              16,
+              null
+            ],
+            [
+              4,
+              21,
+              17,
+              null
+            ],
+            [
+              3,
+              22,
+              14,
+              null
+            ],
+            [
+              3,
+              23,
+              16,
+              null
+            ],
+            [
+              3,
+              24,
+              17,
+              null
+            ],
+            [
+              4,
+              25,
+              16,
+              null
+            ],
+            [
+              4,
+              26,
+              17,
+              null
+            ],
+            [
+              4,
+              27,
+              19,
+              null
+            ],
+            [
+              3,
+              28,
+              16,
+              null
+            ],
+            [
+              3,
+              29,
+              17,
+              null
+            ],
+            [
+              3,
+              30,
+              19,
+              null
+            ],
+            [
+              3,
+              31,
+              16,
+              null
+            ],
+            [
+              3,
+              32,
+              17,
+              null
+            ],
+            [
+              3,
+              33,
+              19,
+              null
+            ],
+            [
+              2,
+              34,
+              17,
+              null
+            ],
+            [
+              2,
+              35,
+              19,
+              null
+            ],
+            [
+              2,
+              36,
+              20,
+              null
+            ],
+            [
+              2,
+              37,
+              17,
+              null
+            ],
+            [
+              2,
+              38,
+              19,
+              null
+            ],
+            [
+              2,
+              39,
+              20,
+              null
+            ],
+            [
+              1,
+              40,
+              17,
+              null
+            ],
+            [
+              1,
+              41,
+              19,
+              null
+            ],
+            [
+              1,
+              42,
+              20,
+              null
+            ],
+            [
+              2,
+              43,
+              19,
+              null
+            ],
+            [
+              2,
+              44,
+              20,
+              null
+            ],
+            [
+              2,
+              45,
+              22,
+              null
+            ],
+            [
+              1,
+              46,
+              19,
+              null
+            ],
+            [
+              1,
+              47,
+              20,
+              null
+            ],
+            [
+              1,
+              48,
+              22,
+              null
+            ]
+          ]
+        },
+        {
+          "label": "Descida",
+          "tempo_hint": null,
+          "signature": "6/8",
+          "measures": 6,
+          "notes": [
+            [
+              2,
+              1,
+              15,
+              null
+            ],
+            [
+              2,
+              2,
+              17,
+              null
+            ],
+            [
+              2,
+              3,
+              19,
+              null
+            ],
+            [
+              1,
+              4,
+              15,
+              null
+            ],
+            [
+              2,
+              5,
+              19,
+              null
+            ],
+            [
+              2,
+              6,
+              17,
+              null
+            ],
+            [
+              2,
+              7,
+              15,
+              null
+            ],
+            [
+              2,
+              8,
+              17,
+              null
+            ],
+            [
+              2,
+              9,
+              19,
+              null
+            ],
+            [
+              1,
+              10,
+              15,
+              null
+            ],
+            [
+              1,
+              11,
+              17,
+              null
+            ],
+            [
+              1,
+              12,
+              19,
+              null
+            ],
+            [
+              4,
+              13,
+              16,
+              null
+            ],
+            [
+              4,
+              14,
+              17,
+              null
+            ],
+            [
+              4,
+              15,
+              19,
+              null
+            ],
+            [
+              2,
+              16,
+              15,
+              null
+            ],
+            [
+              4,
+              17,
+              19,
+              null
+            ],
+            [
+              4,
+              18,
+              17,
+              null
+            ],
+            [
+              4,
+              19,
+              16,
+              null
+            ],
+            [
+              4,
+              20,
+              17,
+              null
+            ],
+            [
+              4,
+              21,
+              19,
+              null
+            ],
+            [
+              3,
+              22,
+              16,
+              null
+            ],
+            [
+              3,
+              23,
+              17,
+              null
+            ],
+            [
+              3,
+              24,
+              19,
+              null
+            ],
+            [
+              4,
+              25,
+              14,
+              null
+            ],
+            [
+              4,
+              26,
+              16,
+              null
+            ],
+            [
+              4,
+              27,
+              17,
+              null
+            ],
+            [
+              3,
+              28,
+              14,
+              null
+            ],
+            [
+              4,
+              29,
+              17,
+              null
+            ],
+            [
+              4,
+              30,
+              16,
+              null
+            ],
+            [
+              4,
+              31,
+              14,
+              null
+            ],
+            [
+              4,
+              32,
+              16,
+              null
+            ],
+            [
+              4,
+              33,
+              17,
+              null
+            ],
+            [
+              3,
+              34,
+              14,
+              null
+            ],
+            [
+              3,
+              35,
+              16,
+              null
+            ],
+            [
+              3,
+              36,
+              17,
+              null
+            ],
+            [
+              5,
+              37,
+              14,
+              null
+            ],
+            [
+              5,
+              38,
+              15,
+              null
+            ],
+            [
+              5,
+              39,
+              17,
+              null
+            ],
+            [
+              3,
+              40,
+              14,
+              null
+            ],
+            [
+              5,
+              41,
+              17,
+              null
+            ],
+            [
+              5,
+              42,
+              15,
+              null
+            ],
+            [
+              5,
+              43,
+              14,
+              null
+            ],
+            [
+              5,
+              44,
+              15,
+              null
+            ],
+            [
+              5,
+              45,
+              17,
+              null
+            ],
+            [
+              4,
+              46,
+              14,
+              null
+            ],
+            [
+              4,
+              47,
+              16,
+              null
+            ],
+            [
+              4,
+              48,
+              17,
+              null
+            ],
+            [
+              6,
+              49,
+              14,
+              null
+            ],
+            [
+              6,
+              50,
+              15,
+              null
+            ],
+            [
+              6,
+              51,
+              17,
+              null
+            ],
+            [
+              5,
+              52,
+              14,
+              null
+            ],
+            [
+              6,
+              53,
+              17,
+              null
+            ],
+            [
+              6,
+              54,
+              15,
+              null
+            ],
+            [
+              6,
+              55,
+              14,
+              null
+            ],
+            [
+              6,
+              56,
+              15,
+              null
+            ],
+            [
+              6,
+              57,
+              17,
+              null
+            ],
+            [
+              5,
+              58,
+              14,
+              null
+            ],
+            [
+              5,
+              59,
+              15,
+              null
+            ],
+            [
+              5,
+              60,
+              17,
+              null
+            ],
+            [
+              6,
+              61,
+              12,
+              null
+            ],
+            [
+              6,
+              62,
+              14,
+              null
+            ],
+            [
+              6,
+              63,
+              15,
+              null
+            ],
+            [
+              4,
+              64,
+              12,
+              null
+            ],
+            [
+              6,
+              65,
+              15,
+              null
+            ],
+            [
+              6,
+              66,
+              14,
+              null
+            ],
+            [
+              6,
+              67,
+              12,
+              null
+            ],
+            [
+              6,
+              68,
+              14,
+              null
+            ],
+            [
+              6,
+              69,
+              15,
+              null
+            ],
+            [
+              5,
+              70,
+              12,
+              null
+            ],
+            [
+              5,
+              71,
+              14,
+              null
+            ],
+            [
+              5,
+              72,
+              15,
+              null
+            ]
+          ]
+        }
+      ],
+      "fretboard": {
+        "mode": "scale",
+        "root": 4,
+        "scale": "minor",
+        "chord": "minor",
+        "chord_root": 4,
+        "extras": [],
+        "highlights": [
+          0
+        ],
+        "strings": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "label": "interval",
+        "mirrored": false,
+        "region": {
+          "kind": "frets",
+          "from": 12,
+          "to": 17,
+          "shape": "E",
+          "position": 1
+        }
+      },
+      "clips": [
+        {
+          "url": "https://www.youtube.com/watch?v=mb1wlfDi8n4",
+          "start_seconds": 418,
+          "end_seconds": 525,
+          "name": "Justin Hombach — Exercise 5: master lick",
+          "loop": false
+        }
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "key": "petrucci-five-essentials",
+      "level": "intermediate",
+      "topics": [
+        "technique",
+        "scales"
+      ],
+      "texts": {
+        "pt": {
+          "title": "Os 5 exercícios essenciais de Petrucci",
+          "description": "Cinco dias por semana, 40 minutos por dia, fim de semana livre. Um plano de técnica construído sobre os cinco temas da aula em vídeo de Justin Hombach sobre os exercícios de John Petrucci: combinações de dedos, sincronia entre as mãos, ligados, inclinação da palheta e uma corrida longa em Mi menor que junta tudo. Todo dia abre com 5 minutos de combinações de dedos e passa pela inclinação da palheta; o resto gira: segunda, sincronia e ligados; terça e quinta, sincronia e a corrida longa; quarta, ligados e a corrida; sexta, ligados e a corrida no andamento mais alto da semana. Os mesmos exercícios voltam 4 a 8 bpm mais rápidos ao longo da semana: se um andamento ainda não sair limpo, repita o da sessão anterior. Os exercícios 4 e 5 contam três notas por clique. Cada exercício traz o trecho do vídeo correspondente; as tablaturas dos exercícios 1, 2, 3 e 5 seguem as mostradas no vídeo, e a do exercício 4, que o vídeo não mostra, é um exercício original sobre o mesmo tema."
+        },
+        "en": {
+          "title": "The 5 essential Petrucci exercises",
+          "description": "Five days a week, 40 minutes a day, weekend off. A technique plan built on the five themes of Justin Hombach's video lesson about John Petrucci's exercises: finger combinations, hand synchronization, legato, pick slanting and a long E minor run that brings everything together. Every day opens with 5 minutes of finger combinations and goes through pick slanting; the rest rotates: Monday, synchronization and legato; Tuesday and Thursday, synchronization and the long run; Wednesday, legato and the run; Friday, legato and the run at the highest tempo of the week. The same exercises come back 4 to 8 bpm faster through the week: if a tempo is not clean yet, repeat the one from the previous session. Exercises 4 and 5 count three notes per click. Each exercise carries the matching part of the video; the tabs of exercises 1, 2, 3 and 5 follow the ones shown in the video, and the tab of exercise 4, which the video does not show, is an original exercise on the same theme."
+        }
+      },
+      "blocks": [
+        {
+          "template": "petrucci-five-1-finger-combinations",
+          "day": 1,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-2-chromatic-sync-shifts",
+          "day": 1,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-3-even-legato",
+          "day": 1,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-4-two-string-pick-slanting",
+          "day": 1,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 80,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-1-finger-combinations",
+          "day": 2,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 60,
+          "target_bpm": 80,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-2-chromatic-sync-shifts",
+          "day": 2,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 66,
+          "target_bpm": 86,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-4-two-string-pick-slanting",
+          "day": 2,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 84,
+          "target_bpm": 108,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-5-e-minor-master-run",
+          "day": 2,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 70,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-1-finger-combinations",
+          "day": 3,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 66,
+          "target_bpm": 88,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-3-even-legato",
+          "day": 3,
+          "position": 2,
+          "duration_minutes": 15,
+          "start_bpm": 66,
+          "target_bpm": 88,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-4-two-string-pick-slanting",
+          "day": 3,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 88,
+          "target_bpm": 112,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-5-e-minor-master-run",
+          "day": 3,
+          "position": 4,
+          "duration_minutes": 10,
+          "start_bpm": 70,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-1-finger-combinations",
+          "day": 4,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 66,
+          "target_bpm": 88,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-2-chromatic-sync-shifts",
+          "day": 4,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 70,
+          "target_bpm": 90,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-4-two-string-pick-slanting",
+          "day": 4,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 92,
+          "target_bpm": 120,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-5-e-minor-master-run",
+          "day": 4,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 76,
+          "target_bpm": 100,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-1-finger-combinations",
+          "day": 5,
+          "position": 1,
+          "duration_minutes": 5,
+          "start_bpm": 72,
+          "target_bpm": 96,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-3-even-legato",
+          "day": 5,
+          "position": 2,
+          "duration_minutes": 10,
+          "start_bpm": 72,
+          "target_bpm": 96,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-4-two-string-pick-slanting",
+          "day": 5,
+          "position": 3,
+          "duration_minutes": 10,
+          "start_bpm": 96,
+          "target_bpm": 126,
+          "tools": [
+            "metronome"
+          ]
+        },
+        {
+          "template": "petrucci-five-5-e-minor-master-run",
+          "day": 5,
+          "position": 4,
+          "duration_minutes": 15,
+          "start_bpm": 80,
+          "target_bpm": 108,
+          "tools": [
+            "metronome"
+          ]
+        }
+      ]
+    }
+  ]
+}
