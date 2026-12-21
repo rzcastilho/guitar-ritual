@@ -70,7 +70,7 @@ describe("mute-during-video preference", () => {
 
 describe("mute label (025)", () => {
   it("speaks of media, not video, in both languages, with the same storage key", () => {
-    expect(en["practice.metronome.mute_video"]).toBe("Mute the metronome while media plays")
+    expect(en["practice.metronome.mute_video"]).toBe("Mute during media")
     expect(ptBR["practice.metronome.mute_video"]).toMatch(/mídia/)
     expect(MutePreference.key("owner-1")).toBe("fretmonk:metronome:mute-video:owner-1")
   })

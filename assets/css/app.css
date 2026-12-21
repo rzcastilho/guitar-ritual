@@ -3591,6 +3591,197 @@ button.clip-thumb:hover .clip-thumb-play {
   box-sizing: border-box;
   max-inline-size: 100%;
 }
+/* Metronome review (#122) ------------------------------------------------------------- */
+
+/* The selected segment also reads in the on-selected colour, so "4/4" or "Fixed" stands out. */
+.metronome-signature-option:has(> input:checked) {
+  color: var(--fm-color-text-on-selected);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+/* The tempo numeral is a spin button: drag it up or down, scroll it, or click it to type. */
+.metronome-bpm-edit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--fm-space-3);
+  padding-inline: var(--fm-space-6);
+  border-radius: var(--fm-radius-lg);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.metronome-bpm-edit:hover {
+  background: var(--fm-color-bg-raised);
+}
+
+.metronome-bpm-edit:focus-visible,
+.metronome-bpm-input:focus-visible,
+.metronome-slider:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.metronome-bpm-edit[hidden] {
+  display: none;
+}
+
+.metronome-bpm-input {
+  box-sizing: border-box;
+  inline-size: 4ch;
+  padding: 0;
+  background: var(--fm-color-bg-page);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-lg);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-numeral);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.metronome-slider {
+  inline-size: 100%;
+  min-block-size: var(--fm-size-target-min);
+  margin: 0;
+  accent-color: var(--fm-color-accent-default);
+  cursor: pointer;
+}
+
+/* Running: the toggle takes the accent fill of a primary button and a stop icon. */
+.metronome-toggle [class*="hero-"] {
+  inline-size: var(--fm-space-9);
+  block-size: var(--fm-space-9);
+}
+
+/* The two on/off rows sit together under the settings. */
+.metronome-switches {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--fm-space-2);
+}
+
+/* Shortcuts are for a keyboard: a touch screen does not show the line. */
+@media (hover: none) {
+  .metronome-shortcuts {
+    display: none;
+  }
+}
+
+/* Trainer form: centred, short labels, the unit inside its field. */
+.metronome-trainer {
+  text-align: center;
+}
+
+.metronome-trainer-field {
+  align-items: stretch;
+}
+
+.metronome-trainer-box {
+  position: relative;
+}
+
+.metronome-trainer-box:has(.metronome-trainer-unit) .metronome-trainer-input {
+  padding-inline-end: var(--fm-space-13);
+}
+
+.metronome-trainer-input {
+  text-align: center;
+}
+
+.metronome-trainer-unit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--fm-space-6);
+  display: flex;
+  align-items: center;
+  color: var(--fm-color-text-tertiary);
+  font-size: var(--fm-font-size-caption);
+  pointer-events: none;
+}
+
+.metronome-trainer-error {
+  justify-content: center;
+  text-align: start;
+}
+
+/* A run in progress: the meter toward the target, the countdown, the read-only settings. */
+.metronome-trainer-meter,
+.metronome-trainer-next,
+.metronome-trainer-settings {
+  grid-column: 1 / -1;
+}
+
+.metronome-trainer-meter {
+  block-size: var(--fm-space-3);
+  overflow: hidden;
+  border-radius: var(--fm-radius-pill);
+  background: var(--fm-color-bg-raised);
+}
+
+.metronome-trainer-meter-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--fm-color-accent-default);
+  transform: scaleX(var(--trainer-progress, 0));
+  transform-origin: left center;
+  transition: transform var(--fm-motion-duration-fast) var(--fm-motion-easing-standard);
+}
+
+.metronome-trainer-next {
+  margin: 0;
+}
+
+.metronome-trainer-next[hidden] {
+  display: none;
+}
+
+.metronome-trainer-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-4);
+  padding: var(--fm-space-5) var(--fm-space-6);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-raised);
+  text-align: start;
+}
+
+.metronome-trainer-settings-text > p {
+  margin: 0;
+}
+
+/* The mini bar: hidden until a narrow screen scrolls the play button out of view. */
+.metronome-mini {
+  display: none;
+}
+
+.metronome-mini-tempo {
+  display: inline-flex;
+  gap: var(--fm-space-2);
+  min-block-size: var(--fm-size-target-min);
+  align-items: center;
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-h2);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.metronome-mini-step,
+.metronome-mini-toggle {
+  min-inline-size: var(--fm-size-target-min);
+  padding-inline: var(--fm-space-5);
+}
+
+/* The tool wells keep their own height: a short tuner or recorder no longer stretches to the metronome's. */
+.practice-tool-wells {
+  align-items: flex-start;
+}
+
 /* @tokens-only end practice-screen */
 
 /* Narrow phones (045, R-03, M1/M2): the timer keeps one line at 72 px and the transport keeps one
@@ -3634,6 +3825,104 @@ button.clip-thumb:hover .clip-thumb-play {
 .metronome-mark {
   inline-size: 18px;
   block-size: 18px;
+}
+
+/* The accented first beat is a larger mark (#122). */
+.metronome-indicator {
+  align-items: center;
+}
+
+.metronome-mark[data-beat="1"] {
+  inline-size: 26px;
+  block-size: 26px;
+}
+
+/* The metronome well grows twice as fast as the other tools, up to a wider measure (#122). */
+.practice-tool-well[data-tool="metronome"] {
+  flex-grow: 2;
+  max-inline-size: var(--practice-tool-well-metronome-max);
+}
+
+/* A soft pulse of the metronome well's border on each downbeat (#122): two identical animations,
+   alternated by the engine so every bar restarts it. */
+.practice-tool-well[data-downbeat="a"] {
+  animation: metronome-downbeat-a 320ms ease-out;
+}
+
+.practice-tool-well[data-downbeat="b"] {
+  animation: metronome-downbeat-b 320ms ease-out;
+}
+
+@keyframes metronome-downbeat-a {
+  from {
+    border-color: var(--fm-color-accent-default);
+    box-shadow: 0 0 0 var(--fm-border-width-emphasis) color-mix(in srgb, var(--fm-color-accent-default) 40%, transparent);
+  }
+}
+
+@keyframes metronome-downbeat-b {
+  from {
+    border-color: var(--fm-color-accent-default);
+    box-shadow: 0 0 0 var(--fm-border-width-emphasis) color-mix(in srgb, var(--fm-color-accent-default) 40%, transparent);
+  }
+}
+
+/* The numeral lifts briefly when the trainer steps up. */
+.metronome-bpm-edit[data-stepped="a"] .metronome-bpm {
+  animation: metronome-stepped-a 480ms ease-out;
+}
+
+.metronome-bpm-edit[data-stepped="b"] .metronome-bpm {
+  animation: metronome-stepped-b 480ms ease-out;
+}
+
+@keyframes metronome-stepped-a {
+  from {
+    color: var(--fm-color-accent-default);
+    transform: translateY(-4px);
+  }
+}
+
+/* The metronome's mini bar on narrow screens (#122): the breakpoint is not a design token. */
+@media (max-width: 639.98px) {
+  #practice-engine[data-metronome-in-view="false"] .metronome-mini {
+    position: fixed;
+    z-index: 20;
+    inset-inline: var(--fm-space-6);
+    inset-block-end: calc(var(--fm-space-6) + env(safe-area-inset-bottom, 0));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fm-space-4);
+    padding: var(--fm-space-4) var(--fm-space-6);
+    border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+    border-radius: var(--fm-radius-pill);
+    background: var(--fm-color-bg-surface);
+    box-shadow: var(--fm-shadow-overlay);
+  }
+
+  /* Room under the page, so the bar never covers its last line. */
+  #practice-engine[data-metronome-in-view="false"]:has(.metronome-mini) {
+    padding-block-end: calc(var(--fm-size-control-large) + var(--fm-space-12));
+  }
+}
+
+@keyframes metronome-stepped-b {
+  from {
+    color: var(--fm-color-accent-default);
+    transform: translateY(-4px);
+  }
+}
+
+.metronome-bpm {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-tool-well[data-downbeat],
+  .metronome-bpm-edit[data-stepped] .metronome-bpm {
+    animation: none;
+  }
 }
 
 .practice-timer-card > #practice-instructions {
@@ -3689,6 +3978,7 @@ button.clip-thumb:hover .clip-thumb-play {
   --practice-trainer-field-measure: 120px;
   --practice-tool-well-basis: 300px;
   --practice-tool-well-max: 520px;
+  --practice-tool-well-metronome-max: 720px;
   --clip-failure-measure: 512px;
 }
 
@@ -4699,7 +4989,7 @@ button.clip-thumb:hover .clip-thumb-play {
 .secondary-button:hover:not(:disabled, [aria-disabled="true"]),
 .metronome-step:hover:not(:disabled, [aria-disabled="true"]),
 .metronome-tap:hover:not(:disabled, [aria-disabled="true"]),
-.metronome-toggle:hover:not(:disabled, [aria-disabled="true"]) {
+.metronome-toggle:not([data-running]):hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--fm-color-bg-selected);
 }
 
@@ -4719,7 +5009,7 @@ button.clip-thumb:hover .clip-thumb-play {
 .secondary-button:active:not(:disabled, [aria-disabled="true"]),
 .metronome-step:active:not(:disabled, [aria-disabled="true"]),
 .metronome-tap:active:not(:disabled, [aria-disabled="true"]),
-.metronome-toggle:active:not(:disabled, [aria-disabled="true"]) {
+.metronome-toggle:not([data-running]):active:not(:disabled, [aria-disabled="true"]) {
   background: var(--fm-color-bg-selected);
 }
 

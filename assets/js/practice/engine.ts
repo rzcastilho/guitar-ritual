@@ -24,7 +24,7 @@ import {ExplainedFlag} from "./tuner_explained"
 import {NoteReader} from "./note_reader"
 import {spellingFor} from "../music/theory"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
-import {readMuteVideo, writeMuteVideo} from "./mute_preference"
+import {readMuteVideo, readWithTimer, writeMuteVideo, writeWithTimer} from "./mute_preference"
 import {
   prefillTrainer,
   programFor,
@@ -72,7 +72,7 @@ import {SaveIndicator} from "../states/save_indicator"
 import {sharedStore, takeUnavailableNotice, type DayStateRecord, type Fact, type FactKind, type FactState, type PracticeStore} from "./store"
 import {LogGuard, TempoLog, openingTempo, type Opening, type TempoEntry} from "./tempo_log"
 import {forgetSession, remember, remembered} from "./variation_memory"
-import {MAX_BPM, MIN_BPM, canStep, step, tap, type StepDelta, type TapState} from "./tempo"
+import {MAX_BPM, MIN_BPM, canStep, clampBpm, step, tap, type StepDelta, type TapState} from "./tempo"
 import {
   STEPS,
   type BuiltTool,
@@ -80,6 +80,10 @@ import {
   renderBlockItem,
   renderHeader,
   renderMetronomePanel,
+  renderTempoInput,
+  paintTempo,
+  trainerFraction,
+  type TrainerRunView,
   renderToolsColumn,
   renderRecorderPanel,
   renderTunerPanel,
@@ -241,6 +245,17 @@ export class Engine {
   private metroFocus: string | null = null
   private metroBpm = 100
   private muteVideo = false
+  /** Starting the block timer starts the metronome, pausing it stops the clicks (#122). */
+  private withTimer = false
+  /** A vertical drag on the tempo numeral: where it began; `moved` keeps the click from opening the field. */
+  private tempoDrag: {pointerId: number; y: number; bpm: number; moved: boolean} | null = null
+  private tempoDragged = false
+  /** The bar the trainer plays, for the countdown to its next step. */
+  private trainerBar = 0
+  /** Alternates the downbeat pulse between two identical animations, so each bar restarts it. */
+  private downbeatFlip = false
+  /** Shows the narrow-screen mini bar while the metronome's controls are scrolled out of view. */
+  private metroObserver: IntersectionObserver | null = null
   private mediaPlaying = false
   private metroOpening: Opening | null = null
   /** The tablature the focused block shows; kept for the session by `variation_memory` (049). */
@@ -314,6 +329,7 @@ export class Engine {
       this.noteReader.onReading(() => this.paintNoteReader()),
     )
     this.muteVideo = readMuteVideo(this.ownerId())
+    this.withTimer = readWithTimer(this.ownerId())
     this.unsubscribeMetronome.push(
       this.material.onVariation((blockId, index) => this.selectVariation(blockId, index)),
       this.material.onPlayback(playing => {
@@ -344,6 +360,11 @@ export class Engine {
     this.root.addEventListener("keydown", this.onKeyDown)
     this.root.addEventListener("change", this.onChange)
     this.root.addEventListener("input", this.onInput)
+    this.root.addEventListener("wheel", this.onWheel, {passive: false})
+    this.root.addEventListener("pointermove", this.onPointerMove)
+    this.root.addEventListener("pointerup", this.onPointerUp)
+    this.root.addEventListener("pointercancel", this.onPointerUp)
+    document.addEventListener("keydown", this.onShortcut)
     document.addEventListener("visibilitychange", this.onVisibility)
     window.addEventListener("pageshow", this.onWake)
     window.addEventListener("focus", this.onWake)
@@ -387,6 +408,12 @@ export class Engine {
     this.root.removeEventListener("keydown", this.onKeyDown)
     this.root.removeEventListener("change", this.onChange)
     this.root.removeEventListener("input", this.onInput)
+    this.root.removeEventListener("wheel", this.onWheel)
+    this.root.removeEventListener("pointermove", this.onPointerMove)
+    this.root.removeEventListener("pointerup", this.onPointerUp)
+    this.root.removeEventListener("pointercancel", this.onPointerUp)
+    document.removeEventListener("keydown", this.onShortcut)
+    this.metroObserver?.disconnect()
     this.metronome.destroy()
     this.tuner.destroy()
     this.noteReader.destroy()
@@ -631,6 +658,7 @@ export class Engine {
 
   private reachedZero(): void {
     this.timer?.pause()
+    this.stopLinkedMetronome()
     this.stopTicking()
     this.syncFocus()
     this.emit("day_state")
@@ -649,6 +677,12 @@ export class Engine {
   ///// Actions
 
   private onClick = (event: Event) => {
+    // The tempo numeral is a spin button, not a button: a click (not the end of a drag) types it.
+    if ((event.target as HTMLElement | null)?.closest("#metronome-bpm-edit")) {
+      if (!this.tempoDragged) this.openTempoInput()
+      this.tempoDragged = false
+      return
+    }
     const target = (event.target as HTMLElement | null)?.closest("button")
     if (!target) return
     if (target.getAttribute("aria-disabled") === "true") return
@@ -734,6 +768,9 @@ export class Engine {
     timer.start()
     this.chime.schedule(timer.remaining())
     this.startTicking()
+    // "Start with the timer": the same press starts the clicks (or the speed trainer).
+    const block = findBlock(session, session.focusBlockId)
+    if (this.withTimer && block && this.hasMetronome(block) && !this.metronome.on) this.toggleMetronome()
     this.emit("day_state")
     this.pendingFocus = "practice-pause"
     this.render()
@@ -744,6 +781,7 @@ export class Engine {
     if (!this.timer) return
     this.chime.cancel()
     this.pause()
+    this.stopLinkedMetronome()
     this.emit("day_state")
     this.pendingFocus = "practice-start"
     this.render()
@@ -1127,6 +1165,7 @@ export class Engine {
     frame.summary.replaceChildren(...(this.summaryShowing() ? [this.summaryView()] : []))
     frame.focus.replaceChildren(...this.focusView())
     this.renderTools()
+    this.observeMetronome()
     frame.log.replaceChildren(...this.logView())
     for (const slot of [frame.summary, frame.focus, frame.log]) slot.hidden = slot.childElementCount === 0
     this.announceZero()
@@ -1524,6 +1563,7 @@ export class Engine {
     this.syncTrainerView()
     this.metroBeat = null
     this.root.dataset.metronome = "off"
+    this.root.querySelector("#practice-tool-metronome")?.removeAttribute("data-downbeat")
     this.syncAmbient()
   }
 
@@ -1535,9 +1575,27 @@ export class Engine {
       beat: this.metroBeat,
       signature: this.metronome.signature,
       muteVideo: this.muteVideo,
+      withTimer: this.withTimer,
       soundBlocked: this.metronome.soundState === "blocked",
-      trainer: {mode: this.trainerMode, draft: this.trainerDraft, progress: this.trainerProgress()},
+      trainer: {mode: this.trainerMode, draft: this.trainerDraft, progress: this.trainerProgress(), run: this.trainerRunView()},
     })
+  }
+
+  /** The run as the panel shows it; null outside a run. */
+  private trainerRunView(): TrainerRunView | null {
+    const run = this.trainerRun
+    if (!run || run.phase === "finished") return null
+    const {settings} = run
+    return {
+      startBpm: settings.startBpm,
+      targetBpm: settings.targetBpm,
+      increment: settings.increment,
+      barsPerStep: settings.barsPerStep,
+      atTarget: settings.atTarget,
+      stepIndex: run.shownIndex,
+      steps: stepCount(settings),
+      holding: run.phase === "holding",
+    }
   }
 
   /** Redraws the metronome section in place, keeping the keyboard focus on the same control. */
@@ -1554,6 +1612,159 @@ export class Engine {
     this.root.dataset.metronome = this.metronome.on ? "on" : "off"
     this.syncTrainerView()
     this.syncAmbient()
+    this.observeMetronome()
+  }
+
+  /**
+   * The mini bar (narrow screens) shows while the play button is out of view: an observer writes
+   * `data-metronome-in-view`, re-attached to each new panel. Without IntersectionObserver the bar never shows.
+   */
+  private observeMetronome(): void {
+    this.metroObserver?.disconnect()
+    const target = this.root.querySelector("#metronome .metronome-actions")
+    if (!target || typeof IntersectionObserver === "undefined") {
+      this.root.dataset.metronomeInView = "true"
+      return
+    }
+    this.metroObserver ??= new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1]
+      if (entry) this.root.dataset.metronomeInView = String(entry.isIntersecting)
+    })
+    this.metroObserver.observe(target)
+  }
+
+  /** Writes the tempo-dependent controls in place (numeral, slider, steps, mini bar, "Log N bpm"). */
+  private paintTempoView(): void {
+    paintTempo(this.root, this.metroBpm)
+    const add = this.root.querySelector("#tempo-log-add")
+    if (add) add.textContent = t("practice.tempo_log.add", {bpm: this.metroBpm})
+  }
+
+  /** "Start with the timer": a pause or the timer's end stops the clicks it started. */
+  private stopLinkedMetronome(): void {
+    if (!this.withTimer || !this.metronome.on) return
+    this.endTrainerRun()
+    this.leaveMetronome(true)
+    this.refreshMetronome()
+  }
+
+  private toggleWithTimer(): void {
+    this.withTimer = !this.withTimer
+    writeWithTimer(this.ownerId(), this.withTimer)
+    this.refreshMetronome()
+  }
+
+  ///// Typing, dragging and scrolling the tempo (#122)
+
+  /** The numeral gives way to a text field; Enter or leaving it applies the tempo, Escape keeps the old one. */
+  private openTempoInput(): void {
+    const dial = this.root.querySelector<HTMLElement>("#metronome-bpm-edit")
+    if (!dial || this.root.querySelector("#metronome-bpm-input")) return
+    const input = renderTempoInput(this.metroBpm)
+    dial.hidden = true
+    dial.before(input)
+    input.focus()
+    input.select()
+  }
+
+  /** `apply`: false for Escape. `refocus`: the numeral takes the focus back (not when focus moved on). */
+  private closeTempoInput(apply: boolean, refocus: boolean): void {
+    const input = this.root.querySelector<HTMLInputElement>("#metronome-bpm-input")
+    if (!input) return
+    const text = input.value.trim()
+    input.remove()
+    const dial = this.root.querySelector<HTMLElement>("#metronome-bpm-edit")
+    if (dial) dial.hidden = false
+    if (apply && /^\d+$/.test(text)) {
+      const bpm = clampBpm(Number(text))
+      if (bpm !== this.metroBpm) this.setTempo(bpm)
+    }
+    if (refocus) this.root.querySelector<HTMLElement>("#metronome-bpm-edit")?.focus()
+  }
+
+  /** Keys of the tempo spin button: arrows ±1 (Shift ±5), Page Up/Down ±5, Home/End the limits, Enter types. */
+  private onTempoKey(event: KeyboardEvent): boolean {
+    const big = event.shiftKey ? 5 : 1
+    let next: number | null = null
+    switch (event.key) {
+      case "ArrowUp":
+      case "ArrowRight":
+        next = this.metroBpm + big
+        break
+      case "ArrowDown":
+      case "ArrowLeft":
+        next = this.metroBpm - big
+        break
+      case "PageUp":
+        next = this.metroBpm + 5
+        break
+      case "PageDown":
+        next = this.metroBpm - 5
+        break
+      case "Home":
+        next = MIN_BPM
+        break
+      case "End":
+        next = MAX_BPM
+        break
+      case "Enter":
+      case "F2":
+        this.openTempoInput()
+        return true
+      default:
+        return false
+    }
+    const bpm = clampBpm(next)
+    if (bpm !== this.metroBpm) this.setTempo(bpm)
+    return true
+  }
+
+  private onWheel = (event: Event) => {
+    if (!(event.target as HTMLElement | null)?.closest("#metronome-bpm-edit")) return
+    const wheel = event as WheelEvent
+    if (wheel.deltaY === 0) return
+    event.preventDefault()
+    this.nudgeTempo(wheel.deltaY < 0 ? 1 : -1)
+  }
+
+  private nudgeTempo(delta: number): void {
+    const bpm = clampBpm(this.metroBpm + delta)
+    if (bpm !== this.metroBpm) this.setTempo(bpm)
+  }
+
+  private onPointerMove = (event: Event) => {
+    const drag = this.tempoDrag
+    const pointer = event as PointerEvent
+    if (!drag || pointer.pointerId !== drag.pointerId) return
+    const dy = drag.y - pointer.clientY
+    if (!drag.moved && Math.abs(dy) < TEMPO_DRAG_SLOP_PX) return
+    drag.moved = true
+    const bpm = clampBpm(drag.bpm + Math.round(dy / TEMPO_DRAG_PX_PER_BPM))
+    if (bpm !== this.metroBpm) this.setTempo(bpm)
+  }
+
+  private onPointerUp = (event: Event) => {
+    const drag = this.tempoDrag
+    if (!drag || (event as PointerEvent).pointerId !== drag.pointerId) return
+    this.tempoDragged = drag.moved
+    this.tempoDrag = null
+  }
+
+  /**
+   * Keyboard shortcuts while the focus is on no control: Space starts or stops, arrows ±1 (Shift
+   * ±5), T taps. A focused field, button, link or player keeps its own keys.
+   */
+  private onShortcut = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!this.root.isConnected || !this.session || this.summaryShowing() || !this.root.querySelector("#metronome")) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest(SHORTCUT_EXEMPT) || document.querySelector("dialog[open]")) return
+    if (event.key === " ") this.toggleMetronome()
+    else if (event.key === "t" || event.key === "T") this.tapTempo()
+    else if (event.key === "ArrowUp" || event.key === "ArrowRight") this.nudgeTempo(event.shiftKey ? 5 : 1)
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") this.nudgeTempo(event.shiftKey ? -5 : -1)
+    else return
+    event.preventDefault()
   }
 
   ///// Clean tempo log (008)
@@ -1688,8 +1899,11 @@ export class Engine {
   }
 
   private onMetronomeClick(id: string, event: Event): void {
-    if (id === "metronome-toggle") this.toggleMetronome()
+    if (id === "metronome-toggle" || id === "metronome-mini-toggle") this.toggleMetronome()
     else if (id === "metronome-mute-video") this.toggleMuteVideo()
+    else if (id === "metronome-with-timer") this.toggleWithTimer()
+    else if (id === "metronome-trainer-edit") this.editTrainer()
+    else if (id === "metronome-mini-m1" || id === "metronome-mini-p1") this.stepTempo(id.endsWith("m1") ? -1 : 1)
     else if (id === "metronome-tap") {
       // A pointer press is handled on pointerdown; this is the keyboard activation.
       if ((event as MouseEvent).detail === 0) this.tapTempo()
@@ -1700,6 +1914,13 @@ export class Engine {
   }
 
   private onPointerDown = (event: Event) => {
+    const dial = (event.target as HTMLElement | null)?.closest<HTMLElement>("#metronome-bpm-edit")
+    const pointer = event as PointerEvent
+    if (dial && pointer.button === 0) {
+      this.tempoDrag = {pointerId: pointer.pointerId, y: pointer.clientY, bpm: this.metroBpm, moved: false}
+      this.tempoDragged = false
+      dial.setPointerCapture?.(pointer.pointerId)
+    }
     const target = (event.target as HTMLElement | null)?.closest("button")
     if (target?.id === "metronome-tap") this.tapTempo()
     // A press anywhere but on the armed delete button disarms it.
@@ -1709,6 +1930,11 @@ export class Engine {
   /** Focus leaving an armed delete button disarms it. */
   private onFocusOut = (event: Event) => {
     const target = event.target as HTMLElement | null
+    if (target?.id === "metronome-bpm-input") {
+      // Leaving the field applies it; the focus stays where it went.
+      queueMicrotask(() => this.closeTempoInput(true, false))
+      return
+    }
     // A redraw of the panel removes the focused button too (browsers fire focusout while it is still
     // connected), so the check waits until the removal is done; only a real blur disarms.
     if (!target?.hasAttribute("data-recording-delete")) return
@@ -1718,7 +1944,20 @@ export class Engine {
   }
 
   private onKeyDown = (event: Event) => {
-    if ((event as KeyboardEvent).key === "Escape") this.recorder.disarm()
+    const key = event as KeyboardEvent
+    const target = event.target as HTMLElement | null
+    if (target?.id === "metronome-bpm-input") {
+      if (key.key === "Enter" || key.key === "Escape") {
+        event.preventDefault()
+        this.closeTempoInput(key.key === "Enter", true)
+      }
+      return
+    }
+    if (target?.id === "metronome-bpm-edit" && this.onTempoKey(key)) {
+      event.preventDefault()
+      return
+    }
+    if (key.key === "Escape") this.recorder.disarm()
   }
 
   private onChange = (event: Event) => {
@@ -1741,6 +1980,11 @@ export class Engine {
   /** Keeps the draft strings as typed, so a redraw of the panel never loses or rewrites them (FR-005). */
   private onInput = (event: Event) => {
     const input = event.target as HTMLInputElement | null
+    if (input?.id === "metronome-slider") {
+      const bpm = clampBpm(Number(input.value))
+      if (bpm !== this.metroBpm) this.setTempo(bpm)
+      return
+    }
     const field = TRAINER_INPUTS[input?.id ?? ""]
     if (!input || !field) return
     this.trainerDraft = {...this.trainerDraft, [field]: input.value}
@@ -1756,7 +2000,26 @@ export class Engine {
       this.endTrainerRun()
       this.metronome.setBpm(this.metroBpm)
     }
+    // Choosing the trainer while the clicks play starts the run at once, from a new downbeat (#122);
+    // an invalid draft is refused as on a start, and the fixed tempo keeps playing.
+    if (mode === "trainer" && this.metronome.on && !this.trainerRun) {
+      if (validateTrainer(this.trainerDraft).ok) this.metronome.stop()
+      if (this.startTrainer()) {
+        this.refreshMetronome()
+        return
+      }
+    }
     this.refreshMetronome()
+  }
+
+  /** "Edit" on a run: the clicks stop and the form comes back, focused on its first field. */
+  private editTrainer(): void {
+    if (!this.trainerRun) return
+    this.endTrainerRun()
+    this.leaveMetronome(true)
+    this.metronome.setBpm(this.metroBpm)
+    this.refreshMetronome()
+    this.root.querySelector<HTMLElement>("#metronome-trainer-start")?.focus()
   }
 
   /**
@@ -1810,6 +2073,7 @@ export class Engine {
     if (Object.keys(this.trainerDraft.errors).length > 0) this.trainerDraft = {...this.trainerDraft, errors: {}}
     const settings = result.settings
     this.trainerRun = {settings, shownIndex: 0, phase: "climbing"}
+    this.trainerBar = 0
     this.metroBpm = settings.startBpm
     this.metroBeats = BEATS[this.metronome.signature]
     this.metronome.setBpm(settings.startBpm)
@@ -1874,6 +2138,17 @@ export class Engine {
     const text = this.trainerProgress()
     progress.textContent = text ?? ""
     progress.toggleAttribute("hidden", !text)
+    if (!run) return
+    const steps = stepCount(run.settings)
+    this.root.querySelector<HTMLElement>("#metronome-trainer-meter")?.style.setProperty("--trainer-progress", String(trainerFraction(run.shownIndex, steps)))
+    const next = this.root.querySelector<HTMLElement>("#metronome-trainer-next")
+    if (!next) return
+    const last = run.phase === "holding" || run.shownIndex >= steps - 1
+    next.toggleAttribute("hidden", last)
+    if (last) return
+    const increment = stepBpm(run.settings, run.shownIndex + 1) - stepBpm(run.settings, run.shownIndex)
+    const bars = run.settings.barsPerStep - (this.trainerBar % run.settings.barsPerStep)
+    next.textContent = tn("practice.metronome.trainer.next", bars, {increment})
   }
 
   /** One polite announcement; a pending manual "Tempo N bpm" would talk over it, so it is dropped (R-10). */
@@ -1889,8 +2164,13 @@ export class Engine {
     if (!run) return
     if (beat.bpm !== this.metroBpm) this.showHeardTempo(beat.bpm)
     const step = stepAtBar(run.settings, beat.bar)
+    if (beat.bar !== this.trainerBar) {
+      this.trainerBar = beat.bar
+      if (step.kind !== "end" && step.index === run.shownIndex) this.syncTrainerView()
+    }
     if (step.kind === "end" || step.index === run.shownIndex) return
     run.shownIndex = step.index
+    this.flashStep()
     const reached = step.kind === "hold" || step.last
     run.phase = reached ? "holding" : "climbing"
     this.syncTrainerView()
@@ -1914,9 +2194,11 @@ export class Engine {
 
   private setTempo(bpm: number): void {
     this.metroBpm = Math.min(Math.max(bpm, MIN_BPM), MAX_BPM)
-    this.endTrainerRun()
+    const ended = this.endTrainerRun()
     this.metronome.setBpm(this.metroBpm)
-    this.refreshMetronome()
+    // In place, so a drag on the slider or the numeral goes on; the end of a run changes the panel.
+    if (ended) this.refreshMetronome()
+    else this.paintTempoView()
     if (this.tempoTimer) clearTimeout(this.tempoTimer)
     this.tempoTimer = setTimeout(() => {
       this.tempoTimer = null
@@ -1933,6 +2215,7 @@ export class Engine {
       if (beat.heardAt !== undefined) probe.late.push(now - beat.heardAt)
     }
     this.metroBeat = beat.beat
+    if (beat.beat === 0) this.pulseDownbeat()
     this.followTrainer(beat)
     if (beat.beats !== this.metroBeats) {
       this.metroBeats = beat.beats
@@ -1948,13 +2231,22 @@ export class Engine {
   /** During a run the shown tempo and "Log N bpm" follow the beat that is heard (FR-023, FR-024). */
   private showHeardTempo(bpm: number): void {
     this.metroBpm = bpm
-    const output = this.root.querySelector<HTMLElement>("#metronome-bpm")
-    if (output) {
-      output.dataset.bpm = String(bpm)
-      output.textContent = String(bpm)
-    }
-    const add = this.root.querySelector("#tempo-log-add")
-    if (add) add.textContent = t("practice.tempo_log.add", {bpm})
+    this.paintTempoView()
+  }
+
+  /** A soft pulse of the well's border on each downbeat, for playing with the sound low (#122). */
+  private pulseDownbeat(): void {
+    const well = this.root.querySelector<HTMLElement>("#practice-tool-metronome")
+    if (!well) return
+    this.downbeatFlip = !this.downbeatFlip
+    well.dataset.downbeat = this.downbeatFlip ? "a" : "b"
+  }
+
+  /** The numeral steps up with a short lift when the trainer moves to its next tempo. */
+  private flashStep(): void {
+    const dial = this.root.querySelector<HTMLElement>("#metronome-bpm-edit")
+    if (!dial) return
+    dial.dataset.stepped = dial.dataset.stepped === "a" ? "b" : "a"
   }
 
   private onMetronomeSound(state: SoundState): void {
@@ -2049,6 +2341,14 @@ export class Engine {
 }
 
 const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
+
+/** A drag on the tempo numeral: pixels before it counts as a drag, then pixels per bpm. */
+const TEMPO_DRAG_SLOP_PX = 4
+const TEMPO_DRAG_PX_PER_BPM = 6
+
+/** Focus targets whose keys are their own: the metronome shortcuts stay out of them. */
+const SHORTCUT_EXEMPT =
+  "input, textarea, select, button, a[href], summary, iframe, video, audio, [contenteditable], [role=spinbutton], [role=slider], [role=tab], [role=menuitem], [role=listbox], [role=grid], [tabindex]:not([tabindex='-1'])"
 
 const TRAINER_INPUTS: Record<string, TrainerField> = {
   "metronome-trainer-start": "start",
