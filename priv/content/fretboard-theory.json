@@ -1,0 +1,7362 @@
+{
+ "templates": [
+  {
+   "key": "fretboard-theory-note-of-the-day",
+   "category": "warm_up",
+   "default_duration_minutes": 5,
+   "default_start_bpm": 40,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Nota do dia: uma nota em todas as cordas",
+     "instructions": "Escolha a nota do dia e toque-a em todas as cordas, da 6ª à 1ª e de volta, uma corda a cada dois cliques; quando ficar fácil, uma por clique.\nSemanas 1 e 2: só notas naturais, uma por dia, na ordem Dó (C) – Sol (G) – Ré (D) – Lá (A) – Mi (E) – Si (B) – Fá (F). A partir da semana 3: ciclo de quartas C – F – B♭ – E♭ – A♭ – D♭ – G♭ – B – E – A – D – G.\nO que desenvolve: achar uma nota isolada em qualquer corda, sem subir a corda nota por nota a partir da pestana.\nComo praticar: diga o nome da nota ao tocar e use as formas de oitava como atalho; o diagrama mostra o exemplo de Sol (G) em todo o braço.\nErro comum: decorar só a primeira posição de cada corda; procure também acima da 12ª casa."
+    },
+    "en": {
+     "name": "Note of the day: one note on every string",
+     "instructions": "Choose the note of the day and play it on every string, 6th to 1st and back, one string every two clicks; when it is easy, one per click.\nWeeks 1 and 2: natural notes only, one a day, in the order C – G – D – A – E – B – F. From week 3: the cycle of fourths C – F – B♭ – E♭ – A♭ – D♭ – G♭ – B – E – A – D – G.\nWhat it builds: finding a note on its own on any string, instead of walking up the string from the nut.\nHow to practice: say the note name as you play it and use the octave shapes as shortcuts; the diagram shows G across the whole neck as an example.\nCommon mistake: learning only the lowest spot on each string; look above the 12th fret too."
+    }
+   },
+   "tuning": "standard",
+   "fretboard": {
+    "mode": "manual",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "marks": [
+     {
+      "string": 6,
+      "fret": 3,
+      "type": "root"
+     },
+     {
+      "string": 6,
+      "fret": 15,
+      "type": "root"
+     },
+     {
+      "string": 5,
+      "fret": 10,
+      "type": "root"
+     },
+     {
+      "string": 4,
+      "fret": 5,
+      "type": "root"
+     },
+     {
+      "string": 4,
+      "fret": 17,
+      "type": "root"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "type": "root"
+     },
+     {
+      "string": 3,
+      "fret": 12,
+      "type": "root"
+     },
+     {
+      "string": 2,
+      "fret": 8,
+      "type": "root"
+     },
+     {
+      "string": 1,
+      "fret": 3,
+      "type": "root"
+     },
+     {
+      "string": 1,
+      "fret": 15,
+      "type": "root"
+     }
+    ],
+    "name": "Sol (G) em todo o braço"
+   }
+  },
+  {
+   "key": "fretboard-theory-natural-notes-strings-6-5",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 40,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Notas naturais nas cordas 6 e 5",
+     "instructions": "Toque as notas naturais da corda 6 (Mi – Fá – Sol – Lá – Si – Dó – Ré – Mi, casas 0-1-3-5-7-8-10-12) e depois da corda 5 (Lá – Si – Dó – Ré – Mi – Fá – Sol – Lá, casas 0-2-3-5-7-8-10-12), uma nota por clique, dizendo o nome em voz alta.\nO que desenvolve: o mapa das duas cordas que dão a tônica de quase todos os acordes com pestana e das formas de escala.\nRegra que resolve tudo: entre duas naturais há uma casa vazia (um tom), exceto Mi–Fá e Si–Dó, que ficam lado a lado (semitom). Use as marcações da 3ª, 5ª, 7ª e 12ª casa como referência.\nComo praticar: primeiro em ordem; depois salteado (diga uma nota e vá direto à casa). Suba o andamento só quando acertar sem contar casas.\nErro comum: contar a partir da pestana a cada nota em vez de partir da marcação mais próxima."
+    },
+    "en": {
+     "name": "Natural notes on strings 6 and 5",
+     "instructions": "Play the natural notes on string 6 (E – F – G – A – B – C – D – E, frets 0-1-3-5-7-8-10-12), then on string 5 (A – B – C – D – E – F – G – A, frets 0-2-3-5-7-8-10-12), one note per click, saying each name out loud.\nWhat it builds: the map of the two strings that carry the root of nearly every barre chord and scale shape.\nThe rule behind it: two natural notes are one empty fret apart (a whole step), except E–F and B–C, which sit side by side (a half step). Use the 3rd, 5th, 7th and 12th fret markers as landmarks.\nHow to practice: first in order, then at random (say a note and go straight to its fret). Raise the tempo only when you land without counting frets.\nCommon mistake: counting up from the nut for every note instead of starting from the nearest marker."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Corda 6",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       0,
+       null
+      ],
+      [
+       6,
+       5,
+       1,
+       null
+      ],
+      [
+       6,
+       9,
+       3,
+       null
+      ],
+      [
+       6,
+       13,
+       5,
+       null
+      ],
+      [
+       6,
+       17,
+       7,
+       null
+      ],
+      [
+       6,
+       21,
+       8,
+       null
+      ],
+      [
+       6,
+       25,
+       10,
+       null
+      ],
+      [
+       6,
+       29,
+       12,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Corda 5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       0,
+       null
+      ],
+      [
+       5,
+       5,
+       2,
+       null
+      ],
+      [
+       5,
+       9,
+       3,
+       null
+      ],
+      [
+       5,
+       13,
+       5,
+       null
+      ],
+      [
+       5,
+       17,
+       7,
+       null
+      ],
+      [
+       5,
+       21,
+       8,
+       null
+      ],
+      [
+       5,
+       25,
+       10,
+       null
+      ],
+      [
+       5,
+       29,
+       12,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 0,
+     "to": 12,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Notas naturais · cordas 6 e 5"
+   }
+  },
+  {
+   "key": "fretboard-theory-octave-shapes",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 40,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Formas de oitava",
+     "instructions": "Toque cada par: a nota grave e a mesma nota uma oitava acima. Da corda 6 para a 4 e da 5 para a 3: duas cordas acima, duas casas à frente. Da 4 para a 2 e da 3 para a 1: duas cordas acima, três casas à frente (a corda 2 desloca uma casa). Da 6 para a 1: mesma casa, duas oitavas.\nO que desenvolve: levar uma nota conhecida nas cordas 6 e 5 para todas as outras cordas sem decorar corda por corda.\nComo praticar: escolha uma nota natural, ache-a na corda 6 ou 5 e siga as formas até cobrir as seis cordas; diga o nome a cada nota. Os pares soam como a mesma nota: se não soar, a forma está errada.\nErro comum: esquecer o deslocamento de uma casa quando a oitava cruza a corda 2 (Si)."
+    },
+    "en": {
+     "name": "Octave shapes",
+     "instructions": "Play each pair: the low note and the same note an octave up. From string 6 to 4 and from 5 to 3: two strings up, two frets forward. From 4 to 2 and from 3 to 1: two strings up, three frets forward (the B string shifts by one fret). From 6 to 1: same fret, two octaves.\nWhat it builds: carrying a note you know on strings 6 and 5 to every other string without memorizing each string separately.\nHow to practice: pick a natural note, find it on string 6 or 5 and follow the shapes until it covers all six strings; say the name of each note. Each pair should sound like the same note: if it does not, the shape is wrong.\nCommon mistake: forgetting the one-fret shift whenever the octave crosses the B string."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "6→4",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       4,
+       5,
+       5,
+       null
+      ],
+      [
+       6,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       13,
+       7,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "5→3",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       3,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       13,
+       7,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "4→2",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       4,
+       1,
+       2,
+       null
+      ],
+      [
+       2,
+       5,
+       5,
+       null
+      ],
+      [
+       4,
+       9,
+       3,
+       null
+      ],
+      [
+       2,
+       13,
+       6,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "3→1",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       3,
+       1,
+       2,
+       null
+      ],
+      [
+       1,
+       5,
+       5,
+       null
+      ],
+      [
+       3,
+       9,
+       4,
+       null
+      ],
+      [
+       1,
+       13,
+       7,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "6→1",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       1,
+       5,
+       3,
+       null
+      ],
+      [
+       6,
+       9,
+       5,
+       null
+      ],
+      [
+       1,
+       13,
+       5,
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-natural-notes-strings-4-1",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 40,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Notas naturais nas cordas 4 a 1",
+     "instructions": "Toque as notas naturais de cada corda, da corda solta à 12ª casa, uma nota por clique: corda 4 (Ré), corda 3 (Sol), corda 2 (Si) e corda 1 (Mi, igual à corda 6).\nO que desenvolve: completa o mapa das seis cordas, necessário para ler escalas, intervalos e tríades nas próximas semanas.\nComo praticar: confira cada nota com uma forma de oitava a partir das cordas 6 e 5 (que você já sabe). Depois toque salteado: diga uma nota e ache-a na corda escolhida.\nErro comum: na corda 2, esquecer que Si–Dó é semitom logo na 1ª casa."
+    },
+    "en": {
+     "name": "Natural notes on strings 4 to 1",
+     "instructions": "Play the natural notes on each string, open to the 12th fret, one note per click: string 4 (D), string 3 (G), string 2 (B) and string 1 (E, same as string 6).\nWhat it builds: completes the six-string map you need to read scales, intervals and triads in the coming weeks.\nHow to practice: check each note with an octave shape from strings 6 and 5 (which you already know). Then go at random: say a note and find it on the chosen string.\nCommon mistake: on the B string, forgetting that B–C is a half step right at the 1st fret."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Corda 4",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       4,
+       1,
+       0,
+       null
+      ],
+      [
+       4,
+       5,
+       2,
+       null
+      ],
+      [
+       4,
+       9,
+       3,
+       null
+      ],
+      [
+       4,
+       13,
+       5,
+       null
+      ],
+      [
+       4,
+       17,
+       7,
+       null
+      ],
+      [
+       4,
+       21,
+       9,
+       null
+      ],
+      [
+       4,
+       25,
+       10,
+       null
+      ],
+      [
+       4,
+       29,
+       12,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Corda 3",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       3,
+       1,
+       0,
+       null
+      ],
+      [
+       3,
+       5,
+       2,
+       null
+      ],
+      [
+       3,
+       9,
+       4,
+       null
+      ],
+      [
+       3,
+       13,
+       5,
+       null
+      ],
+      [
+       3,
+       17,
+       7,
+       null
+      ],
+      [
+       3,
+       21,
+       9,
+       null
+      ],
+      [
+       3,
+       25,
+       10,
+       null
+      ],
+      [
+       3,
+       29,
+       12,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Corda 2",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       2,
+       1,
+       0,
+       null
+      ],
+      [
+       2,
+       5,
+       1,
+       null
+      ],
+      [
+       2,
+       9,
+       3,
+       null
+      ],
+      [
+       2,
+       13,
+       5,
+       null
+      ],
+      [
+       2,
+       17,
+       6,
+       null
+      ],
+      [
+       2,
+       21,
+       8,
+       null
+      ],
+      [
+       2,
+       25,
+       10,
+       null
+      ],
+      [
+       2,
+       29,
+       12,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Corda 1",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       1,
+       1,
+       0,
+       null
+      ],
+      [
+       1,
+       5,
+       1,
+       null
+      ],
+      [
+       1,
+       9,
+       3,
+       null
+      ],
+      [
+       1,
+       13,
+       5,
+       null
+      ],
+      [
+       1,
+       17,
+       7,
+       null
+      ],
+      [
+       1,
+       21,
+       8,
+       null
+      ],
+      [
+       1,
+       25,
+       10,
+       null
+      ],
+      [
+       1,
+       29,
+       12,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 0,
+     "to": 12,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Notas naturais · cordas 4 a 1"
+   }
+  },
+  {
+   "key": "fretboard-theory-natural-notes-whole-neck",
+   "category": "theory",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 40,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Notas naturais no braço inteiro",
+     "instructions": "Leia o braço na vertical: toque a mesma casa nas seis cordas, da 6ª à 1ª, dizendo o nome de cada nota. As casas 5 e 10 só têm notas naturais (5: Lá – Ré – Sol – Dó – Mi – Lá; 10: Ré – Sol – Dó – Fá – Lá – Ré).\nO que desenvolve: ver as notas de uma região inteira de uma vez, como você vai precisar para tríades e acordes.\nComo praticar: depois das casas 5 e 10, escolha outra casa e diga as notas sem tocar; confira no diagrama. Nas casas com sustenidos, diga a natural vizinha e o acidente (ex.: casa 3 da corda 3 = Lá#).\nErro comum: esquecer que a corda 2 (Si) quebra o padrão de quartas entre as cordas."
+    },
+    "en": {
+     "name": "Natural notes across the whole neck",
+     "instructions": "Read the neck vertically: play the same fret on all six strings, 6th to 1st, naming each note. Frets 5 and 10 hold only natural notes (5: A – D – G – C – E – A; 10: D – G – C – F – A – D).\nWhat it builds: seeing the notes of a whole region at once, the way you will need it for triads and chords.\nHow to practice: after frets 5 and 10, choose another fret and name the notes without playing, then check the diagram. On frets with sharps, name the neighbouring natural and the accidental (fret 3 on string 3 = A#).\nCommon mistake: forgetting that the B string breaks the pattern of fourths between strings."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Casa 5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       5,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       4,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       13,
+       5,
+       null
+      ],
+      [
+       2,
+       17,
+       5,
+       null
+      ],
+      [
+       1,
+       21,
+       5,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Casa 10",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       10,
+       null
+      ],
+      [
+       5,
+       5,
+       10,
+       null
+      ],
+      [
+       4,
+       9,
+       10,
+       null
+      ],
+      [
+       3,
+       13,
+       10,
+       null
+      ],
+      [
+       2,
+       17,
+       10,
+       null
+      ],
+      [
+       1,
+       21,
+       10,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Notas naturais · braço inteiro"
+   }
+  },
+  {
+   "key": "fretboard-theory-major-scale-one-string",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Escala maior em uma corda",
+     "instructions": "Toque Dó maior só na corda 5, da 3ª à 15ª casa, e desça. Depois a mesma sequência de casas na corda 6, a partir da 3ª: dá Sol maior. O diagrama mostra as duas cordas lado a lado: o desenho é o mesmo, só a tônica muda.\nO que desenvolve: entender a escala maior como uma fórmula de distâncias, tom – tom – semitom – tom – tom – tom – semitom (2-2-1-2-2-2-1 casas), que funciona a partir de qualquer nota.\nComo praticar: diga o grau (1, 2, 3 … 7, 8) e o nome da nota a cada casa. Os dois semitons caem entre os graus 3–4 e 7–8: escute como eles soam mais fechados.\nErro comum: decorar as casas sem a fórmula; teste começando de outra nota (Lá na corda 6, 5ª casa) e confira pelo ouvido."
+    },
+    "en": {
+     "name": "Major scale on one string",
+     "instructions": "Play C major on string 5 only, from the 3rd to the 15th fret, then back down. Then play the same frets on string 6 from the 3rd: that gives G major. The diagram shows both strings side by side: the pattern is the same, only the root changes.\nWhat it builds: the major scale as a formula of distances, whole – whole – half – whole – whole – whole – half (2-2-1-2-2-2-1 frets), which works from any note.\nHow to practice: say the degree (1, 2, 3 … 7, 8) and the note name on every fret. The two half steps fall between degrees 3–4 and 7–8: hear how they sound closer.\nCommon mistake: memorizing frets without the formula; test it from another note (A on string 6, 5th fret) and check by ear."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Dó, corda 5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       9,
+       7,
+       null
+      ],
+      [
+       5,
+       13,
+       8,
+       null
+      ],
+      [
+       5,
+       17,
+       10,
+       null
+      ],
+      [
+       5,
+       21,
+       12,
+       null
+      ],
+      [
+       5,
+       25,
+       14,
+       null
+      ],
+      [
+       5,
+       29,
+       15,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Dó, descendo",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       15,
+       null
+      ],
+      [
+       5,
+       5,
+       14,
+       null
+      ],
+      [
+       5,
+       9,
+       12,
+       null
+      ],
+      [
+       5,
+       13,
+       10,
+       null
+      ],
+      [
+       5,
+       17,
+       8,
+       null
+      ],
+      [
+       5,
+       21,
+       7,
+       null
+      ],
+      [
+       5,
+       25,
+       5,
+       null
+      ],
+      [
+       5,
+       29,
+       3,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Sol, corda 6",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       6,
+       5,
+       5,
+       null
+      ],
+      [
+       6,
+       9,
+       7,
+       null
+      ],
+      [
+       6,
+       13,
+       8,
+       null
+      ],
+      [
+       6,
+       17,
+       10,
+       null
+      ],
+      [
+       6,
+       21,
+       12,
+       null
+      ],
+      [
+       6,
+       25,
+       14,
+       null
+      ],
+      [
+       6,
+       29,
+       15,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "manual",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 3,
+     "to": 15,
+     "shape": "E",
+     "position": 1
+    },
+    "marks": [
+     {
+      "string": 6,
+      "fret": 3,
+      "type": "root"
+     },
+     {
+      "string": 6,
+      "fret": 5,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 7,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 8,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 10,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 12,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 14,
+      "type": "note"
+     },
+     {
+      "string": 6,
+      "fret": 15,
+      "type": "root"
+     },
+     {
+      "string": 5,
+      "fret": 3,
+      "type": "root"
+     },
+     {
+      "string": 5,
+      "fret": 5,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 7,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 8,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 10,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 12,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 14,
+      "type": "note"
+     },
+     {
+      "string": 5,
+      "fret": 15,
+      "type": "root"
+     }
+    ],
+    "name": "Mesma fórmula: Sol na corda 6, Dó na corda 5"
+   }
+  },
+  {
+   "key": "fretboard-theory-major-scale-one-octave",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Escala maior: uma oitava em posição",
+     "instructions": "Toque uma oitava de Sol maior em posição, um dedo por casa: primeiro com a tônica Sol na corda 6 (3ª casa, dedo 1 na 2ª), depois com a tônica Sol na corda 5 (10ª casa, dedo 1 na 9ª). Suba e desça em colcheias. O diagrama mostra Sol maior da 2ª à 12ª casa, com as duas formas.\nO que desenvolve: a forma de escala que você vai usar para achar intervalos e montar tríades a partir de uma tônica nas cordas 6 e 5.\nComo praticar: diga os graus em voz alta (1-2-3-4-5-6-7-8). Repare que a forma com raiz 5 é a mesma da raiz 6 uma corda acima, até cruzar a corda 2. Depois mude a forma de lugar: raiz 6 na 5ª casa = Lá maior.\nErro comum: tocar o 7º grau (Fá#) com o dedo errado e perder a posição; ele fica sempre uma casa atrás da tônica."
+    },
+    "en": {
+     "name": "Major scale: one octave in position",
+     "instructions": "Play one octave of G major in position, one finger per fret: first with the root G on string 6 (3rd fret, finger 1 on the 2nd), then with the root G on string 5 (10th fret, finger 1 on the 9th). Up and down in eighth notes. The diagram shows G major from the 2nd to the 12th fret, with both shapes.\nWhat it builds: the scale shape you will use to find intervals and build triads from a root on strings 6 and 5.\nHow to practice: say the degrees out loud (1-2-3-4-5-6-7-8). Notice that the root-5 shape is the root-6 shape one string higher, until it crosses the B string. Then move the shape: root 6 at the 5th fret = A major.\nCommon mistake: fingering the 7th degree (F#) wrong and losing the position; it always sits one fret behind the root."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Raiz 6 (Sol)",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       6,
+       3,
+       5,
+       null
+      ],
+      [
+       5,
+       5,
+       2,
+       null
+      ],
+      [
+       5,
+       7,
+       3,
+       null
+      ],
+      [
+       5,
+       9,
+       5,
+       null
+      ],
+      [
+       4,
+       11,
+       2,
+       null
+      ],
+      [
+       4,
+       13,
+       4,
+       null
+      ],
+      [
+       4,
+       15,
+       5,
+       null
+      ],
+      [
+       4,
+       17,
+       4,
+       null
+      ],
+      [
+       4,
+       19,
+       2,
+       null
+      ],
+      [
+       5,
+       21,
+       5,
+       null
+      ],
+      [
+       5,
+       23,
+       3,
+       null
+      ],
+      [
+       5,
+       25,
+       2,
+       null
+      ],
+      [
+       6,
+       27,
+       5,
+       null
+      ],
+      [
+       6,
+       29,
+       3,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Raiz 5 (Sol)",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       10,
+       null
+      ],
+      [
+       5,
+       3,
+       12,
+       null
+      ],
+      [
+       4,
+       5,
+       9,
+       null
+      ],
+      [
+       4,
+       7,
+       10,
+       null
+      ],
+      [
+       4,
+       9,
+       12,
+       null
+      ],
+      [
+       3,
+       11,
+       9,
+       null
+      ],
+      [
+       3,
+       13,
+       11,
+       null
+      ],
+      [
+       3,
+       15,
+       12,
+       null
+      ],
+      [
+       3,
+       17,
+       11,
+       null
+      ],
+      [
+       3,
+       19,
+       9,
+       null
+      ],
+      [
+       4,
+       21,
+       12,
+       null
+      ],
+      [
+       4,
+       23,
+       10,
+       null
+      ],
+      [
+       4,
+       25,
+       9,
+       null
+      ],
+      [
+       5,
+       27,
+       12,
+       null
+      ],
+      [
+       5,
+       29,
+       10,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 2,
+     "to": 12,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Sol maior · raiz nas cordas 6 e 5"
+   }
+  },
+  {
+   "key": "fretboard-theory-intervals-from-root",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Intervalos a partir da tônica",
+     "instructions": "Toque a tônica (Dó na corda 5, 3ª casa; depois Dó na corda 6, 8ª casa) e em seguida cada intervalo, um por compasso: 2ª maior, 3ª menor, 3ª maior, 4ª justa, 5ª justa, 6ª maior, 7ª menor, 7ª maior e oitava.\nO que desenvolve: ver cada intervalo como uma forma fixa no braço (a 3ª maior está uma corda acima, uma casa atrás; a 5ª, uma corda acima, duas casas à frente) e ouvir o caráter de cada um. É a base para montar tríades e acordes com sétima.\nComo praticar: diga o nome do intervalo antes de tocá-lo e deixe as duas notas soarem nos tempos 3 e 4. As formas valem para qualquer tônica nas cordas 6, 5 e 4; quando cruzam a corda 2, avance uma casa.\nErro comum: confundir 3ª menor e 3ª maior; a diferença é uma casa, e é ela que decide se o acorde é menor ou maior."
+    },
+    "en": {
+     "name": "Intervals from a root",
+     "instructions": "Play the root (C on string 5, 3rd fret; then C on string 6, 8th fret) followed by each interval, one per measure: major 2nd, minor 3rd, major 3rd, perfect 4th, perfect 5th, major 6th, minor 7th, major 7th and octave.\nWhat it builds: seeing each interval as a fixed shape on the neck (the major 3rd is one string up, one fret back; the 5th, one string up, two frets forward) and hearing its character. It is the base for building triads and seventh chords.\nHow to practice: say the interval name before playing it and let both notes ring through beats 3 and 4. The shapes work from any root on strings 6, 5 and 4; when they cross the B string, move one fret forward.\nCommon mistake: mixing up minor and major 3rds; they are one fret apart, and that fret decides whether a chord is minor or major."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Raiz 5 (Dó)",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 9,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       5,
+       17,
+       3,
+       null
+      ],
+      [
+       4,
+       21,
+       1,
+       null
+      ],
+      [
+       5,
+       33,
+       3,
+       null
+      ],
+      [
+       4,
+       37,
+       2,
+       null
+      ],
+      [
+       5,
+       49,
+       3,
+       null
+      ],
+      [
+       4,
+       53,
+       3,
+       null
+      ],
+      [
+       5,
+       65,
+       3,
+       null
+      ],
+      [
+       4,
+       69,
+       5,
+       null
+      ],
+      [
+       5,
+       81,
+       3,
+       null
+      ],
+      [
+       3,
+       85,
+       2,
+       null
+      ],
+      [
+       5,
+       97,
+       3,
+       null
+      ],
+      [
+       3,
+       101,
+       3,
+       null
+      ],
+      [
+       5,
+       113,
+       3,
+       null
+      ],
+      [
+       3,
+       117,
+       4,
+       null
+      ],
+      [
+       5,
+       129,
+       3,
+       null
+      ],
+      [
+       3,
+       133,
+       5,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Raiz 6 (Dó)",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 9,
+     "notes": [
+      [
+       6,
+       1,
+       8,
+       null
+      ],
+      [
+       6,
+       5,
+       10,
+       null
+      ],
+      [
+       6,
+       17,
+       8,
+       null
+      ],
+      [
+       5,
+       21,
+       6,
+       null
+      ],
+      [
+       6,
+       33,
+       8,
+       null
+      ],
+      [
+       5,
+       37,
+       7,
+       null
+      ],
+      [
+       6,
+       49,
+       8,
+       null
+      ],
+      [
+       5,
+       53,
+       8,
+       null
+      ],
+      [
+       6,
+       65,
+       8,
+       null
+      ],
+      [
+       5,
+       69,
+       10,
+       null
+      ],
+      [
+       6,
+       81,
+       8,
+       null
+      ],
+      [
+       4,
+       85,
+       7,
+       null
+      ],
+      [
+       6,
+       97,
+       8,
+       null
+      ],
+      [
+       4,
+       101,
+       8,
+       null
+      ],
+      [
+       6,
+       113,
+       8,
+       null
+      ],
+      [
+       4,
+       117,
+       9,
+       null
+      ],
+      [
+       6,
+       129,
+       8,
+       null
+      ],
+      [
+       4,
+       133,
+       10,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [
+     3,
+     10
+    ],
+    "highlights": [
+     0,
+     4,
+     7
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 1,
+     "to": 10,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Intervalos a partir de Dó"
+   }
+  },
+  {
+   "key": "fretboard-theory-intervals-ear",
+   "category": "ear_training",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 50,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Intervalos de ouvido: cante e confira",
+     "instructions": "Toque Dó (corda 5, 3ª casa), cante o intervalo pedido e só então toque-o para conferir; depois toque as duas notas juntas. A tablatura traz a ordem: 3ª maior, 5ª justa, 4ª justa, 3ª menor, 6ª maior e oitava.\nO que desenvolve: ligar o nome e a forma do intervalo ao som dele, para reconhecer de ouvido o que você vê no braço.\nComo praticar: cante com o nome do grau (\"um… três\"). Se errou, toque de novo, cante junto e repita. Quando acertar a ordem da tablatura, mude a ordem e a tônica.\nErro comum: tocar antes de cantar; o exercício só funciona se você imaginar o som primeiro."
+    },
+    "en": {
+     "name": "Intervals by ear: sing and check",
+     "instructions": "Play C (string 5, 3rd fret), sing the interval, and only then play it to check; then play both notes together. The tab gives the order: major 3rd, perfect 5th, perfect 4th, minor 3rd, major 6th and octave.\nWhat it builds: tying the name and shape of an interval to its sound, so you recognize by ear what you see on the neck.\nHow to practice: sing with the degree name (\"one… three\"). If you missed, play it again, sing along and repeat. Once the tab order is easy, change the order and the root.\nCommon mistake: playing before singing; the exercise only works if you imagine the sound first."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 6,
+    "notes": [
+     [
+      5,
+      1,
+      3,
+      null
+     ],
+     [
+      4,
+      5,
+      2,
+      null
+     ],
+     [
+      5,
+      9,
+      3,
+      null
+     ],
+     [
+      4,
+      9,
+      2,
+      null
+     ],
+     [
+      5,
+      17,
+      3,
+      null
+     ],
+     [
+      4,
+      21,
+      5,
+      null
+     ],
+     [
+      5,
+      25,
+      3,
+      null
+     ],
+     [
+      4,
+      25,
+      5,
+      null
+     ],
+     [
+      5,
+      33,
+      3,
+      null
+     ],
+     [
+      4,
+      37,
+      3,
+      null
+     ],
+     [
+      5,
+      41,
+      3,
+      null
+     ],
+     [
+      4,
+      41,
+      3,
+      null
+     ],
+     [
+      5,
+      49,
+      3,
+      null
+     ],
+     [
+      4,
+      53,
+      1,
+      null
+     ],
+     [
+      5,
+      57,
+      3,
+      null
+     ],
+     [
+      4,
+      57,
+      1,
+      null
+     ],
+     [
+      5,
+      65,
+      3,
+      null
+     ],
+     [
+      3,
+      69,
+      2,
+      null
+     ],
+     [
+      5,
+      73,
+      3,
+      null
+     ],
+     [
+      3,
+      73,
+      2,
+      null
+     ],
+     [
+      5,
+      81,
+      3,
+      null
+     ],
+     [
+      3,
+      85,
+      5,
+      null
+     ],
+     [
+      5,
+      89,
+      3,
+      null
+     ],
+     [
+      3,
+      89,
+      5,
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "key": "fretboard-theory-triad-construction",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Tríades: maior, menor e diminuta",
+     "instructions": "Nas cordas 4, 3 e 2 (7ª a 10ª casa), toque Dó maior, Dó menor e Dó diminuto: uma nota por tempo (tônica, 3ª, 5ª) e o acorde inteiro no tempo 4.\nO que desenvolve: entender que toda tríade é tônica + 3ª + 5ª. Maior = 3ª maior + 5ª justa; menor = abaixe a 3ª uma casa; diminuta = abaixe também a 5ª uma casa. É a regra que gera o campo harmônico na próxima etapa.\nComo praticar: diga \"tônica, terça, quinta\" ao arpejar e ouça o que muda de um acorde para o outro: só uma nota por vez. Depois faça o mesmo com outras tônicas na corda 4 (Ré na 12ª casa, Lá na 7ª).\nErro comum: deixar as notas abafarem umas às outras; cada nota do arpejo precisa soar até o acorde do tempo 4."
+    },
+    "en": {
+     "name": "Triads: major, minor and diminished",
+     "instructions": "On strings 4, 3 and 2 (frets 7 to 10), play C major, C minor and C diminished: one note per beat (root, 3rd, 5th) and the whole chord on beat 4.\nWhat it builds: every triad is root + 3rd + 5th. Major = major 3rd + perfect 5th; minor = lower the 3rd one fret; diminished = lower the 5th one fret too. That rule produces the chords of a key in the next stage.\nHow to practice: say \"root, third, fifth\" while arpeggiating and hear what changes from one chord to the next: one note at a time. Then do it from other roots on string 4 (D at the 12th fret, A at the 7th).\nCommon mistake: letting the notes cut each other off; every note of the arpeggio should ring until the chord on beat 4."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 3,
+    "notes": [
+     [
+      4,
+      1,
+      10,
+      null
+     ],
+     [
+      4,
+      13,
+      10,
+      null
+     ],
+     [
+      3,
+      5,
+      9,
+      null
+     ],
+     [
+      3,
+      13,
+      9,
+      null
+     ],
+     [
+      2,
+      9,
+      8,
+      null
+     ],
+     [
+      2,
+      13,
+      8,
+      null
+     ],
+     [
+      4,
+      17,
+      10,
+      null
+     ],
+     [
+      4,
+      29,
+      10,
+      null
+     ],
+     [
+      3,
+      21,
+      8,
+      null
+     ],
+     [
+      3,
+      29,
+      8,
+      null
+     ],
+     [
+      2,
+      25,
+      8,
+      null
+     ],
+     [
+      2,
+      29,
+      8,
+      null
+     ],
+     [
+      4,
+      33,
+      10,
+      null
+     ],
+     [
+      4,
+      45,
+      10,
+      null
+     ],
+     [
+      3,
+      37,
+      8,
+      null
+     ],
+     [
+      3,
+      45,
+      8,
+      null
+     ],
+     [
+      2,
+      41,
+      7,
+      null
+     ],
+     [
+      2,
+      45,
+      7,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "C",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "C",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Cm",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "C",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Cdim",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "C",
+     "variation": "dim",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals",
+   "fretboard": {
+    "mode": "chord",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [
+     3,
+     6
+    ],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 7,
+     "to": 12,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Dó maior + 3m e 5♭ (menor e diminuta)"
+   }
+  },
+  {
+   "key": "fretboard-theory-triad-arpeggios-root-6-5",
+   "category": "technique",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 60,
+   "default_target_bpm": 90,
+   "texts": {
+    "pt": {
+     "name": "Arpejos de tríade: raiz nas cordas 6 e 5",
+     "instructions": "Toque os arpejos de Sol maior e Sol menor com a tônica na corda 6 (3ª casa) e depois com a tônica na corda 5 (10ª casa), subindo e descendo em colcheias, uma nota de cada vez. O diagrama mostra Sol maior e, como extra, a 3ª menor (Si♭) de Sol menor.\nO que desenvolve: ver a tríade espalhada pelo braço todo, não só no acorde de três cordas. Do maior para o menor muda só a 3ª, sempre uma casa abaixo.\nComo praticar: diga o grau de cada nota (1-3-5-1-3-5-1). Palhetada alternada, uma nota por vez sem deixar soar junto. Suba o andamento quando todas as notas tiverem o mesmo volume.\nErro comum: tocar a 3ª maior no arpejo menor por hábito; nas duas formas a 3ª é a única nota que muda."
+    },
+    "en": {
+     "name": "Triad arpeggios: root on strings 6 and 5",
+     "instructions": "Play the arpeggios of G major and G minor with the root on string 6 (3rd fret), then with the root on string 5 (10th fret), up and down in eighth notes, one note at a time. The diagram shows G major plus, as an extra, the minor 3rd (B♭) of G minor.\nWhat it builds: seeing the triad across the neck, not only as a three-string chord. From major to minor only the 3rd changes, always one fret lower.\nHow to practice: say the degree of every note (1-3-5-1-3-5-1). Alternate picking, one note at a time without letting them ring together. Raise the tempo when every note has the same volume.\nCommon mistake: playing the major 3rd in the minor arpeggio out of habit; in both shapes the 3rd is the only note that moves."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Maior R6",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       5,
+       3,
+       2,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       4,
+       7,
+       5,
+       null
+      ],
+      [
+       3,
+       9,
+       4,
+       null
+      ],
+      [
+       2,
+       11,
+       3,
+       null
+      ],
+      [
+       1,
+       13,
+       3,
+       null
+      ],
+      [
+       2,
+       15,
+       3,
+       null
+      ],
+      [
+       3,
+       17,
+       4,
+       null
+      ],
+      [
+       4,
+       19,
+       5,
+       null
+      ],
+      [
+       5,
+       21,
+       5,
+       null
+      ],
+      [
+       5,
+       23,
+       2,
+       null
+      ],
+      [
+       6,
+       25,
+       3,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Menor R6",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       6,
+       1,
+       3,
+       null
+      ],
+      [
+       5,
+       3,
+       1,
+       null
+      ],
+      [
+       5,
+       5,
+       5,
+       null
+      ],
+      [
+       4,
+       7,
+       5,
+       null
+      ],
+      [
+       3,
+       9,
+       3,
+       null
+      ],
+      [
+       2,
+       11,
+       3,
+       null
+      ],
+      [
+       1,
+       13,
+       3,
+       null
+      ],
+      [
+       2,
+       15,
+       3,
+       null
+      ],
+      [
+       3,
+       17,
+       3,
+       null
+      ],
+      [
+       4,
+       19,
+       5,
+       null
+      ],
+      [
+       5,
+       21,
+       5,
+       null
+      ],
+      [
+       5,
+       23,
+       1,
+       null
+      ],
+      [
+       6,
+       25,
+       3,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Maior R5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       10,
+       null
+      ],
+      [
+       4,
+       3,
+       9,
+       null
+      ],
+      [
+       4,
+       5,
+       12,
+       null
+      ],
+      [
+       3,
+       7,
+       12,
+       null
+      ],
+      [
+       2,
+       9,
+       12,
+       null
+      ],
+      [
+       1,
+       11,
+       10,
+       null
+      ],
+      [
+       2,
+       13,
+       12,
+       null
+      ],
+      [
+       3,
+       15,
+       12,
+       null
+      ],
+      [
+       4,
+       17,
+       12,
+       null
+      ],
+      [
+       4,
+       19,
+       9,
+       null
+      ],
+      [
+       5,
+       21,
+       10,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Menor R5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 2,
+     "notes": [
+      [
+       5,
+       1,
+       10,
+       null
+      ],
+      [
+       4,
+       3,
+       8,
+       null
+      ],
+      [
+       4,
+       5,
+       12,
+       null
+      ],
+      [
+       3,
+       7,
+       12,
+       null
+      ],
+      [
+       2,
+       9,
+       11,
+       null
+      ],
+      [
+       1,
+       11,
+       10,
+       null
+      ],
+      [
+       2,
+       13,
+       11,
+       null
+      ],
+      [
+       3,
+       15,
+       12,
+       null
+      ],
+      [
+       4,
+       17,
+       12,
+       null
+      ],
+      [
+       4,
+       19,
+       8,
+       null
+      ],
+      [
+       5,
+       21,
+       10,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "chord",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [
+     3
+    ],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 1,
+     "to": 12,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Sol maior + 3m (Sol menor)"
+   }
+  },
+  {
+   "key": "fretboard-theory-harmonized-major-scale",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Campo harmônico maior em Dó",
+     "instructions": "Toque as tríades de Dó maior com a tônica na corda 5, subindo pelo braço: C – Dm – Em – F – G – Am – Bdim – C, dois acordes por compasso (cordas 5, 4 e 3).\nO que desenvolve: ver de onde vêm os acordes de uma tonalidade. Empilhando 3ª e 5ª só com notas da escala, cada grau gera uma tríade, sempre na ordem maior – menor – menor – maior – maior – menor – diminuta (I ii iii IV V vi vii°).\nComo praticar: diga o grau e o nome de cada acorde (\"um, Dó maior; dois, Ré menor…\"). Repare que só existem três formas: maior, menor e diminuta, e que a tônica anda pela escala de Dó na corda 5.\nErro comum: decorar a sequência sem a regra; teste em outra tonalidade (Lá maior, a partir da corda 5 solta) e confira cada acorde com a fórmula."
+    },
+    "en": {
+     "name": "Major scale chords in C",
+     "instructions": "Play the triads of C major with the root on string 5, moving up the neck: C – Dm – Em – F – G – Am – Bdim – C, two chords per measure (strings 5, 4 and 3).\nWhat it builds: seeing where the chords of a key come from. Stacking a 3rd and a 5th using only scale notes, each degree makes a triad, always in the order major – minor – minor – major – major – minor – diminished (I ii iii IV V vi vii°).\nHow to practice: say the degree and name of every chord (\"one, C major; two, D minor…\"). Notice there are only three shapes, major, minor and diminished, and that the root walks up the C scale on string 5.\nCommon mistake: memorizing the chord sequence without the rule; test it in another key (A major starting from the open 5th string) and check each chord against the formula."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 4,
+    "notes": [
+     [
+      5,
+      1,
+      3,
+      null
+     ],
+     [
+      4,
+      1,
+      2,
+      null
+     ],
+     [
+      3,
+      1,
+      0,
+      null
+     ],
+     [
+      5,
+      9,
+      5,
+      null
+     ],
+     [
+      4,
+      9,
+      3,
+      null
+     ],
+     [
+      3,
+      9,
+      2,
+      null
+     ],
+     [
+      5,
+      17,
+      7,
+      null
+     ],
+     [
+      4,
+      17,
+      5,
+      null
+     ],
+     [
+      3,
+      17,
+      4,
+      null
+     ],
+     [
+      5,
+      25,
+      8,
+      null
+     ],
+     [
+      4,
+      25,
+      7,
+      null
+     ],
+     [
+      3,
+      25,
+      5,
+      null
+     ],
+     [
+      5,
+      33,
+      10,
+      null
+     ],
+     [
+      4,
+      33,
+      9,
+      null
+     ],
+     [
+      3,
+      33,
+      7,
+      null
+     ],
+     [
+      5,
+      41,
+      12,
+      null
+     ],
+     [
+      4,
+      41,
+      10,
+      null
+     ],
+     [
+      3,
+      41,
+      9,
+      null
+     ],
+     [
+      5,
+      49,
+      14,
+      null
+     ],
+     [
+      4,
+      49,
+      12,
+      null
+     ],
+     [
+      3,
+      49,
+      10,
+      null
+     ],
+     [
+      5,
+      57,
+      15,
+      null
+     ],
+     [
+      4,
+      57,
+      14,
+      null
+     ],
+     [
+      3,
+      57,
+      12,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "C",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "C",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Dm",
+     "starting_fret": 2,
+     "barre": null,
+     "root": "D",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Em",
+     "starting_fret": 4,
+     "barre": null,
+     "root": "E",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "F",
+     "starting_fret": 5,
+     "barre": null,
+     "root": "F",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Am",
+     "starting_fret": 9,
+     "barre": null,
+     "root": "A",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Bdim",
+     "starting_fret": 10,
+     "barre": null,
+     "root": "B",
+     "variation": "dim",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 5,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "C (8ª)",
+     "starting_fret": 12,
+     "barre": null,
+     "root": "C",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals"
+  },
+  {
+   "key": "fretboard-theory-chords-in-a-key-numbers",
+   "category": "theory",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 60,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Acordes de uma tonalidade por números (Sol maior)",
+     "instructions": "Com acordes abertos, toque o campo de Sol maior em ordem: G – Am – Bm – C – D – Em – F#dim (I ii iii IV V vi vii°), quatro tempos cada. Depois toque, só pelos números: I–IV–V–I, I–vi–IV–V e ii–V–I.\nO que desenvolve: pensar em graus em vez de nomes. Uma progressão escrita em números (I–IV–V) serve para qualquer tom; é assim que músicos combinam músicas e transpõem.\nComo praticar: diga o número antes de trocar (\"quatro\" → C). Quando as três progressões saírem sem pausa, faça as mesmas em Dó, usando o campo harmônico da etapa anterior.\nErro comum: parar o ritmo para pensar no acorde; mantenha a mão direita marcando os tempos mesmo se a troca atrasar."
+    },
+    "en": {
+     "name": "Chords of a key by numbers (G major)",
+     "instructions": "With open chords, play the chords of G major in order: G – Am – Bm – C – D – Em – F#dim (I ii iii IV V vi vii°), four beats each. Then play, by number only: I–IV–V–I, I–vi–IV–V and ii–V–I.\nWhat it builds: thinking in degrees instead of names. A progression written in numbers (I–IV–V) works in any key; that is how musicians agree on songs and transpose them.\nHow to practice: say the number before each change (\"four\" → C). When the three progressions run without stopping, play them in C using the chords from the previous stage.\nCommon mistake: stopping the rhythm to think of the chord; keep the strumming hand marking the beats even if a change is late."
+    }
+   },
+   "tuning": "standard",
+   "chords": [
+    {
+     "name": "G",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 1
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      }
+     ]
+    },
+    {
+     "name": "Am",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "A",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "open"
+      }
+     ]
+    },
+    {
+     "name": "Bm",
+     "starting_fret": 2,
+     "barre": {
+      "row": 1,
+      "from": 5
+     },
+     "root": "B",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "C",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "C",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "open"
+      }
+     ]
+    },
+    {
+     "name": "D",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "D",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      }
+     ]
+    },
+    {
+     "name": "Em",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "E",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "open"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "open"
+      },
+      {
+       "state": "open"
+      }
+     ]
+    },
+    {
+     "name": "F#dim",
+     "starting_fret": 1,
+     "barre": null,
+     "root": "F#",
+     "variation": "dim",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-triad-inversions-strings-1-3",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Inversões de tríade: cordas 1 a 3",
+     "instructions": "Nas cordas 1 a 3, toque as três posições da tríade de Sol maior subindo o braço (cada uma começa por uma nota diferente no grave: tônica, 3ª ou 5ª) e depois as de Sol menor, um acorde por tempo.\nO que desenvolve: tocar o mesmo acorde em três regiões do braço com três notas só, o recurso que guitarristas usam para acompanhar sem repetir o violão base e para ligar acordes com pouco movimento.\nComo praticar: diga qual nota está no grave (\"terça no baixo\", \"quinta no baixo\", \"fundamental\"). O diagrama mostra as notas de Sol maior nessas cordas e, como extra, a 3ª menor (Si♭): ache nele as três formas maiores e as três menores. De maior para menor, abaixe só a 3ª uma casa.\nErro comum: decorar as formas sem saber onde está a tônica; sem ela você não consegue mudar o acorde de tom."
+    },
+    "en": {
+     "name": "Triad inversions: strings 1 to 3",
+     "instructions": "On strings 1 to 3, play the three positions of the G major triad going up the neck (each starts from a different bass note: root, 3rd or 5th), then those of G minor, one chord per beat.\nWhat it builds: playing the same chord in three regions of the neck with just three notes, the tool guitarists use to comp without doubling the rhythm part and to connect chords with little movement.\nHow to practice: say which note is in the bass (\"third in the bass\", \"fifth in the bass\", \"root\"). The diagram shows the G major notes on these strings plus, as an extra, the minor 3rd (B♭): find the three major and three minor shapes in it. From major to minor, lower only the 3rd by one fret.\nCommon mistake: memorizing shapes without knowing where the root is; without it you cannot move the chord to another key."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 2,
+    "notes": [
+     [
+      3,
+      1,
+      4,
+      null
+     ],
+     [
+      2,
+      1,
+      3,
+      null
+     ],
+     [
+      1,
+      1,
+      3,
+      null
+     ],
+     [
+      3,
+      5,
+      7,
+      null
+     ],
+     [
+      2,
+      5,
+      8,
+      null
+     ],
+     [
+      1,
+      5,
+      7,
+      null
+     ],
+     [
+      3,
+      9,
+      12,
+      null
+     ],
+     [
+      2,
+      9,
+      12,
+      null
+     ],
+     [
+      1,
+      9,
+      10,
+      null
+     ],
+     [
+      3,
+      17,
+      3,
+      null
+     ],
+     [
+      2,
+      17,
+      3,
+      null
+     ],
+     [
+      1,
+      17,
+      3,
+      null
+     ],
+     [
+      3,
+      21,
+      7,
+      null
+     ],
+     [
+      2,
+      21,
+      8,
+      null
+     ],
+     [
+      1,
+      21,
+      6,
+      null
+     ],
+     [
+      3,
+      25,
+      12,
+      null
+     ],
+     [
+      2,
+      25,
+      11,
+      null
+     ],
+     [
+      1,
+      25,
+      10,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "G/B",
+     "starting_fret": 3,
+     "barre": {
+      "row": 1,
+      "from": 2
+     },
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "G/D",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 2
+      }
+     ]
+    },
+    {
+     "name": "G",
+     "starting_fret": 10,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "Gm/B♭",
+     "starting_fret": 3,
+     "barre": {
+      "row": 1,
+      "from": 3
+     },
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "Gm/D",
+     "starting_fret": 6,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "Gm",
+     "starting_fret": 10,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals",
+   "fretboard": {
+    "mode": "chord",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [
+     3
+    ],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Sol maior + 3m · cordas 1 a 3"
+   }
+  },
+  {
+   "key": "fretboard-theory-triad-inversions-strings-2-4",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Inversões de tríade: cordas 2 a 4",
+     "instructions": "Nas cordas 2 a 4, toque as três posições da tríade de Sol maior subindo o braço (cada uma começa por uma nota diferente no grave: tônica, 3ª ou 5ª) e depois as de Sol menor, um acorde por tempo.\nO que desenvolve: tocar o mesmo acorde em três regiões do braço com três notas só, o recurso que guitarristas usam para acompanhar sem repetir o violão base e para ligar acordes com pouco movimento.\nComo praticar: diga qual nota está no grave (\"terça no baixo\", \"quinta no baixo\", \"fundamental\"). O diagrama mostra as notas de Sol maior nessas cordas e, como extra, a 3ª menor (Si♭): ache nele as três formas maiores e as três menores. De maior para menor, abaixe só a 3ª uma casa.\nErro comum: decorar as formas sem saber onde está a tônica; sem ela você não consegue mudar o acorde de tom."
+    },
+    "en": {
+     "name": "Triad inversions: strings 2 to 4",
+     "instructions": "On strings 2 to 4, play the three positions of the G major triad going up the neck (each starts from a different bass note: root, 3rd or 5th), then those of G minor, one chord per beat.\nWhat it builds: playing the same chord in three regions of the neck with just three notes, the tool guitarists use to comp without doubling the rhythm part and to connect chords with little movement.\nHow to practice: say which note is in the bass (\"third in the bass\", \"fifth in the bass\", \"root\"). The diagram shows the G major notes on these strings plus, as an extra, the minor 3rd (B♭): find the three major and three minor shapes in it. From major to minor, lower only the 3rd by one fret.\nCommon mistake: memorizing shapes without knowing where the root is; without it you cannot move the chord to another key."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 2,
+    "notes": [
+     [
+      4,
+      1,
+      5,
+      null
+     ],
+     [
+      3,
+      1,
+      4,
+      null
+     ],
+     [
+      2,
+      1,
+      3,
+      null
+     ],
+     [
+      4,
+      5,
+      9,
+      null
+     ],
+     [
+      3,
+      5,
+      7,
+      null
+     ],
+     [
+      2,
+      5,
+      8,
+      null
+     ],
+     [
+      4,
+      9,
+      12,
+      null
+     ],
+     [
+      3,
+      9,
+      12,
+      null
+     ],
+     [
+      2,
+      9,
+      12,
+      null
+     ],
+     [
+      4,
+      17,
+      5,
+      null
+     ],
+     [
+      3,
+      17,
+      3,
+      null
+     ],
+     [
+      2,
+      17,
+      3,
+      null
+     ],
+     [
+      4,
+      21,
+      8,
+      null
+     ],
+     [
+      3,
+      21,
+      7,
+      null
+     ],
+     [
+      2,
+      21,
+      8,
+      null
+     ],
+     [
+      4,
+      25,
+      12,
+      null
+     ],
+     [
+      3,
+      25,
+      12,
+      null
+     ],
+     [
+      2,
+      25,
+      11,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "G",
+     "starting_fret": 3,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G/B",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G/D",
+     "starting_fret": 12,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm",
+     "starting_fret": 3,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm/B♭",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm/D",
+     "starting_fret": 11,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals",
+   "fretboard": {
+    "mode": "chord",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [
+     3
+    ],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     false,
+     true,
+     true,
+     true,
+     false,
+     false
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Sol maior + 3m · cordas 2 a 4"
+   }
+  },
+  {
+   "key": "fretboard-theory-triad-inversions-strings-3-5",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Inversões de tríade: cordas 3 a 5",
+     "instructions": "Nas cordas 3 a 5, toque as três posições da tríade de Sol maior subindo o braço (cada uma começa por uma nota diferente no grave: tônica, 3ª ou 5ª) e depois as de Sol menor, um acorde por tempo.\nO que desenvolve: tocar o mesmo acorde em três regiões do braço com três notas só, o recurso que guitarristas usam para acompanhar sem repetir o violão base e para ligar acordes com pouco movimento.\nComo praticar: diga qual nota está no grave (\"terça no baixo\", \"quinta no baixo\", \"fundamental\"). O diagrama mostra as notas de Sol maior nessas cordas e, como extra, a 3ª menor (Si♭): ache nele as três formas maiores e as três menores. De maior para menor, abaixe só a 3ª uma casa.\nErro comum: decorar as formas sem saber onde está a tônica; sem ela você não consegue mudar o acorde de tom."
+    },
+    "en": {
+     "name": "Triad inversions: strings 3 to 5",
+     "instructions": "On strings 3 to 5, play the three positions of the G major triad going up the neck (each starts from a different bass note: root, 3rd or 5th), then those of G minor, one chord per beat.\nWhat it builds: playing the same chord in three regions of the neck with just three notes, the tool guitarists use to comp without doubling the rhythm part and to connect chords with little movement.\nHow to practice: say which note is in the bass (\"third in the bass\", \"fifth in the bass\", \"root\"). The diagram shows the G major notes on these strings plus, as an extra, the minor 3rd (B♭): find the three major and three minor shapes in it. From major to minor, lower only the 3rd by one fret.\nCommon mistake: memorizing shapes without knowing where the root is; without it you cannot move the chord to another key."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 2,
+    "notes": [
+     [
+      5,
+      1,
+      5,
+      null
+     ],
+     [
+      4,
+      1,
+      5,
+      null
+     ],
+     [
+      3,
+      1,
+      4,
+      null
+     ],
+     [
+      5,
+      5,
+      10,
+      null
+     ],
+     [
+      4,
+      5,
+      9,
+      null
+     ],
+     [
+      3,
+      5,
+      7,
+      null
+     ],
+     [
+      5,
+      9,
+      14,
+      null
+     ],
+     [
+      4,
+      9,
+      12,
+      null
+     ],
+     [
+      3,
+      9,
+      12,
+      null
+     ],
+     [
+      5,
+      17,
+      5,
+      null
+     ],
+     [
+      4,
+      17,
+      5,
+      null
+     ],
+     [
+      3,
+      17,
+      3,
+      null
+     ],
+     [
+      5,
+      21,
+      10,
+      null
+     ],
+     [
+      4,
+      21,
+      8,
+      null
+     ],
+     [
+      3,
+      21,
+      7,
+      null
+     ],
+     [
+      5,
+      25,
+      13,
+      null
+     ],
+     [
+      4,
+      25,
+      12,
+      null
+     ],
+     [
+      3,
+      25,
+      12,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "G/D",
+     "starting_fret": 4,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G/B",
+     "starting_fret": 12,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm/D",
+     "starting_fret": 3,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 4,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Gm/B♭",
+     "starting_fret": 12,
+     "barre": null,
+     "root": "G",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals",
+   "fretboard": {
+    "mode": "chord",
+    "root": 7,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 7,
+    "extras": [
+     3
+    ],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     false
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Sol maior + 3m · cordas 3 a 5"
+   }
+  },
+  {
+   "key": "fretboard-theory-diatonic-triads-string-set",
+   "category": "technique",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 50,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Campo harmônico nas cordas 1 a 3",
+     "instructions": "Nas cordas 3, 2 e 1, toque as tríades de Dó maior em posição fundamental (tônica na corda 3), subindo da 5ª à 17ª casa: C – Dm – Em – F – G – Am – Bdim – C. Primeiro em bloco, depois arpejado.\nO que desenvolve: juntar o campo harmônico e as formas de tríade: os mesmos três desenhos (maior, menor, diminuta) seguem a escala de Dó pela corda 3.\nComo praticar: diga o grau a cada acorde (I, ii, iii…). Em seguida, faça o mesmo com a 1ª inversão (3ª na corda 3), usando as formas da etapa anterior.\nErro comum: errar a forma no iii e no vi (menores) e no vii° (diminuta); confira sempre pela 3ª do acorde."
+    },
+    "en": {
+     "name": "Chords of the key on strings 1 to 3",
+     "instructions": "On strings 3, 2 and 1, play the triads of C major in root position (root on string 3), climbing from the 5th to the 17th fret: C – Dm – Em – F – G – Am – Bdim – C. First as block chords, then arpeggiated.\nWhat it builds: joining the chords of the key with the triad shapes: the same three shapes (major, minor, diminished) follow the C scale along string 3.\nHow to practice: say the degree of each chord (I, ii, iii…). Then do the same in 1st inversion (3rd on string 3), using the shapes from the previous stage.\nCommon mistake: using the wrong shape on iii and vi (minor) and vii° (diminished); always check the chord's 3rd."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Bloco",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 4,
+     "notes": [
+      [
+       3,
+       1,
+       5,
+       null
+      ],
+      [
+       2,
+       1,
+       5,
+       null
+      ],
+      [
+       1,
+       1,
+       3,
+       null
+      ],
+      [
+       3,
+       9,
+       7,
+       null
+      ],
+      [
+       2,
+       9,
+       6,
+       null
+      ],
+      [
+       1,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       17,
+       9,
+       null
+      ],
+      [
+       2,
+       17,
+       8,
+       null
+      ],
+      [
+       1,
+       17,
+       7,
+       null
+      ],
+      [
+       3,
+       25,
+       10,
+       null
+      ],
+      [
+       2,
+       25,
+       10,
+       null
+      ],
+      [
+       1,
+       25,
+       8,
+       null
+      ],
+      [
+       3,
+       33,
+       12,
+       null
+      ],
+      [
+       2,
+       33,
+       12,
+       null
+      ],
+      [
+       1,
+       33,
+       10,
+       null
+      ],
+      [
+       3,
+       41,
+       14,
+       null
+      ],
+      [
+       2,
+       41,
+       13,
+       null
+      ],
+      [
+       1,
+       41,
+       12,
+       null
+      ],
+      [
+       3,
+       49,
+       16,
+       null
+      ],
+      [
+       2,
+       49,
+       15,
+       null
+      ],
+      [
+       1,
+       49,
+       13,
+       null
+      ],
+      [
+       3,
+       57,
+       17,
+       null
+      ],
+      [
+       2,
+       57,
+       17,
+       null
+      ],
+      [
+       1,
+       57,
+       15,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Arpejo",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 4,
+     "notes": [
+      [
+       3,
+       1,
+       5,
+       null
+      ],
+      [
+       2,
+       3,
+       5,
+       null
+      ],
+      [
+       1,
+       5,
+       3,
+       null
+      ],
+      [
+       3,
+       9,
+       7,
+       null
+      ],
+      [
+       2,
+       11,
+       6,
+       null
+      ],
+      [
+       1,
+       13,
+       5,
+       null
+      ],
+      [
+       3,
+       17,
+       9,
+       null
+      ],
+      [
+       2,
+       19,
+       8,
+       null
+      ],
+      [
+       1,
+       21,
+       7,
+       null
+      ],
+      [
+       3,
+       25,
+       10,
+       null
+      ],
+      [
+       2,
+       27,
+       10,
+       null
+      ],
+      [
+       1,
+       29,
+       8,
+       null
+      ],
+      [
+       3,
+       33,
+       12,
+       null
+      ],
+      [
+       2,
+       35,
+       12,
+       null
+      ],
+      [
+       1,
+       37,
+       10,
+       null
+      ],
+      [
+       3,
+       41,
+       14,
+       null
+      ],
+      [
+       2,
+       43,
+       13,
+       null
+      ],
+      [
+       1,
+       45,
+       12,
+       null
+      ],
+      [
+       3,
+       49,
+       16,
+       null
+      ],
+      [
+       2,
+       51,
+       15,
+       null
+      ],
+      [
+       1,
+       53,
+       13,
+       null
+      ],
+      [
+       3,
+       57,
+       17,
+       null
+      ],
+      [
+       2,
+       59,
+       17,
+       null
+      ],
+      [
+       1,
+       61,
+       15,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0,
+     4,
+     7
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Dó maior · cordas 1 a 3"
+   }
+  },
+  {
+   "key": "fretboard-theory-progressions-in-key",
+   "category": "repertoire",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 60,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Progressões em Dó com tríades próximas",
+     "instructions": "Toque três progressões de Dó maior nas cordas 1 a 3, entre a 5ª e a 10ª casa, dois toques por compasso: I–IV–V–I (C – F – G – C), I–vi–IV–V (C – Am – F – G) e ii–V–I (Dm – G – C).\nO que desenvolve: usar as inversões para ligar acordes pelo caminho mais curto (condução de vozes): de um acorde ao outro, as notas comuns ficam paradas e as outras andam uma ou duas casas.\nComo praticar: antes de trocar, ache a nota que os dois acordes têm em comum e mantenha o dedo nela (Dó na 1ª corda de C para F; Sol na 2ª corda de G para C). Cante a voz de cima enquanto toca.\nErro comum: pular para a forma em posição fundamental de cada acorde; aqui o objetivo é mover a mão o mínimo possível."
+    },
+    "en": {
+     "name": "Progressions in C with close triads",
+     "instructions": "Play three C major progressions on strings 1 to 3, between the 5th and 10th frets, two hits per measure: I–IV–V–I (C – F – G – C), I–vi–IV–V (C – Am – F – G) and ii–V–I (Dm – G – C).\nWhat it builds: using inversions to connect chords by the shortest path (voice leading): from one chord to the next, shared notes stay put and the others move one or two frets.\nHow to practice: before each change, find the note both chords share and keep that finger on it (C on string 1 from C to F; G on string 2 from G to C). Sing the top voice while you play.\nCommon mistake: jumping to each chord's root-position shape; the goal here is to move the hand as little as possible."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "I–IV–V–I",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 4,
+     "notes": [
+      [
+       3,
+       1,
+       9,
+       null
+      ],
+      [
+       3,
+       9,
+       9,
+       null
+      ],
+      [
+       2,
+       1,
+       8,
+       null
+      ],
+      [
+       2,
+       9,
+       8,
+       null
+      ],
+      [
+       1,
+       1,
+       8,
+       null
+      ],
+      [
+       1,
+       9,
+       8,
+       null
+      ],
+      [
+       3,
+       17,
+       10,
+       null
+      ],
+      [
+       3,
+       25,
+       10,
+       null
+      ],
+      [
+       2,
+       17,
+       10,
+       null
+      ],
+      [
+       2,
+       25,
+       10,
+       null
+      ],
+      [
+       1,
+       17,
+       8,
+       null
+      ],
+      [
+       1,
+       25,
+       8,
+       null
+      ],
+      [
+       3,
+       33,
+       7,
+       null
+      ],
+      [
+       3,
+       41,
+       7,
+       null
+      ],
+      [
+       2,
+       33,
+       8,
+       null
+      ],
+      [
+       2,
+       41,
+       8,
+       null
+      ],
+      [
+       1,
+       33,
+       7,
+       null
+      ],
+      [
+       1,
+       41,
+       7,
+       null
+      ],
+      [
+       3,
+       49,
+       9,
+       null
+      ],
+      [
+       3,
+       57,
+       9,
+       null
+      ],
+      [
+       2,
+       49,
+       8,
+       null
+      ],
+      [
+       2,
+       57,
+       8,
+       null
+      ],
+      [
+       1,
+       49,
+       8,
+       null
+      ],
+      [
+       1,
+       57,
+       8,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "I–vi–IV–V",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 4,
+     "notes": [
+      [
+       3,
+       1,
+       9,
+       null
+      ],
+      [
+       3,
+       9,
+       9,
+       null
+      ],
+      [
+       2,
+       1,
+       8,
+       null
+      ],
+      [
+       2,
+       9,
+       8,
+       null
+      ],
+      [
+       1,
+       1,
+       8,
+       null
+      ],
+      [
+       1,
+       9,
+       8,
+       null
+      ],
+      [
+       3,
+       17,
+       9,
+       null
+      ],
+      [
+       3,
+       25,
+       9,
+       null
+      ],
+      [
+       2,
+       17,
+       10,
+       null
+      ],
+      [
+       2,
+       25,
+       10,
+       null
+      ],
+      [
+       1,
+       17,
+       8,
+       null
+      ],
+      [
+       1,
+       25,
+       8,
+       null
+      ],
+      [
+       3,
+       33,
+       10,
+       null
+      ],
+      [
+       3,
+       41,
+       10,
+       null
+      ],
+      [
+       2,
+       33,
+       10,
+       null
+      ],
+      [
+       2,
+       41,
+       10,
+       null
+      ],
+      [
+       1,
+       33,
+       8,
+       null
+      ],
+      [
+       1,
+       41,
+       8,
+       null
+      ],
+      [
+       3,
+       49,
+       7,
+       null
+      ],
+      [
+       3,
+       57,
+       7,
+       null
+      ],
+      [
+       2,
+       49,
+       8,
+       null
+      ],
+      [
+       2,
+       57,
+       8,
+       null
+      ],
+      [
+       1,
+       49,
+       7,
+       null
+      ],
+      [
+       1,
+       57,
+       7,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "ii–V–I",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 4,
+     "notes": [
+      [
+       3,
+       1,
+       7,
+       null
+      ],
+      [
+       3,
+       9,
+       7,
+       null
+      ],
+      [
+       2,
+       1,
+       6,
+       null
+      ],
+      [
+       2,
+       9,
+       6,
+       null
+      ],
+      [
+       1,
+       1,
+       5,
+       null
+      ],
+      [
+       1,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       17,
+       7,
+       null
+      ],
+      [
+       3,
+       25,
+       7,
+       null
+      ],
+      [
+       2,
+       17,
+       8,
+       null
+      ],
+      [
+       2,
+       25,
+       8,
+       null
+      ],
+      [
+       1,
+       17,
+       7,
+       null
+      ],
+      [
+       1,
+       25,
+       7,
+       null
+      ],
+      [
+       3,
+       33,
+       9,
+       null
+      ],
+      [
+       3,
+       41,
+       9,
+       null
+      ],
+      [
+       2,
+       33,
+       8,
+       null
+      ],
+      [
+       2,
+       41,
+       8,
+       null
+      ],
+      [
+       1,
+       33,
+       8,
+       null
+      ],
+      [
+       1,
+       41,
+       8,
+       null
+      ],
+      [
+       3,
+       49,
+       9,
+       null
+      ],
+      [
+       3,
+       57,
+       9,
+       null
+      ],
+      [
+       2,
+       49,
+       8,
+       null
+      ],
+      [
+       2,
+       57,
+       8,
+       null
+      ],
+      [
+       1,
+       49,
+       8,
+       null
+      ],
+      [
+       1,
+       57,
+       8,
+       null
+      ]
+     ]
+    }
+   ],
+   "chords": [
+    {
+     "name": "C/E",
+     "starting_fret": 8,
+     "barre": {
+      "row": 1,
+      "from": 2
+     },
+     "root": "C",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "F",
+     "starting_fret": 8,
+     "barre": null,
+     "root": "F",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "G/D",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "G",
+     "variation": "maj",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 2
+      }
+     ]
+    },
+    {
+     "name": "Am/E",
+     "starting_fret": 8,
+     "barre": null,
+     "root": "A",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    },
+    {
+     "name": "Dm",
+     "starting_fret": 5,
+     "barre": null,
+     "root": "D",
+     "variation": "m",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals"
+  },
+  {
+   "key": "fretboard-theory-chord-tone-targeting",
+   "category": "improvisation",
+   "default_duration_minutes": 10,
+   "default_start_bpm": 60,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Mirar nas notas do acorde",
+     "instructions": "Sobre a progressão I–IV–V–I em Dó (C – F – G – C, um compasso cada), toque frases curtas da escala de Dó na região da 7ª à 10ª casa que terminem na 3ª do acorde do momento: Mi sobre C, Lá sobre F, Si sobre G. A tablatura é um exemplo.\nO que desenvolve: a ponte entre teoria e improviso. Notas da escala servem para caminhar; notas do acorde (tônica, 3ª, 5ª) servem para pousar, e a 3ª é a que mais define o acorde.\nComo praticar: grave você mesmo a progressão (ou peça a alguém) no andamento do bloco e toque por cima; sem gravação, toque o acorde no tempo 1 e a frase nos tempos 2 a 4. Diga a nota-alvo antes de começar cada compasso.\nErro comum: pousar em qualquer nota da escala; se a nota final soa \"pendurada\", ela não é do acorde."
+    },
+    "en": {
+     "name": "Targeting chord tones",
+     "instructions": "Over the I–IV–V–I progression in C (C – F – G – C, one measure each), play short phrases from the C scale between the 7th and 10th frets that end on the 3rd of the current chord: E over C, A over F, B over G. The tab is one example.\nWhat it builds: the bridge between theory and improvising. Scale notes are for moving; chord tones (root, 3rd, 5th) are for landing, and the 3rd is the one that defines the chord most.\nHow to practice: record the progression yourself (or ask someone) at the block's tempo and play over it; without a recording, play the chord on beat 1 and the phrase on beats 2 to 4. Say the target note before each measure.\nCommon mistake: landing on any scale note; if the last note sounds unresolved, it is not a chord tone."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 4,
+    "notes": [
+     [
+      3,
+      1,
+      7,
+      null
+     ],
+     [
+      4,
+      3,
+      10,
+      null
+     ],
+     [
+      3,
+      5,
+      7,
+      null
+     ],
+     [
+      3,
+      9,
+      9,
+      null
+     ],
+     [
+      2,
+      17,
+      8,
+      null
+     ],
+     [
+      3,
+      19,
+      10,
+      null
+     ],
+     [
+      2,
+      21,
+      8,
+      null
+     ],
+     [
+      2,
+      25,
+      10,
+      null
+     ],
+     [
+      1,
+      33,
+      8,
+      null
+     ],
+     [
+      1,
+      35,
+      10,
+      null
+     ],
+     [
+      1,
+      37,
+      8,
+      null
+     ],
+     [
+      1,
+      41,
+      7,
+      null
+     ],
+     [
+      2,
+      49,
+      8,
+      null
+     ],
+     [
+      3,
+      51,
+      10,
+      null
+     ],
+     [
+      3,
+      57,
+      9,
+      null
+     ]
+    ]
+   },
+   "fretboard": {
+    "mode": "both",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0,
+     4,
+     7
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 7,
+     "to": 10,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Escala de Dó · tríade de Dó em destaque"
+   }
+  },
+  {
+   "key": "fretboard-theory-diatonic-seventh-chords",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 70,
+   "texts": {
+    "pt": {
+     "name": "Campo harmônico com sétimas em Dó",
+     "instructions": "Toque os acordes com sétima de Dó maior com a tônica na corda 5, subindo o braço: Cmaj7 – Dm7 – Em7 – Fmaj7 – G7 – Am7 – Bm7♭5 – Cmaj7, dois por compasso (cordas 5 a 2).\nO que desenvolve: o passo seguinte do campo harmônico. Somando a 7ª da escala a cada tríade surgem quatro tipos: maj7 (I e IV), m7 (ii, iii e vi), 7 dominante (V) e m7♭5 (vii). O V7 é o acorde que mais pede resolução no I.\nComo praticar: diga o grau e o tipo (\"cinco, dominante\"). Compare cada forma com a tríade da etapa 4: a nota nova está na corda 3 ou 2. Termine tocando ii–V–I: Dm7 – G7 – Cmaj7.\nErro comum: tocar a 7ª maior no V (G com Fá#); em Dó, o Fá é natural, e é ele que faz o G7 soar dominante."
+    },
+    "en": {
+     "name": "Seventh chords of C major",
+     "instructions": "Play the seventh chords of C major with the root on string 5, moving up the neck: Cmaj7 – Dm7 – Em7 – Fmaj7 – G7 – Am7 – Bm7♭5 – Cmaj7, two per measure (strings 5 to 2).\nWhat it builds: the next step of the chords of a key. Adding the scale's 7th to each triad gives four types: maj7 (I and IV), m7 (ii, iii and vi), dominant 7 (V) and m7♭5 (vii). The V7 is the chord that most wants to resolve to I.\nHow to practice: say the degree and the type (\"five, dominant\"). Compare each shape with the triad from stage 4: the new note is on string 3 or 2. Finish with ii–V–I: Dm7 – G7 – Cmaj7.\nCommon mistake: playing a major 7th on V (G with F#); in C the F is natural, and that is what makes G7 sound dominant."
+    }
+   },
+   "tuning": "standard",
+   "tablature": {
+    "signature": "4/4",
+    "measures": 4,
+    "notes": [
+     [
+      5,
+      1,
+      3,
+      null
+     ],
+     [
+      4,
+      1,
+      5,
+      null
+     ],
+     [
+      3,
+      1,
+      4,
+      null
+     ],
+     [
+      2,
+      1,
+      5,
+      null
+     ],
+     [
+      5,
+      9,
+      5,
+      null
+     ],
+     [
+      4,
+      9,
+      7,
+      null
+     ],
+     [
+      3,
+      9,
+      5,
+      null
+     ],
+     [
+      2,
+      9,
+      6,
+      null
+     ],
+     [
+      5,
+      17,
+      7,
+      null
+     ],
+     [
+      4,
+      17,
+      9,
+      null
+     ],
+     [
+      3,
+      17,
+      7,
+      null
+     ],
+     [
+      2,
+      17,
+      8,
+      null
+     ],
+     [
+      5,
+      25,
+      8,
+      null
+     ],
+     [
+      4,
+      25,
+      10,
+      null
+     ],
+     [
+      3,
+      25,
+      9,
+      null
+     ],
+     [
+      2,
+      25,
+      10,
+      null
+     ],
+     [
+      5,
+      33,
+      10,
+      null
+     ],
+     [
+      4,
+      33,
+      12,
+      null
+     ],
+     [
+      3,
+      33,
+      10,
+      null
+     ],
+     [
+      2,
+      33,
+      12,
+      null
+     ],
+     [
+      5,
+      41,
+      12,
+      null
+     ],
+     [
+      4,
+      41,
+      14,
+      null
+     ],
+     [
+      3,
+      41,
+      12,
+      null
+     ],
+     [
+      2,
+      41,
+      13,
+      null
+     ],
+     [
+      5,
+      49,
+      14,
+      null
+     ],
+     [
+      4,
+      49,
+      15,
+      null
+     ],
+     [
+      3,
+      49,
+      14,
+      null
+     ],
+     [
+      2,
+      49,
+      15,
+      null
+     ],
+     [
+      5,
+      57,
+      15,
+      null
+     ],
+     [
+      4,
+      57,
+      17,
+      null
+     ],
+     [
+      3,
+      57,
+      16,
+      null
+     ],
+     [
+      2,
+      57,
+      17,
+      null
+     ]
+    ]
+   },
+   "chords": [
+    {
+     "name": "Cmaj7",
+     "starting_fret": 3,
+     "barre": null,
+     "root": "C",
+     "variation": "maj7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Dm7",
+     "starting_fret": 5,
+     "barre": null,
+     "root": "D",
+     "variation": "m7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Em7",
+     "starting_fret": 7,
+     "barre": null,
+     "root": "E",
+     "variation": "m7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Fmaj7",
+     "starting_fret": 8,
+     "barre": null,
+     "root": "F",
+     "variation": "maj7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "G7",
+     "starting_fret": 10,
+     "barre": null,
+     "root": "G",
+     "variation": "7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Am7",
+     "starting_fret": 12,
+     "barre": null,
+     "root": "A",
+     "variation": "m7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Bm7♭5",
+     "starting_fret": 14,
+     "barre": null,
+     "root": "B",
+     "variation": "m7b5",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 4
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    },
+    {
+     "name": "Cmaj7 (8ª)",
+     "starting_fret": 15,
+     "barre": null,
+     "root": "C",
+     "variation": "maj7",
+     "strings": [
+      {
+       "state": "muted"
+      },
+      {
+       "state": "fretted",
+       "row": 1,
+       "finger": 1
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 3
+      },
+      {
+       "state": "fretted",
+       "row": 2,
+       "finger": 2
+      },
+      {
+       "state": "fretted",
+       "row": 3,
+       "finger": 4
+      },
+      {
+       "state": "muted"
+      }
+     ]
+    }
+   ],
+   "chord_label_mode": "intervals"
+  },
+  {
+   "key": "fretboard-theory-seventh-arpeggios",
+   "category": "technique",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 50,
+   "default_target_bpm": 80,
+   "texts": {
+    "pt": {
+     "name": "Arpejos com sétima: quatro tipos",
+     "instructions": "Com a tônica Dó na corda 5 (3ª casa), toque os arpejos Cmaj7, C7, Cm7 e Cm7♭5 em colcheias: sobe 1-3-5-7-8 e desce 7-5-3, um compasso cada.\nO que desenvolve: ouvir e ver o que diferencia os quatro acordes com sétima do campo harmônico. De maj7 para 7, abaixe a 7ª; para m7, abaixe também a 3ª; para m7♭5, abaixe também a 5ª. Uma casa por vez.\nComo praticar: diga os graus ao tocar. Depois aplique em Dó maior: arpeje Dm7 (raiz na 5ª casa), G7 (10ª) e Cmaj7 (15ª ou 3ª) com as mesmas formas — é o ii–V–I da etapa anterior.\nErro comum: correr o arpejo e perder o som de cada nota; o objetivo é ouvir a nota que muda entre um tipo e outro."
+    },
+    "en": {
+     "name": "Seventh arpeggios: four types",
+     "instructions": "With the root C on string 5 (3rd fret), play the Cmaj7, C7, Cm7 and Cm7♭5 arpeggios in eighth notes: up 1-3-5-7-8 and down 7-5-3, one measure each.\nWhat it builds: hearing and seeing what separates the four seventh chords of a key. From maj7 to 7, lower the 7th; to m7, lower the 3rd too; to m7♭5, lower the 5th too. One fret at a time.\nHow to practice: say the degrees as you play. Then apply them in C major: arpeggiate Dm7 (root at the 5th fret), G7 (10th) and Cmaj7 (15th or 3rd) with the same shapes, the ii–V–I of the previous template.\nCommon mistake: rushing the arpeggio and losing each note; the point is to hear the one note that changes from one type to the next."
+    }
+   },
+   "tuning": "standard",
+   "tablatures": [
+    {
+     "label": "Cmaj7",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       4,
+       3,
+       2,
+       null
+      ],
+      [
+       4,
+       5,
+       5,
+       null
+      ],
+      [
+       3,
+       7,
+       4,
+       null
+      ],
+      [
+       3,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       11,
+       4,
+       null
+      ],
+      [
+       4,
+       13,
+       5,
+       null
+      ],
+      [
+       4,
+       15,
+       2,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "C7",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       4,
+       3,
+       2,
+       null
+      ],
+      [
+       4,
+       5,
+       5,
+       null
+      ],
+      [
+       3,
+       7,
+       3,
+       null
+      ],
+      [
+       3,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       11,
+       3,
+       null
+      ],
+      [
+       4,
+       13,
+       5,
+       null
+      ],
+      [
+       4,
+       15,
+       2,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Cm7",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       4,
+       3,
+       1,
+       null
+      ],
+      [
+       4,
+       5,
+       5,
+       null
+      ],
+      [
+       3,
+       7,
+       3,
+       null
+      ],
+      [
+       3,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       11,
+       3,
+       null
+      ],
+      [
+       4,
+       13,
+       5,
+       null
+      ],
+      [
+       4,
+       15,
+       1,
+       null
+      ]
+     ]
+    },
+    {
+     "label": "Cm7♭5",
+     "tempo_hint": null,
+     "signature": "4/4",
+     "measures": 1,
+     "notes": [
+      [
+       5,
+       1,
+       3,
+       null
+      ],
+      [
+       4,
+       3,
+       1,
+       null
+      ],
+      [
+       4,
+       5,
+       4,
+       null
+      ],
+      [
+       3,
+       7,
+       3,
+       null
+      ],
+      [
+       3,
+       9,
+       5,
+       null
+      ],
+      [
+       3,
+       11,
+       3,
+       null
+      ],
+      [
+       4,
+       13,
+       4,
+       null
+      ],
+      [
+       4,
+       15,
+       1,
+       null
+      ]
+     ]
+    }
+   ],
+   "fretboard": {
+    "mode": "chord",
+    "root": 0,
+    "scale": "major",
+    "chord": "maj7",
+    "chord_root": 0,
+    "extras": [
+     3,
+     6,
+     10
+    ],
+    "highlights": [
+     0,
+     4,
+     7,
+     11
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "interval",
+    "mirrored": false,
+    "region": {
+     "kind": "frets",
+     "from": 1,
+     "to": 5,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Cmaj7 + 3m, 5♭ e 7m"
+   }
+  },
+  {
+   "key": "fretboard-theory-weekly-self-test",
+   "category": "theory",
+   "default_duration_minutes": 15,
+   "default_start_bpm": 40,
+   "default_target_bpm": 60,
+   "texts": {
+    "pt": {
+     "name": "Teste da semana: teoria no braço",
+     "instructions": "Sexta-feira é dia de conferir, sem olhar o material: faça o teste da semana em curso e anote o que errou para repetir na semana seguinte.\nSemana 1: diga o nome de 10 casas aleatórias nas cordas 6 e 5; ache Dó, Fá e Sol em todas as cordas usando oitavas. Semana 2: diga as notas das casas 5 e 10 de cima a baixo; toque Sol maior e Dó maior em uma corda dizendo os graus.\nSemana 3: a partir de qualquer tônica nas cordas 6 e 5, toque 3ª maior, 3ª menor, 5ª e oitava na primeira tentativa; cante uma 3ª maior e uma 5ª antes de tocar. Semana 4: diga e toque o campo harmônico de Dó e de Sol em graus (I ii iii IV V vi vii°).\nSemana 5: toque Dó maior e Lá menor em três inversões em dois grupos de cordas diferentes. Semana 6: toque ii–V–I em Dó com tríades próximas e com acordes de sétima, e diga o nome da 3ª de cada acorde.\nComo praticar: use o diagrama (Dó maior no braço inteiro) só para conferir depois de responder. O metrônomo marca o tempo de resposta: uma resposta a cada dois cliques."
+    },
+    "en": {
+     "name": "Weekly test: fretboard theory",
+     "instructions": "Friday is for checking, without looking at the material: take the current week's test and note what you missed to repeat next week.\nWeek 1: name 10 random frets on strings 6 and 5; find C, F and G on every string with octaves. Week 2: name the notes of frets 5 and 10 from top to bottom; play G major and C major on one string saying the degrees.\nWeek 3: from any root on strings 6 and 5, play the major 3rd, minor 3rd, 5th and octave on the first try; sing a major 3rd and a 5th before playing them. Week 4: name and play the chords of C and G by degree (I ii iii IV V vi vii°).\nWeek 5: play C major and A minor in three inversions on two different string sets. Week 6: play ii–V–I in C with close triads and with seventh chords, and name the 3rd of every chord.\nHow to practice: use the diagram (C major across the whole neck) only to check after you answer. The metronome sets the answer time: one answer every two clicks."
+    }
+   },
+   "tuning": "standard",
+   "fretboard": {
+    "mode": "scale",
+    "root": 0,
+    "scale": "major",
+    "chord": "major",
+    "chord_root": 0,
+    "extras": [],
+    "highlights": [
+     0
+    ],
+    "strings": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "label": "note",
+    "mirrored": false,
+    "region": {
+     "kind": "whole",
+     "from": 0,
+     "to": 17,
+     "shape": "E",
+     "position": 1
+    },
+    "name": "Dó maior · braço inteiro"
+   }
+  }
+ ],
+ "plans": [
+  {
+   "key": "fretboard-theory-week-1",
+   "level": "beginner",
+   "topics": [
+    "music-theory"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 1/6 — Notas nas cordas 6 e 5",
+     "description": "Primeira de seis semanas de teoria aplicada ao braço. Cinco dias por semana (segunda a sexta), 30 minutos por dia: 5 min de \"nota do dia\", 15 min de estudo principal e 10 min de aplicação; fim de semana livre.\nEsta semana: as notas naturais das cordas 6 e 5 e as formas de oitava que levam essas notas para as outras cordas. Os dois estudos se alternam de segunda a quinta; na sexta, teste da semana.\nPróxima: semana 2/6, notas no braço inteiro e escala maior."
+    },
+    "en": {
+     "title": "Fretboard theory 1/6 — Notes on strings 6 and 5",
+     "description": "First of six weeks of music theory on the fretboard. Five days a week (Monday to Friday), 30 minutes a day: 5 min of \"note of the day\", 15 min of core study and 10 min of application; weekends off.\nThis week: the natural notes on strings 6 and 5 and the octave shapes that carry them to the other strings. The two studies alternate Monday to Thursday; Friday is the weekly test.\nNext: week 2/6, notes across the neck and the major scale."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-6-5",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-6-5",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-6-5",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 45,
+     "target_bpm": 75,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-6-5",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-week-2",
+   "level": "beginner",
+   "topics": [
+    "music-theory",
+    "scales"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 2/6 — Braço inteiro e escala maior",
+     "description": "Segunda de seis semanas. Cinco dias (segunda a sexta), 30 minutos por dia: nota do dia (5), estudo principal (15) e aplicação (10).\nEsta semana: as notas naturais das cordas 4 a 1, a leitura do braço na vertical e a escala maior como fórmula (tom – tom – semitom – tom – tom – tom – semitom) em uma corda. Segunda e quarta: cordas 4 a 1; terça e quinta: escala maior em uma corda; sexta: teste da semana.\nPróxima: semana 3/6, intervalos."
+    },
+    "en": {
+     "title": "Fretboard theory 2/6 — Whole neck and the major scale",
+     "description": "Second of six weeks. Five days (Monday to Friday), 30 minutes a day: note of the day (5), core study (15) and application (10).\nThis week: the natural notes on strings 4 to 1, reading the neck vertically, and the major scale as a formula (whole – whole – half – whole – whole – whole – half) on one string. Monday and Wednesday: strings 4 to 1; Tuesday and Thursday: the major scale on one string; Friday: weekly test.\nNext: week 3/6, intervals."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-4-1",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-major-scale-one-string",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-whole-neck",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-strings-4-1",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-octave-shapes",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-major-scale-one-string",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 55,
+     "target_bpm": 75,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-whole-neck",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-natural-notes-whole-neck",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-week-3",
+   "level": "beginner",
+   "topics": [
+    "music-theory",
+    "ear-training",
+    "scales"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 3/6 — Intervalos",
+     "description": "Terceira de seis semanas. Cinco dias (segunda a sexta), 30 minutos por dia: nota do dia (5; a partir de agora com sustenidos e bemóis, no ciclo de quartas), estudo principal (15) e ouvido (10).\nEsta semana: a escala maior em posição (raiz nas cordas 6 e 5) e os intervalos a partir da tônica como formas fixas no braço. Segunda e quarta: escala em posição; terça e quinta: intervalos; todo dia, 10 minutos cantando e conferindo intervalos; sexta: teste.\nPróxima: semana 4/6, tríades e campo harmônico."
+    },
+    "en": {
+     "title": "Fretboard theory 3/6 — Intervals",
+     "description": "Third of six weeks. Five days (Monday to Friday), 30 minutes a day: note of the day (5; from now on with sharps and flats, in the cycle of fourths), core study (15) and ear work (10).\nThis week: the major scale in position (root on strings 6 and 5) and intervals from the root as fixed shapes on the neck. Monday and Wednesday: scale in position; Tuesday and Thursday: intervals; every day, 10 minutes singing and checking intervals; Friday: test.\nNext: week 4/6, triads and the chords of a key."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-major-scale-one-octave",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-ear",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-from-root",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-ear",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-major-scale-one-octave",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-ear",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-from-root",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 55,
+     "target_bpm": 75,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-ear",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-intervals-ear",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-week-4",
+   "level": "intermediate",
+   "topics": [
+    "music-theory",
+    "chords"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 4/6 — Tríades e campo harmônico",
+     "description": "Quarta de seis semanas. Cinco dias (segunda a sexta), 30 minutos por dia: nota do dia (5), estudo principal (15) e aplicação (10).\nEsta semana: como se monta uma tríade (tônica, 3ª e 5ª; maior, menor e diminuta), os arpejos de tríade e o campo harmônico maior. Segunda: construção; terça e quinta: arpejos; quarta: campo harmônico em Dó; todo dia, 10 minutos tocando progressões por números (I–IV–V) em Sol; sexta: teste.\nPróxima: semana 5/6, inversões nos grupos de cordas."
+    },
+    "en": {
+     "title": "Fretboard theory 4/6 — Triads and the chords of a key",
+     "description": "Fourth of six weeks. Five days (Monday to Friday), 30 minutes a day: note of the day (5), core study (15) and application (10).\nThis week: how a triad is built (root, 3rd and 5th; major, minor and diminished), triad arpeggios and the chords of the major scale. Monday: construction; Tuesday and Thursday: arpeggios; Wednesday: the chords of C; every day, 10 minutes of progressions by number (I–IV–V) in G; Friday: test.\nNext: week 5/6, inversions on string sets."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-construction",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chords-in-a-key-numbers",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-arpeggios-root-6-5",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chords-in-a-key-numbers",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-harmonized-major-scale",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chords-in-a-key-numbers",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-arpeggios-root-6-5",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 70,
+     "target_bpm": 100,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chords-in-a-key-numbers",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chords-in-a-key-numbers",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-week-5",
+   "level": "intermediate",
+   "topics": [
+    "music-theory",
+    "chords"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 5/6 — Inversões nos grupos de cordas",
+     "description": "Quinta de seis semanas. Cinco dias (segunda a sexta), 30 minutos por dia: nota do dia (5), estudo principal (15) e aplicação (10).\nEsta semana: as três inversões das tríades maior e menor nos grupos de cordas 1–3, 2–4 e 3–5, e o campo harmônico tocado nas cordas 1 a 3. Segunda, terça e quarta: um grupo de cordas por dia; quinta: revisão das cordas 1–3 mais rápida; todo dia, 10 minutos de campo harmônico nas cordas 1 a 3; sexta: teste.\nPróxima: semana 6/6, harmonia na prática."
+    },
+    "en": {
+     "title": "Fretboard theory 5/6 — Inversions on string sets",
+     "description": "Fifth of six weeks. Five days (Monday to Friday), 30 minutes a day: note of the day (5), core study (15) and application (10).\nThis week: the three inversions of the major and minor triads on string sets 1–3, 2–4 and 3–5, and the chords of the key played on strings 1 to 3. Monday, Tuesday and Wednesday: one string set a day; Thursday: strings 1–3 again, faster; every day, 10 minutes of the chords of the key on strings 1 to 3; Friday: test.\nNext: week 6/6, harmony in practice."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-inversions-strings-1-3",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-triads-string-set",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-inversions-strings-2-4",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-triads-string-set",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-inversions-strings-3-5",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-triads-string-set",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-triad-inversions-strings-1-3",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-triads-string-set",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-triads-string-set",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fretboard-theory-week-6",
+   "level": "intermediate",
+   "topics": [
+    "music-theory",
+    "chords",
+    "improvisation"
+   ],
+   "texts": {
+    "pt": {
+     "title": "Teoria no braço 6/6 — Harmonia na prática",
+     "description": "Última de seis semanas. Cinco dias (segunda a sexta), 30 minutos por dia: nota do dia (5), estudo principal (15) e aplicação (10).\nEsta semana: progressões com condução de vozes, o campo harmônico com sétimas e os arpejos com sétima; na aplicação, improviso mirando nas notas do acorde e a escala maior nas cinco formas. Segunda e quinta: progressões; terça: acordes com sétima; quarta: arpejos com sétima; sexta: teste final.\nDepois: repita as semanas em que o teste falhou ou passe para os planos de escalas e improviso."
+    },
+    "en": {
+     "title": "Fretboard theory 6/6 — Harmony in practice",
+     "description": "Last of six weeks. Five days (Monday to Friday), 30 minutes a day: note of the day (5), core study (15) and application (10).\nThis week: progressions with voice leading, the seventh chords of a key and seventh arpeggios; for application, improvising toward chord tones and the major scale in five shapes. Monday and Thursday: progressions; Tuesday: seventh chords; Wednesday: seventh arpeggios; Friday: final test.\nAfterwards: repeat any week whose test failed, or move on to the scale and improvisation plans."
+    }
+   },
+   "blocks": [
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 1,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-progressions-in-key",
+     "day": 1,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chord-tone-targeting",
+     "day": 1,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 2,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-diatonic-seventh-chords",
+     "day": 2,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 70,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "major-scale-caged-shapes",
+     "day": 2,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 3,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-seventh-arpeggios",
+     "day": 3,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 50,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chord-tone-targeting",
+     "day": 3,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 4,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-progressions-in-key",
+     "day": 4,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 70,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "major-scale-caged-shapes",
+     "day": 4,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 50,
+     "target_bpm": 90,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-note-of-the-day",
+     "day": 5,
+     "position": 1,
+     "duration_minutes": 5,
+     "start_bpm": 45,
+     "target_bpm": 65,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-weekly-self-test",
+     "day": 5,
+     "position": 2,
+     "duration_minutes": 15,
+     "start_bpm": 40,
+     "target_bpm": 60,
+     "tools": [
+      "metronome"
+     ]
+    },
+    {
+     "template": "fretboard-theory-chord-tone-targeting",
+     "day": 5,
+     "position": 3,
+     "duration_minutes": 10,
+     "start_bpm": 60,
+     "target_bpm": 80,
+     "tools": [
+      "metronome"
+     ]
+    }
+   ]
+  }
+ ]
+}
