@@ -3761,6 +3761,9 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .metronome-mini-tempo {
   display: inline-flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-inline-size: 0;
   gap: var(--fm-space-2);
   min-block-size: var(--fm-size-target-min);
   align-items: center;
@@ -3773,14 +3776,11 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .metronome-mini-step,
 .metronome-mini-toggle {
+  flex: none;
   min-inline-size: var(--fm-size-target-min);
   padding-inline: var(--fm-space-5);
 }
 
-/* The tool wells keep their own height: a short tuner or recorder no longer stretches to the metronome's. */
-.practice-tool-wells {
-  align-items: flex-start;
-}
 
 /* @tokens-only end practice-screen */
 

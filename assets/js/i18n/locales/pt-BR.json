@@ -159,7 +159,6 @@
   "practice.metronome.tempo_label": "Andamento",
   "practice.metronome.tempo_hint": "Setas ou roda do mouse ajustam o andamento; Enter para digitar.",
   "practice.metronome.tempo_input_label": "Andamento em bpm, de {min} a {max}",
-  "practice.metronome.slider_label": "Ajustar andamento",
   "practice.metronome.steps_label": "Passos de andamento",
   "practice.metronome.with_timer": "Ligar com o timer",
   "practice.metronome.shortcuts": "Teclado: Espaço liga ou para · ↑ ↓ ±1 · Shift ±5 · T marca o tap",

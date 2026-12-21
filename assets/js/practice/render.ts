@@ -555,7 +555,8 @@ function renderMiniBar(state: MetronomeViewState, label: string): HTMLElement {
   tempo.append(
     el("span", {class: "sr-only"}, `${t("practice.metronome.mini_jump")} `),
     el("span", {id: "metronome-mini-bpm", class: "metronome-mini-bpm"}, String(state.bpm)),
-    el("span", {class: "metronome-unit"}, ` ${t("practice.metronome.bpm_unit")}`),
+    // The unit is spoken, not shown: the narrow bar keeps the number clear of the buttons.
+    el("span", {class: "sr-only"}, ` ${t("practice.metronome.bpm_unit")}`),
   )
   const toggle = el("button", {type: "button", id: "metronome-mini-toggle", class: `${state.on ? "primary-button" : "secondary-button"} metronome-mini-toggle`, "aria-label": label})
   toggle.toggleAttribute("data-running", state.on)
@@ -589,7 +590,8 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     min: String(MIN_BPM),
     max: String(MAX_BPM),
     step: "1",
-    "aria-label": t("practice.metronome.slider_label"),
+    // Named by the visible tempo control above it ("Tempo"), the value spoken as "60 bpm".
+    "aria-labelledby": "metronome-bpm-edit",
     "aria-valuetext": `${state.bpm} ${t("practice.metronome.bpm_unit")}`,
   })
   slider.value = String(state.bpm)

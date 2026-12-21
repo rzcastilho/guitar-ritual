@@ -159,7 +159,6 @@
   "practice.metronome.tempo_label": "Tempo",
   "practice.metronome.tempo_hint": "Arrow keys or the mouse wheel change the tempo; Enter to type it.",
   "practice.metronome.tempo_input_label": "Tempo in bpm, {min} to {max}",
-  "practice.metronome.slider_label": "Adjust tempo",
   "practice.metronome.steps_label": "Tempo steps",
   "practice.metronome.with_timer": "Start with the timer",
   "practice.metronome.shortcuts": "Keyboard: Space starts or stops · ↑ ↓ ±1 · Shift ±5 · T taps",
