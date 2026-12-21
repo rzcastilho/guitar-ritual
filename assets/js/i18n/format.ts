@@ -22,6 +22,11 @@ export function formatTotal(minutes: number): string {
   })
 }
 
+/** A tempo range: "92→120 bpm" (04-patterns.md § 5.3; client twin of the server's `exercise.tempo_range`). */
+export function formatTempoRange(start: number, target: number): string {
+  return t("format.tempo_range", {start: String(start), target: String(target)})
+}
+
 /** A decimal with exactly `digits` fraction digits: "81.5" in en-US, "81,5" in pt-BR. */
 export function formatDecimal(value: number, digits: number): string {
   return new Intl.NumberFormat(currentLocale(), {

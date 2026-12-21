@@ -840,6 +840,797 @@ describe("metronome blocked audio (008 US5)", () => {
   })
 })
 
+describe("metronome speed trainer (052 US1)", () => {
+  const TRAINER_BLOCKS = [
+    {...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80},
+    {...BLOCKS[1], id: "m2", tools: ["metronome"], exercise_id: "ex-2", start_bpm: 90, target_bpm: 120},
+  ]
+
+  /** A metronome on the blocked-sound visual clock that the test advances by hand. */
+  function driven() {
+    let now = 0
+    let frames: (() => void)[] = []
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: cb => frames.push(() => cb(now)), cancelFrame: () => undefined, visualNow: () => now})
+    const advance = (ms: number) => {
+      now += ms
+      const due = frames
+      frames = []
+      for (const frame of due) frame()
+    }
+    return {metronome, advance}
+  }
+
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const type = (selector: string, value: string) => {
+    const input = $(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+
+  it("opens in fixed mode with the form hidden and behaves as before (FR-001)", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    expect($("#practice-engine")!.dataset.metronomeMode).toBe("fixed")
+    expect(($("#metronome-mode-fixed") as HTMLInputElement).checked).toBe(true)
+    expect($("#metronome-trainer")!.hasAttribute("hidden")).toBe(true)
+    click("#metronome-toggle")
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect(bpm()).toBe("60")
+  })
+
+  it("shows the form prefilled from the focused block's range when trainer is chosen (FR-004)", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    choose("#metronome-mode-trainer")
+    expect($("#practice-engine")!.dataset.metronomeMode).toBe("trainer")
+    expect($("#metronome-trainer")!.hasAttribute("hidden")).toBe(false)
+    const values = ["start", "target", "increment", "bars"].map(field => ($(`#metronome-trainer-${field}`) as HTMLInputElement).value)
+    expect(values).toEqual(["60", "80", "5", "4"])
+    click("#practice-block-m2")
+    expect(($("#metronome-trainer-start") as HTMLInputElement).value).toBe("90")
+    expect(($("#metronome-trainer-target") as HTMLInputElement).value).toBe("120")
+  })
+
+  it("starts a run from the toggle with the draft's program, at the start tempo, and stops with it", async () => {
+    const {metronome} = driven()
+    const setProgram = vi.spyOn(metronome, "setProgram")
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-bars", "2")
+    click("#metronome-toggle")
+    await flush()
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect(text("#metronome-toggle")).toBe("Parar metrônomo")
+    const program = setProgram.mock.calls.at(-1)![0]!
+    expect([0, 1, 2, 3, 4, 7, 8, 100].map(bar => program(bar))).toEqual([60, 60, 65, 65, 70, 75, 80, 80])
+    expect(bpm()).toBe("60")
+    click("#metronome-toggle")
+    expect(metronome.on).toBe(false)
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+    expect(bpm()).toBe("60")
+  })
+
+  it("follows the heard beats and begins again at the start tempo after a stop (US1-5)", async () => {
+    const {metronome, advance} = driven()
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-bars", "1")
+    click("#metronome-toggle")
+    await flush()
+    // Bar 0 plays at 60 bpm (1000 ms a beat); bar 1 starts after four beats at 65 bpm.
+    advance(0)
+    expect(bpm()).toBe("60")
+    for (let i = 0; i < 4; i++) advance(1000)
+    advance(1)
+    expect(bpm()).toBe("65")
+    expect(text("#tempo-log-add")).toContain("65")
+    click("#metronome-toggle")
+    expect(bpm()).toBe("65")
+    click("#metronome-toggle")
+    await flush()
+    advance(0)
+    expect(bpm()).toBe("60")
+  })
+
+  it("does not start when the draft is invalid (errors are shown by US4)", async () => {
+    const {metronome} = driven()
+    const setProgram = vi.spyOn(metronome, "setProgram")
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-target", "50")
+    click("#metronome-toggle")
+    await flush()
+    expect(metronome.on).toBe(false)
+    expect(setProgram).not.toHaveBeenCalled()
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+  })
+
+  it("keeps what the player typed across a redraw, and editing during a run does not change it (FR-021)", async () => {
+    const {metronome, advance} = driven()
+    const setProgram = vi.spyOn(metronome, "setProgram")
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-increment", "10")
+    click("#metronome-toggle")
+    await flush()
+    expect(($("#metronome-trainer-increment") as HTMLInputElement).value).toBe("10")
+    const program = setProgram.mock.calls.at(-1)![0]!
+    type("#metronome-trainer-increment", "1")
+    advance(0)
+    expect(setProgram).toHaveBeenCalledTimes(1)
+    expect(program(4)).toBe(70)
+    expect(($("#metronome-trainer-increment") as HTMLInputElement).value).toBe("1")
+  })
+})
+
+describe("metronome speed trainer progress and announcements (052 US2)", () => {
+  const TRAINER_BLOCKS = [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}]
+
+  /** A metronome on the blocked-sound visual clock that the test advances by hand. */
+  function driven() {
+    let now = 0
+    let frames: (() => void)[] = []
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: cb => frames.push(() => cb(now)), cancelFrame: () => undefined, visualNow: () => now})
+    const advance = (ms: number) => {
+      now += ms
+      const due = frames
+      frames = []
+      for (const frame of due) frame()
+    }
+    return {metronome, advance}
+  }
+
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const type = (selector: string, value: string) => {
+    const input = $(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+  const status = () => text("#practice-status")
+
+  async function startRun(fields: Record<string, string>) {
+    const run = driven()
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome: run.metronome})
+    choose("#metronome-mode-trainer")
+    for (const [field, value] of Object.entries(fields)) type(`#metronome-trainer-${field}`, value)
+    click("#metronome-toggle")
+    await flush()
+    return run
+  }
+
+  /** Steps the presentation clock 50 ms at a time and returns every distinct status text seen. */
+  function climb(advance: (ms: number) => void, until: () => boolean, limitMs = 300_000) {
+    const seen: string[] = [status()]
+    for (let elapsed = 0; elapsed < limitMs && !until(); elapsed += 50) {
+      advance(50)
+      if (status() !== seen.at(-1)) seen.push(status())
+    }
+    return seen
+  }
+
+  it("is idle outside a run and has no progress line", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    expect($("#practice-engine")!.dataset.trainer).toBe("idle")
+    expect($("#practice-engine")!.dataset.trainerStep).toBeUndefined()
+    expect($("#metronome-trainer-progress")!.hasAttribute("hidden")).toBe(true)
+  })
+
+  it("announces the start once and shows step 1 of 5 as climbing", async () => {
+    const {advance} = await startRun({bars: "1"})
+    advance(0)
+    expect(status()).toBe("Treino de velocidade: 60→80 bpm, 5 etapas")
+    expect($("#practice-engine")!.dataset.trainer).toBe("climbing")
+    expect($("#practice-engine")!.dataset.trainerStep).toBe("1")
+    expect($("#metronome-trainer-progress")!.hasAttribute("hidden")).toBe(false)
+    expect(text("#metronome-trainer-progress")).toBe("60→80 bpm · Etapa 1 de 5")
+  })
+
+  it("shows 70 and 'Step 3 of 5' on the third step of 60→80, and announces it (US2-1)", async () => {
+    const {advance} = await startRun({bars: "1"})
+    climb(advance, () => text("#metronome-trainer-progress").includes("Etapa 3"))
+    expect(bpm()).toBe("70")
+    expect(text("#metronome-trainer-progress")).toBe("70→80 bpm · Etapa 3 de 5")
+    expect(status()).toBe("70 bpm · etapa 3 de 5")
+    expect($("#practice-engine")!.dataset.trainerStep).toBe("3")
+  })
+
+  it("changes the display and the announcement once per tempo change across a 20-step climb (SC-006, FR-015)", async () => {
+    const {advance} = await startRun({target: "80", increment: "1", bars: "1"})
+    const seen = climb(advance, () => $("#practice-engine")!.dataset.trainer === "holding")
+    // Let the held target play a bar more: nothing is announced between or after the changes.
+    const afterReached = status()
+    for (let i = 0; i < 100; i++) advance(50)
+    expect(status()).toBe(afterReached)
+    // Started once, then 20 tempo changes: 19 steps and the last one "target reached".
+    expect(seen).toHaveLength(1 + 20)
+    expect(seen[0]).toBe("Treino de velocidade: 60→80 bpm, 21 etapas")
+    expect(seen[1]).toBe("61 bpm · etapa 2 de 21")
+    expect(seen.at(-1)).toBe("Alvo alcançado: 80 bpm")
+    expect(seen.filter(message => message.startsWith("Alvo alcançado"))).toHaveLength(1)
+  })
+
+  it("shows 'target reached' while holding and keeps data-trainer on holding (US2-4)", async () => {
+    const {advance} = await startRun({bars: "1"})
+    climb(advance, () => $("#practice-engine")!.dataset.trainer === "holding")
+    expect(bpm()).toBe("80")
+    expect(text("#metronome-trainer-progress")).toBe("Alvo alcançado · mantendo")
+    expect($("#practice-engine")!.dataset.trainerStep).toBe("5")
+    expect(status()).toBe("Alvo alcançado: 80 bpm")
+    // Bars at the held target are not new steps.
+    for (let i = 0; i < 200; i++) advance(50)
+    expect($("#practice-engine")!.dataset.trainer).toBe("holding")
+    expect(status()).toBe("Alvo alcançado: 80 bpm")
+  })
+
+  it("never lets the pending manual tempo announcement talk over the trainer's", async () => {
+    const {advance} = await startRun({bars: "1"})
+    // A pending "Tempo N bpm" timer from before the run must not fire during it.
+    click("#metronome-toggle")
+    click("#metronome-step-p1")
+    click("#metronome-toggle")
+    await flush()
+    advance(0)
+    expect(status()).toContain("Treino de velocidade")
+    vi.advanceTimersByTime(1000)
+    expect(status()).toContain("Treino de velocidade")
+  })
+
+  it("clears the run attributes when the run stops", async () => {
+    const {advance} = await startRun({bars: "1"})
+    advance(0)
+    click("#metronome-toggle")
+    expect($("#practice-engine")!.dataset.trainer).toBe("idle")
+    expect($("#practice-engine")!.dataset.trainerStep).toBeUndefined()
+    expect($("#metronome-trainer-progress")!.hasAttribute("hidden")).toBe(true)
+  })
+
+  it("keeps the progress line through a redraw of the panel during the run", async () => {
+    const {advance} = await startRun({bars: "1"})
+    advance(0)
+    choose("#metronome-signature-3-4")
+    expect(text("#metronome-trainer-progress")).toBe("60→80 bpm · Etapa 1 de 5")
+  })
+})
+
+describe("metronome speed trainer at the target (052 US3)", () => {
+  const TRAINER_BLOCKS = [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}]
+
+  /** A metronome on the blocked-sound visual clock that the test advances by hand. */
+  function driven() {
+    let now = 0
+    let frames: (() => void)[] = []
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: cb => frames.push(() => cb(now)), cancelFrame: () => undefined, visualNow: () => now})
+    const advance = (ms: number) => {
+      now += ms
+      const due = frames
+      frames = []
+      for (const frame of due) frame()
+    }
+    return {metronome, advance}
+  }
+
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const type = (selector: string, value: string) => {
+    const input = $(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+  const status = () => text("#practice-status")
+
+  async function startRun(atTarget: "hold" | "stop") {
+    const run = driven()
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome: run.metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-bars", "1")
+    choose(`#metronome-trainer-${atTarget}`)
+    click("#metronome-toggle")
+    await flush()
+    return run
+  }
+
+  const play = (advance: (ms: number) => void, until: () => boolean, limitMs = 300_000) => {
+    for (let elapsed = 0; elapsed < limitMs && !until(); elapsed += 50) advance(50)
+  }
+
+  it("defaults to holding at the target", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    choose("#metronome-mode-trainer")
+    expect(($("#metronome-trainer-hold") as HTMLInputElement).checked).toBe(true)
+  })
+
+  it("keeps the end-of-run choice in the draft across a redraw", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    choose("#metronome-mode-trainer")
+    choose("#metronome-trainer-stop")
+    choose("#metronome-signature-3-4")
+    expect(($("#metronome-trainer-stop") as HTMLInputElement).checked).toBe(true)
+  })
+
+  it("holds at the target and keeps playing with Hold (US3-1)", async () => {
+    const {advance} = await startRun("hold")
+    play(advance, () => $("#practice-engine")!.dataset.trainer === "holding")
+    for (let i = 0; i < 400; i++) advance(50)
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect($("#practice-engine")!.dataset.trainer).toBe("holding")
+    expect(bpm()).toBe("80")
+  })
+
+  it("stops after the target step with Stop, showing the target and announcing once (US3-2, FR-010, FR-024)", async () => {
+    const {advance} = await startRun("stop")
+    const seen = [status()]
+    for (let elapsed = 0; elapsed < 300_000 && $("#practice-engine")!.dataset.metronome !== "off"; elapsed += 50) {
+      advance(50)
+      if (status() !== seen.at(-1)) seen.push(status())
+    }
+    for (let i = 0; i < 200; i++) {
+      advance(50)
+      if (status() !== seen.at(-1)) seen.push(status())
+    }
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+    expect($("#practice-engine")!.dataset.trainer).toBe("idle")
+    expect($("#practice-engine")!.dataset.metronomeMode).toBe("trainer")
+    expect(bpm()).toBe("80")
+    expect(status()).toBe("Treino de velocidade concluído em 80 bpm")
+    expect(seen.filter(message => message.startsWith("Treino de velocidade concluído"))).toHaveLength(1)
+    expect(($("#metronome-mode-trainer") as HTMLInputElement).checked).toBe(true)
+    expect($("#metronome-trainer-progress")!.hasAttribute("hidden")).toBe(true)
+  })
+
+  it("plays the whole target step before stopping (US3-2)", async () => {
+    const {advance} = await startRun("stop")
+    play(advance, () => $("#practice-engine")!.dataset.trainer === "holding")
+    // The target step is one 4/4 bar at 80 bpm (3 s): still playing a little before it ends.
+    advance(2000)
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    play(advance, () => $("#practice-engine")!.dataset.metronome === "off")
+    expect($("#practice-engine")!.dataset.metronome).toBe("off")
+  })
+
+  it("starts again from the start tempo after a finished run (US3-2)", async () => {
+    const {advance} = await startRun("stop")
+    play(advance, () => $("#practice-engine")!.dataset.metronome === "off")
+    click("#metronome-toggle")
+    await flush()
+    expect($("#practice-engine")!.dataset.metronome).toBe("on")
+    expect(bpm()).toBe("60")
+    expect($("#practice-engine")!.dataset.trainerStep).toBe("1")
+  })
+})
+
+describe("metronome speed trainer safe settings and interruption (052 US4)", () => {
+  const variations = [
+    {label: "Position 5", signature: "4/4", measures: 1, tempo_hint: null, notes: [[1, 1, 5, null]]},
+    {label: "Legato", signature: "4/4", measures: 1, tempo_hint: 96, notes: [[1, 1, 7, null]]},
+  ]
+  const TRAINER_BLOCKS = [
+    {...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80, tablatures: variations},
+    {...BLOCKS[1], id: "m2", tools: ["metronome"], exercise_id: "ex-2", start_bpm: 90, target_bpm: 120},
+    {...BLOCKS[2], id: "m3", tools: [], exercise_id: "ex-3"},
+  ]
+
+  /** A metronome on the blocked-sound visual clock that the test advances by hand. */
+  function driven() {
+    let now = 0
+    let frames: (() => void)[] = []
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: cb => frames.push(() => cb(now)), cancelFrame: () => undefined, visualNow: () => now})
+    const advance = (ms: number) => {
+      now += ms
+      const due = frames
+      frames = []
+      for (const frame of due) frame()
+    }
+    return {metronome, advance}
+  }
+
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const type = (selector: string, value: string) => {
+    const input = $(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+  const status = () => text("#practice-status")
+  const root = () => $("#practice-engine")!
+  const value = (field: string) => ($(`#metronome-trainer-${field}`) as HTMLInputElement).value
+  const ENDED = "Treino de velocidade encerrado"
+
+  /** Every text the polite region takes from now on, in order (the region holds only the last one). */
+  function recordStatus() {
+    const messages: string[] = []
+    const region = document.getElementById("practice-status")!
+    const write = Object.getOwnPropertyDescriptor(Node.prototype, "textContent")!
+    Object.defineProperty(region, "textContent", {
+      configurable: true,
+      get: () => write.get!.call(region),
+      set: (value: string) => {
+        messages.push(value)
+        write.set!.call(region, value)
+      },
+    })
+    return messages
+  }
+
+  /** Starts a 60→80, +5 every bar run and lets it reach the 65 bpm step. */
+  async function climbing() {
+    const run = driven()
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome: run.metronome})
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-bars", "1")
+    click("#metronome-toggle")
+    await flush()
+    run.advance(0)
+    for (let i = 0; i < 4; i++) run.advance(1000)
+    run.advance(1)
+    expect(bpm()).toBe("65")
+    return run
+  }
+
+  describe("invalid settings", () => {
+    it("refuses to start, shows every error, focuses the first invalid field and alerts (FR-005, SC-004, US4-1, US4-2)", async () => {
+      const {metronome} = driven()
+      const setProgram = vi.spyOn(metronome, "setProgram")
+      const start = vi.spyOn(metronome, "start")
+      await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+      choose("#metronome-mode-trainer")
+      type("#metronome-trainer-target", "50")
+      type("#metronome-trainer-increment", "abc")
+      type("#metronome-trainer-bars", "65")
+      click("#metronome-toggle")
+      await flush()
+      expect(metronome.on).toBe(false)
+      expect(start).not.toHaveBeenCalled()
+      expect(setProgram).not.toHaveBeenCalled()
+      expect(root().dataset.metronome).toBe("off")
+      expect(root().dataset.trainer).toBe("idle")
+      expect(text("#metronome-trainer-target-error")).toContain("O alvo deve ser maior")
+      expect(text("#metronome-trainer-increment-error")).toContain("número inteiro")
+      expect(text("#metronome-trainer-bars-error")).toContain("1 a 64")
+      expect($("#metronome-trainer-start-error")).toBeNull()
+      expect($("#metronome-trainer-target")!.getAttribute("aria-invalid")).toBe("true")
+      expect(document.activeElement?.id).toBe("metronome-trainer-target")
+      expect(text("#practice-alert")).toBe("O treino de velocidade não começou. Corrija os campos destacados.")
+      // Nothing is silently corrected.
+      expect([value("start"), value("target"), value("increment"), value("bars")]).toEqual(["60", "50", "abc", "65"])
+    })
+
+    it("refuses a BPM outside the range and clears the error on the next valid input", async () => {
+      await setup(okReply({blocks: TRAINER_BLOCKS}))
+      choose("#metronome-mode-trainer")
+      type("#metronome-trainer-start", "300")
+      click("#metronome-toggle")
+      await flush()
+      expect(text("#metronome-trainer-start-error")).toContain("40 a 240")
+      expect(document.activeElement?.id).toBe("metronome-trainer-start")
+      type("#metronome-trainer-start", "30")
+      expect($("#metronome-trainer-start-error")).not.toBeNull()
+      type("#metronome-trainer-start", "70")
+      expect($("#metronome-trainer-start-error")).toBeNull()
+      expect($("#metronome-trainer-start")!.hasAttribute("aria-invalid")).toBe(false)
+      expect($("#metronome-trainer-start")!.hasAttribute("aria-describedby")).toBe(false)
+      expect(value("start")).toBe("70")
+    })
+
+    it("keeps the errors through a redraw and starts once the draft is valid", async () => {
+      const {metronome} = driven()
+      await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+      choose("#metronome-mode-trainer")
+      type("#metronome-trainer-target", "50")
+      click("#metronome-toggle")
+      await flush()
+      choose("#metronome-signature-3-4")
+      expect($("#metronome-trainer-target-error")).not.toBeNull()
+      type("#metronome-trainer-target", "80")
+      expect($("#metronome-trainer-target-error")).toBeNull()
+      click("#metronome-toggle")
+      await flush()
+      expect(metronome.on).toBe(true)
+      expect(root().dataset.trainer).toBe("climbing")
+    })
+  })
+
+  describe("interruption", () => {
+    it("a tempo step ends the run, keeps the chosen tempo and announces the end before the tempo (FR-012, SC-005, US4-3)", async () => {
+      const {metronome} = await climbing()
+      click("#metronome-step-p5")
+      expect(status()).toBe(ENDED)
+      expect(root().dataset.trainer).toBe("idle")
+      expect(root().dataset.trainerStep).toBeUndefined()
+      expect(metronome.on).toBe(true)
+      expect(bpm()).toBe("70")
+      vi.advanceTimersByTime(1000)
+      expect(status()).toBe("Andamento 70 bpm")
+    })
+
+    it("tap tempo ends the run at the tapped tempo (FR-012)", async () => {
+      const {metronome} = await climbing()
+      click("#metronome-tap")
+      vi.advanceTimersByTime(500)
+      click("#metronome-tap")
+      expect(status()).toBe(ENDED)
+      expect(root().dataset.trainer).toBe("idle")
+      expect(metronome.on).toBe(true)
+      expect(bpm()).toBe("120")
+    })
+
+    it("a program that has ended no longer moves the tempo", async () => {
+      const {advance} = await climbing()
+      click("#metronome-step-m1")
+      expect(bpm()).toBe("64")
+      for (let i = 0; i < 40; i++) advance(1000)
+      expect(bpm()).toBe("64")
+      expect(root().dataset.trainer).toBe("idle")
+    })
+
+    it("switching to Fixed keeps playing at the heard tempo and hides the form (FR-013, US4-4)", async () => {
+      const {metronome, advance} = await climbing()
+      choose("#metronome-mode-fixed")
+      expect(status()).toBe(ENDED)
+      expect(root().dataset.metronomeMode).toBe("fixed")
+      expect(root().dataset.trainer).toBe("idle")
+      expect($("#metronome-trainer")!.hasAttribute("hidden")).toBe(true)
+      expect(metronome.on).toBe(true)
+      for (let i = 0; i < 40; i++) advance(1000)
+      expect(bpm()).toBe("65")
+    })
+
+    it("stopping ends the run, announces it and keeps the heard tempo (FR-011)", async () => {
+      const {metronome} = await climbing()
+      click("#metronome-toggle")
+      expect(metronome.on).toBe(false)
+      expect(status()).toBe(ENDED)
+      expect(root().dataset.trainer).toBe("idle")
+      expect(bpm()).toBe("65")
+    })
+
+    it("stopping a fixed metronome announces nothing about the trainer", async () => {
+      await setup(okReply({blocks: TRAINER_BLOCKS}))
+      click("#metronome-toggle")
+      click("#metronome-toggle")
+      expect(status()).not.toBe(ENDED)
+    })
+
+    it("moving focus to another block ends the run, opens at that block's tempo and prefills the form (FR-025, US4-5)", async () => {
+      const {metronome} = await climbing()
+      const messages = recordStatus()
+      click("#practice-block-m2")
+      await flush()
+      expect(messages[0]).toBe(ENDED)
+      expect(root().dataset.trainer).toBe("idle")
+      expect(metronome.on).toBe(true)
+      expect(bpm()).toBe("90")
+      expect([value("start"), value("target"), value("increment"), value("bars")]).toEqual(["90", "120", "5", "4"])
+    })
+
+    it("moving focus to a block without a metronome ends the run and stops the clicks", async () => {
+      const {metronome} = await climbing()
+      const messages = recordStatus()
+      click("#practice-block-m3")
+      await flush()
+      expect(metronome.on).toBe(false)
+      expect(root().dataset.trainer).toBe("idle")
+      expect(messages[0]).toBe(ENDED)
+    })
+
+    it("choosing another tablature variation ends the run at the variation's tempo and prefills the form (FR-025)", async () => {
+      const {metronome} = await climbing()
+      const messages = recordStatus()
+      $("#practice-tablature-tab-1")!.click()
+      await flush()
+      expect(messages).toEqual([ENDED, "Andamento 96 bpm"])
+      expect(root().dataset.trainer).toBe("idle")
+      expect(metronome.on).toBe(true)
+      expect(bpm()).toBe("96")
+      expect([value("start"), value("target")]).toEqual(["60", "80"])
+    })
+
+    it("a time signature change does not end the run", async () => {
+      const {advance} = await climbing()
+      choose("#metronome-signature-3-4")
+      expect(root().dataset.trainer).toBe("climbing")
+      expect(status()).not.toBe(ENDED)
+      for (let i = 0; i < 20; i++) advance(1000)
+      expect(Number(bpm())).toBeGreaterThan(65)
+    })
+  })
+})
+
+describe("metronome speed trainer sound rules (052 US5)", () => {
+  const TRAINER_BLOCKS = [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}]
+
+  /** A fake audio context on a clock the test advances by hand; `blocked` keeps it suspended until `release`. */
+  class Context {
+    currentTime = 10
+    destination = {}
+    state: string
+    perf = 5000
+    readonly clicks: number[] = []
+    readonly bus: {value: number; when: number}[] = []
+    private readonly listeners = new Set<() => void>()
+    constructor(blocked: boolean) {
+      this.state = blocked ? "suspended" : "running"
+    }
+    async resume() {
+      if (this.state !== "running") await new Promise(() => undefined)
+    }
+    getOutputTimestamp() {
+      return {contextTime: this.currentTime, performanceTime: this.perf}
+    }
+    addEventListener(_type: "statechange", cb: () => void) {
+      this.listeners.add(cb)
+    }
+    removeEventListener(_type: "statechange", cb: () => void) {
+      this.listeners.delete(cb)
+    }
+    release() {
+      this.state = "running"
+      for (const cb of this.listeners) cb()
+    }
+    createOscillator() {
+      const osc = {
+        frequency: {value: 0},
+        type: "",
+        onended: null as (() => void) | null,
+        connect: () => undefined,
+        disconnect: () => undefined,
+        start: (when = 0) => void this.clicks.push(when),
+        stop: () => undefined,
+      }
+      return osc
+    }
+    createGain() {
+      const bus = this.bus
+      return {
+        gain: {setValueAtTime: (value: number, when: number) => void bus.push({value, when}), linearRampToValueAtTime: () => undefined},
+        connect: () => undefined,
+        disconnect: () => undefined,
+      }
+    }
+  }
+
+  function driven(blocked: boolean) {
+    const ctx = new Context(blocked)
+    let driver: (() => void) | null = null
+    let frames: ((now: number) => void)[] = []
+    const audio = new PracticeAudio({createContext: () => ctx})
+    const metronome = new Metronome({
+      audio,
+      driver: {every: (_ms, fn) => ((driver = fn), () => (driver = null))},
+      hidden: () => false,
+      onVisibility: () => () => undefined,
+      frame: cb => frames.push(cb),
+      cancelFrame: () => undefined,
+      visualNow: () => ctx.perf,
+    })
+    /** Moves the audio clock and the presentation clock together, then ticks and paints. */
+    const advance = (ms: number) => {
+      ctx.currentTime += ms / 1000
+      ctx.perf += ms
+      driver?.()
+      const due = frames
+      frames = []
+      for (const frame of due) frame(ctx.perf)
+    }
+    return {ctx, metronome, advance}
+  }
+
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+  const type = (selector: string, value: string) => {
+    const input = $(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+  const root = () => $("#practice-engine")!
+  const bpm = () => $("#metronome-bpm")!.dataset.bpm
+  const status = () => text("#practice-status")
+
+  async function startRun(run: ReturnType<typeof driven>, muted: boolean) {
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome: run.metronome})
+    if (muted) run.metronome.setMuted("media", true)
+    choose("#metronome-mode-trainer")
+    type("#metronome-trainer-bars", "1")
+    click("#metronome-toggle")
+    // A context that stays suspended gives up after the 1 s unlock timeout.
+    await vi.advanceTimersByTimeAsync(1100)
+  }
+
+  /** Steps 50 ms at a time and returns every distinct status text seen. */
+  function climb(advance: (ms: number) => void, until: () => boolean, limitMs = 300_000) {
+    const seen: string[] = [status()]
+    for (let elapsed = 0; elapsed < limitMs && !until(); elapsed += 50) {
+      advance(50)
+      if (status() !== seen.at(-1)) seen.push(status())
+    }
+    return seen
+  }
+
+  it("keeps stepping and announcing while muted, with the same clicks scheduled (US5-1, FR-015, FR-018)", async () => {
+    const muted = driven(false)
+    await startRun(muted, true)
+    expect(muted.metronome.muted).toBe(true)
+    const seen = climb(muted.advance, () => root().dataset.trainer === "holding")
+    expect(root().dataset.trainer).toBe("holding")
+    expect(bpm()).toBe("80")
+    expect(seen).toEqual([
+      "Treino de velocidade: 60→80 bpm, 5 etapas",
+      "65 bpm · etapa 2 de 5",
+      "70 bpm · etapa 3 de 5",
+      "75 bpm · etapa 4 de 5",
+      "Alvo alcançado: 80 bpm",
+    ])
+    // The click bus (the first gain written) is silent from the start; the clicks are scheduled all the same.
+    expect(muted.ctx.bus[0]?.value).toBe(0)
+    expect(muted.ctx.clicks.length).toBeGreaterThan(16)
+
+    const audible = driven(false)
+    await startRun(audible, false)
+    climb(audible.advance, () => root().dataset.trainer === "holding")
+    expect(audible.ctx.bus[0]?.value).toBe(1)
+    const horizon = Math.min(muted.ctx.clicks.length, audible.ctx.clicks.length)
+    expect(muted.ctx.clicks.slice(0, horizon)).toEqual(audible.ctx.clicks.slice(0, horizon))
+  })
+
+  it("shows the blocked state and still follows the steps on the visual clock (US5-2, FR-018)", async () => {
+    const run = driven(true)
+    await startRun(run, false)
+    expect(root().dataset.metronomeSound).toBe("blocked")
+    expect(text("#metronome-sound-message")).not.toBe("")
+    const seen = climb(run.advance, () => root().dataset.trainer === "holding")
+    expect(run.ctx.clicks).toHaveLength(0)
+    expect(seen).toHaveLength(5)
+    expect(bpm()).toBe("80")
+    expect(root().dataset.metronomeSound).toBe("blocked")
+    expect(root().dataset.metronome).toBe("on")
+  })
+
+  it("continues at the same step and tempo when audio later starts running (US5-2)", async () => {
+    const run = driven(true)
+    await startRun(run, false)
+    climb(run.advance, () => text("#metronome-trainer-progress").includes("Etapa 3"))
+    const announced = status()
+    expect(announced).toBe("70 bpm · etapa 3 de 5")
+    expect(bpm()).toBe("70")
+
+    run.ctx.release()
+    expect(root().dataset.metronomeSound).toBe("running")
+    expect(text("#metronome-sound-message")).toBe("")
+    // The run was not reset to step 1: no new "started" message, same tempo, same step.
+    expect(root().dataset.trainer).toBe("climbing")
+    expect(root().dataset.trainerStep).toBe("3")
+    expect(bpm()).toBe("70")
+    expect(status()).toBe(announced)
+
+    const seen = climb(run.advance, () => root().dataset.trainer === "holding")
+    expect(seen.slice(1)).toEqual(["75 bpm · etapa 4 de 5", "Alvo alcançado: 80 bpm"])
+    expect(run.ctx.clicks.length).toBeGreaterThan(0)
+    expect(bpm()).toBe("80")
+  })
+})
+
 describe("metronome opening tempo (008 US2)", () => {
   const BLOCKS_US2 = [
     {...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 90, target_bpm: 120},

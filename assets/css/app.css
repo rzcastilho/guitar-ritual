@@ -3075,6 +3075,84 @@ button.clip-thumb:hover .clip-thumb-play {
   outline-offset: var(--fm-focus-ring-offset);
 }
 
+/* Speed trainer (052): four labelled fields, two per row while the panel is wide enough, else one. */
+.metronome-trainer {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--practice-trainer-field-measure), 1fr));
+  gap: var(--fm-space-5);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.metronome-trainer[hidden] {
+  display: none;
+}
+
+.metronome-trainer-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  min-inline-size: 0;
+}
+
+.metronome-trainer-label {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.metronome-trainer-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--fm-size-target-min);
+  padding: var(--fm-space-5) var(--fm-space-7);
+  background: var(--fm-color-bg-page);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.metronome-trainer-input:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.metronome-trainer-input[aria-invalid="true"] {
+  border-color: var(--fm-color-border-danger);
+}
+
+/* The error sits under its field: icon and text, wrapping inside the field's column. */
+.metronome-trainer-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fm-space-2);
+  min-inline-size: 0;
+}
+
+.metronome-trainer-error > [aria-hidden="true"] {
+  flex: none;
+  margin-block-start: var(--fm-space-1);
+}
+
+/* The progress line and the summary take the whole row above and below the fields. */
+.metronome-trainer-progress,
+.metronome-trainer-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.metronome-trainer-progress {
+  color: var(--fm-color-text-primary);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.metronome-trainer-progress[hidden] {
+  display: none;
+}
+
 
 .tempo-log {
   display: flex;
@@ -3604,6 +3682,7 @@ button.clip-thumb:hover .clip-thumb-play {
   --practice-rest-day-measure: 144px;
   --practice-progress-measure: 360px;
   --practice-metronome-measure: 420px;
+  --practice-trainer-field-measure: 120px;
   --practice-tool-well-basis: 300px;
   --practice-tool-well-max: 520px;
   --clip-failure-measure: 512px;

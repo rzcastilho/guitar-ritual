@@ -3,6 +3,7 @@ import {fillZeroNotice, renderBlockItem, renderHeader, renderRecorderPanel, rend
 import {completeBlock, createSession, selectBlock, setRemaining, type PracticeBlock, type Session} from "../js/practice/session"
 import type {RecorderViewState} from "../js/practice/recorder"
 import {t} from "../js/i18n/catalog"
+import {prefillTrainer, type TrainerDraft} from "../js/practice/speed_trainer"
 import {readingFor} from "../js/practice/tuner_model"
 import {noteReadingFor} from "../js/practice/note_reader_model"
 import type {NoteReaderViewState} from "../js/practice/note_reader"
@@ -224,6 +225,8 @@ describe("renderMetronomePanel", () => {
       "metronome-steps",
       "metronome-actions",
       "metronome-signature",
+      "metronome-mode",
+      "metronome-trainer",
       "metronome-mute-video",
       "metronome-beat-text",
       "metronome-sound-message",
@@ -234,6 +237,138 @@ describe("renderMetronomePanel", () => {
     const panel = renderMetronomePanel({...METRO, bpm: 240})
     expect(panel.querySelector("#metronome-step-p5")!.getAttribute("aria-disabled")).toBe("true")
     expect(panel.querySelector("#metronome-step-m5")!.hasAttribute("aria-disabled")).toBe(false)
+  })
+})
+
+describe("renderMetronomePanel speed trainer (052)", () => {
+  const trainerView = (mode: "fixed" | "trainer") => ({mode, draft: prefillTrainer(80, 120)})
+
+  it("draws the mode control with Fixed checked by default and the form hidden", () => {
+    const panel = renderMetronomePanel(METRO)
+    const mode = panel.querySelector("fieldset#metronome-mode")!
+    expect(mode.querySelector("legend")!.textContent).toBe("Modo")
+    const radios = mode.querySelectorAll<HTMLInputElement>("input[type=radio][name=metronome-mode]")
+    expect(Array.from(radios).map(radio => radio.value)).toEqual(["fixed", "trainer"])
+    expect((panel.querySelector("#metronome-mode-fixed") as HTMLInputElement).checked).toBe(true)
+    expect((panel.querySelector("#metronome-mode-trainer") as HTMLInputElement).checked).toBe(false)
+    expect(panel.querySelector("#metronome-trainer")!.hasAttribute("hidden")).toBe(true)
+  })
+
+  it("shows the form with four labelled numeric text fields in trainer mode, filled from the draft", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: trainerView("trainer")})
+    expect((panel.querySelector("#metronome-mode-trainer") as HTMLInputElement).checked).toBe(true)
+    const form = panel.querySelector("#metronome-trainer")!
+    expect(form.hasAttribute("hidden")).toBe(false)
+    const expected = {start: "80", target: "120", increment: "5", bars: "4"}
+    for (const [field, value] of Object.entries(expected)) {
+      const input = form.querySelector<HTMLInputElement>(`input#metronome-trainer-${field}`)!
+      expect(input.type).toBe("text")
+      expect(input.getAttribute("inputmode")).toBe("numeric")
+      expect(input.getAttribute("autocomplete")).toBe("off")
+      expect(input.value).toBe(value)
+      const label = form.querySelector(`label[for="metronome-trainer-${field}"]`)!
+      expect(label.textContent).not.toBe("")
+    }
+  })
+
+  it("keeps the mode control between the signature and the mute chip", () => {
+    const panel = renderMetronomePanel(METRO)
+    const ids = Array.from(panel.children).map(node => node.id)
+    expect(ids.indexOf("metronome-mode")).toBe(ids.indexOf("metronome-signature") + 1)
+    expect(ids.indexOf("metronome-trainer")).toBe(ids.indexOf("metronome-mode") + 1)
+  })
+})
+
+describe("renderMetronomePanel speed trainer end of run (052 US3)", () => {
+  const view = (atTarget: "hold" | "stop") => ({mode: "trainer" as const, draft: {...prefillTrainer(80, 120), atTarget}})
+
+  it("draws the end-of-run radio group inside the form with Hold checked by default", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: {mode: "trainer", draft: prefillTrainer(80, 120)}})
+    const group = panel.querySelector("#metronome-trainer fieldset#metronome-trainer-at-target")!
+    expect(group.querySelector("legend")!.textContent).toBe("Ao chegar no alvo")
+    const radios = group.querySelectorAll<HTMLInputElement>("input[type=radio][name=metronome-trainer-at-target]")
+    expect(Array.from(radios).map(radio => radio.id)).toEqual(["metronome-trainer-hold", "metronome-trainer-stop"])
+    expect(Array.from(radios).map(radio => radio.value)).toEqual(["hold", "stop"])
+    expect((panel.querySelector("#metronome-trainer-hold") as HTMLInputElement).checked).toBe(true)
+    expect((panel.querySelector("#metronome-trainer-stop") as HTMLInputElement).checked).toBe(false)
+    expect(group.querySelector('label[for="metronome-trainer-stop"]')!.textContent).toBe("Parar no alvo")
+  })
+
+  it("checks Stop when the draft says so", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: view("stop")})
+    expect((panel.querySelector("#metronome-trainer-stop") as HTMLInputElement).checked).toBe(true)
+    expect((panel.querySelector("#metronome-trainer-hold") as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe("renderMetronomePanel speed trainer errors (052 US4)", () => {
+  const view = (errors: TrainerDraft["errors"]) => ({mode: "trainer" as const, draft: {...prefillTrainer(80, 120), errors}})
+
+  it("draws no error paragraph content and no aria-invalid when the draft is valid", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: view({})})
+    for (const field of ["start", "target", "increment", "bars"]) {
+      const input = panel.querySelector(`#metronome-trainer-${field}`)!
+      expect(input.hasAttribute("aria-invalid")).toBe(false)
+      expect(input.hasAttribute("aria-describedby")).toBe(false)
+      expect(panel.querySelector(`#metronome-trainer-${field}-error`)).toBeNull()
+    }
+  })
+
+  it("marks each invalid field and points it at its own error with an icon and text", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: view({target: "target_above_start", bars: "bars_range"})})
+    const target = panel.querySelector("#metronome-trainer-target")!
+    const error = panel.querySelector("p#metronome-trainer-target-error")!
+    expect(target.getAttribute("aria-invalid")).toBe("true")
+    expect(target.getAttribute("aria-describedby")).toBe("metronome-trainer-target-error")
+    expect(error.textContent).toBe(t("practice.metronome.trainer.error.target_above_start"))
+    expect(error.querySelector("[aria-hidden=true]")).not.toBeNull()
+    expect(panel.querySelector("#metronome-trainer-bars")!.getAttribute("aria-describedby")).toBe("metronome-trainer-bars-error")
+    expect(panel.querySelector("#metronome-trainer-bars-error")!.textContent).toBe(t("practice.metronome.trainer.error.bars_range"))
+    for (const field of ["start", "increment"]) {
+      expect(panel.querySelector(`#metronome-trainer-${field}`)!.hasAttribute("aria-invalid")).toBe(false)
+      expect(panel.querySelector(`#metronome-trainer-${field}-error`)).toBeNull()
+    }
+  })
+
+  it("keeps the typed text in an invalid field", () => {
+    const draft = {...prefillTrainer(80, 120), start: "abc", errors: {start: "whole" as const}}
+    const panel = renderMetronomePanel({...METRO, trainer: {mode: "trainer", draft}})
+    expect((panel.querySelector("#metronome-trainer-start") as HTMLInputElement).value).toBe("abc")
+    expect(panel.querySelector("#metronome-trainer-start-error")!.textContent).toBe(t("practice.metronome.trainer.error.whole"))
+  })
+})
+
+describe("renderMetronomePanel speed trainer progress (052 US2)", () => {
+  const view = (progress?: string | null) => ({mode: "trainer" as const, draft: prefillTrainer(80, 120), progress})
+
+  it("draws a hidden progress paragraph that is not a live region when there is no run", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: view()})
+    const progress = panel.querySelector("p#metronome-trainer-progress")!
+    expect(progress.hasAttribute("hidden")).toBe(true)
+    expect(progress.getAttribute("aria-live")).toBeNull()
+    expect(progress.getAttribute("role")).toBeNull()
+    expect(progress.textContent).toBe("")
+    expect(panel.querySelector("#metronome-trainer")!.contains(progress)).toBe(true)
+  })
+
+  it("shows the tempo range and the step during a run", () => {
+    const panel = renderMetronomePanel({...METRO, trainer: view("70→80 bpm · Etapa 3 de 5")})
+    const progress = panel.querySelector("#metronome-trainer-progress")!
+    expect(progress.hasAttribute("hidden")).toBe(false)
+    expect(progress.textContent).toBe("70→80 bpm · Etapa 3 de 5")
+  })
+
+  it("summarises the draft with the singular form for one bar and the plural otherwise", () => {
+    const one = renderMetronomePanel({...METRO, trainer: {...view(), draft: {...prefillTrainer(80, 120), bars: "1"}}})
+    expect(one.querySelector("#metronome-trainer-summary")!.textContent).toBe("+5 bpm a cada compasso")
+    const many = renderMetronomePanel({...METRO, trainer: view()})
+    expect(many.querySelector("#metronome-trainer-summary")!.textContent).toBe("+5 bpm a cada 4 compassos")
+  })
+
+  it("leaves the summary empty while the increment or the length is not a whole number", () => {
+    const draft = {...prefillTrainer(80, 120), increment: "abc"}
+    const panel = renderMetronomePanel({...METRO, trainer: {...view(), draft}})
+    expect(panel.querySelector("#metronome-trainer-summary")!.textContent).toBe("")
   })
 })
 

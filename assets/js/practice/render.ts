@@ -7,6 +7,7 @@ import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMin
 import type {BlockStatus, DisplayStatus, PracticeBlock, Session} from "./session"
 import type {Signature} from "./metronome"
 import {canStep} from "./tempo"
+import {prefillTrainer, type AtTarget, type TrainerDraft, type TrainerField, type TrainerMode} from "./speed_trainer"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
 import {formatCents, formatFrequency, formatNoteName, formatSolfegeName, showsSolfege} from "../i18n/format"
@@ -288,6 +289,97 @@ export type MetronomeViewState = {
   signature: Signature
   muteVideo: boolean
   soundBlocked: boolean
+  /** Speed trainer (052); absent means Fixed mode with the default form. */
+  trainer?: TrainerView
+}
+
+export type TrainerView = {
+  mode: TrainerMode
+  draft: TrainerDraft
+  /** The progress line of a run in progress ("70→80 bpm · Step 3 of 5"); absent outside a run. */
+  progress?: string | null
+}
+
+const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
+
+/** The mode control: Fixed or Speed trainer, two native radios in a pill segmented control (02 § 2.3). */
+function renderTrainerMode(mode: TrainerMode): HTMLElement {
+  const fieldset = el("fieldset", {id: "metronome-mode", class: "metronome-signature metronome-mode"})
+  fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.mode_legend")))
+  const options = el("div", {class: "metronome-signature-options"})
+  fieldset.append(options)
+  for (const value of ["fixed", "trainer"] as const) {
+    const id = `metronome-mode-${value}`
+    const input = el("input", {type: "radio", id, name: "metronome-mode", value})
+    input.checked = mode === value
+    const label = el("label", {for: id, class: "metronome-signature-option"})
+    label.append(input, el("span", {}, t(`practice.metronome.trainer.mode_${value}`)))
+    options.append(label)
+  }
+  return fieldset
+}
+
+/** What happens at the target: Hold or Stop, two toggle chips as a radio group (02 § 2.1, FR-010). */
+function renderTrainerAtTarget(atTarget: AtTarget): HTMLElement {
+  const fieldset = el("fieldset", {id: "metronome-trainer-at-target", class: "metronome-signature metronome-trainer-at-target"})
+  fieldset.append(el("legend", {class: "metronome-legend"}, t("practice.metronome.trainer.at_target_legend")))
+  const options = el("div", {class: "metronome-signature-options"})
+  fieldset.append(options)
+  for (const value of ["hold", "stop"] as const) {
+    const id = `metronome-trainer-${value}`
+    const input = el("input", {type: "radio", id, name: "metronome-trainer-at-target", value})
+    input.checked = atTarget === value
+    const label = el("label", {for: id, class: "metronome-signature-option"})
+    label.append(input, el("span", {}, t(`practice.metronome.trainer.${value}`)))
+    options.append(label)
+  }
+  return fieldset
+}
+
+/** The trainer form: four labelled text fields kept as the draft strings (R-06). Hidden outside trainer mode. */
+function renderTrainerForm(view: TrainerView): HTMLElement {
+  const form = el("div", {id: "metronome-trainer", class: "metronome-trainer"})
+  if (view.mode !== "trainer") form.setAttribute("hidden", "")
+  // Not a live region: the step changes are announced once through #practice-status (R-10).
+  const progress = el("p", {id: "metronome-trainer-progress", class: "metronome-trainer-progress fm-numeral"}, view.progress ?? "")
+  if (!view.progress) progress.setAttribute("hidden", "")
+  form.append(progress)
+  for (const field of TRAINER_FIELDS) {
+    const id = `metronome-trainer-${field}`
+    const row = el("div", {class: "metronome-trainer-field"})
+    const input = el("input", {
+      type: "text",
+      id,
+      name: id,
+      class: "metronome-trainer-input fm-numeral",
+      inputmode: "numeric",
+      autocomplete: "off",
+    })
+    input.value = view.draft[field]
+    row.append(el("label", {for: id, class: "metronome-trainer-label"}, t(`practice.metronome.trainer.${field}`)), input)
+    // Icon + text, never color alone (Principle V); the field points at its own error (FR-005).
+    const code = view.draft.errors[field]
+    if (code) {
+      const errorId = `${id}-error`
+      input.setAttribute("aria-invalid", "true")
+      input.setAttribute("aria-describedby", errorId)
+      const error = el("p", {id: errorId, class: "field-error metronome-trainer-error"})
+      error.append(heroIcon("hero-exclamation-circle-mini"), el("span", {}, t(`practice.metronome.trainer.error.${code}`)))
+      row.append(error)
+    }
+    form.append(row)
+  }
+  form.append(renderTrainerAtTarget(view.draft.atTarget))
+  form.append(el("p", {id: "metronome-trainer-summary", class: "metronome-note metronome-trainer-summary"}, trainerSummary(view.draft)))
+  return form
+}
+
+/** "+5 bpm every 4 bars" for the draft; empty while either number is not a whole number (nothing is corrected). */
+function trainerSummary(draft: TrainerDraft): string {
+  const increment = draft.increment.trim()
+  const bars = draft.bars.trim()
+  if (!/^\d+$/.test(increment) || !/^\d+$/.test(bars) || Number(bars) < 1) return ""
+  return tn("practice.metronome.trainer.summary", Number(bars), {increment: Number(increment)})
 }
 
 export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
@@ -372,7 +464,8 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     state.soundBlocked ? t("practice.metronome.sound_blocked") : "",
   )
 
-  section.append(indicator, tempo, steps, actions, signature, mute, beatText, sound)
+  const trainer = state.trainer ?? {mode: "fixed" as const, draft: prefillTrainer(null, null)}
+  section.append(indicator, tempo, steps, actions, signature, renderTrainerMode(trainer.mode), renderTrainerForm(trainer), mute, beatText, sound)
   return section
 }
 

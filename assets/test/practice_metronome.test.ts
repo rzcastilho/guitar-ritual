@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import {PracticeAudio, type AudioContextLike, type OscillatorLike} from "../js/practice/audio"
-import {Metronome, type Beat} from "../js/practice/metronome"
+import {BEATS, Metronome, type Beat, type Signature} from "../js/practice/metronome"
+import {programFor, type TrainerSettings} from "../js/practice/speed_trainer"
 
 type Click = {start: number; freq: number; stopped: boolean}
 
@@ -341,5 +342,304 @@ describe("Metronome blocked audio (R-08)", () => {
     env.ctx.advance(5)
     env.paint()
     expect(beats).toHaveLength(0)
+  })
+})
+
+/** Like `run`, but also paints a frame per tick so heard beats and the end are reported. */
+function runFrames(env: ReturnType<typeof setup>, seconds: number, gap = 1 / 60) {
+  let elapsed = 0
+  while (elapsed < seconds) {
+    env.ctx.advance(gap)
+    elapsed += gap
+    env.tick()
+    env.paint()
+  }
+}
+
+/** The ideal piecewise grid of a run: each bar at its program tempo, bars of `beats` beats. */
+function idealGrid(first: number, beats: number, program: (bar: number) => number, count: number) {
+  const out: {time: number; bpm: number; bar: number; beat: number}[] = []
+  let time = first
+  for (let i = 0; i < count; i++) {
+    const bar = Math.floor(i / beats)
+    const bpm = program(bar)
+    out.push({time, bpm, bar, beat: i % beats})
+    time += 60 / bpm
+  }
+  return out
+}
+
+const ladder = (bar: number) => [60, 90, 120, 100, 200, 40][bar % 6]
+const stepProgram = (bar: number) => 60 + 5 * Math.min(Math.floor(bar / 2), 4)
+
+describe("Metronome bar program (052)", () => {
+  it("changes tempo only on a downbeat, at exactly the old grid's next beat time", async () => {
+    const env = setup()
+    env.metronome.setProgram(ladder)
+    await env.metronome.start()
+    run(env, 40)
+    const t = times(env.ctx)
+    const grid = idealGrid(t[0], 4, ladder, t.length)
+    expect(t.length).toBeGreaterThan(40)
+    grid.forEach((g, i) => expect(t[i], `click ${i}`).toBeCloseTo(g.time, 9))
+    // The click that opens bar k is the previous click plus the previous bar's interval.
+    for (let bar = 1; bar * 4 < t.length; bar++) {
+      expect(t[bar * 4] - t[bar * 4 - 1]).toBeCloseTo(60 / ladder(bar - 1), 9)
+    }
+    env.ctx.clicks.forEach((c, i) => expect(c.freq).toBe(i % 4 === 0 ? 1760 : 1000))
+  })
+
+  for (const signature of ["4/4", "3/4", "6/8", "2/4"] as Signature[]) {
+    it(`plays 2 × ${BEATS[signature]} clicks per step in ${signature} (US1-3)`, async () => {
+      const env = setup()
+      const beats = BEATS[signature]
+      env.metronome.setSignature(signature)
+      env.metronome.setProgram(stepProgram)
+      await env.metronome.start()
+      run(env, 80)
+      const t = times(env.ctx)
+      expect(t.length).toBeGreaterThan(10 * beats)
+      for (let step = 0; step < 5; step++) {
+        const interval = 60 / (60 + 5 * step)
+        const inStep = t.slice(0, 10 * beats).filter((time, i) => i < t.length - 1 && Math.abs(t[i + 1] - time - interval) < 1e-9)
+        expect(inStep).toHaveLength(2 * beats)
+      }
+    })
+  }
+
+  const settings = (over: Partial<TrainerSettings>): TrainerSettings => ({
+    startBpm: 40,
+    targetBpm: 240,
+    increment: 1,
+    barsPerStep: 1,
+    atTarget: "hold",
+    ...over,
+  })
+  for (const [label, trainer] of [
+    ["40→240 +1 every bar", settings({})],
+    ["60→240 +20 every 2 bars", settings({startBpm: 60, increment: 20, barsPerStep: 2})],
+  ] as const) {
+    it(`keeps every interval within 5 ms and drifts under one click over 600 s, ${label}, with a 60 s hidden gap (FR-009, SC-002)`, async () => {
+      let hidden = false
+      const env = setup({hidden: () => hidden})
+      const program = programFor(trainer) as (bar: number) => number
+      env.metronome.setProgram(program)
+      await env.metronome.start()
+      let seed = 11
+      const jitter = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * 0.04
+      run(env, 200, 0.02, jitter)
+      hidden = true
+      env.visibility()
+      for (const gap of [1, 30, 60, 5]) {
+        env.ctx.advance(gap)
+        env.tick()
+      }
+      hidden = false
+      env.visibility()
+      run(env, 300, 0.02, jitter)
+      const t = times(env.ctx)
+      const grid = idealGrid(t[0], 4, program, t.length)
+      expect(t[t.length - 1] - t[0]).toBeGreaterThan(590)
+      expect(new Set(t).size).toBe(t.length)
+      for (let i = 1; i < t.length; i++) {
+        expect(Math.abs(t[i] - t[i - 1] - 60 / grid[i - 1].bpm), `interval ${i}`).toBeLessThan(0.005)
+      }
+      const last = t.length - 1
+      expect(Math.abs(t[last] - grid[last].time)).toBeLessThan(60 / grid[last].bpm)
+    })
+  }
+
+  it("lands the changes on the right downbeats with 75 s scheduled ahead", async () => {
+    const env = setup({hidden: () => true})
+    env.metronome.setProgram(stepProgram)
+    await env.metronome.start()
+    env.tick()
+    const t = times(env.ctx)
+    expect(t[t.length - 1] - t[0]).toBeGreaterThan(70)
+    const grid = idealGrid(t[0], 4, stepProgram, t.length)
+    grid.forEach((g, i) => expect(t[i], `click ${i}`).toBeCloseTo(g.time, 9))
+    expect(new Set(grid.map(g => g.bpm)).size).toBe(5)
+  })
+
+  it("schedules nothing at or after the end bar and fires onEnd once", async () => {
+    const env = setup({hidden: () => true})
+    const ended = vi.fn()
+    env.metronome.onEnd(ended)
+    env.metronome.setProgram(bar => (bar < 3 ? 120 : null))
+    await env.metronome.start()
+    env.tick()
+    const t = times(env.ctx)
+    expect(t).toHaveLength(12)
+    const endTime = t[0] + 12 * 0.5
+    runFrames(env, 2)
+    expect(ended).not.toHaveBeenCalled() // the last bar is still playing
+    runFrames(env, endTime - env.ctx.currentTime + 0.1)
+    expect(ended).toHaveBeenCalledTimes(1)
+    runFrames(env, 10)
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(times(env.ctx)).toHaveLength(12)
+  })
+
+  it("re-derives the end after the long horizon is trimmed when the tab shows again", async () => {
+    let hidden = true
+    const env = setup({hidden: () => hidden})
+    const ended = vi.fn()
+    env.metronome.onEnd(ended)
+    env.metronome.setProgram(bar => (bar < 4 ? 120 : null))
+    await env.metronome.start()
+    env.tick()
+    env.ctx.advance(0.3)
+    hidden = false
+    env.visibility()
+    runFrames(env, 12)
+    expect(times(env.ctx)).toHaveLength(16)
+    expect(ended).toHaveBeenCalledTimes(1)
+  })
+
+  it("setProgram(null) then setBpm cancels every click after the next and rewinds the bar (FR-012, FR-013)", async () => {
+    const env = setup({hidden: () => true})
+    const beats: Beat[] = []
+    const cancelled: number[] = []
+    env.metronome.onBeat(b => beats.push(b))
+    env.metronome.onCancelled(time => cancelled.push(time))
+    env.metronome.setProgram(ladder)
+    await env.metronome.start()
+    env.tick()
+    runFrames(env, 5)
+    const next = env.ctx.clicks.find(c => c.start > env.ctx.currentTime)!
+    env.metronome.setProgram(null)
+    env.metronome.setBpm(120)
+    expect(cancelled.length).toBeGreaterThan(10)
+    expect(cancelled.every(time => time > next.start)).toBe(true)
+    runFrames(env, 10)
+    const t = times(env.ctx)
+    const at = t.indexOf(next.start)
+    for (let k = at + 1; k < t.length; k++) expect(t[k] - t[k - 1]).toBeCloseTo(0.5, 6)
+    expect(new Set(t).size).toBe(t.length)
+    beats.forEach(b => expect(b.bar).toBe(Math.floor(b.index / 4)))
+    expect(beats.at(-1)!.bpm).toBe(120)
+    expect(beats.at(-1)!.index).toBeGreaterThan(at)
+  })
+
+  it("applies a signature change at the next measure and keeps counting bars", async () => {
+    const env = setup()
+    const beats: Beat[] = []
+    env.metronome.onBeat(b => beats.push(b))
+    const program = (bar: number) => 120 + 20 * Math.floor(bar / 2)
+    env.metronome.setProgram(program)
+    await env.metronome.start()
+    runFrames(env, 0.7) // mid first 4/4 measure
+    env.metronome.setSignature("6/8")
+    runFrames(env, 20)
+    const downbeats = beats.filter(b => b.beat === 0)
+    expect(downbeats.map(b => b.bar)).toEqual(downbeats.map((_, i) => i))
+    expect(downbeats[0].beats).toBe(4)
+    expect(downbeats[1].beats).toBe(6)
+    expect(downbeats.length).toBeGreaterThan(5)
+    // The step counts bars, whichever signature each has: two bars per tempo.
+    beats.forEach(b => expect(b.bpm).toBe(program(b.bar)))
+    const perBar = (bar: number) => beats.filter(b => b.bar === bar).length
+    expect(perBar(0)).toBe(4)
+    expect(perBar(1)).toBe(6)
+    expect(perBar(2)).toBe(6)
+  })
+
+  it("follows the program on the blocked visual clock and keeps bar and tempo when audio starts (FR-018, US5-2)", async () => {
+    const env = setup({blocked: true})
+    const beats: Beat[] = []
+    const program = (bar: number) => Math.min(120 + 60 * bar, 240)
+    env.metronome.setProgram(program)
+    env.metronome.onBeat(b => beats.push(b))
+    vi.useFakeTimers()
+    const started = env.metronome.start()
+    await vi.advanceTimersByTimeAsync(1100)
+    await started
+    vi.useRealTimers()
+    expect(env.metronome.soundState).toBe("blocked")
+    for (let i = 0; i < 60 * 7; i++) {
+      env.ctx.advance(1 / 60)
+      env.paint()
+    }
+    expect(beats.length).toBeGreaterThan(12)
+    beats.forEach((b, i) => {
+      expect(b.bar).toBe(Math.floor(i / 4))
+      expect(b.bpm).toBe(program(b.bar))
+    })
+    for (let i = 1; i < beats.length; i++) {
+      expect(beats[i].heardAt! - beats[i - 1].heardAt!).toBeCloseTo(60000 / beats[i - 1].bpm, 3)
+    }
+    const before = beats.length
+    env.ctx.release!()
+    expect(env.metronome.soundState).toBe("running")
+    runFrames(env, 4)
+    expect(beats.length).toBeGreaterThan(before + 8)
+    beats.forEach((b, i) => {
+      expect(b.bar, `beat ${i}`).toBe(Math.floor(i / 4))
+      expect(b.bpm).toBe(program(b.bar))
+    })
+    const t = times(env.ctx)
+    for (let i = 1; i < t.length; i++) expect(t[i] - t[i - 1]).toBeCloseTo(0.25, 3)
+  })
+
+  it("ends the blocked visual clock at a null bar", async () => {
+    const env = setup({blocked: true})
+    const beats: Beat[] = []
+    const ended = vi.fn()
+    env.metronome.onBeat(b => beats.push(b))
+    env.metronome.onEnd(ended)
+    env.metronome.setProgram(bar => (bar < 2 ? 240 : null))
+    vi.useFakeTimers()
+    const started = env.metronome.start()
+    await vi.advanceTimersByTimeAsync(1100)
+    await started
+    vi.useRealTimers()
+    for (let i = 0; i < 60 * 6; i++) {
+      env.ctx.advance(1 / 60)
+      env.paint()
+    }
+    expect(beats).toHaveLength(8)
+    expect(ended).toHaveBeenCalledTimes(1)
+  })
+
+  it("schedules the same click times muted or not (US5-1)", async () => {
+    const plain = setup()
+    const muted = setup()
+    muted.metronome.setMuted("media", true)
+    for (const env of [plain, muted]) {
+      env.metronome.setProgram(ladder)
+      await env.metronome.start()
+      run(env, 40)
+    }
+    expect(times(muted.ctx)).toEqual(times(plain.ctx))
+    expect(muted.ctx.busGains[0]?.value).toBe(0)
+  })
+
+  it("without a program numbers the bars and reports the fixed tempo (SC-007)", async () => {
+    const env = setup()
+    const beats: Beat[] = []
+    env.metronome.onBeat(b => beats.push(b))
+    env.metronome.setBpm(120)
+    await env.metronome.start()
+    runFrames(env, 10)
+    expect(beats.length).toBeGreaterThan(15)
+    beats.forEach(b => {
+      expect(b.bar).toBe(Math.floor(b.index / 4))
+      expect(b.bpm).toBe(120)
+    })
+  })
+
+  it("stop clears the program and the bar counter", async () => {
+    const env = setup()
+    env.metronome.setProgram(ladder)
+    await env.metronome.start()
+    run(env, 10)
+    env.metronome.stop()
+    const beats: Beat[] = []
+    env.metronome.onBeat(b => beats.push(b))
+    env.metronome.setBpm(100)
+    await env.metronome.start()
+    runFrames(env, 5)
+    expect(beats[0].bar).toBe(0)
+    beats.forEach(b => expect(b.bpm).toBe(100))
   })
 })

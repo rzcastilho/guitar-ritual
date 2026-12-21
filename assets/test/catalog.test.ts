@@ -3,6 +3,7 @@ import {join} from "node:path"
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import formulas from "../js/music/formulas.json"
 import {registerLocale, t, tn} from "../js/i18n/catalog"
+import {formatTempoRange} from "../js/i18n/format"
 
 const LOCALES_DIR = join(__dirname, "../js/i18n/locales")
 
@@ -273,6 +274,42 @@ describe("locale files", () => {
     const keys = Object.keys(pt).filter(isRegionKey)
     expect(keys.length).toBeGreaterThan(0)
     expect(Object.keys(en).filter(isRegionKey).sort()).toEqual(keys.slice().sort())
+  })
+
+  it("practice.metronome.trainer.* and format.tempo_range exist in both locales, filled, with the same placeholders (052)", () => {
+    const placeholders = (value: string | Record<string, string>) =>
+      (typeof value === "string" ? [value] : Object.values(value))
+        .flatMap(text => text.match(/\{\w+\}/g) ?? [])
+        .filter((p, i, all) => all.indexOf(p) === i)
+        .sort()
+    const pt = load("pt-BR.json")
+    const en = load("en-US.json")
+    const isTrainerKey = (k: string) => k.startsWith("practice.metronome.trainer.") || k === "format.tempo_range"
+    const keys = Object.keys(en).filter(isTrainerKey)
+    expect(keys.length).toBe(25)
+    expect(Object.keys(pt).filter(isTrainerKey).sort()).toEqual(keys.slice().sort())
+    for (const key of keys) {
+      expect(placeholders(pt[key]), key).toEqual(placeholders(en[key]))
+      for (const catalog of [pt, en]) {
+        const value = catalog[key]
+        for (const text of typeof value === "string" ? [value] : Object.values(value)) {
+          expect(text.trim(), key).not.toBe("")
+        }
+      }
+    }
+    for (const catalog of [pt, en]) {
+      expect(Object.keys(catalog["practice.metronome.trainer.summary"] as object).sort()).toEqual(["one", "other"])
+    }
+  })
+
+  it("trainer summary plural and the tempo range read in both languages (052)", () => {
+    expect(tn("practice.metronome.trainer.summary", 1, {increment: "5"})).toBe("+5 bpm a cada compasso")
+    expect(tn("practice.metronome.trainer.summary", 4, {increment: "5"})).toBe("+5 bpm a cada 4 compassos")
+    expect(formatTempoRange(92, 120)).toBe("92→120 bpm")
+    setLocale("en-US")
+    expect(tn("practice.metronome.trainer.summary", 1, {increment: "5"})).toBe("+5 bpm every bar")
+    expect(tn("practice.metronome.trainer.summary", 4, {increment: "5"})).toBe("+5 bpm every 4 bars")
+    expect(formatTempoRange(92, 120)).toBe("92→120 bpm")
   })
 
   it("no practice value is written in capitals", () => {
