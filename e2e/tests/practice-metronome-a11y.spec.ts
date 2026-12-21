@@ -136,7 +136,7 @@ test("trainer, keyboard alone: configure and start in under 30 seconds (SC-003)"
   await page.locator("#metronome-toggle").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#practice-engine")).toHaveAttribute("data-trainer", "climbing");
-  await expect(page.locator("#metronome-toggle")).toHaveText("Parar metrônomo");
+  await expect(page.locator("#metronome-toggle")).toHaveText("Parar treino");
   expect(Date.now() - began, "configure and start by keyboard").toBeLessThan(30_000);
 });
 
