@@ -11,7 +11,20 @@ export const BEATS: Record<Signature, number> = {"2/4": 2, "3/4": 3, "4/4": 4, "
 export type SoundState = "idle" | "running" | "blocked"
 
 /** `time` is in audio-clock seconds; `beat` is 0-based in the measure. */
-export type Beat = {time: number; index: number; beat: number; beats: number; heardAt?: number}
+export type Beat = {
+  time: number
+  index: number
+  beat: number
+  beats: number
+  heardAt?: number
+  /** 0-based bar since the run began (counts measures of any signature). */
+  bar: number
+  /** Tempo the beat was scheduled at. */
+  bpm: number
+}
+
+/** BPM of a bar, or null to end playback before that bar. */
+export type BarProgram = (bar: number) => number | null
 
 export type MetronomeDeps = {
   audio: PracticeAudio
@@ -41,9 +54,15 @@ type Scheduled = {
   beats: number
   beatsBefore: number
   consumed: Signature | null
+  /** Grid state the slot was computed from, so `truncateAfter` can rewind it. */
+  bar: number
+  bpm: number
+  anchor: number
   osc: OscillatorLike
   gain: GainLike
 }
+
+type Slot = Omit<Scheduled, "time" | "index" | "osc" | "gain">
 
 const defaultDriver = {
   every(ms: number, fn: () => void): () => void {
@@ -93,6 +112,12 @@ export class Metronome {
   private beats = 4
   private count = 0
   private pendingSignature: Signature | null = null
+  /** Bar program (052) and the bar of the next beat to schedule; `endTime` is the audio time it ended at. */
+  private program: BarProgram | null = null
+  private bar = 0
+  private endTime: number | null = null
+  private endFired = false
+  private readonly endListeners = new Set<() => void>()
   private readonly beatListeners = new Set<(beat: Beat) => void>()
   private readonly soundListeners = new Set<(state: SoundState) => void>()
   private readonly scheduledListeners = new Set<(time: number, perfMs: number) => void>()
@@ -116,17 +141,21 @@ export class Metronome {
       this.bpm = next
       return
     }
-    if (!this.on || next === this.bpm) {
+    const ctx = this.audio.context
+    const now = ctx?.currentTime ?? 0
+    // A program may have scheduled clicks at other tempos ahead of the one the grid ends on.
+    const stale = this.scheduled.some(s => s.time > now && s.bpm !== next)
+    if (!this.on || (next === this.bpm && !stale)) {
       this.bpm = next
       return
     }
-    const ctx = this.audio.context
-    const now = ctx?.currentTime ?? 0
     const upcoming = this.scheduled.find(s => s.time > now)
     if (upcoming) {
       this.truncateAfter(upcoming.time)
       this.anchor = upcoming.time
       upcoming.idx = 0
+      upcoming.anchor = upcoming.time
+      upcoming.bpm = next
       this.n = 1
       this.beats = upcoming.beats
       this.pos = (upcoming.pos + 1) % upcoming.beats
@@ -150,6 +179,18 @@ export class Metronome {
   }
 
   /**
+   * Bar program (052): consulted when the scheduler (audio or blocked visual clock) reaches beat 0
+   * of a measure. A BPM different from the current one re-bases the grid on that downbeat, `null`
+   * ends playback before that bar. Passing `null` clears the program; clicks already scheduled are
+   * kept (call `setBpm` to re-anchor). Cleared by `stop()`.
+   */
+  setProgram(program: BarProgram | null): void {
+    this.program = program
+    this.endTime = null
+    this.endFired = false
+  }
+
+  /**
    * Silences or restores the clicks without touching the grid (R-09): only the gain of the click
    * bus changes, so no `start(when)` moves and the indicator keeps running.
    */
@@ -168,7 +209,12 @@ export class Metronome {
   async start(): Promise<void> {
     if (this.on && this.soundState !== "blocked") return
     const retry = this.on
-    if (!retry) this.count = 0
+    if (!retry) {
+      this.count = 0
+      this.bar = 0
+      this.endTime = null
+      this.endFired = false
+    }
     const run = ++this.run
     this.on = true
     const unlocked = await this.audio.unlock()
@@ -193,12 +239,22 @@ export class Metronome {
     this.queue = []
     this.pendingSignature = null
     this.beats = BEATS[this.signature]
+    this.program = null
+    this.bar = 0
+    this.endTime = null
+    this.endFired = false
     this.setSound("idle")
   }
 
   onBeat(cb: (beat: Beat) => void): () => void {
     this.beatListeners.add(cb)
     return () => void this.beatListeners.delete(cb)
+  }
+
+  /** Fired once when a program-ended run has played its last click; the engine then calls `stop()`. */
+  onEnd(cb: () => void): () => void {
+    this.endListeners.add(cb)
+    return () => void this.endListeners.delete(cb)
   }
 
   onSoundState(cb: (state: SoundState) => void): () => void {
@@ -223,6 +279,7 @@ export class Metronome {
     this.unVisibility()
     this.unAudio()
     this.beatListeners.clear()
+    this.endListeners.clear()
     this.soundListeners.clear()
     this.scheduledListeners.clear()
     this.cancelledListeners.clear()
@@ -255,16 +312,39 @@ export class Metronome {
     if (!this.on || this.soundState !== "blocked") return
     const now = this.visualNow()
     let due: Beat | null = null
+    let ended = false
     while (this.visualNext <= now) {
-      if (this.visualPos === 0 && this.pendingSignature) {
-        this.beats = BEATS[this.pendingSignature]
-        this.pendingSignature = null
+      if (this.visualPos === 0) {
+        const next = this.program ? this.program(this.bar) : this.bpm
+        if (next === null) {
+          ended = true
+          break
+        }
+        this.bpm = clampBpm(next)
+        if (this.pendingSignature) {
+          this.beats = BEATS[this.pendingSignature]
+          this.pendingSignature = null
+        }
       }
-      due = {time: this.visualNext / 1000, index: this.count++, beat: this.visualPos, beats: this.beats, heardAt: this.visualNext}
+      due = {
+        time: this.visualNext / 1000,
+        index: this.count++,
+        beat: this.visualPos,
+        beats: this.beats,
+        heardAt: this.visualNext,
+        bar: this.bar,
+        bpm: this.bpm,
+      }
       this.visualPos = (this.visualPos + 1) % this.beats
+      if (this.visualPos === 0) this.bar += 1
       this.visualNext += 60000 / this.bpm
     }
     if (due) for (const cb of this.beatListeners) cb(due)
+    if (ended) {
+      this.raf = null
+      this.fireEnd()
+      return
+    }
     this.raf = this.frame(this.paintVisual)
   }
 
@@ -297,33 +377,64 @@ export class Metronome {
     const now = ctx.currentTime
     const limit = now + (this.hidden() ? HORIZON_HIDDEN : HORIZON_VISIBLE)
     for (;;) {
+      if (this.endTime !== null) break
       const time = this.anchor + this.n * (60 / this.bpm)
       if (time >= limit) break
-      const slot = this.advance()
+      const slot = this.advance(time)
+      if (!slot) break
       if (time < now) continue // missed while the driver was away: keep the grid, skip the click
       this.click(ctx, time, slot)
     }
   }
 
-  /** Moves to the next beat, applying a pending time signature at a measure start. */
-  private advance() {
+  /**
+   * Moves to the next beat, whose click falls at `time`. At a measure start the bar program is
+   * asked first (null ends the run and changes nothing else), then a pending time signature is
+   * applied. A new tempo re-bases the grid on this downbeat: `time` is the old grid's next beat.
+   */
+  private advance(time: number): Slot | null {
     const beatsBefore = this.beats
     let consumed: Signature | null = null
-    if (this.pos === 0 && this.pendingSignature) {
-      consumed = this.pendingSignature
-      this.beats = BEATS[consumed]
-      this.pendingSignature = null
+    if (this.pos === 0) {
+      if (this.program) {
+        const next = this.program(this.bar)
+        if (next === null) {
+          this.endTime = time
+          return null
+        }
+        const bpm = clampBpm(next)
+        if (bpm !== this.bpm) {
+          this.anchor = time
+          this.n = 0
+          this.bpm = bpm
+        }
+      }
+      if (this.pendingSignature) {
+        consumed = this.pendingSignature
+        this.beats = BEATS[consumed]
+        this.pendingSignature = null
+      }
     }
-    const slot = {idx: this.n, pos: this.pos, beats: this.beats, beatsBefore, consumed}
+    const slot = {
+      idx: this.n,
+      pos: this.pos,
+      beats: this.beats,
+      beatsBefore,
+      consumed,
+      bar: this.bar,
+      bpm: this.bpm,
+      anchor: this.anchor,
+    }
     this.n += 1
     this.pos = (this.pos + 1) % this.beats
+    if (this.pos === 0) this.bar += 1
     return slot
   }
 
   private click(
     ctx: AudioContextLike,
     time: number,
-    slot: {idx: number; pos: number; beats: number; beatsBefore: number; consumed: Signature | null},
+    slot: Slot,
   ): void {
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -343,7 +454,7 @@ export class Metronome {
     osc.start(time)
     osc.stop(time + CLICK_SECONDS)
     this.scheduled.push(entry)
-    this.queue.push({time, index: this.count++, beat: slot.pos, beats: slot.beats})
+    this.queue.push({time, index: this.count++, beat: slot.pos, beats: slot.beats, bar: slot.bar, bpm: slot.bpm})
     for (const cb of this.scheduledListeners) cb(time, this.outputPerf(ctx, time))
   }
 
@@ -359,6 +470,11 @@ export class Metronome {
     }
     const first = dropped[0]
     this.n = first.idx
+    this.anchor = first.anchor
+    this.bpm = first.bpm
+    this.bar = first.bar
+    this.endTime = null
+    this.endFired = false
     this.pos = first.pos
     this.beats = first.beatsBefore
     if (first.consumed && !this.pendingSignature) this.pendingSignature = first.consumed
@@ -402,8 +518,16 @@ export class Metronome {
         due = {...this.queue.shift()!, heardAt}
       }
       if (due) for (const cb of this.beatListeners) cb(due)
+      if (this.on && this.endTime !== null && !this.endFired && this.outputPerf(ctx, this.endTime) <= now) this.fireEnd()
     }
+    if (!this.on) return
     this.raf = this.frame(this.paint)
+  }
+
+  private fireEnd(): void {
+    if (this.endFired) return
+    this.endFired = true
+    for (const cb of this.endListeners) cb()
   }
 
   /** Audio time → presentation clock (ms), compensating the output latency. */

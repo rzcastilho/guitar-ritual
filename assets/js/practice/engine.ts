@@ -6,7 +6,7 @@
 
 import type {PeaksLoader} from "../audio_player/waveform"
 import {t, tn, currentLocale, onLanguageChanged} from "../i18n/catalog"
-import {formatDayMonth} from "../i18n/format"
+import {formatDayMonth, formatTempoRange} from "../i18n/format"
 import {BACKOFF_SECONDS} from "../plan/sync"
 import {LoadState} from "../states/load_state"
 import {cardSkeleton, loadFailed} from "../states/skeleton"
@@ -25,6 +25,18 @@ import {NoteReader} from "./note_reader"
 import {spellingFor} from "../music/theory"
 import {BEATS, Metronome, type Beat, type Signature, type SoundState} from "./metronome"
 import {readMuteVideo, writeMuteVideo} from "./mute_preference"
+import {
+  prefillTrainer,
+  programFor,
+  stepAtBar,
+  stepBpm,
+  stepCount,
+  validateTrainer,
+  type TrainerDraft,
+  type TrainerField,
+  type TrainerMode,
+  type TrainerSettings,
+} from "./speed_trainer"
 import {getOutbox} from "./outbox"
 import {
   adjacentBlock,
@@ -238,6 +250,11 @@ export class Engine {
   private metroBeat: number | null = null
   private metroBeats = 4
   private tapState: TapState = {times: []}
+  /** Speed trainer (052): every page load opens in Fixed, the draft keeps what the player typed. */
+  private trainerMode: TrainerMode = "fixed"
+  private trainerDraft: TrainerDraft = prefillTrainer(null, null)
+  /** Exists only while a run plays: the settings snapshot and the step last shown. */
+  private trainerRun: {settings: TrainerSettings; shownIndex: number; phase: "climbing" | "holding" | "finished"} | null = null
   private tempoTimer: ReturnType<typeof setTimeout> | null = null
   private unsubscribeMetronome: (() => void)[] = []
 
@@ -282,6 +299,7 @@ export class Engine {
     this.unsubscribeMetronome = [
       this.metronome.onBeat(beat => this.onBeat(beat)),
       this.metronome.onSoundState(state => this.onMetronomeSound(state)),
+      this.metronome.onEnd(() => this.finishTrainer()),
     ]
     // One "explanation seen" flag for both microphone tools (research R-08).
     const explained = new ExplainedFlag()
@@ -305,6 +323,8 @@ export class Engine {
       }),
     )
     this.root.dataset.metronome = "off"
+    this.root.dataset.metronomeMode = this.trainerMode
+    this.root.dataset.trainer = "idle"
     this.root.dataset.metronomeSound = "idle"
     this.setupProbe()
     this.chime.setListener(status => this.onSound(status))
@@ -323,6 +343,7 @@ export class Engine {
     this.root.addEventListener("focusout", this.onFocusOut)
     this.root.addEventListener("keydown", this.onKeyDown)
     this.root.addEventListener("change", this.onChange)
+    this.root.addEventListener("input", this.onInput)
     document.addEventListener("visibilitychange", this.onVisibility)
     window.addEventListener("pageshow", this.onWake)
     window.addEventListener("focus", this.onWake)
@@ -365,6 +386,7 @@ export class Engine {
     this.root.removeEventListener("focusout", this.onFocusOut)
     this.root.removeEventListener("keydown", this.onKeyDown)
     this.root.removeEventListener("change", this.onChange)
+    this.root.removeEventListener("input", this.onInput)
     this.metronome.destroy()
     this.tuner.destroy()
     this.noteReader.destroy()
@@ -1425,8 +1447,11 @@ export class Engine {
       const opening = this.openingFor(block)
       this.metroOpening = opening
       this.metroBpm = opening.bpm
+      this.endTrainerRun()
+      this.trainerDraft = prefillTrainer(block.startBpm, block.targetBpm)
       this.metronome.setBpm(this.metroBpm)
     } else {
+      this.endTrainerRun()
       this.leaveMetronome(true)
     }
   }
@@ -1461,6 +1486,8 @@ export class Engine {
     const opening = this.openingFor(block)
     this.metroOpening = opening
     this.metroBpm = opening.bpm
+    // A run ended by the choice re-prefills the form from the block, like a focus move (FR-025).
+    if (this.endTrainerRun()) this.trainerDraft = prefillTrainer(block.startBpm, block.targetBpm)
     this.metronome.setBpm(this.metroBpm)
     this.refreshMetronome()
     this.refreshTempoViews()
@@ -1493,6 +1520,8 @@ export class Engine {
   private leaveMetronome(keepFocus = false): void {
     if (!keepFocus) this.metroFocus = null
     this.metronome.stop()
+    this.trainerRun = null
+    this.syncTrainerView()
     this.metroBeat = null
     this.root.dataset.metronome = "off"
     this.syncAmbient()
@@ -1507,6 +1536,7 @@ export class Engine {
       signature: this.metronome.signature,
       muteVideo: this.muteVideo,
       soundBlocked: this.metronome.soundState === "blocked",
+      trainer: {mode: this.trainerMode, draft: this.trainerDraft, progress: this.trainerProgress()},
     })
   }
 
@@ -1522,6 +1552,7 @@ export class Engine {
     if (add) add.textContent = t("practice.tempo_log.add", {bpm: this.metroBpm})
     if (keep && this.root.contains(document.activeElement) === false) document.getElementById(keep)?.focus()
     this.root.dataset.metronome = this.metronome.on ? "on" : "off"
+    this.syncTrainerView()
     this.syncAmbient()
   }
 
@@ -1692,6 +1723,11 @@ export class Engine {
 
   private onChange = (event: Event) => {
     const input = event.target as HTMLInputElement | null
+    if (input?.name === "metronome-mode") return this.setTrainerMode(input.value === "trainer" ? "trainer" : "fixed")
+    if (input?.name === "metronome-trainer-at-target") {
+      this.trainerDraft = {...this.trainerDraft, atTarget: input.value === "stop" ? "stop" : "hold"}
+      return
+    }
     if (input?.name !== "metronome-signature") return
     const signature = input.value as Signature
     this.metronome.setSignature(signature)
@@ -1702,15 +1738,167 @@ export class Engine {
     }
   }
 
+  /** Keeps the draft strings as typed, so a redraw of the panel never loses or rewrites them (FR-005). */
+  private onInput = (event: Event) => {
+    const input = event.target as HTMLInputElement | null
+    const field = TRAINER_INPUTS[input?.id ?? ""]
+    if (!input || !field) return
+    this.trainerDraft = {...this.trainerDraft, [field]: input.value}
+    if (Object.keys(this.trainerDraft.errors).length > 0) this.clearSolvedTrainerErrors()
+  }
+
+  private setTrainerMode(mode: TrainerMode): void {
+    if (mode === this.trainerMode) return
+    this.trainerMode = mode
+    this.root.dataset.metronomeMode = mode
+    // Leaving the trainer while it plays: the heard tempo goes on as a fixed tempo (FR-013).
+    if (mode === "fixed" && this.trainerRun) {
+      this.endTrainerRun()
+      this.metronome.setBpm(this.metroBpm)
+    }
+    this.refreshMetronome()
+  }
+
+  /**
+   * Every interruption of a run goes through here: the program is dropped and "Speed trainer ended"
+   * is announced; the caller re-anchors the grid with `setBpm` (R-04) and says what comes next.
+   * Returns whether a run was in progress.
+   */
+  private endTrainerRun(): boolean {
+    if (!this.trainerRun) return false
+    this.trainerRun = null
+    this.syncTrainerView()
+    this.metronome.setProgram(null)
+    this.announceTrainer(t("practice.metronome.trainer.ended"))
+    return true
+  }
+
+  /** "Stop at target": the target step has played in full, so the run is over; the tempo shown is the target (FR-010, FR-024). */
+  private finishTrainer(): void {
+    const run = this.trainerRun
+    if (this.destroyed || !run) return
+    const target = run.settings.targetBpm
+    this.trainerRun = null
+    this.leaveMetronome(true)
+    this.metroBpm = target
+    this.refreshMetronome()
+    this.refreshTempoViews()
+    this.announceTrainer(t("practice.metronome.trainer.finished", {bpm: target}))
+  }
+
   private toggleMetronome(): void {
     if (this.metronome.on) {
+      this.endTrainerRun()
       this.leaveMetronome(true)
+    } else if (this.trainerMode === "trainer") {
+      if (!this.startTrainer()) return
     } else {
       // The press is the gesture that lets the browser start the audio.
       this.metroBeats = BEATS[this.metronome.signature]
       void this.metronome.start()
     }
     this.refreshMetronome()
+  }
+
+  /** Starts a run from the draft at step 1 on a downbeat; an invalid draft starts nothing (FR-005, FR-022). */
+  private startTrainer(): boolean {
+    const result = validateTrainer(this.trainerDraft)
+    if (!result.ok) {
+      this.showTrainerErrors(result.errors)
+      return false
+    }
+    if (Object.keys(this.trainerDraft.errors).length > 0) this.trainerDraft = {...this.trainerDraft, errors: {}}
+    const settings = result.settings
+    this.trainerRun = {settings, shownIndex: 0, phase: "climbing"}
+    this.metroBpm = settings.startBpm
+    this.metroBeats = BEATS[this.metronome.signature]
+    this.metronome.setBpm(settings.startBpm)
+    this.metronome.setProgram(programFor(settings))
+    void this.metronome.start()
+    this.announceTrainer(
+      t("practice.metronome.trainer.started", {
+        range: formatTempoRange(settings.startBpm, settings.targetBpm),
+        steps: stepCount(settings),
+      }),
+    )
+    return true
+  }
+
+  /** Refused start: every error is shown, nothing is corrected, focus goes to the first invalid field (FR-005, R-07). */
+  private showTrainerErrors(errors: TrainerDraft["errors"]): void {
+    this.trainerDraft = {...this.trainerDraft, errors}
+    this.refreshMetronome()
+    const first = TRAINER_FIELDS.find(field => errors[field])
+    if (first) this.root.querySelector<HTMLElement>(`#metronome-trainer-${first}`)?.focus()
+    this.alert(t("practice.metronome.trainer.invalid"))
+  }
+
+  /** A field's error goes away on its next valid input; the panel is not redrawn, so the caret stays put. */
+  private clearSolvedTrainerErrors(): void {
+    const shown = this.trainerDraft.errors
+    const result = validateTrainer(this.trainerDraft)
+    const still = result.ok ? {} : result.errors
+    const errors: TrainerDraft["errors"] = {}
+    for (const field of TRAINER_FIELDS) {
+      if (!shown[field]) continue
+      if (still[field]) {
+        errors[field] = shown[field]
+        continue
+      }
+      const input = this.root.querySelector<HTMLElement>(`#metronome-trainer-${field}`)
+      input?.removeAttribute("aria-invalid")
+      input?.removeAttribute("aria-describedby")
+      this.root.querySelector(`#metronome-trainer-${field}-error`)?.remove()
+    }
+    this.trainerDraft = {...this.trainerDraft, errors}
+  }
+
+  /** The progress line of the run: "70→80 bpm · Step 3 of 5", or "Target reached · holding" (FR-014). */
+  private trainerProgress(): string | null {
+    const run = this.trainerRun
+    if (!run || run.phase === "finished") return null
+    if (run.phase === "holding") return t("practice.metronome.trainer.reached")
+    const {settings, shownIndex} = run
+    const step = t("practice.metronome.trainer.step_of", {n: shownIndex + 1, m: stepCount(settings)})
+    return `${formatTempoRange(stepBpm(settings, shownIndex), settings.targetBpm)} · ${step}`
+  }
+
+  /** The `data-trainer*` test hooks and the progress line, written in place (R-06). */
+  private syncTrainerView(): void {
+    const run = this.trainerRun && this.trainerRun.phase !== "finished" ? this.trainerRun : null
+    this.root.dataset.trainer = run ? run.phase : "idle"
+    if (run) this.root.dataset.trainerStep = String(run.shownIndex + 1)
+    else delete this.root.dataset.trainerStep
+    const progress = this.root.querySelector<HTMLElement>("#metronome-trainer-progress")
+    if (!progress) return
+    const text = this.trainerProgress()
+    progress.textContent = text ?? ""
+    progress.toggleAttribute("hidden", !text)
+  }
+
+  /** One polite announcement; a pending manual "Tempo N bpm" would talk over it, so it is dropped (R-10). */
+  private announceTrainer(text: string): void {
+    if (this.tempoTimer) clearTimeout(this.tempoTimer)
+    this.tempoTimer = null
+    this.status(text)
+  }
+
+  /** Follows the heard beat: one view update and one announcement per tempo change, none between (SC-006). */
+  private followTrainer(beat: Beat): void {
+    const run = this.trainerRun
+    if (!run) return
+    if (beat.bpm !== this.metroBpm) this.showHeardTempo(beat.bpm)
+    const step = stepAtBar(run.settings, beat.bar)
+    if (step.kind === "end" || step.index === run.shownIndex) return
+    run.shownIndex = step.index
+    const reached = step.kind === "hold" || step.last
+    run.phase = reached ? "holding" : "climbing"
+    this.syncTrainerView()
+    this.announceTrainer(
+      reached
+        ? t("practice.metronome.trainer.reached_announce", {bpm: step.bpm})
+        : t("practice.metronome.trainer.step", {bpm: step.bpm, n: step.index + 1, m: stepCount(run.settings)}),
+    )
   }
 
   private stepTempo(delta: StepDelta): void {
@@ -1726,6 +1914,7 @@ export class Engine {
 
   private setTempo(bpm: number): void {
     this.metroBpm = Math.min(Math.max(bpm, MIN_BPM), MAX_BPM)
+    this.endTrainerRun()
     this.metronome.setBpm(this.metroBpm)
     this.refreshMetronome()
     if (this.tempoTimer) clearTimeout(this.tempoTimer)
@@ -1744,6 +1933,7 @@ export class Engine {
       if (beat.heardAt !== undefined) probe.late.push(now - beat.heardAt)
     }
     this.metroBeat = beat.beat
+    this.followTrainer(beat)
     if (beat.beats !== this.metroBeats) {
       this.metroBeats = beat.beats
       this.refreshMetronome()
@@ -1753,6 +1943,18 @@ export class Engine {
     marks.forEach((mark, i) => (i === beat.beat ? mark.setAttribute("data-current", "") : mark.removeAttribute("data-current")))
     const text = this.root.querySelector("#metronome-beat-text")
     if (text) text.textContent = t("practice.metronome.beat_of", {n: beat.beat + 1, m: beat.beats})
+  }
+
+  /** During a run the shown tempo and "Log N bpm" follow the beat that is heard (FR-023, FR-024). */
+  private showHeardTempo(bpm: number): void {
+    this.metroBpm = bpm
+    const output = this.root.querySelector<HTMLElement>("#metronome-bpm")
+    if (output) {
+      output.dataset.bpm = String(bpm)
+      output.textContent = String(bpm)
+    }
+    const add = this.root.querySelector("#tempo-log-add")
+    if (add) add.textContent = t("practice.tempo_log.add", {bpm})
   }
 
   private onMetronomeSound(state: SoundState): void {
@@ -1844,6 +2046,15 @@ export class Engine {
     region.textContent = ""
     region.textContent = text
   }
+}
+
+const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
+
+const TRAINER_INPUTS: Record<string, TrainerField> = {
+  "metronome-trainer-start": "start",
+  "metronome-trainer-target": "target",
+  "metronome-trainer-increment": "increment",
+  "metronome-trainer-bars": "bars",
 }
 
 /** "· not saved yet": the separator is joined here, not part of the translated text. */

@@ -89,6 +89,28 @@ describe("practice re-render on language change", () => {
     expect(text("#practice-rest-title")).toBe("Today is a rest day.")
   })
 
+  describe("speed trainer progress (052)", () => {
+    const withTrainer = () =>
+      okReply({blocks: [{...BLOCKS[0]!, tools: ["metronome"], exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}] as never})
+
+    it("relabels the progress line, the summary and the form in the new language, with plurals", async () => {
+      await setup(withTrainer())
+      const radio = $("#metronome-mode-trainer") as HTMLInputElement
+      radio.checked = true
+      radio.dispatchEvent(new Event("change", {bubbles: true}))
+      expect(text("#metronome-trainer-summary")).toBe("+5 bpm a cada 4 compassos")
+      $("#metronome-toggle")!.click()
+      await flush()
+      expect(text("#metronome-trainer-progress")).toBe("60→80 bpm · Etapa 1 de 5")
+
+      changeLanguage("en-US")
+
+      expect(text("#metronome-trainer-progress")).toBe("60→80 bpm · Step 1 of 5")
+      expect(text("#metronome-trainer-summary")).toBe("+5 bpm every 4 bars")
+      expect(text("#metronome-mode legend")).toBe("Mode")
+    })
+  })
+
   describe("tablature variations (049)", () => {
     const variations = [
       {label: "Position 5", signature: "4/4", measures: 1, tempo_hint: null, notes: [[1, 1, 5, null]]},

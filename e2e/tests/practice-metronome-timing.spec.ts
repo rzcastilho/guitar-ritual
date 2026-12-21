@@ -95,3 +95,57 @@ test("@timing switching variation while running keeps the interval within 5 ms",
   const drift = after[after.length - 1] - after[0] - (after.length - 1) * 600;
   expect(Math.abs(drift), `drift ${drift.toFixed(2)} ms`).toBeLessThan(600);
 });
+
+// 052, Principle III: a speed-trainer run (200→240, +20 every bar, 2/4) keeps every interval within
+// 5 ms of its step's tempo around each change, with the tab hidden for part of the run, and neither
+// adds nor drops a click.
+test("@timing speed trainer keeps each step's interval within 5 ms while the tab is hidden", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInFresh(page);
+  const weekday = ((new Date().getUTCDay() + 6) % 7) + 1;
+  await seedPlan(page, [{ day: weekday, count: 1, duration_minutes: 5, tools: ["metronome"], start_bpm: 60, target_bpm: 80 }]);
+  await openPractice(page);
+
+  await page.locator("#metronome-signature-2-4").check();
+  await page.locator("#metronome-mode-trainer").check();
+  await page.locator("#metronome-trainer-start").fill("200");
+  await page.locator("#metronome-trainer-target").fill("240");
+  await page.locator("#metronome-trainer-increment").fill("20");
+  await page.locator("#metronome-trainer-bars").fill("1");
+  await page.locator("#metronome-trainer-hold").check();
+  await page.locator("#metronome-toggle").click();
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-metronome-sound", "running");
+
+  // Steps of one 2/4 bar: 2 clicks at 200, 2 at 220, 2 at 240, then 240 until the end. Hide the
+  // tab for the second part of the hold so the scheduler's look-ahead alone carries the clicks.
+  const front = await page.context().newPage();
+  await page.waitForTimeout(3_000);
+  await front.goto("about:blank");
+  await front.bringToFront();
+  await setVisibility(page, "hidden");
+  await page.waitForTimeout(12_000);
+  await page.bringToFront();
+  await setVisibility(page, "visible");
+  await page.waitForTimeout(3_000);
+  await expect(page.locator("#practice-engine")).toHaveAttribute("data-trainer", "holding");
+
+  const { clicks } = await metronomeProbe(page);
+  const sorted = [...clicks].sort((a, b) => a - b);
+  // 18 s at 240 bpm after a 1.7 s climb: well over the six clicks of the climb itself.
+  expect(sorted.length).toBeGreaterThan(60);
+
+  // The interval after click i is the beat length of the tempo click i is played at.
+  const tempoOfClick = (index: number) => (index < 2 ? 200 : index < 4 ? 220 : 240);
+  let worst = 0;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const error = Math.abs(sorted[i + 1] - sorted[i] - 60_000 / tempoOfClick(i));
+    worst = Math.max(worst, error);
+    expect(error, `interval after click ${i}`).toBeLessThanOrEqual(5);
+  }
+  expect(worst).toBeLessThanOrEqual(5);
+
+  // No extra and no missing click: the whole run is on the 240 bpm grid after the climb.
+  const span = sorted[sorted.length - 1] - sorted[4];
+  const expected = (sorted.length - 5) * (60_000 / 240);
+  expect(Math.abs(span - expected), `drift ${(span - expected).toFixed(2)} ms`).toBeLessThan(60_000 / 240);
+});

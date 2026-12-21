@@ -87,8 +87,13 @@ A tool panel, centered content, spacing `space.9` (20).
 3. **Fine adjustment:** four buttons in a four-column grid, spaced `space.4`: −5, −1, +1, +5. Height 44, `radius.md`, `bg.raised` background, `border.control` border.
 4. **Actions:** "Start metronome" or "Stop metronome" (Parar metrônomo) as secondary, height 48, taking two thirds (the session's own start is the page's primary action, so a tool's start is never an accent fill); "Tap" as outline, one third.
 5. **Time signature:** label in 13 and a pill segmented control with 2/4, 3/4, 4/4, 6/8.
+6. **Speed trainer (052):** below the time signature, after the metronome's own controls, which stay in both modes.
+   - **Mode control:** label "Mode" in 13 and a pill segmented control (02 §2.3) of two native radios, "Fixed" (default on every load) and "Speed trainer". The options are 44 high; the arrow keys move between them.
+   - **Form** (shown only in Speed trainer mode): four text fields (02 §3) with a visible label above each: start tempo, target tempo, increase per step, step length in bars. Each is a numeric text field, height 44, `radius.md`, `border.control` border, tabular figures. Two fields per row while the panel is wide enough for a 120-point field, one per row below. A refused field shows `border.danger` and, below it, its message in `text.danger` with an icon (never color alone); the field points at the message with `aria-describedby` and carries `aria-invalid`. Below the fields, "At the target" is a radio group of two toggle chips (02 §2.1), "Hold at target" (default) and "Stop at target"; a 13-point note states the rule ("+5 bpm every 2 bars").
+   - **Progress line:** visible only during a run, `text.primary`, 13, semibold, tabular figures: "60→80 bpm · Step 3 of 5", then "Target reached · holding". It is not a live region: each tempo change is announced once through the session's polite status region, the refusal of a start through the alert region.
+   - **States:** Fixed (form hidden); trainer idle (form shown, prefilled from the focused block's tempo range); trainer invalid (errors shown, focus on the first invalid field, no sound); climbing (progress line shows the step, the tempo above shows the heard step's BPM); holding (progress line shows the target reached, the metronome keeps playing); finished ("Stop at target": playback stopped on the target's tempo, the form keeps its settings). Any manual change of tempo or a switch to Fixed ends the run and keeps the metronome at the chosen or heard tempo.
 
-The indicator changes at the same instant as the click, with no transition.
+The indicator changes at the same instant as the click, with no transition. A trainer step changes the tempo only on the first beat of a bar, at the click, with the same absence of transition.
 
 ## 9. Tuner
 
