@@ -1,6 +1,20 @@
 <!--
 Sync Impact Report
-Version change: 1.6.0 -> 1.7.0 (MINOR: materially expanded guidance)
+Version change: 1.7.0 -> 1.8.0 (MINOR: materially changed guidance; no principle or stack change)
+Modified: Development Workflow and Quality Gates: the full browser suite moves from the feature's
+final task to CI. Sessions never run it; the final gate task is `scripts/check.sh fast` plus
+`test:only` runs of the specs the feature adds or affects. The full suite is a merge gate, started
+by the `e2e` label on the pull request.
+Rationale: the 14 browser groups take about 75 minutes one after another, more than the 50-minute
+session deadline, so the final gate task stayed unchecked and failed the feature
+(053-allow-more-than-one-active, T061). CI runs the groups in parallel in about 15 minutes.
+Impact: features that have not reached `plan` follow the new rules; `analyze` flags a tasks.md or
+quickstart.md that schedules the full browser suite. Features already planned keep their tasks
+unless the operator decides otherwise.
+Templates: no change. `AGENTS.md`, `docs/operations/fly-deploy.md` and
+`.github/workflows/tests.yml` updated.
+Migration: none.
+Previous (1.6.0 -> 1.7.0): MINOR, materially expanded guidance.
 Modified: Development Workflow and Quality Gates gains one bullet on the size of a browser group: no
 group in `e2e/groups.json` owns more than ~400 tests or ~8 minutes of single-worker test time; a group
 that outgrows this is split into named groups by feature area, not sharded and not given more workers.
@@ -269,15 +283,20 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
 - A targeted browser test run (one spec or a few) MUST skip project dependencies:
   `npm --prefix e2e run test:only -- <pattern>`. A plain `npm --prefix e2e test -- <pattern>` runs
   every project the selected specs depend on, which is nearly the whole suite.
-- The full browser suite (`npm --prefix e2e test`, run by `scripts/check.sh`) runs at most once per
-  feature, as the final gate. Plans and tasks MUST NOT schedule extra full-suite runs, and a task that
-  checks that an existing spec still passes MUST name the targeted command.
+- Autonomous sessions MUST NOT run the full browser suite: no `npm --prefix e2e test`, no
+  `scripts/check.sh` without arguments, no `scripts/check.sh browser` without a group. Plans and tasks
+  MUST NOT schedule it. The final gate task of a feature is `scripts/check.sh fast` plus targeted
+  `test:only` runs of the specs the feature adds or affects, and a task that checks that an existing
+  spec still passes MUST name the targeted command.
+- The full browser suite runs in CI and is a merge gate: the operator adds the `e2e` label to the pull
+  request when it is ready to merge, and the `Browser suite` check MUST pass on its last commit. It
+  MUST NOT be a checkbox task in `tasks.md`.
 - No browser group in `e2e/groups.json` owns more than ~400 tests or ~8 minutes of single-worker test
   time (a CI leg stays within 10 minutes with set-up). A group that outgrows this MUST be split into
   named groups by feature area, not sharded and not given more workers. `check:groups -- --union`
   enforces the test count; the minutes are judged from the CI run.
-- quickstart.md "Automated checks" tables MUST list targeted browser test commands with `test:only`;
-  the full suite appears only as the final `scripts/check.sh` row.
+- quickstart.md "Automated checks" tables MUST list targeted browser test commands with `test:only`,
+  and `scripts/check.sh fast` as the final row; the full suite is not listed.
 - Every `tasks.md` that adds or changes a route MUST include a task that adds the route to the
   screen registry and to the runtime conformance audit (Principle VIII, rules 1 and 2).
 - After the pull requests of a wave are merged and deployed, every registry route MUST be opened in
@@ -300,4 +319,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.7.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-19
+**Version**: 1.8.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-23

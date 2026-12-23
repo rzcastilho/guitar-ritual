@@ -7,6 +7,7 @@ name: Tests
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled] # labeled: the `e2e` label starts the browser suite
   push:
     branches: [main]
   schedule:
@@ -17,13 +18,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.event_name }}-${{ github.ref }}
+  # Adding any label but `e2e` gets a group of its own: it runs no job and must not cancel a check.
+  group: >-
+    tests-${{ github.event_name }}-${{ github.event.action == 'labeled' && github.event.label.name != 'e2e'
+    && github.run_id || github.ref }}
   # A new push replaces the running check of its pull request; a run in progress on main finishes.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   fast:
     name: Fast checks
+    if: github.event.action != 'labeled' || github.event.label.name == 'e2e'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -70,8 +75,12 @@ jobs:
   # The group names come from e2e/groups.json, so a new group needs no edit here.
   browser-groups:
     name: Browser groups
-    # Too slow for every pull request: there, start it by hand (workflow_dispatch) when needed.
-    if: github.event_name != 'pull_request'
+    # Too slow for every pull request: there, add the `e2e` label when it is ready to merge. While the
+    # label is on, every new push runs the suite again.
+    if: >-
+      github.event_name != 'pull_request'
+      || (contains(github.event.pull_request.labels.*.name, 'e2e')
+      && (github.event.action != 'labeled' || github.event.label.name == 'e2e'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -153,7 +162,7 @@ jobs:
   browser:
     name: Browser suite
     needs: [browser-groups, browser-group]
-    if: ${{ always() && github.event_name != 'pull_request' }}
+    if: ${{ always() && needs.browser-groups.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

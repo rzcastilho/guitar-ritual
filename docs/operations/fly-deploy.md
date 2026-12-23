@@ -97,7 +97,7 @@ check does not pass.
 | `backup-freshness.yml` | daily 15:03 UTC | Fails when the newest backup is older than 36 h |
 | `uptime-check.yml` | every 2 h | `GET https://fretmonk.app/health`, two attempts 60 s apart (cold-start grace) |
 | `capacity-check.yml` | every 2 h | Disk and memory of `fretmonk-db` through Fly Prometheus |
-| `tests.yml` | pull requests, pushes to `main`, daily 06:17 UTC, manual | Stages of `scripts/check.sh`: `fast` on every run, `browser` (Playwright) on every run except pull requests |
+| `tests.yml` | pull requests, pushes to `main`, daily 06:17 UTC, manual | Stages of `scripts/check.sh`: `fast` on every run, `browser` (Playwright) on every run except pull requests without the `e2e` label |
 | `restore-rehearsal.yml` | manual | Restores a dump into a throwaway Postgres and checks integrity |
 
 Repository secrets and variables:

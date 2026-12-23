@@ -28,9 +28,10 @@ This is a web application written using the Phoenix web framework.
   `--no-deps`; unchanged by the groups), e.g. `npm --prefix e2e run test:only -- practice-metronome-timing`.
   **Never** use plain `npm --prefix e2e test -- <pattern>` for a targeted run
 - **Never** run the full suite to check that the e2e stack works; a targeted spec does that in seconds
-- The full suite (`npm --prefix e2e test`, also run by `scripts/check.sh`) takes about 20 minutes on one
-  worker: run it once per feature, last, as the final gate. To recheck one group, use
-  `scripts/check.sh browser <group>`
+- **Never** run the full suite in an autonomous session (`npm --prefix e2e test`, `scripts/check.sh` or
+  `scripts/check.sh browser` without a group): it takes over an hour on one worker. CI runs it on the pull
+  request once the `e2e` label is added, as a merge gate. A feature's final gate is `scripts/check.sh fast`
+  plus `test:only` runs of the specs it adds or affects
 
 ### Phoenix v1.8 guidelines
 
