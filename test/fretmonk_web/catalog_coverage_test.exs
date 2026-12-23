@@ -238,7 +238,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
 
     test "the copy texts exist in both catalogs" do
       keys = ~w(gallery.copy.button gallery.copy.in_progress plan.copy.team_mark
-                plan.copy.activate_title plan.copy.activate_body plan.copy.make_active plan.copy.not_now
+                plan.copy.activate_title plan.copy.activate_body plan.copy.activate plan.copy.not_now
                 plan.origin.copied_from exercise.origin.from_team)
 
       for locale <- ["pt_BR", "en"] do

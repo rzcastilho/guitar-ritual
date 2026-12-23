@@ -36,6 +36,7 @@ defmodule Fretmonk.Plans do
   @max_blocks_per_day 30
   @over_limit_minutes 240
   @max_plans 100
+  @max_active_plans 3
   @copy_rate_max 10
   @copy_rate_window_s 3600
   @max_name_length 100
@@ -51,13 +52,36 @@ defmodule Fretmonk.Plans do
     end
   end
 
-  @doc "The user's active plan, or `nil`."
-  def get_active_plan(%Scope{user: user}),
-    do: Repo.one(from(p in Plan, where: p.user_id == ^user.id and p.active), @repo_opts)
+  @doc "The plan limit of the active set (FR-003)."
+  def max_active_plans, do: @max_active_plans
 
-  @doc "The active plan, else the most recently changed one, else `nil`."
+  @doc """
+  The sort key of every plan list: accent- and case-free name, creation time and id (R-03).
+  Takes a map or struct with `name`, `inserted_at` and `id`.
+  """
+  def plan_order_key(%{name: name, inserted_at: inserted_at, id: id}),
+    do: {NameKey.normalize(name), inserted_at, id}
+
+  @doc "The user's active plans (at most #{@max_active_plans}), in plan order."
+  def list_active_plans(%Scope{user: user}) do
+    from(p in Plan, where: p.user_id == ^user.id and p.active)
+    |> Repo.all(@repo_opts)
+    |> Enum.sort_by(&plan_order_key/1)
+  end
+
+  @doc "How many plans of the user are active, `0..#{@max_active_plans}`."
+  def active_count(%Scope{user: user}),
+    do:
+      Repo.aggregate(
+        from(p in Plan, where: p.user_id == ^user.id and p.active),
+        :count,
+        :id,
+        @repo_opts
+      )
+
+  @doc "The first active plan in plan order, else the most recently changed one, else `nil`."
   def default_plan(%Scope{user: user} = scope) do
-    get_active_plan(scope) ||
+    List.first(list_active_plans(scope)) ||
       Repo.one(
         from(p in Plan,
           where: p.user_id == ^user.id,
@@ -108,7 +132,7 @@ defmodule Fretmonk.Plans do
       }
     )
     |> Repo.all(@repo_opts)
-    |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
+    |> Enum.sort_by(&{not &1.active, plan_order_key(&1)})
   end
 
   @doc """
@@ -136,7 +160,7 @@ defmodule Fretmonk.Plans do
     )
     |> Repo.all(@repo_opts)
     |> Enum.map(&%{&1 | week_minutes: to_integer(&1.week_minutes)})
-    |> Enum.sort_by(&{not &1.active, NameKey.normalize(&1.name), &1.inserted_at, &1.id})
+    |> Enum.sort_by(&{not &1.active, plan_order_key(&1)})
   end
 
   defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
@@ -185,53 +209,61 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  The blocks of `weekday` for the practice session, ordered by `position`, or `nil` without
-  an active plan. Exercise data is read at call time, never copied (FR-013).
+  The blocks of `weekday` for the practice session, one group per active plan that has blocks
+  that weekday: `[%{plan_id, plan_name, blocks}]` in plan order, blocks by `position`. Each
+  block carries its `plan_id`. Empty without an active plan or blocks. Exercise data is read
+  at call time, never copied (FR-013).
   """
-  def day_blocks(%Scope{} = scope, weekday) do
-    case get_active_plan(scope) do
-      nil ->
-        nil
-
-      %Plan{} = plan ->
-        blocks =
-          from(b in Block,
-            join: e in Exercise,
-            on: e.id == b.exercise_id,
-            where: b.plan_id == ^plan.id and b.day == ^weekday,
-            order_by: [asc: b.position],
-            select: %{
-              id: b.id,
-              exercise_id: b.exercise_id,
-              position: b.position,
-              duration_minutes: b.duration_minutes,
-              notes: b.notes,
-              tools: b.tools,
-              start_bpm: b.start_bpm,
-              target_bpm: b.target_bpm,
-              exercise_name: e.name,
-              category: e.category,
-              origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
-              instructions: e.instructions,
-              tuning: e.tuning,
-              tablatures: e.tablatures,
-              fretboard: e.fretboard,
-              chords: e.chords,
-              chord_label_mode: e.chord_label_mode
-            }
-          )
-          |> Repo.all(@repo_opts)
-          |> Templates.localize(Languages.content(scope.user.locale),
-            id: :exercise_id,
-            name: :exercise_name,
-            template?: &(&1.origin == "template")
-          )
-          |> Enum.map(&%{&1 | tools: Tool.readable(&1.tools)})
-          |> Enum.map(&with_fretboard/1)
-          |> Enum.map(&with_tablatures/1)
-
-        %{plan_id: plan.id, blocks: blocks |> with_clips() |> with_audio()}
-    end
+  def active_day_blocks(%Scope{user: user} = scope, weekday) do
+    from(b in Block,
+      join: p in Plan,
+      on: p.id == b.plan_id,
+      join: e in Exercise,
+      on: e.id == b.exercise_id,
+      where: p.user_id == ^user.id and p.active and b.day == ^weekday,
+      order_by: [asc: b.position],
+      select: %{
+        id: b.id,
+        plan_id: b.plan_id,
+        plan: %{id: p.id, name: p.name, inserted_at: p.inserted_at},
+        exercise_id: b.exercise_id,
+        position: b.position,
+        duration_minutes: b.duration_minutes,
+        notes: b.notes,
+        tools: b.tools,
+        start_bpm: b.start_bpm,
+        target_bpm: b.target_bpm,
+        exercise_name: e.name,
+        category: e.category,
+        origin: fragment("CASE WHEN ? IS NULL THEN 'own' ELSE 'template' END", e.team_key),
+        instructions: e.instructions,
+        tuning: e.tuning,
+        tablatures: e.tablatures,
+        fretboard: e.fretboard,
+        chords: e.chords,
+        chord_label_mode: e.chord_label_mode
+      }
+    )
+    |> Repo.all(@repo_opts)
+    |> Templates.localize(Languages.content(scope.user.locale),
+      id: :exercise_id,
+      name: :exercise_name,
+      template?: &(&1.origin == "template")
+    )
+    |> Enum.map(&%{&1 | tools: Tool.readable(&1.tools)})
+    |> Enum.map(&with_fretboard/1)
+    |> Enum.map(&with_tablatures/1)
+    |> with_clips()
+    |> with_audio()
+    |> Enum.group_by(& &1.plan)
+    |> Enum.sort_by(fn {plan, _blocks} -> plan_order_key(plan) end)
+    |> Enum.map(fn {plan, blocks} ->
+      %{
+        plan_id: plan.id,
+        plan_name: plan.name,
+        blocks: Enum.map(blocks, &Map.delete(&1, :plan))
+      }
+    end)
   end
 
   # Template names in the user's content language; own exercises keep their text (R-09).
@@ -329,26 +361,22 @@ defmodule Fretmonk.Plans do
     Enum.map(blocks, &Map.put(&1, :audio, Map.get(by_exercise, &1.exercise_id, [])))
   end
 
-  @doc "Number of blocks of each weekday `1..7`; of the active plan; all zeros without one."
-  def day_counts(%Scope{} = scope) do
+  @doc "Number of blocks of each weekday `1..7`, summed over the active plans; all zeros without one."
+  def day_counts(%Scope{user: user}) do
     zeros = Map.new(Day.all(), &{&1, 0})
 
-    case get_active_plan(scope) do
-      nil ->
-        zeros
+    counts =
+      from(b in Block,
+        join: p in Plan,
+        on: p.id == b.plan_id,
+        where: p.user_id == ^user.id and p.active,
+        group_by: b.day,
+        select: {b.day, count(b.id)}
+      )
+      |> Repo.all(@repo_opts)
+      |> Map.new()
 
-      %Plan{} = plan ->
-        counts =
-          from(b in Block,
-            where: b.plan_id == ^plan.id,
-            group_by: b.day,
-            select: {b.day, count(b.id)}
-          )
-          |> Repo.all(@repo_opts)
-          |> Map.new()
-
-        Map.merge(zeros, counts)
-    end
+    Map.merge(zeros, counts)
   end
 
   @doc """
@@ -390,8 +418,7 @@ defmodule Fretmonk.Plans do
       if count >= @max_plans do
         {:limit, @max_plans}
       else
-        active =
-          not Repo.exists?(from(p in Plan, where: p.user_id == ^user.id and p.active), @repo_opts)
+        active = active_count(%Scope{user: user}) == 0
 
         case Repo.insert(Plan.create_changeset(user.id, name, active), @repo_opts) do
           {:ok, plan} -> {:ok, %{plan: plan, activated: active}, %{plan_id: plan.id}}
@@ -815,12 +842,15 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  Makes `plan_id` the user's only active plan, at most once per `request_id` (R-02, R-03).
-  Activating the active plan is a no-op success; `updated_at` is untouched.
+  Adds `plan_id` to the user's active set (at most #{@max_active_plans}), at most once per
+  `request_id` (R-01, R-02). Other plans are untouched. Activating an active plan is a no-op
+  success, even at the limit; `updated_at` is untouched. An inactive plan with the set full is
+  refused and the request is not recorded (FR-024a).
 
-  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, errors}` or `:gone`.
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:limit, :active_plans}`,
+  `{:invalid, errors}` or `:gone`.
   """
-  def activate_plan(%Scope{user: user}, request_id, plan_id) do
+  def activate_plan(%Scope{user: user} = scope, request_id, plan_id) do
     with_request(user.id, request_id, "activate", fn ->
       with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
            %Plan{} = plan <-
@@ -828,13 +858,45 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
-        from(p in Plan, where: p.user_id == ^user.id and p.active and p.id != ^plan.id)
-        |> Repo.update_all([set: [active: false]], @repo_opts)
+        cond do
+          plan.active ->
+            {:ok, %{plan: plan}, %{plan_id: plan.id}}
 
-        from(p in Plan, where: p.id == ^plan.id)
-        |> Repo.update_all([set: [active: true]], @repo_opts)
+          active_count(scope) >= @max_active_plans ->
+            {:limit, :active_plans}
 
-        {:ok, %{plan: %{plan | active: true}}, %{plan_id: plan.id}}
+          true ->
+            from(p in Plan, where: p.id == ^plan.id)
+            |> Repo.update_all([set: [active: true]], @repo_opts)
+
+            {:ok, %{plan: %{plan | active: true}}, %{plan_id: plan.id}}
+        end
+      else
+        _ -> :gone
+      end
+    end)
+  end
+
+  @doc """
+  Removes `plan_id` from the active set, at most once per `request_id` (R-02). Deactivating an
+  inactive plan is a no-op success; other plans are untouched.
+
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, errors}` or `:gone`.
+  """
+  def deactivate_plan(%Scope{user: user}, request_id, plan_id) do
+    with_request(user.id, request_id, "deactivate", fn ->
+      with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+           %Plan{} = plan <-
+             Repo.one(
+               from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+               @repo_opts
+             ) do
+        if plan.active do
+          from(p in Plan, where: p.id == ^plan.id)
+          |> Repo.update_all([set: [active: false]], @repo_opts)
+        end
+
+        {:ok, %{plan: %{plan | active: false}}, %{plan_id: plan.id}}
       else
         _ -> :gone
       end
@@ -843,11 +905,12 @@ defmodule Fretmonk.Plans do
 
   @doc """
   Deletes `plan_id` with its blocks, at most once per `request_id` (R-08). Completed sessions
-  and day states are kept with a `NULL` plan; no other plan becomes active.
+  and day states are kept with a `NULL` plan; no other plan changes.
 
-  Returns `{:ok, %{plan_id: id, was_active: boolean, duplicate: boolean}}` or `:gone`.
+  Returns `{:ok, %{plan_id: id, was_active: boolean, active_left: 0..#{@max_active_plans},
+  duplicate: boolean}}` or `:gone`.
   """
-  def delete_plan(%Scope{user: user}, request_id, plan_id) do
+  def delete_plan(%Scope{user: user} = scope, request_id, plan_id) do
     with_request(user.id, request_id, "delete", fn ->
       with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
            %Plan{} = plan <-
@@ -858,8 +921,10 @@ defmodule Fretmonk.Plans do
         Publications.withdraw_for_plan_deletion!(plan.id)
         Repo.delete!(plan, @repo_opts)
 
-        {:ok, %{plan_id: plan.id, was_active: plan.active},
-         %{plan_id: plan.id, was_active: plan.active}}
+        active_left = active_count(scope)
+
+        {:ok, %{plan_id: plan.id, was_active: plan.active, active_left: active_left},
+         %{plan_id: plan.id, was_active: plan.active, active_left: active_left}}
       else
         _ -> :gone
       end
@@ -891,7 +956,8 @@ defmodule Fretmonk.Plans do
     end
   end
 
-  defp replay(user_id, "activate", %{"plan_id" => plan_id}) do
+  defp replay(user_id, action, %{"plan_id" => plan_id})
+       when action in ["activate", "deactivate"] do
     case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
       nil -> Repo.rollback(:gone)
       plan -> %{plan: plan, duplicate: true}
@@ -899,8 +965,13 @@ defmodule Fretmonk.Plans do
   end
 
   # The plan is gone by design: the stored outcome is the answer.
-  defp replay(_user_id, "delete", %{"plan_id" => plan_id, "was_active" => was_active}),
-    do: %{plan_id: plan_id, was_active: was_active, duplicate: true}
+  defp replay(_user_id, "delete", %{"plan_id" => plan_id, "was_active" => was_active} = result),
+    do: %{
+      plan_id: plan_id,
+      was_active: was_active,
+      active_left: Map.get(result, "active_left", 0),
+      duplicate: true
+    }
 
   defp replay(user_id, "copy", %{"plan_id" => plan_id}) do
     case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do

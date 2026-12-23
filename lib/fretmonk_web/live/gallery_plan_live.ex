@@ -90,8 +90,16 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   def handle_event("activate_copy", _params, %{assigns: %{copy: %{id: copy_id}}} = socket) do
     case Plans.activate_plan(socket.assigns.current_scope, Ecto.UUID.generate(), copy_id) do
-      {:ok, _} -> {:noreply, redirect(socket, to: ~p"/practice")}
-      _ -> {:noreply, redirect(socket, to: ~p"/plan/#{copy_id}")}
+      {:ok, _} ->
+        {:noreply, redirect(socket, to: ~p"/practice")}
+
+      # The copy stays saved, inactive: close the question and say why it was not activated.
+      {:limit, :active_plans} ->
+        message = gettext("plans.error.active_limit", count: Plans.max_active_plans())
+        {:noreply, assign(socket, copy: nil, copy_error: message)}
+
+      _ ->
+        {:noreply, redirect(socket, to: ~p"/plan/#{copy_id}")}
     end
   end
 

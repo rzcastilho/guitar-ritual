@@ -14,6 +14,8 @@ import {restoreRemaining} from "./timer"
 
 export type PracticeBlock = {
   id: string
+  /** The plan the block belongs to; `null` for a reply without plan ids (an older server). */
+  planId: string | null
   position: number
   durationMinutes: number
   notes: string | null
@@ -66,6 +68,7 @@ export type ServerAudio = {
 /** A block as sent by the `load` reply. */
 export type ServerBlock = {
   id: string
+  plan_id?: string | null
   position: number
   duration_minutes: number
   notes?: string | null
@@ -107,10 +110,16 @@ export type BlockStatus = "pending" | "in_progress" | "completed"
 
 export type ViewName = "session" | "summary"
 
+/** A plan that contributes blocks to the session, in plan order. */
+export type PlanGroup = {id: string; name: string}
+
 export type Session = {
   date: string
   weekday: number
+  /** The single contributing plan; `null` when several contribute (or none). */
   planId: string | null
+  /** The contributing plans in plan order; the blocks are grouped by them. */
+  plans: PlanGroup[]
   blocks: PracticeBlock[]
   entries: Record<string, Entry>
   focusBlockId: string | null
@@ -119,12 +128,15 @@ export type Session = {
 
 export type Completion = {
   session_id: string
+  /** The plan shared by every block of the completion; `null` when they span several (R-07). */
+  plan_id: string | null
   blocks: {block_id: string; duration_minutes: number}[]
 }
 
 export function toPracticeBlock(block: ServerBlock): PracticeBlock {
   return {
     id: block.id,
+    planId: block.plan_id ?? null,
     position: block.position,
     durationMinutes: block.duration_minutes,
     notes: block.notes ?? null,
@@ -190,11 +202,12 @@ export function createSession(input: {
   date: string
   weekday: number
   planId: string | null
+  plans?: PlanGroup[]
   blocks: PracticeBlock[]
 }): Session {
   const entries: Record<string, Entry> = {}
   for (const block of input.blocks) entries[block.id] = {remainingMs: durationMs(block), completed: false}
-  const session: Session = {...input, entries, focusBlockId: null, countedBlockIds: []}
+  const session: Session = {...input, plans: input.plans ?? [], entries, focusBlockId: null, countedBlockIds: []}
   return {...session, focusBlockId: initialFocus(session)}
 }
 
@@ -357,8 +370,26 @@ export function pendingCompletion(session: Session, uuid: () => string): Complet
   if (fresh.length === 0) return null
   return {
     session_id: uuid(),
+    plan_id: sharedPlanId(fresh) ?? (session.plans.length <= 1 ? session.planId : null),
     blocks: fresh.map(block => ({block_id: block.id, duration_minutes: block.durationMinutes})),
   }
+}
+
+/** The plan every block belongs to; `null` when they differ or any has none. */
+function sharedPlanId(blocks: PracticeBlock[]): string | null {
+  const first = blocks[0]?.planId ?? null
+  return first !== null && blocks.every(block => block.planId === first) ? first : null
+}
+
+/** The plan ids of a session whose per-session storage keys must be cleared. */
+export function sessionPlanIds(session: Session): string[] {
+  const ids = new Set(session.blocks.map(block => block.planId ?? session.planId ?? ""))
+  return [...ids]
+}
+
+/** The key of a session across plans: its single plan, else the contributing plans joined. */
+export function sessionKey(session: Session): string {
+  return session.planId ?? session.plans.map(plan => plan.id).join("+")
 }
 
 /** Adds the blocks of a recorded completion to the counted set. */
@@ -383,6 +414,18 @@ export function newerState(local: SavedState | undefined, server: SavedState | n
   if (!local) return server ?? null
   if (!server) return local
   return Date.parse(server.saved_at) > Date.parse(local.saved_at) ? server : local
+}
+
+/**
+ * The newer of two saved states with the older one's block entries underneath (R-05): focus and
+ * `saved_at` come from the newer, and a block only the older one knows keeps its entry, so the
+ * progress of a plan deactivated since comes back when it is activated again.
+ */
+export function overlayState(local: SavedState | undefined, server: SavedState | null | undefined): SavedState | null {
+  const newer = newerState(local, server)
+  if (!newer) return null
+  const older = newer === local ? server : local
+  return older ? {...newer, blocks: {...older.blocks, ...newer.blocks}} : newer
 }
 
 /**

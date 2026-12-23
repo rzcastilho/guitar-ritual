@@ -44,12 +44,14 @@ import {
   displayStatus,
   completeBlock,
   createSession,
+  sessionKey,
+  sessionPlanIds,
   durationMs,
   entryOf,
   findBlock,
   markCounted,
   mergeState,
-  newerState,
+  overlayState,
   nextPending,
   pendingCompletion,
   restartBlock,
@@ -62,6 +64,7 @@ import {
   type ServerTempoEntry,
   viewOf,
   type Completion,
+  type PlanGroup,
   type PracticeBlock,
   type SavedState,
   type ServerBlock,
@@ -92,6 +95,7 @@ import {
   paintNoteReaderReading,
   paintNoteReaderTrail,
   renderTempoLog,
+  renderPlanGroup,
   renderSummary,
   renderTimerCard,
 } from "./render"
@@ -103,6 +107,7 @@ export type LoadReply =
   | {
       status: "ok"
       plan_id: string | null
+      plans?: PlanGroup[]
       today_weekday: number
       rest_day: boolean
       day_counts?: Record<string, number>
@@ -116,7 +121,7 @@ export type LoadReply =
 export type DayReply =
   | {status: "no_plan"}
   | {status: "empty" | "invalid" | "retry"; message?: string}
-  | {status: "ok"; plan_id: string | null; practiced_weekday: number; blocks: ServerBlock[]; state?: SavedState | null; tempo_entries?: ServerTempoEntry[] | null}
+  | {status: "ok"; plan_id: string | null; plans?: PlanGroup[]; practiced_weekday: number; blocks: ServerBlock[]; state?: SavedState | null; tempo_entries?: ServerTempoEntry[] | null}
 
 export type EngineIO = {
   push: (event: string, payload: object, onReply: (reply: LoadReply & DayReply) => void) => void
@@ -498,12 +503,13 @@ export class Engine {
 
   private openBlocks(
     weekday: number,
-    reply: {plan_id: string | null; blocks: ServerBlock[]; state?: SavedState | null; tempo_entries?: ServerTempoEntry[] | null},
+    reply: {plan_id: string | null; plans?: PlanGroup[]; blocks: ServerBlock[]; state?: SavedState | null; tempo_entries?: ServerTempoEntry[] | null},
   ): void {
     const fresh = createSession({
       date: this.day!.date,
       weekday,
       planId: reply.plan_id,
+      plans: reply.plans ?? [],
       blocks: reply.blocks.map(toPracticeBlock),
     })
     void this.restore(fresh, reply.state ?? null, toTempoEntries(reply))
@@ -568,7 +574,7 @@ export class Engine {
   }
 
   /**
-   * Lays the newer of the device mirror and the server state over today's blocks (R-11), then
+   * Lays the newer of the device mirror and the server state, over the older one's block entries (R-05), over today's blocks (R-11), then
    * records a completion the saved progress already implies (R-10). Runs once per load.
    */
   private async restore(fresh: Session, server: SavedState | null, tempoEntries: ServerTempoEntry[] = []): Promise<void> {
@@ -586,7 +592,7 @@ export class Engine {
     this.tempoLog = TempoLog.from(tempoEntries, pendingFacts)
     this.metroFocus = null
 
-    const chosen = newerState(local, server)
+    const chosen = overlayState(local, server)
     let session = fresh
     if (chosen) {
       session = mergeState(fresh, restoreCheckpoint(chosen))
@@ -893,7 +899,7 @@ export class Engine {
       kind,
       date: session.date,
       weekday: session.weekday,
-      plan_id: session.planId,
+      plan_id: blockId ? (findBlock(session, blockId)?.planId ?? session.planId) : session.planId,
       state: this.stateSnapshot(),
       ...(blockId ? {block_id: blockId} : {}),
     }
@@ -910,7 +916,7 @@ export class Engine {
         kind: "session_completed",
         date: session.date,
         weekday: session.weekday,
-        plan_id: session.planId,
+        plan_id: completion.plan_id,
         session_id: completion.session_id,
         blocks: completion.blocks,
       })
@@ -1155,7 +1161,7 @@ export class Engine {
     if (this.summaryShowing()) {
       this.recorder.stop()
       this.noteReader.stop()
-      forgetSession(session.planId ?? "", session.date)
+      for (const planId of sessionPlanIds(session)) forgetSession(planId, session.date)
     }
     this.syncMetronomeFocus()
     const frame = this.ensureFrame()
@@ -1206,7 +1212,7 @@ export class Engine {
 
   private listItems(): HTMLElement[] {
     const session = this.session!
-    return session.blocks.map((block, index) => {
+    const items = session.blocks.map((block, index) => {
       const status = blockStatus(session, block.id)
       const focused = session.focusBlockId === block.id
       return renderBlockItem(block, status, {
@@ -1217,6 +1223,14 @@ export class Engine {
         pending: this.pendingBlockIds.has(block.id),
       })
     })
+    // One plan: the flat list of today. Two or more: a labelled group per plan (R-11).
+    if (session.plans.length < 2) return items
+    return session.plans.map(plan =>
+      renderPlanGroup(
+        plan,
+        items.filter((_, index) => session.blocks[index]?.planId === plan.id),
+      ),
+    )
   }
 
   private focusView(): HTMLElement[] {
@@ -1468,7 +1482,7 @@ export class Engine {
     this.metroFocus = id
     this.variationIndex = block?.tablatures
       ? remembered(
-          session.planId ?? "",
+          block.planId ?? session.planId ?? "",
           session.date,
           block.id,
           block.tablatures.map(tab => tab.label),
@@ -1520,7 +1534,7 @@ export class Engine {
     const tablature = block.tablatures?.[index]
     if (!tablature) return
     this.variationIndex = index
-    if (tablature.label !== null) remember(session.planId ?? "", session.date, block.id, tablature.label)
+    if (tablature.label !== null) remember(block.planId ?? session.planId ?? "", session.date, block.id, tablature.label)
     if (!this.hasMetronome(block)) return
     const opening = this.openingFor(block)
     this.metroOpening = opening
@@ -2285,7 +2299,7 @@ export class Engine {
    *  same element is reused by every redraw, so the animation is never restarted. */
   private summaryMarkView(): HTMLElement | null {
     const session = this.session!
-    const key = `${SUMMARY_MARK_KEY_PREFIX}${session.date}:${session.planId ?? ""}`
+    const key = `${SUMMARY_MARK_KEY_PREFIX}${session.date}:${sessionKey(session)}`
     if (this.summaryMark?.key === key) return this.summaryMark.el
     if (this.root.dataset.animateSessionEnd !== "true") return null
     if (prefersReducedMotion(window) || !claimOnce(key)) return null

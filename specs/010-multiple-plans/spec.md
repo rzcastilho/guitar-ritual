@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Superseded in part**: FR-002, FR-004, FR-010, FR-012a, FR-012c, FR-012d and SC-006 are replaced by `specs/053-allow-more-than-one-active/spec.md` (several plans can be active at once, up to 3).
+
 **Input**: User description: "Implement the feature specified in specs/autonomous/breakdown/002-ready-made-plans/001-multiple-plans.md (id 001, multiple-plans)."
 
 ## Clarifications

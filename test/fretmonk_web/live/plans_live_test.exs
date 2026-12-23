@@ -111,14 +111,87 @@ defmodule FretmonkWeb.PlansLiveTest do
       %{first: first, second: second}
     end
 
-    test "Tornar ativo moves the tag", %{conn: conn, scope: scope, first: first, second: second} do
+    test "Tornar ativo adds a second tag", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-activate-#{second.id}") |> render_click()
 
-      assert Plans.get_active_plan(scope).id == second.id
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [first.id, second.id]
       assert has_element?(view, "#plans-active-tag-#{second.id}")
+      assert has_element?(view, "#plans-active-tag-#{first.id}")
+      assert has_element?(view, "#plans-action-status")
+    end
+
+    test "activating three plans refuses the fourth with the limit notice", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      third = plan_fixture(scope, name: "Charlie", active: false)
+      fourth = plan_fixture(scope, name: "Delta", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-activate-#{second.id}") |> render_click()
+      view |> element("#plans-activate-#{third.id}") |> render_click()
+
+      for plan <- [first, second, third] do
+        assert has_element?(view, "#plans-active-tag-#{plan.id}")
+        assert has_element?(view, "#plans-deactivate-#{plan.id}")
+        refute has_element?(view, "#plans-activate-#{plan.id}")
+      end
+
+      view |> element("#plans-activate-#{fourth.id}") |> render_click()
+
+      assert has_element?(view, "#flash-error")
+      assert length(Plans.list_active_plans(scope)) == 3
+      refute has_element?(view, "#plans-active-tag-#{fourth.id}")
+      assert has_element?(view, "#plans-activate-#{fourth.id}")
+
+      view |> element("#plans-deactivate-#{first.id}") |> render_click()
+      view |> element("#plans-activate-#{fourth.id}") |> render_click()
+
+      assert Enum.sort(Enum.map(Plans.list_active_plans(scope), & &1.id)) ==
+               Enum.sort([second.id, third.id, fourth.id])
+    end
+
+    test "Desativar leaves the other plans alone and may leave none active", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      view |> element("#plans-activate-#{second.id}") |> render_click()
+      view |> element("#plans-deactivate-#{first.id}") |> render_click()
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [second.id]
       refute has_element?(view, "#plans-active-tag-#{first.id}")
       assert has_element?(view, "#plans-action-status")
+
+      view |> element("#plans-deactivate-#{second.id}") |> render_click()
+
+      assert Plans.list_active_plans(scope) == []
+      assert has_element?(view, "#plans-no-active-notice")
+    end
+
+    test "a foreign plan id cannot be deactivated", %{conn: conn, scope: scope, first: first} do
+      other = scope_fixture()
+      foreign = plan_fixture(other, name: "Foreign", active: true)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "deactivate_plan", %{
+        "plan_id" => foreign.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert has_element?(view, "#flash-error")
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
+      assert Plans.get_plan(other, foreign.id).active
     end
 
     test "a foreign plan id cannot be activated", %{conn: conn, scope: scope, first: first} do
@@ -132,7 +205,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       })
 
       assert has_element?(view, "#flash-error")
-      assert Plans.get_active_plan(scope).id == first.id
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
     end
 
     test "Novo plano creates a plan and opens it", %{conn: conn, scope: scope, first: first} do
@@ -141,7 +214,7 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       new = Enum.find(Plans.list_plans(scope), &(&1.id != first.id and &1.name != "Bravo"))
       assert_redirect(view, ~p"/plan/#{new.id}")
-      assert Plans.get_active_plan(scope).id == first.id
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
     end
 
     test "Novo plano at the limit flashes and creates nothing", %{conn: conn, scope: scope} do
@@ -279,7 +352,7 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       assert_reply(view, %{status: "deleted"})
       refute has_element?(view, "#plans-#{second.id}")
-      assert Plans.get_active_plan(scope).id == first.id
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
       refute has_element?(view, "#plans-no-active-notice")
     end
 
@@ -297,20 +370,20 @@ defmodule FretmonkWeb.PlansLiveTest do
       })
 
       assert_reply(view, %{status: "deleted"})
-      assert Plans.get_active_plan(scope) == nil
+      assert List.first(Plans.list_active_plans(scope)) == nil
       refute has_element?(view, "#plans-#{first.id}")
       assert has_element?(view, "#plans-#{second.id}")
       assert has_element?(view, "#plans-no-active-notice")
       refute has_element?(view, "#plans-active-tag-#{second.id}")
     end
 
-    test "the active plan's armed label and hint carry the active note", %{
+    test "the active plan's armed label and hint carry the only-active note", %{
       conn: conn,
       first: first,
       second: second
     } do
       {:ok, view, _} = live(conn, ~p"/plans")
-      note = Gettext.gettext(FretmonkWeb.Gettext, "plan.delete.active_note")
+      note = Gettext.gettext(FretmonkWeb.Gettext, "plan.delete.only_active_note")
 
       first_button = view |> element("#plans-delete-#{first.id}") |> render()
       second_button = view |> element("#plans-delete-#{second.id}") |> render()
@@ -391,7 +464,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-empty-scratch") |> render_click()
 
-      plan = Plans.get_active_plan(scope)
+      plan = List.first(Plans.list_active_plans(scope))
       assert plan
       assert_redirect(view, ~p"/plan/#{plan.id}")
     end
@@ -434,6 +507,64 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       sentence = Gettext.gettext(FretmonkWeb.Gettext, "plans.delete.withdraws_publication")
       refute view |> element("#plans-delete-#{plan.id}") |> render() =~ sentence
+    end
+  end
+
+  describe "delete notes by number of active plans (SC-008)" do
+    @locales [{"en-US", "en"}, {"pt-BR", "pt_BR"}]
+
+    defp delete_button(view, plan), do: view |> element("#plans-delete-#{plan.id}") |> render()
+
+    defp note(locale, msgid),
+      do:
+        Gettext.with_locale(FretmonkWeb.Gettext, locale, fn ->
+          Gettext.gettext(FretmonkWeb.Gettext, msgid)
+        end)
+
+    for {user_locale, gettext_locale} <- @locales do
+      test "only active plan, other active plans and inactive plan (#{user_locale})", %{
+        conn: conn,
+        user: user,
+        scope: scope
+      } do
+        {:ok, _} = Fretmonk.Accounts.update_locale(scope, unquote(user_locale))
+        _ = user
+        only = plan_fixture(scope, name: "Alpha", active: true)
+        idle = plan_fixture(scope, name: "Bravo", active: false)
+        only_note = note(unquote(gettext_locale), "plan.delete.only_active_note")
+        other_note = note(unquote(gettext_locale), "plan.delete.other_active_note")
+
+        {:ok, view, _} = live(conn, ~p"/plans")
+        assert delete_button(view, only) =~ only_note
+        refute delete_button(view, only) =~ other_note
+        refute delete_button(view, idle) =~ only_note
+        refute delete_button(view, idle) =~ other_note
+
+        third = plan_fixture(scope, name: "Charlie", active: true)
+        {:ok, view, _} = live(conn, ~p"/plans")
+        assert delete_button(view, only) =~ other_note
+        assert delete_button(view, third) =~ other_note
+        refute delete_button(view, only) =~ only_note
+        refute delete_button(view, idle) =~ other_note
+      end
+    end
+
+    test "deleting one of several active plans keeps the others and shows no notice", %{
+      conn: conn,
+      scope: scope
+    } do
+      first = plan_fixture(scope, name: "Alpha", active: true)
+      second = plan_fixture(scope, name: "Bravo", active: true)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      render_hook(view, "delete_plan", %{
+        "plan_id" => first.id,
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert_reply(view, %{status: "deleted"})
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [second.id]
+      refute has_element?(view, "#plans-no-active-notice")
     end
   end
 end

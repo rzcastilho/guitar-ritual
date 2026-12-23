@@ -4122,6 +4122,27 @@ button.clip-thumb:hover .clip-thumb-play {
   list-style: none;
 }
 
+.practice-plan-group {
+  display: grid;
+  gap: var(--fm-space-4);
+}
+
+.practice-plan-group-heading {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+  font-weight: var(--fm-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.practice-plan-group-blocks {
+  display: grid;
+  gap: var(--fm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .practice-block {
   box-sizing: border-box;
   display: grid;
@@ -5394,7 +5415,7 @@ button.clip-thumb:hover .clip-thumb-play {
 /* Pending form (R-06): an item the server has not confirmed yet. The dashed border is reserved
    for it; the outer size is unchanged (the items cancel the added border with a negative margin).
    The plan items are styled in the plan-screen block. */
-#practice-blocks > li[data-pending="true"],
+#practice-blocks li[data-pending="true"],
 #practice-summary-tempos-list > li[data-pending="true"] {
   border: 2px dashed var(--fm-color-border-neutral-emphasis);
   border-radius: 4px;

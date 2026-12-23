@@ -76,7 +76,7 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       assert has_element?(
                view,
-               "#plan-board-#{Plans.get_active_plan(scope).id}[phx-hook='PlanBoard'][phx-update='ignore']"
+               "#plan-board-#{List.first(Plans.list_active_plans(scope)).id}[phx-hook='PlanBoard'][phx-update='ignore']"
              )
 
       refute has_element?(view, "#plan-empty")
@@ -722,6 +722,59 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert has_element?(view, "#practice-today", "Alpha")
     end
 
+    test "the header shows the plan's state and activates and deactivates it", %{
+      conn: conn,
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{second.id}")
+
+      assert has_element?(view, "#plan-active-state[data-active=false]")
+      assert has_element?(view, "#plan-activate")
+      refute has_element?(view, "#plan-deactivate")
+
+      view |> element("#plan-activate") |> render_click()
+
+      assert has_element?(view, "#plan-active-state[data-active=true]")
+      assert has_element?(view, "#plan-deactivate")
+      refute has_element?(view, "#plan-activate")
+      assert has_element?(view, "#plan-action-status")
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [first.id, second.id]
+
+      view |> element("#plan-deactivate") |> render_click()
+
+      assert has_element?(view, "#plan-active-state[data-active=false]")
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [first.id]
+    end
+
+    test "the header refuses a fourth active plan with the limit notice", %{
+      conn: conn,
+      scope: scope,
+      second: second
+    } do
+      plan_fixture(scope, name: "Charlie", active: true)
+      plan_fixture(scope, name: "Delta", active: true)
+      {:ok, view, _} = live(conn, ~p"/plan/#{second.id}")
+
+      view |> element("#plan-activate") |> render_click()
+
+      assert has_element?(view, "#flash-error")
+      assert has_element?(view, "#plan-active-state[data-active=false]")
+      assert length(Plans.list_active_plans(scope)) == 3
+    end
+
+    test "/plan opens the first active plan in plan order", %{
+      conn: conn,
+      scope: scope,
+      second: second
+    } do
+      Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#plan-heading", "Alpha")
+    end
+
     test "a plan deleted elsewhere is the not-found flow on refresh", %{
       conn: conn,
       scope: scope,
@@ -734,7 +787,7 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       assert_patch(view, ~p"/plan")
       assert has_element?(view, "#flash-error")
-      assert Plans.get_active_plan(scope)
+      assert List.first(Plans.list_active_plans(scope))
     end
 
     test "with no active plan the practice link asks to choose one", %{
@@ -746,7 +799,7 @@ defmodule FretmonkWeb.PlanLiveTest do
       {:ok, view, _} = live(conn, ~p"/plan/#{first.id}")
 
       assert has_element?(view, "#practice-today")
-      assert Plans.get_active_plan(scope) == nil
+      assert List.first(Plans.list_active_plans(scope)) == nil
     end
   end
 
@@ -1006,6 +1059,68 @@ defmodule FretmonkWeb.PlanLiveTest do
       {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
       render_hook(view, "withdraw_confirm", %{})
       assert has_element?(view, "#plan-published")
+    end
+  end
+
+  describe "\"Practice today\" header by number of active plans (SC-008)" do
+    for {user_locale, gettext_locale} <- [{"en-US", "en"}, {"pt-BR", "pt_BR"}] do
+      test "reads right with 0, 1 and 2 active plans (#{user_locale})", %{
+        conn: conn,
+        scope: scope
+      } do
+        {:ok, _} = Fretmonk.Accounts.update_locale(scope, unquote(user_locale))
+
+        text = fn msgid, bindings ->
+          Gettext.with_locale(FretmonkWeb.Gettext, unquote(gettext_locale), fn ->
+            Gettext.gettext(FretmonkWeb.Gettext, msgid, bindings)
+          end)
+        end
+
+        count_text = fn n ->
+          Gettext.with_locale(FretmonkWeb.Gettext, unquote(gettext_locale), fn ->
+            Gettext.ngettext(
+              FretmonkWeb.Gettext,
+              "plan.practice_today_count",
+              "plan.practice_today_count.other",
+              n,
+              count: n
+            )
+          end)
+        end
+
+        alpha = plan_fixture(scope, name: "Alpha", active: false)
+        bravo = plan_fixture(scope, name: "Bravo", active: false)
+
+        {:ok, view, _} = live(conn, ~p"/plan/#{alpha.id}")
+        assert has_element?(view, "#practice-today[href='/practice']")
+
+        assert element(view, "#practice-today") |> render() =~
+                 text.("plan.practice_today_choose", [])
+
+        {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), alpha.id)
+
+        {:ok, view, _} = live(conn, ~p"/plan/#{alpha.id}")
+        assert element(view, "#practice-today") |> render() =~ text.("plan.practice_today", [])
+
+        {:ok, view, _} = live(conn, ~p"/plan/#{bravo.id}")
+
+        assert element(view, "#practice-today") |> render() =~
+                 text.("plan.practice_today_active", name: "Alpha")
+
+        {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), bravo.id)
+
+        for plan <- [alpha, bravo] do
+          {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+          assert has_element?(view, "#practice-today[href='/practice']")
+          assert element(view, "#practice-today") |> render() =~ count_text.(2)
+        end
+      end
+    end
+
+    test "three active plans read as a count", %{conn: conn, scope: scope} do
+      plans = for name <- ~w(A B C), do: plan_fixture(scope, name: name, active: true)
+      {:ok, view, _} = live(conn, ~p"/plan/#{hd(plans).id}")
+      assert has_element?(view, "#practice-today", "3")
     end
   end
 end

@@ -396,4 +396,25 @@ defmodule Fretmonk.DataExportTest do
 
     assert [%{"tools" => ["recorder", "note_reader"]}] = exported["blocks"]
   end
+
+  describe "active plans (SC-009)" do
+    for n <- 0..3 do
+      test "a user with #{n} active plans exports exactly #{n} as active" do
+        scope = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+
+        for i <- 1..3,
+            do:
+              Fretmonk.PlansFixtures.plan_fixture(scope,
+                name: "Plan #{i}",
+                active: i <= unquote(n)
+              )
+
+        doc = scope |> export() |> decode()
+
+        assert length(doc["plans"]) == 3
+        assert Enum.count(doc["plans"], &(&1["active"] == true)) == unquote(n)
+        assert Enum.count(doc["plans"], &(&1["active"] == false)) == 3 - unquote(n)
+      end
+    end
+  end
 end

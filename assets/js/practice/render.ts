@@ -4,7 +4,7 @@
 
 import {currentLocale, t, tn} from "../i18n/catalog"
 import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMinutes} from "./session"
-import type {BlockStatus, DisplayStatus, PracticeBlock, Session} from "./session"
+import type {BlockStatus, DisplayStatus, PlanGroup, PracticeBlock, Session} from "./session"
 import type {Signature} from "./metronome"
 import {MAX_BPM, MIN_BPM, canStep} from "./tempo"
 import {prefillTrainer, type AtTarget, type TrainerDraft, type TrainerField, type TrainerMode} from "./speed_trainer"
@@ -116,6 +116,27 @@ export function renderBlockItem(
   const item = el("li", {class: "practice-block-item"})
   if (state.pending) item.dataset.pending = "true"
   item.append(button)
+  return item
+}
+
+/**
+ * One plan's blocks inside a combined session (R-11): a labelled section with the plan's name as
+ * a level-3 heading, wrapped in the list item the outer list expects. Shown only when two or
+ * more plans contribute. The name is user text: `textContent` only.
+ */
+export function renderPlanGroup(plan: PlanGroup, items: HTMLElement[]): HTMLElement {
+  const section = el("section", {
+    class: "practice-plan-group",
+    "data-plan-id": plan.id,
+    "aria-label": t("practice.group_label", {name: plan.name}),
+  })
+  const heading = el("h3", {class: "practice-plan-group-heading", "data-user-data": ""})
+  heading.textContent = plan.name
+  const list = el("ol", {class: "practice-plan-group-blocks"})
+  list.append(...items)
+  section.append(heading, list)
+  const item = el("li", {class: "practice-plan-group-item"})
+  item.append(section)
   return item
 }
 

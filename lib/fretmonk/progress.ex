@@ -11,6 +11,7 @@ defmodule Fretmonk.Progress do
 
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Exercises.{Exercise, NameKey}
+  alias Fretmonk.Plans
   alias Fretmonk.Plans.{Block, Plan}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
   alias Fretmonk.Progress.{Meter, Sample}
@@ -309,7 +310,8 @@ defmodule Fretmonk.Progress do
     )
   end
 
-  # The target of the last block of each exercise in the active plan, in week order.
+  # The target of the last block of each exercise across the active plans, in week order; a
+  # tie on the same day and position goes to the first plan in plan order (R-08).
   defp plan_targets(_user_id, []), do: %{}
 
   defp plan_targets(user_id, exercise_ids) do
@@ -317,12 +319,22 @@ defmodule Fretmonk.Progress do
       join: p in Plan,
       on: p.id == b.plan_id,
       where: p.user_id == ^user_id and p.active and b.exercise_id in ^exercise_ids,
-      distinct: b.exercise_id,
-      order_by: [asc: b.exercise_id, desc: b.day, desc: b.position],
-      select: {b.exercise_id, b.target_bpm}
+      select: %{
+        exercise_id: b.exercise_id,
+        target_bpm: b.target_bpm,
+        day: b.day,
+        position: b.position,
+        name: p.name,
+        inserted_at: p.inserted_at,
+        id: p.id
+      }
     )
     |> Repo.all(@repo_opts)
-    |> Map.new()
+    |> Enum.group_by(& &1.exercise_id)
+    |> Map.new(fn {exercise_id, blocks} ->
+      last = Enum.min_by(blocks, &{-&1.day, -&1.position, Plans.plan_order_key(&1)})
+      {exercise_id, last.target_bpm}
+    end)
   end
 
   defp build_row(key, group, nil) do

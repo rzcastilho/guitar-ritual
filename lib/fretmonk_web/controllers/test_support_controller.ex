@@ -543,7 +543,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     replies `{"plan_id": …}`.
 
     Params: optional `name` (default "Plan <n>") and `active` (default: true when the user has no
-    active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
+    active plan; answers 422 when it would make a fourth active plan), `blocks`, a list of `%{"day" => 1..7, "count" => 1..30, "duration_minutes" => 5..120}`
     (each group uses its own exercise named `Seeded exercise <day>`, suffixed `(n)` for later groups on the same day), plus optional per-group
     `"instructions"` (exercise), `"notes"`, `"tools"`, `"start_bpm"` and `"target_bpm"` (blocks), and `"clips"` (exercise; `video_id`, `start`, `end`, `name`, `loop`), `"audio"` (exercise; `url`, `start`, `end`, `name`, `kind`) `"tablature"` (exercise; the editor's compact single-object JSON string, read as one unlabeled tablature, with an optional `"tuning"`) or `"tablatures"` (exercise; the editor's compact JSON array, a string or a list) and `"fretboard"` (exercise; the editor's JSON string) and `"chords"` (exercise; a list or the editor's JSON string) and `"chord_label_mode"` (exercise; `notes` or `intervals`). No `blocks` → empty plan.
     """
@@ -552,7 +552,8 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
       with %{user: %User{id: user_id}} = scope <- conn.assigns[:current_scope],
            true <- is_list(groups),
-           {:ok, specs} <- parse_seed_groups(groups) do
+           {:ok, specs} <- parse_seed_groups(groups),
+           :ok <- seed_active_limit(scope, params) do
         plan = insert_seed_plan(scope, params)
         now = DateTime.utc_now()
 
@@ -613,6 +614,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
         json(conn, %{plan_id: plan.id})
       else
+        {:limit, :active_plans} -> send_resp(conn, :unprocessable_entity, "")
         _ -> send_resp(conn, :bad_request, "")
       end
     end
@@ -645,18 +647,27 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
           _ -> "Plan #{System.unique_integer([:positive])}"
         end
 
-      active =
-        case params["active"] do
-          value when value in [true, "true"] -> true
-          value when value in [false, "false"] -> false
-          _ -> not Repo.exists?(from(p in Plans.Plan, where: p.user_id == ^user.id and p.active))
-        end
+      Repo.insert!(Plans.Plan.create_changeset(user.id, name, seed_active?(user, params)))
+    end
 
-      if active do
-        Repo.update_all(from(p in Plans.Plan, where: p.user_id == ^user.id), set: [active: false])
+    # Seeding an active plan leaves the other active plans alone (up to the limit of 3).
+    defp seed_active?(user, params) do
+      case params["active"] do
+        value when value in [true, "true"] -> true
+        value when value in [false, "false"] -> false
+        _ -> not Repo.exists?(from(p in Plans.Plan, where: p.user_id == ^user.id and p.active))
       end
+    end
 
-      Repo.insert!(Plans.Plan.create_changeset(user.id, name, active))
+    defp seed_active_limit(%{user: user}, params) do
+      if seed_active?(user, params) and
+           Repo.aggregate(
+             from(p in Plans.Plan, where: p.user_id == ^user.id and p.active),
+             :count
+           ) >=
+             Plans.max_active_plans(),
+         do: {:limit, :active_plans},
+         else: :ok
     end
 
     # Form-encoded `blocks[0][day]` arrives as a map keyed by index.

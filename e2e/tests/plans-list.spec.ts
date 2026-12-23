@@ -39,7 +39,7 @@ test("#3 opening another plan shows its week and leaves the active plan alone", 
   await expect(page.locator("[id^='plans-active-tag-']")).toHaveCount(1);
 });
 
-test("#7 Make active is offered only on inactive rows and Practice today names the active plan", async ({
+test("#7 Activate is offered only on inactive rows and Practice today names the active plan", async ({
   page,
 }) => {
   await seedPlan(page, [], { name: "Technique" });
@@ -56,14 +56,14 @@ test("#7 Make active is offered only on inactive rows and Practice today names t
   await expect(plansRow(page, "Repertoire").locator("[id^='plans-active-tag-']")).toBeVisible();
 });
 
-test("#2 Make active in the list moves the tag", async ({ page }) => {
+test("#2 Activate in the list adds a tag and keeps the other plan active", async ({ page }) => {
   await seedPlan(page, [], { name: "Technique" });
   await seedPlan(page, [], { name: "Repertoire", active: false });
 
   await openPlans(page);
   await activatePlan(page, "Repertoire");
-  await expect(plansRow(page, "Technique").locator("[id^='plans-active-tag-']")).toHaveCount(0);
-  await expect(page.locator("[id^='plans-active-tag-']")).toHaveCount(1);
+  await expect(plansRow(page, "Technique").locator("[id^='plans-active-tag-']")).toHaveCount(1);
+  await expect(page.locator("[id^='plans-active-tag-']")).toHaveCount(2);
 });
 
 test("#8 a reload keeps the opened plan", async ({ page }) => {

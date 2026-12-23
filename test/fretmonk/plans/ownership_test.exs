@@ -20,7 +20,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
     plan_id =
       case plan_id do
         :none -> nil
-        nil -> (Plans.get_active_plan(scope) || %{id: Ecto.UUID.generate()}).id
+        nil -> (List.first(Plans.list_active_plans(scope)) || %{id: Ecto.UUID.generate()}).id
         id -> id
       end
 
@@ -56,7 +56,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
   test "a change for a foreign, missing or malformed plan is plan_gone and writes nothing",
        %{owner: owner, intruder: intruder} do
     exercise = exercise_fixture(intruder)
-    owner_plan = Plans.get_active_plan(owner)
+    owner_plan = List.first(Plans.list_active_plans(owner))
 
     for plan_id <- [owner_plan.id, Ecto.UUID.generate(), "malformed", nil] do
       assert :plan_gone = add(intruder, exercise.id, Ecto.UUID.generate(), plan_id || :none)
@@ -86,7 +86,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
                owner,
                %{
                  "id" => shared,
-                 "plan_id" => Plans.get_active_plan(owner).id,
+                 "plan_id" => List.first(Plans.list_active_plans(owner)).id,
                  "op" => "add",
                  "block_id" => Ecto.UUID.generate(),
                  "exercise_id" => exercise.id,
@@ -99,7 +99,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
                intruder,
                %{
                  "id" => shared,
-                 "plan_id" => Plans.get_active_plan(intruder).id,
+                 "plan_id" => List.first(Plans.list_active_plans(intruder)).id,
                  "op" => "add",
                  "block_id" => Ecto.UUID.generate(),
                  "exercise_id" => own.id,
@@ -112,7 +112,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
     scope = scope_fixture()
     exercise = exercise_fixture(scope)
     assert :plan_gone = add(scope, exercise.id, Ecto.UUID.generate())
-    assert Plans.get_active_plan(scope) == nil
+    assert List.first(Plans.list_active_plans(scope)) == nil
   end
 
   test "count_blocks_using_exercise only counts the user's blocks",
@@ -131,10 +131,10 @@ defmodule Fretmonk.Plans.OwnershipTest do
     {intruder_exercise, _} = block_with_clips_fixture(intruder, nil, 1, %{day: 1})
 
     assert %{blocks: [%{exercise_id: owner_id, clips: owner_clips}]} =
-             Plans.day_blocks(owner, 1)
+             PlansFixtures.day_blocks(owner, 1)
 
     assert %{blocks: [%{exercise_id: intruder_id, clips: intruder_clips}]} =
-             Plans.day_blocks(intruder, 1)
+             PlansFixtures.day_blocks(intruder, 1)
 
     assert owner_id == owner_exercise.id
     assert intruder_id == intruder_exercise.id
@@ -145,7 +145,7 @@ defmodule Fretmonk.Plans.OwnershipTest do
 
   test "reads and writes give the same not-found outcome for foreign, missing and malformed plan ids",
        %{owner: owner, intruder: intruder} do
-    owner_plan = Plans.get_active_plan(owner)
+    owner_plan = List.first(Plans.list_active_plans(owner))
     ids = [owner_plan.id, Ecto.UUID.generate(), "malformed", nil]
 
     assert Enum.map(ids, &Plans.get_plan(intruder, &1)) == [nil, nil, nil, nil]

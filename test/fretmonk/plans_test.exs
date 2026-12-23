@@ -41,7 +41,7 @@ defmodule Fretmonk.PlansTest do
       assert {:ok, %{plan: %Plan{active: false}, activated: false}} =
                Plans.create_plan(scope, Ecto.UUID.generate(), "Second")
 
-      assert Plans.get_active_plan(scope).id == first.id
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
       assert %{plan_id: id, blocks: []} = PlansFixtures.active_snapshot(scope)
       assert id == first.id
     end
@@ -116,6 +116,63 @@ defmodule Fretmonk.PlansTest do
       Repo.update_all(from(p in Plan, where: p.id == ^older.id), set: [active: true])
       assert Plans.default_plan(scope).id == older.id
       assert Plans.practice_status(scope) == :active
+    end
+
+    test "default_plan with several active plans is the first in plan order" do
+      scope = scope_fixture()
+      plan_fixture(scope, name: "Zebra", active: true)
+      plan_fixture(scope, name: "Árvore", active: true)
+      plan_fixture(scope, name: "inactive", active: false)
+
+      assert Plans.default_plan(scope).name == "Árvore"
+    end
+
+    test "list_active_plans/1 and active_count/1 cover only the user's active plans, in order" do
+      scope = scope_fixture()
+      assert Plans.list_active_plans(scope) == []
+      assert Plans.active_count(scope) == 0
+
+      [a, b, c] = active_plans_fixture(scope, 3)
+      plan_fixture(scope, name: "Off", active: false)
+      plan_fixture(scope_fixture(), name: "Stranger", active: true)
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [a.id, b.id, c.id]
+      assert Plans.active_count(scope) == 3
+    end
+
+    test "plan order breaks name ties by creation time, then id" do
+      scope = scope_fixture()
+      first = plan_fixture(scope, name: "Same", active: true)
+      second = plan_fixture(scope, name: "same", active: true)
+
+      Repo.update_all(from(p in Plan, where: p.id == ^second.id),
+        set: [inserted_at: DateTime.add(first.inserted_at, -60, :second)]
+      )
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [second.id, first.id]
+      assert Plans.plan_order_key(first) < Plans.plan_order_key(%{first | id: "zzz"})
+    end
+
+    test "list_plans keeps active plans first, then plan order" do
+      scope = scope_fixture()
+      plan_fixture(scope, name: "Alpha", active: false)
+      plan_fixture(scope, name: "Gamma", active: true)
+      plan_fixture(scope, name: "Beta", active: true)
+
+      assert Enum.map(Plans.list_plans(scope), & &1.name) == ["Beta", "Gamma", "Alpha"]
+    end
+
+    test "create, duplicate and copy never change another plan's active flag" do
+      scope = scope_fixture()
+      [a, b] = active_plans_fixture(scope, 2)
+
+      assert {:ok, %{plan: %{active: false}}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "Brand new")
+
+      assert {:ok, %{plan: %{active: false}}} =
+               Plans.duplicate_plan(scope, Ecto.UUID.generate(), a.id)
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [a.id, b.id]
     end
   end
 
@@ -641,10 +698,10 @@ defmodule Fretmonk.PlansTest do
     assert %Block{} = Repo.one(Block)
   end
 
-  describe "day_blocks/2 and day_counts/1" do
+  describe "active_day_blocks/2 and day_counts/1" do
     test "without a plan: nil and all zeros" do
       scope = scope_fixture()
-      assert Plans.day_blocks(scope, 1) == nil
+      assert PlansFixtures.day_blocks(scope, 1) == nil
       assert Plans.day_counts(scope) == Map.new(1..7, &{&1, 0})
     end
 
@@ -652,7 +709,9 @@ defmodule Fretmonk.PlansTest do
       %{scope: scope, plan: plan, exercise: exercise} = ctx
       block = block_fixture(scope, plan, exercise, %{day: 4, start_bpm: 70, target_bpm: 130})
 
-      assert %{blocks: [%{id: id, start_bpm: 70, target_bpm: 130}]} = Plans.day_blocks(scope, 4)
+      assert %{blocks: [%{id: id, start_bpm: 70, target_bpm: 130}]} =
+               PlansFixtures.day_blocks(scope, 4)
+
       assert id == block.id
     end
 
@@ -677,7 +736,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, plain, %{day: 6})
       block_fixture(scope, plan, tabbed, %{day: 6})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 6)
       assert a.tablatures == nil
       assert b.tuning == :drop_d
 
@@ -726,7 +785,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, several, %{day: 6})
       block_fixture(scope, plan, blanks, %{day: 6})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 6)
 
       assert [
                %{label: "Position 5", tempo_hint: nil, notes: [[1, 5, 7, nil]]},
@@ -745,7 +804,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, plain, %{day: 6})
       block_fixture(scope, plan, dropped, %{day: 6})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 6)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 6)
       assert b.tablatures == nil and b.fretboard == nil
       assert a.tuning == :standard
       assert b.tuning == :drop_d
@@ -764,7 +823,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, plain, %{day: 5})
       block_fixture(scope, plan, drawn, %{day: 5})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 5)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 5)
       assert a.fretboard == nil
       assert b.fretboard == Fretmonk.Exercises.Fretboard.to_payload(drawn.fretboard, "drop_d")
       assert %{"tuning" => "drop_d", "extras" => [3], "mode" => "scale"} = b.fretboard
@@ -783,7 +842,7 @@ defmodule Fretmonk.PlansTest do
       block_fixture(scope, plan, plain, %{day: 5})
       block_fixture(scope, plan, chorded, %{day: 5})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 5)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 5)
       assert a.chords == []
       assert Enum.map(b.chords, & &1["name"]) == ["Am", "F"]
       assert b.chords == chorded.chords
@@ -805,7 +864,7 @@ defmodule Fretmonk.PlansTest do
 
       block_fixture(scope, plan, drawn, %{day: 5})
 
-      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert %{blocks: [block]} = PlansFixtures.day_blocks(scope, 5)
       assert %{"mode" => "manual", "marks" => ^marks, "name" => "Lick"} = block.fretboard
     end
 
@@ -821,14 +880,14 @@ defmodule Fretmonk.PlansTest do
 
       block_fixture(scope, plan, drawn, %{day: 5})
 
-      assert %{blocks: [block]} = Plans.day_blocks(scope, 5)
+      assert %{blocks: [block]} = PlansFixtures.day_blocks(scope, 5)
       assert block.fretboard["region"] == region
     end
 
     test "tablature is not exposed across owners", ctx do
       %{plan: plan} = ctx
       other = scope_fixture()
-      assert Plans.day_blocks(other, 6) == nil
+      assert PlansFixtures.day_blocks(other, 6) == nil
       assert plan.id
     end
 
@@ -841,7 +900,7 @@ defmodule Fretmonk.PlansTest do
       _other_day = block_fixture(scope, plan, one, %{day: 3})
 
       plan_id = plan.id
-      assert %{plan_id: ^plan_id, blocks: [a, b]} = Plans.day_blocks(scope, 2)
+      assert %{plan_id: ^plan_id, blocks: [a, b]} = PlansFixtures.day_blocks(scope, 2)
       assert [a.id, b.id] == [first.id, second.id]
       assert [a.position, b.position] == [0, 1]
 
@@ -856,13 +915,13 @@ defmodule Fretmonk.PlansTest do
 
       assert %{exercise_name: "Two", category: :repertoire, duration_minutes: 20} = b
 
-      assert Plans.day_blocks(scope, 5) == %{plan_id: plan_id, blocks: []}
+      assert PlansFixtures.day_blocks(scope, 5) == %{plan_id: plan_id, blocks: []}
     end
 
     test "uses the current exercise values after an edit", ctx do
       %{scope: scope, plan: plan, exercise: exercise} = ctx
       block_fixture(scope, plan, exercise, %{day: 1})
-      assert [%{exercise_name: name}] = Plans.day_blocks(scope, 1).blocks
+      assert [%{exercise_name: name}] = PlansFixtures.day_blocks(scope, 1).blocks
       assert name == exercise.name
 
       Repo.update_all(from(e in Fretmonk.Exercises.Exercise, where: e.id == ^exercise.id),
@@ -870,7 +929,7 @@ defmodule Fretmonk.PlansTest do
       )
 
       assert [%{exercise_name: "Renamed", instructions: "New steps"}] =
-               Plans.day_blocks(scope, 1).blocks
+               PlansFixtures.day_blocks(scope, 1).blocks
     end
 
     test "carries exercise_id and exactly the clip keys, ordered by position", ctx do
@@ -879,7 +938,7 @@ defmodule Fretmonk.PlansTest do
       plain = exercise_fixture(scope)
       block_fixture(scope, plan, plain, %{day: 1})
 
-      assert %{blocks: [with_clips, without]} = Plans.day_blocks(scope, 1)
+      assert %{blocks: [with_clips, without]} = PlansFixtures.day_blocks(scope, 1)
       assert with_clips.exercise_id == exercise.id
       assert without.exercise_id == plain.id
       assert without.clips == []
@@ -903,16 +962,18 @@ defmodule Fretmonk.PlansTest do
       {exercise, _} = block_with_clips_fixture(scope, plan, 1, %{day: 4})
       block_fixture(scope, plan, exercise, %{day: 4})
 
-      assert %{blocks: [a, b]} = Plans.day_blocks(scope, 4)
+      assert %{blocks: [a, b]} = PlansFixtures.day_blocks(scope, 4)
       assert a.clips == b.clips
       assert [_one] = a.clips
-      assert Plans.day_blocks(scope, 6).blocks == []
+      assert PlansFixtures.day_blocks(scope, 6).blocks == []
     end
 
     test "returns fresh clip values after an edit", ctx do
       %{scope: scope, plan: plan} = ctx
       {_exercise, _block} = block_with_clips_fixture(scope, plan, 1, %{day: 1})
-      assert %{blocks: [%{clips: [%{id: id, name: "Clip 1"}]}]} = Plans.day_blocks(scope, 1)
+
+      assert %{blocks: [%{clips: [%{id: id, name: "Clip 1"}]}]} =
+               PlansFixtures.day_blocks(scope, 1)
 
       Repo.update_all(from(c in Fretmonk.Exercises.VideoClip, where: c.id == ^id),
         set: [name: "Edited", start_seconds: 5, end_seconds: 20, loop: true]
@@ -922,7 +983,7 @@ defmodule Fretmonk.PlansTest do
                blocks: [
                  %{clips: [%{name: "Edited", start_seconds: 5, end_seconds: 20, loop: true}]}
                ]
-             } = Plans.day_blocks(scope, 1)
+             } = PlansFixtures.day_blocks(scope, 1)
     end
 
     test "carries each block's audio ordered by position with its domain", ctx do
@@ -935,7 +996,7 @@ defmodule Fretmonk.PlansTest do
       plain = exercise_fixture(scope)
       block_fixture(scope, plan, plain, %{day: 1})
 
-      assert %{blocks: [with_audio, without]} = Plans.day_blocks(scope, 1)
+      assert %{blocks: [with_audio, without]} = PlansFixtures.day_blocks(scope, 1)
       assert without.audio == []
 
       assert [
@@ -963,7 +1024,7 @@ defmodule Fretmonk.PlansTest do
       mine = exercise_fixture(scope)
       block_fixture(scope, plan, mine, %{day: 1})
 
-      assert %{blocks: [%{audio: []}]} = Plans.day_blocks(scope, 1)
+      assert %{blocks: [%{audio: []}]} = PlansFixtures.day_blocks(scope, 1)
     end
 
     test "counts per weekday", ctx do
@@ -974,16 +1035,30 @@ defmodule Fretmonk.PlansTest do
       assert Plans.day_counts(scope) == %{1 => 3, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 6 => 0, 7 => 1}
     end
 
+    test "counts add up over every active plan and skip inactive ones" do
+      scope = scope_fixture()
+      [a, b, c] = active_plans_fixture(scope, 3)
+      seed_blocks(scope, a, 1, 3)
+      seed_blocks(scope, b, 1, 4)
+      seed_blocks(scope, b, 3, 2)
+      seed_blocks(scope, c, 3, 5)
+
+      assert Plans.day_counts(scope) == %{1 => 7, 2 => 0, 3 => 7, 4 => 0, 5 => 0, 6 => 0, 7 => 0}
+
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), c.id)
+      assert Plans.day_counts(scope) == %{1 => 7, 2 => 0, 3 => 2, 4 => 0, 5 => 0, 6 => 0, 7 => 0}
+    end
+
     test "never reads a foreign user's plan", ctx do
       %{scope: scope, plan: plan} = ctx
       seed_blocks(scope, plan, 1, 2)
       other = scope_fixture()
 
-      assert Plans.day_blocks(other, 1) == nil
+      assert PlansFixtures.day_blocks(other, 1) == nil
       assert Plans.day_counts(other) == Map.new(1..7, &{&1, 0})
 
       other_plan = plan_fixture(other)
-      assert Plans.day_blocks(other, 1) == %{plan_id: other_plan.id, blocks: []}
+      assert PlansFixtures.day_blocks(other, 1) == %{plan_id: other_plan.id, blocks: []}
     end
   end
 
@@ -1036,7 +1111,7 @@ defmodule Fretmonk.PlansTest do
       assert %{blocks: blocks} = PlansFixtures.active_snapshot(scope)
       assert Enum.map(blocks, & &1.origin) == ["own", "template"]
 
-      assert %{blocks: day} = Plans.day_blocks(scope, 4)
+      assert %{blocks: day} = PlansFixtures.day_blocks(scope, 4)
       assert Enum.map(day, & &1.origin) == ["own", "template"]
     end
 
@@ -1086,7 +1161,7 @@ defmodule Fretmonk.PlansTest do
       assert seen.start_bpm == block.start_bpm
       assert seen.target_bpm == block.target_bpm
 
-      assert %{blocks: [day]} = Plans.day_blocks(scope, 3)
+      assert %{blocks: [day]} = PlansFixtures.day_blocks(scope, 3)
       assert day.instructions == "Texto novo"
 
       kept = Repo.get!(Fretmonk.Exercises.Exercise, copy.id)
@@ -1264,7 +1339,7 @@ defmodule Fretmonk.PlansTest do
       template = push_material("direct-#{System.unique_integer([:positive])}")
       {:ok, _} = add(scope, template, 3)
 
-      assert %{blocks: blocks} = Plans.day_blocks(scope, 3)
+      assert %{blocks: blocks} = PlansFixtures.day_blocks(scope, 3)
       [plain_row, row] = blocks
       assert plain_row.tablatures == nil
       assert length(row.clips) == 2
@@ -1274,7 +1349,7 @@ defmodule Fretmonk.PlansTest do
 
       push_material(template.team_key, %{"clips" => [], "tuning" => "standard"})
 
-      assert %{blocks: [_, updated]} = Plans.day_blocks(scope, 3)
+      assert %{blocks: [_, updated]} = PlansFixtures.day_blocks(scope, 3)
       assert updated.clips == []
       assert updated.tuning == :standard
     end
@@ -1668,7 +1743,7 @@ defmodule Fretmonk.PlansTest do
 
     test "is filtered from the practice and plan payloads", %{scope: scope, legacy: legacy} do
       assert %{blocks: [%{tools: [:metronome]}]} = PlansFixtures.active_snapshot(scope)
-      assert %{blocks: [%{id: id, tools: [:metronome]}]} = Plans.day_blocks(scope, 1)
+      assert %{blocks: [%{id: id, tools: [:metronome]}]} = PlansFixtures.day_blocks(scope, 1)
       assert id == legacy.id
     end
 

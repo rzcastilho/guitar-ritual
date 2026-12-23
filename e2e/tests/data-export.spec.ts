@@ -4,7 +4,7 @@ import { seedPlan, seedTempoEntries, signInFresh } from "../support/practice";
 
 // 035 export my data: the file a signed-in user downloads from the account menu.
 
-type Doc = { format_version: number; exercises: unknown[]; plans: { blocks: unknown[] }[]; tempo_log: unknown[]; sessions: unknown[] };
+type Doc = { format_version: number; exercises: unknown[]; plans: { active: boolean; blocks: unknown[] }[]; tempo_log: unknown[]; sessions: unknown[] };
 
 async function seed(page: Page) {
   await seedPlan(page, [
@@ -165,4 +165,17 @@ test("US3: offline disables the action and shows the notice; back online restore
   await context.setOffline(false);
   await expect(page.locator("#data-export-offline")).toBeHidden();
   await expect(page.locator("#data-export-submit")).toBeEnabled();
+});
+
+// 053 SC-009: the export reports every active plan as active, and only those.
+test("US5: two active plans and one inactive plan export exactly two as active", async ({ page }) => {
+  await signInFresh(page);
+  await seedPlan(page, [], { name: "One" });
+  await seedPlan(page, [], { name: "Two", active: true });
+  await seedPlan(page, [], { name: "Three", active: false });
+
+  const doc = JSON.parse(await downloadText(page)) as Doc;
+
+  expect(doc.plans.length).toBe(3);
+  expect(doc.plans.filter((plan) => plan.active).length).toBe(2);
 });

@@ -87,16 +87,16 @@ defmodule Fretmonk.Practice.ConstraintsTest do
     for {attrs, name} <- [
           {%{weekday: 9}, "weekday_range"},
           {%{minutes: 4}, "minutes_range"},
-          {%{minutes: 3601}, "minutes_range"},
+          {%{minutes: 10_801}, "minutes_range"},
           {%{block_count: 0}, "block_count_range"},
-          {%{block_count: 31}, "block_count_range"}
+          {%{block_count: 91}, "block_count_range"}
         ] do
       assert_raise Ecto.ConstraintError, ~r/practice_sessions_#{name}/, fn ->
         insert_session(scope.user.id, attrs)
       end
     end
 
-    insert_session(scope.user.id, %{minutes: 3600, block_count: 30})
+    insert_session(scope.user.id, %{minutes: 10_800, block_count: 90})
   end
 
   test "a session id is unique", %{scope: scope} do

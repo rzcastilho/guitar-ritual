@@ -78,3 +78,26 @@ test("copying again asks first, and the copy survives the author editing their p
 
   await authorContext.close();
 });
+
+test("Activate adds the community copy to the active plans without touching the others", async ({ browser, page }) => {
+  const title = `Activate ${Date.now()}`;
+  const authorContext = await browser.newContext({ locale: "en-US" });
+  const author = await authorContext.newPage();
+  await signIn(author, persona("a", "Ana Souza"));
+  const planId = await seedPlan(author, [{ day: 2, count: 1, duration_minutes: 25 }]);
+  await publishPlan(author, planId, { title });
+
+  await signIn(page, persona("b", "Bruno Lima"));
+  await seedPlan(page, [], { name: "Mine" });
+  await openGallery(page, `?source=community&q=${encodeURIComponent(title)}`);
+  await page.locator("#gallery_plans > li a").click();
+  await page.locator("#gallery-copy").click();
+  await expect(page.locator("#gallery-copy-yes")).toHaveText("Activate");
+  await page.locator("#gallery-copy-yes").click();
+  await expect(page).toHaveURL(/\/practice$/);
+
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li[data-active]")).toHaveCount(2);
+
+  await authorContext.close();
+});

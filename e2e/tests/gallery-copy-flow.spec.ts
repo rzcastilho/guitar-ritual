@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signInFresh } from "../support/exercises";
+import { seedPlan } from "../support/plans";
 import { deleteAllPlans, loadStarterPlans } from "../support/gallery";
 
 // US1: copy a ready-made plan, answer Yes and land on Practice (SC-001: ≤ 3 actions, < 60 s).
@@ -36,6 +37,41 @@ test("open plan, Copy, Yes: the copy is active and Practice opens", async ({ pag
 
   await page.goto("/exercises");
   await expect(page.locator("#exercises-mine .exercise-row-meta", { hasText: "personalizado a partir de um modelo" }).first()).toBeVisible();
+});
+
+// 053 US5: Activate adds the copy to the active set; the other active plans stay as they are.
+test("Activate keeps the other active plans active", async ({ page }) => {
+  await signInFresh(page);
+  await seedPlan(page, [], { name: "Already active" });
+  await page.goto("/gallery/plans/pentatonic-starter");
+
+  await page.locator("#gallery-copy").click();
+  await expect(page.locator("#gallery-copy-question")).toBeVisible();
+  await expect(page.locator("#gallery-copy-yes")).toHaveText("Ativar");
+  await page.locator("#gallery-copy-yes").click();
+  await expect(page).toHaveURL(/\/practice$/);
+
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li[data-active]")).toHaveCount(2);
+});
+
+// 053 US5: with three active plans the copy stays saved, inactive, and the limit is explained.
+test("Activate with three active plans saves the copy inactive and shows the limit", async ({ page }) => {
+  await signInFresh(page);
+  for (const name of ["One", "Two", "Three"]) await seedPlan(page, [], { name, active: true });
+  await page.goto("/gallery/plans/pentatonic-starter");
+
+  await page.locator("#gallery-copy").click();
+  await expect(page.locator("#gallery-copy-question")).toBeVisible();
+  await page.locator("#gallery-copy-yes").click();
+
+  await expect(page.locator("#gallery-copy-question")).toBeHidden();
+  await expect(page.locator("#gallery-copy-error")).toContainText("até 3 planos ativos");
+  await expect(page).toHaveURL(/\/gallery\/plans\//);
+
+  await page.goto("/plans");
+  await expect(page.locator("#plans-list > li")).toHaveCount(4);
+  await expect(page.locator("#plans-list > li[data-active]")).toHaveCount(3);
 });
 
 // US2: declining leaves the copy inactive and the active plan unchanged.

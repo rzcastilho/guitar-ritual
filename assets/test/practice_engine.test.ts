@@ -98,6 +98,68 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe("engine with several plans", () => {
+  const plans = [
+    {id: "pa", name: "Alpha <b>plan</b>"},
+    {id: "pb", name: "Beta"},
+  ]
+  const multiBlocks = [
+    {...BLOCKS[0], plan_id: "pa"},
+    {...BLOCKS[1], plan_id: "pa"},
+    {...BLOCKS[2], plan_id: "pb"},
+  ]
+  const multiReply = () => okReply({plan_id: null, plans, blocks: multiBlocks})
+
+  it("renders one labelled group per plan with continuous numbers", async () => {
+    await setup(multiReply())
+    const groups = document.querySelectorAll("#practice-blocks section.practice-plan-group")
+    expect(groups).toHaveLength(2)
+    expect(groups[0].getAttribute("aria-label")).toBe("Blocos de Alpha <b>plan</b>")
+    expect(groups[0].querySelector("h3")!.textContent).toBe("Alpha <b>plan</b>")
+    expect(groups[0].querySelector("h3 b")).toBeNull()
+    expect(groups[0].querySelectorAll(".practice-block-item")).toHaveLength(2)
+    expect(groups[1].querySelectorAll(".practice-block-item")).toHaveLength(1)
+    expect(text("#practice-block-b3 .practice-block-number")).toBe("3")
+    expect(text("#practice-block-count")).toBe("3 blocos")
+  })
+
+  it("renders a single plan without a group heading", async () => {
+    await setup(okReply({plans: [{id: "plan-1", name: "Only"}], blocks: BLOCKS.map(b => ({...b, plan_id: "plan-1"}))}))
+    expect(document.querySelector(".practice-plan-group")).toBeNull()
+    expect(document.querySelectorAll("#practice-blocks > li")).toHaveLength(3)
+  })
+
+  it("block facts carry the block's plan, day_state the contributing plan or null", async () => {
+    const {facts} = await setup(multiReply())
+    click("#practice-complete")
+    click("#practice-block-b3")
+    click("#practice-complete")
+    const completed = facts.filter(f => f.kind === "block_completed")
+    expect(completed.map(f => f.plan_id)).toEqual(["pa", "pb"])
+    expect(facts.filter(f => f.kind === "day_state").every(f => f.plan_id === null)).toBe(true)
+  })
+
+  it("completing a combined session queues one session_completed with a null plan_id", async () => {
+    const {facts} = await setup(multiReply())
+    click("#practice-complete")
+    click("#practice-complete")
+    click("#practice-complete")
+    expect($("#practice-engine")!.dataset.view).toBe("summary")
+    const completions = facts.filter(f => f.kind === "session_completed")
+    expect(completions).toHaveLength(1)
+    expect(completions[0].plan_id).toBeNull()
+    expect(completions[0].blocks).toHaveLength(3)
+  })
+
+  it("a one-plan reply completes with that plan_id", async () => {
+    const {facts} = await setup()
+    click("#practice-complete")
+    click("#practice-complete")
+    click("#practice-complete")
+    expect(facts.find(f => f.kind === "session_completed")!.plan_id).toBe("plan-1")
+  })
+})
+
 describe("engine rendering", () => {
   it("loads once with the device date and draws the header, list and focus area", async () => {
     const {pushes} = await setup()
@@ -420,6 +482,39 @@ describe("engine restore", () => {
     await setup(okReply({state: server}), {store})
     expect($("#practice-block-b3")!.getAttribute("aria-pressed")).toBe("true")
     expect(text("#practice-timer")).toBe("02:00")
+  })
+
+  it("lays the newer mirror over the older server entries per block, so a reactivated plan's progress returns", async () => {
+    const store = new MemoryStore()
+    // The mirror is newer but was saved while the plan of b1 was inactive: it lacks b1.
+    await store.putDayState(
+      record({focus_block_id: "b2", blocks: {b2: {remaining_ms: 100_000, completed: false}, b3: {remaining_ms: 300_000, completed: false}}}),
+    )
+    const server = {
+      focus_block_id: "b1",
+      blocks: {b1: {remaining_ms: 0, completed: true}, b2: {remaining_ms: 800_000, completed: false}},
+      counted_block_ids: [],
+      saved_at: "2026-12-08T13:00:00.000Z",
+    }
+    await setup(okReply({state: server}), {store})
+    expect($("#practice-block-b1")!.dataset.status).toBe("completed")
+    expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("true")
+    expect(text("#practice-timer")).toBe("01:40")
+  })
+
+  it("drops saved entries of blocks that are not in today's session", async () => {
+    const store = new MemoryStore()
+    await store.putDayState(record())
+    const server = {
+      focus_block_id: "gone",
+      blocks: {gone: {remaining_ms: 0, completed: true}},
+      counted_block_ids: [],
+      saved_at: "2026-12-08T13:00:00.000Z",
+    }
+    await setup(okReply({state: server}), {store})
+    expect($("#practice-block-gone")).toBeNull()
+    expect(document.querySelectorAll("#practice-blocks .practice-block-item")).toHaveLength(3)
+    expect($("#practice-block-b2")!.getAttribute("aria-pressed")).toBe("true")
   })
 
   it("restores a timer that was running paused, one second below its checkpoint", async () => {

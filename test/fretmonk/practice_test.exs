@@ -402,4 +402,244 @@ defmodule Fretmonk.PracticeTest do
       assert Repo.all(CompletedSession) |> Enum.map(& &1.plan_id) == [nil, nil]
     end
   end
+
+  describe "combined session over several active plans" do
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0]
+
+    setup do
+      scope = scope_fixture()
+      [a, b] = active_practice_plans_fixture(scope, 2, 1, 2)
+      %{multi: scope, a: a, b: b}
+    end
+
+    test "groups follow plan order and each block names its plan", ctx do
+      %{multi: scope, a: a, b: b} = ctx
+
+      assert {:ok, opening} = Practice.open(scope, today(), 1)
+      assert opening.plan_id == nil
+
+      assert opening.plans == [
+               %{id: a.plan.id, name: a.plan.name},
+               %{id: b.plan.id, name: b.plan.name}
+             ]
+
+      assert Enum.map(opening.blocks, & &1.id) == Enum.map(a.blocks ++ b.blocks, & &1.id)
+
+      assert Enum.map(opening.blocks, & &1.plan_id) ==
+               [a.plan.id, a.plan.id, b.plan.id, b.plan.id]
+    end
+
+    test "the same exercise in two plans is two independent blocks", ctx do
+      %{multi: scope, a: a, b: b} = ctx
+      exercise = Fretmonk.ExercisesFixtures.exercise_fixture(scope)
+
+      x = Fretmonk.PlansFixtures.block_fixture(scope, a.plan, exercise, %{day: 4})
+      y = Fretmonk.PlansFixtures.block_fixture(scope, b.plan, exercise, %{day: 4})
+
+      assert {:ok, %{blocks: [bx, by]}} = Practice.open(scope, today(), 4)
+      assert {bx.id, by.id} == {x.id, y.id}
+      assert bx.exercise_id == by.exercise_id
+    end
+
+    test "a plan without blocks that weekday does not contribute", ctx do
+      %{multi: scope, b: b} = ctx
+      Fretmonk.PlansFixtures.seed_blocks(scope, b.plan, 5, 1)
+
+      assert {:ok, %{plan_id: plan_id, plans: [%{id: plan_id}], rest_day: false}} =
+               Practice.open(scope, today(), 5)
+
+      assert plan_id == b.plan.id
+    end
+
+    test "open_day gives the same grouping", ctx do
+      %{multi: scope, a: a, b: b} = ctx
+      assert {:ok, %{plans: plans, blocks: blocks}} = Practice.open_day(scope, today(), 1)
+      assert Enum.map(plans, & &1.id) == [a.plan.id, b.plan.id]
+      assert length(blocks) == 4
+      assert {:empty, 6} = Practice.open_day(scope, today(), 6)
+    end
+
+    test "one completed session adds exactly one row and no plan link", ctx do
+      %{multi: scope, a: a, b: b} = ctx
+      blocks = a.blocks ++ b.blocks
+
+      assert {:ok, :applied} = Practice.record_fact(scope, session_fact(nil, blocks))
+      assert [%{plan_id: nil, block_count: 4}] = Repo.all(CompletedSession)
+    end
+
+    test "a one-plan session links that plan", ctx do
+      %{multi: scope, a: a} = ctx
+      assert {:ok, :applied} = Practice.record_fact(scope, session_fact(a.plan.id, a.blocks))
+      assert [%{plan_id: plan_id}] = Repo.all(CompletedSession)
+      assert plan_id == a.plan.id
+    end
+
+    test "90 blocks are accepted for state and completion, 91 are not" do
+      scope = scope_fixture()
+      three = active_practice_plans_fixture(scope, 3, 2, 30)
+      blocks = Enum.flat_map(three, & &1.blocks)
+      assert length(blocks) == 90
+      ids = Map.new(blocks, &{&1.id, {1_000, false}})
+
+      day_state = fn entries ->
+        fact("day_state", nil, %{"weekday" => 2, "state" => state_map(entries)})
+      end
+
+      assert {:ok, :applied} = Practice.record_fact(scope, day_state.(ids))
+
+      assert {:invalid, :state} =
+               Practice.record_fact(
+                 scope,
+                 day_state.(Map.put(ids, Ecto.UUID.generate(), {1, false}))
+               )
+
+      too_many = blocks ++ [%{id: Ecto.UUID.generate(), duration_minutes: 5}]
+
+      assert {:invalid, :blocks} =
+               Practice.record_fact(scope, session_fact(nil, too_many, %{"weekday" => 2}))
+
+      assert {:ok, :applied} =
+               Practice.record_fact(scope, session_fact(nil, blocks, %{"weekday" => 2}))
+
+      assert [%{block_count: 90, minutes: minutes}] = Repo.all(CompletedSession)
+      assert minutes == Enum.sum(Enum.map(blocks, & &1.duration_minutes))
+    end
+  end
+
+  describe "rest days over several active plans" do
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0]
+    import Fretmonk.PlansFixtures, only: [active_plans_fixture: 2, seed_blocks: 4]
+
+    # Blocks on Wednesday per plan (A, B): every combination of empty / filled.
+    for {a_count, b_count} <- [{0, 0}, {0, 3}, {2, 0}, {2, 3}] do
+      test "Wednesday with #{a_count} blocks in plan A and #{b_count} in plan B" do
+        scope = scope_fixture()
+        [a, b] = active_plans_fixture(scope, 2)
+        seed_blocks(scope, a, 3, unquote(a_count))
+        seed_blocks(scope, b, 3, unquote(b_count))
+        total = unquote(a_count) + unquote(b_count)
+        contributing = Enum.count([unquote(a_count), unquote(b_count)], &(&1 > 0))
+
+        assert {:ok, opening} = Practice.open(scope, today(), 3)
+        assert opening.rest_day == (total == 0)
+        assert opening.day_counts[3] == total
+        assert length(opening.blocks) == total
+        assert length(opening.plans) == contributing
+
+        if total == 0 do
+          assert {:empty, 3} = Practice.open_day(scope, today(), 3)
+        else
+          assert {:ok, %{blocks: blocks}} = Practice.open_day(scope, today(), 3)
+          assert length(blocks) == total
+        end
+      end
+    end
+
+    test "deactivating the only plan with blocks turns the day into a rest day" do
+      scope = scope_fixture()
+      [_a, b] = active_plans_fixture(scope, 2)
+      seed_blocks(scope, b, 3, 3)
+
+      assert {:ok, %{rest_day: false, day_counts: %{3 => 3}}} = Practice.open(scope, today(), 3)
+      assert {:ok, _} = Fretmonk.Plans.deactivate_plan(scope, Ecto.UUID.generate(), b.id)
+
+      assert {:ok, %{rest_day: true, blocks: [], day_counts: counts}} =
+               Practice.open(scope, today(), 3)
+
+      assert counts[3] == 0
+      assert {:empty, 3} = Practice.open_day(scope, today(), 3)
+    end
+
+    test "no active plan means no_plan" do
+      scope = scope_fixture()
+      [a] = active_plans_fixture(scope, 1)
+      seed_blocks(scope, a, 3, 1)
+      assert {:ok, _} = Fretmonk.Plans.deactivate_plan(scope, Ecto.UUID.generate(), a.id)
+
+      assert Practice.open(scope, today(), 3) == :no_plan
+      assert Practice.open_day(scope, today(), 3) == :no_plan
+    end
+  end
+
+  describe "day state merges per block (R-05)" do
+    test "a save with fewer blocks keeps the stored entries of absent blocks", ctx do
+      %{scope: scope, plan_id: plan_id, day1: [b1, b2, b3]} = ctx
+      t = ~U[2026-12-08 10:00:00.000000Z]
+
+      save_state!(scope, plan_id, %{b1.id => {1_000, false}, b2.id => {2_000, true}},
+        focus: b1.id,
+        saved_at: t
+      )
+
+      save_state!(scope, plan_id, %{b1.id => {500, false}, b3.id => {3_000, false}},
+        focus: b3.id,
+        saved_at: DateTime.add(t, 60)
+      )
+
+      row = state_row(scope)
+      assert row.focus_block_id == b3.id
+      assert row.blocks[b1.id] == %{"remaining_ms" => 500, "completed" => false}
+      assert row.blocks[b2.id] == %{"remaining_ms" => 2_000, "completed" => true}
+      assert row.blocks[b3.id] == %{"remaining_ms" => 3_000, "completed" => false}
+    end
+
+    test "an older saved_at is ignored and the stored map may exceed 90 entries" do
+      scope = scope_fixture()
+      t = ~U[2026-12-08 10:00:00.000000Z]
+      snapshot = fn -> Map.new(1..60, fn _ -> {Ecto.UUID.generate(), {1_000, false}} end) end
+      [{stale_id, _} | _] = first = Enum.to_list(snapshot.())
+
+      save_state!(scope, nil, Map.new(first), saved_at: t)
+      save_state!(scope, nil, snapshot.(), saved_at: DateTime.add(t, 60))
+      assert map_size(state_row(scope).blocks) == 120
+
+      save_state!(scope, nil, %{stale_id => {1, true}}, saved_at: DateTime.add(t, -60))
+
+      assert state_row(scope).blocks[stale_id] == %{"remaining_ms" => 1_000, "completed" => false}
+    end
+
+    test "restarting a block resets only that block", ctx do
+      %{scope: scope, plan_id: plan_id, day1: [b1, b2, _]} = ctx
+
+      save_state!(scope, plan_id, %{b1.id => {0, true}, b2.id => {0, true}},
+        saved_at: ~U[2026-12-08 10:00:00.000000Z]
+      )
+
+      assert {:ok, :applied} =
+               Practice.record_fact(
+                 scope,
+                 fact("block_restarted", plan_id, %{
+                   "block_id" => b1.id,
+                   "state" =>
+                     state_map(%{b1.id => {600_000, false}},
+                       saved_at: ~U[2026-12-08 10:01:00.000000Z]
+                     )
+                 })
+               )
+
+      row = state_row(scope)
+      assert row.blocks[b1.id] == %{"remaining_ms" => 600_000, "completed" => false}
+      assert row.blocks[b2.id] == %{"remaining_ms" => 0, "completed" => true}
+    end
+
+    test "deactivate A, save B, reactivate A: the entries of A are still there" do
+      scope = scope_fixture()
+      [a, b] = active_practice_plans_fixture(scope, 2, 1, 2)
+      [a1, a2] = a.blocks
+      [b1, _] = b.blocks
+      t = ~U[2026-12-08 10:00:00.000000Z]
+
+      save_state!(scope, nil, %{a1.id => {0, true}, a2.id => {4_000, false}}, saved_at: t)
+
+      assert {:ok, _} = Fretmonk.Plans.deactivate_plan(scope, Ecto.UUID.generate(), a.plan.id)
+      save_state!(scope, nil, %{b1.id => {9_000, false}}, saved_at: DateTime.add(t, 60))
+
+      assert {:ok, _} = Fretmonk.Plans.activate_plan(scope, Ecto.UUID.generate(), a.plan.id)
+
+      assert {:ok, %{state: state}} = Practice.open(scope, today(), 1)
+      assert state.blocks[a1.id] == %{"remaining_ms" => 0, "completed" => true}
+      assert state.blocks[a2.id] == %{"remaining_ms" => 4_000, "completed" => false}
+      assert state.blocks[b1.id] == %{"remaining_ms" => 9_000, "completed" => false}
+    end
+  end
 end
