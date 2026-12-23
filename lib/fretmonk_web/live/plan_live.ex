@@ -21,7 +21,7 @@ defmodule FretmonkWeb.PlanLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(plan: nil, active_name: nil, active_count: 0, publish: nil)
+     |> assign(plan: nil, active_name: nil, active_count: 0, active_plans: [], publish: nil)
      |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
@@ -303,7 +303,7 @@ defmodule FretmonkWeb.PlanLive do
         _ -> nil
       end
 
-    assign(socket, active_name: active_name, active_count: length(active))
+    assign(socket, active_name: active_name, active_count: length(active), active_plans: active)
   end
 
   # Whether the plan can be published (it has blocks) and whether it already is.
@@ -357,6 +357,7 @@ defmodule FretmonkWeb.PlanLive do
               plan={@plan}
               active_name={@active_name}
               active_count={@active_count}
+              active_plans={@active_plans}
               request_id={@request_id}
               publish={@publish}
             />

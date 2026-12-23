@@ -1123,4 +1123,110 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert has_element?(view, "#practice-today", "3")
     end
   end
+
+  describe "plan switcher (US1)" do
+    test "lists two and three active plans in order and marks the shown one", %{
+      conn: conn,
+      scope: scope
+    } do
+      [a, b] = active_plans_fixture(scope, 2)
+      {:ok, view, _} = live(conn, ~p"/plan/#{a.id}")
+
+      assert has_element?(view, "nav#plan-switcher ul#plan-switcher-list")
+      assert has_element?(view, "#plan-switcher-#{a.id}[aria-current='page']")
+      assert has_element?(view, "#plan-switcher-#{a.id} #plan-switcher-current")
+      assert has_element?(view, "#plan-switcher-#{b.id}")
+      refute has_element?(view, "#plan-switcher-#{b.id}[aria-current]")
+      refute has_element?(view, "#plan-switcher-#{b.id} #plan-switcher-current")
+
+      c = plan_fixture(scope, name: "Plan C", active: true)
+      {:ok, view, _} = live(conn, ~p"/plan/#{b.id}")
+
+      assert has_element?(view, "#plan-switcher-#{b.id}[aria-current='page']")
+      assert has_element?(view, "#plan-switcher-#{c.id}")
+
+      ids =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#plan-switcher-list a")
+        |> LazyHTML.attribute("id")
+
+      assert ids == Enum.map([a, b, c], &"plan-switcher-#{&1.id}")
+    end
+
+    test "is absent with no active plan and with the shown plan the only active one", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan")
+      refute has_element?(view, "#plan-switcher")
+
+      plan = plan_fixture(scope, active: true)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+      refute has_element?(view, "#plan-switcher")
+    end
+
+    test "is present for an inactive shown plan with one active plan, none current", %{
+      conn: conn,
+      scope: scope
+    } do
+      active = plan_fixture(scope, name: "Active", active: true)
+      inactive = plan_fixture(scope, name: "Inactive", active: false)
+      {:ok, view, _} = live(conn, ~p"/plan/#{inactive.id}")
+
+      assert has_element?(view, "#plan-switcher-#{active.id}")
+      refute has_element?(view, "#plan-switcher-#{inactive.id}")
+      refute has_element?(view, "#plan-switcher [aria-current]")
+      refute has_element?(view, "#plan-switcher-current")
+    end
+
+    test "entries link to the plan page", %{conn: conn, scope: scope} do
+      [a, b] = active_plans_fixture(scope, 2)
+      {:ok, view, _} = live(conn, ~p"/plan/#{a.id}")
+
+      assert has_element?(view, "#plan-switcher-#{b.id}[href='/plan/#{b.id}']")
+
+      assert {:ok, view, _} =
+               view
+               |> element("#plan-switcher-#{b.id}")
+               |> render_click()
+               |> follow_redirect(conn)
+
+      assert has_element?(view, "#plan-switcher-#{b.id}[aria-current='page']")
+    end
+
+    test "never lists a foreign or deleted plan", %{conn: conn, scope: scope} do
+      [a, b] = active_plans_fixture(scope, 2)
+      other = Fretmonk.AccountsFixtures.user_fixture()
+      foreign = plan_fixture(scope_fixture(other), name: "Foreign", active: true)
+      {:ok, view, _} = live(conn, ~p"/plan/#{a.id}")
+      refute has_element?(view, "#plan-switcher-#{foreign.id}")
+
+      {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), b.id)
+      {:ok, view, _} = live(conn, ~p"/plan/#{a.id}")
+      refute has_element?(view, "#plan-switcher-#{b.id}")
+      refute has_element?(view, "#plan-switcher")
+    end
+
+    test "/plan with no id shows the first plan of the saved order and the switcher follows it",
+         %{conn: conn, scope: scope} do
+      [a, b, c] = active_plans_fixture(scope, 3)
+      {:ok, _} = Plans.move_plan(scope, Ecto.UUID.generate(), c.id, "up")
+      {:ok, _} = Plans.move_plan(scope, Ecto.UUID.generate(), c.id, "up")
+
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      assert has_element?(view, "#plan-switcher-#{c.id}[aria-current='page']")
+
+      ids =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#plan-switcher-list a")
+        |> LazyHTML.attribute("id")
+
+      assert ids == Enum.map([c, a, b], &"plan-switcher-#{&1.id}")
+    end
+  end
 end

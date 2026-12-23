@@ -176,6 +176,95 @@ defmodule Fretmonk.PlansTest do
     end
   end
 
+  describe "plan order without a saved order (default)" do
+    test "every read follows name order and inactive plans come last by name" do
+      scope = scope_fixture()
+      zeta = plan_fixture(scope, name: "Zeta", active: true)
+      acute = plan_fixture(scope, name: "Árvore", active: true)
+      mid = plan_fixture(scope, name: "mid", active: true)
+      plan_fixture(scope, name: "Aaa off", active: false)
+      plan_fixture(scope, name: "Zzz off", active: false)
+
+      refute Plans.custom_plan_order?(scope)
+
+      expected = [acute.id, mid.id, zeta.id]
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == expected
+      assert Plans.plan_ranks(scope) == %{acute.id => 1, mid.id => 2, zeta.id => 3}
+
+      assert Enum.map(Plans.list_plans(scope), & &1.name) ==
+               ["Árvore", "mid", "Zeta", "Aaa off", "Zzz off"]
+
+      assert Enum.map(Plans.list_plan_rows(scope), & &1.name) ==
+               ["Árvore", "mid", "Zeta", "Aaa off", "Zzz off"]
+
+      refute Enum.any?(Plans.list_plans(scope), &Map.has_key?(&1, :order_position))
+      refute Enum.any?(Plans.list_plan_rows(scope), &Map.has_key?(&1, :order_position))
+    end
+
+    test "plan_ranks is empty without active plans" do
+      scope = scope_fixture()
+      plan_fixture(scope, name: "Off", active: false)
+
+      assert Plans.plan_ranks(scope) == %{}
+    end
+
+    test "name ties fall back to creation time, then id" do
+      scope = scope_fixture()
+      first = plan_fixture(scope, name: "Same", active: true)
+      second = plan_fixture(scope, name: "same", active: true)
+
+      Repo.update_all(from(p in Plan, where: p.id == ^second.id),
+        set: [inserted_at: DateTime.add(first.inserted_at, -60, :second)]
+      )
+
+      assert Plans.plan_ranks(scope) == %{second.id => 1, first.id => 2}
+    end
+
+    test "a rename changes the order, as without any saved order before" do
+      scope = scope_fixture()
+      alpha = plan_fixture(scope, name: "Alpha", active: true)
+      beta = plan_fixture(scope, name: "Beta", active: true)
+      assert Plans.plan_ranks(scope) == %{alpha.id => 1, beta.id => 2}
+
+      assert {:ok, _} = Plans.rename_plan(scope, Ecto.UUID.generate(), alpha.id, "Zulu")
+
+      assert Plans.plan_ranks(scope) == %{beta.id => 1, alpha.id => 2}
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [beta.id, alpha.id]
+    end
+  end
+
+  describe "plan order with a saved order (read path)" do
+    test "active plans follow the saved positions; inactive plans stay by name" do
+      scope = scope_fixture()
+      alpha = plan_fixture(scope, name: "Alpha", active: true)
+      beta = plan_fixture(scope, name: "Beta", active: true)
+      gamma = plan_fixture(scope, name: "Gamma", active: true)
+      off = plan_fixture(scope, name: "Aaa off", active: false)
+
+      Repo.update_all(from(p in Plan, where: p.id == ^gamma.id), set: [order_position: 1])
+      Repo.update_all(from(p in Plan, where: p.id == ^alpha.id), set: [order_position: 5])
+      Repo.update_all(from(p in Plan, where: p.id == ^beta.id), set: [order_position: 9])
+
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [custom_plan_order: true]
+      )
+
+      # `scope.user` is stale on purpose: the flag is read from the database.
+      assert Plans.custom_plan_order?(scope)
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [gamma.id, alpha.id, beta.id]
+      assert Plans.plan_ranks(scope) == %{gamma.id => 1, alpha.id => 2, beta.id => 3}
+
+      assert Enum.map(Plans.list_plans(scope), & &1.id) == [gamma.id, alpha.id, beta.id, off.id]
+
+      assert Enum.map(Plans.list_plan_rows(scope), & &1.id) == [
+               gamma.id,
+               alpha.id,
+               beta.id,
+               off.id
+             ]
+    end
+  end
+
   describe "plan-scoped changes" do
     test "a change to plan A never touches plan B", %{scope: scope, plan: a, exercise: exercise} do
       b = plan_fixture(scope, name: "B", active: false)

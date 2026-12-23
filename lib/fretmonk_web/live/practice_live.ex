@@ -15,7 +15,13 @@ defmodule FretmonkWeb.PracticeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, status: Plans.practice_status(socket.assigns.current_scope))}
+    scope = socket.assigns.current_scope
+
+    {:ok,
+     assign(socket,
+       status: Plans.practice_status(scope),
+       order_link?: Plans.active_count(scope) >= 2
+     )}
   end
 
   @impl true
@@ -109,6 +115,16 @@ defmodule FretmonkWeb.PracticeLive do
         <:subtitle>
           <div :if={@status == :active} id="practice-meta-slot" phx-update="ignore"></div>
         </:subtitle>
+        <:aside>
+          <.link
+            :if={@order_link?}
+            id="practice-plan-order-link"
+            navigate={~p"/plans"}
+            class="text-link practice-plan-order-link"
+          >
+            {gettext("practice.plan_order_link")}
+          </.link>
+        </:aside>
       </.page_header>
       <div :if={@status == :no_plans} id="practice-no-plan" class="card empty-state">
         <p>{PracticeMessages.no_plan()}</p>

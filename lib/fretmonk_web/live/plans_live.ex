@@ -146,7 +146,53 @@ defmodule FretmonkWeb.PlansLive do
     end
   end
 
+  # Move up / Move down (FR-007, FR-013). The announcement goes through the `.KeepOrderFocus`
+  # hook because `#plans-announcer` is `phx-update="ignore"`. Every outcome re-streams the rows.
+  def handle_event(
+        "move_plan",
+        %{"plan_id" => plan_id, "direction" => direction} = params,
+        socket
+      ) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.move_plan(scope, request_id, plan_id, direction) end) do
+      {:ok, %{plan_id: moved_id, position: position, count: count}} ->
+        name = plan_name(scope, moved_id)
+
+        {:noreply,
+         socket
+         |> assign(request_id: Ecto.UUID.generate(), status: nil)
+         |> load_rows()
+         |> push_event("plans:announce", %{
+           text: gettext("plans.move.announced", name: name, position: position, count: count)
+         })}
+
+      {:stale, :edge} ->
+        {:noreply, load_rows(socket)}
+
+      {:stale, _} ->
+        {:noreply, socket |> assign(status: gettext("plans.move.stale")) |> load_rows()}
+
+      :gone ->
+        {:noreply, not_found(socket)}
+
+      {:invalid, _} ->
+        {:noreply, put_flash(socket, :error, gettext("plans.error.move_invalid"))}
+
+      _failure ->
+        {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp plan_name(scope, plan_id) do
+    case Plans.get_plan(scope, plan_id) do
+      %Plan{name: name} -> name
+      nil -> ""
+    end
+  end
 
   # A database failure is not the user's fault: nothing changed, say so.
   defp guarded(fun) do
@@ -225,6 +271,8 @@ defmodule FretmonkWeb.PlansLive do
       |> Plans.list_plan_rows()
       |> Enum.map(&Map.put(&1, :publication, Map.get(marks, &1.id)))
 
+    rows = rank_active(rows)
+
     socket
     |> assign(
       plans_count: length(rows),
@@ -232,6 +280,18 @@ defmodule FretmonkWeb.PlansLive do
       active_count: Enum.count(rows, & &1.active)
     )
     |> stream(:plans, rows, reset: true)
+  end
+
+  # Active rows come first in plan order: mark each with its 1-based place for the move controls.
+  defp rank_active(rows) do
+    {active, inactive} = Enum.split_with(rows, & &1.active)
+
+    ranked =
+      active
+      |> Enum.with_index(1)
+      |> Enum.map(fn {row, rank} -> Map.put(row, :rank, rank) end)
+
+    ranked ++ Enum.map(inactive, &Map.put(&1, :rank, nil))
   end
 
   defp published?(%{publication: %{status: :published}}), do: true
@@ -304,7 +364,13 @@ defmodule FretmonkWeb.PlansLive do
         <p id="plans-announcer" class="sr-only" role="status" aria-live="polite" phx-update="ignore">
         </p>
 
-        <ul :if={@plans_count > 0} id="plans-list" class="plans-list" phx-update="stream">
+        <ul
+          :if={@plans_count > 0}
+          id="plans-list"
+          class="plans-list"
+          phx-update="stream"
+          phx-hook=".KeepOrderFocus"
+        >
           <li
             :for={{id, row} <- @streams.plans}
             id={id}
@@ -321,6 +387,27 @@ defmodule FretmonkWeb.PlansLive do
             />
           </li>
         </ul>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".KeepOrderFocus">
+          export default {
+            mounted() {
+              this.pressed = null
+              this.el.addEventListener("click", (event) => {
+                const button = event.target.closest("[id^='plans-move-']")
+                if (button) this.pressed = button.id
+              })
+              this.handleEvent("plans:announce", ({text}) => {
+                const el = document.getElementById("plans-announcer")
+                if (el) el.textContent = text
+              })
+            },
+            updated() {
+              if (!this.pressed) return
+              const button = document.getElementById(this.pressed)
+              if (button) button.focus()
+              this.pressed = null
+            }
+          }
+        </script>
         <section
           :if={@plans_count == 0}
           id="plans-empty"
@@ -448,6 +535,14 @@ defmodule FretmonkWeb.PlansLive do
       </ul>
     </div>
     <div class="plans-row-actions">
+      <FretmonkWeb.PlanComponents.move_controls
+        :if={@row.active and @active_count >= 2}
+        plan_id={@row.id}
+        name={@row.name}
+        request_id={@request_id}
+        first?={@row.rank == 1}
+        last?={@row.rank == @active_count}
+      />
       <.link
         navigate={~p"/plan/#{@row.id}"}
         id={"plans-open-#{@row.id}"}

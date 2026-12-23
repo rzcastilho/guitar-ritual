@@ -102,4 +102,69 @@ defmodule Fretmonk.Plans.MigrationTest do
     assert_constraint("practice_sessions_minutes_range", fn -> insert.(10_801, 90) end)
     assert_constraint("practice_sessions_block_count_range", fn -> insert.(10_800, 91) end)
   end
+
+  describe "plan order columns (054)" do
+    test "the columns have the documented defaults" do
+      scope = scope_fixture()
+      plan = plan_fixture(scope, name: "Fresh", active: true)
+
+      assert Repo.get!(Plan, plan.id).order_position == nil
+      refute Fretmonk.Plans.custom_plan_order?(scope)
+
+      assert %{rows: [["NO", "false"]]} =
+               Repo.query!("""
+               SELECT is_nullable, column_default FROM information_schema.columns
+               WHERE table_name = 'users' AND column_name = 'custom_plan_order'
+               """)
+    end
+
+    test "an active plan accepts a position, an inactive plan accepts NULL" do
+      scope = scope_fixture()
+      active = plan_fixture(scope, name: "On", active: true)
+      inactive = plan_fixture(scope, name: "Off", active: false)
+
+      assert {1, _} =
+               Repo.update_all(from(p in Plan, where: p.id == ^active.id),
+                 set: [order_position: 2]
+               )
+
+      assert Repo.get!(Plan, active.id).order_position == 2
+      assert Repo.get!(Plan, inactive.id).order_position == nil
+    end
+
+    test "an inactive plan with a position is rejected" do
+      scope = scope_fixture()
+      inactive = plan_fixture(scope, name: "Off", active: false)
+
+      assert_constraint("plans_order_position_inactive_null", fn ->
+        Repo.query!("UPDATE plans SET order_position = 1 WHERE id = $1", [
+          Ecto.UUID.dump!(inactive.id)
+        ])
+      end)
+    end
+
+    test "a position below 1 is rejected" do
+      scope = scope_fixture()
+      active = plan_fixture(scope, name: "On", active: true)
+
+      for value <- [0, -1] do
+        assert_constraint("plans_order_position_positive", fn ->
+          Repo.query!("UPDATE plans SET order_position = $2 WHERE id = $1", [
+            Ecto.UUID.dump!(active.id),
+            value
+          ])
+        end)
+      end
+    end
+
+    test "plan_changes_action_valid accepts 'move'" do
+      scope = scope_fixture()
+
+      assert %{num_rows: 1} =
+               Repo.query!(
+                 "INSERT INTO plan_changes (id, user_id, action, inserted_at) VALUES ($1, $2, 'move', now())",
+                 [Ecto.UUID.bingenerate(), Ecto.UUID.dump!(scope.user.id)]
+               )
+    end
+  end
 end

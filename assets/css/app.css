@@ -983,6 +983,7 @@ body:has(.phx-server-error) #server-error {
 }
 
 .chip[aria-pressed="true"],
+.chip[aria-current="page"],
 .chip:has(> input:checked) {
   background: var(--fm-color-bg-selected);
   border-color: var(--fm-color-accent-default);
@@ -4811,6 +4812,13 @@ button.clip-thumb:hover .clip-thumb-play {
   color: var(--fm-color-text-link-hover);
 }
 
+/* "Change plan order" in the Practice header: a text link with a full-size touch target. */
+.practice-plan-order-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--fm-size-target-min);
+}
+
 /* A quiet link; never the primary action. */
 .secondary-link {
   display: inline-flex;
@@ -6406,6 +6414,29 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .plan-content {
   min-inline-size: 0;
+}
+
+.plan-switcher {
+  margin-block-start: var(--fm-space-5);
+}
+
+.plan-switcher-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-switcher-chip {
+  max-inline-size: 100%;
+  text-decoration: none;
+}
+
+.plan-switcher-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .plan-notice {

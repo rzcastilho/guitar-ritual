@@ -26,6 +26,7 @@ defmodule Fretmonk.Accounts.User do
     field :last_access_at, :utc_datetime
     field :welcomed_at, :utc_datetime
     field :animate_session_end, :boolean, default: true
+    field :custom_plan_order, :boolean, default: false
 
     timestamps(type: :utc_datetime)
   end

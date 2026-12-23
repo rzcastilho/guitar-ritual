@@ -24,12 +24,99 @@ defmodule FretmonkWeb.PlanComponents do
   defp publish_action?(_publish), do: false
 
   @doc """
+  The switcher of the Plan screen (contracts/ui-plans-order.md): the active plans in plan
+  order as toggle chips that navigate to `/plan/:id`; the shown plan carries `aria-current`
+  and a visible "Current" mark. Rendered only when some active plan differs from the shown one.
+  """
+  attr :plans, :list, required: true, doc: "active plans in effective order"
+  attr :shown_id, :string, required: true
+
+  def plan_switcher(assigns) do
+    ~H"""
+    <nav
+      :if={Enum.any?(@plans, &(&1.id != @shown_id))}
+      id="plan-switcher"
+      class="plan-switcher"
+      aria-label={gettext("plan.switcher.label")}
+    >
+      <ul id="plan-switcher-list" class="plan-switcher-list">
+        <li :for={plan <- @plans}>
+          <.link
+            id={"plan-switcher-#{plan.id}"}
+            navigate={"/plan/#{plan.id}"}
+            class="chip plan-switcher-chip"
+            aria-current={if(plan.id == @shown_id, do: "page")}
+          >
+            <span class="plan-switcher-name" data-user-data>{plan.name}</span>
+            <span :if={plan.id == @shown_id} id="plan-switcher-current" class="tag">
+              {gettext("plan.switcher.current")}
+            </span>
+          </.link>
+        </li>
+      </ul>
+    </nav>
+    """
+  end
+
+  @doc """
+  The "Move up" / "Move down" controls of an active row on "Meus planos"
+  (contracts/ui-plans-order.md). At the first and last row the matching control is
+  `aria-disabled` and described by a hidden hint; rendered only by the caller with two or more
+  active plans.
+  """
+  attr :plan_id, :string, required: true
+  attr :name, :string, required: true
+  attr :request_id, :string, required: true
+  attr :first?, :boolean, default: false
+  attr :last?, :boolean, default: false
+
+  def move_controls(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={"plans-move-up-#{@plan_id}"}
+      class="secondary-button"
+      aria-label={gettext("plans.move_up.label", name: @name)}
+      aria-disabled={if(@first?, do: "true")}
+      aria-describedby={if(@first?, do: "plans-move-up-hint-#{@plan_id}")}
+      phx-click="move_plan"
+      phx-value-plan_id={@plan_id}
+      phx-value-direction="up"
+      phx-value-request_id={@request_id}
+    >
+      {gettext("plans.move_up")}
+    </button>
+    <span :if={@first?} id={"plans-move-up-hint-#{@plan_id}"} class="sr-only">
+      {gettext("plans.move.first")}
+    </span>
+    <button
+      type="button"
+      id={"plans-move-down-#{@plan_id}"}
+      class="secondary-button"
+      aria-label={gettext("plans.move_down.label", name: @name)}
+      aria-disabled={if(@last?, do: "true")}
+      aria-describedby={if(@last?, do: "plans-move-down-hint-#{@plan_id}")}
+      phx-click="move_plan"
+      phx-value-plan_id={@plan_id}
+      phx-value-direction="down"
+      phx-value-request_id={@request_id}
+    >
+      {gettext("plans.move_down")}
+    </button>
+    <span :if={@last?} id={"plans-move-down-hint-#{@plan_id}"} class="sr-only">
+      {gettext("plans.move.last")}
+    </span>
+    """
+  end
+
+  @doc """
   The selected plan's header: its heading, the link to "Meus planos" and the "Practice today"
   link labelled per the active plan. Plan management lives on `/plans`.
   """
   attr :plan, :map, required: true
   attr :active_name, :string, default: nil
   attr :active_count, :integer, default: 0
+  attr :active_plans, :list, default: []
   attr :request_id, :string, default: nil
 
   attr :publish, :map,
@@ -61,6 +148,7 @@ defmodule FretmonkWeb.PlanComponents do
         <.link navigate="/plans" id="plan-my-plans" class="text-link">
           {gettext("plan.my_plans")}
         </.link>
+        <.plan_switcher plans={@active_plans} shown_id={@plan.id} />
       </:subtitle>
       <:aside>
         <div id="plan-save-indicator" class="save-indicator" role="status" phx-update="ignore"></div>

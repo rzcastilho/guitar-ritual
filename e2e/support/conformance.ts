@@ -390,10 +390,15 @@ export const VISITS: Record<string, Visit> = {
     also: (ids) => [`/plan/${ids.publishedPlanId}`, `/plan/${ids.teamWithdrawnPlanId}`, `/plan/${ids.teamChangedPlanId}`],
     needs: ["planId", "publishedPlanId", "teamWithdrawnPlanId", "teamChangedPlanId"],
     prepare: async (page, path, ids) => {
-      if (!path.endsWith(ids.publishedPlanId)) return;
-      await expect(page.locator(".phx-connected").first()).toBeVisible();
-      await page.locator("#plan-withdraw").click();
-      await expect(page.locator("#plan-withdraw-panel")).toBeVisible();
+      if (path.endsWith(ids.publishedPlanId)) {
+        await expect(page.locator(".phx-connected").first()).toBeVisible();
+        await page.locator("#plan-withdraw").click();
+        await expect(page.locator("#plan-withdraw-panel")).toBeVisible();
+      }
+      // The pointer rests where the withdraw button was, and with the plan switcher (054) the
+      // header grows, so "Practice today" can land under it; move it away so its hover colour is
+      // not read.
+      await page.mouse.move(0, 0);
     },
   },
   "/plans": { signedIn: true, open: async () => "/plans" },

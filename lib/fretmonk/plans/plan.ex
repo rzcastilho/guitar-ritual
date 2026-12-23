@@ -25,6 +25,7 @@ defmodule Fretmonk.Plans.Plan do
     field :source_title, :string
     field :source_author, :string
     field :active, :boolean, default: false
+    field :order_position, :integer
 
     has_many :blocks, Block
 
