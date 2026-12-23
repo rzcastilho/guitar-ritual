@@ -8,6 +8,8 @@
 
 **Input**: User description: "Implement the feature specified in specs/autonomous/ad-hoc/108-allow-more-than-one-active.md (id 108, allow-more-than-one-active). Source: GitHub issue #124, Allow more than one active plan at the same time."
 
+> **Note**: Decision 2 (plan order within the day) and FR-011 (groups ordered by plan name) are replaced by [`specs/054-plans-switch-between-active-plans/spec.md`](../054-plans-switch-between-active-plans/spec.md): the order is the name order until the user saves an order, then that saved order.
+
 ## Overview
 
 Today a guitarist can have only one active plan. Activating a plan deactivates the other, so practicing from a technique routine and a repertoire plan means switching back and forth on the Plans screen. This feature lets each plan be activated and deactivated on its own, up to three at once, and makes Practice open one combined session for the day with the blocks of every active plan grouped under the plan's name.

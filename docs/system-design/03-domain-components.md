@@ -53,7 +53,7 @@ A side column with one item per block. Each item is a button.
 - `bg.surface` background (focused: `bg.day-selected`), `radius.lg`, padding 10 × 14, minimum height 68, 2-point `border.subtle` border (focused: `accent.default`).
 - Order number (28) on the left; name in weight 500; below, 13 `text.tertiary`: category, duration and state.
 - States, always as a word: "Pending" (Pendente), "In progress" (Em andamento), "Completed" (Concluído). A completed block also swaps the number for a check mark on the accent background.
-- With two or three active plans the list is one combined session grouped by plan: a heading with the plan's name above each plan's blocks, groups in plan-name order, blocks inside a group in their plan's order. With one active plan there is no heading.
+- With two or three active plans the list is one combined session grouped by plan: a heading with the plan's name above each plan's blocks, groups in plan order (name order until the user saves an order on My plans, 054), blocks inside a group in their plan's order. With one active plan there is no heading.
 
 ## 6. Block timer
 
@@ -493,6 +493,7 @@ Used on "My plans".
 - Left: name in display 600, 18; summary below in 13 `text.tertiary` ("5 practice days · 3h 55 a week" or "No blocks yet"); then the tags.
 - Tags: "Active" (accent border, primary text; on every active row), "Published in the gallery" and "Copied from [author]" (outline), "Removed from the gallery by the team" (danger border and text).
 - Actions on the right, in this order: "Open" (outline link), "Activate" (secondary; on an inactive plan) or "Deactivate" (outline; on an active plan), "Publish" or "Update publication" (secondary), "Remove from gallery" (outline; only when published), "Duplicate" (outline), "Delete" (outline).
+- With two or more active plans, each active row also has "Move up" and "Move down" (secondary text buttons, 44-point targets) that save the order of the active plans (054). The first row's Move up and the last row's Move down are `aria-disabled` with a hint. Without a saved order the plans are in name order; the first move saves the whole arrangement.
 - Delete asks for confirmation in place: the first press turns the button into "Confirm deletion" with danger border and text; the second press deletes.
 - Activating a fourth plan is refused with a notice that names the limit of 3 and says to deactivate one. Activating an active plan and deactivating an inactive one change nothing.
 

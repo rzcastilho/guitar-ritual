@@ -11,6 +11,7 @@ defmodule FretmonkWeb.PracticeLiveTest do
   import Fretmonk.PracticeFixtures
 
   alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Plans
 
   setup :register_and_sign_in
   setup %{user: user}, do: %{scope: scope_fixture(user)}
@@ -379,6 +380,36 @@ defmodule FretmonkWeb.PracticeLiveTest do
       render_hook(view, "load_day", today_params(3))
       assert_reply(view, %{status: "ok", blocks: blocks, tempo_entries: []})
       assert Enum.any?(blocks, &(&1.start_bpm == 70 and &1.target_bpm == 130))
+    end
+  end
+
+  describe "plan order" do
+    test "the order link is present with two active plans, absent with one", ctx do
+      %{conn: conn, scope: scope} = ctx
+      [_a] = active_practice_plans_fixture(scope, 1, 3, 1)
+      {:ok, view, _} = live(conn, ~p"/practice")
+      refute has_element?(view, "#practice-plan-order-link")
+
+      Fretmonk.PlansFixtures.plan_fixture(scope, name: "Second", active: true)
+      {:ok, view, _} = live(conn, ~p"/practice")
+      assert has_element?(view, "#practice-plan-order-link[href='/plans']")
+    end
+
+    test "groups follow the saved order on a load after a move", ctx do
+      %{conn: conn, scope: scope} = ctx
+      [a, b] = active_practice_plans_fixture(scope, 2, 3, 1)
+      {:ok, mounted, _} = live(conn, ~p"/practice")
+
+      {:ok, _} = Plans.move_plan(scope, Ecto.UUID.generate(), b.plan.id, "up")
+
+      render_hook(mounted, "load", today_params(3))
+      assert_reply(mounted, %{status: "ok", plans: [%{id: first}, %{id: second}]})
+      assert {first, second} == {b.plan.id, a.plan.id}
+
+      {:ok, fresh, _} = live(conn, ~p"/practice")
+      render_hook(fresh, "load", today_params(3))
+      assert_reply(fresh, %{status: "ok", plans: [%{id: first}, %{id: second}]})
+      assert {first, second} == {b.plan.id, a.plan.id}
     end
   end
 end

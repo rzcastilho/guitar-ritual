@@ -124,7 +124,7 @@ msgstr ""
 msgid "plan.error.change_invalid"
 msgstr ""
 
-#: lib/fretmonk_web/live/plans_live.ex:206
+#: lib/fretmonk_web/live/plans_live.ex:252
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr ""
@@ -155,7 +155,7 @@ msgstr ""
 
 #: lib/fretmonk_web/live/gallery_plan_live.ex:235
 #: lib/fretmonk_web/live/plan_live.ex:280
-#: lib/fretmonk_web/live/plans_live.ex:181
+#: lib/fretmonk_web/live/plans_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

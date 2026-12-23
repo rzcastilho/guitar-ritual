@@ -35,7 +35,7 @@ defmodule Fretmonk.DataExport do
   and nothing can be written (FR-017).
   """
   @spec build(Scope.t(), DateTime.t()) :: document()
-  def build(%Scope{user: %User{} = user}, %DateTime{} = now) do
+  def build(%Scope{user: %User{} = user} = scope, %DateTime{} = now) do
     FaultInjection.maybe_delay!(:data_export, user.id)
     FaultInjection.maybe_fail!(:data_export, user.id)
 
@@ -48,7 +48,7 @@ defmodule Fretmonk.DataExport do
           unless nested?,
             do: Repo.query!("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
-          assemble(user, now)
+          assemble(scope, user, now)
         end,
         timeout: :timer.seconds(60)
       )
@@ -67,7 +67,7 @@ defmodule Fretmonk.DataExport do
     "fretmonk-data-#{Date.to_iso8601(date)}.json"
   end
 
-  defp assemble(user, now) do
+  defp assemble(scope, user, now) do
     exercises = load_exercises(user)
     own_ids = MapSet.new(exercises, & &1.id)
 
@@ -76,7 +76,7 @@ defmodule Fretmonk.DataExport do
       {"generated_at", timestamp(now)},
       {"account", account(user)},
       {"exercises", Enum.map(exercises, &exercise(&1, user))},
-      {"plans", plans(user)},
+      {"plans", plans(scope, user)},
       {"tempo_log", tempo_log(user, own_ids)},
       {"sessions", sessions(user)}
     ])
@@ -202,7 +202,9 @@ defmodule Fretmonk.DataExport do
 
   # --- plans -------------------------------------------------------------------------------
 
-  defp plans(user) do
+  defp plans(scope, user) do
+    ranks = Fretmonk.Plans.plan_ranks(scope)
+
     plans =
       Repo.all(
         from(p in Plan, where: p.user_id == ^user.id, order_by: [asc: p.inserted_at, asc: p.id])
@@ -215,6 +217,7 @@ defmodule Fretmonk.DataExport do
         {"id", plan.id},
         {"name", plan.name},
         {"active", plan.active},
+        {"order_position", Map.get(ranks, plan.id)},
         {"origin_kind", Atom.to_string(plan.origin)},
         {"origin", origin(plan.source_title, plan.source_author, user)},
         {"created_at", timestamp(plan.inserted_at)},

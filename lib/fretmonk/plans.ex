@@ -62,11 +62,45 @@ defmodule Fretmonk.Plans do
   def plan_order_key(%{name: name, inserted_at: inserted_at, id: id}),
     do: {NameKey.normalize(name), inserted_at, id}
 
-  @doc "The user's active plans (at most #{@max_active_plans}), in plan order."
-  def list_active_plans(%Scope{user: user}) do
+  # The one effective-order key (R-02): the saved position first when the owner has a custom
+  # order, name order otherwise. Ties, and plans without a position, fall back to the name key.
+  defp plan_sort_key(%{order_position: position} = plan, true),
+    do: {position || 0, plan_order_key(plan)}
+
+  defp plan_sort_key(plan, false), do: plan_order_key(plan)
+
+  @doc """
+  Whether the user saved an order of their own (FR-006a). Read from the database, not from
+  `scope.user`, which may be stale.
+  """
+  def custom_plan_order?(%Scope{user: user}) do
+    Repo.one(
+      from(u in Fretmonk.Accounts.User, where: u.id == ^user.id, select: u.custom_plan_order),
+      @repo_opts
+    ) == true
+  end
+
+  @doc """
+  The user's active plans (at most #{@max_active_plans}) in plan order: the saved order when
+  there is one, else by name.
+  """
+  def list_active_plans(%Scope{user: user} = scope) do
+    custom? = custom_plan_order?(scope)
+
     from(p in Plan, where: p.user_id == ^user.id and p.active)
     |> Repo.all(@repo_opts)
-    |> Enum.sort_by(&plan_order_key/1)
+    |> Enum.sort_by(&plan_sort_key(&1, custom?))
+  end
+
+  @doc """
+  The 1-based position of each active plan in plan order, `%{plan_id => 1..#{@max_active_plans}}`.
+  Empty without active plans.
+  """
+  def plan_ranks(%Scope{} = scope) do
+    scope
+    |> list_active_plans()
+    |> Enum.with_index(1)
+    |> Map.new(fn {plan, rank} -> {plan.id, rank} end)
   end
 
   @doc "How many plans of the user are active, `0..#{@max_active_plans}`."
@@ -118,21 +152,30 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  The user's plans: active first, then by accent- and case-free name, creation time and id.
+  The user's plans: active first in plan order, then the inactive ones by accent- and
+  case-free name, creation time and id.
   """
-  def list_plans(%Scope{user: user}) do
+  def list_plans(%Scope{user: user} = scope) do
     from(p in Plan,
       where: p.user_id == ^user.id,
       select: %{
         id: p.id,
         name: p.name,
         active: p.active,
+        order_position: p.order_position,
         inserted_at: p.inserted_at,
         updated_at: p.updated_at
       }
     )
     |> Repo.all(@repo_opts)
-    |> Enum.sort_by(&{not &1.active, plan_order_key(&1)})
+    |> sort_listed(custom_plan_order?(scope))
+  end
+
+  # Active plans in plan order, then inactive plans by name; the sort-only position is dropped.
+  defp sort_listed(rows, custom?) do
+    rows
+    |> Enum.sort_by(&{not &1.active, plan_sort_key(&1, custom? and &1.active)})
+    |> Enum.map(&Map.delete(&1, :order_position))
   end
 
   @doc """
@@ -140,7 +183,7 @@ defmodule Fretmonk.Plans do
   the minutes and study days of its week. A plan without blocks has `week_minutes: 0` and
   `study_days: 0`. One owner-scoped aggregate query.
   """
-  def list_plan_rows(%Scope{user: user}) do
+  def list_plan_rows(%Scope{user: user} = scope) do
     from(p in Plan,
       left_join: b in Block,
       on: b.plan_id == p.id and b.duration_minutes > 0,
@@ -154,13 +197,14 @@ defmodule Fretmonk.Plans do
         source_author: p.source_author,
         week_minutes: coalesce(sum(b.duration_minutes), 0),
         study_days: count(b.day, :distinct),
+        order_position: p.order_position,
         inserted_at: p.inserted_at,
         updated_at: p.updated_at
       }
     )
     |> Repo.all(@repo_opts)
     |> Enum.map(&%{&1 | week_minutes: to_integer(&1.week_minutes)})
-    |> Enum.sort_by(&{not &1.active, plan_order_key(&1)})
+    |> sort_listed(custom_plan_order?(scope))
   end
 
   defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
@@ -215,6 +259,8 @@ defmodule Fretmonk.Plans do
   at call time, never copied (FR-013).
   """
   def active_day_blocks(%Scope{user: user} = scope, weekday) do
+    ranks = plan_ranks(scope)
+
     from(b in Block,
       join: p in Plan,
       on: p.id == b.plan_id,
@@ -256,7 +302,7 @@ defmodule Fretmonk.Plans do
     |> with_clips()
     |> with_audio()
     |> Enum.group_by(& &1.plan)
-    |> Enum.sort_by(fn {plan, _blocks} -> plan_order_key(plan) end)
+    |> Enum.sort_by(fn {plan, _blocks} -> Map.get(ranks, plan.id, 0) end)
     |> Enum.map(fn {plan, blocks} ->
       %{
         plan_id: plan.id,
@@ -421,11 +467,46 @@ defmodule Fretmonk.Plans do
         active = active_count(%Scope{user: user}) == 0
 
         case Repo.insert(Plan.create_changeset(user.id, name, active), @repo_opts) do
-          {:ok, plan} -> {:ok, %{plan: plan, activated: active}, %{plan_id: plan.id}}
-          {:error, changeset} -> {:invalid, changeset_errors(changeset, :name)}
+          {:ok, plan} ->
+            plan = if active, do: place_last(plan, user.id), else: plan
+            {:ok, %{plan: plan, activated: active}, %{plan_id: plan.id}}
+
+          {:error, changeset} ->
+            {:invalid, changeset_errors(changeset, :name)}
         end
       end
     end)
+  end
+
+  # An activated plan goes last in a saved order (FR-014): max position of the owner's other
+  # active plans + 1. Without a saved order it keeps `NULL` and name order applies. Runs inside
+  # the ledger transaction, which holds the user row lock, so positions cannot collide.
+  defp place_last(%Plan{} = plan, user_id) do
+    custom? =
+      Repo.one(
+        from(u in Fretmonk.Accounts.User, where: u.id == ^user_id, select: u.custom_plan_order),
+        @repo_opts
+      ) == true
+
+    if custom? do
+      last =
+        Repo.one(
+          from(p in Plan,
+            where: p.user_id == ^user_id and p.active and p.id != ^plan.id,
+            select: max(p.order_position)
+          ),
+          @repo_opts
+        )
+
+      position = (last || 0) + 1
+
+      from(p in Plan, where: p.id == ^plan.id)
+      |> Repo.update_all([set: [order_position: position]], @repo_opts)
+
+      %{plan | order_position: position}
+    else
+      plan
+    end
   end
 
   @doc """
@@ -869,7 +950,9 @@ defmodule Fretmonk.Plans do
             from(p in Plan, where: p.id == ^plan.id)
             |> Repo.update_all([set: [active: true]], @repo_opts)
 
-            {:ok, %{plan: %{plan | active: true}}, %{plan_id: plan.id}}
+            plan = place_last(%{plan | active: true}, user.id)
+
+            {:ok, %{plan: plan}, %{plan_id: plan.id}}
         end
       else
         _ -> :gone
@@ -893,14 +976,72 @@ defmodule Fretmonk.Plans do
              ) do
         if plan.active do
           from(p in Plan, where: p.id == ^plan.id)
-          |> Repo.update_all([set: [active: false]], @repo_opts)
+          |> Repo.update_all([set: [active: false, order_position: nil]], @repo_opts)
         end
 
-        {:ok, %{plan: %{plan | active: false}}, %{plan_id: plan.id}}
+        {:ok, %{plan: %{plan | active: false, order_position: nil}}, %{plan_id: plan.id}}
       else
         _ -> :gone
       end
     end)
+  end
+
+  @doc """
+  Moves the active plan `plan_id` one step `"up"` or `"down"` in plan order, at most once per
+  `request_id` (FR-007). Without a saved order the name order is saved first, with the move
+  applied (FR-006a). Refusals write nothing and are not recorded.
+
+  Returns `{:ok, %{order: [plan_id], plan_id: id, position: pos, count: n, duplicate: boolean}}`,
+  `{:stale, :inactive}`, `{:stale, :edge}`, `{:invalid, errors}` or `:gone`.
+  """
+  def move_plan(%Scope{user: user} = scope, request_id, plan_id, direction) do
+    with {:ok, direction} <- cast_move_direction(direction) do
+      with_request(user.id, request_id, "move", fn ->
+        with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
+             %Plan{} = plan <-
+               Repo.one(
+                 from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
+                 @repo_opts
+               ) do
+          do_move_plan(scope, plan, direction)
+        else
+          _ -> :gone
+        end
+      end)
+    end
+  end
+
+  defp cast_move_direction(direction) when direction in ["up", "down"], do: {:ok, direction}
+  defp cast_move_direction(_), do: {:invalid, %{direction: "plans.error.move_invalid"}}
+
+  defp do_move_plan(_scope, %Plan{active: false}, _direction), do: {:stale, :inactive}
+
+  defp do_move_plan(%Scope{user: user} = scope, %Plan{} = plan, direction) do
+    order = Enum.map(list_active_plans(scope), & &1.id)
+    index = Enum.find_index(order, &(&1 == plan.id))
+    target = if direction == "up", do: index - 1, else: index + 1
+
+    if target < 0 or target >= length(order) do
+      {:stale, :edge}
+    else
+      new_order =
+        order
+        |> List.replace_at(index, Enum.at(order, target))
+        |> List.replace_at(target, plan.id)
+
+      new_order
+      |> Enum.with_index(1)
+      |> Enum.each(fn {id, position} ->
+        from(p in Plan, where: p.id == ^id and p.user_id == ^user.id)
+        |> Repo.update_all([set: [order_position: position]], @repo_opts)
+      end)
+
+      from(u in Fretmonk.Accounts.User, where: u.id == ^user.id)
+      |> Repo.update_all([set: [custom_plan_order: true]], @repo_opts)
+
+      {:ok, %{order: new_order, plan_id: plan.id, position: target + 1, count: length(order)},
+       %{plan_id: plan.id, order: new_order}}
+    end
   end
 
   @doc """
@@ -961,6 +1102,26 @@ defmodule Fretmonk.Plans do
     case Repo.one(from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user_id), @repo_opts) do
       nil -> Repo.rollback(:gone)
       plan -> %{plan: plan, duplicate: true}
+    end
+  end
+
+  # A repeated move changes nothing: the answer is the current order.
+  defp replay(user_id, "move", %{"plan_id" => plan_id}) do
+    scope = %Scope{user: %{id: user_id}}
+    order = Enum.map(list_active_plans(scope), & &1.id)
+
+    case Enum.find_index(order, &(&1 == plan_id)) do
+      nil ->
+        Repo.rollback(:gone)
+
+      index ->
+        %{
+          order: order,
+          plan_id: plan_id,
+          position: index + 1,
+          count: length(order),
+          duplicate: true
+        }
     end
   end
 

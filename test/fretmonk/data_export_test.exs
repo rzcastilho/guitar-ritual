@@ -417,4 +417,32 @@ defmodule Fretmonk.DataExportTest do
       end
     end
   end
+
+  describe "plan order (FR-019)" do
+    setup do
+      scope = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+
+      [a, b, c] =
+        for {name, active} <- [{"Alpha", true}, {"Bravo", true}, {"Charlie", false}],
+            do: Fretmonk.PlansFixtures.plan_fixture(scope, name: name, active: active)
+
+      %{scope: scope, a: a, b: b, c: c}
+    end
+
+    defp positions(scope) do
+      doc = scope |> export() |> decode()
+      Map.new(doc["plans"], &{&1["name"], &1["order_position"]})
+    end
+
+    test "active plans carry their name-order rank by default, inactive ones null", %{
+      scope: scope
+    } do
+      assert positions(scope) == %{"Alpha" => 1, "Bravo" => 2, "Charlie" => nil}
+    end
+
+    test "active plans carry the saved order", %{scope: scope, b: b} do
+      assert {:ok, _} = Fretmonk.Plans.move_plan(scope, Ecto.UUID.generate(), b.id, "up")
+      assert positions(scope) == %{"Alpha" => 2, "Bravo" => 1, "Charlie" => nil}
+    end
+  end
 end

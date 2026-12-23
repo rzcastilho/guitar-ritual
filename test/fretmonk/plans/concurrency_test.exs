@@ -75,4 +75,31 @@ defmodule Fretmonk.Plans.ConcurrencyTest do
 
     assert [%{name: "Twice"}] = Plans.list_plans(scope)
   end
+
+  test "parallel moves leave each active plan exactly once (SC-004, FR-016)" do
+    scope = scope_fixture()
+    plans = for n <- 1..3, do: plan_fixture(scope, name: "Move #{n}", active: true)
+    ids = Enum.map(plans, & &1.id)
+
+    results =
+      for(plan <- plans, direction <- ["up", "down"], _ <- 1..2, do: {plan, direction})
+      |> Task.async_stream(
+        fn {plan, direction} ->
+          Plans.move_plan(scope, Ecto.UUID.generate(), plan.id, direction)
+        end,
+        max_concurrency: 12,
+        timeout: :infinity
+      )
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    assert Enum.all?(results, fn
+             {:ok, _} -> true
+             {:stale, :edge} -> true
+             _ -> false
+           end)
+
+    ranks = Plans.plan_ranks(scope)
+    assert Enum.sort(Map.keys(ranks)) == Enum.sort(ids)
+    assert Enum.sort(Map.values(ranks)) == [1, 2, 3]
+  end
 end

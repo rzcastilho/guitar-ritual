@@ -256,9 +256,10 @@ defmodule Fretmonk.Progress do
   first entry, then normalized name. Never returns sample data.
   """
   @spec exercise_rows(Scope.t()) :: [row()]
-  def exercise_rows(%Scope{user: user}) do
+  def exercise_rows(%Scope{user: user} = scope) do
     groups = tempo_groups(user.id)
-    targets = plan_targets(user.id, for(%{exercise_id: id} when not is_nil(id) <- groups, do: id))
+    ids = for %{exercise_id: id} when not is_nil(id) <- groups, do: id
+    targets = plan_targets(scope, ids)
 
     groups
     |> Enum.sort_by(&{&1.first_at, NameKey.normalize(&1.name)})
@@ -312,9 +313,11 @@ defmodule Fretmonk.Progress do
 
   # The target of the last block of each exercise across the active plans, in week order; a
   # tie on the same day and position goes to the first plan in plan order (R-08).
-  defp plan_targets(_user_id, []), do: %{}
+  defp plan_targets(_scope, []), do: %{}
 
-  defp plan_targets(user_id, exercise_ids) do
+  defp plan_targets(%Scope{user: %{id: user_id}} = scope, exercise_ids) do
+    ranks = Plans.plan_ranks(scope)
+
     from(b in Block,
       join: p in Plan,
       on: p.id == b.plan_id,
@@ -324,15 +327,13 @@ defmodule Fretmonk.Progress do
         target_bpm: b.target_bpm,
         day: b.day,
         position: b.position,
-        name: p.name,
-        inserted_at: p.inserted_at,
-        id: p.id
+        plan_id: p.id
       }
     )
     |> Repo.all(@repo_opts)
     |> Enum.group_by(& &1.exercise_id)
     |> Map.new(fn {exercise_id, blocks} ->
-      last = Enum.min_by(blocks, &{-&1.day, -&1.position, Plans.plan_order_key(&1)})
+      last = Enum.min_by(blocks, &{-&1.day, -&1.position, Map.fetch!(ranks, &1.plan_id)})
       {exercise_id, last.target_bpm}
     end)
   end

@@ -567,4 +567,86 @@ defmodule FretmonkWeb.PlansLiveTest do
       refute has_element?(view, "#plans-no-active-notice")
     end
   end
+
+  describe "plan order" do
+    setup %{scope: scope} do
+      alpha = plan_fixture(scope, name: "Alpha", active: true)
+      zeta = plan_fixture(scope, name: "Zeta", active: true)
+      %{alpha: alpha, zeta: zeta}
+    end
+
+    defp row_ids(view) do
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#plans-list > li")
+      |> Enum.flat_map(&LazyHTML.attribute(&1, "id"))
+    end
+
+    test "no move controls with fewer than two active plans", %{
+      conn: conn,
+      scope: scope,
+      zeta: zeta
+    } do
+      {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), zeta.id)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      refute has_element?(view, "[id^='plans-move-up-']")
+      refute has_element?(view, "[id^='plans-move-down-']")
+    end
+
+    test "the first Move up and the last Move down are aria-disabled", ctx do
+      %{conn: conn, alpha: alpha, zeta: zeta} = ctx
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-move-up-#{alpha.id}[aria-disabled='true']")
+      assert has_element?(view, "#plans-move-up-hint-#{alpha.id}")
+      assert has_element?(view, "#plans-move-down-#{zeta.id}[aria-disabled='true']")
+      refute has_element?(view, "#plans-move-down-#{alpha.id}[aria-disabled]")
+      refute has_element?(view, "#plans-move-up-#{zeta.id}[aria-disabled]")
+    end
+
+    test "Move up reorders the rows, announces it and survives a reload", ctx do
+      %{conn: conn, alpha: alpha, zeta: zeta} = ctx
+      {:ok, view, _} = live(conn, ~p"/plans")
+      assert row_ids(view) == ["plans-#{alpha.id}", "plans-#{zeta.id}"]
+
+      view |> element("#plans-move-up-#{zeta.id}") |> render_click()
+
+      assert_push_event(view, "plans:announce", %{text: text})
+      assert text =~ "Zeta"
+      assert row_ids(view) == ["plans-#{zeta.id}", "plans-#{alpha.id}"]
+
+      {:ok, reloaded, _} = live(conn, ~p"/plans")
+      assert row_ids(reloaded) == ["plans-#{zeta.id}", "plans-#{alpha.id}"]
+    end
+
+    test "a move of a plan deactivated meanwhile shows the stale notice", ctx do
+      %{conn: conn, scope: scope, zeta: zeta} = ctx
+      {:ok, view, _} = live(conn, ~p"/plans")
+      {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), zeta.id)
+
+      render_click(view, "move_plan", %{
+        "plan_id" => zeta.id,
+        "direction" => "up",
+        "request_id" => Ecto.UUID.generate()
+      })
+
+      assert has_element?(view, "#plans-action-status")
+      refute has_element?(view, "#plans-move-up-#{zeta.id}")
+    end
+
+    test "a repeated request id moves once and an edge click changes nothing", ctx do
+      %{conn: conn, scope: scope, alpha: alpha, zeta: zeta} = ctx
+      {:ok, view, _} = live(conn, ~p"/plans")
+      params = %{"plan_id" => zeta.id, "direction" => "up", "request_id" => Ecto.UUID.generate()}
+
+      render_click(view, "move_plan", params)
+      render_click(view, "move_plan", params)
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [zeta.id, alpha.id]
+
+      render_click(view, "move_plan", %{params | "request_id" => Ecto.UUID.generate()})
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [zeta.id, alpha.id]
+    end
+  end
 end

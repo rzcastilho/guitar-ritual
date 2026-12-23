@@ -431,6 +431,21 @@ defmodule Fretmonk.ProgressTest do
       assert [%{target: 150}] = Progress.exercise_rows(scope)
     end
 
+    test "a tie on day and position follows the saved plan order", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{default_target_bpm: 120})
+      a = plan_fixture(scope, name: "Plan A", active: true)
+      b = plan_fixture(scope, name: "Plan B", active: true)
+
+      block_fixture(scope, a, exercise, %{day: 3, target_bpm: 150})
+      block_fixture(scope, b, exercise, %{day: 3, target_bpm: 190})
+      entry(scope, exercise, 80, 10)
+
+      assert [%{target: 150}] = Progress.exercise_rows(scope)
+
+      assert {:ok, _} = Fretmonk.Plans.move_plan(scope, Ecto.UUID.generate(), b.id, "up")
+      assert [%{target: 190}] = Progress.exercise_rows(scope)
+    end
+
     test "a combined session counts as one session", %{scope: scope} do
       [a, b] = active_practice_plans_fixture(scope, 2, 1, 2)
       blocks = a.blocks ++ b.blocks

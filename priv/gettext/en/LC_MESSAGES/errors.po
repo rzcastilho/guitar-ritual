@@ -125,7 +125,7 @@ msgstr "Choose a day of the week."
 msgid "plan.error.change_invalid"
 msgstr "This change couldn't be applied."
 
-#: lib/fretmonk_web/live/plans_live.ex:206
+#: lib/fretmonk_web/live/plans_live.ex:252
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr "The plan name is invalid."
@@ -156,7 +156,7 @@ msgstr "The name can have at most %{limit} characters."
 
 #: lib/fretmonk_web/live/gallery_plan_live.ex:235
 #: lib/fretmonk_web/live/plan_live.ex:280
-#: lib/fretmonk_web/live/plans_live.ex:181
+#: lib/fretmonk_web/live/plans_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"
