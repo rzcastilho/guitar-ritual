@@ -312,6 +312,7 @@
   "category.improvisation": "Improviso",
   "category.ear_training": "Ouvido",
   "practice.blocks.heading": "Blocos da sessão",
+  "practice.group_label": "Blocos de {name}",
   "practice.focus.overline": "{category} · {minutes} min",
   "practice.block.meta": "{category} · {minutes} min · {state}",
   "practice.transport.previous": "Bloco anterior",

@@ -312,6 +312,7 @@
   "category.improvisation": "Improvisation",
   "category.ear_training": "Ear training",
   "practice.blocks.heading": "Session blocks",
+  "practice.group_label": "Blocks of {name}",
   "practice.focus.overline": "{category} · {minutes} min",
   "practice.block.meta": "{category} · {minutes} min · {state}",
   "practice.transport.previous": "Previous block",

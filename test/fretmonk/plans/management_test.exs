@@ -75,15 +75,61 @@ defmodule Fretmonk.Plans.ManagementTest do
   end
 
   describe "activate_plan/3" do
-    test "leaves exactly the target active", %{scope: scope, first: first, second: second} do
+    test "adds the target to the active set and leaves the others", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
       assert active_ids(scope) == [first.id]
 
       assert {:ok, %{plan: plan, duplicate: false}} =
                Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
 
       assert plan.id == second.id
-      assert active_ids(scope) == [second.id]
-      assert Plans.get_active_plan(scope).id == second.id
+      assert active_ids(scope) == [first.id, second.id]
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [first.id, second.id]
+      assert Plans.active_count(scope) == 2
+    end
+
+    test "a fourth activation is refused, not recorded, and succeeds after a deactivation", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      third = plan_fixture(scope, name: "Third", active: true)
+      fourth = plan_fixture(scope, name: "Fourth", active: false)
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+      assert Plans.active_count(scope) == 3
+
+      request_id = Ecto.UUID.generate()
+      assert Plans.activate_plan(scope, request_id, fourth.id) == {:limit, :active_plans}
+      assert Plans.active_count(scope) == 3
+      refute Plans.get_plan(scope, fourth.id).active
+
+      refute Repo.exists?(
+               from(c in Fretmonk.Plans.Change, where: c.id == type(^request_id, :binary_id))
+             )
+
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), first.id)
+      assert {:ok, %{duplicate: false}} = Plans.activate_plan(scope, request_id, fourth.id)
+      assert active_ids(scope) |> Enum.sort() == Enum.sort([second.id, third.id, fourth.id])
+    end
+
+    test "activating an active plan at the limit is a no-op success", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      plan_fixture(scope, name: "Third", active: true)
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+      before = Plans.get_plan(scope, first.id).updated_at
+
+      assert {:ok, %{plan: %{id: id}}} =
+               Plans.activate_plan(scope, Ecto.UUID.generate(), first.id)
+
+      assert id == first.id
+      assert Plans.active_count(scope) == 3
+      assert Plans.get_plan(scope, first.id).updated_at == before
     end
 
     test "re-activating the active plan is ok", %{scope: scope, first: first} do
@@ -134,7 +180,7 @@ defmodule Fretmonk.Plans.ManagementTest do
 
       assert plan.id == second.id
       # The replay changed nothing.
-      assert active_ids(scope) == [first.id]
+      assert active_ids(scope) == [first.id, second.id]
     end
 
     test "a request id reused for another action or by another user is :gone", %{
@@ -158,6 +204,73 @@ defmodule Fretmonk.Plans.ManagementTest do
     end
   end
 
+  describe "deactivate_plan/3" do
+    test "removes the plan from the active set and leaves the others", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+
+      assert {:ok, %{plan: %{id: id, active: false}, duplicate: false}} =
+               Plans.deactivate_plan(scope, Ecto.UUID.generate(), first.id)
+
+      assert id == first.id
+      assert active_ids(scope) == [second.id]
+    end
+
+    test "the only active plan can be deactivated, leaving none", %{scope: scope, first: first} do
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), first.id)
+      assert active_ids(scope) == []
+      assert Plans.practice_status(scope) == :no_active
+    end
+
+    test "deactivating an inactive plan is a no-op success", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      assert {:ok, %{plan: %{id: id}}} =
+               Plans.deactivate_plan(scope, Ecto.UUID.generate(), second.id)
+
+      assert id == second.id
+      assert active_ids(scope) == [first.id]
+    end
+
+    test "foreign, missing and malformed ids are :gone", %{scope: scope, first: first} do
+      other = plan_fixture(scope_fixture(), name: "Other")
+
+      for id <- [other.id, Ecto.UUID.generate(), "malformed", nil] do
+        assert Plans.deactivate_plan(scope, Ecto.UUID.generate(), id) == :gone
+      end
+
+      assert active_ids(scope) == [first.id]
+    end
+
+    test "a repeated request id replays with duplicate: true", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      request_id = Ecto.UUID.generate()
+      assert {:ok, %{duplicate: false}} = Plans.deactivate_plan(scope, request_id, first.id)
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), first.id)
+
+      assert {:ok, %{plan: %{id: id}, duplicate: true}} =
+               Plans.deactivate_plan(scope, request_id, first.id)
+
+      assert id == first.id
+      assert active_ids(scope) == [first.id, second.id]
+    end
+
+    test "a request id used for another action is :gone", %{scope: scope, second: second} do
+      request_id = Ecto.UUID.generate()
+      {:ok, _} = Plans.activate_plan(scope, request_id, second.id)
+      assert Plans.deactivate_plan(scope, request_id, second.id) == :gone
+    end
+  end
+
   describe "create_plan/3" do
     test "creates a named plan; active only when the user had none" do
       scope = scope_fixture()
@@ -172,7 +285,7 @@ defmodule Fretmonk.Plans.ManagementTest do
                Plans.create_plan(scope, Ecto.UUID.generate(), "Gigs")
 
       refute second.active
-      assert Plans.get_active_plan(scope).id == first.id
+      assert List.first(Plans.list_active_plans(scope)).id == first.id
       assert Plans.snapshot(scope, second.id).blocks == []
     end
 
@@ -182,7 +295,7 @@ defmodule Fretmonk.Plans.ManagementTest do
       assert {:ok, %{plan: plan, activated: true}} =
                Plans.create_plan(scope, Ecto.UUID.generate(), "New")
 
-      assert Plans.get_active_plan(scope).id == plan.id
+      assert List.first(Plans.list_active_plans(scope)).id == plan.id
     end
 
     test ":default uses the catalog name" do
@@ -511,12 +624,26 @@ defmodule Fretmonk.Plans.ManagementTest do
       assert Plans.practice_status(scope) == :no_active
     end
 
+    test "deleting one of three active plans keeps the others active and reports the rest", %{
+      scope: scope,
+      first: first,
+      second: second
+    } do
+      third = plan_fixture(scope, name: "Third", active: true)
+      {:ok, _} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+
+      assert {:ok, %{was_active: true, active_left: 2}} =
+               Plans.delete_plan(scope, Ecto.UUID.generate(), second.id)
+
+      assert active_ids(scope) |> Enum.sort() == Enum.sort([first.id, third.id])
+    end
+
     test "deleting an inactive plan reports it and keeps the active one", %{
       scope: scope,
       first: first,
       second: second
     } do
-      assert {:ok, %{was_active: false}} =
+      assert {:ok, %{was_active: false, active_left: 1}} =
                Plans.delete_plan(scope, Ecto.UUID.generate(), second.id)
 
       assert active_ids(scope) == [first.id]
@@ -583,6 +710,48 @@ defmodule Fretmonk.Plans.ManagementTest do
 
       assert plan_id == first.id
       assert Plans.get_plan(scope, second.id)
+    end
+  end
+
+  describe "history and the other active plans when one of three changes" do
+    import Fretmonk.PracticeFixtures, only: [completed_session_fixture: 4]
+
+    setup %{scope: scope, first: first} do
+      # The shared setup's first plan is active; free its slot for the three under test.
+      {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), first.id)
+      [a, b, c] = active_plans_fixture(scope, 3)
+      for plan <- [a, b, c], do: seed_blocks(scope, plan, 2, 1)
+      %{trio: [a, b, c]}
+    end
+
+    test "deleting one leaves the others active and unlinks only its sessions", ctx do
+      %{scope: scope, trio: [a, b, c]} = ctx
+      today = Date.utc_today()
+      kept = completed_session_fixture(scope, today, 20, plan_id: a.id)
+      gone = completed_session_fixture(scope, today, 15, plan_id: b.id)
+
+      assert {:ok, %{was_active: true, active_left: 2}} =
+               Plans.delete_plan(scope, Ecto.UUID.generate(), b.id)
+
+      assert Enum.sort(active_ids(scope)) == Enum.sort([a.id, c.id])
+
+      sessions = Repo.all(from(s in Fretmonk.Practice.CompletedSession, order_by: s.minutes))
+
+      assert Enum.map(sessions, &{&1.id, &1.plan_id, &1.minutes}) == [
+               {gone.id, nil, 15},
+               {kept.id, a.id, 20}
+             ]
+    end
+
+    test "deactivating one leaves the others active and history untouched", ctx do
+      %{scope: scope, trio: [a, b, c]} = ctx
+      session = completed_session_fixture(scope, Date.utc_today(), 25, plan_id: b.id)
+
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), b.id)
+
+      assert Enum.sort(active_ids(scope)) == Enum.sort([a.id, c.id])
+      assert Repo.reload!(session).plan_id == b.id
+      assert Repo.get!(Plan, b.id).active == false
     end
   end
 end

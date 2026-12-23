@@ -52,6 +52,49 @@ defmodule FretmonkWeb.PracticeFactControllerTest do
     assert %{"status" => "ok"} = ctx.conn |> post_fact(fact) |> json_response(200)
   end
 
+  test "200 ok for a fact of a plan that is no longer active", ctx do
+    other = Fretmonk.PlansFixtures.plan_fixture(ctx.scope, name: "Other", active: false)
+
+    assert %{"status" => "ok"} =
+             ctx.conn
+             |> post_fact(session_fact(other.id, ctx.blocks))
+             |> json_response(200)
+
+    assert [%{plan_id: plan_id}] = Fretmonk.Repo.all(Fretmonk.Practice.CompletedSession)
+    assert plan_id == other.id
+  end
+
+  test "a foreign plan_id is stored as NULL and still recorded", ctx do
+    foreign =
+      Fretmonk.PlansFixtures.plan_fixture(
+        scope_fixture(Fretmonk.AccountsFixtures.user_fixture(%{})),
+        []
+      )
+
+    assert %{"status" => "ok"} =
+             ctx.conn
+             |> post_fact(session_fact(foreign.id, ctx.blocks))
+             |> json_response(200)
+
+    assert [%{plan_id: nil}] = Fretmonk.Repo.all(Fretmonk.Practice.CompletedSession)
+  end
+
+  test "422 for payloads over the 90-block limits", ctx do
+    too_many = for _ <- 1..91, do: %{id: Ecto.UUID.generate(), duration_minutes: 5}
+
+    assert %{"status" => "invalid", "field" => "blocks"} =
+             ctx.conn
+             |> post_fact(session_fact(ctx.plan_id, too_many))
+             |> json_response(422)
+
+    entries = Map.new(1..91, &{Ecto.UUID.generate(), {&1, false}})
+
+    assert %{"status" => "invalid", "field" => "state"} =
+             ctx.conn
+             |> post_fact(fact("day_state", ctx.plan_id, %{"state" => state_map(entries)}))
+             |> json_response(422)
+  end
+
   test "422 names the offending field", ctx do
     fact = fact("day_state", ctx.plan_id, %{"weekday" => 9, "state" => state_map(%{})})
 

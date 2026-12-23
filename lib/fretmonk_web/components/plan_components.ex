@@ -29,6 +29,8 @@ defmodule FretmonkWeb.PlanComponents do
   """
   attr :plan, :map, required: true
   attr :active_name, :string, default: nil
+  attr :active_count, :integer, default: 0
+  attr :request_id, :string, default: nil
 
   attr :publish, :map,
     default: nil,
@@ -136,15 +138,44 @@ defmodule FretmonkWeb.PlanComponents do
         >
           {gettext("plan.publish_hint")}
         </p>
+        <p id="plan-active-state" class="tag" data-active={to_string(@plan.active)}>
+          {if @plan.active, do: gettext("plan.state.active"), else: gettext("plan.state.inactive")}
+        </p>
+        <button
+          :if={!@plan.active}
+          type="button"
+          id="plan-activate"
+          class="secondary-button"
+          phx-click="activate_plan"
+          phx-value-request_id={@request_id}
+        >
+          {gettext("plan.activate")}
+        </button>
+        <button
+          :if={@plan.active}
+          type="button"
+          id="plan-deactivate"
+          class="outline-button"
+          phx-click="deactivate_plan"
+          phx-value-request_id={@request_id}
+        >
+          {gettext("plan.deactivate")}
+        </button>
         <.link navigate="/practice" id="practice-today" class="primary-button action-link">
           <.icon name="hero-play-solid" />
-          <span :if={@plan.active}>{gettext("plan.practice_today")}</span>
-          <span :if={!@plan.active and @active_name} data-user-data>
+          <span :if={@active_count >= 2}>
+            {ngettext(
+              "plan.practice_today_count",
+              "plan.practice_today_count.other",
+              @active_count,
+              count: @active_count
+            )}
+          </span>
+          <span :if={@active_count == 1 and @plan.active}>{gettext("plan.practice_today")}</span>
+          <span :if={@active_count == 1 and !@plan.active} data-user-data>
             {gettext("plan.practice_today_active", name: @active_name)}
           </span>
-          <span :if={!@plan.active and is_nil(@active_name)}>
-            {gettext("plan.practice_today_choose")}
-          </span>
+          <span :if={@active_count == 0}>{gettext("plan.practice_today_choose")}</span>
         </.link>
       </:aside>
     </.page_header>

@@ -1,6 +1,6 @@
 defmodule Fretmonk.Plans.Plan do
   @moduledoc """
-  A user's weekly plan (data-model.md § 1). A user holds several; at most one is active.
+  A user's weekly plan (data-model.md § 1). A user holds several; up to 3 are active at once.
 
   Nothing is cast from user input: the owner comes from the `Scope`. The `source_*` fields
   (the plan a copy came from) are set only by `copy_changeset/3`.

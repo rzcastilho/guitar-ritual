@@ -12,6 +12,22 @@ defmodule Fretmonk.PlansFixtures do
   import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1]
 
   @doc """
+  The blocks of `weekday` as one list for the first active plan: `nil` without an active plan,
+  else `%{plan_id, blocks}` (blocks of every active plan, flattened). A thin view over
+  `Plans.active_day_blocks/2` for tests that care about block content, not grouping.
+  """
+  def day_blocks(%Scope{} = scope, weekday) do
+    case Plans.list_active_plans(scope) do
+      [] ->
+        nil
+
+      [first | _] ->
+        blocks = scope |> Plans.active_day_blocks(weekday) |> Enum.flat_map(& &1.blocks)
+        %{plan_id: first.id, blocks: blocks}
+    end
+  end
+
+  @doc """
   The scope's plan, created when missing.
 
   With options it always inserts one more plan for the user (several plans per user):
@@ -21,7 +37,7 @@ defmodule Fretmonk.PlansFixtures do
   def plan_fixture(scope, opts \\ [])
 
   def plan_fixture(%Scope{} = scope, []) do
-    Plans.get_active_plan(scope) || plan_fixture(scope, active: true)
+    List.first(Plans.list_active_plans(scope)) || plan_fixture(scope, active: true)
   end
 
   def plan_fixture(%Scope{user: user}, opts) do
@@ -137,18 +153,34 @@ defmodule Fretmonk.PlansFixtures do
   A change map for the scope's active plan (or `plan`), as the client sends it.
   """
   def change(%Scope{} = scope, op, attrs, plan \\ nil) do
-    plan_id = (plan || Plans.get_active_plan(scope)).id
+    plan_id = (plan || List.first(Plans.list_active_plans(scope))).id
     Map.put(change(op, attrs), "plan_id", plan_id)
   end
 
   @doc "The snapshot of the scope's active plan."
   def active_snapshot(%Scope{} = scope),
-    do: Plans.snapshot(scope, Plans.get_active_plan(scope).id)
+    do: Plans.snapshot(scope, List.first(Plans.list_active_plans(scope)).id)
 
   @doc "Adds `count` blocks on `day`, each from its own exercise; returns the blocks."
   def seed_blocks(%Scope{} = scope, plan, day, count) do
     for _ <- 1..count//1 do
       block_fixture(scope, plan, exercise_fixture(scope), %{day: day})
+    end
+  end
+
+  @doc """
+  Creates `count` (1..3) active plans for the scope's user, each with `blocks` blocks on `day`
+  (default Monday, up to 30), and returns them in plan order. Names sort as given, so the
+  order is predictable: `"Plan A"`, `"Plan B"`, `"Plan C"`.
+  """
+  def active_plans_fixture(%Scope{} = scope, count, opts \\ []) when count in 1..3 do
+    day = Keyword.get(opts, :day, 1)
+    blocks = Keyword.get(opts, :blocks, 0)
+
+    for letter <- Enum.take(~w(A B C), count) do
+      plan = plan_fixture(scope, name: "Plan #{letter}", active: true)
+      if blocks > 0, do: seed_blocks(scope, plan, day, blocks)
+      plan
     end
   end
 

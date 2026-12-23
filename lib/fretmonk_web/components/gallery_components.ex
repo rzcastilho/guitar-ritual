@@ -745,7 +745,7 @@ defmodule FretmonkWeb.GalleryComponents do
           autofocus
           phx-click="activate_copy"
         >
-          {gettext("plan.copy.make_active")}
+          {gettext("plan.copy.activate")}
         </button>
         <button type="button" id="gallery-copy-not-now" class="secondary-button" phx-click="not_now">
           {gettext("plan.copy.not_now")}

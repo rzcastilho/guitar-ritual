@@ -54,7 +54,7 @@ msgstr "Terms of use"
 msgid "page_title.privacy"
 msgstr "Privacy policy"
 
-#: lib/fretmonk_web/live/plan_live.ex:354
+#: lib/fretmonk_web/live/plan_live.ex:418
 #, elixir-autogen
 msgid "page_title.plan"
 msgstr "Plan"
@@ -496,77 +496,77 @@ msgstr "You're offline. Reconnect to add clips; what you typed was kept."
 msgid "clip.default_name"
 msgstr "Clip %{n}"
 
-#: lib/fretmonk/plans.ex:384
+#: lib/fretmonk/plans.ex:412
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "My plan"
 
-#: lib/fretmonk_web/components/plan_components.ex:205
+#: lib/fretmonk_web/components/plan_components.ex:236
 #, elixir-autogen
 msgid "plan.empty.heading"
 msgstr "You don't have a plan yet"
 
-#: lib/fretmonk_web/components/plan_components.ex:206
+#: lib/fretmonk_web/components/plan_components.ex:237
 #, elixir-autogen
 msgid "plan.empty.body"
 msgstr "Pick a ready-made plan from the team, or create an empty plan and build the week from your library."
 
-#: lib/fretmonk_web/components/plan_components.ex:223
+#: lib/fretmonk_web/components/plan_components.ex:254
 #, elixir-autogen
 msgid "plan.create"
 msgstr "Create empty plan"
 
-#: lib/fretmonk_web/components/plan_components.ex:141
+#: lib/fretmonk_web/components/plan_components.ex:174
 #, elixir-autogen
 msgid "plan.practice_today"
 msgstr "Practice today"
 
-#: lib/fretmonk_web/components/plan_components.ex:245
+#: lib/fretmonk_web/components/plan_components.ex:276
 #, elixir-autogen
 msgid "plan.library.title"
 msgstr "Library"
 
-#: lib/fretmonk_web/components/plan_components.ex:263
+#: lib/fretmonk_web/components/plan_components.ex:294
 #, elixir-autogen
 msgid "plan.library.search_label"
 msgstr "Search exercises"
 
-#: lib/fretmonk_web/components/plan_components.ex:344
+#: lib/fretmonk_web/components/plan_components.ex:375
 #, elixir-autogen
 msgid "plan.library.empty"
 msgstr "You don't have exercises yet. Create the first one to build your plan."
 
-#: lib/fretmonk_web/components/plan_components.ex:348
+#: lib/fretmonk_web/components/plan_components.ex:379
 #, elixir-autogen
 msgid "plan.library.no_results"
 msgstr "No exercises match this filter."
 
-#: lib/fretmonk_web/components/plan_components.ex:355
+#: lib/fretmonk_web/components/plan_components.ex:386
 #, elixir-autogen
 msgid "plan.library.clear_filters"
 msgstr "Clear filters"
 
-#: lib/fretmonk_web/components/plan_components.ex:249
+#: lib/fretmonk_web/components/plan_components.ex:280
 #, elixir-autogen
 msgid "plan.library.new_exercise"
 msgstr "Create new exercise"
 
-#: lib/fretmonk_web/live/plan_live.ex:337
+#: lib/fretmonk_web/live/plan_live.ex:401
 #, elixir-autogen
 msgid "plan.leave.title"
 msgstr "Leave without saving?"
 
-#: lib/fretmonk_web/live/plan_live.ex:338
+#: lib/fretmonk_web/live/plan_live.ex:402
 #, elixir-autogen
 msgid "plan.leave.body"
 msgstr "There are plan changes that haven't been saved. If you leave now, they will be lost."
 
-#: lib/fretmonk_web/live/plan_live.ex:342
+#: lib/fretmonk_web/live/plan_live.ex:406
 #, elixir-autogen
 msgid "plan.leave.stay"
 msgstr "Stay"
 
-#: lib/fretmonk_web/live/plan_live.ex:345
+#: lib/fretmonk_web/live/plan_live.ex:409
 #, elixir-autogen
 msgid "plan.leave.discard"
 msgstr "Leave anyway"
@@ -614,20 +614,20 @@ msgstr "Saturday"
 msgid "plan.day.sunday"
 msgstr "Sunday"
 
-#: lib/fretmonk_web/components/plan_components.ex:221
-#: lib/fretmonk_web/live/plans_live.ex:255
-#: lib/fretmonk_web/live/plans_live.ex:317
+#: lib/fretmonk_web/components/plan_components.ex:252
+#: lib/fretmonk_web/live/plans_live.ex:280
+#: lib/fretmonk_web/live/plans_live.ex:343
 #, elixir-autogen
 msgid "plan.creating"
 msgstr "Creating…"
 
-#: lib/fretmonk_web/live/plan_live.ex:205
+#: lib/fretmonk_web/live/plan_live.ex:211
 #, elixir-autogen
 msgid "plan.status.gone"
 msgstr "This item was removed elsewhere."
 
-#: lib/fretmonk_web/live/plan_live.ex:202
-#: lib/fretmonk_web/live/plan_live.ex:212
+#: lib/fretmonk_web/live/plan_live.ex:208
+#: lib/fretmonk_web/live/plan_live.ex:218
 #, elixir-autogen
 msgid "plan.error.generic"
 msgstr "This change could not be saved."
@@ -875,7 +875,7 @@ msgstr "Google didn't confirm your access this time. Check your connection and t
 
 #: lib/fretmonk_web/components/exercise_components.ex:298
 #: lib/fretmonk_web/exercise_catalog.ex:16
-#: lib/fretmonk_web/live/plans_live.ex:481
+#: lib/fretmonk_web/live/plans_live.ex:520
 #, elixir-autogen, elixir-format
 msgid "common.confirm_delete"
 msgstr "Confirm deletion"
@@ -1008,32 +1008,32 @@ msgstr "0:00"
 msgid "clip.field.url_placeholder"
 msgstr "https://www.youtube.com/watch?v=…"
 
-#: lib/fretmonk_web/components/plan_components.ex:45
+#: lib/fretmonk_web/components/plan_components.ex:47
 #, elixir-autogen
 msgid "plan.intro"
 msgstr "Pick a day, add exercises from the library and adjust the duration, tempo and tools of each block."
 
-#: lib/fretmonk_web/components/plan_components.ex:67
+#: lib/fretmonk_web/components/plan_components.ex:69
 #, elixir-autogen
 msgid "plan.week_total"
 msgstr "Week total"
 
-#: lib/fretmonk_web/components/plan_components.ex:71
+#: lib/fretmonk_web/components/plan_components.ex:73
 #, elixir-autogen
 msgid "plan.study_days"
 msgstr "Practice days"
 
-#: lib/fretmonk_web/components/plan_components.ex:269
+#: lib/fretmonk_web/components/plan_components.ex:300
 #, elixir-autogen
 msgid "plan.library.search_placeholder"
 msgstr "Exercise name"
 
-#: lib/fretmonk_web/components/plan_components.ex:280
+#: lib/fretmonk_web/components/plan_components.ex:311
 #, elixir-autogen
 msgid "plan.library.filter_label"
 msgstr "Filter by category"
 
-#: lib/fretmonk_web/components/plan_components.ex:331
+#: lib/fretmonk_web/components/plan_components.ex:362
 #, elixir-autogen
 msgid "plan.library.item_meta"
 msgstr "%{category} · %{minutes} min"
@@ -1450,54 +1450,47 @@ msgid "landing.faq.eyebrow"
 msgstr "Questions"
 
 #: lib/fretmonk_web/live/plan_live.ex:50
-#: lib/fretmonk_web/live/plan_live.ex:235
-#: lib/fretmonk_web/live/plans_live.ex:154
+#: lib/fretmonk_web/live/plan_live.ex:285
+#: lib/fretmonk_web/live/plans_live.ex:166
 #: lib/fretmonk_web/live/publish_plan_live.ex:43
 #, elixir-autogen
 msgid "plan.not_found"
 msgstr "This plan wasn't found."
 
-#: lib/fretmonk_web/live/plan_live.ex:266
+#: lib/fretmonk_web/live/plan_live.ex:324
 #, elixir-autogen
 msgid "plan.status.plan_deleted"
 msgstr "This plan was deleted. Your unsaved changes to it were discarded."
 
 #: lib/fretmonk_web/live/plan_live.ex:87
+#: lib/fretmonk_web/live/plan_live.ex:275
 #: lib/fretmonk_web/live/plans_live.ex:38
-#: lib/fretmonk_web/live/plans_live.ex:49
-#: lib/fretmonk_web/live/plans_live.ex:72
-#: lib/fretmonk_web/live/plans_live.ex:113
-#: lib/fretmonk_web/live/plans_live.ex:133
-#: lib/fretmonk_web/live/plans_live.ex:277
+#: lib/fretmonk_web/live/plans_live.ex:50
+#: lib/fretmonk_web/live/plans_live.ex:61
+#: lib/fretmonk_web/live/plans_live.ex:84
+#: lib/fretmonk_web/live/plans_live.ex:125
+#: lib/fretmonk_web/live/plans_live.ex:145
+#: lib/fretmonk_web/live/plans_live.ex:302
 #, elixir-autogen
 msgid "plan.error.action_failed"
 msgstr "Couldn't complete the action. Please try again."
 
-#: lib/fretmonk_web/live/plans_live.ex:271
+#: lib/fretmonk_web/live/plans_live.ex:296
 #, elixir-autogen
 msgid "plan.list.no_active_notice"
 msgstr "No plan is active. Choose one to practice."
 
-#: lib/fretmonk_web/live/plans_live.ex:442
-#, elixir-autogen
-msgid "plan.make_active"
-msgstr "Make active"
-
-#: lib/fretmonk_web/live/plans_live.ex:437
-#, elixir-autogen
-msgid "plan.make_active_named"
-msgstr "Make active: %{name}"
-
-#: lib/fretmonk_web/components/plan_components.ex:143
+#: lib/fretmonk_web/components/plan_components.ex:176
 #, elixir-autogen
 msgid "plan.practice_today_active"
 msgstr "Practice today: %{name}"
 
-#: lib/fretmonk_web/components/plan_components.ex:146
+#: lib/fretmonk_web/components/plan_components.ex:178
 #, elixir-autogen
 msgid "plan.practice_today_choose"
 msgstr "Practice today: choose an active plan"
 
+#: lib/fretmonk_web/live/plan_live.ex:255
 #: lib/fretmonk_web/live/plans_live.ex:47
 #, elixir-autogen
 msgid "plan.status.activated"
@@ -1513,75 +1506,69 @@ msgstr "No plan is active. Choose which plan to use for today's practice."
 msgid "practice.choose_plan"
 msgstr "Choose a plan"
 
-#: lib/fretmonk_web/live/plans_live.ex:354
+#: lib/fretmonk_web/live/plans_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "plan.name.label"
 msgstr "Plan name"
 
-#: lib/fretmonk_web/live/plans_live.ex:463
+#: lib/fretmonk_web/live/plans_live.ex:502
 #, elixir-autogen, elixir-format
 msgid "plan.rename"
 msgstr "Rename"
 
-#: lib/fretmonk_web/live/plans_live.ex:388
+#: lib/fretmonk_web/live/plans_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "plan.rename.cancel"
 msgstr "Cancel"
 
-#: lib/fretmonk_web/live/plans_live.ex:386
+#: lib/fretmonk_web/live/plans_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "plan.rename.save"
 msgstr "Save name"
 
-#: lib/fretmonk_web/live/plan_live.ex:225
+#: lib/fretmonk_web/live/plan_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "plan.status.created"
 msgstr "Plan created."
 
-#: lib/fretmonk_web/live/plans_live.ex:101
+#: lib/fretmonk_web/live/plans_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "plan.status.renamed"
 msgstr "Plan renamed."
 
-#: lib/fretmonk/plans.ex:482
+#: lib/fretmonk/plans.ex:509
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Copy of %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:453
+#: lib/fretmonk_web/live/plans_live.ex:492
 #, elixir-autogen, elixir-format
 msgid "plan.duplicate"
 msgstr "Duplicate"
 
-#: lib/fretmonk_web/live/plans_live.ex:61
+#: lib/fretmonk_web/live/plans_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "plan.status.duplicated"
 msgstr "Plan duplicated."
 
-#: lib/fretmonk_web/live/plans_live.ex:480
+#: lib/fretmonk_web/live/plans_live.ex:519
 #, elixir-autogen, elixir-format
 msgid "plan.delete"
 msgstr "Delete"
 
-#: lib/fretmonk_web/live/plans_live.ex:492
-#: lib/fretmonk_web/live/plans_live.ex:502
-#, elixir-autogen, elixir-format
-msgid "plan.delete.active_note"
-msgstr "This is your active plan. No other plan will become active."
-
-#: lib/fretmonk_web/live/plans_live.ex:125
+#: lib/fretmonk_web/live/plans_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "plan.status.deleted"
 msgstr "Plan deleted."
 
-#: lib/fretmonk_web/components/plan_components.ex:213
+#: lib/fretmonk_web/components/plan_components.ex:244
 #, elixir-autogen
 msgid "plan.empty.pick_ready_made"
 msgstr "Pick a ready-made plan"
 
 #: lib/fretmonk/data_export.ex:197
 #: lib/fretmonk_web/components/gallery_components.ex:192
-#: lib/fretmonk_web/live/plans_live.ex:227
+#: lib/fretmonk_web/live/plans_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "gallery.author.team"
 msgstr "From the team"
@@ -1770,7 +1757,7 @@ msgstr "Copy to my account"
 msgid "gallery.copy.in_progress"
 msgstr "Copying…"
 
-#: lib/fretmonk/plans.ex:720
+#: lib/fretmonk/plans.ex:747
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (from the team)"
@@ -1778,7 +1765,7 @@ msgstr " (from the team)"
 #: lib/fretmonk_web/components/gallery_components.ex:737
 #, elixir-format, elixir-autogen
 msgid "plan.copy.activate_title"
-msgstr "Make “%{name}” your active plan?"
+msgstr "Activate “%{name}”?"
 
 #: lib/fretmonk_web/components/gallery_components.ex:738
 #, elixir-format, elixir-autogen
@@ -1810,19 +1797,19 @@ msgstr "Copy again"
 msgid "plan.copy.again_cancel"
 msgstr "Cancel"
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:210
+#: lib/fretmonk_web/live/gallery_plan_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "plan.copy.rate_limited"
 msgid_plural "plan.copy.rate_limited.other"
 msgstr[0] "Copies are limited. Try again in %{count} minute."
 msgstr[1] "Copies are limited. Try again in %{count} minutes."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:220
+#: lib/fretmonk_web/live/gallery_plan_live.ex:228
 #, elixir-format, elixir-autogen
 msgid "plan.copy.failed"
 msgstr "The copy did not complete and nothing was added. Please try again."
 
-#: lib/fretmonk_web/components/plan_components.ex:52
+#: lib/fretmonk_web/components/plan_components.ex:54
 #, elixir-format, elixir-autogen
 msgid "plan.origin.copied_from"
 msgstr "Copied from “%{title}” by %{author}"
@@ -1837,7 +1824,7 @@ msgstr "Your copy of a team template"
 msgid "exercise.origin.from_community"
 msgstr "Copied from the gallery · %{author}"
 
-#: lib/fretmonk_web/components/plan_components.ex:60
+#: lib/fretmonk_web/components/plan_components.ex:62
 #, elixir-autogen
 msgid "plan.my_plans"
 msgstr "My plans"
@@ -1847,115 +1834,115 @@ msgstr "My plans"
 msgid "page_title.plans"
 msgstr "My plans"
 
-#: lib/fretmonk_web/live/plans_live.ex:243
+#: lib/fretmonk_web/live/plans_live.ex:268
 #, elixir-autogen
 msgid "plans.title"
 msgstr "My plans"
 
-#: lib/fretmonk_web/live/plans_live.ex:240
+#: lib/fretmonk_web/live/plans_live.ex:265
 #, elixir-autogen
 msgid "plans.back"
 msgstr "Back to the active plan"
 
-#: lib/fretmonk_web/live/plans_live.ex:246
+#: lib/fretmonk_web/live/plans_live.ex:271
 #, elixir-autogen
 msgid "plans.intro"
 msgstr "You practice one plan at a time, the active plan. The others are kept here."
 
-#: lib/fretmonk_web/live/plans_live.ex:258
+#: lib/fretmonk_web/live/plans_live.ex:283
 #, elixir-autogen
 msgid "plans.new"
 msgstr "New plan"
 
-#: lib/fretmonk_web/live/plans_live.ex:396
+#: lib/fretmonk_web/live/plans_live.ex:423
 #, elixir-autogen
 msgid "plans.status.label"
 msgstr "Status"
 
-#: lib/fretmonk_web/live/plans_live.ex:399
+#: lib/fretmonk_web/live/plans_live.ex:426
 #, elixir-autogen
 msgid "plans.status.active"
 msgstr "Active"
 
-#: lib/fretmonk_web/live/plans_live.ex:405
+#: lib/fretmonk_web/live/plans_live.ex:432
 #, elixir-autogen
 msgid "plans.status.copied_from"
 msgstr "Copied from %{author}"
 
-#: lib/fretmonk_web/live/plans_live.ex:221
+#: lib/fretmonk_web/live/plans_live.ex:246
 #, elixir-autogen
 msgid "plans.summary.one"
 msgid_plural "plans.summary.other"
 msgstr[0] "%{count} practice day · %{duration} a week"
 msgstr[1] "%{count} practice days · %{duration} a week"
 
-#: lib/fretmonk_web/live/plans_live.ex:218
+#: lib/fretmonk_web/live/plans_live.ex:243
 #, elixir-autogen
 msgid "plans.no_blocks"
 msgstr "No blocks yet"
 
-#: lib/fretmonk_web/live/plans_live.ex:430
+#: lib/fretmonk_web/live/plans_live.ex:457
 #, elixir-autogen
 msgid "plans.open"
 msgstr "Open"
 
-#: lib/fretmonk_web/live/plans_live.ex:428
+#: lib/fretmonk_web/live/plans_live.ex:455
 #, elixir-autogen
 msgid "plans.open_named"
 msgstr "Open: %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:448
+#: lib/fretmonk_web/live/plans_live.ex:487
 #, elixir-autogen
 msgid "plans.duplicate_named"
 msgstr "Duplicate: %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:459
+#: lib/fretmonk_web/live/plans_live.ex:498
 #, elixir-autogen
 msgid "plans.rename_named"
 msgstr "Rename: %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:476
-#: lib/fretmonk_web/live/plans_live.ex:477
+#: lib/fretmonk_web/live/plans_live.ex:515
+#: lib/fretmonk_web/live/plans_live.ex:516
 #, elixir-autogen
 msgid "plans.delete_named"
 msgstr "Delete: %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:501
+#: lib/fretmonk_web/live/plans_live.ex:540
 #, elixir-autogen
 msgid "plans.delete.confirm_named"
 msgstr "Confirm deletion: %{name}"
 
-#: lib/fretmonk_web/live/plans_live.ex:491
+#: lib/fretmonk_web/live/plans_live.ex:530
 #, elixir-autogen
 msgid "plans.delete.hint"
 msgstr "Press again to delete \"%{name}\" and its blocks. Esc cancels."
 
-#: lib/fretmonk_web/live/plans_live.ex:304
+#: lib/fretmonk_web/live/plans_live.ex:330
 #, elixir-autogen
 msgid "plans.empty.title"
 msgstr "You don't have a plan yet"
 
-#: lib/fretmonk_web/live/plans_live.ex:305
+#: lib/fretmonk_web/live/plans_live.ex:331
 #, elixir-autogen
 msgid "plans.empty.text"
 msgstr "A plan is your practice week: the exercises for each day, with duration and tempo. Start from a ready-made plan or build yours from scratch."
 
-#: lib/fretmonk_web/live/plans_live.ex:308
+#: lib/fretmonk_web/live/plans_live.ex:334
 #, elixir-autogen
 msgid "plans.empty.ready.title"
 msgstr "Start from a ready-made plan"
 
-#: lib/fretmonk_web/live/plans_live.ex:309
+#: lib/fretmonk_web/live/plans_live.ex:335
 #, elixir-autogen
 msgid "plans.empty.ready.text"
 msgstr "Pick a team plan for your level in the gallery and copy it to your account."
 
-#: lib/fretmonk_web/live/plans_live.ex:319
+#: lib/fretmonk_web/live/plans_live.ex:345
 #, elixir-autogen
 msgid "plans.empty.scratch.title"
 msgstr "Build from scratch"
 
-#: lib/fretmonk_web/live/plans_live.ex:320
+#: lib/fretmonk_web/live/plans_live.ex:346
 #, elixir-autogen
 msgid "plans.empty.scratch.text"
 msgstr "Create an empty plan and add exercises day by day."
@@ -3344,7 +3331,7 @@ msgstr "From the team"
 msgid "gallery.tag.yours"
 msgstr "Yours"
 
-#: lib/fretmonk/plans.ex:721
+#: lib/fretmonk/plans.ex:748
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"
@@ -3447,19 +3434,19 @@ msgstr "Choose topics from the list."
 msgid "publish.error.topics_required"
 msgstr "Choose at least one topic."
 
-#: lib/fretmonk_web/components/plan_components.ex:120
-#: lib/fretmonk_web/components/plan_components.ex:130
+#: lib/fretmonk_web/components/plan_components.ex:122
+#: lib/fretmonk_web/components/plan_components.ex:132
 #, elixir-autogen, elixir-format
 msgid "plan.publish"
 msgstr "Publish to gallery"
 
-#: lib/fretmonk_web/components/plan_components.ex:94
-#: lib/fretmonk_web/live/plans_live.ex:409
+#: lib/fretmonk_web/components/plan_components.ex:96
+#: lib/fretmonk_web/live/plans_live.ex:436
 #, elixir-autogen, elixir-format
 msgid "plan.published"
 msgstr "Published in the gallery"
 
-#: lib/fretmonk_web/components/plan_components.ex:92
+#: lib/fretmonk_web/components/plan_components.ex:94
 #, elixir-autogen, elixir-format
 msgid "plan.published_link"
 msgstr "View in the gallery"
@@ -3610,59 +3597,59 @@ msgstr "Read the terms"
 msgid "publish.view_publication"
 msgstr "View the publication"
 
-#: lib/fretmonk_web/components/plan_components.ex:137
+#: lib/fretmonk_web/components/plan_components.ex:139
 #, elixir-autogen, elixir-format
 msgid "plan.publish_hint"
 msgstr "Add at least one block to publish this plan."
 
-#: lib/fretmonk_web/components/plan_components.ex:96
-#: lib/fretmonk_web/live/plans_live.ex:419
+#: lib/fretmonk_web/components/plan_components.ex:98
+#: lib/fretmonk_web/live/plans_live.ex:446
 #, elixir-autogen, elixir-format
 msgid "plan.unpublished_changes"
 msgstr "Unpublished changes"
 
-#: lib/fretmonk_web/components/plan_components.ex:103
+#: lib/fretmonk_web/components/plan_components.ex:105
 #, elixir-autogen, elixir-format
 msgid "plan.update_publication"
 msgstr "Update publication"
 
-#: lib/fretmonk_web/components/plan_components.ex:111
+#: lib/fretmonk_web/components/plan_components.ex:113
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw"
 msgstr "Withdraw from gallery"
 
-#: lib/fretmonk_web/components/plan_components.ex:172
+#: lib/fretmonk_web/components/plan_components.ex:203
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.heading"
 msgstr "Withdraw “%{title}” from the gallery?"
 
-#: lib/fretmonk_web/components/plan_components.ex:174
+#: lib/fretmonk_web/components/plan_components.ex:205
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.body"
 msgstr "It leaves the gallery immediately. Copies other people already made are not affected."
 
-#: lib/fretmonk_web/components/plan_components.ex:182
+#: lib/fretmonk_web/components/plan_components.ex:213
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.cancel"
 msgstr "Cancel"
 
-#: lib/fretmonk_web/components/plan_components.ex:189
-#: lib/fretmonk_web/components/plan_components.ex:191
+#: lib/fretmonk_web/components/plan_components.ex:220
+#: lib/fretmonk_web/components/plan_components.ex:222
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.confirm"
 msgstr "Withdraw from gallery"
 
-#: lib/fretmonk_web/live/plan_live.ex:139
+#: lib/fretmonk_web/live/plan_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.done"
 msgstr "Your plan was withdrawn from the gallery."
 
-#: lib/fretmonk_web/live/plan_live.ex:136
+#: lib/fretmonk_web/live/plan_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.already"
 msgstr "This publication was already withdrawn."
 
-#: lib/fretmonk_web/live/plan_live.ex:148
+#: lib/fretmonk_web/live/plan_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "plan.withdraw.failed"
 msgstr "Could not withdraw the publication. Try again."
@@ -3702,8 +3689,8 @@ msgstr "This plan is no longer published. Nothing was changed."
 msgid "publish.error.withdrawn_by_team"
 msgstr "This publication was withdrawn by the team and can't be updated or republished here."
 
-#: lib/fretmonk_web/live/plans_live.ex:493
-#: lib/fretmonk_web/live/plans_live.ex:503
+#: lib/fretmonk_web/live/plans_live.ex:532
+#: lib/fretmonk_web/live/plans_live.ex:542
 #, elixir-autogen, elixir-format
 msgid "plans.delete.withdraws_publication"
 msgstr "Its publication will be withdrawn from the gallery as well."
@@ -3779,7 +3766,7 @@ msgstr "Choose a reason for the report."
 msgid "report.error.comment_too_long"
 msgstr "The comment can have at most %{max} characters. Shorten it and send again."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:167
+#: lib/fretmonk_web/live/gallery_plan_live.ex:175
 #, elixir-format, elixir-autogen
 msgid "report.error.failed"
 msgstr "Couldn't send the report. Check your connection and try again."
@@ -3808,36 +3795,36 @@ msgid_plural "report.comment.over.other"
 msgstr[0] "%{count} character over the limit"
 msgstr[1] "%{count} characters over the limit"
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:172
+#: lib/fretmonk_web/live/gallery_plan_live.ex:180
 #, elixir-format, elixir-autogen
 msgid "report.error.rate_limited_minutes"
 msgid_plural "report.error.rate_limited_minutes.other"
 msgstr[0] "You can send at most %{limit} reports every 24 hours. Try again in %{count} minute."
 msgstr[1] "You can send at most %{limit} reports every 24 hours. Try again in %{count} minutes."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:179
+#: lib/fretmonk_web/live/gallery_plan_live.ex:187
 #, elixir-format, elixir-autogen
 msgid "report.error.rate_limited_hours"
 msgid_plural "report.error.rate_limited_hours.other"
 msgstr[0] "You can send at most %{limit} reports every 24 hours. Try again in %{count} hour."
 msgstr[1] "You can send at most %{limit} reports every 24 hours. Try again in %{count} hours."
 
-#: lib/fretmonk_web/components/plan_components.ex:81
+#: lib/fretmonk_web/components/plan_components.ex:83
 #, elixir-autogen, elixir-format
 msgid "plan.team_withdrawn.title"
 msgstr "Publication withdrawn by the team"
 
-#: lib/fretmonk_web/components/plan_components.ex:84
+#: lib/fretmonk_web/components/plan_components.ex:86
 #, elixir-autogen, elixir-format
 msgid "plan.team_withdrawn.change_first"
 msgstr "Change the plan's week or blocks before you can publish it again."
 
-#: lib/fretmonk_web/components/plan_components.ex:83
+#: lib/fretmonk_web/components/plan_components.ex:85
 #, elixir-autogen, elixir-format
 msgid "plan.team_withdrawn.can_publish"
 msgstr "You changed the plan, so you can publish it again."
 
-#: lib/fretmonk_web/live/plans_live.ex:412
+#: lib/fretmonk_web/live/plans_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "plan.team_withdrawn.tag"
 msgstr "Withdrawn by the team"
@@ -3888,20 +3875,15 @@ msgstr "Publish plan"
 msgid "page_title.publish_update"
 msgstr "Update publication"
 
-#: lib/fretmonk_web/live/plans_live.ex:403
+#: lib/fretmonk_web/live/plans_live.ex:430
 #, elixir-autogen
 msgid "plans.status.copied_from_team"
 msgstr "Copied from the Fretmonk team"
 
-#: lib/fretmonk_web/components/plan_components.ex:50
+#: lib/fretmonk_web/components/plan_components.ex:52
 #, elixir-autogen
 msgid "plan.origin.copied_from_team"
 msgstr "Copied from the Fretmonk team"
-
-#: lib/fretmonk_web/components/gallery_components.ex:748
-#, elixir-autogen
-msgid "plan.copy.make_active"
-msgstr "Make active"
 
 #: lib/fretmonk_web/components/progress_components.ex:166
 #, elixir-autogen
@@ -3987,3 +3969,70 @@ msgstr "Remove this tablature?"
 #, elixir-autogen, elixir-format
 msgid "tablature.variations.tablist"
 msgstr "Tablatures"
+
+#: lib/fretmonk_web/components/plan_components.ex:152
+#: lib/fretmonk_web/live/plans_live.ex:469
+#, elixir-autogen, elixir-format
+msgid "plan.activate"
+msgstr "Activate"
+
+#: lib/fretmonk_web/live/plans_live.ex:464
+#, elixir-autogen, elixir-format
+msgid "plan.activate_named"
+msgstr "Activate “%{name}”"
+
+#: lib/fretmonk_web/components/plan_components.ex:162
+#: lib/fretmonk_web/live/plans_live.ex:481
+#, elixir-autogen, elixir-format
+msgid "plan.deactivate"
+msgstr "Deactivate"
+
+#: lib/fretmonk_web/live/plans_live.ex:476
+#, elixir-autogen, elixir-format
+msgid "plan.deactivate_named"
+msgstr "Deactivate “%{name}”"
+
+#: lib/fretmonk_web/components/plan_components.ex:142
+#, elixir-autogen, elixir-format
+msgid "plan.state.active"
+msgstr "Active"
+
+#: lib/fretmonk_web/components/plan_components.ex:142
+#, elixir-autogen, elixir-format
+msgid "plan.state.inactive"
+msgstr "Inactive"
+
+#: lib/fretmonk_web/live/plan_live.ex:256
+#: lib/fretmonk_web/live/plans_live.ex:59
+#, elixir-autogen, elixir-format
+msgid "plan.status.deactivated"
+msgstr "Plan deactivated."
+
+#: lib/fretmonk_web/live/gallery_plan_live.ex:98
+#: lib/fretmonk_web/live/plan_live.ex:268
+#: lib/fretmonk_web/live/plans_live.ex:176
+#, elixir-autogen, elixir-format
+msgid "plans.error.active_limit"
+msgstr "You can have up to %{count} active plans. Deactivate one to activate this plan."
+
+#: lib/fretmonk_web/components/gallery_components.ex:748
+#, elixir-autogen, elixir-format
+msgid "plan.copy.activate"
+msgstr "Activate"
+
+#: lib/fretmonk_web/live/plans_live.ex:552
+#, elixir-autogen, elixir-format
+msgid "plan.delete.only_active_note"
+msgstr "This is your only active plan. No other plan will become active."
+
+#: lib/fretmonk_web/live/plans_live.ex:550
+#, elixir-autogen, elixir-format
+msgid "plan.delete.other_active_note"
+msgstr "This plan is active. Your other active plans stay active."
+
+#: lib/fretmonk_web/components/plan_components.ex:167
+#, elixir-autogen, elixir-format
+msgid "plan.practice_today_count"
+msgid_plural "plan.practice_today_count.other"
+msgstr[0] "Practice today: %{count} active plan"
+msgstr[1] "Practice today: %{count} active plans"

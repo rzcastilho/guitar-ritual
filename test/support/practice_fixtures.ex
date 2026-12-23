@@ -30,6 +30,16 @@ defmodule Fretmonk.PracticeFixtures do
     %{plan: plan, blocks: blocks}
   end
 
+  @doc """
+  Creates `count` (1..3) active plans, each with `blocks` blocks (up to 30) on `weekday`, and
+  returns `[%{plan: plan, blocks: [block]}]` in plan order.
+  """
+  def active_practice_plans_fixture(%Scope{} = scope, count, weekday, blocks \\ 1) do
+    for plan <- Fretmonk.PlansFixtures.active_plans_fixture(scope, count) do
+      %{plan: plan, blocks: Fretmonk.PlansFixtures.seed_blocks(scope, plan, weekday, blocks)}
+    end
+  end
+
   @doc "A client date string for today (UTC)."
   def today, do: Date.utc_today()
 

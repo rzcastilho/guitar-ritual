@@ -10,10 +10,13 @@ import {
   markCounted,
   mergeState,
   newerState,
+  overlayState,
   nextPending,
   pendingCompletion,
   restartBlock,
   restoreCheckpoint,
+  sessionKey,
+  sessionPlanIds,
   selectBlock,
   setRemaining,
   summaryOf,
@@ -26,9 +29,10 @@ import {
   type SavedState,
 } from "../js/practice/session"
 
-function block(id: string, minutes: number): PracticeBlock {
+function block(id: string, minutes: number, planId: string | null = null): PracticeBlock {
   return {
     id,
+    planId,
     position: 0,
     durationMinutes: minutes,
     notes: null,
@@ -182,6 +186,21 @@ describe("saved state choice", () => {
     expect(newerState(newer, older)).toBe(newer)
     expect(newerState(older, saved({saved_at: older.saved_at}))).toBe(older)
     expect(newerState(undefined, null)).toBeNull()
+  })
+
+  it("overlays the newer state on the older one's block entries", () => {
+    const entry = (remaining_ms: number, completed = false) => ({remaining_ms, completed})
+    const older = saved({saved_at: "2026-12-08T13:00:00.000Z", focus_block_id: "a", blocks: {a: entry(0, true), b: entry(5)}})
+    const newer = saved({saved_at: "2026-12-08T15:00:00.000Z", focus_block_id: "b", blocks: {b: entry(9)}})
+    for (const [local, server] of [[older, newer], [newer, older]] as const) {
+      const merged = overlayState(local, server)!
+      expect(merged.focus_block_id).toBe("b")
+      expect(merged.saved_at).toBe(newer.saved_at)
+      expect(merged.blocks).toEqual({a: entry(0, true), b: entry(9)})
+    }
+    expect(overlayState(undefined, newer)).toBe(newer)
+    expect(overlayState(newer, null)).toBe(newer)
+    expect(overlayState(undefined, null)).toBeNull()
   })
 
   it("restores a running timer one second below its checkpoint, never below zero", () => {
@@ -371,5 +390,78 @@ describe("displayStatus", () => {
     expect(displayStatus(session, "a")).toBe("pending")
     expect(displayStatus(session, "b")).toBe("in_progress")
     expect(displayStatus(session, "c")).toBe("up_next")
+  })
+})
+
+describe("combined session over several plans", () => {
+  const plans = [
+    {id: "pa", name: "Alpha"},
+    {id: "pb", name: "Beta"},
+  ]
+  const multi = () =>
+    createSession({
+      date: "2026-12-08",
+      weekday: 2,
+      planId: null,
+      plans,
+      blocks: [block("a1", 10, "pa"), block("a2", 5, "pa"), block("b1", 15, "pb")],
+    })
+
+  it("toPracticeBlock reads the block's plan_id, null when absent", () => {
+    const server = {id: "x", position: 0, duration_minutes: 5, exercise_name: "E", category: "technique"}
+    expect(toPracticeBlock({...server, plan_id: "pa"}).planId).toBe("pa")
+    expect(toPracticeBlock(server).planId).toBeNull()
+  })
+
+  it("the same exercise in two plans stays two independent blocks", () => {
+    const session = createSession({
+      date: "2026-12-08",
+      weekday: 2,
+      planId: null,
+      plans,
+      blocks: [block("x", 10, "pa"), block("y", 10, "pb")],
+    })
+    const done = completeBlock(session, "x")
+    expect(blockStatus(done, "x")).toBe("completed")
+    expect(blockStatus(done, "y")).not.toBe("completed")
+  })
+
+  it("a session over two plans completes with a null plan_id", () => {
+    let session = multi()
+    for (const id of ["a1", "a2", "b1"]) session = completeBlock(session, id)
+    const completion = pendingCompletion(session, uuid)!
+    expect(completion.plan_id).toBeNull()
+    expect(completion.blocks).toHaveLength(3)
+  })
+
+  it("a recompletion of blocks of one plan carries that plan", () => {
+    let session = multi()
+    for (const id of ["a1", "a2", "b1"]) session = completeBlock(session, id)
+    session = markCounted(session, pendingCompletion(session, uuid)!)
+    session = completeBlock(restartBlock(session, "a2"), "a2")
+    expect(pendingCompletion(session, uuid)!.plan_id).toBe("pa")
+  })
+
+  it("a one-plan session carries its plan id on completion", () => {
+    const session = createSession({date: "2026-12-08", weekday: 2, planId: "plan", plans: [{id: "plan", name: "P"}], blocks: [block("a", 10, "plan")]})
+    expect(pendingCompletion(completeBlock(session, "a"), uuid)!.plan_id).toBe("plan")
+  })
+
+  it("keys: the single plan, or the joined plans; storage keys per block plan", () => {
+    expect(sessionKey(multi())).toBe("pa+pb")
+    expect(sessionKey(fresh())).toBe("plan")
+    expect(sessionPlanIds(multi()).sort()).toEqual(["pa", "pb"])
+  })
+
+  it("variation memory keeps one key per plan and block", async () => {
+    const memory = await import("../js/practice/variation_memory")
+    memory.remember("pa", "2026-12-08", "a1", "Slow")
+    memory.remember("pb", "2026-12-08", "a1", "Fast")
+    expect(memory.remembered("pa", "2026-12-08", "a1", ["Fast", "Slow"])).toBe(1)
+    expect(memory.remembered("pb", "2026-12-08", "a1", ["Fast", "Slow"])).toBe(0)
+    memory.forgetSession("pa", "2026-12-08")
+    expect(memory.remembered("pa", "2026-12-08", "a1", ["Fast", "Slow"])).toBe(0)
+    expect(memory.remembered("pb", "2026-12-08", "a1", ["Slow", "Fast"])).toBe(1)
+    memory.forgetSession("pb", "2026-12-08")
   })
 })

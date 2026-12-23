@@ -53,6 +53,7 @@ A side column with one item per block. Each item is a button.
 - `bg.surface` background (focused: `bg.day-selected`), `radius.lg`, padding 10 × 14, minimum height 68, 2-point `border.subtle` border (focused: `accent.default`).
 - Order number (28) on the left; name in weight 500; below, 13 `text.tertiary`: category, duration and state.
 - States, always as a word: "Pending" (Pendente), "In progress" (Em andamento), "Completed" (Concluído). A completed block also swaps the number for a check mark on the accent background.
+- With two or three active plans the list is one combined session grouped by plan: a heading with the plan's name above each plan's blocks, groups in plan-name order, blocks inside a group in their plan's order. With one active plan there is no heading.
 
 ## 6. Block timer
 
@@ -488,14 +489,14 @@ Opens below the published plan header when "Report" is pressed.
 
 Used on "My plans".
 
-- Row: `bg.surface`, `radius.xl`, padding 16 × 20, wraps. The active plan's row has an accent border; the others `border.subtle`.
+- Row: `bg.surface`, `radius.xl`, padding 16 × 20, wraps. Every active plan's row has an accent border (up to three plans can be active at once); the others `border.subtle`.
 - Left: name in display 600, 18; summary below in 13 `text.tertiary` ("5 practice days · 3h 55 a week" or "No blocks yet"); then the tags.
-- Tags: "Active" (accent border, primary text), "Published in the gallery" and "Copied from [author]" (outline), "Removed from the gallery by the team" (danger border and text).
-- Actions on the right, in this order: "Open" (outline link), "Make active" (secondary; absent on the active plan), "Publish" or "Update publication" (secondary), "Remove from gallery" (outline; only when published), "Duplicate" (outline), "Delete" (outline).
+- Tags: "Active" (accent border, primary text; on every active row), "Published in the gallery" and "Copied from [author]" (outline), "Removed from the gallery by the team" (danger border and text).
+- Actions on the right, in this order: "Open" (outline link), "Activate" (secondary; on an inactive plan) or "Deactivate" (outline; on an active plan), "Publish" or "Update publication" (secondary), "Remove from gallery" (outline; only when published), "Duplicate" (outline), "Delete" (outline).
 - Delete asks for confirmation in place: the first press turns the button into "Confirm deletion" with danger border and text; the second press deletes.
-- The active plan has no Delete action. To delete it, the user first makes another plan active. This guarantees there is always an answer to "what do I practice today" while any plan exists.
+- Activating a fourth plan is refused with a notice that names the limit of 3 and says to deactivate one. Activating an active plan and deactivating an inactive one change nothing.
 
-**Built deviations.** `/plans` is built (see `06-screens.md`). Delete is offered on the active plan too, Rename is added. Publishing is built (`03 §24`): the tags "Published in the gallery", "Unpublished changes" and "Withdrawn by the team" are shown, while the publish, update and withdraw actions are on the Plan screen and not in the row. The armed delete button reads "Confirmar exclusão".
+**Built deviations.** `/plans` is built (see `06-screens.md`). Delete is offered on an active plan too (the confirmation says the plan is active and whether other active plans stay active), Rename is added. Publishing is built (`03 §24`): the tags "Published in the gallery", "Unpublished changes" and "Withdrawn by the team" are shown, while the publish, update and withdraw actions are on the Plan screen and not in the row. The armed delete button reads "Confirmar exclusão".
 
 **Empty state.** With no plans, the list is replaced by a card with a heading, a paragraph explaining what a plan is, and two choices side by side as wells: start from a ready-made plan (link to the gallery) or build from scratch.
 

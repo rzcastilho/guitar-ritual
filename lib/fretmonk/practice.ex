@@ -62,22 +62,26 @@ defmodule Fretmonk.Practice do
   """
   def open(%Scope{} = scope, date, weekday) do
     with :ok <- check_window(date, weekday),
-         %{plan_id: plan_id, blocks: today_blocks} <- Plans.day_blocks(scope, weekday) do
-      rest_day = today_blocks == []
+         :ok <- require_active(scope) do
+      today = Plans.active_day_blocks(scope, weekday)
+      rest_day = today == []
 
       practiced =
         if rest_day, do: last_saved_weekday(scope, date, weekday), else: weekday
 
-      blocks =
+      groups =
         cond do
-          not rest_day -> today_blocks
+          not rest_day -> today
           practiced == nil -> []
-          true -> Plans.day_blocks(scope, practiced).blocks
+          true -> Plans.active_day_blocks(scope, practiced)
         end
+
+      blocks = flatten_groups(groups)
 
       {:ok,
        %{
-         plan_id: plan_id,
+         plan_id: single_plan_id(groups),
+         plans: plan_refs(groups),
          today_weekday: weekday,
          rest_day: rest_day,
          day_counts: Plans.day_counts(scope),
@@ -87,7 +91,7 @@ defmodule Fretmonk.Practice do
          state: practiced && state_view(scope, date, practiced)
        }}
     else
-      nil -> :no_plan
+      :no_plan -> :no_plan
       {:invalid, _field} = invalid -> invalid
     end
   end
@@ -99,24 +103,40 @@ defmodule Fretmonk.Practice do
   """
   def open_day(%Scope{} = scope, date, weekday) do
     with :ok <- check_window(date, weekday),
-         %{plan_id: plan_id, blocks: blocks} <- Plans.day_blocks(scope, weekday) do
-      if blocks == [] do
-        {:empty, weekday}
-      else
-        {:ok,
-         %{
-           plan_id: plan_id,
-           practiced_weekday: weekday,
-           blocks: blocks,
-           tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
-           state: state_view(scope, date, weekday)
-         }}
+         :ok <- require_active(scope) do
+      case Plans.active_day_blocks(scope, weekday) do
+        [] ->
+          {:empty, weekday}
+
+        groups ->
+          blocks = flatten_groups(groups)
+
+          {:ok,
+           %{
+             plan_id: single_plan_id(groups),
+             plans: plan_refs(groups),
+             practiced_weekday: weekday,
+             blocks: blocks,
+             tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
+             state: state_view(scope, date, weekday)
+           }}
       end
     else
-      nil -> :no_plan
+      :no_plan -> :no_plan
       {:invalid, _field} = invalid -> invalid
     end
   end
+
+  defp require_active(scope), do: if(Plans.active_count(scope) > 0, do: :ok, else: :no_plan)
+
+  # The combined session: groups in plan order, then block `position` (R-04).
+  defp flatten_groups(groups), do: Enum.flat_map(groups, & &1.blocks)
+
+  defp plan_refs(groups), do: Enum.map(groups, &%{id: &1.plan_id, name: &1.plan_name})
+
+  # The one contributing plan, `nil` when none or several contribute.
+  defp single_plan_id([%{plan_id: plan_id}]), do: plan_id
+  defp single_plan_id(_groups), do: nil
 
   @doc "Completed sessions of `date`, oldest first."
   def list_sessions(%Scope{user: user}, %Date{} = date) do
@@ -338,7 +358,9 @@ defmodule Fretmonk.Practice do
   end
 
   # Last-write-wins on the device's `saved_at`: an older snapshot is acknowledged but
-  # changes nothing, and the counted set is never touched here.
+  # changes nothing, and the counted set is never touched here. Block entries merge per block
+  # (R-05): a snapshot replaces the entries it carries and keeps the stored entries of blocks
+  # it lacks, so the progress of a deactivated plan survives until it is reactivated.
   defp upsert_state(user_id, plan_id, %{state: state} = fact) do
     now = DateTime.utc_now()
 
@@ -365,7 +387,7 @@ defmodule Fretmonk.Practice do
             where: s.saved_at <= ^state.saved_at,
             update: [
               set: [
-                blocks: ^state.blocks,
+                blocks: fragment("? || ?::jsonb", s.blocks, ^state.blocks),
                 focus_block_id: ^state.focus_block_id,
                 saved_at: ^state.saved_at,
                 updated_at: ^now

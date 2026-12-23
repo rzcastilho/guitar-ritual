@@ -16,9 +16,9 @@ defmodule Fretmonk.Practice.Fact do
     "tempo_deleted" => :tempo_deleted
   }
   @state_kinds ~w(day_state block_completed block_restarted)
-  @max_state_blocks 60
+  @max_state_blocks 90
   @max_remaining_ms 7_200_000
-  @max_session_blocks 30
+  @max_session_blocks 90
   @date_floor ~D[2026-01-01]
   @logged_at_floor ~U[2026-01-01 00:00:00.000000Z]
   @logged_at_ahead_seconds 86_400

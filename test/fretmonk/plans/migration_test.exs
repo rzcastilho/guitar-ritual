@@ -37,16 +37,19 @@ defmodule Fretmonk.Plans.MigrationTest do
     assert id == block.id
   end
 
-  test "the partial index refuses a second active plan for one user" do
+  test "the partial active index is no longer unique and accepts several active plans" do
+    assert %{rows: [[definition]]} =
+             Repo.query!(
+               "SELECT indexdef FROM pg_indexes WHERE indexname = 'plans_user_id_active_index'"
+             )
+
+    refute definition =~ "UNIQUE"
+    assert definition =~ "WHERE active"
+
     scope = scope_fixture()
-    insert_plan(scope.user.id, "One", true)
 
-    assert_constraint("plans_user_id_active_index", fn ->
-      insert_plan(scope.user.id, "Two", true)
-    end)
-
-    other = scope_fixture()
-    assert %{num_rows: 1} = insert_plan(other.user.id, "Other user", true)
+    for name <- ~w(One Two Three),
+        do: assert(%{num_rows: 1} = insert_plan(scope.user.id, name, true))
   end
 
   test "two plans per user are accepted, one active and one not" do
@@ -75,9 +78,28 @@ defmodule Fretmonk.Plans.MigrationTest do
       )
     end
 
-    for action <- [nil, "create", "duplicate", "rename", "delete", "activate"],
+    for action <- [nil, "create", "duplicate", "rename", "delete", "activate", "deactivate"],
         do: assert(%{num_rows: 1} = insert.(action))
 
     assert_constraint("plan_changes_action_valid", fn -> insert.("explode") end)
+  end
+
+  test "practice_sessions accepts 90 blocks and 10,800 minutes and rejects more" do
+    scope = scope_fixture()
+
+    insert = fn minutes, block_count ->
+      Repo.query!(
+        """
+        INSERT INTO practice_sessions (id, user_id, date, weekday, minutes, block_count, inserted_at)
+        VALUES ($1, $2, '2026-06-01', 1, $3, $4, now())
+        """,
+        [Ecto.UUID.bingenerate(), Ecto.UUID.dump!(scope.user.id), minutes, block_count]
+      )
+    end
+
+    assert %{num_rows: 1} = insert.(10_800, 90)
+
+    assert_constraint("practice_sessions_minutes_range", fn -> insert.(10_801, 90) end)
+    assert_constraint("practice_sessions_block_count_range", fn -> insert.(10_800, 91) end)
   end
 end

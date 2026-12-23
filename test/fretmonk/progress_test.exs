@@ -405,6 +405,42 @@ defmodule Fretmonk.ProgressTest do
       assert [%{target: 160}] = Progress.exercise_rows(scope)
     end
 
+    test "the target comes from the last block in week order across the active plans", %{
+      scope: scope
+    } do
+      exercise = exercise_fixture(scope, %{default_target_bpm: 120})
+      a = plan_fixture(scope, name: "Plan A", active: true)
+      b = plan_fixture(scope, name: "Plan B", active: true)
+
+      block_fixture(scope, a, exercise, %{day: 2, target_bpm: 140})
+      block_fixture(scope, b, exercise, %{day: 4, target_bpm: 175})
+      entry(scope, exercise, 80, 10)
+
+      assert [%{target: 175}] = Progress.exercise_rows(scope)
+    end
+
+    test "a tie on day and position follows plan order", %{scope: scope} do
+      exercise = exercise_fixture(scope, %{default_target_bpm: 120})
+      b = plan_fixture(scope, name: "Plan B", active: true)
+      a = plan_fixture(scope, name: "Plan A", active: true)
+
+      block_fixture(scope, b, exercise, %{day: 3, target_bpm: 190})
+      block_fixture(scope, a, exercise, %{day: 3, target_bpm: 150})
+      entry(scope, exercise, 80, 10)
+
+      assert [%{target: 150}] = Progress.exercise_rows(scope)
+    end
+
+    test "a combined session counts as one session", %{scope: scope} do
+      [a, b] = active_practice_plans_fixture(scope, 2, 1, 2)
+      blocks = a.blocks ++ b.blocks
+
+      assert {:ok, :applied} =
+               Fretmonk.Practice.record_fact(scope, session_fact(nil, blocks))
+
+      assert %{sessions: 1} = Progress.week_summary(scope, week_for(scope, "UTC"))
+    end
+
     test "inactive plans are ignored", %{scope: scope} do
       exercise = exercise_fixture(scope, %{default_target_bpm: 120})
       plan_fixture(scope)

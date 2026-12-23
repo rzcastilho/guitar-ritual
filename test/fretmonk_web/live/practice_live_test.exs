@@ -126,6 +126,37 @@ defmodule FretmonkWeb.PracticeLiveTest do
     end
   end
 
+  describe "with several active plans" do
+    test "load replies with the contributing plans and a plan_id per block", ctx do
+      %{conn: conn, scope: scope} = ctx
+      [a, b] = active_practice_plans_fixture(scope, 2, 3, 2)
+
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(3))
+
+      assert_reply(view, %{status: "ok", plan_id: nil, plans: plans, blocks: blocks})
+      assert plans == [%{id: a.plan.id, name: a.plan.name}, %{id: b.plan.id, name: b.plan.name}]
+      assert Enum.map(blocks, & &1.plan_id) == [a.plan.id, a.plan.id, b.plan.id, b.plan.id]
+    end
+
+    test "a plan without blocks that day does not contribute; none is a rest day", ctx do
+      %{conn: conn, scope: scope} = ctx
+      [_a, b] = active_practice_plans_fixture(scope, 2, 3, 1)
+      Fretmonk.PlansFixtures.seed_blocks(scope, b.plan, 5, 1)
+
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params(5))
+      assert_reply(view, %{status: "ok", plan_id: plan_id, plans: [%{id: plan_id}]})
+      assert plan_id == b.plan.id
+
+      render_hook(view, "load", today_params(6))
+      assert_reply(view, %{status: "ok", rest_day: true, plans: [], blocks: []})
+
+      render_hook(view, "load_day", today_params(6))
+      assert_reply(view, %{status: "empty"})
+    end
+  end
+
   describe "with a plan" do
     setup %{scope: scope} do
       %{plan: plan, blocks: blocks} = practice_plan_fixture(scope, %{3 => [10, 15, 5]})

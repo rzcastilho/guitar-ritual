@@ -1,7 +1,7 @@
 defmodule FretmonkWeb.PlansLive do
   @moduledoc """
   "Meus planos": every plan of the user with its summary and the management actions
-  (open, make active, duplicate, rename, delete), plus "Novo plano" (contracts/ui-contract.md § 5).
+  (open, activate, deactivate, duplicate, rename, delete), plus "Novo plano" (contracts/ui-contract.md § 5).
 
   Plans are streamed; the count and the active flag are their own assigns because streams
   cannot be counted. Every action re-streams the rows so the stream items see the new state.
@@ -21,7 +21,7 @@ defmodule FretmonkWeb.PlansLive do
      |> assign(page_title: gettext("page_title.plans"))
      |> assign(request_id: Ecto.UUID.generate(), status: nil)
      |> assign(renaming_id: nil, rename_form: nil, rename_error: nil)
-     |> assign(plans_count: 0, has_active?: false)
+     |> assign(plans_count: 0, has_active?: false, active_count: 0)
      |> stream_configure(:plans, dom_id: &"plans-#{&1.id}")
      |> stream(:plans, [])
      |> load_rows()}
@@ -45,6 +45,18 @@ defmodule FretmonkWeb.PlansLive do
 
     case guarded(fn -> Plans.activate_plan(scope, request_id, plan_id) end) do
       {:ok, _} -> {:noreply, done(socket, gettext("plan.status.activated"))}
+      {:limit, :active_plans} -> {:noreply, active_limit(socket)}
+      :gone -> {:noreply, not_found(socket)}
+      _failure -> {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
+    end
+  end
+
+  def handle_event("deactivate_plan", %{"plan_id" => plan_id} = params, socket) do
+    scope = socket.assigns.current_scope
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    case guarded(fn -> Plans.deactivate_plan(scope, request_id, plan_id) end) do
+      {:ok, _} -> {:noreply, done(socket, gettext("plan.status.deactivated"))}
       :gone -> {:noreply, not_found(socket)}
       _failure -> {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
     end
@@ -115,7 +127,7 @@ defmodule FretmonkWeb.PlansLive do
   end
 
   # Answers the two-press delete button (assets/js/two_press_delete.ts): the row goes either
-  # way once the plan is gone; the active plan leaves nothing active (010).
+  # way once the plan is gone; an active plan leaves the other active plans as they are.
   def handle_event("delete_plan", %{"plan_id" => plan_id} = params, socket) do
     scope = socket.assigns.current_scope
     request_id = Map.get(params, "request_id", socket.assigns.request_id)
@@ -154,6 +166,15 @@ defmodule FretmonkWeb.PlansLive do
     |> put_flash(:error, gettext("plan.not_found"))
     |> close_rename()
     |> load_rows()
+  end
+
+  # The fourth activation changed nothing: tell why and keep the list as it is.
+  defp active_limit(socket) do
+    put_flash(
+      socket,
+      :error,
+      gettext("plans.error.active_limit", count: Plans.max_active_plans())
+    )
   end
 
   defp limit_message(limit),
@@ -205,7 +226,11 @@ defmodule FretmonkWeb.PlansLive do
       |> Enum.map(&Map.put(&1, :publication, Map.get(marks, &1.id)))
 
     socket
-    |> assign(plans_count: length(rows), has_active?: Enum.any?(rows, & &1.active))
+    |> assign(
+      plans_count: length(rows),
+      has_active?: Enum.any?(rows, & &1.active),
+      active_count: Enum.count(rows, & &1.active)
+    )
     |> stream(:plans, rows, reset: true)
   end
 
@@ -289,6 +314,7 @@ defmodule FretmonkWeb.PlansLive do
             <.plan_row
               row={row}
               request_id={@request_id}
+              active_count={@active_count}
               renaming?={@renaming_id == row.id}
               rename_form={@rename_form}
               rename_error={@rename_error}
@@ -328,6 +354,7 @@ defmodule FretmonkWeb.PlansLive do
 
   attr :row, :map, required: true
   attr :request_id, :string, required: true
+  attr :active_count, :integer, default: 0
   attr :renaming?, :boolean, default: false
   attr :rename_form, :any, default: nil
   attr :rename_error, :string, default: nil
@@ -434,12 +461,24 @@ defmodule FretmonkWeb.PlansLive do
         type="button"
         id={"plans-activate-#{@row.id}"}
         class="secondary-button"
-        aria-label={gettext("plan.make_active_named", name: @row.name)}
+        aria-label={gettext("plan.activate_named", name: @row.name)}
         phx-click="activate_plan"
         phx-value-plan_id={@row.id}
         phx-value-request_id={@request_id}
       >
-        {gettext("plan.make_active")}
+        {gettext("plan.activate")}
+      </button>
+      <button
+        :if={@row.active}
+        type="button"
+        id={"plans-deactivate-#{@row.id}"}
+        class="outline-button"
+        aria-label={gettext("plan.deactivate_named", name: @row.name)}
+        phx-click="deactivate_plan"
+        phx-value-plan_id={@row.id}
+        phx-value-request_id={@request_id}
+      >
+        {gettext("plan.deactivate")}
       </button>
       <button
         type="button"
@@ -472,10 +511,10 @@ defmodule FretmonkWeb.PlansLive do
         data-request-id={@request_id}
         data-state="idle"
         data-hint-id={"plans-delete-hint-#{@row.id}"}
-        data-hint={delete_hint(@row)}
+        data-hint={delete_hint(@row, @active_count)}
         aria-label={gettext("plans.delete_named", name: @row.name)}
         data-idle-label={gettext("plans.delete_named", name: @row.name)}
-        data-confirm-label={confirm_label(@row)}
+        data-confirm-label={confirm_label(@row, @active_count)}
       >
         <span class="delete-idle">{gettext("plan.delete")}</span>
         <span class="delete-armed">{gettext("common.confirm_delete")}</span>
@@ -486,23 +525,30 @@ defmodule FretmonkWeb.PlansLive do
     """
   end
 
-  defp delete_hint(%{name: name} = row) do
+  defp delete_hint(%{name: name} = row, active_count) do
     [
       gettext("plans.delete.hint", name: name),
-      row.active && gettext("plan.delete.active_note"),
+      active_note(row, active_count),
       published?(row) && gettext("plans.delete.withdraws_publication")
     ]
     |> Enum.filter(& &1)
     |> Enum.join(" ")
   end
 
-  defp confirm_label(%{name: name} = row) do
+  defp confirm_label(%{name: name} = row, active_count) do
     [
       gettext("plans.delete.confirm_named", name: name),
-      row.active && gettext("plan.delete.active_note"),
+      active_note(row, active_count),
       published?(row) && gettext("plans.delete.withdraws_publication")
     ]
     |> Enum.filter(& &1)
     |> Enum.join(". ")
   end
+
+  # An inactive plan has nothing to note; an active one says whether other plans stay active.
+  defp active_note(%{active: true}, active_count) when active_count > 1,
+    do: gettext("plan.delete.other_active_note")
+
+  defp active_note(%{active: true}, _active_count), do: gettext("plan.delete.only_active_note")
+  defp active_note(_row, _active_count), do: nil
 end

@@ -21,7 +21,7 @@ defmodule FretmonkWeb.PlanLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(plan: nil, active_name: nil, publish: nil)
+     |> assign(plan: nil, active_name: nil, active_count: 0, publish: nil)
      |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
@@ -87,6 +87,12 @@ defmodule FretmonkWeb.PlanLive do
         {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
     end
   end
+
+  def handle_event("activate_plan", params, socket),
+    do: {:noreply, set_active(socket, params, :activate)}
+
+  def handle_event("deactivate_plan", params, socket),
+    do: {:noreply, set_active(socket, params, :deactivate)}
 
   def handle_event("refresh_plans", _params, socket) do
     scope = socket.assigns.current_scope
@@ -226,6 +232,50 @@ defmodule FretmonkWeb.PlanLive do
     |> push_patch(to: ~p"/plan/#{plan.id}")
   end
 
+  # The header's activate/deactivate buttons: the same outcomes as on `/plans`.
+  defp set_active(%{assigns: %{plan: nil}} = socket, _params, _action), do: socket
+
+  defp set_active(socket, params, action) do
+    scope = socket.assigns.current_scope
+    plan = socket.assigns.plan
+    request_id = Map.get(params, "request_id", socket.assigns.request_id)
+
+    result =
+      guarded(fn ->
+        case action do
+          :activate -> Plans.activate_plan(scope, request_id, plan.id)
+          :deactivate -> Plans.deactivate_plan(scope, request_id, plan.id)
+        end
+      end)
+
+    case result do
+      {:ok, _} ->
+        status =
+          case action do
+            :activate -> gettext("plan.status.activated")
+            :deactivate -> gettext("plan.status.deactivated")
+          end
+
+        socket
+        |> assign(plan: Plans.get_plan(scope, plan.id) || plan, action_status: status)
+        |> assign(request_id: Ecto.UUID.generate())
+        |> load_plans()
+
+      {:limit, :active_plans} ->
+        put_flash(
+          socket,
+          :error,
+          gettext("plans.error.active_limit", count: Plans.max_active_plans())
+        )
+
+      :gone ->
+        not_found(socket)
+
+      _failure ->
+        put_flash(socket, :error, gettext("plan.error.action_failed"))
+    end
+  end
+
   defp limit_message(limit) do
     dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
   end
@@ -242,10 +292,18 @@ defmodule FretmonkWeb.PlanLive do
     end
   end
 
-  # The active plan's name labels "Practice today" on a plan that is not the active one.
+  # "Practice today" is labelled by how many plans are active; with exactly one active plan
+  # that is not the selected one, by its name.
   defp load_plans(socket) do
-    active = Plans.get_active_plan(socket.assigns.current_scope)
-    assign(socket, active_name: active && active.name)
+    active = Plans.list_active_plans(socket.assigns.current_scope)
+
+    active_name =
+      case active do
+        [%{name: name}] -> name
+        _ -> nil
+      end
+
+    assign(socket, active_name: active_name, active_count: length(active))
   end
 
   # Whether the plan can be published (it has blocks) and whether it already is.
@@ -295,7 +353,13 @@ defmodule FretmonkWeb.PlanLive do
       <%= if @plan do %>
         <div class="plan-screen">
           <div class="plan-content">
-            <.plan_header plan={@plan} active_name={@active_name} publish={@publish} />
+            <.plan_header
+              plan={@plan}
+              active_name={@active_name}
+              active_count={@active_count}
+              request_id={@request_id}
+              publish={@publish}
+            />
 
             <.withdraw_panel :if={@withdraw_confirm?} plan={@plan} />
 

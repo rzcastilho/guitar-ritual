@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { deletePlanTwice, openPlans, seedPlan, signInFresh } from "../support/plans";
 
-// US4 #1, #2, #4–#6: two-press delete; nothing is activated for the user.
+// US4 #1, #2, #4–#6: two-press delete; nothing is activated for the user. 053 US5: the delete note
+// says whether other plans stay active.
 
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
@@ -23,11 +24,12 @@ test("#1 the first press only arms the button and names the plan; Escape changes
   await expect(page.locator("#plans-list > li")).toHaveCount(2);
 });
 
-test("#2 deleting the active plan activates none and shows the notice", async ({ page }) => {
+test("#2 deleting the only active plan activates none, notes it and shows the notice", async ({ page }) => {
   const technique = await seedPlan(page, [{ day: 1, count: 1, duration_minutes: 10 }], { name: "Technique" });
   await seedPlan(page, [], { name: "Repertoire", active: false });
 
   await openPlans(page);
+  await expect(page.locator(`#plans-delete-${technique}`)).toHaveAttribute("data-hint", /Este é o seu único plano ativo\. Nenhum outro plano será ativado\./);
   await deletePlanTwice(page, page.locator(`#plans-delete-${technique}`));
 
   await expect(page.locator("#plans-list > li")).toHaveCount(1);
@@ -87,4 +89,21 @@ test("#6 a plan deleted in another tab leaves the row gone and nothing breaks", 
   await deletePlanTwice(page, page.locator(`#plans-delete-${repertoire}`));
   await expect(page.locator("#plans-list > li")).toHaveCount(1);
   await expect(page.locator("#plans-list")).not.toContainText("Repertoire");
+});
+
+test("#7 deleting one of two active plans keeps the other active, says so, and shows no notice", async ({ page }) => {
+  const technique = await seedPlan(page, [], { name: "Technique" });
+  const repertoire = await seedPlan(page, [], { name: "Repertoire", active: true });
+  const idle = await seedPlan(page, [], { name: "Idle", active: false });
+
+  await openPlans(page);
+  await expect(page.locator(`#plans-delete-${technique}`)).toHaveAttribute("data-hint", /Este plano está ativo\. Seus outros planos ativos continuam ativos\./);
+  await expect(page.locator(`#plans-delete-${idle}`)).not.toHaveAttribute("data-hint", /ativo/);
+
+  await deletePlanTwice(page, page.locator(`#plans-delete-${technique}`));
+  await expect(page.locator("#plans-list > li")).toHaveCount(2);
+  await expect(page.locator(`#plans-active-tag-${repertoire}`)).toBeVisible();
+  await expect(page.locator("#plans-no-active-notice")).toHaveCount(0);
+  // With a single active plan left, the note changes to the only-active one.
+  await expect(page.locator(`#plans-delete-${repertoire}`)).toHaveAttribute("data-hint", /único plano ativo/);
 });

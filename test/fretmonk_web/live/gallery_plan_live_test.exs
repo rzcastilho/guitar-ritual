@@ -230,7 +230,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       copy_event(view)
       assert has_element?(view, "#gallery-copy-question")
-      assert has_element?(view, "#gallery-copy-yes", "Tornar ativo")
+      assert has_element?(view, "#gallery-copy-yes", "Ativar")
       assert has_element?(view, "#gallery-copy-not-now")
 
       assert render(element(view, "#gallery-copy-question-title")) =~
@@ -242,7 +242,49 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       scope = scope_fixture(user)
 
       assert %{name: "Semana <b>forte</b>", origin: :gallery} =
-               Fretmonk.Plans.get_active_plan(scope)
+               List.first(Fretmonk.Plans.list_active_plans(scope))
+    end
+
+    test "activating adds the copy to the active set without touching the others", %{
+      conn: conn,
+      user: user
+    } do
+      load_week()
+      scope = scope_fixture(user)
+      other = Fretmonk.PlansFixtures.plan_fixture(scope, name: "Other", active: true)
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+
+      copy_event(view)
+      render_click(element(view, "#gallery-copy-yes"))
+      assert_redirect(view, ~p"/practice")
+
+      active = Fretmonk.Plans.list_active_plans(scope)
+      assert length(active) == 2
+      assert other.id in Enum.map(active, & &1.id)
+      assert "Semana <b>forte</b>" in Enum.map(active, & &1.name)
+    end
+
+    test "with the active limit reached the dialog closes, the limit shows and the copy stays inactive",
+         %{conn: conn, user: user} do
+      load_week()
+      scope = scope_fixture(user)
+
+      for n <- 1..Fretmonk.Plans.max_active_plans(),
+          do: Fretmonk.PlansFixtures.plan_fixture(scope, name: "Active #{n}", active: true)
+
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      copy_event(view)
+      assert has_element?(view, "#gallery-copy-question")
+
+      render_click(element(view, "#gallery-copy-yes"))
+
+      refute has_element?(view, "#gallery-copy-question")
+      assert has_element?(view, "#gallery-copy-error")
+
+      plans = Fretmonk.Plans.list_plans(scope)
+      assert length(plans) == Fretmonk.Plans.max_active_plans() + 1
+      assert length(Fretmonk.Plans.list_active_plans(scope)) == Fretmonk.Plans.max_active_plans()
+      assert Enum.any?(plans, &(&1.name == "Semana <b>forte</b>" and not &1.active))
     end
 
     test "a copy event for the same request id keeps one plan", %{conn: conn, user: user} do
@@ -280,7 +322,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       copy = Enum.find(Fretmonk.Plans.list_plans(scope), &(&1.id != own.id))
       assert_redirect(view, ~p"/plan/#{copy.id}")
       refute copy.active
-      assert Fretmonk.Plans.get_active_plan(scope).id == own.id
+      assert List.first(Fretmonk.Plans.list_active_plans(scope)).id == own.id
     end
 
     test "the dialog closes through the same answer", %{conn: conn} do
@@ -297,7 +339,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       copy_event(view)
       render_click(element(view, "#gallery-copy-not-now"))
 
-      assert Fretmonk.Plans.get_active_plan(scope_fixture(user)) == nil
+      assert List.first(Fretmonk.Plans.list_active_plans(scope_fixture(user))) == nil
     end
 
     test "not_now without a copy is ignored", %{conn: conn} do

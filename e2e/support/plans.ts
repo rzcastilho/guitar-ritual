@@ -187,11 +187,18 @@ export async function selectPlan(page: Page, name: string) {
   await expect(page.locator("#plan-heading")).toHaveText(name);
 }
 
-/** Makes the plan named `name` the active one on "Meus planos" and waits for its tag. */
+/** Activates the plan named `name` on "Meus planos" (others stay as they are) and waits for its tag. */
 export async function activatePlan(page: Page, name: string) {
   if (new URL(page.url()).pathname !== "/plans") await openPlans(page);
   await plansRow(page, name).locator("button[id^='plans-activate-']").click();
   await expect(plansRow(page, name).locator("[id^='plans-active-tag-']")).toBeVisible();
+}
+
+/** Deactivates the plan named `name` on "Meus planos" and waits for its tag to go. */
+export async function deactivatePlan(page: Page, name: string) {
+  if (new URL(page.url()).pathname !== "/plans") await openPlans(page);
+  await plansRow(page, name).locator("button[id^='plans-deactivate-']").click();
+  await expect(plansRow(page, name).locator("[id^='plans-active-tag-']")).toHaveCount(0);
 }
 
 /** Arms and confirms the two-press delete button of `button`, waiting for the armed state in between. */
