@@ -162,11 +162,12 @@ defmodule FretmonkWeb.LandingTest do
     assert has?(doc, "#landing-demo-beat-1[data-current]")
   end
 
-  test "the footer has only the terms and privacy links and no language switch", %{conn: conn} do
+  test "the footer has the terms and privacy links and two plain language links, no picker",
+       %{conn: conn} do
     doc = landing(conn)
 
     hrefs = attr(doc, "#landing-footer .landing-footer-links a", "href")
-    assert hrefs == ["/terms", "/privacy"]
+    assert hrefs == ["/terms", "/privacy", "/", "/pt-BR"]
     refute has?(doc, "#landing-footer select, #landing-footer [role=listbox]")
   end
 

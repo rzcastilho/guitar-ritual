@@ -249,6 +249,43 @@ defmodule FretmonkWeb.AuthControllerTest do
     for %{meta: %{event: "sign_in"} = meta} <- logged_events(), do: {meta.outcome, meta[:user_id]}
   end
 
+  describe "the callback is kept out of search results" do
+    test "a success carries X-Robots-Tag noindex", %{conn: conn} do
+      conn = conn |> consent() |> callback()
+
+      assert conn |> outcome() |> attribute("data-outcome") == "success"
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "a canceled attempt carries it", %{conn: conn} do
+      conn = conn |> consent(%{"action" => "decline"}) |> callback()
+
+      assert conn |> outcome() |> attribute("data-outcome") == "canceled"
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "a provider error carries it", %{conn: conn} do
+      conn = conn |> consent(%{"action" => "fail"}) |> callback()
+
+      assert conn |> outcome() |> attribute("data-outcome") == "failed"
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "a rejected attempt carries it", %{conn: conn} do
+      conn = conn |> consent(%{"tamper_state" => "1"}) |> callback()
+
+      assert conn |> outcome() |> attribute("data-outcome") == "failed"
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+
+    test "a callback with no attempt in the session carries it", %{conn: conn} do
+      conn = get(conn, ~p"/auth/google/callback", %{"state" => "x", "code" => "y"})
+
+      assert conn |> outcome() |> attribute("data-outcome") == "failed"
+      assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+    end
+  end
+
   describe "GET /auth/google/callback outcomes" do
     setup do
       watch_logs()

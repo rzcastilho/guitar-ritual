@@ -1,6 +1,8 @@
 defmodule FretmonkWeb.PageController do
   use FretmonkWeb, :controller
 
+  alias FretmonkWeb.PublicPages
+
   # The public landing page for signed-out visitors (017); signed-in ones never reach it.
   # Old `/?return_to=…` links are forwarded to the sign-in screen; `outcome` is ignored here.
   def landing(conn, %{"return_to" => return_to}) do
@@ -13,13 +15,15 @@ defmodule FretmonkWeb.PageController do
   def landing(conn, _params) do
     conn
     |> assign(:body_class, "landing")
-    |> render_page(:landing, gettext("page_title.landing"))
+    |> assign(:bare_title, true)
+    |> render_public_page(:landing, gettext("page_title.landing"))
   end
 
   # The popup flow needs the opener link to survive a hop to Google (R-03).
   def sign_in(conn, params) do
     conn
     |> put_resp_header("cross-origin-opener-policy", "same-origin-allow-popups")
+    |> put_resp_header("x-robots-tag", "noindex")
     |> assign(:return_to, FretmonkWeb.ReturnTo.sanitize(params["return_to"]))
     |> assign(:outcome, outcome(params["outcome"]))
     |> assign(:restricted?, Phoenix.Flash.get(conn.assigns.flash, :restricted) != nil)
@@ -32,8 +36,10 @@ defmodule FretmonkWeb.PageController do
   defp outcome("failed"), do: :failed
   defp outcome(_), do: nil
 
-  def terms(conn, _params), do: render_page(conn, :terms, gettext("page_title.terms"))
-  def privacy(conn, _params), do: render_page(conn, :privacy, gettext("page_title.privacy"))
+  def terms(conn, _params), do: render_public_page(conn, :terms, gettext("page_title.terms"))
+
+  def privacy(conn, _params),
+    do: render_public_page(conn, :privacy, gettext("page_title.privacy"))
 
   # Self-contained document the service worker serves for navigations while offline.
   def offline(conn, _params) do
@@ -42,6 +48,17 @@ defmodule FretmonkWeb.PageController do
     |> put_layout(false)
     |> put_resp_header("x-robots-tag", "noindex")
     |> render(:offline)
+  end
+
+  # The six indexable pages (landing, terms, privacy; English and Portuguese addresses) carry
+  # the search and preview head tags; no other page assigns `:seo`.
+  defp render_public_page(conn, page, title) do
+    url_language = if conn.assigns[:page_language] == "pt-BR", do: "pt-BR", else: "en-US"
+    seo = PublicPages.head(page, url_language, Gettext.get_locale(FretmonkWeb.Gettext))
+
+    conn
+    |> assign(:seo, seo)
+    |> render_page(page, title)
   end
 
   defp render_page(conn, template, title) do

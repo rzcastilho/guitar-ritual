@@ -36,13 +36,13 @@ msgstr "Não encontramos o endereço que você tentou abrir."
 msgid "errors.server_error.heading"
 msgstr "Algo deu errado"
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:36
+#: lib/fretmonk_web/components/layouts/root.html.heex:37
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:21
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Algo deu errado do nosso lado. Tente novamente em instantes."
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:37
+#: lib/fretmonk_web/components/layouts/root.html.heex:38
 #: lib/fretmonk_web/controllers/error_html/404.html.heex:24
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:24
 #, elixir-autogen

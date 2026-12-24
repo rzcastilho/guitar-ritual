@@ -25,6 +25,7 @@ defmodule FretmonkWeb.AuthController do
   @counted [:provider_error, :rejected, :account_error]
 
   plug :no_store
+  plug :noindex when action == :callback
 
   @doc "`GET /auth/google`: starts an attempt and sends the popup to the provider."
   def request(conn, params) do
@@ -154,4 +155,8 @@ defmodule FretmonkWeb.AuthController do
   end
 
   defp no_store(conn, _opts), do: put_resp_header(conn, "cache-control", "no-store")
+
+  # The callback is not a page to find in search; the robots file leaves it crawlable so the
+  # engine can read this header (research R-11).
+  defp noindex(conn, _opts), do: put_resp_header(conn, "x-robots-tag", "noindex")
 end

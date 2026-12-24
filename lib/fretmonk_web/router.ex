@@ -19,6 +19,12 @@ defmodule FretmonkWeb.Router do
     plug FretmonkWeb.UserAuth, :redirect_if_authenticated
   end
 
+  # Public pages whose address names Portuguese answer in Portuguese whatever the visitor's
+  # preference; the session and the account language stay untouched.
+  pipeline :pt_br_page do
+    plug FretmonkWeb.Plugs.PageLanguage, "pt-BR"
+  end
+
   # Signed-out visitors are sent to sign in; responses are never cached.
   pipeline :require_authenticated do
     plug FretmonkWeb.UserAuth, :require_authenticated
@@ -87,10 +93,21 @@ defmodule FretmonkWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # Crawler files: no session, CSRF, auth or locale; the same answer for everyone.
+  pipeline :crawler do
+  end
+
   scope "/", FretmonkWeb do
     pipe_through :health
 
     get "/health", HealthController, :show
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :crawler
+
+    get "/robots.txt", CrawlerController, :robots
+    get "/sitemap.xml", CrawlerController, :sitemap
   end
 
   scope "/", FretmonkWeb do
@@ -99,6 +116,19 @@ defmodule FretmonkWeb.Router do
     get "/terms", PageController, :terms
     get "/privacy", PageController, :privacy
     get "/offline", PageController, :offline
+  end
+
+  scope "/pt-BR", FretmonkWeb do
+    pipe_through [:browser, :pt_br_page]
+
+    get "/terms", PageController, :terms
+    get "/privacy", PageController, :privacy
+  end
+
+  scope "/pt-BR", FretmonkWeb do
+    pipe_through [:browser, :pt_br_page, :redirect_if_authenticated]
+
+    get "/", PageController, :landing
   end
 
   scope "/", FretmonkWeb do

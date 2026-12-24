@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang={html_lang()} {theme_attrs(assigns[:current_scope], assigns[:theme_override])}>
+<html lang={html_lang(assigns)} {theme_attrs(assigns[:current_scope], assigns[:theme_override])}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default={gettext("app.name")} suffix={" · " <> gettext("app.name")}>
+    <.live_title default={gettext("app.name")} suffix={title_suffix(assigns)}>
       {assigns[:page_title]}
     </.live_title>
+    <.seo_head :if={assigns[:seo]} seo={@seo} />
     <link rel="icon" type="image/svg+xml" href={~p"/images/icon.svg"} />
     <link rel="icon" sizes="32x32" href={~p"/favicon.ico"} />
     <link
