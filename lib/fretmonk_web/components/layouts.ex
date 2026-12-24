@@ -12,12 +12,10 @@ defmodule FretmonkWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  The document language: the language an address forces (`page_language`, `/pt-BR*`), else
-  the code of the active Gettext locale (`pt_BR` → `pt-BR`, `en` → `en-US`).
+  The document language: the code of the active Gettext locale (`pt_BR` → `pt-BR`, `en` →
+  `en-US`). An address that forces a language (`/pt-BR*`) has already set that locale in
+  `FretmonkWeb.Plugs.PageLanguage`, so the attribute always names the language of the text.
   """
-  def html_lang(%{page_language: language}) when is_binary(language), do: language
-  def html_lang(_assigns), do: html_lang()
-
   def html_lang do
     locale = Gettext.get_locale(FretmonkWeb.Gettext)
 
@@ -173,7 +171,7 @@ defmodule FretmonkWeb.Layouts do
   slot :inner_block, required: true
 
   def landing(assigns) do
-    assigns = assign(assigns, :rendered_language, html_lang(assigns))
+    assigns = assign(assigns, :rendered_language, html_lang())
 
     ~H"""
     <header id="landing-top-bar" class="landing-top-bar">

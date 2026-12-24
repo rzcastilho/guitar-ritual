@@ -11,7 +11,7 @@ msgstr ""
 "Language: pt_BR\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/fretmonk_web/components/layouts.ex:38
+#: lib/fretmonk_web/components/layouts.ex:36
 #: lib/fretmonk_web/components/layouts/root.html.heex:7
 #: lib/fretmonk_web/components/shell_components.ex:94
 #: lib/fretmonk_web/components/shell_components.ex:103
@@ -843,13 +843,13 @@ msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua cont
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
-#: lib/fretmonk_web/components/layouts.ex:209
+#: lib/fretmonk_web/components/layouts.ex:207
 #: lib/fretmonk_web/controllers/page_html.ex:61
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/components/layouts.ex:210
+#: lib/fretmonk_web/components/layouts.ex:208
 #: lib/fretmonk_web/controllers/page_html.ex:67
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
@@ -1293,7 +1293,7 @@ msgstr "Cole um link do YouTube, marque início e fim, e o trecho toca em repeti
 msgid "landing.features.video.title"
 msgstr "Vídeo no ponto certo"
 
-#: lib/fretmonk_web/components/layouts.ex:201
+#: lib/fretmonk_web/components/layouts.ex:199
 #: lib/fretmonk_web/landing_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "landing.footer.label"
@@ -1389,37 +1389,37 @@ msgstr "Registre o andamento limpo"
 msgid "landing.how.title"
 msgstr "Três passos, repetidos todo dia."
 
-#: lib/fretmonk_web/components/layouts.ex:186
+#: lib/fretmonk_web/components/layouts.ex:184
 #: lib/fretmonk_web/landing_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "landing.nav.faq"
 msgstr "Perguntas"
 
-#: lib/fretmonk_web/components/layouts.ex:183
+#: lib/fretmonk_web/components/layouts.ex:181
 #: lib/fretmonk_web/landing_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "landing.nav.features"
 msgstr "Recursos"
 
-#: lib/fretmonk_web/components/layouts.ex:184
+#: lib/fretmonk_web/components/layouts.ex:182
 #: lib/fretmonk_web/landing_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "landing.nav.how"
 msgstr "Como funciona"
 
-#: lib/fretmonk_web/components/layouts.ex:182
+#: lib/fretmonk_web/components/layouts.ex:180
 #: lib/fretmonk_web/landing_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "landing.nav.label"
 msgstr "Nesta página"
 
-#: lib/fretmonk_web/components/layouts.ex:190
+#: lib/fretmonk_web/components/layouts.ex:188
 #: lib/fretmonk_web/landing_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "landing.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/components/layouts.ex:193
+#: lib/fretmonk_web/components/layouts.ex:191
 #: lib/fretmonk_web/landing_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "landing.start_free"
@@ -1432,7 +1432,7 @@ msgstr "Começar grátis"
 msgid "page_title.landing"
 msgstr "Fretmonk — seu estudo de guitarra, um bloco por vez"
 
-#: lib/fretmonk_web/components/layouts.ex:148
+#: lib/fretmonk_web/components/layouts.ex:146
 #: lib/fretmonk_web/exercise_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "brand.home_link"
@@ -1998,7 +1998,7 @@ msgstr "0"
 msgid "landing.facts.install.label"
 msgstr "Instalações: roda no navegador"
 
-#: lib/fretmonk_web/components/layouts.ex:185
+#: lib/fretmonk_web/components/layouts.ex:183
 #: lib/fretmonk_web/landing_catalog.ex:16
 #, elixir-autogen
 msgid "landing.nav.plans"
@@ -2315,12 +2315,12 @@ msgstr "Ligada"
 msgid "landing.intro.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/components/layouts.ex:306
+#: lib/fretmonk_web/components/layouts.ex:304
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/layouts.ex:310
+#: lib/fretmonk_web/components/layouts.ex:308
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
@@ -4131,12 +4131,12 @@ msgstr "Termos de uso do Fretmonk, o planejador gratuito de estudo de guitarra: 
 msgid "meta.preview_image.alt"
 msgstr "Logotipo e nome do Fretmonk sobre fundo escuro"
 
-#: lib/fretmonk_web/components/layouts.ex:218
+#: lib/fretmonk_web/components/layouts.ex:216
 #, elixir-autogen, elixir-format
 msgid "language_link.en"
 msgstr "English"
 
-#: lib/fretmonk_web/components/layouts.ex:227
+#: lib/fretmonk_web/components/layouts.ex:225
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr "Português (Brasil)"
