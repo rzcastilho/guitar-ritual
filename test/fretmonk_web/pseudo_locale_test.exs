@@ -29,4 +29,16 @@ defmodule FretmonkWeb.PseudoLocaleTest do
            |> LazyHTML.query("html[lang=qps-ploc]")
            |> Enum.count() == 1
   end
+
+  test "the pages whose address forces Portuguese declare it too" do
+    conn = post(build_conn(), "/__test__/locale/pseudo")
+    assert response(conn, 204)
+
+    for path <- ["/pt-BR", "/pt-BR/terms", "/pt-BR/privacy"] do
+      doc = conn |> get(path) |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("html[lang=qps-ploc]") |> Enum.count() == 1, path
+      assert doc |> LazyHTML.query("h1") |> LazyHTML.text() =~ "⟦", path
+    end
+  end
 end
