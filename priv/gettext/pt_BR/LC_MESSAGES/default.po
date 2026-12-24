@@ -11,6 +11,7 @@ msgstr ""
 "Language: pt_BR\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: lib/fretmonk_web/components/layouts.ex:38
 #: lib/fretmonk_web/components/layouts/root.html.heex:7
 #: lib/fretmonk_web/components/shell_components.ex:94
 #: lib/fretmonk_web/components/shell_components.ex:103
@@ -18,11 +19,14 @@ msgstr ""
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:6
 #: lib/fretmonk_web/controllers/page_html/offline.html.heex:7
 #: lib/fretmonk_web/controllers/page_html/offline.html.heex:17
+#: lib/fretmonk_web/public_pages.ex:81
+#: lib/fretmonk_web/public_pages.ex:88
+#: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "app.name"
 msgstr "Fretmonk"
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:34
+#: lib/fretmonk_web/components/layouts/root.html.heex:35
 #: lib/fretmonk_web/controllers/error_html/404.html.heex:12
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:12
 #, elixir-autogen
@@ -46,17 +50,19 @@ msgstr "Exercícios"
 msgid "menu.gallery"
 msgstr "Galeria"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:27
+#: lib/fretmonk_web/controllers/page_controller.ex:31
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:35
+#: lib/fretmonk_web/controllers/page_controller.ex:39
+#: lib/fretmonk_web/public_pages.ex:88
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:36
+#: lib/fretmonk_web/controllers/page_controller.ex:42
+#: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "page_title.privacy"
 msgstr "Política de privacidade"
@@ -79,43 +85,43 @@ msgstr "Exercícios"
 msgid "page_title.offline"
 msgstr "Sem conexão"
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:3
-#: lib/fretmonk_web/controllers/page_html/terms.html.heex:3
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:6
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:6
 #, elixir-autogen
 msgid "legal.back_to_start"
 msgstr "Voltar ao início"
 
-#: lib/fretmonk_web/controllers/page_html/terms.html.heex:4
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:7
 #, elixir-autogen
 msgid "terms.heading"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_html/terms.html.heex:8
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:11
 #, elixir-autogen
 msgid "terms.provisional_notice"
 msgstr "Ele será substituído pelos termos de uso definitivos antes do lançamento."
 
-#: lib/fretmonk_web/controllers/page_html/terms.html.heex:11
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:14
 #, elixir-autogen
 msgid "terms.body"
 msgstr "Os termos de uso descreverão as regras de utilização do Fretmonk. Enquanto o produto estiver em construção, este texto é provisório. Ao entrar com o Google, guardamos apenas seu nome, e-mail e foto de perfil; seu e-mail não é mostrado a outras pessoas. O áudio da prática nunca sai do seu dispositivo."
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:4
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:7
 #, elixir-autogen
 msgid "privacy.heading"
 msgstr "Política de privacidade"
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:8
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:11
 #, elixir-autogen
 msgid "privacy.provisional_notice"
 msgstr "Ele será substituído pela política de privacidade definitiva antes do lançamento."
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:11
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:14
 #, elixir-autogen
 msgid "privacy.body"
 msgstr "A política de privacidade explicará quais dados o Fretmonk coleta e como eles são usados. Enquanto o produto estiver em construção, este texto é provisório. Ao entrar com o Google, guardamos apenas seu nome, e-mail e foto de perfil; seu e-mail não é mostrado a outras pessoas. O áudio da prática nunca sai do seu dispositivo."
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:12
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:15
 #, elixir-autogen
 msgid "privacy.usage_measurement"
 msgstr "Para entender como o Fretmonk é usado, registramos, para cada conta, apenas o tipo e a data de quatro eventos: criação da conta, sessões concluídas, andamentos registrados e planos copiados. Nunca registramos o conteúdo dos seus exercícios, anotações ou planos. Ao excluir sua conta, esses registros deixam de estar ligados a você."
@@ -140,7 +146,7 @@ msgstr "Tentar novamente"
 msgid "account.default_name"
 msgstr "Pessoa"
 
-#: lib/fretmonk_web/controllers/auth_controller.ex:152
+#: lib/fretmonk_web/controllers/auth_controller.ex:153
 #, elixir-autogen, elixir-format
 msgid "page_title.sign_in_outcome"
 msgstr "Concluindo o login"
@@ -837,13 +843,13 @@ msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua cont
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
-#: lib/fretmonk_web/components/layouts.ex:152
+#: lib/fretmonk_web/components/layouts.ex:209
 #: lib/fretmonk_web/controllers/page_html.ex:61
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/components/layouts.ex:153
+#: lib/fretmonk_web/components/layouts.ex:210
 #: lib/fretmonk_web/controllers/page_html.ex:67
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
@@ -1287,7 +1293,7 @@ msgstr "Cole um link do YouTube, marque início e fim, e o trecho toca em repeti
 msgid "landing.features.video.title"
 msgstr "Vídeo no ponto certo"
 
-#: lib/fretmonk_web/components/layouts.ex:148
+#: lib/fretmonk_web/components/layouts.ex:201
 #: lib/fretmonk_web/landing_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "landing.footer.label"
@@ -1383,49 +1389,50 @@ msgstr "Registre o andamento limpo"
 msgid "landing.how.title"
 msgstr "Três passos, repetidos todo dia."
 
-#: lib/fretmonk_web/components/layouts.ex:133
+#: lib/fretmonk_web/components/layouts.ex:186
 #: lib/fretmonk_web/landing_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "landing.nav.faq"
 msgstr "Perguntas"
 
-#: lib/fretmonk_web/components/layouts.ex:130
+#: lib/fretmonk_web/components/layouts.ex:183
 #: lib/fretmonk_web/landing_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "landing.nav.features"
 msgstr "Recursos"
 
-#: lib/fretmonk_web/components/layouts.ex:131
+#: lib/fretmonk_web/components/layouts.ex:184
 #: lib/fretmonk_web/landing_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "landing.nav.how"
 msgstr "Como funciona"
 
-#: lib/fretmonk_web/components/layouts.ex:129
+#: lib/fretmonk_web/components/layouts.ex:182
 #: lib/fretmonk_web/landing_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "landing.nav.label"
 msgstr "Nesta página"
 
-#: lib/fretmonk_web/components/layouts.ex:137
+#: lib/fretmonk_web/components/layouts.ex:190
 #: lib/fretmonk_web/landing_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "landing.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/components/layouts.ex:140
+#: lib/fretmonk_web/components/layouts.ex:193
 #: lib/fretmonk_web/landing_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "landing.start_free"
 msgstr "Começar grátis"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:16
+#: lib/fretmonk_web/controllers/page_controller.ex:19
 #: lib/fretmonk_web/landing_catalog.ex:12
+#: lib/fretmonk_web/public_pages.ex:87
 #, elixir-autogen, elixir-format
 msgid "page_title.landing"
 msgstr "Fretmonk — seu estudo de guitarra, um bloco por vez"
 
-#: lib/fretmonk_web/components/layouts.ex:101
+#: lib/fretmonk_web/components/layouts.ex:148
 #: lib/fretmonk_web/exercise_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "brand.home_link"
@@ -1991,7 +1998,7 @@ msgstr "0"
 msgid "landing.facts.install.label"
 msgstr "Instalações: roda no navegador"
 
-#: lib/fretmonk_web/components/layouts.ex:132
+#: lib/fretmonk_web/components/layouts.ex:185
 #: lib/fretmonk_web/landing_catalog.ex:16
 #, elixir-autogen
 msgid "landing.nav.plans"
@@ -2308,12 +2315,12 @@ msgstr "Ligada"
 msgid "landing.intro.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/components/layouts.ex:231
+#: lib/fretmonk_web/components/layouts.ex:306
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/layouts.ex:235
+#: lib/fretmonk_web/components/layouts.ex:310
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
@@ -2962,8 +2969,8 @@ msgstr "Somente leitura. Depois de copiar, você pode mudar tudo."
 msgid "gallery.plan.week_title"
 msgstr "A semana"
 
-#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:7
-#: lib/fretmonk_web/controllers/page_html/terms.html.heex:7
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:10
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "legal.provisional_title"
 msgstr "Texto provisório."
@@ -4103,3 +4110,33 @@ msgstr "Este movimento não está disponível."
 #, elixir-autogen, elixir-format
 msgid "practice.plan_order_link"
 msgstr "Mudar a ordem dos planos"
+
+#: lib/fretmonk_web/public_pages.ex:91
+#, elixir-autogen, elixir-format
+msgid "meta.description.landing"
+msgstr "Planeje seu estudo de guitarra em blocos com tempo, metrônomo, afinador, tablatura e trechos de vídeo. Grátis."
+
+#: lib/fretmonk_web/public_pages.ex:93
+#, elixir-autogen, elixir-format
+msgid "meta.description.privacy"
+msgstr "Como o Fretmonk trata seus dados: só nome, email e foto do Google, e o áudio do microfone nunca sai do seu aparelho."
+
+#: lib/fretmonk_web/public_pages.ex:92
+#, elixir-autogen, elixir-format
+msgid "meta.description.terms"
+msgstr "Termos de uso do Fretmonk, o planejador gratuito de estudo de guitarra: o que o serviço oferece e as regras de uso."
+
+#: lib/fretmonk_web/public_pages.ex:78
+#, elixir-autogen, elixir-format
+msgid "meta.preview_image.alt"
+msgstr "Logotipo e nome do Fretmonk sobre fundo escuro"
+
+#: lib/fretmonk_web/components/layouts.ex:218
+#, elixir-autogen, elixir-format
+msgid "language_link.en"
+msgstr "English"
+
+#: lib/fretmonk_web/components/layouts.ex:227
+#, elixir-autogen, elixir-format
+msgid "language_link.pt_br"
+msgstr "Português (Brasil)"

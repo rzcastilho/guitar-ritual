@@ -1,6 +1,9 @@
 <Layouts.public>
   <article class="prose-page">
-    <.back_link id="back-link" href={~p"/"}>{gettext("legal.back_to_start")}</.back_link>
+    <.back_link
+      id="back-link"
+      href={FretmonkWeb.PublicPages.path(:landing, assigns[:page_language])}
+    >{gettext("legal.back_to_start")}</.back_link>
     <h1>{gettext("terms.heading")}</h1>
     <div role="note">
       <.notice kind={:info} id="provisional-notice">

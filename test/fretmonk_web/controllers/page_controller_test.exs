@@ -308,6 +308,33 @@ defmodule FretmonkWeb.PageControllerTest do
     end
   end
 
+  describe "search-engine directives" do
+    test "/sign-in answers X-Robots-Tag noindex with and without a query", %{conn: conn} do
+      for params <- [
+            %{},
+            %{"return_to" => "/plan"},
+            %{"outcome" => "canceled"},
+            %{"outcome" => "failed"},
+            %{"deleted" => "en-US"}
+          ] do
+        conn = get(conn, ~p"/sign-in", params)
+
+        assert html_response(conn, 200)
+        assert get_resp_header(conn, "x-robots-tag") == ["noindex"]
+      end
+    end
+
+    test "the six public pages carry no robots header and no robots meta", %{conn: conn} do
+      for path <- ["/", "/terms", "/privacy", "/pt-BR", "/pt-BR/terms", "/pt-BR/privacy"] do
+        conn = get(conn, path)
+        doc = document(conn)
+
+        assert get_resp_header(conn, "x-robots-tag") == [], path
+        refute has_selector?(doc, "meta[name='robots']"), path
+      end
+    end
+  end
+
   test "each public page has a distinct <title>" do
     titles = titles()
     assert Enum.all?(titles, &(&1 != ""))
@@ -318,6 +345,157 @@ defmodule FretmonkWeb.PageControllerTest do
     conn
     |> Phoenix.ConnTest.init_test_session(%{})
     |> Plug.Conn.put_session("phoenix_flash", %{"restricted" => "restricted"})
+  end
+
+  describe "the Portuguese addresses" do
+    @pt_titles %{
+      "/pt-BR" => "Fretmonk — seu estudo de guitarra, um bloco por vez",
+      "/pt-BR/terms" => "Termos de uso",
+      "/pt-BR/privacy" => "Política de privacidade"
+    }
+
+    defp title(doc) do
+      doc |> LazyHTML.query("title") |> LazyHTML.text() |> String.split() |> Enum.join(" ")
+    end
+
+    defp html_lang(doc),
+      do: doc |> LazyHTML.query("html") |> LazyHTML.attribute("lang") |> List.first()
+
+    for path <- ["/pt-BR", "/pt-BR/terms", "/pt-BR/privacy"] do
+      test "#{path} answers in Portuguese with no language preference", %{conn: conn} do
+        doc = conn |> get(unquote(path)) |> document()
+
+        assert html_lang(doc) == "pt-BR"
+        assert title(doc) =~ @pt_titles[unquote(path)]
+      end
+
+      test "#{path} answers in Portuguese for an English browser", %{conn: conn} do
+        doc =
+          conn
+          |> put_req_header("accept-language", "en")
+          |> get(unquote(path))
+          |> document()
+
+        assert html_lang(doc) == "pt-BR"
+        assert title(doc) =~ @pt_titles[unquote(path)]
+      end
+    end
+
+    test "/ with no preference stays English", %{conn: conn} do
+      doc = conn |> put_req_header("accept-language", "en") |> get(~p"/") |> document()
+
+      assert html_lang(doc) == "en-US"
+      assert title(doc) =~ "your guitar practice"
+    end
+
+    test "a signed-in visitor on /pt-BR goes to the Plan" do
+      conn = build_conn() |> log_in_user(user_fixture()) |> get("/pt-BR")
+      assert redirected_to(conn) == "/plan"
+    end
+
+    test "signed-in /pt-BR/terms renders Portuguese and leaves the account language alone" do
+      user = user_fixture(%{locale: "en-US"})
+      conn = build_conn() |> log_in_user(user) |> get("/pt-BR/terms")
+      doc = document(conn)
+
+      assert html_lang(doc) == "pt-BR"
+      assert title(doc) =~ @pt_titles["/pt-BR/terms"]
+      assert Plug.Conn.get_session(conn, "locale") == "en-US"
+      assert Fretmonk.Repo.reload!(user).locale == "en-US"
+
+      # the English page of the same visitor is still English
+      assert html_lang(build_conn() |> log_in_user(user) |> get("/terms") |> document()) ==
+               "en-US"
+    end
+
+    test "/pt-BR forwards return_to like /", %{conn: conn} do
+      assert conn |> get("/pt-BR", %{"return_to" => "/plan"}) |> redirected_to() ==
+               "/sign-in?return_to=%2Fplan"
+
+      assert conn |> get("/pt-BR", %{"return_to" => "https://evil.example"}) |> redirected_to() ==
+               "/sign-in"
+    end
+
+    test "other spellings have no route", %{conn: conn} do
+      for path <- ["/pt-br", "/pt", "/en", "/pt-br/terms"] do
+        assert conn |> get(path) |> response(404)
+      end
+    end
+  end
+
+  describe "landing footer language links and Portuguese-preserving links" do
+    defp attr_of(doc, selector, name),
+      do: doc |> LazyHTML.query(selector) |> LazyHTML.attribute(name)
+
+    test "the English landing offers both versions with English current", %{conn: conn} do
+      doc = conn |> put_req_header("accept-language", "en") |> get("/") |> document()
+
+      assert attr_of(doc, ".landing-footer-links a#landing-language-en", "href") == ["/"]
+      assert attr_of(doc, "a#landing-language-en", "lang") == ["en-US"]
+      assert attr_of(doc, "a#landing-language-en", "hreflang") == ["en"]
+      assert attr_of(doc, "a#landing-language-en", "aria-current") == ["page"]
+      assert doc |> LazyHTML.query("a#landing-language-en") |> LazyHTML.text() =~ "English"
+
+      assert attr_of(doc, "a#landing-language-pt-br", "href") == ["/pt-BR"]
+      assert attr_of(doc, "a#landing-language-pt-br", "lang") == ["pt-BR"]
+      assert attr_of(doc, "a#landing-language-pt-br", "hreflang") == ["pt-BR"]
+      assert attr_of(doc, "a#landing-language-pt-br", "aria-current") == []
+
+      assert doc |> LazyHTML.query("a#landing-language-pt-br") |> LazyHTML.text() =~
+               "Português (Brasil)"
+    end
+
+    test "the Portuguese landing marks Portuguese current and keeps links Portuguese", %{
+      conn: conn
+    } do
+      doc = conn |> put_req_header("accept-language", "en") |> get("/pt-BR") |> document()
+
+      assert attr_of(doc, "a#landing-language-pt-br", "aria-current") == ["page"]
+      assert attr_of(doc, "a#landing-language-en", "aria-current") == []
+      assert attr_of(doc, "a#landing-language-en", "href") == ["/"]
+      assert attr_of(doc, "a#landing-language-pt-br", "href") == ["/pt-BR"]
+
+      assert attr_of(doc, "#landing-top-bar a.brand-lockup", "href") == ["/pt-BR"]
+      assert attr_of(doc, "a#landing-footer-lockup", "href") == ["/pt-BR"]
+
+      footer_hrefs = attr_of(doc, ".landing-footer-links a", "href")
+      assert "/pt-BR/terms" in footer_hrefs
+      assert "/pt-BR/privacy" in footer_hrefs
+      refute "/terms" in footer_hrefs
+      refute "/privacy" in footer_hrefs
+
+      assert attr_of(doc, "a#landing-sign-in", "href") == ["/sign-in"]
+      assert attr_of(doc, "a#landing-hero-cta", "href") == ["/sign-in"]
+    end
+
+    test "the English landing keeps its English links", %{conn: conn} do
+      doc = conn |> put_req_header("accept-language", "en") |> get("/") |> document()
+
+      assert attr_of(doc, "#landing-top-bar a.brand-lockup", "href") == ["/"]
+      assert attr_of(doc, "a#landing-footer-lockup", "href") == ["/"]
+      footer_hrefs = attr_of(doc, ".landing-footer-links a", "href")
+      assert "/terms" in footer_hrefs
+      assert "/privacy" in footer_hrefs
+    end
+
+    test "the English landing read in Portuguese marks Portuguese current", %{conn: conn} do
+      doc = conn |> put_req_header("accept-language", "pt-BR") |> get("/") |> document()
+
+      assert attr_of(doc, "a#landing-language-pt-br", "aria-current") == ["page"]
+      assert attr_of(doc, "a#landing-language-en", "aria-current") == []
+    end
+
+    test "terms and privacy back links follow the address language", %{conn: conn} do
+      for {path, back} <- [
+            {"/terms", "/"},
+            {"/privacy", "/"},
+            {"/pt-BR/terms", "/pt-BR"},
+            {"/pt-BR/privacy", "/pt-BR"}
+          ] do
+        doc = conn |> get(path) |> document()
+        assert attr_of(doc, "a#back-link", "href") == [back], path
+      end
+    end
   end
 
   defp has_selector?(doc, selector), do: LazyHTML.query(doc, selector) |> Enum.count() > 0

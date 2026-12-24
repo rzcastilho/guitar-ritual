@@ -7,12 +7,17 @@ defmodule FretmonkWeb.Layouts do
 
   import FretmonkWeb.StateComponents, only: [offline_banner: 1]
 
+  alias FretmonkWeb.PublicPages
+
   embed_templates "layouts/*"
 
   @doc """
-  The document language: the code of the active Gettext locale (`pt_BR` → `pt-BR`,
-  `en` → `en-US`).
+  The document language: the language an address forces (`page_language`, `/pt-BR*`), else
+  the code of the active Gettext locale (`pt_BR` → `pt-BR`, `en` → `en-US`).
   """
+  def html_lang(%{page_language: language}) when is_binary(language), do: language
+  def html_lang(_assigns), do: html_lang()
+
   def html_lang do
     locale = Gettext.get_locale(FretmonkWeb.Gettext)
 
@@ -23,6 +28,48 @@ defmodule FretmonkWeb.Layouts do
       nil -> Fretmonk.Languages.source().code
       pseudo -> pseudo
     end
+  end
+
+  @doc """
+  The suffix of the document title: " · Fretmonk", except on the landing page (`bare_title`),
+  whose catalog title already starts with the product name.
+  """
+  def title_suffix(%{bare_title: true}), do: nil
+  def title_suffix(_assigns), do: " · " <> gettext("app.name")
+
+  @doc """
+  Description, canonical, alternate-language links and the Open Graph / Twitter preview tags
+  of one of the six public pages (contracts/head-tags.md). `seo` is the map of
+  `FretmonkWeb.PublicPages.head/3`.
+  """
+  attr :seo, :map, required: true
+
+  def seo_head(assigns) do
+    ~H"""
+    <meta name="description" content={@seo.description} />
+    <link rel="canonical" href={@seo.canonical} />
+    <link
+      :for={{hreflang, href} <- @seo.alternates}
+      rel="alternate"
+      hreflang={hreflang}
+      href={href}
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={@seo.site_name} />
+    <meta property="og:title" content={@seo.title} />
+    <meta property="og:description" content={@seo.description} />
+    <meta property="og:url" content={@seo.canonical} />
+    <meta property="og:image" content={@seo.image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={@seo.image_alt} />
+    <meta property="og:locale" content={@seo.locale} />
+    <meta property="og:locale:alternate" content={@seo.locale_alternate} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={@seo.title} />
+    <meta name="twitter:description" content={@seo.description} />
+    <meta name="twitter:image" content={@seo.image} />
+    """
   end
 
   # Test builds only: the `qps-ploc` pseudo-language announces itself so the client registers
@@ -119,13 +166,19 @@ defmodule FretmonkWeb.Layouts do
   navigation and the sign-in buttons, `<main>` and the footer. The matching `landing`
   class goes on `<body>` through the `:body_class` assign.
   """
+  attr :page_language, :string,
+    default: nil,
+    doc: "`\"pt-BR\"` on the Portuguese addresses: links stay on that language's addresses"
+
   slot :inner_block, required: true
 
   def landing(assigns) do
+    assigns = assign(assigns, :rendered_language, html_lang(assigns))
+
     ~H"""
     <header id="landing-top-bar" class="landing-top-bar">
       <div class="landing-container landing-top-bar-inner">
-        <.brand_lockup mode={:link} href={~p"/"} />
+        <.brand_lockup mode={:link} href={PublicPages.path(:landing, @page_language)} />
         <nav id="landing-nav" aria-label={gettext("landing.nav.label")}>
           <a href="#features">{gettext("landing.nav.features")}</a>
           <a href="#how">{gettext("landing.nav.how")}</a>
@@ -147,10 +200,32 @@ defmodule FretmonkWeb.Layouts do
     </main>
     <footer id="landing-footer" class="landing-footer" aria-label={gettext("landing.footer.label")}>
       <div class="landing-container landing-footer-inner">
-        <.brand_lockup mode={:link} href={~p"/"} id="landing-footer-lockup" />
+        <.brand_lockup
+          mode={:link}
+          href={PublicPages.path(:landing, @page_language)}
+          id="landing-footer-lockup"
+        />
         <div class="landing-footer-links">
-          <a href={~p"/terms"}>{gettext("login.terms")}</a>
-          <a href={~p"/privacy"}>{gettext("login.privacy")}</a>
+          <a href={PublicPages.path(:terms, @page_language)}>{gettext("login.terms")}</a>
+          <a href={PublicPages.path(:privacy, @page_language)}>{gettext("login.privacy")}</a>
+          <a
+            id="landing-language-en"
+            href={PublicPages.path(:landing, "en-US")}
+            lang="en-US"
+            hreflang="en"
+            aria-current={@rendered_language == "en-US" && "page"}
+          >
+            {gettext("language_link.en")}
+          </a>
+          <a
+            id="landing-language-pt-br"
+            href={PublicPages.path(:landing, "pt-BR")}
+            lang="pt-BR"
+            hreflang="pt-BR"
+            aria-current={@rendered_language == "pt-BR" && "page"}
+          >
+            {gettext("language_link.pt_br")}
+          </a>
         </div>
       </div>
     </footer>
