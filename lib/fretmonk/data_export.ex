@@ -93,6 +93,7 @@ defmodule Fretmonk.DataExport do
       {"theme", Atom.to_string(user.theme)},
       {"session_end_animation", user.animate_session_end},
       {"sign_in_provider", Atom.to_string(user.provider)},
+      {"tier", Atom.to_string(user.tier)},
       {"created_at", timestamp(user.inserted_at)}
     ])
   end

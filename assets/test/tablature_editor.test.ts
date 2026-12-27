@@ -15,7 +15,7 @@ function page(initial: unknown = single(INITIAL)) {
   document.documentElement.lang = "en"
   document.body.innerHTML = `
     <form id="exercise-form">
-      <div id="tablature-editor" data-initial='${JSON.stringify(initial)}'>
+      <div id="tablature-editor" data-initial='${JSON.stringify(initial)}' data-max-tablatures="8">
         <input type="hidden" id="exercise_tuning" name="exercise[tuning]">
         <input type="hidden" id="exercise_tablatures" name="exercise[tablatures]">
       </div>

@@ -653,6 +653,28 @@ defmodule Fretmonk.ExercisesTest do
       assert Exercises.count_exercises(scope) == 1
     end
 
+    test "a Free account is refused at the Free value, read from the stored tier", %{scope: scope} do
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [tier: :free]
+      )
+
+      max =
+        Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :clips_per_exercise)
+
+      assert {:ok, exercise, _} = Exercises.create_exercise(scope, exercise_attrs_with_clips(max))
+      assert length(exercise.clips) == max
+
+      assert {:error, changeset} =
+               Exercises.create_exercise(scope, exercise_attrs_with_clips(max + 1))
+
+      refute changeset.valid?
+    end
+
+    test "more than 30 exercises can be created", %{scope: scope} do
+      exercise_fixtures(scope, 31)
+      assert Exercises.count_exercises(scope) == 31
+    end
+
     test "the database refuses a position outside 0..19", %{scope: scope} do
       exercise = exercise_fixture(scope)
 

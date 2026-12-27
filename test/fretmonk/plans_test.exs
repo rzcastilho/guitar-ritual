@@ -70,9 +70,62 @@ defmodule Fretmonk.PlansTest do
 
       assert {:invalid, %{request_id: _}} = Plans.create_plan(scope, "nope", "Name")
 
-      for n <- 1..Plans.max_plans(), do: plan_fixture(scope, name: "Plan #{n}")
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
+          do: plan_fixture(scope, name: "Plan #{n}")
 
       assert {:limit, 100} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+    end
+  end
+
+  describe "the plan limit follows the stored tier (057)" do
+    alias Fretmonk.Entitlements
+
+    defp set_tier(scope, tier) do
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [tier: tier]
+      )
+    end
+
+    defp fill_to(scope, count) do
+      missing =
+        count - Repo.aggregate(from(p in Plan, where: p.user_id == ^scope.user.id), :count)
+
+      for n <- 1..missing//1, do: plan_fixture(scope, name: "Fill #{n}", active: false)
+    end
+
+    test "Pro: create and duplicate succeed one below the limit and are refused at it", %{
+      scope: scope,
+      plan: plan
+    } do
+      max = Entitlements.limit(Entitlements.for_tier(:pro), :plans)
+
+      fill_to(scope, max - 2)
+      assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Last but one")
+      assert {:ok, %{plan: _}} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+
+      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+      assert {:limit, ^max} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+    end
+
+    test "Free: the check reads the stored tier", %{scope: scope, plan: plan} do
+      set_tier(scope, :free)
+      max = Entitlements.limit(Entitlements.for_tier(:free), :plans)
+      assert max < Entitlements.limit(Entitlements.for_tier(:pro), :plans)
+
+      fill_to(scope, max - 1)
+      assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Last allowed")
+
+      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+      assert {:limit, ^max} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+    end
+
+    test "a stale struct in the scope does not decide: the stored tier does", %{scope: scope} do
+      assert scope.user.tier == :pro
+      set_tier(scope, :free)
+      max = Entitlements.limit(Entitlements.for_tier(:free), :plans)
+      fill_to(scope, max)
+
+      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "Refused")
     end
   end
 
@@ -1786,7 +1839,7 @@ defmodule Fretmonk.PlansTest do
     end
 
     test "the plan limit refuses the copy", %{publication: publication, reader: reader} do
-      for n <- 1..Plans.max_plans(),
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: {:ok, _} = Plans.create_plan(reader, Ecto.UUID.generate(), "P #{n}")
 
       assert {:limit, 100} = copy_p(reader, publication)
@@ -1868,6 +1921,67 @@ defmodule Fretmonk.PlansTest do
       copied = Repo.all(from(b in Block, where: b.plan_id == ^copy.id, select: b.tools))
       assert [:note_reader] in copied
       refute Enum.any?(copied, &(:fretboard_scales in &1))
+    end
+  end
+
+  describe "the active-plan limit follows the stored tier (057)" do
+    alias Fretmonk.Entitlements
+
+    test "max_active_plans/1 is the scope's tier value", %{scope: scope} do
+      assert Plans.max_active_plans(scope) ==
+               Entitlements.limit(Entitlements.for_tier(:pro), :active_plans)
+
+      free_scope = scope_fixture()
+      set_tier(free_scope, :free)
+      free_scope = %{free_scope | user: %{free_scope.user | tier: :free}}
+
+      assert Plans.max_active_plans(free_scope) ==
+               Entitlements.limit(Entitlements.for_tier(:free), :active_plans)
+    end
+
+    test "Pro: activation succeeds one below the limit and is refused at it" do
+      scope = scope_fixture()
+      max = Entitlements.limit(Entitlements.for_tier(:pro), :active_plans)
+      active_plans_fixture(scope, max - 1)
+      one = plan_fixture(scope, name: "Last allowed", active: false)
+      over = plan_fixture(scope, name: "One too many", active: false)
+
+      assert {:ok, %{plan: %{active: true}}} =
+               Plans.activate_plan(scope, Ecto.UUID.generate(), one.id)
+
+      assert {:limit, :active_plans} = Plans.activate_plan(scope, Ecto.UUID.generate(), over.id)
+      assert Plans.active_count(scope) == max
+    end
+
+    test "Free: the check reads the stored tier, not the struct in the scope" do
+      scope = scope_fixture()
+      max = Entitlements.limit(Entitlements.for_tier(:free), :active_plans)
+      active_plans_fixture(scope, max)
+      extra = plan_fixture(scope, name: "Extra", active: false)
+
+      assert scope.user.tier == :pro
+      set_tier(scope, :free)
+
+      assert {:limit, :active_plans} = Plans.activate_plan(scope, Ecto.UUID.generate(), extra.id)
+      assert Plans.active_count(scope) == max
+    end
+
+    test "an active plan stays a no-op success at the limit" do
+      scope = scope_fixture()
+      [first | _] = active_plans_fixture(scope, Plans.max_active_plans(scope))
+
+      assert {:ok, %{plan: %{active: true}}} =
+               Plans.activate_plan(scope, Ecto.UUID.generate(), first.id)
+    end
+
+    test "a modified entitlements entry moves threshold and number together (R-12)" do
+      pro = Entitlements.for_tier(:pro)
+      two = put_in(pro.limits.active_plans, 2)
+
+      assert Entitlements.limit(two, :active_plans) == 2
+      assert Entitlements.within?(1, Entitlements.limit(two, :active_plans))
+      refute Entitlements.within?(2, Entitlements.limit(two, :active_plans))
+      assert Entitlements.within?(2, Entitlements.limit(pro, :active_plans))
     end
   end
 end

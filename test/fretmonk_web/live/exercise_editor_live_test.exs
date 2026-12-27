@@ -2984,4 +2984,245 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#chord-editor[data-initial*='\"name\":\"Am\"']")
     end
   end
+
+  describe "limits from the entitlements (057)" do
+    alias Fretmonk.Entitlements
+
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(Fretmonk.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      scope = scope_fixture(user)
+      %{scope: scope, entry: Entitlements.for_scope(scope)}
+    end
+
+    defp submit_nth_clip(view, n) do
+      clip = %{
+        "url" => "https://youtu.be/dQw4w9WgXcQ",
+        "start" => "",
+        "end" => "1:00",
+        "name" => "C#{n}"
+      }
+
+      view |> element("#clip-form") |> render_submit(%{"clip" => clip})
+    end
+
+    defp submit_nth_audio(view, n) do
+      audio = %{
+        "url" => "https://site.com/t#{n}.mp3",
+        "start" => "",
+        "end" => "",
+        "name" => "A#{n}"
+      }
+
+      view |> element("#audio-form") |> render_submit(%{"audio" => audio})
+    end
+
+    defp count_nth_rows(view, selector) do
+      view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query(selector) |> Enum.count()
+    end
+
+    test "#tablature-editor carries the account's tablature limit", %{conn: conn, scope: scope} do
+      max = Entitlements.limit(scope, :tablatures_per_exercise)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      assert has_element?(view, "#tablature-editor[data-max-tablatures='#{max}']")
+    end
+
+    test "the editor of a stored exercise carries it too", %{conn: conn, scope: scope} do
+      exercise = exercise_fixture(scope)
+      max = Entitlements.limit(scope, :tablatures_per_exercise)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#tablature-editor[data-max-tablatures='#{max}']")
+    end
+
+    test "the clip guard refuses beyond the limit and shows the limit note", %{
+      conn: conn,
+      entry: entry
+    } do
+      max = entry.limits.clips_per_exercise
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..max do
+        refute has_element?(view, "#clip-limit")
+        submit_nth_clip(view, n)
+      end
+
+      assert count_nth_rows(view, ".clip-row") == max
+      assert has_element?(view, "#clip-limit", Integer.to_string(max))
+      assert has_element?(view, "#add-clip[disabled]")
+
+      submit_nth_clip(view, max + 1)
+      assert count_nth_rows(view, ".clip-row") == max
+    end
+
+    test "the audio guard refuses beyond the limit with the limit message", %{
+      conn: conn,
+      entry: entry
+    } do
+      max = entry.limits.audio_links_per_exercise
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..max do
+        refute has_element?(view, "#audio-limit")
+        submit_nth_audio(view, n)
+      end
+
+      assert count_nth_rows(view, "li.audio-row") == max
+      assert has_element?(view, "#audio-limit", Integer.to_string(max))
+      assert has_element?(view, "#add-audio[disabled]")
+
+      submit_nth_audio(view, max + 1)
+
+      assert count_nth_rows(view, "li.audio-row") == max
+
+      expected = FretmonkWeb.CoreComponents.translate_error({"audio.error.limit", count: max})
+
+      assert has_element?(view, "#audio-alert", expected)
+    end
+  end
+
+  describe "a request cannot claim another tier or limit (057, FR-012)" do
+    alias Fretmonk.Accounts.User
+    alias Fretmonk.Entitlements
+
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      Req.Test.set_req_test_to_shared(%{})
+      Req.Test.stub(Fretmonk.YouTube, &Req.Test.json(&1, %{"title" => "Looked up"}))
+      %{scope: scope_fixture(user)}
+    end
+
+    @claim_free %{"tier" => "free", "limit" => "0", "max" => "0", "max_tablatures" => "0"}
+    @claim_pro %{"tier" => "pro", "limit" => "999", "max" => "999", "max_tablatures" => "999"}
+
+    defp stored_tier(user),
+      do: Repo.one!(from u in User, where: u.id == ^user.id, select: u.tier)
+
+    defp set_stored_tier!(user, tier),
+      do: Repo.update_all(from(u in User, where: u.id == ^user.id), set: [tier: tier])
+
+    defp forged_clip(view, n, claim) do
+      clip = %{
+        "url" => "https://youtu.be/dQw4w9WgXcQ",
+        "start" => "",
+        "end" => "1:00",
+        "name" => "C#{n}"
+      }
+
+      view |> element("#clip-form") |> render_submit(Map.put(claim, "clip", clip))
+    end
+
+    defp forged_audio(view, n, claim) do
+      audio = %{
+        "url" => "https://site.com/t#{n}.mp3",
+        "start" => "",
+        "end" => "",
+        "name" => "A#{n}"
+      }
+
+      view |> element("#audio-form") |> render_submit(Map.put(claim, "audio", audio))
+    end
+
+    defp variations_json(count) do
+      variations =
+        for n <- 1..count do
+          ~s({"label":"V#{n}","signature":"4/4","measures":2,"tempo_hint":null,"notes":[[3,1,12,null]]})
+        end
+
+      "[" <> Enum.join(variations, ",") <> "]"
+    end
+
+    defp save_variations(view, count, claim) do
+      exercise = %{name: "Variations #{count}", tablatures: variations_json(count)}
+      view |> element("#exercise-form") |> render_submit(Map.put(claim, "exercise", exercise))
+    end
+
+    defp rows(view, selector) do
+      view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query(selector) |> Enum.count()
+    end
+
+    test "clips: a Free claim does not lower a Pro account, a Pro claim does not lift Free",
+         %{conn: conn, scope: scope, user: user} do
+      max = Entitlements.limit(scope, :clips_per_exercise)
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..max, do: forged_clip(view, n, @claim_free)
+      assert rows(view, ".clip-row") == max
+      forged_clip(view, max + 1, @claim_pro)
+      assert rows(view, ".clip-row") == max
+
+      set_stored_tier!(user, :free)
+      free_max = Entitlements.limit(Entitlements.for_tier(:free), :clips_per_exercise)
+      {:ok, free_view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..(free_max + 2), do: forged_clip(free_view, n, @claim_pro)
+      assert rows(free_view, ".clip-row") == free_max
+      assert stored_tier(user) == :free
+    end
+
+    test "audio links: the stored tier decides, the claim is ignored", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      max = Entitlements.limit(scope, :audio_links_per_exercise)
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..max, do: forged_audio(view, n, @claim_free)
+      assert rows(view, "li.audio-row") == max
+      forged_audio(view, max + 1, @claim_pro)
+      assert rows(view, "li.audio-row") == max
+
+      set_stored_tier!(user, :free)
+      free_max = Entitlements.limit(Entitlements.for_tier(:free), :audio_links_per_exercise)
+      {:ok, free_view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..(free_max + 1), do: forged_audio(free_view, n, @claim_pro)
+      assert rows(free_view, "li.audio-row") == free_max
+
+      expected =
+        FretmonkWeb.CoreComponents.translate_error({"audio.error.limit", count: free_max})
+
+      assert has_element?(free_view, "#audio-alert", expected)
+      assert stored_tier(user) == :free
+    end
+
+    test "variations: a Pro account saves its maximum under a Free claim, one more is refused",
+         %{conn: conn, scope: scope, user: user} do
+      max = Entitlements.limit(scope, :tablatures_per_exercise)
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      save_variations(view, max + 1, @claim_pro)
+      assert has_element?(view, "#tablature-error")
+      assert Exercises.list_exercises(scope) == []
+
+      save_variations(view, max, @claim_free)
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      assert [exercise] = Exercises.list_exercises(scope)
+      assert length(Exercises.get_exercise(scope, exercise.id).tablatures) == max
+      assert stored_tier(user) == :pro
+    end
+
+    test "variations: a stored Free account cannot save more than its own limit", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      set_stored_tier!(user, :free)
+      free_max = Entitlements.limit(Entitlements.for_tier(:free), :tablatures_per_exercise)
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      save_variations(view, free_max + 1, @claim_pro)
+
+      assert has_element?(view, "#tablature-error")
+      assert Exercises.list_exercises(scope) == []
+      assert stored_tier(user) == :free
+    end
+  end
 end

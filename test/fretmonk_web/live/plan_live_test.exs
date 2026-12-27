@@ -759,9 +759,10 @@ defmodule FretmonkWeb.PlanLiveTest do
 
       view |> element("#plan-activate") |> render_click()
 
-      assert has_element?(view, "#flash-error")
+      max_active = Fretmonk.Entitlements.limit(scope, :active_plans)
+      assert has_element?(view, "#flash-error", Integer.to_string(max_active))
       assert has_element?(view, "#plan-active-state[data-active=false]")
-      assert length(Plans.list_active_plans(scope)) == 3
+      assert length(Plans.list_active_plans(scope)) == max_active
     end
 
     test "/plan opens the first active plan in plan order", %{
@@ -1227,6 +1228,97 @@ defmodule FretmonkWeb.PlanLiveTest do
         |> LazyHTML.attribute("id")
 
       assert ids == Enum.map([c, a, b], &"plan-switcher-#{&1.id}")
+    end
+  end
+
+  describe "a request cannot claim another tier or limit (057, FR-012)" do
+    defp stored_tier(user),
+      do:
+        Fretmonk.Repo.one!(
+          from u in Fretmonk.Accounts.User, where: u.id == ^user.id, select: u.tier
+        )
+
+    defp set_stored_tier!(user, tier),
+      do:
+        Fretmonk.Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^user.id),
+          set: [tier: tier]
+        )
+
+    @forged %{
+      "tier" => "free",
+      "limit" => "0",
+      "max_active_plans" => "0",
+      "max_plans" => "0",
+      "entitlements" => %{"tier" => "free", "active_plans" => "0"}
+    }
+    @forged_up %{
+      "tier" => "pro",
+      "limit" => "999",
+      "max_active_plans" => "999",
+      "max_plans" => "999",
+      "entitlements" => %{"tier" => "pro", "active_plans" => "999"}
+    }
+
+    test "activating from the plan page: claims change nothing", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      for n <- 1..3, do: plan_fixture(scope, name: "Active #{n}", active: true)
+      fourth = plan_fixture(scope, name: "Fourth", active: false)
+      {:ok, view, _} = live(conn, ~p"/plan/#{fourth.id}")
+
+      render_click(view, "activate_plan", Map.put(@forged_up, "plan_id", fourth.id))
+
+      max = Fretmonk.Entitlements.limit(scope, :active_plans)
+      assert has_element?(view, "#flash-error", Integer.to_string(max))
+      assert length(Plans.list_active_plans(scope)) == max
+      assert stored_tier(user) == :pro
+    end
+
+    test "activating from the plan page: a Pro account is not locked by a Free claim", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      plan_fixture(scope, name: "First", active: true)
+      second = plan_fixture(scope, name: "Second", active: false)
+      {:ok, view, _} = live(conn, ~p"/plan/#{second.id}")
+
+      render_click(view, "activate_plan", @forged)
+
+      assert length(Plans.list_active_plans(scope)) == 2
+      assert stored_tier(user) == :pro
+    end
+
+    test "creating a plan: a stored Free account at its limit stays refused", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      for n <- 1..3, do: plan_fixture(scope, name: "Plan #{n}", active: n == 1)
+      set_stored_tier!(user, :free)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      render_click(view, "create_plan", Map.put(@forged_up, "request_id", Ecto.UUID.generate()))
+
+      assert has_element?(view, "#flash-error")
+      assert length(Plans.list_plans(scope)) == 3
+      assert stored_tier(user) == :free
+    end
+
+    test "creating a plan: a Pro account is not limited by a Free claim", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      for n <- 1..3, do: plan_fixture(scope, name: "Plan #{n}", active: n == 1)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      render_click(view, "create_plan", Map.put(@forged, "request_id", Ecto.UUID.generate()))
+
+      assert length(Plans.list_plans(scope)) == 4
+      assert stored_tier(user) == :pro
     end
   end
 end

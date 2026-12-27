@@ -61,6 +61,8 @@ defmodule Fretmonk.Accounts do
       }
       |> User.identity_changeset(attrs)
 
+    # `:tier` is deliberately absent from the replaced columns: a new row takes the struct
+    # default, a returning sign-in leaves the stored tier untouched (data-model.md `users.tier`).
     Repo.insert(changeset,
       on_conflict: {:replace, [:name, :email, :photo_url, :last_access_at, :updated_at]},
       conflict_target: [:provider, :provider_uid],

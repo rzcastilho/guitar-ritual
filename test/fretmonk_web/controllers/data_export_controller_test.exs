@@ -87,6 +87,45 @@ defmodule FretmonkWeb.DataExportControllerTest do
     end
   end
 
+  describe "a request cannot claim another tier or limit (057, FR-012)" do
+    import Ecto.Query, only: [from: 2]
+
+    defp export_without_clock(conn, opts \\ []) do
+      conn =
+        conn
+        |> then(
+          &Enum.reduce(opts[:headers] || [], &1, fn {k, v}, c -> put_req_header(c, k, v) end)
+        )
+        |> then(
+          &Enum.reduce(opts[:cookies] || [], &1, fn {k, v}, c -> put_req_cookie(c, k, v) end)
+        )
+        |> post(opts[:path] || ~p"/account/export", opts[:body] || %{})
+
+      conn |> response(200) |> Jason.decode!() |> Map.delete("generated_at")
+    end
+
+    test "a forged tier in query, body, header or cookie changes nothing and stores nothing",
+         %{conn: conn, user: user} do
+      Fretmonk.Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^user.id),
+        set: [tier: :free]
+      )
+
+      plain = export_without_clock(conn)
+
+      forged =
+        export_without_clock(conn,
+          path: ~p"/account/export?tier=pro&limit=999",
+          body: %{"tier" => "pro", "limit" => 999, "account" => %{"tier" => "pro"}},
+          headers: [{"x-tier", "pro"}, {"x-limit", "999"}],
+          cookies: [{"tier", "pro"}, {"limit", "999"}]
+        )
+
+      assert forged == plain
+      refute get_in(forged, ["account", "tier"]) == "pro"
+      assert Fretmonk.Repo.reload!(user).tier == :free
+    end
+  end
+
   describe "failure" do
     import ExUnit.CaptureLog
 

@@ -25,7 +25,7 @@ defmodule Fretmonk.Plans do
   }
 
   alias Fretmonk.Clock
-  alias Fretmonk.{Gallery, Languages, Publications, Templates}
+  alias Fretmonk.{Entitlements, Gallery, Languages, Publications, Templates}
   alias Fretmonk.Metrics
   alias Fretmonk.Plans.{Block, Change, Day, Ledger, Plan, ReadyCopy, Tool}
   alias Fretmonk.Repo
@@ -33,10 +33,7 @@ defmodule Fretmonk.Plans do
   # Bound parameters hold names and notes, so queries are never logged (R-19).
   @repo_opts [log: false]
 
-  @max_blocks_per_day 30
   @over_limit_minutes 240
-  @max_plans 100
-  @max_active_plans 3
   @copy_rate_max 10
   @copy_rate_window_s 3600
   @max_name_length 100
@@ -52,8 +49,8 @@ defmodule Fretmonk.Plans do
     end
   end
 
-  @doc "The plan limit of the active set (FR-003)."
-  def max_active_plans, do: @max_active_plans
+  @doc "The active-plan limit of the scope's tier (FR-003), from the entitlements table."
+  def max_active_plans(%Scope{} = scope), do: Entitlements.limit(scope, :active_plans)
 
   @doc """
   The sort key of every plan list: accent- and case-free name, creation time and id (R-03).
@@ -81,7 +78,7 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  The user's active plans (at most #{@max_active_plans}) in plan order: the saved order when
+  The user's active plans (a bounded set, see `Fretmonk.Entitlements`) in plan order: the saved order when
   there is one, else by name.
   """
   def list_active_plans(%Scope{user: user} = scope) do
@@ -93,7 +90,7 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  The 1-based position of each active plan in plan order, `%{plan_id => 1..#{@max_active_plans}}`.
+  The 1-based position of each active plan in plan order, `%{plan_id => rank}`.
   Empty without active plans.
   """
   def plan_ranks(%Scope{} = scope) do
@@ -103,7 +100,7 @@ defmodule Fretmonk.Plans do
     |> Map.new(fn {plan, rank} -> {plan.id, rank} end)
   end
 
-  @doc "How many plans of the user are active, `0..#{@max_active_plans}`."
+  @doc "How many plans of the user are active, bounded by the active-plan limit."
   def active_count(%Scope{user: user}),
     do:
       Repo.aggregate(
@@ -209,9 +206,6 @@ defmodule Fretmonk.Plans do
 
   defp to_integer(%Decimal{} = d), do: Decimal.to_integer(d)
   defp to_integer(n) when is_integer(n), do: n
-
-  @doc "The plan limit per user (FR-006a)."
-  def max_plans, do: @max_plans
 
   @doc "The maximum plan name length in code points (FR-006)."
   def max_name_length, do: @max_name_length
@@ -461,8 +455,10 @@ defmodule Fretmonk.Plans do
       count =
         Repo.aggregate(from(p in Plan, where: p.user_id == ^user.id), :count, :id, @repo_opts)
 
-      if count >= @max_plans do
-        {:limit, @max_plans}
+      max = Entitlements.limit(Entitlements.for_user_id(user.id), :plans)
+
+      if Entitlements.at_limit?(count, max) do
+        {:limit, max}
       else
         active = active_count(%Scope{user: user}) == 0
 
@@ -555,8 +551,10 @@ defmodule Fretmonk.Plans do
         count =
           Repo.aggregate(from(p in Plan, where: p.user_id == ^user.id), :count, :id, @repo_opts)
 
-        if count >= @max_plans do
-          {:limit, @max_plans}
+        max = Entitlements.limit(Entitlements.for_user_id(user.id), :plans)
+
+        if Entitlements.at_limit?(count, max) do
+          {:limit, max}
         else
           name = copy_name(source.name)
           copy = Repo.insert!(Plan.create_changeset(user.id, name, false), @repo_opts)
@@ -718,10 +716,11 @@ defmodule Fretmonk.Plans do
     end
   end
 
-  # The user's plan count against the 010 limit (`@max_plans`), the same rule as create/duplicate.
+  # The user's plan count against the plan limit of the stored tier, the same rule as create/duplicate.
   defp check_plan_limit(user_id) do
     count = Repo.aggregate(from(p in Plan, where: p.user_id == ^user_id), :count, :id, @repo_opts)
-    if count >= @max_plans, do: {:limit, @max_plans}, else: :ok
+    max = Entitlements.limit(Entitlements.for_user_id(user_id), :plans)
+    if Entitlements.at_limit?(count, max), do: {:limit, max}, else: :ok
   end
 
   defp already_copied?(user_id, kind, key) do
@@ -923,7 +922,7 @@ defmodule Fretmonk.Plans do
   end
 
   @doc """
-  Adds `plan_id` to the user's active set (at most #{@max_active_plans}), at most once per
+  Adds `plan_id` to the user's active set (bounded by the active-plan limit), at most once per
   `request_id` (R-01, R-02). Other plans are untouched. Activating an active plan is a no-op
   success, even at the limit; `updated_at` is untouched. An inactive plan with the set full is
   refused and the request is not recorded (FR-024a).
@@ -943,7 +942,10 @@ defmodule Fretmonk.Plans do
           plan.active ->
             {:ok, %{plan: plan}, %{plan_id: plan.id}}
 
-          active_count(scope) >= @max_active_plans ->
+          Entitlements.at_limit?(
+            active_count(scope),
+            Entitlements.limit(Entitlements.for_user_id(user.id), :active_plans)
+          ) ->
             {:limit, :active_plans}
 
           true ->
@@ -1048,7 +1050,7 @@ defmodule Fretmonk.Plans do
   Deletes `plan_id` with its blocks, at most once per `request_id` (R-08). Completed sessions
   and day states are kept with a `NULL` plan; no other plan changes.
 
-  Returns `{:ok, %{plan_id: id, was_active: boolean, active_left: 0..#{@max_active_plans},
+  Returns `{:ok, %{plan_id: id, was_active: boolean, active_left: non_neg_integer,
   duplicate: boolean}}` or `:gone`.
   """
   def delete_plan(%Scope{user: user} = scope, request_id, plan_id) do
@@ -1212,7 +1214,7 @@ defmodule Fretmonk.Plans do
   end
 
   @doc "The maximum number of blocks on one day (FR-022)."
-  def max_blocks_per_day, do: @max_blocks_per_day
+  def max_blocks_per_day, do: Entitlements.safety(:blocks_per_day)
 
   # Ops are added per story as clauses of `run_op/3`; anything else is refused and never
   # resent (contracts/plans-context.md).
@@ -1393,7 +1395,7 @@ defmodule Fretmonk.Plans do
       not Day.valid?(destination) ->
         {:unavailable, direction}
 
-      day_count(plan.id, destination) >= @max_blocks_per_day ->
+      day_count(plan.id, destination) >= Entitlements.safety(:blocks_per_day) ->
         {:full, destination}
 
       true ->
@@ -1469,7 +1471,9 @@ defmodule Fretmonk.Plans do
   end
 
   defp ensure_room(plan_id, day) do
-    if day_count(plan_id, day) >= @max_blocks_per_day, do: {:full, day}, else: :ok
+    if day_count(plan_id, day) >= Entitlements.safety(:blocks_per_day),
+      do: {:full, day},
+      else: :ok
   end
 
   # A client-chosen block id already used by any row is refused, never overwritten.

@@ -27,6 +27,9 @@ defmodule Fretmonk.Accounts.User do
     field :welcomed_at, :utc_datetime
     field :animate_session_end, :boolean, default: true
     field :custom_plan_order, :boolean, default: false
+    # Never cast and never replaced on sign-in (data-model.md `users.tier`); read through
+    # `Fretmonk.Entitlements`.
+    field :tier, Ecto.Enum, values: [:free, :pro], default: :pro
 
     timestamps(type: :utc_datetime)
   end

@@ -7,6 +7,8 @@ defmodule Fretmonk.Exercises.Tablature do
   Any invalid value refuses the whole tablature or list (FR-016, FR-002); nothing is partly
   accepted.
   """
+  alias Fretmonk.Entitlements
+
   @signatures %{"4/4" => 16, "3/4" => 12, "6/8" => 12}
   @beats %{
     "4/4" => [{1, 1}, {5, 2}, {9, 3}, {13, 4}],
@@ -15,7 +17,6 @@ defmodule Fretmonk.Exercises.Tablature do
   }
   @techniques ["h", "p", "/", "b", "~"]
   @min_measures 1
-  @max_measures 16
   @max_notes 1536
   @keys ["signature", "measures", "notes"]
 
@@ -52,7 +53,7 @@ defmodule Fretmonk.Exercises.Tablature do
   def per_measure(signature), do: Map.fetch!(@signatures, signature)
 
   @spec max_measures() :: pos_integer()
-  def max_measures, do: @max_measures
+  def max_measures, do: Entitlements.safety(:measures_per_tablature)
 
   @spec min_measures() :: pos_integer()
   def min_measures, do: @min_measures
@@ -88,7 +89,7 @@ defmodule Fretmonk.Exercises.Tablature do
     with true <- map |> Map.keys() |> Enum.sort() == Enum.sort(@keys),
          %{"signature" => sig, "measures" => measures, "notes" => notes} <- map,
          true <- is_binary(sig) and Map.has_key?(@signatures, sig),
-         true <- is_integer(measures) and measures in @min_measures..@max_measures,
+         true <- is_integer(measures) and measures in @min_measures..max_measures(),
          true <-
            is_list(notes) and length(notes) <= min(@max_notes, measures * per_measure(sig) * 6),
          {:ok, notes} <- decode_notes(notes, measures * per_measure(sig)),
@@ -114,31 +115,31 @@ defmodule Fretmonk.Exercises.Tablature do
   (an empty label becomes `nil`) and notes sorted, or `{:error, {code, detail}}`: `detail` is
   `nil` for `:invalid`, the maximum count for `:limit`, and the tablature's name otherwise.
   """
-  @spec decode_list(String.t() | list() | term()) ::
+  @spec decode_list(String.t() | list() | term(), pos_integer() | :unlimited) ::
           {:ok, [variation()]} | {:error, {error_code(), term()}}
-  def decode_list(raw) do
-    case decode_list_at(raw) do
+  def decode_list(raw, max) do
+    case decode_list_at(raw, max) do
       {:ok, list} -> {:ok, list}
       {:error, {code, detail, _position}} -> {:error, {code, detail}}
     end
   end
 
   @doc """
-  Like `decode_list/1`, with the 1-based position of the failing tablature (`nil` when the
+  Like `decode_list/2`, with the 1-based position of the failing tablature (`nil` when the
   failure concerns the whole value) as the third element of the error.
   """
-  @spec decode_list_at(String.t() | list() | term()) ::
+  @spec decode_list_at(String.t() | list() | term(), pos_integer() | :unlimited) ::
           {:ok, [variation()]} | {:error, {error_code(), term(), pos_integer() | nil}}
-  def decode_list_at(raw) when is_binary(raw) do
+  def decode_list_at(raw, max) when is_binary(raw) do
     case Jason.decode(raw) do
-      {:ok, list} when is_list(list) -> decode_list_at(list)
+      {:ok, list} when is_list(list) -> decode_list_at(list, max)
       _ -> {:error, {:invalid, nil, nil}}
     end
   end
 
-  def decode_list_at(list) when is_list(list) do
+  def decode_list_at(list, max) when is_list(list) do
     with :ok <- check_shape(list),
-         :ok <- check_count(list),
+         :ok <- check_count(list, max),
          {:ok, decoded} <- decode_variations(list),
          :ok <- check_tempo_hints(decoded),
          :ok <- check_label_lengths(decoded),
@@ -148,7 +149,7 @@ defmodule Fretmonk.Exercises.Tablature do
     end
   end
 
-  def decode_list_at(_), do: {:error, {:invalid, nil, nil}}
+  def decode_list_at(_, _max), do: {:error, {:invalid, nil, nil}}
 
   @doc """
   The lowest free default label, "Variation N" (pt-BR "Variação N"), among `labels`
@@ -218,13 +219,9 @@ defmodule Fretmonk.Exercises.Tablature do
 
   @variation_keys ["label", "measures", "notes", "signature", "tempo_hint"]
   @tab_keys ["signature", "measures", "notes"]
-  @max_variations 8
   @max_label 40
   @min_tempo_hint 40
   @max_tempo_hint 240
-
-  @spec max_variations() :: pos_integer()
-  def max_variations, do: @max_variations
 
   defp check_shape(list) do
     valid? =
@@ -240,8 +237,10 @@ defmodule Fretmonk.Exercises.Tablature do
     if valid?, do: :ok, else: {:error, {:invalid, nil, nil}}
   end
 
-  defp check_count(list) when length(list) in 1..@max_variations, do: :ok
-  defp check_count(_), do: {:error, {:limit, @max_variations, nil}}
+  defp check_count([], max), do: {:error, {:limit, max, nil}}
+  defp check_count(_list, :unlimited), do: :ok
+  defp check_count(list, max) when length(list) <= max, do: :ok
+  defp check_count(_list, max), do: {:error, {:limit, max, nil}}
 
   # L3: every element passes the 021 per-tablature decode.
   defp decode_variations(list) do

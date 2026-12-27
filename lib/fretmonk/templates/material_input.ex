@@ -5,12 +5,12 @@ defmodule Fretmonk.Templates.MaterialInput do
 
   The JSON shape is checked here (so `"90"` is not silently cast to a number); the value rules
   are those of an own exercise, reused from `VideoClip.changeset/3`, `AudioItem.changeset/3`,
-  `YouTubeLink`, `Tablature.decode_list_at/1` and `Fretboard.decode/1`. Messages are fixed texts and
+  `YouTubeLink`, `Tablature.decode_list_at/2` and `Fretboard.decode/1`. Messages are fixed texts and
   never echo the submitted values.
   """
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.{AudioItem, Chords, Fretboard, Tablature, VideoClip, YouTubeLink}
 
-  @max_entries 20
   @tunings %{"standard" => :standard, "drop_d" => :drop_d, "half_step_down" => :half_step_down}
   @kinds %{"backing" => :backing, "reference" => :reference}
   @clip_keys ~w(url start_seconds end_seconds name loop)
@@ -104,7 +104,10 @@ defmodule Fretmonk.Templates.MaterialInput do
   defp tablatures(_, _), do: {blank_tablatures(), [tablature_problem()]}
 
   defp decode_tablatures(list, field) do
-    case Tablature.decode_list_at(list |> Enum.map(&stringify/1)) do
+    case Tablature.decode_list_at(
+           list |> Enum.map(&stringify/1),
+           team_max(:tablatures_per_exercise)
+         ) do
       {:ok, tablatures} -> {tablatures, []}
       {:error, _} when field == "tablature" -> {blank_tablatures(), [tablature_problem()]}
       {:error, error} -> {blank_tablatures(), [list_problem(field, error)]}
@@ -117,7 +120,12 @@ defmodule Fretmonk.Templates.MaterialInput do
   defp blank_tablatures, do: [Map.merge(Tablature.default(), %{label: nil, tempo_hint: nil})]
 
   defp list_problem(field, {:limit, _, _}),
-    do: problem(field, "tablature_limit", "send 1 to 8 tablatures")
+    do:
+      problem(
+        field,
+        "tablature_limit",
+        "send 1 to #{team_max(:tablatures_per_exercise)} tablatures"
+      )
 
   defp list_problem(field, {code, _name, position})
        when code in [:label_required, :label_too_long],
@@ -200,15 +208,17 @@ defmodule Fretmonk.Templates.MaterialInput do
   defp entries(nil, _field, _fun), do: {[], []}
 
   defp entries(list, field, fun) when is_list(list) do
+    max = entries_max(field)
+
     {valid, problems} =
       list
-      |> Enum.take(@max_entries)
+      |> Enum.take(max)
       |> Enum.with_index()
       |> Enum.map(fn {entry, index} -> fun.(entry, "#{field}.#{index}") end)
       |> Enum.unzip()
 
     limit =
-      if length(list) > @max_entries,
+      if length(list) > max,
         do: [list_problem(field)],
         else: []
 
@@ -218,10 +228,26 @@ defmodule Fretmonk.Templates.MaterialInput do
   defp entries(_, field, _fun), do: {[], [list_problem(field)]}
 
   defp list_problem("clips"),
-    do: problem("clips", "clips_invalid", "send a list of at most 20 clips")
+    do:
+      problem(
+        "clips",
+        "clips_invalid",
+        "send a list of at most #{team_max(:clips_per_exercise)} clips"
+      )
 
   defp list_problem("audio_items"),
-    do: problem("audio_items", "audio_items_invalid", "send a list of at most 20 audio items")
+    do:
+      problem(
+        "audio_items",
+        "audio_items_invalid",
+        "send a list of at most #{team_max(:audio_links_per_exercise)} audio items"
+      )
+
+  defp entries_max("clips"), do: team_max(:clips_per_exercise)
+  defp entries_max("audio_items"), do: team_max(:audio_links_per_exercise)
+
+  # Team content is always held to the Pro entry (FR-017); its maxima are integers.
+  defp team_max(key), do: Entitlements.limit(Entitlements.team_content(), key)
 
   defp clip(%{} = entry, path) do
     {link_id, link_problems} =
