@@ -27,6 +27,58 @@ defmodule FretmonkWeb.PageControllerTest do
     end
   end
 
+  describe "privacy page feature-use paragraph" do
+    @feature_names %{
+      "/privacy" => [
+        "speed trainer",
+        "Note Reader",
+        "recorder",
+        "backing audio",
+        "playback speed",
+        "tablature variations",
+        "fretboard editing",
+        "more than one active plan",
+        "older progress history"
+      ],
+      "/pt-BR/privacy" => [
+        "treinador de velocidade",
+        "Leitor de notas",
+        "gravador",
+        "áudio de acompanhamento",
+        "velocidade de reprodução",
+        "variações de tablatura",
+        "edição do braço",
+        "mais de um plano ativo",
+        "histórico de progresso mais antigo"
+      ]
+    }
+    @audio_statement %{
+      "/privacy" => "never leaves your device",
+      "/pt-BR/privacy" => "nunca sai do seu dispositivo"
+    }
+
+    for path <- ["/privacy", "/pt-BR/privacy"] do
+      test "#{path} names the nine features and says audio stays on the device", %{conn: conn} do
+        doc =
+          conn
+          |> put_req_header("accept-language", "en")
+          |> get(unquote(path))
+          |> document()
+
+        text = doc |> LazyHTML.query("#privacy-feature-use") |> LazyHTML.text()
+
+        assert has_selector?(doc, "article.prose-page > p#privacy-feature-use")
+        assert has_selector?(doc, "article.prose-page > p#privacy-usage-measurement")
+
+        for name <- Map.fetch!(@feature_names, unquote(path)) do
+          assert text =~ name, "missing #{name}"
+        end
+
+        assert text =~ Map.fetch!(@audio_statement, unquote(path))
+      end
+    end
+  end
+
   describe "GET /" do
     test "shows the landing page to a signed-out visitor", %{conn: conn} do
       doc = conn |> get(~p"/") |> document()

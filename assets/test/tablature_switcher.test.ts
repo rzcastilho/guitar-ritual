@@ -2,7 +2,10 @@ import {beforeEach, describe, expect, it, vi} from "vitest"
 import en from "../js/i18n/locales/en-US.json"
 import ptBR from "../js/i18n/locales/pt-BR.json"
 import {registerLocale} from "../js/i18n/catalog"
+import {recordFeatureUse} from "../js/feature_use"
 import {announcement, nextIndex, renderSwitcher, type Switcher} from "../js/tablature/switcher"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 const LABELS = ["Position 5", "Legato", "Alternate"]
 
@@ -206,5 +209,23 @@ describe("labels are text (Principle IV)", () => {
     switcher.setLabels(["<i>a</i>", "<u>b</u>"])
     expect(switcher.tabs.map(tab => tab.textContent)).toEqual(["<i>a</i>", "<u>b</u>"])
     expect(switcher.el.querySelector("i, u")).toBeNull()
+  })
+})
+
+describe("feature use signal (058)", () => {
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("fires when the user picks a different tab", () => {
+    const {switcher} = mount()
+    switcher.tabs[1].click()
+    expect(recordFeatureUse).toHaveBeenCalledExactlyOnceWith("tab_variation_switching")
+  })
+
+  it("does not fire on the initial render, on the selected tab or on a programmatic select", () => {
+    const {switcher} = mount()
+    expect(recordFeatureUse).not.toHaveBeenCalled()
+    switcher.tabs[0].click()
+    switcher.select(2)
+    expect(recordFeatureUse).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,7 @@
 // The tablist shared by the editor tab strip, the practice switcher and the read-only switcher
 // (research R-05, contracts/ui-tablature-variations.md). Pure DOM, no network: labels are text nodes.
 
+import {recordFeatureUse} from "../feature_use"
 import {t} from "../i18n/catalog"
 
 export type SwitcherOptions = {
@@ -107,6 +108,7 @@ export function renderSwitcher(options: SwitcherOptions): Switcher {
     paint()
     announced = true
     announce.textContent = announcement(texts[index] ?? "", index, texts.length)
+    recordFeatureUse("tab_variation_switching")
     onSelect(index)
   }
 

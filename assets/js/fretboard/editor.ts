@@ -4,6 +4,7 @@
 // a click never waits for the network.
 import {onLanguageChanged, t, tn} from "../i18n/catalog"
 import {closeDialog, openDialog} from "../dialog"
+import {recordFeatureUse} from "../feature_use"
 import {CHORDS, diagramName, MARK_TYPES, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type MarkType, type Shape, type Tuning} from "../music/theory"
 import {
   addSeventh,
@@ -463,9 +464,12 @@ export function mountEditor(host: HTMLElement): EditorHandle {
   }
 
   const apply = (next: FretboardState) => {
+    // A user edit that changes what is stored counts as using the editor (feature 058).
+    const changed = serialize(next) !== hidden.value
     state = next
     sync()
     hidden.value = serialize(state)
+    if (changed) recordFeatureUse("fretboard_editing")
     hidden.dispatchEvent(new CustomEvent("fm:fretboard-change", {bubbles: true}))
   }
 

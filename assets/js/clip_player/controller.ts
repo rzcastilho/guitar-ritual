@@ -1,6 +1,7 @@
 // Device-side clip playback: start/end/loop enforcement over a `VideoAdapter` (R-03, R-05).
 // Nothing here talks to the server: no `fetch`, no `pushEvent` (FR-017).
 
+import {recordFeatureUse} from "../feature_use"
 import {SYSTEM_CLOCK, type Clock} from "../practice/timer"
 import {
   SPEEDS,
@@ -202,6 +203,7 @@ export class ClipController {
     if (speed === undefined || !this.current.availableRates.includes(speed)) return
     this.update({rate: speed})
     this.adapter?.setRate(speed)
+    if (speed !== 1 && this.current.status === "playing") recordFeatureUse("speed_control")
   }
 
   retry(): void {
@@ -242,6 +244,7 @@ export class ClipController {
     }
     this.sampleStart = true
     this.adapter.play()
+    if (this.current.rate !== 1) recordFeatureUse("speed_control")
     this.update({status: "playing"})
     this.startPolling()
   }
@@ -297,6 +300,7 @@ export class ClipController {
     })
     if (this.autoplay) {
       this.sampleStart = true
+      if (rate !== 1) recordFeatureUse("speed_control")
       this.startPolling()
     }
   }

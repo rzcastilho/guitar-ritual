@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {PracticeAudio} from "../js/practice/audio"
 import {Chime} from "../js/practice/chime"
 import {Metronome} from "../js/practice/metronome"
@@ -16,6 +17,8 @@ import {MemoryStorage} from "./support/memory_storage"
 import {fakeFactory} from "./support/fake_video"
 import {fakeAudioFactory} from "./support/fake_audio"
 import {MemoryStore, type DayStateRecord, type Fact} from "../js/practice/store"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 const BLOCKS = [
   {id: "b1", position: 0, duration_minutes: 10, notes: "<b>notes</b>", tools: ["metronome"], exercise_name: "Escala <i>maior</i>", category: "technique", instructions: "Linha 1\nLinha 2"},
@@ -3159,5 +3162,59 @@ describe("metronome design review (#122)", () => {
     for (let i = 0; i < 4; i++) advance(1000)
     expect(text("#metronome-trainer-next")).toBe("+5 bpm em 3 compassos")
     expect($("#practice-tool-metronome")!.dataset.downbeat).toBeDefined()
+  })
+})
+
+describe("feature use signals (058)", () => {
+  const used = () => vi.mocked(recordFeatureUse).mock.calls.map(call => call[0])
+  const TRAINER_BLOCKS = [{...BLOCKS[0], id: "m1", exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}]
+  const choose = (selector: string) => {
+    const radio = $(selector) as HTMLInputElement
+    radio.checked = true
+    radio.dispatchEvent(new Event("change", {bubbles: true}))
+  }
+
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("records speed_trainer when a trainer run starts, not for the fixed metronome", async () => {
+    const audio = new PracticeAudio({createContext: () => null})
+    const metronome = new Metronome({audio, frame: () => undefined, cancelFrame: () => undefined, visualNow: () => 0})
+    await setup(okReply({blocks: TRAINER_BLOCKS}), {metronome})
+
+    click("#metronome-toggle")
+    expect(used()).toEqual([])
+    click("#metronome-toggle")
+
+    choose("#metronome-mode-trainer")
+    click("#metronome-toggle")
+    await flush()
+    expect(used()).toEqual(["speed_trainer"])
+  })
+
+  it("records nothing for a refused trainer start", async () => {
+    await setup(okReply({blocks: TRAINER_BLOCKS}))
+    choose("#metronome-mode-trainer")
+    const start = $("#metronome-trainer-start") as HTMLInputElement
+    start.value = "5"
+    start.dispatchEvent(new Event("input", {bubbles: true}))
+    click("#metronome-toggle")
+    await flush()
+    expect(used()).toEqual([])
+  })
+
+  it("records multiple_active_plans only for a session loaded from more than one plan", async () => {
+    const plans = [
+      {id: "pa", name: "Alpha"},
+      {id: "pb", name: "Beta"},
+    ]
+    await setup(okReply({plan_id: null, plans, blocks: BLOCKS.map((b, i) => ({...b, plan_id: i < 2 ? "pa" : "pb"}))}))
+    expect(used()).toEqual(["multiple_active_plans"])
+
+    vi.mocked(recordFeatureUse).mockClear()
+    await setup(okReply({plans: [{id: "plan-1", name: "Only"}], blocks: BLOCKS.map(b => ({...b, plan_id: "plan-1"}))}))
+    expect(used()).toEqual([])
+
+    await setup(okReply())
+    expect(used()).toEqual([])
   })
 })

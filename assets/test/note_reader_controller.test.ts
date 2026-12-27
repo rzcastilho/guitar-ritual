@@ -1,10 +1,13 @@
-import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {NoteReader} from "../js/practice/note_reader"
 import type {NoteReading} from "../js/practice/note_reader_model"
 import {FakeMicrophone} from "./support/fake_microphone"
 import {ExplainedFlag} from "../js/practice/tuner_explained"
 import {MemoryStorage, seenStorage} from "./support/memory_storage"
 import {hops, pluck, silence} from "./support/tuner_signals"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 const RATE = 48000
 
@@ -482,5 +485,27 @@ describe("NoteReader failures (US4)", () => {
     await settle()
     expect(h.mic.calls).toBe(1)
     expect(h.readings).toEqual([])
+  })
+})
+
+describe("feature use signal (058)", () => {
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("fires once when listening begins, not before the press", async () => {
+    const h = harness({hold: true})
+    expect(recordFeatureUse).not.toHaveBeenCalled()
+    h.reader.start()
+    expect(recordFeatureUse).not.toHaveBeenCalled()
+    h.mic.release()
+    await settle()
+    expect(recordFeatureUse).toHaveBeenCalledExactlyOnceWith("note_reader")
+  })
+
+  it("does not fire when the microphone is denied", async () => {
+    const h = harness({reject: "denied"})
+    h.reader.start()
+    await settle()
+    expect(h.reader.viewState().phase).toBe("error")
+    expect(recordFeatureUse).not.toHaveBeenCalled()
   })
 })
