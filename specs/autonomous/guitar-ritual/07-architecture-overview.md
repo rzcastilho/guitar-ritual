@@ -104,10 +104,11 @@ Stores recordings on the device, linked to the exercise (INT-5).
 
 ## 6. Trust boundaries
 
-1. **Between the device and the central part.** Every call is made on behalf of a signed-in user; the central part checks who owns each piece of data (NFR-3.3).
+1. **Between the device and the central part.** Every call is made on behalf of a signed-in user, except reading public plans; the central part checks who owns each piece of data (NFR-3.3) and what the account's tier allows.
 2. **Between users, through the gallery.** The content of a publication was written by another person and is treated as untrusted when displayed (NFR-3.5).
 3. **Between the product and external links.** Videos and audio come from third parties; the product stores only addresses and never executes content coming from them.
 4. **Between users and the Team.** Team operations have separate authorization (NFR-3.6).
+5. **Between the product and the payment company.** Only confirmations proven authentic change a subscription (INT-10).
 
 ## 7. Decisions left to the technical design
 

@@ -170,7 +170,7 @@ These need a person (accounts, credentials, spending). They have no numbered fil
 | Google OAuth client for development | Before trying real sign-in locally (001-mvp/002-google-sign-in merged) | Google Cloud console, Google Auth Platform: External, Testing, scopes `openid` `email` `profile`, web client with redirect address `http://localhost:4000/auth/google/callback`; keep `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in a git-ignored `.env` | Client created (done 2026-12-07) and a real local sign-in works |
 | Google OAuth client for production | With the first public go-live, once 001-mvp/002-google-sign-in is merged | Separate project and client with redirect address `https://<domain>/auth/google/callback`; verify the domain, publish real privacy policy and terms (Q-2), set publishing status to In production and verify branding | A real sign-in works at the public address |
 | Trademark check of the pick symbol | Before registering the brand or printing anything; not needed to ship 008-design-system | Search existing marks in music education and music software ([brand § 3](../../../docs/system-design/05-brand.md#3-not-defined)) | Result recorded next to `docs/system-design/05-brand.md` |
-| Amend the product specification and constitution for Pro | Before 009-pro-groundwork/002 | The specification says the product is free and lists billing, reminders, offline use, other instruments and custom tunings as out of scope (`00-overview.md` § 4.2, C-1, C-4). The constitution names Google as the only identity provider and has no choice for email sending or payments | Both documents agree with waves 009–015, or the open points are recorded |
+| Amend the product specification and constitution for Pro | Before 009-pro-groundwork/002 | The specification says the product is free and lists billing, reminders, offline use, other instruments and custom tunings as out of scope (`00-overview.md` § 4.2, C-1, C-4). The constitution names Google as the only identity provider and has no choice for email sending or payments | Written on December 27, 2026: constitution 1.9.0 and [11-pro-tier.md](../guitar-ritual/11-pro-tier.md). Done when merged |
 | Email sending service and domain records | Before 011-practice-habit/002 | Choose a service, verify the domain, keep the credentials as secrets of the deployment | A test message reaches an inbox, not the spam folder |
 | Team response to reports on public plans | Before 010-public-gallery/001 goes live | Name who answers and within what time (Q-1) | Recorded in [report-channel.md](../../../docs/operations/report-channel.md) |
 | Rights check for `rock-discipline.json` and `petrucci-five-essentials.json` | Before 010-public-gallery makes team plans public, and before selling anything built on them | Both files are named after commercial methods; compare them with the published material | Result recorded in [team-content.md](../../../docs/operations/team-content.md), and the files changed or withdrawn if needed |
@@ -358,6 +358,15 @@ Requirements in the same group may be split across files; the identifier in pare
 | Source section | Covered by |
 |---|---|
 | Glossary (whole document) | Not sliced — reference |
+
+#### 11-pro-tier.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Rules | 009-pro-groundwork/002 (PR-4, PR-6); 013-pro-subscription/001 (PR-3, PR-5), 002 (PR-1, PR-2), 003 to 005 (PR-5 to PR-7) |
+| § 2 What each tier allows | 009-pro-groundwork/002 (values); 013-pro-subscription/001 and 002 (behavior); waves 014 and 015 (their own rows) |
+| § 3 Statements changed in the other files | Not sliced — change record; each row names its wave |
+| § 4 Still out of scope | Not sliced — exclusions |
 
 ### docs/system-design/
 

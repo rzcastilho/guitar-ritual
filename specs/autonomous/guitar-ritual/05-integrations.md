@@ -4,7 +4,7 @@ The product depends on few external systems. Two of them were fixed during the i
 
 ## INT-1. Identity provider
 
-**Purpose.** Confirm who the user is. The product has no registration or password of its own.
+**Purpose.** Confirm who the user is. The product has no password of its own. From wave 012 it also confirms an email address itself, with a one-time link (INT-9).
 
 **Provider in the first version.** Google. The integration is designed to accept other social network providers later, without changing the rest of the product.
 
@@ -17,7 +17,7 @@ The product depends on few external systems. Two of them were fixed during the i
 | Failures | Cancellation by the user (FR-1.7); refusal or unavailability of the provider (FR-1.8). With the provider unavailable, no one can sign in; those already signed in continue until the sign-in session expires. |
 | Provider rules | The sign-in button follows the provider's brand guidelines. |
 
-**Consequence for the model.** The account is identified by the pair of provider and identifier at the provider, not by email. When a second provider exists, it will be necessary to decide how to merge accounts belonging to the same person (Q-3).
+**Consequence for the model.** The account is identified by the pair of provider and identifier at the provider, not by email. When a second provider exists, it will be necessary to decide how to merge accounts belonging to the same person (Q-3). Wave 012 decides: the user connects several sign-in methods to one account after proving they own each; two existing accounts are never merged.
 
 ## INT-2. Video platform
 
@@ -102,6 +102,29 @@ Every Team operation is logged with who did it, when, and on what (NFR-7.4). Acc
 
 | Aspect | Description |
 |---|---|
-| Events | Account created, session completed, tempo logged, plan published, plan copied, report submitted. |
+| Events | Account created, session completed, tempo logged, plan published, plan copied, report submitted. From wave 009, also "feature used" for each feature planned for Pro, at most once per account, feature and day. |
 | Data | User identifier, event type, date. No exercise content. |
 | Consent | In accordance with the privacy policy and applicable law (NFR-8). |
+
+## INT-9. Email sending
+
+**Purpose.** Practice reminders (wave 011), sign-in links and account notices (wave 012), and subscription messages (wave 013).
+
+| Aspect | Description |
+|---|---|
+| Direction | The product hands messages to a sending service; the service reports addresses that reject them. |
+| Data sent | The recipient's address and the message. No exercise instructions, block notes, or tempo history. |
+| Consent | Reminders are off until the user turns them on, and every reminder has a link that turns them off. Sign-in, account, and payment messages are part of the service. |
+| Failures | Messages are retried. A late reminder is dropped; a sign-in link that cannot be sent is reported on screen. |
+
+## INT-10. Payment company
+
+**Purpose.** Charge for Pro (wave 013).
+
+| Aspect | Description |
+|---|---|
+| Direction | The product sends the buyer to the company's secure page; the company confirms payments, renewals, failures, and cancellations. |
+| Data sent | Account reference, email, plan, and price. No practice data. |
+| Data received | Subscription state, dates, amounts, receipts, and a short form of the payment method. Card data never reaches the product. |
+| Trust | Every confirmation is checked for authenticity and applied once, even if repeated. |
+| Failures | With the company unavailable, accounts keep their current tier and practice is unaffected. |
