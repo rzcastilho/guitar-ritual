@@ -22,7 +22,7 @@ defmodule Fretmonk.Exercises do
     VideoClip
   }
 
-  alias Fretmonk.{Languages, Practice, Repo, Templates}
+  alias Fretmonk.{Entitlements, Languages, Practice, Repo, Templates}
   alias Fretmonk.Templates.TemplateText
 
   require Tablature
@@ -226,9 +226,9 @@ defmodule Fretmonk.Exercises do
     end
   end
 
-  @doc "A changeset for forms."
-  def change_exercise(%Exercise{} = exercise, attrs \\ %{}),
-    do: Exercise.changeset(exercise, attrs)
+  @doc "A changeset for forms, bounded by the scope's entitlements."
+  def change_exercise(%Scope{} = scope, %Exercise{} = exercise, attrs \\ %{}),
+    do: Exercise.changeset(exercise, attrs, Entitlements.for_scope(scope))
 
   @doc """
   Creates an exercise owned by the scope's user.
@@ -240,7 +240,7 @@ defmodule Fretmonk.Exercises do
     FaultInjection.maybe_fail!(:exercise_save, user.id)
 
     %Exercise{user_id: user.id, template_id: source_template_id(scope, opts[:template_id])}
-    |> Exercise.changeset(attrs)
+    |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
     |> Repo.insert(@repo_opts)
     |> case do
       {:ok, exercise} ->
@@ -266,7 +266,7 @@ defmodule Fretmonk.Exercises do
 
       exercise ->
         %{exercise | lock_version: expected_version}
-        |> Exercise.changeset(attrs)
+        |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
         |> Ecto.Changeset.optimistic_lock(:lock_version)
         |> Repo.update([stale_error_field: :lock_version] ++ @repo_opts)
         |> case do

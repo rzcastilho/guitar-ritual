@@ -268,8 +268,9 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
          %{conn: conn, user: user} do
       load_week()
       scope = scope_fixture(user)
+      max_active = Fretmonk.Entitlements.limit(scope, :active_plans)
 
-      for n <- 1..Fretmonk.Plans.max_active_plans(),
+      for n <- 1..max_active,
           do: Fretmonk.PlansFixtures.plan_fixture(scope, name: "Active #{n}", active: true)
 
       {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
@@ -279,11 +280,11 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       render_click(element(view, "#gallery-copy-yes"))
 
       refute has_element?(view, "#gallery-copy-question")
-      assert has_element?(view, "#gallery-copy-error")
+      assert has_element?(view, "#gallery-copy-error", Integer.to_string(max_active))
 
       plans = Fretmonk.Plans.list_plans(scope)
-      assert length(plans) == Fretmonk.Plans.max_active_plans() + 1
-      assert length(Fretmonk.Plans.list_active_plans(scope)) == Fretmonk.Plans.max_active_plans()
+      assert length(plans) == max_active + 1
+      assert length(Fretmonk.Plans.list_active_plans(scope)) == max_active
       assert Enum.any?(plans, &(&1.name == "Semana <b>forte</b>" and not &1.active))
     end
 
@@ -382,7 +383,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       load_week()
       scope = scope_fixture(user)
 
-      for n <- 1..Fretmonk.Plans.max_plans(),
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: {:ok, _} = Fretmonk.Plans.create_plan(scope, Ecto.UUID.generate(), "P #{n}")
 
       {:ok, view, _} = live(conn, ~p"/gallery/plans/week")

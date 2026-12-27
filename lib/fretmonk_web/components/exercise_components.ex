@@ -9,6 +9,7 @@ defmodule FretmonkWeb.ExerciseComponents do
 
   import FretmonkWeb.CoreComponents, only: [icon: 1, translate_error: 1]
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.{AudioLink, Category, ClipTime, Exercise, YouTubeLink}
   alias Fretmonk.YouTube
   alias FretmonkWeb.Duration
@@ -823,6 +824,11 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :form, Phoenix.HTML.Form, required: true
   attr :initial, :map, required: true
 
+  attr :max, :any,
+    default: nil,
+    doc:
+      "the account's tablature limit, rendered as `data-max-tablatures` (omitted when `:unlimited`)"
+
   def tablature_section(assigns) do
     error = Enum.at(assigns.form[:tablatures].errors ++ assigns.form[:tuning].errors, 0)
 
@@ -858,6 +864,7 @@ defmodule FretmonkWeb.ExerciseComponents do
           phx-hook="TablatureEditor"
           phx-update="ignore"
           data-initial={@initial_json}
+          data-max-tablatures={is_integer(@max) && @max}
         >
           <input type="hidden" id="exercise_tuning" name="exercise[tuning]" value={@initial.tuning} />
           <input
@@ -1181,6 +1188,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :clip_form, Phoenix.HTML.Form, required: true
   attr :announcement, :any, default: nil
   attr :alert, :string, default: nil
+  attr :max, :any, required: true, doc: "the account's clip limit, an integer or `:unlimited`"
 
   def clip_section(assigns) do
     ~H"""
@@ -1239,13 +1247,18 @@ defmodule FretmonkWeb.ExerciseComponents do
           form="clip-form"
           id="add-clip"
           class="secondary-button"
-          disabled={length(@clips) >= 20}
+          disabled={Entitlements.at_limit?(length(@clips), @max)}
         >
           {gettext("clip.add")}
         </button>
         <p id="clip_url_hint" class="field-hint">{gettext("clip.field.url_hint")}</p>
-        <p :if={length(@clips) >= 20} id="clip-limit" role="note" class="muted">
-          {gettext("clip.limit_reached")}
+        <p
+          :if={Entitlements.at_limit?(length(@clips), @max)}
+          id="clip-limit"
+          role="note"
+          class="muted"
+        >
+          {ngettext("clip.limit_reached", "clip.limit_reached.other", @max, count: @max)}
         </p>
       </fieldset>
 
@@ -1414,6 +1427,10 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :announcement, :any, default: nil
   attr :alert, :string, default: nil
 
+  attr :max, :any,
+    required: true,
+    doc: "the account's audio-link limit, an integer or `:unlimited`"
+
   def audio_section(assigns) do
     ~H"""
     <section id="audio-section" class="audio-section card" aria-labelledby="audio-heading">
@@ -1479,13 +1496,18 @@ defmodule FretmonkWeb.ExerciseComponents do
           form="audio-form"
           id="add-audio"
           class="secondary-button"
-          disabled={length(@items) >= 20}
+          disabled={Entitlements.at_limit?(length(@items), @max)}
         >
           {gettext("audio.add")}
         </button>
         <p id="audio_url_hint" class="field-hint">{gettext("audio.field.url_hint")}</p>
-        <p :if={length(@items) >= 20} id="audio-limit" role="note" class="muted">
-          {gettext("audio.limit_reached")}
+        <p
+          :if={Entitlements.at_limit?(length(@items), @max)}
+          id="audio-limit"
+          role="note"
+          class="muted"
+        >
+          {ngettext("audio.limit_reached", "audio.limit_reached.other", @max, count: @max)}
         </p>
       </fieldset>
 

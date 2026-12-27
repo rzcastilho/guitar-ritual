@@ -9,10 +9,10 @@ defmodule Fretmonk.Gallery.PlanInput do
   """
   use Ecto.Schema
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Gallery.{Level, Topic}
 
   @max_batch 100
-  @max_blocks_per_day 30
   @key_format ~r/\A[a-z0-9][a-z0-9-]{0,63}\z/
   @languages ["pt", "en"]
   @tools ["metronome"]
@@ -292,10 +292,10 @@ defmodule Fretmonk.Gallery.PlanInput do
         ) ++
         integer_error(
           position,
-          1..@max_blocks_per_day,
+          1..Entitlements.safety(:blocks_per_day),
           path <> ".position",
           "position_invalid",
-          "must be a whole number 1–#{@max_blocks_per_day}",
+          "must be a whole number 1–#{Entitlements.safety(:blocks_per_day)}",
           label,
           index
         ) ++
@@ -410,7 +410,7 @@ defmodule Fretmonk.Gallery.PlanInput do
       end
     end)
     |> Enum.frequencies()
-    |> Enum.filter(fn {_day, count} -> count > @max_blocks_per_day end)
+    |> Enum.filter(fn {_day, count} -> count > Entitlements.safety(:blocks_per_day) end)
     |> Enum.sort()
     |> Enum.map(fn {day, _count} ->
       error(
@@ -418,7 +418,7 @@ defmodule Fretmonk.Gallery.PlanInput do
         index,
         "blocks",
         "day_full",
-        "day #{day} has more than #{@max_blocks_per_day} blocks"
+        "day #{day} has more than #{Entitlements.safety(:blocks_per_day)} blocks"
       )
     end)
   end

@@ -1,4 +1,6 @@
 import {beforeEach, describe, expect, it} from "vitest"
+import {tn} from "../js/i18n/catalog"
+import {readMax} from "../js/tablature/editor"
 import {digit, select as selectCell, type Variation} from "../js/tablature/model"
 import {
   addBlank,
@@ -33,7 +35,10 @@ const variation = (over: Partial<Variation> = {}): Variation => ({
   ...over,
 })
 
-const load = (...tablatures: Variation[]): VariationsState => fromPayload({tuning: "standard", tablatures})
+const load = (...tablatures: Variation[]): VariationsState => loadWithMax(8, ...tablatures)
+
+const loadWithMax = (max: number, ...tablatures: Variation[]): VariationsState =>
+  fromPayload({tuning: "standard", tablatures}, max)
 
 const labels = (state: VariationsState) => state.items.map((item) => item.label)
 
@@ -108,6 +113,51 @@ describe("add", () => {
     expect(state.items).toHaveLength(8)
     expect(canAdd(state)).toBe(false)
     expect(addCopy(state)).toBe(state)
+  })
+})
+
+describe("the server's limit", () => {
+  it("cuts off at the max the state carries, with no other edit", () => {
+    for (const max of [2, 5, 12]) {
+      let state = loadWithMax(max, variation({label: "A"}))
+      for (let i = 0; i < 20; i += 1) state = addBlank(state)
+      expect(state.items).toHaveLength(max)
+      expect(canAdd(state)).toBe(false)
+    }
+  })
+
+  it("never refuses sooner than the server when the max is missing", () => {
+    let state = fromPayload({tuning: "standard", tablatures: [variation({label: "A"})]})
+    expect(state.max).toBe(Number.POSITIVE_INFINITY)
+    for (let i = 0; i < 20; i += 1) state = addBlank(state)
+    expect(state.items).toHaveLength(21)
+    expect(canAdd(state)).toBe(true)
+  })
+
+  it("reads the max from data-max-tablatures; a missing or invalid value has no cut-off", () => {
+    const el = (value?: string) => {
+      const node = document.createElement("div")
+      if (value !== undefined) node.dataset.maxTablatures = value
+      return node
+    }
+    expect(readMax(el("8"))).toBe(8)
+    expect(readMax(el("3"))).toBe(3)
+    for (const bad of [undefined, "", "abc", "0", "-2"]) {
+      expect(readMax(el(bad))).toBe(Number.POSITIVE_INFINITY)
+    }
+  })
+
+  it("renders today's text for 8 in both locales", () => {
+    const setLocale = (locale: string) => {
+      document.documentElement.lang = locale
+    }
+    setLocale("en-US")
+    expect(tn("tablature.variations.limit", 8)).toBe("You've reached the limit of 8 tablatures.")
+    expect(tn("tablature.variations.limit", 1)).toBe("You've reached the limit of 1 tablature.")
+    setLocale("pt-BR")
+    expect(tn("tablature.variations.limit", 8)).toBe("Você atingiu o limite de 8 tablaturas.")
+    expect(tn("tablature.variations.limit", 1)).toBe("Você atingiu o limite de 1 tablatura.")
+    setLocale("en")
   })
 })
 

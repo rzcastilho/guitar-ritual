@@ -65,11 +65,21 @@ function button(id: string, className: string, text: string, label?: string): HT
   return el
 }
 
+/** The server's `data-max-tablatures`; a missing or invalid value leaves the device with no cut-off. */
+export function readMax(el: HTMLElement): number {
+  const max = Number.parseInt(el.dataset.maxTablatures ?? "", 10)
+  return Number.isInteger(max) && max >= 1 ? max : Number.POSITIVE_INFINITY
+}
+
 function readInitial(el: HTMLElement): V.VariationsState {
+  const max = readMax(el)
   try {
-    return V.fromPayload(JSON.parse(el.dataset.initial ?? "") as Payload)
+    return V.fromPayload(JSON.parse(el.dataset.initial ?? "") as Payload, max)
   } catch {
-    return V.fromPayload({tablatures: [{label: null, signature: "4/4", measures: 2, tempo_hint: null, notes: []}]})
+    return V.fromPayload(
+      {tablatures: [{label: null, signature: "4/4", measures: 2, tempo_hint: null, notes: []}]},
+      max,
+    )
   }
 }
 
@@ -374,7 +384,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
     showError(tempoField, problems.find((p) => p.field === "tempo")?.key ?? null)
     variationAdd.textContent = t("tablature.variations.add")
     variationAdd.disabled = !V.canAdd(vars)
-    variationLimit.textContent = t("tablature.variations.limit")
+    variationLimit.textContent = tn("tablature.variations.limit", vars.max)
     variationLimit.hidden = V.canAdd(vars)
     earlierButton.disabled = selected === 0
     laterButton.disabled = selected === items.length - 1
@@ -758,7 +768,7 @@ export function mountEditor(el: HTMLElement): EditorHandle {
 
   return {
     replace(payload) {
-      const stored = V.fromPayload(payload)
+      const stored = V.fromPayload(payload, vars.max)
       const keep = vars.selected < stored.items.length ? vars.selected : 0
       const sel = state.selection
       vars = V.select(stored, keep)

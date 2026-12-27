@@ -23,7 +23,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       VideoClip
     }
 
-    alias Fretmonk.{Plans, Practice}
+    alias Fretmonk.{Entitlements, Plans, Practice}
     alias Fretmonk.Plans.Block
     alias Fretmonk.Repo
     alias FretmonkWeb.TestSupport.ReportChannel
@@ -583,7 +583,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
                   default_target_bpm: 120,
                   instructions: extras.instructions
                 }
-                |> seed_tablature(extras.tablature)
+                |> seed_tablature(extras.tablature, user_id)
                 |> seed_fretboard(extras.fretboard)
                 |> seed_chords(extras.chords)
                 |> seed_chord_label_mode(extras.chord_label_mode)
@@ -620,13 +620,14 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @doc """
-    `POST /__test__/plans/seed-many`: creates `count` (1..100) empty plans named
+    `POST /__test__/plans/seed-many`: creates `count` empty plans (1 up to the account's plan limit) named
     `<prefix> <n>` for the signed-in user, none of them active unless the user had no active
     plan (then the first one is).
     """
     def seed_many_plans(conn, params) do
       with %{user: %User{}} = scope <- conn.assigns[:current_scope],
-           {count, ""} when count in 1..100 <- Integer.parse(to_string(params["count"])) do
+           {count, ""} <- Integer.parse(to_string(params["count"])),
+           true <- count in 1..Entitlements.limit(scope, :plans) do
         prefix = if is_binary(params["prefix"]), do: params["prefix"], else: "Plan"
 
         ids =
@@ -650,7 +651,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       Repo.insert!(Plans.Plan.create_changeset(user.id, name, seed_active?(user, params)))
     end
 
-    # Seeding an active plan leaves the other active plans alone (up to the limit of 3).
+    # Seeding an active plan leaves the other active plans alone (up to the account's active-plan limit).
     defp seed_active?(user, params) do
       case params["active"] do
         value when value in [true, "true"] -> true
@@ -665,7 +666,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
              from(p in Plans.Plan, where: p.user_id == ^user.id and p.active),
              :count
            ) >=
-             Plans.max_active_plans(),
+             Entitlements.limit(user, :active_plans),
          do: {:limit, :active_plans},
          else: :ok
     end
@@ -800,10 +801,13 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     # An exercise carrying the group's tablatures (`"tablatures"`: the editor's compact JSON array
     # as a string or a list, or the legacy `"tablature"` single object, plus an optional
     # `"tuning"`); an invalid value leaves the exercise without notes.
-    defp seed_tablature(%Exercise{} = exercise, nil), do: exercise
+    defp seed_tablature(%Exercise{} = exercise, nil, _user_id), do: exercise
 
-    defp seed_tablature(%Exercise{} = exercise, {tuning, raw}) do
-      case Tablature.decode_list(raw) do
+    defp seed_tablature(%Exercise{} = exercise, {tuning, raw}, user_id) do
+      case Tablature.decode_list(
+             raw,
+             Entitlements.limit(Entitlements.for_user_id(user_id), :tablatures_per_exercise)
+           ) do
         {:ok, tablatures} ->
           %{
             exercise

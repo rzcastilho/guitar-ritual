@@ -52,6 +52,55 @@ defmodule Fretmonk.DataExportTest do
     assert account["sign_in_provider"] == "google"
   end
 
+  describe "account tier" do
+    defp account_keys(scope) do
+      json = export(scope)
+      assert %Jason.OrderedObject{values: values} = Jason.decode!(json, objects: :ordered_objects)
+      assert {_, %Jason.OrderedObject{values: account}} = List.keyfind(values, "account", 0)
+      Enum.map(account, &elem(&1, 0))
+    end
+
+    test "states the stored tier, pro for a default account", %{scope: scope} do
+      doc = scope |> export() |> decode()
+      assert doc["account"]["tier"] == "pro"
+      assert doc["format_version"] == 1
+    end
+
+    test "states free for an account set to Free", %{scope: scope} do
+      {1, _} =
+        Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+          set: [tier: :free]
+        )
+
+      free_scope = scope_fixture(Repo.get!(Fretmonk.Accounts.User, scope.user.id))
+      doc = free_scope |> export() |> decode()
+      assert doc["account"]["tier"] == "free"
+      assert doc["format_version"] == 1
+    end
+
+    test "places tier after sign_in_provider and before created_at", %{scope: scope} do
+      keys = account_keys(scope)
+
+      assert keys ==
+               ~w(name email photo_url language theme session_end_animation sign_in_provider tier created_at)
+    end
+
+    test "everything else is unchanged for the same data and clock", %{scope: scope} do
+      doc = scope |> export() |> decode()
+      {_tier, account} = Map.pop(doc["account"], "tier")
+
+      assert Map.keys(account) |> Enum.sort() ==
+               ~w(created_at email language name photo_url session_end_animation sign_in_provider theme)
+
+      assert account["email"] == scope.user.email
+      assert account["sign_in_provider"] == "google"
+      assert doc["generated_at"] == "2026-12-12T23:59:58Z"
+
+      assert Map.keys(doc) |> Enum.sort() ==
+               ~w(account exercises format_version generated_at plans sessions tempo_log)
+    end
+  end
+
   test "excludes the soft-deleted tempo entry", %{scope: scope, seeded: seeded} do
     doc = scope |> export() |> decode()
     refute Enum.any?(doc["tempo_log"], &(&1["bpm"] == seeded.deleted_tempo_entry.bpm))

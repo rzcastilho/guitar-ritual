@@ -1,7 +1,10 @@
 defmodule Fretmonk.Exercises.TablatureTest do
   use ExUnit.Case, async: true
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.{Exercise, TabNote, TabVariation, Tablature}
+
+  @max Entitlements.limit(Entitlements.for_tier(:pro), :tablatures_per_exercise)
 
   setup do
     Gettext.put_locale(FretmonkWeb.Gettext, "en")
@@ -137,7 +140,7 @@ defmodule Fretmonk.Exercises.TablatureTest do
     )
   end
 
-  describe "decode_list/1" do
+  describe "decode_list/2" do
     test "decodes a JSON array and a list of maps, storing labels trimmed and notes sorted" do
       list = [
         tab(%{
@@ -148,8 +151,8 @@ defmodule Fretmonk.Exercises.TablatureTest do
         tab(%{"label" => "Legato", "signature" => "3/4", "measures" => 1})
       ]
 
-      assert {:ok, decoded} = Tablature.decode_list(list)
-      assert Tablature.decode_list(Jason.encode!(list)) == {:ok, decoded}
+      assert {:ok, decoded} = Tablature.decode_list(list, @max)
+      assert Tablature.decode_list(Jason.encode!(list), @max) == {:ok, decoded}
 
       assert [
                %{
@@ -164,16 +167,16 @@ defmodule Fretmonk.Exercises.TablatureTest do
     end
 
     test "one tablature may have no label; an empty or space-only label is stored as nil" do
-      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab()])
-      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => ""})])
-      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => "   "})])
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab()], @max)
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => ""})], @max)
+      assert {:ok, [%{label: nil}]} = Tablature.decode_list([tab(%{"label" => "   "})], @max)
     end
 
     test "accepts 1 and 8 tablatures" do
-      assert {:ok, [_]} = Tablature.decode_list([tab()])
+      assert {:ok, [_]} = Tablature.decode_list([tab()], @max)
 
       eight = for n <- 1..8, do: tab(%{"label" => "V#{n}"})
-      assert {:ok, decoded} = Tablature.decode_list(eight)
+      assert {:ok, decoded} = Tablature.decode_list(eight, @max)
       assert length(decoded) == 8
     end
 
@@ -191,101 +194,104 @@ defmodule Fretmonk.Exercises.TablatureTest do
             [Map.put(tab(), "extra", 1)],
             [tab(%{"label" => 5})]
           ] do
-        assert Tablature.decode_list(raw) == {:error, {:invalid, nil}}, inspect(raw)
+        assert Tablature.decode_list(raw, @max) == {:error, {:invalid, nil}}, inspect(raw)
       end
     end
 
     test "L2 refuses 0 and 9 tablatures" do
-      assert Tablature.decode_list([]) == {:error, {:limit, 8}}
+      assert Tablature.decode_list([], @max) == {:error, {:limit, 8}}
 
       nine = for n <- 1..9, do: tab(%{"label" => "V#{n}"})
-      assert Tablature.decode_list(nine) == {:error, {:limit, 8}}
+      assert Tablature.decode_list(nine, @max) == {:error, {:limit, 8}}
     end
 
     test "L3 refuses one invalid 021 tablature among valid ones, naming it" do
       bad = tab(%{"label" => "Broken", "notes" => [[1, 1, 25, nil]]})
 
-      assert Tablature.decode_list([tab(%{"label" => "A"}), bad]) ==
+      assert Tablature.decode_list([tab(%{"label" => "A"}), bad], @max) ==
                {:error, {:invalid_named, "Broken"}}
 
-      assert Tablature.decode_list([
-               tab(%{"label" => "A"}),
-               tab(%{"label" => "B", "signature" => "2/4"})
-             ]) ==
+      assert Tablature.decode_list(
+               [
+                 tab(%{"label" => "A"}),
+                 tab(%{"label" => "B", "signature" => "2/4"})
+               ],
+               @max
+             ) ==
                {:error, {:invalid_named, "B"}}
     end
 
     test "an unlabeled tablature is named by position in the locale" do
       Gettext.put_locale(FretmonkWeb.Gettext, "pt_BR")
 
-      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()]) ==
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()], @max) ==
                {:error, {:label_required, "Tablatura 2"}}
     end
 
     test "L3 names an unlabeled tablature by position" do
-      assert Tablature.decode_list([tab(%{"measures" => 0})]) ==
+      assert Tablature.decode_list([tab(%{"measures" => 0})], @max) ==
                {:error, {:invalid_named, "Tablature 1"}}
     end
 
     test "L4 tempo hint is an integer in 40..240, never rounded or clamped" do
       for hint <- [39, 241, 1.5, "90", 0, -90, true] do
-        assert Tablature.decode_list([tab(%{"label" => "A", "tempo_hint" => hint})]) ==
+        assert Tablature.decode_list([tab(%{"label" => "A", "tempo_hint" => hint})], @max) ==
                  {:error, {:tempo_hint_range, "A"}},
                inspect(hint)
       end
 
       for hint <- [40, 240, nil] do
         assert {:ok, [%{tempo_hint: ^hint}]} =
-                 Tablature.decode_list([tab(%{"tempo_hint" => hint})])
+                 Tablature.decode_list([tab(%{"tempo_hint" => hint})], @max)
       end
     end
 
     test "L5 label is at most 40 code points" do
       ok = String.duplicate("é", 40)
-      assert {:ok, [%{label: ^ok}]} = Tablature.decode_list([tab(%{"label" => ok})])
+      assert {:ok, [%{label: ^ok}]} = Tablature.decode_list([tab(%{"label" => ok})], @max)
 
       long = String.duplicate("é", 41)
 
-      assert Tablature.decode_list([tab(%{"label" => long})]) ==
+      assert Tablature.decode_list([tab(%{"label" => long})], @max) ==
                {:error, {:label_too_long, String.duplicate("é", 40) <> "…"}}
     end
 
     test "L5 counts the trimmed label" do
       padded = "  " <> String.duplicate("a", 40) <> "  "
-      assert {:ok, [%{label: label}]} = Tablature.decode_list([tab(%{"label" => padded})])
+      assert {:ok, [%{label: label}]} = Tablature.decode_list([tab(%{"label" => padded})], @max)
       assert String.length(label) == 40
     end
 
     test "L6 requires a label on every tablature when there are two or more" do
-      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()]) ==
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab()], @max) ==
                {:error, {:label_required, "Tablature 2"}}
 
-      assert Tablature.decode_list([tab(%{"label" => ""}), tab(%{"label" => "B"})]) ==
+      assert Tablature.decode_list([tab(%{"label" => ""}), tab(%{"label" => "B"})], @max) ==
                {:error, {:label_required, "Tablature 1"}}
     end
 
     test "L6 counts a space-only label as empty" do
-      assert Tablature.decode_list([tab(%{"label" => "A"}), tab(%{"label" => "   "})]) ==
+      assert Tablature.decode_list([tab(%{"label" => "A"}), tab(%{"label" => "   "})], @max) ==
                {:error, {:label_required, "Tablature 2"}}
     end
 
     test "L7 refuses a duplicate label ignoring case and surrounding spaces" do
       list = [tab(%{"label" => "Legato"}), tab(%{"label" => "  lEGATO "})]
-      assert Tablature.decode_list(list) == {:error, {:label_duplicate, "lEGATO"}}
+      assert Tablature.decode_list(list, @max) == {:error, {:label_duplicate, "lEGATO"}}
     end
 
     test "the first failing rule wins" do
       # L2 before L3
       nine = for n <- 1..9, do: tab(%{"label" => "V#{n}", "measures" => 0})
-      assert Tablature.decode_list(nine) == {:error, {:limit, 8}}
+      assert Tablature.decode_list(nine, @max) == {:error, {:limit, 8}}
 
       # L3 before L4
       list = [tab(%{"label" => "A", "tempo_hint" => 10}), tab(%{"label" => "B", "measures" => 0})]
-      assert Tablature.decode_list(list) == {:error, {:invalid_named, "B"}}
+      assert Tablature.decode_list(list, @max) == {:error, {:invalid_named, "B"}}
 
       # L6 before L7
       list = [tab(%{"label" => "A"}), tab(%{"label" => "a"}), tab()]
-      assert Tablature.decode_list(list) == {:error, {:label_required, "Tablature 3"}}
+      assert Tablature.decode_list(list, @max) == {:error, {:label_required, "Tablature 3"}}
     end
   end
 
@@ -305,7 +311,37 @@ defmodule Fretmonk.Exercises.TablatureTest do
     end
   end
 
-  describe "put_tablatures/2" do
+  describe "decode_list_at/2 (057)" do
+    test "accepts up to the passed maximum and refuses beyond with the maximum" do
+      for max <- [1, 3, 8] do
+        within = for n <- 1..max, do: tab(%{"label" => "V#{n}"})
+        beyond = for n <- 1..(max + 1), do: tab(%{"label" => "V#{n}"})
+
+        assert {:ok, decoded} = Tablature.decode_list_at(within, max)
+        assert length(decoded) == max
+        assert Tablature.decode_list_at(beyond, max) == {:error, {:limit, max, nil}}
+
+        assert Tablature.decode_list_at(Jason.encode!(beyond), max) ==
+                 {:error, {:limit, max, nil}}
+      end
+    end
+
+    test "an empty list is refused with the maximum" do
+      assert Tablature.decode_list_at([], 5) == {:error, {:limit, 5, nil}}
+    end
+
+    test "the arity-1 versions no longer exist" do
+      refute function_exported?(Tablature, :decode_list_at, 1)
+      refute function_exported?(Tablature, :decode_list, 1)
+      refute function_exported?(Tablature, :max_variations, 0)
+    end
+  end
+
+  test "max_measures/0 is the safety limit" do
+    assert Tablature.max_measures() == Entitlements.safety(:measures_per_tablature)
+  end
+
+  describe "put_tablatures/3" do
     test "puts the decoded list as embedded variations" do
       raw =
         Jason.encode!([
@@ -313,7 +349,7 @@ defmodule Fretmonk.Exercises.TablatureTest do
           tab(%{"label" => "B"})
         ])
 
-      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw)
+      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw, @max)
 
       assert changeset.valid?
 
@@ -329,7 +365,7 @@ defmodule Fretmonk.Exercises.TablatureTest do
 
     test "adds a single error naming the tablature and changes nothing" do
       raw = Jason.encode!([tab(%{"label" => "A"}), tab(%{"label" => "B", "tempo_hint" => 241})])
-      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw)
+      changeset = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), raw, @max)
 
       refute changeset.valid?
       assert changeset.errors == [tablatures: {"tablature.error.tempo_hint_range", [name: "B"]}]
@@ -337,10 +373,10 @@ defmodule Fretmonk.Exercises.TablatureTest do
     end
 
     test "limit and shape errors" do
-      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "[]")
+      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "[]", @max)
       assert cs.errors == [tablatures: {"tablature.error.limit", [count: 8]}]
 
-      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "oops")
+      cs = Exercise.put_tablatures(Ecto.Changeset.change(%Exercise{}), "oops", @max)
       assert cs.errors == [tablatures: {"tablature.error.invalid", []}]
     end
   end

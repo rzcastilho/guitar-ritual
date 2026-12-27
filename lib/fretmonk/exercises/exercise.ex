@@ -10,6 +10,7 @@ defmodule Fretmonk.Exercises.Exercise do
   import Ecto.Changeset
 
   alias Fretmonk.Accounts.User
+  alias Fretmonk.Entitlements
 
   alias Fretmonk.Exercises.{
     AudioItem,
@@ -68,8 +69,13 @@ defmodule Fretmonk.Exercises.Exercise do
     timestamps(type: :utc_datetime_usec)
   end
 
-  @doc "Validates user input; the stored `name` is trimmed and `instructions` kept as typed."
-  def changeset(%__MODULE__{} = exercise, attrs) do
+  @doc """
+  Validates user input; the stored `name` is trimmed and `instructions` kept as typed.
+
+  `entitlements` is the account's `Fretmonk.Entitlements` entry: its clip, audio-link and
+  tablature maxima bound the lists (`:unlimited` skips the check).
+  """
+  def changeset(%__MODULE__{} = exercise, attrs, entitlements) do
     exercise
     |> cast(attrs, [:instructions], empty_values: [nil])
     |> cast(attrs, [:name], empty_values: [nil])
@@ -121,9 +127,9 @@ defmodule Fretmonk.Exercises.Exercise do
       message: "exercise.error.tempo_range"
     )
     |> put_name_key()
-    |> put_clips(attrs)
-    |> put_audio_items(attrs)
-    |> cast_tablatures(attrs)
+    |> put_clips(attrs, Entitlements.limit(entitlements, :clips_per_exercise))
+    |> put_audio_items(attrs, Entitlements.limit(entitlements, :audio_links_per_exercise))
+    |> cast_tablatures(attrs, Entitlements.limit(entitlements, :tablatures_per_exercise))
     |> ensure_tablature()
     |> put_fretboard(attrs)
     |> put_chords(attrs)
@@ -258,50 +264,56 @@ defmodule Fretmonk.Exercises.Exercise do
   end
 
   # Absent `clips` leaves the stored list untouched; present replaces it (R-03).
-  defp put_clips(changeset, attrs) do
+  defp put_clips(changeset, attrs, max) do
     if Map.has_key?(attrs, "clips") or Map.has_key?(attrs, :clips) do
       changeset
       |> cast_assoc(:clips, with: &VideoClip.changeset/3, sort_param: nil)
-      |> validate_length(:clips, max: 20, message: "clip.error.limit")
+      |> validate_max_length(:clips, max, "clip.error.limit")
     else
       changeset
     end
   end
 
   # Absent `audio_items` leaves the stored list untouched; present replaces it.
-  defp put_audio_items(changeset, attrs) do
+  defp put_audio_items(changeset, attrs, max) do
     if Map.has_key?(attrs, "audio_items") or Map.has_key?(attrs, :audio_items) do
       changeset
       |> cast_assoc(:audio_items, with: &AudioItem.changeset/3, sort_param: nil)
-      |> validate_length(:audio_items, max: 20, message: "audio.error.limit")
+      |> validate_max_length(:audio_items, max, "audio.error.limit")
     else
       changeset
     end
   end
 
+  defp validate_max_length(changeset, _field, :unlimited, _message), do: changeset
+
+  defp validate_max_length(changeset, field, max, message),
+    do: validate_length(changeset, field, max: max, message: message)
+
   # Absent `tablatures` leaves the stored list untouched; present is validated whole (R-02, R-03):
   # one invalid tablature refuses the list and nothing is stored.
-  defp cast_tablatures(changeset, attrs) do
+  defp cast_tablatures(changeset, attrs, max) do
     case Map.fetch(attrs, "tablatures") do
       {:ok, raw} ->
-        put_tablatures(changeset, raw)
+        put_tablatures(changeset, raw, max)
 
       :error ->
         case Map.fetch(attrs, :tablatures) do
-          {:ok, raw} -> put_tablatures(changeset, raw)
+          {:ok, raw} -> put_tablatures(changeset, raw, max)
           :error -> changeset
         end
     end
   end
 
   @doc """
-  Decodes the list value `raw` (data-model.md § 3) and puts it as the exercise's `tablatures`,
-  or adds the single error `{:tablatures, {key, bindings}}` naming the failing tablature and
+  Decodes the list value `raw` (data-model.md § 3) with at most `max` variations and puts it as
+  the exercise's `tablatures`, or adds the single error `{:tablatures, {key, bindings}}` naming the failing tablature and
   changes nothing.
   """
-  @spec put_tablatures(Ecto.Changeset.t(), term()) :: Ecto.Changeset.t()
-  def put_tablatures(%Ecto.Changeset{} = changeset, raw) do
-    case Tablature.decode_list(raw) do
+  @spec put_tablatures(Ecto.Changeset.t(), term(), pos_integer() | :unlimited) ::
+          Ecto.Changeset.t()
+  def put_tablatures(%Ecto.Changeset{} = changeset, raw, max) do
+    case Tablature.decode_list(raw, max) do
       {:ok, list} ->
         put_embed(changeset, :tablatures, Enum.map(list, &TabVariation.from_decoded/1))
 

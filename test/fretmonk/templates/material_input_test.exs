@@ -226,4 +226,46 @@ defmodule Fretmonk.Templates.MaterialInputTest do
       end
     end
   end
+
+  describe "limits come from the team content entry (057)" do
+    alias Fretmonk.Entitlements
+
+    defp team(key), do: Entitlements.limit(Entitlements.team_content(), key)
+
+    defp message(item, field),
+      do: item |> problems() |> Enum.find(&(&1.field == field)) |> Map.fetch!(:message)
+
+    test "the Pro maximum of tablature variations is accepted and one more is refused" do
+      max = team(:tablatures_per_exercise)
+      assert max == 8
+
+      labelled = fn n -> for i <- 1..n, do: %{"label" => "V#{i}"} end
+
+      assert {material, []} =
+               MaterialInput.validate(%{"tablatures" => tablatures_attrs(labelled.(max))})
+
+      assert length(material.tablatures) == max
+
+      assert codes(%{"tablatures" => tablatures_attrs(labelled.(max + 1))}) ==
+               [{"tablatures", "tablature_limit"}]
+    end
+
+    test "the clips, audio and tablature problem texts are built from the entry" do
+      assert message(%{"clips" => "x"}, "clips") ==
+               "send a list of at most #{team(:clips_per_exercise)} clips"
+
+      assert message(%{"audio_items" => %{}}, "audio_items") ==
+               "send a list of at most #{team(:audio_links_per_exercise)} audio items"
+
+      assert message(%{"tablatures" => []}, "tablatures") ==
+               "send 1 to #{team(:tablatures_per_exercise)} tablatures"
+    end
+
+    test "more clips than the entry allows are refused" do
+      max = team(:clips_per_exercise)
+      clips = for _ <- 1..(max + 1), do: clip_attrs()
+
+      assert {"clips", "clips_invalid"} in codes(%{"clips" => clips})
+    end
+  end
 end

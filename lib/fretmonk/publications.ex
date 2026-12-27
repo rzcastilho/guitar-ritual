@@ -14,12 +14,9 @@ defmodule Fretmonk.Publications do
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Clock
   alias Fretmonk.Exercises.Exercise
-  alias Fretmonk.{Languages, Repo, Templates}
+  alias Fretmonk.{Entitlements, Languages, Repo, Templates}
   alias Fretmonk.Plans.{Block, Change, Ledger, Plan}
   alias Fretmonk.Publications.{Publication, PublishForm, Snapshot}
-
-  @publish_rate_max 5
-  @publish_rate_window_s 86_400
 
   @repo_opts [log: false]
 
@@ -362,11 +359,13 @@ defmodule Fretmonk.Publications do
     |> Map.merge(%{content: document, content_digest: Snapshot.digest(document, form)})
   end
 
-  # At most @publish_rate_max committed `publish` ledger rows per @publish_rate_window_s (R-06).
+  # At most `Entitlements.safety(:publications_per_window)` committed `publish` ledger rows per
+  # `Entitlements.safety(:publication_window_s)` (R-06).
   # Refusals roll back, so only successful publications count; the user-row lock serialises this.
   defp check_publish_rate(user_id, request_id) do
     now = Clock.utc_now()
-    since = DateTime.add(now, -@publish_rate_window_s, :second)
+    window_s = Entitlements.safety(:publication_window_s)
+    since = DateTime.add(now, -window_s, :second)
 
     {count, oldest} =
       Repo.one(
@@ -379,9 +378,9 @@ defmodule Fretmonk.Publications do
         @repo_opts
       )
 
-    if count >= @publish_rate_max do
+    if count >= Entitlements.safety(:publications_per_window) do
       free_at =
-        oldest |> DateTime.truncate(:second) |> DateTime.add(@publish_rate_window_s, :second)
+        oldest |> DateTime.truncate(:second) |> DateTime.add(window_s, :second)
 
       {:rate_limited, wait(DateTime.diff(free_at, now, :millisecond))}
     else

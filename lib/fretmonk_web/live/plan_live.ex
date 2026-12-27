@@ -265,7 +265,9 @@ defmodule FretmonkWeb.PlanLive do
         put_flash(
           socket,
           :error,
-          gettext("plans.error.active_limit", count: Plans.max_active_plans())
+          gettext("plans.error.active_limit",
+            count: Plans.max_active_plans(socket.assigns.current_scope)
+          )
         )
 
       :gone ->

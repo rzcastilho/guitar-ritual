@@ -563,7 +563,10 @@
   "tablature.variations.remove": "Remover {label}",
   "tablature.variations.label": "Nome",
   "tablature.variations.tempo": "Andamento (BPM)",
-  "tablature.variations.limit": "Você atingiu o limite de 8 tablaturas.",
+  "tablature.variations.limit": {
+    "one": "Você atingiu o limite de {count} tablatura.",
+    "other": "Você atingiu o limite de {count} tablaturas."
+  },
   "tablature.variations.announce": "{label}, {position} de {total}",
   "tablature.variations.remove_confirm": "Esta tablatura tem notas. Remover mesmo assim?",
   "tablature.variations.error.label_long": "Use até 40 caracteres",
