@@ -1,6 +1,22 @@
 <!--
 Sync Impact Report
-Version change: 1.7.0 -> 1.8.0 (MINOR: materially changed guidance; no principle or stack change)
+Version change: 1.8.0 -> 1.9.0 (MINOR: one new principle, expanded guidance, new stack rows; nothing
+removed or replaced)
+Added: Principle IX (Free practice, fair Pro).
+Modified: Principle I (tier changes, payment and email failures; offline start), Principle III (same
+tuner limits for added tunings and strings), Principle IV (visitors, email accounts, payment data, use
+of features), Principle VI (email sign-in as a source constraint), Technology Stack (identity row; new
+email, payments and installed-app rows), Workflow (gates for waves 010 and 013).
+Rationale: waves 009 to 015 add a paid tier, public plan pages, reminders, installation, offline
+practice, a second sign-in method and more instruments. Version 1.8.0 named Google as the only identity
+provider and had no rule for tiers, payments or email, so `analyze` would reject those features.
+Impact: no feature is between `plan` and `converge` for these waves. Delivered features keep working:
+every account starts on Pro. Feature 009-pro-groundwork/003 supersedes 044 FR-007 and 052 FR-019 only in
+that the fact of use is sent; audio still never leaves the device.
+Templates: no change; they derive their gates from this file. `specs/autonomous/guitar-ritual/`
+updated, with the new file `11-pro-tier.md`.
+Migration: none.
+Previous (1.7.0 -> 1.8.0) (MINOR: materially changed guidance; no principle or stack change)
 Modified: Development Workflow and Quality Gates: the full browser suite moves from the feature's
 final task to CI. Sessions never run it; the final gate task is `scripts/check.sh fast` plus
 `test:only` runs of the specs the feature adds or affects. The full suite is a merge gate, started
@@ -78,10 +94,12 @@ Previous (1.4.0 -> 1.4.1): title now says Fretmonk; token prefix `--gr-*` is now
 
 The practice session MUST keep working when video, external audio, microphone or connection fail.
 Timer, metronome, tablature, fretboard, tuner and recorder MUST work offline once the session has
-loaded. Facts produced during practice (block completed, tempo logged, session completed, day's
-session state) MUST be queued on the device, shown as pending and resent on reconnect, without
-duplicating or losing entries. Failure messages MUST say what happened and what to do, without
-error codes.
+loaded. Facts produced during practice (block completed, tempo logged, session completed, day's session
+state) MUST be queued on the device, shown as pending and resent on reconnect, without duplicating or
+losing entries. A tier change, an expired subscription or a failure of the payment or email service
+MUST NOT interrupt a session in progress. From wave 011, today's practice MUST also open without a
+connection on a device that has opened the product before. Failure messages MUST say what happened and
+what to do, without error codes.
 
 **Rationale:** the product exists so guitarists practice instead of hunting for material; a
 peripheral failure that interrupts practice defeats the purpose (`08-edge-cases-and-error-handling.md`,
@@ -105,7 +123,9 @@ The metronome MUST keep the interval between clicks within 5 ms of the set tempo
 the tab in the background and video playing, and MUST NOT accumulate drift of one click or more over
 10 minutes. The timer MUST show the correct time when returning from the background or a locked
 screen. The tuner MUST detect all six strings in the three supported tunings with error under
-3 cents and react in under 200 ms. Video clips MUST start, and stop or loop, within 1 s of the
+3 cents and react in under 200 ms. Tunings, strings and instruments added later MUST meet the same
+limits; if measurement shows a limit cannot be met for very low notes, the exception MUST be approved by
+amendment before the feature ships. Video clips MUST start, and stop or loop, within 1 s of the
 defined limits. Each of these limits MUST have automated verification or a documented measurement
 procedure before the feature is considered done.
 
@@ -116,10 +136,16 @@ numbers are proposals from the specification (Q-15) and may be adjusted by amend
 
 Microphone audio MUST NOT leave the device; recordings MUST stay in local storage only and MUST NOT
 be uploaded, published, exported or copied with plans. The product MUST collect only name, email
-and photo from the provider, and the email MUST NOT be shown to other users. Block notes, tempo log
+and photo from the provider, and the email MUST NOT be shown to other users. Beyond that it MAY store
+only what a feature needs: a display name for accounts created by email, reminder settings, and
+subscription and payment records. Card data MUST NOT reach the product. Visitors MUST see only team plans
+and publications whose author agreed to make them public; plans published to signed-in users only MUST
+NOT become public without that agreement. Reminders MUST be opt-in, with a way to stop them in every
+message. Block notes, tempo log
 entries, sessions and email MUST NOT be part of publications. All user-supplied text and addresses
 MUST be treated as untrusted and displayed as plain text; audio addresses only over a secure
-protocol. Usage measurement MUST NOT contain the content of exercises, notes or plans. The
+protocol. Usage measurement MUST NOT contain the content of exercises, notes or plans; it
+MAY record that a feature was used, with the account, the feature and the date only. The
 reporter's identity MUST NOT be shown to the author.
 
 **Rationale:** NFR-3.5, NFR-4 and the decision not to receive audio (C-3); the gallery distributes
@@ -141,11 +167,11 @@ every screen already delivered.
 ### VI. Agnostic specs, technical decisions in the plan
 
 Specification files (`spec.md`, prompts in `specs/autonomous/breakdown/`) MUST describe observable
-behavior, with no framework, language or vendor, except the constraints fixed in the source (Google
-as the provider, YouTube as the video platform). Technical decisions MUST live in `plan.md` and MUST
-follow the Technology Stack section of this constitution. The solution MUST be the simplest that
-meets the target scale (one node, up to one thousand users and one hundred concurrent); complexity
-beyond that MUST be justified in the plan.
+behavior, with no framework, language or vendor, except the constraints fixed in the source (Google as
+the provider, YouTube as the video platform, Guitar Pro as an import format, Pix as a payment method).
+Technical decisions MUST live in `plan.md` and MUST follow the Technology Stack section of this
+constitution. The solution MUST be the simplest that meets the target scale (one node, up to one
+thousand users and one hundred concurrent); complexity beyond that MUST be justified in the plan.
 
 **Rationale:** keeps specifications valid if the stack changes by amendment, and avoids
 infrastructure sized for a scale the product does not have.
@@ -214,6 +240,24 @@ token check and still diverge (three duration formats, delete buttons drawn as d
 third segmented control), and three gallery views listed as built that had never been compared with
 their pictures; the four rules turn those cases into failing tests or missing registry rows.
 
+### IX. Free practice, fair Pro
+
+The product has two tiers, Free and Pro, defined in `11-pro-tier.md`. The daily practice loop (weekly
+plan, timer, fixed metronome, tuner, clean tempo log, this week's progress, browsing, copying and
+publishing gallery plans) MUST stay free. Data export and account deletion MUST NOT depend on the tier.
+A Free account MUST be able to view and practice everything in a plan it copies, even material made
+with Pro tools. Moving to Free MUST NOT delete or alter content: what exceeds the limits becomes
+read-only and returns with Pro. Every tier limit MUST come from one server module; no other module,
+template or script may hold its own copy of a tier value, and the server MUST enforce it on every
+write, whatever the client shows. Tools and takes that exist only on the device follow the tier the
+server last gave it. Every account MUST be on Pro, with no Free limit or price visible, until the team
+opens sales by a deliberate action. The product MUST NOT charge anyone without an explicit purchase,
+and cancelling MUST be possible inside the product.
+
+**Rationale:** the habit and the gallery bring and keep users, so gating them would cost more than it
+earns; and a user who loses work or feels trapped does not come back. One source for limits lets the
+numbers, which are hypotheses, change without hunting for constants.
+
 ## Technology Stack
 
 Mandatory for every `plan.md`. Deviations require an amendment to this constitution.
@@ -232,7 +276,10 @@ Mandatory for every `plan.md`. Deviations require an amendment to this constitut
 | Tablature and fretboard editors | Client components with immediate response and background saving: editing never waits on the server; persistence may go through the exercise's explicit, all-or-nothing Save when the spec requires it |
 | Music theory | A single TypeScript module (scales, chords, degrees, CAGED, notes per string, tunings), shared by editor and session |
 | Background jobs | Oban, with retry until confirmed (report forwarding, measurement events) |
-| Identity | OAuth with Google; account identified by provider + provider identifier, never by email |
+| Identity | OAuth with Google; from wave 012 also a single-use, expiring email link, stored only as a hash. An account has one or more sign-in methods, each identified by provider + provider identifier (for the email method, the confirmed address). Accounts MUST NOT be matched or merged by email alone: connecting methods requires proof of both |
+| Email | Swoosh, sent from Oban jobs with retry; the sending service is chosen in the plan of 011-practice-habit/002 and its credentials are deployment secrets |
+| Payments | The payment company's hosted page for checkout, called with Req; webhooks verified by signature and processed idempotently; the company is chosen by the operator before 013-pro-subscription/003 |
+| Installed app and offline start | Web app manifest and service worker; the kept week in IndexedDB, separated by account and removed on sign-out |
 | Languages | Gettext on the server and a text catalog on the client, PT and EN |
 | Deployment | One application node + managed PostgreSQL, encrypted communication, daily backup with tested restore |
 
@@ -259,7 +306,7 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   dependency is an escalation, and the fix is a change to `.autonomous.toml`.
 - The Spec Kit version in `.specify/` MUST be the version pinned by the autonomous tool.
   `specify init --force` MUST NOT be run in a worktree, because it overwrites this constitution.
-- The plan's "Constitution Check" and the `analyze` gate MUST verify Principles I to VIII, the stack
+- The plan's "Constitution Check" and the `analyze` gate MUST verify Principles I to IX, the stack
   and the repository language rule. Violations MUST be recorded in the complexity table with a
   justification, or the plan is rejected.
 - Server domain logic MUST have automated tests; the music-theory module and the practice engine
@@ -303,6 +350,11 @@ Library versions are pinned in lockfiles and chosen in the plan of the first fea
   production and compared with its picture, and the result MUST be recorded in `docs/operations/`
   before the next wave starts. Differences found there become an issue, not a silent fix.
 - Wave 006 (community gallery) MUST NOT go public without reporting and team moderation ready.
+- Wave 010 (public gallery) MUST NOT go live before the team's response time to reports is recorded and
+  the rights of team content named after commercial methods are checked.
+- Sales (wave 013) MUST NOT open before the final terms and privacy policy are published in both languages
+  with prices, renewal, cancellation and refund rules, and a test purchase of each period and payment
+  method has worked.
 
 ## Governance
 
@@ -319,4 +371,4 @@ Every plan and every PR MUST verify compliance; in autonomous development that v
 specification in `specs/autonomous/guitar-ritual/` is the behavioral reference; non-functional
 numbers cited here follow its confirmed version.
 
-**Version**: 1.8.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-23
+**Version**: 1.9.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-27

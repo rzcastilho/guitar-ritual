@@ -8,10 +8,10 @@ Origin: **D** comes from the design, **E** comes from the interview, **P** is an
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-1.1 | The sign-in screen introduces the product in a few lines and offers a single way in: "Sign in with Google". | D |
-| FR-1.2 | The sign-in screen states that access uses a social account and that, for now, only Google is accepted. It also states which account data is used (name, email, photo) and links to the terms of use and the privacy policy. | D |
+| FR-1.1 | The sign-in screen introduces the product in a few lines and offers a single way in: "Sign in with Google". From wave 012 it also offers a one-time link by email. | D |
+| FR-1.2 | The sign-in screen states that access uses a social account and that, for now, only Google is accepted (until wave 012 adds email). It also states which account data is used (name, email, photo) and links to the terms of use and the privacy policy. | D |
 | FR-1.3 | When a signed-out visitor tries to open any internal screen, the system takes them to the sign-in screen and shows the restricted-area notice. | D |
-| FR-1.4 | No internal screen, user data, or gallery content is visible to anyone who is not signed in. *[Assumption: A-1]* | P |
+| FR-1.4 | No internal screen, user data, or gallery content is visible to anyone who is not signed in. From wave 010, team plans and the community plans whose authors made them public are readable by visitors. *[Assumptions: A-1, A-26]* | P |
 | FR-1.5 | On the first sign-in confirmed by the provider, the system creates the account with the name, email, and photo received. On later sign-ins, it recognizes the existing account and updates the name and photo. | E |
 | FR-1.6 | After signing in, the user lands on the screen they tried to open; if there was no destination, they land on the Plan. | P |
 | FR-1.7 | If the user closes the provider window before finishing, the sign-in screen shows "Sign-in canceled", states that nothing was changed, and changes the button to "Try again with Google". | D |
@@ -83,9 +83,9 @@ Origin: **D** comes from the design, **E** comes from the interview, **P** is an
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-6.1 | The tablature is a graphical six-string staff, divided into measures, with the beat count above the staff. | D |
+| FR-6.1 | The tablature is a graphical six-string staff (as many lines as the instrument has strings, from wave 014), divided into measures, with the beat count above the staff. | D |
 | FR-6.2 | The user chooses the time signature: 4/4, 3/4, or 6/8. In 4/4 each measure has 16 positions; in 3/4 and 6/8, 12 positions. | D |
-| FR-6.3 | The user chooses the tuning: Standard, Drop D, or Half-step down. The string names on the staff follow the tuning. | D |
+| FR-6.3 | The user chooses the tuning: Standard, Drop D, or Half-step down. Wave 014 adds more ready tunings and custom ones. The string names on the staff follow the tuning. | D |
 | FR-6.4 | The chosen tuning also applies to the fretboard of the same exercise. | D |
 | FR-6.5 | The user selects a position by clicking on the string and the point in the measure. The selected position is highlighted and described in text (string, measure, position, fret). | D |
 | FR-6.6 | The user enters the fret with the on-screen number pad or the physical keyboard. Frets range from 0 to 24; two digits are accepted in sequence. *[Assumption: A-21]* | D |
@@ -150,7 +150,7 @@ The fretboard defines what the "Fretboard & scales" tool shows during practice.
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-8.1 | The user can have several plans. Exactly one is the active plan, used in "Practice". *[Assumption: A-7]* | P |
+| FR-8.1 | The user can have several plans. At most as many are active as the account's tier allows (3 on Pro, 1 on Free); the active plans are practiced as one session. *[Assumption: A-7]* | P |
 | FR-8.2 | With no plans, the Plan screen shows two paths: choose a ready-made plan in the gallery or create an empty plan. | P |
 | FR-8.3 | The user creates, renames, duplicates, and deletes plans. Deleting asks for confirmation. | P |
 | FR-8.4 | The user sees the list of their plans, indicating which one is active and which are published, and switches the active plan. | P |
@@ -289,7 +289,7 @@ The fretboard defines what the "Fretboard & scales" tool shows during practice.
 | FR-15.1 | The user publishes one of their plans that has at least one block. | E |
 | FR-15.2 | When publishing, they enter title, description, level (Beginner, Intermediate, Advanced), and topics. *[Assumption: A-20]* | P |
 | FR-15.3 | Before confirming, the system shows what becomes public: the week with its blocks, the full exercises (instructions, video and audio links, tablature, fretboard), and the author's display name. Block notes, tempo history, recordings, and email are not published. | E, P |
-| FR-15.4 | Once confirmed, the publication appears in the gallery for all signed-in users. | E |
+| FR-15.4 | Once confirmed, the publication appears in the gallery for all signed-in users and, from wave 010, for visitors. The confirmation says so. | E |
 | FR-15.12 | The author updates the publication with the plan's current state. Until they do, the gallery shows the state as of the last publication. *[Assumption: A-19]* | P |
 | FR-15.13 | The author withdraws the publication from the gallery at any time. | P |
 

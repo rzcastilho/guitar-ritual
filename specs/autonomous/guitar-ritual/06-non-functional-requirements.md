@@ -27,7 +27,7 @@ The numbers in this file are proposals of this specification, sized for the scal
 | ID | Requirement |
 |---|---|
 | NFR-3.1 | All communication between the device and the product is encrypted. |
-| NFR-3.2 | The product does not store user passwords. Identity is always confirmed by the provider (INT-1). |
+| NFR-3.2 | The product does not store user passwords. Identity is always confirmed by the provider (INT-1) or, from wave 012, by a one-time link sent to the user's email. |
 | NFR-3.3 | A user can only read and change their own exercises, plans, entries, and sessions. Other users' content is accessible only through publications in the gallery. |
 | NFR-3.4 | The sign-in session expires after a period of inactivity and can be ended by the user (FR-1.10). |
 | NFR-3.5 | All text and every address entered by users is treated as untrusted data when displayed to other users, especially in the gallery. Audio addresses are accepted only with a secure protocol. |
@@ -38,13 +38,14 @@ The numbers in this file are proposals of this specification, sized for the scal
 
 | ID | Requirement |
 |---|---|
-| NFR-4.1 | The product collects only name, email, and photo from the provider. |
+| NFR-4.1 | The product collects only name, email, and photo from the provider. Beyond that it stores only what a feature needs: a display name for accounts created by email, reminder settings, and subscription and payment records without card data. |
 | NFR-4.2 | The email is never shown to other users. |
 | NFR-4.3 | Publishing a plan requires confirmation after the user sees exactly what becomes public (FR-15.3). |
 | NFR-4.4 | Microphone audio does not leave the device (INT-4). |
 | NFR-4.5 | The user gets a copy of their own data and deletes their account without depending on support (FR-1.11). |
 | NFR-4.6 | Usage measurement data (INT-8) does not contain the content of exercises, notes, or plans. |
 | NFR-4.7 | The reporter's identity is known to the Team and never shown to the publication's author. |
+| NFR-4.8 | A community plan published before the gallery opened to visitors becomes readable by them only after its author agrees. |
 
 ## NFR-5. Accessibility
 
@@ -92,7 +93,8 @@ The product meets the international web content accessibility guidelines at the 
 | NFR-8.3 | The terms of use define what cannot be published in the gallery and the user's responsibility for the links they publish. |
 | NFR-8.4 | There is a procedure, outside the product, to receive and handle content takedown requests from rights holders. |
 | NFR-8.5 | Use of the identity provider and the video platform follows the terms of each. |
-| NFR-8.6 | The minimum age of use is defined in the terms (Q-12). |
+| NFR-8.6 | The minimum age of use, and of buying Pro, is defined in the terms (Q-12). |
+| NFR-8.7 | Before sales open, the terms state the prices, the renewal and cancellation rules, and the refund rule. |
 
 ## NFR-9. Timing and audio accuracy
 
@@ -103,7 +105,7 @@ Domain-specific requirements. A music study tool with inaccurate timing is worse
 | NFR-9.1 | The interval between metronome clicks does not vary by more than 5 milliseconds from the set tempo, including with the tab in the background and with video playing. |
 | NFR-9.2 | The metronome does not accumulate delay: after 10 minutes, the total drift is less than one click. |
 | NFR-9.3 | The block timer does not fall behind when the tab is in the background or the device locks the screen; on return, it shows the correct time. |
-| NFR-9.4 | The tuner detects the notes of all six strings in the three supported tunings, with a display resolution of 1 cent and an error under 3 cents. |
+| NFR-9.4 | The tuner detects the notes of all six strings in the three supported tunings, with a display resolution of 1 cent and an error under 3 cents. From wave 014 the same error applies to added tunings, strings, and bass. |
 | NFR-9.5 | The tuner reacts to a plucked string in less than 200 milliseconds. |
 | NFR-9.6 | Playback of a video clip starts less than 1 second from the set start and stops or loops less than 1 second from the end. |
 | NFR-9.7 | The metronome's visual beat indicator lights up together with the click, with no noticeable delay. |
