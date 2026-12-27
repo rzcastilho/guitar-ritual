@@ -3,6 +3,7 @@
 // the server erased the account, and owns the state attributes of the controls. Texts stay
 // server-rendered: the hook only reads announcements from `data-*` attributes.
 
+import {discardFeatureUse} from "./feature_use"
 import {getOutbox} from "./practice/outbox"
 import {sharedStore} from "./practice/store"
 import {currentOwnerId, storedOwnerId} from "./session_owner"
@@ -45,6 +46,7 @@ export function outcome(status: number): Outcome {
 export type DiscardDeps = {
   discardOutbox: (ownerId: string) => Promise<void>
   removeOwner: (ownerId: string) => Promise<void>
+  discardFeatureUse: (ownerId: string) => Promise<void>
   storage: Pick<Storage, "getItem" | "removeItem">
 }
 
@@ -52,15 +54,16 @@ function defaultDeps(): DiscardDeps {
   return {
     discardOutbox: async ownerId => (await getOutbox()).discardOwner(ownerId),
     removeOwner: async ownerId => (await sharedStore()).store.removeOwner(ownerId),
+    discardFeatureUse,
     storage: window.localStorage,
   }
 }
 
-// Removes the deleted owner's queued facts, mirrored day states and device-owner marker. Other
+// Removes the deleted owner's queued facts, mirrored day states, feature-use records and device-owner marker. Other
 // owners' data and recordings stay. Never throws: the account is already gone.
 export async function discardOwnerData(ownerId: string | null, deps: DiscardDeps = defaultDeps()): Promise<void> {
   if (!ownerId) return
-  for (const step of [() => deps.discardOutbox(ownerId), () => deps.removeOwner(ownerId)]) {
+  for (const step of [() => deps.discardOutbox(ownerId), () => deps.removeOwner(ownerId), () => deps.discardFeatureUse(ownerId)]) {
     try {
       await step()
     } catch {

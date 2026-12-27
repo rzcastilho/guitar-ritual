@@ -1,6 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {openCapture, STOP_TIMEOUT_MS} from "../js/practice/recorder_capture"
 import {FakeMediaRecorder, fakeStream, fakeTrack, type FakeStream} from "./support/fake_media_recorder"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 type Constraints = {audio: Record<string, unknown>}
 
@@ -116,5 +119,22 @@ describe("openCapture", () => {
   ])("maps %s to %s through classify", async (name, error) => {
     getUserMedia.mockRejectedValueOnce({name})
     await expect(openCapture(events)).rejects.toEqual({error})
+  })
+})
+
+describe("feature use signal (058)", () => {
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("fires after MediaRecorder.start succeeds, and still counts when the take is discarded", async () => {
+    const capture = await openCapture(events)
+    expect(recordFeatureUse).toHaveBeenCalledExactlyOnceWith("recorder")
+    capture.stop()
+    expect(recordFeatureUse).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not fire when the microphone is refused", async () => {
+    getUserMedia.mockRejectedValue(new DOMException("denied", "NotAllowedError"))
+    await expect(openCapture(events)).rejects.toBeDefined()
+    expect(recordFeatureUse).not.toHaveBeenCalled()
   })
 })

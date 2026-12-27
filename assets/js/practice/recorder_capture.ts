@@ -2,6 +2,7 @@
 // R-01, R-02, R-05): a raw `getUserMedia` stream recorded with `MediaRecorder`, no audio graph.
 // Nothing is played back and nothing leaves the device.
 
+import {recordFeatureUse} from "../feature_use"
 import {classify, type MicError} from "./microphone"
 import {chooseMimeType} from "./recorder_model"
 
@@ -93,6 +94,7 @@ export const openCapture: CaptureFactory = async events => {
     releaseTracks()
     throw fail("unsupported")
   }
+  recordFeatureUse("recorder")
 
   let result: Promise<{audio: Blob; mimeType: string}> | null = null
 

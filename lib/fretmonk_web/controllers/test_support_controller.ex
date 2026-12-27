@@ -24,6 +24,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     }
 
     alias Fretmonk.{Entitlements, Plans, Practice}
+    alias Fretmonk.Metrics.FeatureUse
     alias Fretmonk.Plans.Block
     alias Fretmonk.Repo
     alias FretmonkWeb.TestSupport.ReportChannel
@@ -268,6 +269,40 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     def fail_next_practice_fact(conn, _params) do
       arm(conn, :practice_fact)
       send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/metrics/fail-next-feature-use`: the next feature-use write answers 503 once."
+    def fail_next_feature_use(conn, _params) do
+      arm(conn, :feature_use_write)
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `GET /__test__/metrics/feature-use`: the feature-use rows of the signed-in account only, as
+    `[%{feature, date, mine: true}]`; no id is returned.
+    """
+    def feature_use(conn, _params) do
+      case conn.assigns[:current_scope] do
+        %{user: %User{id: user_id}} ->
+          rows =
+            Repo.all(
+              from(f in FeatureUse,
+                where: f.account_id == ^user_id,
+                order_by: [f.date, f.feature],
+                select: {f.feature, f.date}
+              )
+            )
+
+          json(
+            conn,
+            for {feature, date} <- rows do
+              %{feature: Atom.to_string(feature), date: Date.to_iso8601(date), mine: true}
+            end
+          )
+
+        _ ->
+          send_resp(conn, :bad_request, "")
+      end
     end
 
     @load_screens ~w(exercises plan practice progress)

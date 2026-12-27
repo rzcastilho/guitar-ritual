@@ -12,6 +12,7 @@ defmodule FretmonkWeb.ProgressLive do
   import FretmonkWeb.StateComponents, only: [load_failed: 1]
 
   alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Metrics
   alias Fretmonk.Progress
 
   @impl true
@@ -27,7 +28,8 @@ defmodule FretmonkWeb.ProgressLive do
         has_data?: false,
         rows?: false,
         rows_loaded?: false,
-        load_failed?: false
+        load_failed?: false,
+        older_history_recorded_on: nil
       )
       |> stream_configure(:rows, dom_id: &"progress-row-#{&1.key}")
       |> stream(:rows, [])
@@ -134,9 +136,29 @@ defmodule FretmonkWeb.ProgressLive do
     socket
     |> assign(week: week, summary: summary, load_failed?: false)
     |> load_rows(scope, summary)
+    |> record_older_history(week)
   rescue
     _error in [DBConnection.ConnectionError, Postgrex.Error] ->
       assign(socket, week: week, summary: nil, load_failed?: true)
+  end
+
+  # Viewing a week on or before the current Monday - 28 days is the `older_history` feature
+  # (feature 058). One job per day per LiveView; the write never delays or changes the screen.
+  defp record_older_history(socket, week) do
+    %{base_week: base, older_history_recorded_on: recorded_on} = socket.assigns
+
+    if Date.compare(week.monday, Date.add(base.monday, -28)) != :gt and recorded_on != base.today do
+      :ok =
+        Metrics.record_feature_use_later(
+          socket.assigns.current_scope.user.id,
+          :older_history,
+          base.today
+        )
+
+      assign(socket, older_history_recorded_on: base.today)
+    else
+      socket
+    end
   end
 
   # The exercise rows are all-time, so they are streamed once per mount (R-09); week changes

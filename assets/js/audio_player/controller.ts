@@ -2,6 +2,7 @@
 // Nothing here talks to the server: no `fetch`, no `pushEvent` (FR-012). The link is never
 // logged and nothing is requested before the user presses play (P1).
 
+import {recordFeatureUse} from "../feature_use"
 import {SYSTEM_CLOCK, type Clock} from "../practice/timer"
 import {SPEEDS, type Speed} from "../clip_player/clip_model"
 import {decide, effectiveEnd, safeUrl, startOf, type AudioItem, type AudioStatus} from "./audio_model"
@@ -135,6 +136,7 @@ export class AudioController {
     if (speed === undefined) return
     this.update({rate: speed})
     this.applyRate()
+    if (speed !== 1 && this.current.status === "playing") recordFeatureUse("speed_control")
   }
 
   /** New block focus: the speed goes back to 1× (the loop is reset by the next `cue`). */
@@ -197,6 +199,8 @@ export class AudioController {
     if (fromStart && startOf(item) > 0) adapter.seek(startOf(item))
     else if (fromStart) adapter.seek(0)
     this.sampleStart = true
+    recordFeatureUse("backing_audio")
+    if (this.current.rate !== 1) recordFeatureUse("speed_control")
     const id = this.adapterId
     adapter.play().catch(() => {
       if (id === this.adapterId && this.current.status === "loading") this.fail()

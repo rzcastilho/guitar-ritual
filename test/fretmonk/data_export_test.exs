@@ -494,4 +494,24 @@ defmodule Fretmonk.DataExportTest do
       assert positions(scope) == %{"Alpha" => 2, "Bravo" => 1, "Charlie" => nil}
     end
   end
+
+  describe "feature use events (feature 058)" do
+    test "the export carries no feature_use_events row", %{scope: scope} do
+      today = Date.utc_today()
+      assert :stored = Fretmonk.Metrics.record_feature_use(scope.user.id, "recorder", today)
+
+      assert Repo.exists?(
+               from e in Fretmonk.Metrics.FeatureUse, where: e.account_id == ^scope.user.id
+             )
+
+      json = export(scope)
+      doc = decode(json)
+
+      assert Map.keys(doc) |> Enum.sort() ==
+               ~w(account exercises format_version generated_at plans sessions tempo_log)
+
+      refute json =~ "feature_use"
+      refute json =~ "recorder\""
+    end
+  end
 end

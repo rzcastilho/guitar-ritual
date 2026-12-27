@@ -65,4 +65,42 @@ defmodule FretmonkWeb.TestSupportControllerTest do
       end
     end
   end
+
+  describe "feature-use test support" do
+    test "POST /__test__/metrics/fail-next-feature-use arms the seam for the signed-in user only",
+         %{
+           conn: conn,
+           user: user
+         } do
+      assert conn |> post(~p"/__test__/metrics/fail-next-feature-use") |> response(204)
+
+      assert FaultInjection.maybe_fail!(:feature_use_write, Ecto.UUID.generate()) == :ok
+
+      assert_raise DBConnection.ConnectionError, fn ->
+        FaultInjection.maybe_fail!(:feature_use_write, user.id)
+      end
+    end
+
+    test "GET /__test__/metrics/feature-use lists only the signed-in account's rows", %{
+      conn: conn,
+      user: user
+    } do
+      other = Fretmonk.AccountsFixtures.user_fixture()
+      today = Date.utc_today()
+      :stored = Fretmonk.Metrics.record_feature_use(user.id, "recorder", Date.to_iso8601(today))
+
+      :stored =
+        Fretmonk.Metrics.record_feature_use(user.id, "note_reader", Date.to_iso8601(today))
+
+      :stored =
+        Fretmonk.Metrics.record_feature_use(other.id, "speed_trainer", Date.to_iso8601(today))
+
+      body = conn |> get(~p"/__test__/metrics/feature-use") |> json_response(200)
+
+      assert body == [
+               %{"feature" => "note_reader", "date" => Date.to_iso8601(today), "mine" => true},
+               %{"feature" => "recorder", "date" => Date.to_iso8601(today), "mine" => true}
+             ]
+    end
+  end
 end

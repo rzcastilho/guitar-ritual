@@ -1,6 +1,8 @@
 // Note Reader controller (contracts/note-reader-engine.md § 5; data-model.md § 6): owns the microphone, the
-// sample window, the detector and the reading tracker. Nothing here reaches the server, the outbox or the store.
+// sample window, the detector and the reading tracker. Nothing here reaches the server, the outbox or the store,
+// except the anonymous once-a-day "Note Reader used" fact sent by `recordFeatureUse`.
 
+import {recordFeatureUse} from "../feature_use"
 import type {Spelling} from "../music/theory"
 import {classify, openMicrophone, type MicError, type Microphone, type MicrophoneFactory} from "./microphone"
 import {NOTE_READER_MAX_HZ, NoteTrail, StableNoteTracker, noteReadingFor, type NoteReading} from "./note_reader_model"
@@ -156,6 +158,7 @@ export class NoteReader {
         this.microphone = microphone
         this.clearSignal()
         this.phase = "listening"
+        recordFeatureUse("note_reader")
         this.notify()
       },
       cause => {

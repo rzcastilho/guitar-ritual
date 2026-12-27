@@ -31,6 +31,30 @@ defmodule FretmonkWeb.PageHTML do
     end)
   end
 
+  @doc """
+  The nine measured features by name, in the page language, joined as one list ("a, b and c").
+  Each name is its own Gettext string (feature 058, research R-11).
+  """
+  def feature_use_names do
+    [
+      gettext("privacy.feature_use.name.speed_trainer"),
+      gettext("privacy.feature_use.name.note_reader"),
+      gettext("privacy.feature_use.name.recorder"),
+      gettext("privacy.feature_use.name.backing_audio"),
+      gettext("privacy.feature_use.name.speed_control"),
+      gettext("privacy.feature_use.name.tab_variation_switching"),
+      gettext("privacy.feature_use.name.fretboard_editing"),
+      gettext("privacy.feature_use.name.multiple_active_plans"),
+      gettext("privacy.feature_use.name.older_history")
+    ]
+    |> join_names()
+  end
+
+  defp join_names(names) do
+    {rest, [last]} = Enum.split(names, -1)
+    gettext("privacy.feature_use.join_last", rest: Enum.join(rest, ", "), last: last)
+  end
+
   @separator "\u001F"
 
   @doc """

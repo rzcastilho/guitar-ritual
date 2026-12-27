@@ -7,6 +7,7 @@
 import type {PeaksLoader} from "../audio_player/waveform"
 import {t, tn, currentLocale, onLanguageChanged} from "../i18n/catalog"
 import {formatDayMonth, formatTempoRange} from "../i18n/format"
+import {recordFeatureUse} from "../feature_use"
 import {BACKOFF_SECONDS} from "../plan/sync"
 import {LoadState} from "../states/load_state"
 import {cardSkeleton, loadFailed} from "../states/skeleton"
@@ -505,6 +506,7 @@ export class Engine {
     weekday: number,
     reply: {plan_id: string | null; plans?: PlanGroup[]; blocks: ServerBlock[]; state?: SavedState | null; tempo_entries?: ServerTempoEntry[] | null},
   ): void {
+    if ((reply.plans ?? []).length > 1) recordFeatureUse("multiple_active_plans")
     const fresh = createSession({
       date: this.day!.date,
       weekday,
@@ -2086,6 +2088,7 @@ export class Engine {
     }
     if (Object.keys(this.trainerDraft.errors).length > 0) this.trainerDraft = {...this.trainerDraft, errors: {}}
     const settings = result.settings
+    recordFeatureUse("speed_trainer")
     this.trainerRun = {settings, shownIndex: 0, phase: "climbing"}
     this.trainerBar = 0
     this.metroBpm = settings.startBpm

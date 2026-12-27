@@ -1,7 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {ClipController} from "../js/clip_player/controller"
 import type {Clip} from "../js/clip_player/clip_model"
 import {fakeFactory, type FakeVideoOptions} from "./support/fake_video"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 const CLIP: Clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo", loop: false}
 const OTHER: Clip = {key: "c2", videoId: "abcdefghijk", start: 10, end: 20, name: "Other", loop: true}
@@ -459,5 +462,43 @@ describe("cue", () => {
     await vi.advanceTimersByTimeAsync(50)
     expect(factory).toHaveBeenCalledTimes(1)
     expect(controller.state.status).not.toBe("idle")
+  })
+})
+
+describe("feature use signals (058)", () => {
+  const used = () => vi.mocked(recordFeatureUse).mock.calls.map(call => call[0])
+
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("records nothing for a clip played at normal speed", async () => {
+    await playing()
+    expect(used()).toEqual([])
+  })
+
+  it("speed_control when the speed changes while playing", async () => {
+    const {controller} = await playing()
+    controller.setRate(0.5)
+    expect(used()).toEqual(["speed_control"])
+    controller.setRate(1)
+    expect(used()).toEqual(["speed_control"])
+  })
+
+  it("speed_control when a clip starts playing at a kept speed other than 1", async () => {
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await advance(100)
+    controller.setRate(0.5)
+    expect(used()).toEqual([])
+    controller.select(OTHER, {play: true})
+    await advance(100)
+    expect(used()).toEqual(["speed_control"])
+  })
+
+  it("not while only paused or cued", async () => {
+    const {controller} = setup()
+    controller.select(CLIP, {play: false})
+    await advance(100)
+    controller.setRate(0.75)
+    expect(used()).toEqual([])
   })
 })
