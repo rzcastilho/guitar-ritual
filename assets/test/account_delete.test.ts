@@ -125,6 +125,7 @@ describe("discardOwnerData", () => {
       deps: {
         discardOutbox: vi.fn(async () => {}),
         removeOwner: vi.fn(async () => {}),
+        discardFeatureUse: vi.fn(async () => {}),
         storage: store,
         ...overrides,
       } as DiscardDeps,
@@ -136,7 +137,28 @@ describe("discardOwnerData", () => {
     await discardOwnerData("owner-1", d)
     expect(d.discardOutbox).toHaveBeenCalledWith("owner-1")
     expect(d.removeOwner).toHaveBeenCalledWith("owner-1")
+    expect(d.discardFeatureUse).toHaveBeenCalledWith("owner-1")
     expect(store.removed).toEqual(["fretmonk-owner"])
+  })
+
+  it("a failing feature-use discard blocks nothing, and a failing earlier step does not block it", async () => {
+    const failing = deps({
+      discardFeatureUse: async () => {
+        throw new Error("boom")
+      },
+    })
+    await expect(discardOwnerData("owner-1", failing.deps)).resolves.toBeUndefined()
+    expect(failing.deps.discardOutbox).toHaveBeenCalled()
+    expect(failing.deps.removeOwner).toHaveBeenCalled()
+    expect(failing.store.removed).toEqual(["fretmonk-owner"])
+
+    const earlier = deps({
+      discardOutbox: async () => {
+        throw new Error("boom")
+      },
+    })
+    await discardOwnerData("owner-1", earlier.deps)
+    expect(earlier.deps.discardFeatureUse).toHaveBeenCalledWith("owner-1")
   })
 
   it("keeps the marker of another owner", async () => {

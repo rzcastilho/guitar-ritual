@@ -4,7 +4,7 @@ defmodule Fretmonk.Metrics.AnonymizationTest do
 
   alias Fretmonk.{Accounts, AccountsFixtures, Metrics, Repo}
   alias Fretmonk.Accounts.User
-  alias Fretmonk.Metrics.UsageEvent
+  alias Fretmonk.Metrics.{FeatureUse, UsageEvent}
   alias Fretmonk.Metrics.Workers.RecordEvent
 
   @today ~D[2026-12-11]
@@ -60,6 +60,66 @@ defmodule Fretmonk.Metrics.AnonymizationTest do
     refute Repo.get(User, new_id)
 
     assert shape(events_of(new_id)) == before_shape
+  end
+
+  describe "feature_use_events" do
+    setup %{user: user, other: other} do
+      for {u, feature, date} <- [
+            {user, :speed_trainer, ~D[2026-12-01]},
+            {user, :recorder, ~D[2026-12-01]},
+            {user, :recorder, ~D[2026-12-09]},
+            {other, :recorder, ~D[2026-12-03]}
+          ] do
+        Repo.insert!(%FeatureUse{account_id: u.id, feature: feature, date: date})
+      end
+
+      :ok
+    end
+
+    defp uses_of(account_id),
+      do: Repo.all(from(f in FeatureUse, where: f.account_id == ^account_id))
+
+    defp use_shape(uses), do: uses |> Enum.map(&{&1.feature, &1.date}) |> Enum.sort()
+
+    test "deleting the account re-keys both tables with one shared random id", %{
+      user: user,
+      other: other
+    } do
+      before_uses = use_shape(uses_of(user.id))
+      before_events = shape(events_of(user.id))
+
+      assert {:ok, %User{}} = Accounts.delete_account(user)
+
+      assert uses_of(user.id) == []
+      assert events_of(user.id) == []
+
+      use_ids =
+        Repo.all(from(f in FeatureUse, where: f.account_id != ^other.id, select: f.account_id))
+
+      event_ids =
+        Repo.all(from(e in UsageEvent, where: e.account_id != ^other.id, select: e.account_id))
+
+      assert length(use_ids) == 3
+      assert [new_id] = Enum.uniq(use_ids ++ event_ids)
+      refute new_id == user.id
+      refute Repo.get(User, new_id)
+
+      assert use_shape(uses_of(new_id)) == before_uses
+      assert shape(events_of(new_id)) == before_events
+    end
+
+    test "another user's feature use is untouched", %{user: user, other: other} do
+      before = uses_of(other.id)
+      assert {:ok, _} = Accounts.delete_account(user)
+      assert uses_of(other.id) == before
+    end
+
+    test "a raw delete on users also anonymizes", %{user: user} do
+      {1, _} = Repo.delete_all(from(u in User, where: u.id == ^user.id))
+
+      assert uses_of(user.id) == []
+      assert Repo.aggregate(FeatureUse, :count) == 4
+    end
   end
 
   test "another user's events are untouched", %{user: user, other: other} do

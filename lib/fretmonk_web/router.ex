@@ -177,6 +177,7 @@ defmodule FretmonkWeb.Router do
     pipe_through :practice_json
 
     post "/practice/facts", PracticeFactController, :create
+    post "/metrics/feature-use", FeatureUseController, :create, log: false
   end
 
   scope "/", FretmonkWeb do
@@ -266,6 +267,8 @@ defmodule FretmonkWeb.Router do
       post "/plans/seed", TestSupportController, :seed_plan
       post "/plans/seed-many", TestSupportController, :seed_many_plans
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
+      post "/metrics/fail-next-feature-use", TestSupportController, :fail_next_feature_use
+      get "/metrics/feature-use", TestSupportController, :feature_use
       post "/loads/fail-next", TestSupportController, :fail_next_load
       post "/loads/delay-next", TestSupportController, :delay_next_load
       get "/practice/sessions", TestSupportController, :practice_sessions

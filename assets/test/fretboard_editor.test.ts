@@ -1,6 +1,9 @@
-import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {mountEditor, type EditorHandle} from "../js/fretboard/editor"
 import {defaultConfig} from "../js/fretboard/model"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 let handle: EditorHandle | null = null
 let changes = 0
@@ -685,5 +688,29 @@ describe("Clear the fretboard", () => {
     expect(marksOf()).toEqual([])
     expect($("#fretboard-manual-announce").textContent).toBe("Cleared every mark")
     expect($<HTMLButtonElement>("#fretboard-clear").disabled).toBe(true)
+  })
+})
+
+describe("feature use signal (058)", () => {
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("does not fire when the editor opens or adopts a stored fretboard", () => {
+    page(defaultConfig("scale"))
+    handle!.adopt(JSON.stringify(defaultConfig("chord")))
+    expect(recordFeatureUse).not.toHaveBeenCalled()
+  })
+
+  it("fires when a user edit changes the fretboard", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-root-9")
+    expect(recordFeatureUse).toHaveBeenCalledExactlyOnceWith("fretboard_editing")
+  })
+
+  it("does not fire when an edit leaves the stored fretboard as it was", () => {
+    page(defaultConfig("scale"))
+    click("#fretboard-root-9")
+    vi.mocked(recordFeatureUse).mockClear()
+    click("#fretboard-root-9")
+    expect(recordFeatureUse).not.toHaveBeenCalled()
   })
 })

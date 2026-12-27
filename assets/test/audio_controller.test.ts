@@ -1,7 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
+import {recordFeatureUse} from "../js/feature_use"
 import {AudioController} from "../js/audio_player/controller"
 import type {AudioItem} from "../js/audio_player/audio_model"
 import {fakeAudioFactory, type FakeAudioOptions} from "./support/fake_audio"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 
 const ITEM: AudioItem = {
   key: "a1",
@@ -327,5 +330,47 @@ describe("loop and speed (#70)", () => {
     ctx.controller.resetForBlock()
     expect(ctx.controller.state.rate).toBe(1)
     expect(ctx.fake.last().rates.at(-1)).toBe(1)
+  })
+})
+
+describe("feature use signals (058)", () => {
+  const used = () => vi.mocked(recordFeatureUse).mock.calls.map(call => call[0])
+
+  beforeEach(() => vi.mocked(recordFeatureUse).mockClear())
+
+  it("backing_audio when playback starts, not on cue", async () => {
+    const {controller} = setup()
+    controller.cue(ITEM)
+    expect(used()).toEqual([])
+    controller.select(ITEM, {play: true})
+    await advance(500)
+    expect(used()).toEqual(["backing_audio"])
+  })
+
+  it("no speed_control at normal speed", async () => {
+    await playing()
+    expect(used()).toEqual(["backing_audio"])
+  })
+
+  it("speed_control when playback starts at a speed other than 1", async () => {
+    const ctx = setup()
+    ctx.controller.setRate(0.5)
+    expect(used()).toEqual([])
+    ctx.controller.select(ITEM, {play: true})
+    await advance(500)
+    expect(used()).toEqual(["backing_audio", "speed_control"])
+  })
+
+  it("speed_control when the speed changes while playing, not while paused or back to 1", async () => {
+    const ctx = await playing()
+    ctx.controller.setRate(1)
+    expect(used()).toEqual(["backing_audio"])
+    ctx.controller.setRate(0.75)
+    expect(used()).toEqual(["backing_audio", "speed_control"])
+
+    vi.mocked(recordFeatureUse).mockClear()
+    ctx.controller.pause()
+    ctx.controller.setRate(0.5)
+    expect(used()).toEqual([])
   })
 })

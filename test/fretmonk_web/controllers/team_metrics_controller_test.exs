@@ -4,7 +4,7 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
   import Fretmonk.AccountsFixtures, only: [user_fixture: 0]
   import Fretmonk.TemplatesFixtures, only: [team_identity_fixture: 1]
 
-  alias Fretmonk.Metrics.UsageEvent
+  alias Fretmonk.Metrics.{FeatureUse, UsageEvent}
   alias Fretmonk.Repo
   alias Fretmonk.Templates
   alias Fretmonk.Gallery.PlanChange
@@ -51,7 +51,7 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
     assert get_resp_header(conn, "cache-control") == ["no-store"]
 
     assert body |> Map.keys() |> Enum.sort() ==
-             ~w(as_of consistency growth retention tempo_progress)
+             ~w(as_of consistency feature_use growth retention tempo_progress)
 
     assert length(body["consistency"]["weeks"]) == 12
     assert length(body["retention"]["cohorts"]) == 12
@@ -66,6 +66,61 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
     assert %{"accounts" => 1} = hd(body["growth"]["months"])
 
     refute inspect(body) =~ account
+  end
+
+  test "feature_use has 12 weeks of 9 features, with the contract shape and no identifier",
+       %{conn: conn, token: token} do
+    account = Ecto.UUID.generate()
+    today = Date.utc_today()
+
+    Repo.insert_all(FeatureUse, [
+      %{account_id: account, feature: :speed_trainer, date: today},
+      %{account_id: account, feature: :note_reader, date: today}
+    ])
+
+    body = conn |> authed(token) |> get("/team/metrics") |> json_response(200)
+    weeks = body["feature_use"]["weeks"]
+
+    assert length(weeks) == 12
+    assert hd(weeks)["week_start"] =~ ~r/^\d{4}-\d{2}-\d{2}$/
+
+    assert Enum.all?(
+             weeks,
+             &(&1 |> Map.keys() |> Enum.sort() == ~w(active_accounts features week_start))
+           )
+
+    assert Enum.all?(weeks, &(length(&1["features"]) == 9))
+
+    assert hd(hd(weeks)["features"]) ==
+             %{"feature" => "speed_trainer", "accounts" => 1, "share_percent" => 100.0}
+
+    assert Enum.map(hd(weeks)["features"], & &1["feature"]) ==
+             ~w(speed_trainer note_reader recorder backing_audio speed_control tab_variation_switching fretboard_editing multiple_active_plans older_history)
+
+    assert %{"feature" => "recorder", "accounts" => 0, "share_percent" => +0.0} =
+             Enum.at(hd(weeks)["features"], 2)
+
+    assert %{"active_accounts" => 0, "features" => [%{"share_percent" => nil} | _]} =
+             List.last(weeks)
+
+    refute inspect(body) =~ account
+  end
+
+  test "the existing members are unchanged by feature-use rows", %{conn: conn, token: token} do
+    seed_events()
+    members = ~w(as_of consistency tempo_progress retention growth)
+
+    before =
+      conn |> authed(token) |> get("/team/metrics") |> json_response(200) |> Map.take(members)
+
+    Repo.insert_all(FeatureUse, [
+      %{account_id: Ecto.UUID.generate(), feature: :recorder, date: Date.utc_today()}
+    ])
+
+    after_ =
+      conn |> authed(token) |> get("/team/metrics") |> json_response(200) |> Map.take(members)
+
+    assert after_ == before
   end
 
   test "month fields use YYYY-MM", %{conn: conn, token: token} do

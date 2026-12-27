@@ -1,5 +1,6 @@
 defmodule FretmonkWeb.ProgressLiveTest do
   use FretmonkWeb.ConnCase, async: false
+  use Oban.Testing, repo: Fretmonk.Repo
 
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
@@ -511,6 +512,46 @@ defmodule FretmonkWeb.ProgressLiveTest do
       view |> element("#progress-week-previous") |> render_click()
 
       assert rows_html(view) == before
+    end
+  end
+
+  describe "older history" do
+    alias Fretmonk.Metrics.FeatureUse
+    alias Fretmonk.Metrics.Workers.RecordFeatureUse
+    alias Fretmonk.Repo
+
+    defp older_history_jobs, do: all_enqueued(worker: RecordFeatureUse)
+
+    setup %{scope: scope} do
+      monday = Date.beginning_of_week(Date.utc_today(), :monday)
+      completed_session_fixture(scope, Date.add(monday, -35), 20)
+      %{monday: monday}
+    end
+
+    test "viewing the 3rd previous week schedules nothing", %{conn: conn, monday: monday} do
+      week = Date.to_iso8601(Date.add(monday, -21))
+      {:ok, _view, _html} = live(connect_params(conn), ~p"/progress?#{[week: week]}")
+
+      assert older_history_jobs() == []
+    end
+
+    test "the 4th previous week schedules one job, once per day, and the job stores the row",
+         %{conn: conn, monday: monday, user: user} do
+      week = Date.to_iso8601(Date.add(monday, -28))
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?#{[week: week]}")
+
+      assert [%Oban.Job{args: %{"feature" => "older_history"}} = job] = older_history_jobs()
+      assert job.args["account_id"] == user.id
+
+      view |> element("#progress-week-previous") |> render_click()
+      view |> element("#progress-week-next") |> render_click()
+      assert length(older_history_jobs()) == 1
+
+      assert :ok = perform_job(RecordFeatureUse, job.args)
+
+      assert Repo.all(FeatureUse) |> Enum.map(&{&1.account_id, &1.feature}) == [
+               {user.id, :older_history}
+             ]
     end
   end
 end

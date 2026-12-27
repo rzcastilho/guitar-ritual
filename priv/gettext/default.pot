@@ -839,19 +839,19 @@ msgstr ""
 msgid "login.data_use"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html.ex:44
+#: lib/fretmonk_web/controllers/page_html.ex:68
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr ""
 
 #: lib/fretmonk_web/components/layouts.ex:207
-#: lib/fretmonk_web/controllers/page_html.ex:61
+#: lib/fretmonk_web/controllers/page_html.ex:85
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr ""
 
 #: lib/fretmonk_web/components/layouts.ex:208
-#: lib/fretmonk_web/controllers/page_html.ex:67
+#: lib/fretmonk_web/controllers/page_html.ex:91
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr ""
@@ -2373,73 +2373,73 @@ msgstr ""
 msgid "editor.summary.note"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:177
+#: lib/fretmonk_web/live/progress_live.ex:199
 #, elixir-autogen
 msgid "menu.progress"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:21
+#: lib/fretmonk_web/live/progress_live.ex:22
 #, elixir-autogen
 msgid "page_title.progress"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:180
+#: lib/fretmonk_web/live/progress_live.ex:202
 #, elixir-autogen
 msgid "progress.intro"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:189
+#: lib/fretmonk_web/live/progress_live.ex:211
 #, elixir-autogen
 msgid "progress.practice_today"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:202
+#: lib/fretmonk_web/live/progress_live.ex:224
 #, elixir-autogen
 msgid "progress.loading"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:197
+#: lib/fretmonk_web/live/progress_live.ex:219
 #, elixir-autogen
 msgid "progress.load_failed"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:235
+#: lib/fretmonk_web/live/progress_live.ex:257
 #, elixir-autogen
 msgid "progress.stat.minutes.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:158
+#: lib/fretmonk_web/live/progress_live.ex:180
 #, elixir-autogen
 msgid "progress.stat.minutes.note"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:243
+#: lib/fretmonk_web/live/progress_live.ex:265
 #, elixir-autogen
 msgid "progress.stat.sessions.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:159
+#: lib/fretmonk_web/live/progress_live.ex:181
 #, elixir-autogen
 msgid "progress.stat.sessions.note"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:249
+#: lib/fretmonk_web/live/progress_live.ex:271
 #, elixir-autogen
 msgid "progress.stat.tempos.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:161
+#: lib/fretmonk_web/live/progress_live.ex:183
 #, elixir-autogen
 msgid "progress.stat.tempos.note"
 msgstr ""
 
 #: lib/fretmonk_web/components/progress_components.ex:77
-#: lib/fretmonk_web/live/progress_live.ex:257
+#: lib/fretmonk_web/live/progress_live.ex:279
 #, elixir-autogen
 msgid "progress.chart.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:260
+#: lib/fretmonk_web/live/progress_live.ex:282
 #, elixir-autogen
 msgid "progress.chart.subtitle"
 msgstr ""
@@ -2494,12 +2494,12 @@ msgstr ""
 msgid "progress.weekday.short.7"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:271
+#: lib/fretmonk_web/live/progress_live.ex:293
 #, elixir-autogen
 msgid "progress.tempo.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:272
+#: lib/fretmonk_web/live/progress_live.ex:294
 #, elixir-autogen
 msgid "progress.tempo.subtitle"
 msgstr ""
@@ -2524,7 +2524,7 @@ msgstr ""
 msgid "progress.row.bar_label_reached"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:277
+#: lib/fretmonk_web/live/progress_live.ex:299
 #, elixir-autogen
 msgid "progress.no_tempos"
 msgstr ""
@@ -2550,22 +2550,22 @@ msgid_plural "progress.row.note_deleted.other"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/live/progress_live.ex:210
+#: lib/fretmonk_web/live/progress_live.ex:232
 #, elixir-autogen
 msgid "progress.sample_tag"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:163
+#: lib/fretmonk_web/live/progress_live.ex:185
 #, elixir-autogen
 msgid "progress.stat.minutes.note_sample"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:164
+#: lib/fretmonk_web/live/progress_live.ex:186
 #, elixir-autogen
 msgid "progress.stat.sessions.note_sample"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:165
+#: lib/fretmonk_web/live/progress_live.ex:187
 #, elixir-autogen
 msgid "progress.stat.tempos.note_sample"
 msgstr ""
@@ -2690,22 +2690,22 @@ msgstr ""
 msgid "progress.month.long.12"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:236
+#: lib/fretmonk_web/live/progress_live.ex:258
 #, elixir-autogen
 msgid "progress.stat.minutes.label_past"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:160
+#: lib/fretmonk_web/live/progress_live.ex:182
 #, elixir-autogen
 msgid "progress.stat.sessions.note_past"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:162
+#: lib/fretmonk_web/live/progress_live.ex:184
 #, elixir-autogen
 msgid "progress.stat.tempos.note_past"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:261
+#: lib/fretmonk_web/live/progress_live.ex:283
 #, elixir-autogen
 msgid "progress.chart.subtitle_past"
 msgstr ""
@@ -2715,12 +2715,12 @@ msgstr ""
 msgid "progress.chart.hint"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:226
+#: lib/fretmonk_web/live/progress_live.ex:248
 #, elixir-autogen
 msgid "progress.empty.current"
 msgstr ""
 
-#: lib/fretmonk_web/live/progress_live.ex:227
+#: lib/fretmonk_web/live/progress_live.ex:249
 #, elixir-autogen
 msgid "progress.empty.past"
 msgstr ""
@@ -4147,4 +4147,59 @@ msgstr ""
 #: lib/fretmonk_web/controllers/page_html/terms.html.heex:15
 #, elixir-autogen, elixir-format
 msgid "terms.paid_features"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:55
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.join_last"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:43
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.backing_audio"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:46
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.fretboard_editing"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:47
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.multiple_active_plans"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:41
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.note_reader"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:48
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.older_history"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:42
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.recorder"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:44
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.speed_control"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:40
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.speed_trainer"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html.ex:45
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.tab_variation_switching"
 msgstr ""

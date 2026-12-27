@@ -29,7 +29,7 @@ allowed=(
   # 6b. the IndexedDB database `guitar-ritual` is kept; features that guard it name it
   '^assets/js/practice/recorder_store\.ts:'
   '^e2e/tests/account-delete\.spec\.ts:'
-  '^specs/0(36-delete-account|44-recorder)/'
+  '^specs/0(36-delete-account|44-recorder|58-feature-use-signals)/'
   # 6c. seed files link to the GitHub repository, whose slug is guitar-ritual
   '^specs/autonomous/ad-hoc/[^:]+:[0-9]+:Source: https://github\.com/rzcastilho/guitar-ritual/issues/'
   # 6d. bug records (Spec Kit bug extension) cite their source issue in the GitHub repository

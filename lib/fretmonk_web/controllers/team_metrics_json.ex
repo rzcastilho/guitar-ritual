@@ -34,6 +34,23 @@ defmodule FretmonkWeb.TeamMetricsJSON do
       },
       growth: %{
         months: Enum.map(signals.growth.months, &%{month: month(&1.month), accounts: &1.accounts})
+      },
+      feature_use: %{
+        weeks:
+          Enum.map(signals.feature_use.weeks, fn w ->
+            %{
+              week_start: Date.to_iso8601(w.week_start),
+              active_accounts: w.active_accounts,
+              features:
+                Enum.map(w.features, fn f ->
+                  %{
+                    feature: f.feature,
+                    accounts: f.accounts,
+                    share_percent: number(f.share_percent)
+                  }
+                end)
+            }
+          end)
       }
     }
   end

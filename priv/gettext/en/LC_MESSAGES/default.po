@@ -834,19 +834,19 @@ msgstr "Try again with Google"
 msgid "login.data_use"
 msgstr "We use your Google name, email and profile photo to create your account. We never post anything on your behalf."
 
-#: lib/fretmonk_web/controllers/page_html.ex:44
+#: lib/fretmonk_web/controllers/page_html.ex:68
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr "By signing in, you agree to the %{terms} and the %{privacy}."
 
 #: lib/fretmonk_web/components/layouts.ex:207
-#: lib/fretmonk_web/controllers/page_html.ex:61
+#: lib/fretmonk_web/controllers/page_html.ex:85
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Terms of use"
 
 #: lib/fretmonk_web/components/layouts.ex:208
-#: lib/fretmonk_web/controllers/page_html.ex:67
+#: lib/fretmonk_web/controllers/page_html.ex:91
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr "Privacy policy"
@@ -2368,73 +2368,73 @@ msgstr "Audio (links)"
 msgid "editor.summary.note"
 msgstr "In the session, instructions, tablature, chords, fretboard, videos and audio appear next to the block timer."
 
-#: lib/fretmonk_web/live/progress_live.ex:177
+#: lib/fretmonk_web/live/progress_live.ex:199
 #, elixir-autogen
 msgid "menu.progress"
 msgstr "Progress"
 
-#: lib/fretmonk_web/live/progress_live.ex:21
+#: lib/fretmonk_web/live/progress_live.ex:22
 #, elixir-autogen
 msgid "page_title.progress"
 msgstr "Progress"
 
-#: lib/fretmonk_web/live/progress_live.ex:180
+#: lib/fretmonk_web/live/progress_live.ex:202
 #, elixir-autogen
 msgid "progress.intro"
 msgstr "What you practiced this week and how the tempo of each exercise is progressing."
 
-#: lib/fretmonk_web/live/progress_live.ex:189
+#: lib/fretmonk_web/live/progress_live.ex:211
 #, elixir-autogen
 msgid "progress.practice_today"
 msgstr "Practice today"
 
-#: lib/fretmonk_web/live/progress_live.ex:202
+#: lib/fretmonk_web/live/progress_live.ex:224
 #, elixir-autogen
 msgid "progress.loading"
 msgstr "Loading your week…"
 
-#: lib/fretmonk_web/live/progress_live.ex:197
+#: lib/fretmonk_web/live/progress_live.ex:219
 #, elixir-autogen
 msgid "progress.load_failed"
 msgstr "Your progress could not be loaded."
 
-#: lib/fretmonk_web/live/progress_live.ex:235
+#: lib/fretmonk_web/live/progress_live.ex:257
 #, elixir-autogen
 msgid "progress.stat.minutes.label"
 msgstr "Minutes this week"
 
-#: lib/fretmonk_web/live/progress_live.ex:158
+#: lib/fretmonk_web/live/progress_live.ex:180
 #, elixir-autogen
 msgid "progress.stat.minutes.note"
 msgstr "in completed sessions"
 
-#: lib/fretmonk_web/live/progress_live.ex:243
+#: lib/fretmonk_web/live/progress_live.ex:265
 #, elixir-autogen
 msgid "progress.stat.sessions.label"
 msgstr "Completed sessions"
 
-#: lib/fretmonk_web/live/progress_live.ex:159
+#: lib/fretmonk_web/live/progress_live.ex:181
 #, elixir-autogen
 msgid "progress.stat.sessions.note"
 msgstr "this week"
 
-#: lib/fretmonk_web/live/progress_live.ex:249
+#: lib/fretmonk_web/live/progress_live.ex:271
 #, elixir-autogen
 msgid "progress.stat.tempos.label"
 msgstr "Tempos logged"
 
-#: lib/fretmonk_web/live/progress_live.ex:161
+#: lib/fretmonk_web/live/progress_live.ex:183
 #, elixir-autogen
 msgid "progress.stat.tempos.note"
 msgstr "this week"
 
 #: lib/fretmonk_web/components/progress_components.ex:77
-#: lib/fretmonk_web/live/progress_live.ex:257
+#: lib/fretmonk_web/live/progress_live.ex:279
 #, elixir-autogen
 msgid "progress.chart.title"
 msgstr "Minutes practiced per day"
 
-#: lib/fretmonk_web/live/progress_live.ex:260
+#: lib/fretmonk_web/live/progress_live.ex:282
 #, elixir-autogen
 msgid "progress.chart.subtitle"
 msgstr "Sessions completed this week, Monday to Sunday"
@@ -2489,12 +2489,12 @@ msgstr "Sat"
 msgid "progress.weekday.short.7"
 msgstr "Sun"
 
-#: lib/fretmonk_web/live/progress_live.ex:271
+#: lib/fretmonk_web/live/progress_live.ex:293
 #, elixir-autogen
 msgid "progress.tempo.title"
 msgstr "Tempo per exercise"
 
-#: lib/fretmonk_web/live/progress_live.ex:272
+#: lib/fretmonk_web/live/progress_live.ex:294
 #, elixir-autogen
 msgid "progress.tempo.subtitle"
 msgstr "From the first clean tempo logged to the target set in the plan"
@@ -2519,7 +2519,7 @@ msgstr "%{name}: %{last} bpm, started at %{first}, target %{target}, %{remaining
 msgid "progress.row.bar_label_reached"
 msgstr "%{name}: %{last} bpm, started at %{first}, target %{target}, target reached"
 
-#: lib/fretmonk_web/live/progress_live.ex:277
+#: lib/fretmonk_web/live/progress_live.ex:299
 #, elixir-autogen
 msgid "progress.no_tempos"
 msgstr "No tempo logged yet. During practice, use \"Log clean tempo\" in each block."
@@ -2545,22 +2545,22 @@ msgid_plural "progress.row.note_deleted.other"
 msgstr[0] "Started at %{first} bpm · %{count} entry"
 msgstr[1] "Started at %{first} bpm · %{count} entries"
 
-#: lib/fretmonk_web/live/progress_live.ex:210
+#: lib/fretmonk_web/live/progress_live.ex:232
 #, elixir-autogen
 msgid "progress.sample_tag"
 msgstr "Sample data · complete a session to see yours"
 
-#: lib/fretmonk_web/live/progress_live.ex:163
+#: lib/fretmonk_web/live/progress_live.ex:185
 #, elixir-autogen
 msgid "progress.stat.minutes.note_sample"
 msgstr "sample values"
 
-#: lib/fretmonk_web/live/progress_live.ex:164
+#: lib/fretmonk_web/live/progress_live.ex:186
 #, elixir-autogen
 msgid "progress.stat.sessions.note_sample"
 msgstr "sample values"
 
-#: lib/fretmonk_web/live/progress_live.ex:165
+#: lib/fretmonk_web/live/progress_live.ex:187
 #, elixir-autogen
 msgid "progress.stat.tempos.note_sample"
 msgstr "in the sample exercises"
@@ -2685,22 +2685,22 @@ msgstr "November"
 msgid "progress.month.long.12"
 msgstr "December"
 
-#: lib/fretmonk_web/live/progress_live.ex:236
+#: lib/fretmonk_web/live/progress_live.ex:258
 #, elixir-autogen
 msgid "progress.stat.minutes.label_past"
 msgstr "Minutes"
 
-#: lib/fretmonk_web/live/progress_live.ex:160
+#: lib/fretmonk_web/live/progress_live.ex:182
 #, elixir-autogen
 msgid "progress.stat.sessions.note_past"
 msgstr "in the week shown"
 
-#: lib/fretmonk_web/live/progress_live.ex:162
+#: lib/fretmonk_web/live/progress_live.ex:184
 #, elixir-autogen
 msgid "progress.stat.tempos.note_past"
 msgstr "in the week shown"
 
-#: lib/fretmonk_web/live/progress_live.ex:261
+#: lib/fretmonk_web/live/progress_live.ex:283
 #, elixir-autogen
 msgid "progress.chart.subtitle_past"
 msgstr "Sessions completed in the week shown, Monday to Sunday"
@@ -2710,12 +2710,12 @@ msgstr "Sessions completed in the week shown, Monday to Sunday"
 msgid "progress.chart.hint"
 msgstr "Hover or focus a day to see its minutes."
 
-#: lib/fretmonk_web/live/progress_live.ex:226
+#: lib/fretmonk_web/live/progress_live.ex:248
 #, elixir-autogen
 msgid "progress.empty.current"
 msgstr "Nothing was recorded this week."
 
-#: lib/fretmonk_web/live/progress_live.ex:227
+#: lib/fretmonk_web/live/progress_live.ex:249
 #, elixir-autogen
 msgid "progress.empty.past"
 msgstr "Nothing was recorded that week."
@@ -4143,3 +4143,58 @@ msgstr "Português (Brasil)"
 #, elixir-autogen, elixir-format
 msgid "terms.paid_features"
 msgstr "Fretmonk may offer optional paid features. Nobody is charged without choosing to buy, and we tell you before a feature you already use becomes paid."
+
+#: lib/fretmonk_web/controllers/page_html/privacy.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use"
+msgstr "To learn which features people use, once per day and per feature we record only that your account used it, and the date. The features are: %{features}. We never record audio, notes, tempos or any content, and your practice audio never leaves your device. When you delete your account, those records are no longer linked to you."
+
+#: lib/fretmonk_web/controllers/page_html.ex:55
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.join_last"
+msgstr "%{rest} and %{last}"
+
+#: lib/fretmonk_web/controllers/page_html.ex:43
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.backing_audio"
+msgstr "backing audio"
+
+#: lib/fretmonk_web/controllers/page_html.ex:46
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.fretboard_editing"
+msgstr "fretboard editing"
+
+#: lib/fretmonk_web/controllers/page_html.ex:47
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.multiple_active_plans"
+msgstr "sessions from more than one active plan"
+
+#: lib/fretmonk_web/controllers/page_html.ex:41
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.note_reader"
+msgstr "Note Reader"
+
+#: lib/fretmonk_web/controllers/page_html.ex:48
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.older_history"
+msgstr "older progress history"
+
+#: lib/fretmonk_web/controllers/page_html.ex:42
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.recorder"
+msgstr "recorder"
+
+#: lib/fretmonk_web/controllers/page_html.ex:44
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.speed_control"
+msgstr "playback speed"
+
+#: lib/fretmonk_web/controllers/page_html.ex:40
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.speed_trainer"
+msgstr "speed trainer"
+
+#: lib/fretmonk_web/controllers/page_html.ex:45
+#, elixir-autogen, elixir-format
+msgid "privacy.feature_use.name.tab_variation_switching"
+msgstr "tablature variations"

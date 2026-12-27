@@ -8,7 +8,8 @@ defmodule Fretmonk.Exercises.FaultInjection do
   exercise copies), `:plan_copy_plan` (after the plan row) and `:plan_copy_blocks` (after the
   blocks). The data-export seam `:data_export` is armed per user (`fail_next!/2`,
   `delay_next!/3`) and read by the export builder and controller. The usage-measurement seams are `:metrics_enqueue` (the next `Metrics.record/3`
-  fails before scheduling) and `:metrics_write` (the next `RecordEvent.perform/1` fails). Load seams use the key `{:load, screen}` with
+  fails before scheduling) and `:metrics_write` (the next `RecordEvent.perform/1` fails); the feature-use seam `:feature_use_write` makes the next
+  `POST /metrics/feature-use` of the armed user answer `503` once. Load seams use the key `{:load, screen}` with
   `screen` one of `"exercises"`, `"plan"`, `"practice"`: `fail_next!/1` makes the next load fail once
   and `delay_next!/2` makes it sleep once (`maybe_delay!/1`). Only builds with
   `:test_routes` carry the real seam; elsewhere the functions are no-ops.

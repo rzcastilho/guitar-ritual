@@ -20,6 +20,7 @@ import {PlanBoard} from "./plan/board"
 import {PlanLibrary} from "./plan/library"
 import {PracticeEngine} from "./practice/engine"
 import {startOutbox} from "./practice/outbox"
+import {startFeatureUse} from "./feature_use"
 import {initSessionOwner} from "./session_owner"
 import {initLanding} from "./landing"
 import {initSignIn} from "./sign_in"
@@ -73,6 +74,7 @@ initSessionOwner()
 
 // Practice facts not yet confirmed are sent from any signed-in page (R-08).
 if (document.body.dataset.userId) void startOutbox()
+startFeatureUse()
 
 // A signed-in page restored from the back/forward cache is reloaded, so it is
 // re-validated and a signed-out browser never sees internal content (R-15).
