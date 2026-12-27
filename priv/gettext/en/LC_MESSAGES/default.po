@@ -1153,7 +1153,7 @@ msgstr "07:42"
 #: lib/fretmonk_web/landing_catalog.ex:44
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.label"
-msgstr "Free, with no paid tier"
+msgstr "Free to start"
 
 #: lib/fretmonk_web/controllers/page_html/landing.html.heex:61
 #: lib/fretmonk_web/landing_catalog.ex:43
@@ -1183,7 +1183,7 @@ msgstr "3"
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
-msgstr "Yes. Fretmonk is free and has no paid tier."
+msgstr "Yes. Planning, practicing with the timer, metronome and tuner, logging tempos and copying plans are free. Optional paid features may come later."
 
 #: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
 #: lib/fretmonk_web/landing_catalog.ex:70
@@ -4134,3 +4134,8 @@ msgstr "English"
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr "Português (Brasil)"
+
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "terms.paid_features"
+msgstr "Fretmonk may offer optional paid features. Nobody is charged without choosing to buy, and we tell you before a feature you already use becomes paid."

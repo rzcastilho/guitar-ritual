@@ -1159,7 +1159,7 @@ msgstr "07:42"
 #: lib/fretmonk_web/landing_catalog.ex:44
 #, elixir-autogen, elixir-format
 msgid "landing.facts.free.label"
-msgstr "Gratuito, sem plano pago"
+msgstr "Gratuito para começar"
 
 #: lib/fretmonk_web/controllers/page_html/landing.html.heex:61
 #: lib/fretmonk_web/landing_catalog.ex:43
@@ -1189,7 +1189,7 @@ msgstr "3"
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
-msgstr "Sim. O Fretmonk é gratuito e não tem plano pago."
+msgstr "Sim. Planejar, praticar com cronômetro, metrônomo e afinador, registrar andamentos e copiar planos é gratuito. Recursos pagos opcionais podem vir depois."
 
 #: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
 #: lib/fretmonk_web/landing_catalog.ex:70
@@ -4140,3 +4140,8 @@ msgstr "English"
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr "Português (Brasil)"
+
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "terms.paid_features"
+msgstr "O Fretmonk pode oferecer recursos pagos opcionais. Ninguém é cobrado sem escolher comprar, e avisamos antes que um recurso que você já usa passe a ser pago."

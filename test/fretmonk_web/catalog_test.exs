@@ -573,6 +573,10 @@ defmodule FretmonkWeb.CatalogTest do
     )
 
     @landing_interim %{
+      "landing.facts.free.label" => {"Gratuito para começar", "Free to start"},
+      "landing.faq.free.a" =>
+        {"Sim. Planejar, praticar com cronômetro, metrônomo e afinador, registrar andamentos e copiar planos é gratuito. Recursos pagos opcionais podem vir depois.",
+         "Yes. Planning, practicing with the timer, metronome and tuner, logging tempos and copying plans are free. Optional paid features may come later."},
       "landing.hero.badge" =>
         {"Gratuito · no navegador · em português e inglês",
          "Free · in the browser · in Portuguese and English"},
@@ -632,6 +636,31 @@ defmodule FretmonkWeb.CatalogTest do
         assert landing_text("pt_BR", unquote(id)) == unquote(pt)
         assert landing_text("en", unquote(id)) == unquote(en)
       end
+    end
+  end
+
+  describe "terms paid-features passage (056 contracts/public-copy.md §1)" do
+    @terms_paid_features %{
+      "pt_BR" =>
+        "O Fretmonk pode oferecer recursos pagos opcionais. Ninguém é cobrado sem escolher comprar, e avisamos antes que um recurso que você já usa passe a ser pago.",
+      "en" =>
+        "Fretmonk may offer optional paid features. Nobody is charged without choosing to buy, and we tell you before a feature you already use becomes paid."
+    }
+
+    for {locale, expected} <- @terms_paid_features do
+      test "#{locale}: terms.paid_features matches the contract" do
+        assert %{} = message = messages(unquote(locale))["terms.paid_features"]
+        assert texts(message) == [unquote(expected)]
+      end
+    end
+
+    test "terms.paid_features is in default.pot" do
+      template = Expo.PO.parse_file!("#{@priv}/default.pot")
+
+      assert Enum.any?(
+               template.messages,
+               &(IO.iodata_to_binary(&1.msgid) == "terms.paid_features")
+             )
     end
   end
 end

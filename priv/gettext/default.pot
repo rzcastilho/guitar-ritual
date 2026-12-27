@@ -4139,3 +4139,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/terms.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "terms.paid_features"
+msgstr ""
