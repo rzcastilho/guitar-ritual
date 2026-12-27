@@ -4,12 +4,15 @@
 
 Fretmonk is a free, responsive web product in Portuguese and English, with mandatory sign-in through a Google account. Guitarists build a library of exercises (instructions, YouTube video clips, audio links, tablature and a fretboard diagram), spread those exercises over a weekly plan in blocks, practice the day's session with timer, metronome and material on one screen, log their clean tempo and track their progress. A public gallery lets people copy the team's ready-made plans and publish and copy other users' plans, with reports handled by the team outside the product.
 
+Waves 009–015 add a paid tier, Pro, around that product: the daily practice loop stays free, and depth is paid. They start with every account on Pro and open sales only after the growth work.
+
 ## Source documents
 
 | Document | Waves | Covers |
 |---|---|---|
 | [fretmonk/](../fretmonk/00-overview.md) (macro-spec in 11 files, `00-overview.md` to `10-glossary.md`) | 001–007 | The whole product, first version. Source: seven-screen design + interview of December 4, 2026. |
 | [docs/system-design/](../../../docs/system-design/README.md) (design system in 7 documents plus tokens, string catalogs and 14 screen sources) | 008 | Visual design applied to everything built in wave 001, plus theme preference, system states and the landing page. Canvas as published on December 8, 2026. Not copied here: the folder is canonical in the repo (4 MB of screens), and links point at it directly. |
+| [feature-map-and-pro-split.md](../feature-map-and-pro-split.md) (copy of [docs/feature-map-and-pro-split.md](../../../docs/feature-map-and-pro-split.md)) | 009–015 | Feature map, free vs. Pro split, candidates not built yet, pricing references and order of work before charging. Dated December 23, 2026; sliced on December 27, 2026. |
 
 ## Wave sequence
 
@@ -92,11 +95,70 @@ Applies the published design system to everything wave 001 built — sign-in, ex
 
 **Waves 002–007 and the design system.** Their files were written before the design system and stay unchanged. When running any of them, `/speckit.plan` must build to `docs/system-design/`: the screens already drawn there (Gallery, Published plan, My plans, Progress, the tuner and recorder states, fretboard, tablature, degree grid) are the reference for layout, and the landing page gains its feature card, fact and demo panel for each feature as it ships.
 
+### 009 — Pro groundwork
+
+The honest base for a paid tier, with nothing taken away from anyone. The "no paid tier" promise leaves the public pages first, as asked at calibration, so that no more people join because of it. Then every account gets a tier (all on Pro), limits come from one place, and the team starts measuring which advanced features are used. It comes first because every later decision about Free and Pro depends on it, and because the usage signals need weeks to accumulate before sales open.
+
+1. [001 — Honest free promise on public pages](009-pro-groundwork/001-honest-free-promise.md) — "free to start" in the landing page, FAQ and terms, in both languages.
+2. [002 — Account tiers and one source for limits](009-pro-groundwork/002-account-tiers.md) — Free and Pro defined in one place, every account on Pro, no visible change.
+3. [003 — Feature-use signals for the team](009-pro-groundwork/003-feature-use-signals.md) — weekly use of each feature planned for Pro, without content.
+
+### 010 — Public gallery
+
+Opens plans to people without an account, so that every published plan can bring new guitarists. It comes before anything is sold because the limit on revenue is distribution, not gating.
+
+1. [001 — Public plan pages for visitors](010-public-gallery/001-public-plan-pages.md) — read a whole plan without signing in; older community plans only with their author's agreement.
+2. [002 — Browse the gallery without an account](010-public-gallery/002-public-gallery-list.md) — search and filters for visitors, linked from the landing page.
+3. [003 — Plans found in search and shared with a preview](010-public-gallery/003-search-and-sharing.md) — site map, language addresses, previews and a Share action.
+
+### 011 — Practice habit
+
+Reasons and ways to come back: a streak, reminders, an installed app and practice without a connection. All of it is free, because a user who leaves never upgrades and a subscription lives on retention. It follows the public gallery so that new arrivals find it in place.
+
+1. [001 — Practice streak](011-practice-habit/001-week-streak.md) — weeks in a row with practice, on Progress and in the session summary.
+2. [002 — Practice reminders](011-practice-habit/002-practice-reminders.md) — opt-in email on days with blocks still to practice.
+3. [003 — Install Fretmonk on the device](011-practice-habit/003-installable-app.md) — own icon and window, opening on today's practice.
+4. [004 — Start practice without a connection](011-practice-habit/004-offline-practice.md) — the week's sessions ready on the device, facts sent later.
+
+### 012 — Sign-in options
+
+A second way into the product, required at calibration before anything is sold. It widens the audience beyond Google accounts and protects paying users from losing access. It uses the email sending introduced by the reminders in wave 011.
+
+1. [001 — Sign in with email](012-sign-in-options/001-email-sign-in.md) — one-time link, no password.
+2. [002 — Several ways into the same account](012-sign-in-options/002-linked-sign-in-methods.md) — add, connect and remove sign-in methods.
+
+### 013 — Pro subscription
+
+Turns Pro into something people can buy. It has 5 files, above the 2–4 agreed for these waves, because limits without a way to pay, or payment without limits, would not make sense alone. Files 001 to 004 stay dormant, with every account on Pro, until 005 opens sales by a deliberate action of the team.
+
+1. [001 — Free limits that never delete anything](013-pro-subscription/001-free-tier-limits.md) — quantities on Free, and read-only extras after leaving Pro.
+2. [002 — Pro tools and copied material](013-pro-subscription/002-pro-only-tools.md) — locked tools explained in place; copied plans always work.
+3. [003 — Subscribe to Pro](013-pro-subscription/003-subscribe-to-pro.md) — monthly or yearly, by card or Pix.
+4. [004 — Manage, cancel and renew](013-pro-subscription/004-manage-subscription.md) — receipts, cancelling, failed renewals.
+5. [005 — 14-day trial and opening Pro](013-pro-subscription/005-trial-and-launch.md) — trial for everyone and the switch that starts sales.
+
+### 014 — Tunings and instruments
+
+The first new reason to pay after launch: custom tunings, 7 and 8 strings and bass, niche needs with high willingness to pay. It comes before import because imported files often use these tunings and string counts.
+
+1. [001 — Custom tunings](014-tunings-and-instruments/001-custom-tunings.md) — ready and self-made tunings across staff, fretboard and tuner.
+2. [002 — Seven and eight-string guitars](014-tunings-and-instruments/002-seven-and-eight-strings.md) — extended range in every editor and in the tuner.
+3. [003 — Bass](014-tunings-and-instruments/003-bass.md) — 4 and 5 strings, with an instrument filter.
+
+### 015 — Import and export
+
+Saves typing and puts practice on paper, useful to players and teachers. It comes last because it builds on the exercise material in its final shape.
+
+1. [001 — Import tablature from Guitar Pro](015-import-and-export/001-guitar-pro-import.md) — one track, up to 16 measures, with a preview.
+2. [002 — Export exercises and plans to PDF](015-import-and-export/002-pdf-export.md) — printable sheets of exercises and whole plans.
+
+**Deferred candidates.** Of the Pro features not built yet, calibration kept only tunings and instruments (014) and import and export (015). The rest are listed as deferred in the coverage map. A later request can add them as waves 016 and up.
+
 ## How to use this folder
 
 Work through waves in order, and files in order within a wave — with one exception: run wave 008 right after 001, before 002. Open a file, copy the block under **Prompt**, and paste it after `/speckit.specify`. Each wave is shippable on its own — finish one before starting the next.
 
-Execution order: 001 → 008 → 002 → 003 → 004 → 005 → 006 → 007.
+Execution order: 001 → 008 → 002 → 003 → 004 → 005 → 006 → 007. Then 009 → 010 → 011 → 012 → 013 → 014 → 015.
 
 ## Manual items (outside the autonomous backlog)
 
@@ -108,6 +170,12 @@ These need a person (accounts, credentials, spending). They have no numbered fil
 | Google OAuth client for development | Before trying real sign-in locally (001-mvp/002-google-sign-in merged) | Google Cloud console, Google Auth Platform: External, Testing, scopes `openid` `email` `profile`, web client with redirect address `http://localhost:4000/auth/google/callback`; keep `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in a git-ignored `.env` | Client created (done 2026-12-07) and a real local sign-in works |
 | Google OAuth client for production | With the first public go-live, once 001-mvp/002-google-sign-in is merged | Separate project and client with redirect address `https://<domain>/auth/google/callback`; verify the domain, publish real privacy policy and terms (Q-2), set publishing status to In production and verify branding | A real sign-in works at the public address |
 | Trademark check of the pick symbol | Before registering the brand or printing anything; not needed to ship 008-design-system | Search existing marks in music education and music software ([brand § 3](../../../docs/system-design/05-brand.md#3-not-defined)) | Result recorded next to `docs/system-design/05-brand.md` |
+| Amend the product specification and constitution for Pro | Before 009-pro-groundwork/002 | The specification says the product is free and lists billing, reminders, offline use, other instruments and custom tunings as out of scope (`00-overview.md` § 4.2, C-1, C-4). The constitution names Google as the only identity provider and has no choice for email sending or payments | Written on December 27, 2026: constitution 1.9.0 and [11-pro-tier.md](../../../specs/autonomous/guitar-ritual/11-pro-tier.md). Done when merged |
+| Email sending service and domain records | Before 011-practice-habit/002 | Choose a service, verify the domain, keep the credentials as secrets of the deployment | A test message reaches an inbox, not the spam folder |
+| Team response to reports on public plans | Before 010-public-gallery/001 goes live | Name who answers and within what time (Q-1) | Recorded in [report-channel.md](../../../docs/operations/report-channel.md) |
+| Rights check for `rock-discipline.json` and `petrucci-five-essentials.json` | Before 010-public-gallery makes team plans public, and before selling anything built on them | Both files are named after commercial methods; compare them with the published material | Result recorded in [team-content.md](../../../docs/operations/team-content.md), and the files changed or withdrawn if needed |
+| Payment company account, prices and fiscal obligations | Before 013-pro-subscription/003 | Choose a company with cards, Pix, both currencies and subscriptions; set the Brazilian price; ask an accountant about invoices | A test purchase of each period works, by card and by Pix |
+| Final terms and privacy policy, with paid plans | Before the opening action of 013-pro-subscription/005 | Legal review of the texts, refund rule and minimum age (Q-2, Q-11, Q-12) | Final texts published in both languages |
 
 ## Coverage map
 
@@ -291,6 +359,15 @@ Requirements in the same group may be split across files; the identifier in pare
 |---|---|
 | Glossary (whole document) | Not sliced — reference |
 
+#### 11-pro-tier.md
+
+| Source section | Covered by |
+|---|---|
+| § 1 Rules | 009-pro-groundwork/002 (PR-4, PR-6); 013-pro-subscription/001 (PR-3, PR-5), 002 (PR-1, PR-2), 003 to 005 (PR-5 to PR-7) |
+| § 2 What each tier allows | 009-pro-groundwork/002 (values); 013-pro-subscription/001 and 002 (behavior); waves 014 and 015 (their own rows) |
+| § 3 Statements changed in the other files | Not sliced — change record; each row names its wave |
+| § 4 Still out of scope | Not sliced — exclusions |
+
 ### docs/system-design/
 
 Components the design defines for features not built yet are not sliced into wave 008; they apply when the wave that builds the feature runs (see the note under wave 008).
@@ -407,6 +484,75 @@ Components the design defines for features not built yet are not sliced into wav
 | `tokens.json`, `tokens.light.json`, `tokens.css` | 008-design-system/001 (dark), 002 (light) |
 | `strings.pt-BR.json`, `strings.en-US.json` | 008-design-system/004–007 (copy aligned per screen) |
 
+### feature-map-and-pro-split.md
+
+| Source section | Covered by |
+|---|---|
+| § Bottom line | 009-pro-groundwork/001, 002; the split it summarizes is in wave 013 |
+| § Feature map | Not sliced — inventory of features already built in waves 001–008 and `ad-hoc/` |
+| § What the code says about monetization | 009-pro-groundwork/001 (landing promise), 009-pro-groundwork/002 (global limits), 011-practice-habit (retention), 010-public-gallery (closed gallery); Manual items (rights check, out-of-scope statements); running cost not sliced — context |
+| § Proposed split for built features | 009-pro-groundwork/002 (values), 013-pro-subscription/001 and 002 (behavior); row by row below |
+| § Pro candidates not built yet | Waves 010, 011, 014, 015; row by row below |
+| § Pricing references and break-even | 013-pro-subscription/003-subscribe-to-pro.md (price hypothesis); competitor table and funnel not sliced — context |
+| § Order of work before charging | Waves 009–013; step by step below |
+
+Rows of § Proposed split for built features:
+
+| Feature | Covered by |
+|---|---|
+| Sign-in, theme, language | Not sliced — same in both tiers, already built |
+| Export and delete account | Not sliced — free in both tiers; additions in 009-pro-groundwork/002, 013-pro-subscription/004 |
+| Exercise library | 013-pro-subscription/001-free-tier-limits.md |
+| Team templates | Starter templates already built and free; premium method packs deferred at calibration |
+| Video clips | 013-pro-subscription/001-free-tier-limits.md |
+| Clip and audio speed control | 013-pro-subscription/002-pro-only-tools.md |
+| Backing audio | 013-pro-subscription/002-pro-only-tools.md |
+| Tablature | 013-pro-subscription/001-free-tier-limits.md |
+| Fretboard scales and chord diagrams | Not sliced — free in both tiers, already built |
+| Fretboard regions, CAGED, manual drawing | 013-pro-subscription/002-pro-only-tools.md |
+| Weekly plan | 013-pro-subscription/001-free-tier-limits.md |
+| Daily session and timer | Not sliced — free in both tiers, already built |
+| Metronome and clean tempo log | Not sliced — free in both tiers, already built |
+| Tuner | Not sliced — free in both tiers, already built |
+| Speed trainer | 013-pro-subscription/002-pro-only-tools.md |
+| Note Reader | 013-pro-subscription/002-pro-only-tools.md |
+| Recorder | 013-pro-subscription/001-free-tier-limits.md |
+| Progress, this week | Not sliced — free in both tiers, already built |
+| Progress, previous weeks | 013-pro-subscription/001-free-tier-limits.md |
+| Gallery: browse and copy | Free in both tiers; opened to visitors in 010-public-gallery/001 and 002 |
+| Gallery: publish | Not sliced — free in both tiers, already built |
+| Two fairness rules (copied plans work; downgrading deletes nothing) | 013-pro-subscription/002-pro-only-tools.md; 013-pro-subscription/001-free-tier-limits.md |
+
+Rows of § Pro candidates not built yet:
+
+| Candidate | Covered by |
+|---|---|
+| Recordings synced across devices | Deferred at calibration (Q-8) |
+| Long-term analytics | Deferred at calibration |
+| Audio file upload for backing tracks | Deferred at calibration (would reopen C-3) |
+| Tablature playback and rhythm notation | Deferred at calibration |
+| Guitar Pro import and PDF export | 015-import-and-export/001-guitar-pro-import.md, 002-pdf-export.md |
+| 7 and 8 strings, custom tunings, bass | 014-tunings-and-instruments/001-custom-tunings.md, 002-seven-and-eight-strings.md, 003-bass.md |
+| Premium method packs | Deferred at calibration |
+| Teacher plan | Deferred at calibration (separate, higher tier) |
+| Streaks and practice reminders | 011-practice-habit/001-week-streak.md, 002-practice-reminders.md |
+| Installable offline app | 011-practice-habit/003-installable-app.md, 004-offline-practice.md |
+| Public plan pages for visitors | 010-public-gallery/001-public-plan-pages.md, 002-public-gallery-list.md, 003-search-and-sharing.md |
+
+Items of § Order of work before charging:
+
+| Item | Covered by |
+|---|---|
+| 1. Fix the promise | 009-pro-groundwork/001-honest-free-promise.md |
+| 2. Add a tier and one place that answers limits | 009-pro-groundwork/002-account-tiers.md |
+| 3. Measure feature use | 009-pro-groundwork/003-feature-use-signals.md |
+| 4. Open the gallery to visitors | Wave 010-public-gallery |
+| 5. Add streaks and reminders | 011-practice-habit/001-week-streak.md, 002-practice-reminders.md |
+| 6. Turn on billing | 013-pro-subscription/003, 004, 005 |
+| Open decision: founder price | Not sliced — open question on 013-pro-subscription/005 |
+| Open decision: minimum age (Q-12) | 013-pro-subscription/003-subscribe-to-pro.md (placeholder of 18) |
+| Open decision: email or Apple sign-in (Q-3) | Wave 012-sign-in-options (email; decided at calibration to come before billing) |
+
 ## Open questions
 
 1. **Q-1 — Team operations without screens** (report channel, withdrawal and loading tool, owners, response time) → gates 001-mvp/009, 002-ready-made-plans/002 and all of wave 006. The biggest risk in scope.
@@ -434,3 +580,17 @@ Components the design defines for features not built yet are not sliced into wav
 23. **Landing page and light screens at phone width** — not designed or looked at → 008-design-system/002, 008-design-system/008.
 24. **Long exercise names in day columns** — known design defect, two-line clamp proposed → 008-design-system/006.
 25. **Proposed numbers** (300 ms skeleton delay, 16-point tab icon legibility) are untested → 008-design-system/003, 008-design-system/001.
+26. **Rule change for the recorder and speed trainer** — both were specified to send nothing (specs 044 and 052); the fact of use would now be sent, never audio → 009-pro-groundwork/003.
+27. **Existing community plans on the public internet** — they were published to signed-in users only; asking each author to agree is proposed → 010-public-gallery/001.
+28. **Streak in weeks or days** (extends Q-16) → 011-practice-habit/001.
+29. **Reminder channel** — email proposed, push possible later → 011-practice-habit/002.
+30. **Email or Apple as the second sign-in** (Q-3) — email proposed → 012-sign-in-options/001.
+31. **Free numbers** (30 exercises, 3 plans, 3 clips, 4 weeks and the others) — starting points; review with the signals of 009-pro-groundwork/003 → 013-pro-subscription/001.
+32. **What counts towards Free limits** — copied exercises exempt, most recently changed items stay editable; both proposed → 013-pro-subscription/001.
+33. **Prices** — US$5 and US$39 are a hypothesis; the Brazilian price is missing → 013-pro-subscription/003.
+34. **Minimum age for paying accounts** (extends Q-12) → 013-pro-subscription/003.
+35. **Refund rule** (extends Q-11) → 013-pro-subscription/004.
+36. **Founder or lifetime price for early users** → 013-pro-subscription/005.
+37. **Trace kept to prevent a second trial** — conflicts with full erasure on account deletion → 013-pro-subscription/005.
+38. **When to open sales** — how many active users are enough → 013-pro-subscription/005.
+39. **Very low notes** (46 Hz and 31 Hz) — reachable accuracy and speed need measurement → 014-tunings-and-instruments/002, 003.

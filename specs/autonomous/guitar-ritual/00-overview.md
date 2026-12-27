@@ -25,6 +25,8 @@ Details in `01-personas-and-jobs.md`.
 
 ## 4. Scope of the first version
 
+The first version is waves 001 to 008 of the breakdown. Waves 009 to 015 add the Pro tier and change some of the limits below; each change names its wave, and `11-pro-tier.md` holds the rules.
+
 ### 4.1 In scope
 
 | Area | What it includes |
@@ -43,15 +45,15 @@ Details in `01-personas-and-jobs.md`.
 ### 4.2 Out of scope
 
 - User uploads of audio or video files. All audio and video media is a link to external content.
-- Billing, subscriptions, or any form of payment.
+- Billing, subscriptions, or any form of payment. *Enters in wave 013.*
 - Administrator or moderator roles inside the product.
 - Teacher–student relationships (assigning a plan to someone else, tracking other people's progress).
-- Installed mobile app. The product is responsive web.
-- Offline use.
-- Other instruments, seven- or eight-string guitars, custom tunings.
+- Installed mobile app from an app store. The product is responsive web. *Wave 011 lets the user install the web product from the browser; app stores stay out.*
+- Offline use. *Wave 011 allows starting practice offline; the other screens still need a connection.*
+- Other instruments, seven- or eight-string guitars, custom tunings. *Wave 014 adds custom tunings, 7 and 8 strings, and 4- and 5-string bass; other instruments stay out.*
 - Rhythmic notation in the tablature (note durations, rests, tuplets) and audio playback of the tablature.
 - Comments, likes, followers, or messages between users.
-- Reminders and notifications.
+- Reminders and notifications. *Wave 011 adds opt-in practice reminders by email; notifications pushed to the device stay out.*
 
 ## 5. Success metrics
 
@@ -68,10 +70,10 @@ Numeric targets for each metric have not been defined yet (see `09-assumptions-a
 
 | ID | Constraint |
 |---|---|
-| C-1 | Access to any feature requires the user to be signed in with a social account. In the first version the only provider is Google. Other providers come later. |
+| C-1 | Access to any feature requires the user to be signed in with a social account. In the first version the only provider is Google. From wave 010, visitors read the gallery's public plans without signing in; from wave 012, a one-time link sent by email is a second way in. Everything else still requires sign-in. |
 | C-2 | Video clips are YouTube videos, played in an embedded player. |
 | C-3 | The product does not receive or store audio files uploaded by the user. Backing audio is a link to external files. |
-| C-4 | The product is free in the first version. |
+| C-4 | The product is free in the first version. From wave 013 it has two tiers, Free and Pro. The daily practice loop stays free (`11-pro-tier.md`, PR-1). |
 | C-5 | The product runs in the browser, on desktop, tablet, and phone. |
 | C-6 | The interface is available in Portuguese and English from launch. |
 | C-7 | The expected capacity for the first year is up to one thousand users. |
@@ -95,3 +97,4 @@ Guitar Ritual starts from scratch. The design took visual reference from an earl
 | `08-edge-cases-and-error-handling.md` | Edge cases and error handling |
 | `09-assumptions-and-open-questions.md` | Assumptions and open questions |
 | `10-glossary.md` | Glossary |
+| `11-pro-tier.md` | Free and Pro tiers: rules, limits, and what changed in the other files |

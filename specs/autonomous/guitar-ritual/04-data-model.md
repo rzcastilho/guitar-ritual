@@ -31,9 +31,10 @@ erDiagram
 |---|---|---|
 | Identifier | identifier | |
 | Provider identity | external identifier | Who the person is at the sign-in provider. |
-| Provider | enumerated value | In the first version, a single value. |
-| Display name | text | Comes from the provider; appears on publications. |
-| Email | text | Comes from the provider; never published. |
+| Provider | enumerated value | In the first version, a single value. From wave 012 an account can have more than one sign-in method, each with its own identity. |
+| Tier | enumerated value | Free or Pro. From wave 009; every account is on Pro until sales open (`11-pro-tier.md`). |
+| Display name | text | Comes from the provider, or is typed by the user when the account is created by email; appears on publications. |
+| Email | text | Comes from the provider, or is confirmed by the user through a link; never published. |
 | Photo | address | Comes from the provider. |
 | Language | enumerated value | Portuguese or English. |
 | Active plan | reference to Plan | May be empty. |
@@ -54,7 +55,7 @@ erDiagram
 | Default starting tempo | integer | 40 to 240. |
 | Default target tempo | integer | 40 to 240. |
 | Instructions | free text | |
-| Tuning | enumerated value | Standard, Drop D, half-step down. Applies to tablature and fretboard. |
+| Tuning | enumerated value | Standard, Drop D, half-step down. Applies to tablature and fretboard. Wave 014 adds ready and custom tunings, and the exercise's instrument and number of strings. |
 | Created at, updated at | date and time | |
 
 Template exercises have a name and instructions in each supported language.
@@ -87,10 +88,10 @@ Template exercises have a name and instructions in each supported language.
 
 | Attribute | Logical type | Notes |
 |---|---|---|
-| Exercise | reference to Exercise | At most one per exercise. |
+| Exercise | reference to Exercise | Up to 8 labeled tablatures per exercise on Pro, 1 on Free. |
 | Time signature | enumerated value | 4/4, 3/4, 6/8. |
 | Number of measures | integer | Minimum 1. |
-| Notes | list | Each note: string (1 to 6), position on the staff, fret (0 to 24) or muted, optional technique (hammer-on, pull-off, slide, bend, vibrato). |
+| Notes | list | Each note: string (1 to 6; up to 8 from wave 014), position on the staff, fret (0 to 24) or muted, optional technique (hammer-on, pull-off, slide, bend, vibrato). |
 
 ### DM-6. Fretboard diagram
 
@@ -227,7 +228,7 @@ stateDiagram-v2
 
 | ID | Rule |
 |---|---|
-| DR-1 | A user has at most one active plan, and the active plan belongs to them. |
+| DR-1 | A user has at most as many active plans as their tier allows (3 on Pro, 1 on Free), and every active plan belongs to them. |
 | DR-2 | A block always points to an exercise owned by the plan's owner or to a template exercise. |
 | DR-3 | Deleting an exercise removes the blocks that use it (FR-2.9) and keeps the tempo log entries (FR-2.10). |
 | DR-4 | A publication is a snapshot: editing the source plan does not change it until the author updates it (FR-15.12). |
@@ -235,3 +236,4 @@ stateDiagram-v2
 | DR-6 | Deleting the account erases the user, exercises, plans, blocks, entries, sessions, and publications, and keeps the copies made by other users (FR-1.11). |
 | DR-7 | Block notes, tempo log entries, sessions, and email are never part of a publication. |
 | DR-8 | Session dates and the concept of "today" use the user's time zone; the week starts on Monday. |
+| DR-9 | Changing an account's tier never deletes or alters its content (`11-pro-tier.md`, PR-3). |

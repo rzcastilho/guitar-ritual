@@ -18,7 +18,7 @@ Organized by area. Each item describes the situation and the expected behavior.
 | EC-1.4 | The sign-in session expires during use. | The system goes to the sign-in screen with the restricted-area notice; after signing in, the user returns to the screen they were on. Pending changes on the device are sent after the new sign-in. |
 | EC-1.5 | The sign-in session expires during a practice session. | Timer and metronome continue. The notice to sign in again appears without interrupting; entries stay pending until the new sign-in. |
 | EC-1.6 | The user changes their name or photo at the provider. | The product updates them at the next sign-in (FR-1.5). Publications start showing the new name. |
-| EC-1.7 | The user loses access to their account at the provider. | There is no other way to sign in. Recovery is through the provider. See Q-3. |
+| EC-1.7 | The user loses access to their account at the provider. | There is no other way to sign in. Recovery is through the provider. From wave 012, a user who connected a second sign-in method uses it. See Q-3. |
 
 ## 2. Exercises
 
@@ -72,7 +72,7 @@ Organized by area. Each item describes the situation and the expected behavior.
 | EC-5.1 | Connection drops during the practice session. | Timer, metronome, tuner, recorder, tablature, and fretboard continue. External video and audio stop. Block completions and tempo log entries are queued on the device, marked as pending, and sent when the connection returns. |
 | EC-5.2 | Connection drops outside the session. | The screen shows that it is offline; what is already loaded remains readable; changes stay pending. |
 | EC-5.3 | The user closes the browser with pending items. | The system warns before closing. Pending items stored on the device are sent the next time it opens. |
-| EC-5.4 | Opening the product without a connection. | The product doesn't open (offline use is out of scope) and explains why. |
+| EC-5.4 | Opening the product without a connection. | The product doesn't open and explains why. From wave 011, today's practice opens on a device that has opened the product before; the other screens explain that they need a connection. |
 
 ## 6. Microphone, tuner, and recorder
 

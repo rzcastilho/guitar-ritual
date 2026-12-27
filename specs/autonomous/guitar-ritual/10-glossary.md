@@ -19,7 +19,8 @@ Terms used in this specification, with the meaning they have here.
 | Fret | Each division of the fretboard between two fret wires. Fret 0 is the open string. |
 | Fretboard | The part of the guitar where the frets are. In the product, also the diagram that shows notes on strings and frets. |
 | Fretboard diagram | What an exercise's fretboard shows, defined by configuration (scale, chord, degrees, region) or by hand. |
-| Gallery | A public list, for signed-in users, of published plans and ready-made plans. |
+| Free | The tier with the whole daily practice loop and limited quantities, at no charge. |
+| Gallery | A public list of published plans and ready-made plans. For signed-in users in the first version; visitors can read it from wave 010. |
 | Highlight | Give a degree on the fretboard its own color. |
 | Interval | The distance between two notes. On the fretboard, written as 1, ♭2, 2, ♭3, 3, 4, ♭5, 5, ♭6, 6, ♭7, 7. |
 | Layers | A fretboard mode that shows a chord in the foreground over the notes of a scale. |
@@ -29,6 +30,7 @@ Terms used in this specification, with the meaning they have here.
 | Plan | A study week, Monday to Sunday, made up of blocks. Repeats every week. |
 | Practice session | Running through a day's blocks. In this specification, "session" on its own means the practice session. |
 | Provider | The social network service that confirms the user's identity. In the first version, Google. |
+| Pro | The paid tier: higher limits and the advanced tools. |
 | Publication | A snapshot of a plan and its exercises, visible in the gallery. |
 | Ready-made plan | A plan created by the Team and shown in the gallery. |
 | Recording | An audio clip captured by the recorder, stored on the user's device. |
@@ -45,7 +47,8 @@ Terms used in this specification, with the meaning they have here.
 | Template exercise | An exercise created by the Team, available to everyone, that can be customized and cannot be edited. |
 | Tempo | The speed of the music, in beats per minute (bpm). |
 | Tempo log entry | A record of a clean tempo, with exercise, date, and time. |
+| Tier | Free or Pro. Decides what an account may do. |
 | Time signature | A regular grouping of beats. The metronome offers 2/4, 3/4, 4/4, and 6/8; the tablature, 4/4, 3/4, and 6/8. |
 | Tools | Metronome, tuner, fretboard & scales, recorder. Turned on per block. |
-| Tuning | The notes of the six open strings. The product supports standard (E A D G B E, sixth to first string), Drop D (sixth string tuned to D), and half-step down. |
+| Tuning | The notes of the open strings. The first version supports standard (E A D G B E, sixth to first string), Drop D (sixth string tuned to D), and half-step down. |
 | Video clip | A segment of a video, with a start and end, stored in an exercise. |

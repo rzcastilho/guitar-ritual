@@ -8,7 +8,7 @@ Recorded here to separate what was decided from what was assumed.
 |---|---|
 | Audience | Beginners, self-taught intermediate players, advanced players, and professionals. Users share plans. |
 | Platform | Responsive web. |
-| Business model | Free. |
+| Business model | Free in the first version. Free and Pro tiers from wave 013 (decided December 27, 2026). |
 | Success | Study consistency, tempo progress, retention, growth in sign-ups. |
 | Sharing | Public gallery. A copy brings the complete plan and exercises. |
 | Audio | Links to external files only. No file uploads. |
@@ -18,7 +18,7 @@ Recorded here to separate what was decided from what was assumed.
 | Languages | Portuguese and English. |
 | Microphone | Tuner and recorder work in the first version. |
 | Inappropriate content | Reported by any user; removed by the Team outside the product. |
-| Access | Required, via social network; initially Google. |
+| Access | Required, via social network; initially Google. A second way to sign in must exist before anything is sold (decided December 27, 2026). |
 | Product | New and separate, called Guitar Ritual. |
 
 ## 2. Assumptions
@@ -27,7 +27,7 @@ Each assumption was adopted to complete the specification and needs confirmation
 
 | ID | Assumption | Where it appears |
 |---|---|---|
-| A-1 | The gallery is visible only to signed-in users. There is no public page for a plan for visitors. | FR-1.4 |
+| A-1 | The gallery is visible only to signed-in users. There is no public page for a plan for visitors. Superseded by A-26 from wave 010. | FR-1.4 |
 | A-2 | Deleting the account erases everything belonging to the user, including publications, and does not affect copies made by others. | FR-1.11 |
 | A-3 | Deleting an exercise removes the blocks that use it, after a confirmation stating how many there are. | FR-2.9 |
 | A-4 | Tempo history survives the deletion of the exercise. | FR-2.10 |
@@ -52,6 +52,12 @@ Each assumption was adopted to complete the specification and needs confirmation
 | A-23 | The personas were written for this specification and do not come from research. | `01-personas-and-jobs.md` |
 | A-24 | The numbers in the non-functional requirements are proposals, not measurements. | `06-non-functional-requirements.md` |
 | A-25 | Whoever copies a plan is not notified when the original changes or is withdrawn. | FR-15.14 |
+| A-26 | Visitors read team plans, and community plans whose authors made them public. Plans published before that need the author's agreement. | FR-1.4, NFR-4.8 |
+| A-27 | The second way to sign in is a one-time link by email. Apple can come later. | C-1, INT-9 |
+| A-28 | Practice reminders go by email. | INT-9 |
+| A-29 | Exercises that arrive with a copied plan do not count towards the Free limit. | PR-2 |
+| A-30 | After a move to Free, the items changed most recently stay editable and the rest become read-only. | PR-3 |
+| A-31 | The Free limits and the prices are starting points, not tested values. | PR-4, PR-7 |
 
 ## 3. Open questions
 
@@ -61,7 +67,7 @@ Ordered by impact: the first ones block design decisions.
 |---|---|---|
 | Q-1 | How does the Team operate without screens in the product? Still to be defined: the channel that receives reports, the tool for withdrawing publications and loading content, who is responsible, and the response time. | The public gallery distributes third-party links without prior review. Without defined operations, inappropriate content stays up indefinitely. This is the biggest risk in the scope. |
 | Q-2 | What are the texts of the terms of use and the privacy policy? | They are required before first access (NFR-8.2) and define what can be published. |
-| Q-3 | Which providers come after Google, and how are accounts of the same person at different providers merged? What happens to someone who loses their account at the provider? | Affects the identity model from the start. |
+| Q-3 | Which providers come after Google, and how are accounts of the same person at different providers merged? What happens to someone who loses their account at the provider? Partly answered by A-27 and wave 012; still open for someone who has lost their only method. | Affects the identity model from the start. |
 | Q-4 | What are the per-user limits: exercises, plans, clips per exercise, measures per tablature, publications? | Without limits, a single user can degrade the gallery and search. |
 | Q-5 | What is the gallery's list of topics? | Defines the filters (FR-15.6). |
 | Q-6 | Should the gallery sort or highlight by popularity (number of copies)? | Changes discovery and creates an incentive to publish. |
@@ -78,6 +84,10 @@ Ordered by impact: the first ones block design decisions.
 | Q-17 | Does practicing another day's blocks count as a session for the day it was practiced? Can there be more than one completed session per day? | Affects M-1 and minutes per day. |
 | Q-18 | How many plans and exercises will the Team content have at launch, and who writes them? | It is the beginner's entry path (J-2). |
 | Q-19 | Should the product have a light theme, in addition to the design's dark one? | Not decided. |
+| Q-20 | What are the final prices, including the one for Brazil? | Blocks opening sales. |
+| Q-21 | What is the refund rule? | Must be in the terms before sales open (NFR-8.7). |
+| Q-22 | Do accounts created before sales open get a founder or lifetime price? | Must be decided before sales open; it cannot be offered fairly afterwards. |
+| Q-23 | Can a second trial be prevented without keeping a trace of a deleted account? | Conflicts with the promise that deletion erases everything (DR-6). |
 
 ## 4. Discrepancies between the design and this specification
 
