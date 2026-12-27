@@ -1,0 +1,238 @@
+defmodule Fretmonk.EntitlementsTest do
+  use Fretmonk.DataCase, async: true
+
+  import ExUnit.CaptureLog
+  import Fretmonk.AccountsFixtures
+
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Entitlements
+
+  @capabilities [
+    :clip_speed,
+    :audio_speed,
+    :add_backing_audio,
+    :speed_trainer,
+    :note_reader,
+    :edit_fretboard_regions,
+    :edit_caged,
+    :edit_drawings,
+    :view_fretboard_regions,
+    :view_caged,
+    :view_drawings
+  ]
+
+  defp set_tier(user, tier) do
+    Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^user.id), set: [tier: tier])
+  end
+
+  describe "the Pro table" do
+    test "equals today's behaviour" do
+      pro = Entitlements.for_tier(:pro)
+
+      assert pro.limits.plans == 100
+      assert pro.limits.active_plans == 3
+      assert pro.limits.clips_per_exercise == 20
+      assert pro.limits.audio_links_per_exercise == 20
+      assert pro.limits.tablatures_per_exercise == 8
+    end
+
+    test "is unlimited where today has no limit" do
+      pro = Entitlements.for_tier(:pro)
+
+      assert pro.limits.exercises == :unlimited
+      assert pro.limits.kept_takes_per_exercise == :unlimited
+      assert pro.limits.history_weeks == :unlimited
+    end
+
+    test "includes every capability" do
+      for capability <- @capabilities do
+        assert Entitlements.capability?(Entitlements.for_tier(:pro), capability)
+      end
+    end
+  end
+
+  describe "within?/2 and at_limit?/2" do
+    test "count is within a limit when it is below it" do
+      assert Entitlements.within?(0, 3)
+      assert Entitlements.within?(2, 3)
+      refute Entitlements.within?(3, 3)
+      refute Entitlements.within?(4, 3)
+      assert Entitlements.at_limit?(3, 3)
+      refute Entitlements.at_limit?(2, 3)
+    end
+
+    test ":unlimited is always within" do
+      assert Entitlements.within?(0, :unlimited)
+      assert Entitlements.within?(1_000_000, :unlimited)
+      refute Entitlements.at_limit?(1_000_000, :unlimited)
+    end
+
+    test "a limit of zero admits nothing" do
+      refute Entitlements.within?(0, 0)
+    end
+  end
+
+  describe "for_tier/1" do
+    test "reads atoms and strings" do
+      assert Entitlements.for_tier(:free).tier == :free
+      assert Entitlements.for_tier("free").tier == :free
+      assert Entitlements.for_tier(:pro).tier == :pro
+      assert Entitlements.for_tier("pro").tier == :pro
+    end
+
+    test "an unknown or missing tier is Pro and logs a warning without personal data" do
+      for unknown <- [nil, :gold, "gold"] do
+        log =
+          capture_log([level: :warning], fn ->
+            assert Entitlements.for_tier(unknown) == Entitlements.for_tier(:pro)
+          end)
+
+        assert log =~ "unknown account tier"
+        refute log =~ "gold"
+        refute log =~ "@"
+      end
+    end
+  end
+
+  describe "for_user_id/1" do
+    test "reads the stored tier" do
+      user = user_fixture()
+      assert Entitlements.for_user_id(user.id).tier == :pro
+
+      set_tier(user, :free)
+      assert Entitlements.for_user_id(user.id).tier == :free
+    end
+
+    test "a missing user is Pro" do
+      assert Entitlements.for_user_id(Ecto.UUID.generate()).tier == :pro
+    end
+  end
+
+  describe "limit/2" do
+    test "accepts an entry, a scope and a user" do
+      user = user_fixture()
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      assert Entitlements.limit(Entitlements.for_tier(:pro), :plans) == 100
+      assert Entitlements.limit(scope, :plans) == 100
+      assert Entitlements.limit(user, :plans) == 100
+    end
+
+    test "follows the user struct's tier" do
+      user = user_fixture()
+      assert Entitlements.limit(%{user | tier: :free}, :active_plans) == 1
+    end
+
+    test "a modified entry moves the limit" do
+      entry = put_in(Entitlements.for_tier(:pro).limits.active_plans, 2)
+      assert Entitlements.limit(entry, :active_plans) == 2
+    end
+  end
+
+  test "team_content/0 is the Pro entry" do
+    assert Entitlements.team_content() == Entitlements.for_tier(:pro)
+  end
+
+  describe "the Free table (recorded, applies to nobody)" do
+    test "has the Free values" do
+      free = Entitlements.for_tier(:free)
+
+      assert free.limits == %{
+               exercises: 30,
+               plans: 3,
+               active_plans: 1,
+               clips_per_exercise: 3,
+               audio_links_per_exercise: 0,
+               tablatures_per_exercise: 1,
+               kept_takes_per_exercise: 1,
+               history_weeks: 4
+             }
+    end
+
+    test "leaves out the editing, speed and trainer capability groups" do
+      free = Entitlements.for_tier(:free)
+
+      for capability <- [
+            :clip_speed,
+            :audio_speed,
+            :add_backing_audio,
+            :speed_trainer,
+            :note_reader,
+            :edit_fretboard_regions,
+            :edit_caged,
+            :edit_drawings
+          ] do
+        refute Entitlements.capability?(free, capability)
+      end
+    end
+
+    test "viewing regions, CAGED and drawings stays included in both tiers" do
+      for tier <- [:free, :pro],
+          capability <- [:view_fretboard_regions, :view_caged, :view_drawings] do
+        assert Entitlements.capability?(Entitlements.for_tier(tier), capability)
+      end
+    end
+
+    test "tiers/0 shows both tiers side by side" do
+      assert %{free: %{tier: :free}, pro: %{tier: :pro}} = Entitlements.tiers()
+    end
+
+    test "no real account is on Free: a new account is Pro" do
+      assert Entitlements.for_user(user_fixture()).tier == :pro
+    end
+  end
+
+  describe "safety/1" do
+    @safety_keys [
+      :blocks_per_day,
+      :measures_per_tablature,
+      :take_ms,
+      :publications_per_window,
+      :publication_window_s
+    ]
+
+    test "is an integer for every key, never :unlimited" do
+      for key <- @safety_keys do
+        value = Entitlements.safety(key)
+        assert value in 1..1_000_000
+      end
+    end
+
+    test "does not depend on the tier" do
+      # safety/1 takes no subject; the limit tables of both tiers hold none of its keys.
+      for key <- @safety_keys, tier <- [:free, :pro] do
+        refute Map.has_key?(Entitlements.for_tier(tier).limits, key)
+      end
+    end
+  end
+
+  test "no function of the module writes the tier" do
+    {:ok, source} = File.read("lib/fretmonk/entitlements.ex")
+
+    refute source =~ ~r/Repo\.(update|insert|delete)/
+    refute source =~ "Ecto.Changeset"
+  end
+
+  describe "device constants equal the safety limits (R-08)" do
+    defp ts_constant(path, name) do
+      source = File.read!(path)
+      [_, value] = Regex.run(~r/export const #{name}\s*=\s*([\d_]+)/, source)
+      value |> String.replace("_", "") |> String.to_integer()
+    end
+
+    test "blocks per day" do
+      assert ts_constant("assets/js/plan/model.ts", "MAX_BLOCKS_PER_DAY") ==
+               Entitlements.safety(:blocks_per_day)
+    end
+
+    test "measures per tablature" do
+      assert ts_constant("assets/js/tablature/model.ts", "MAX_MEASURES") ==
+               Entitlements.safety(:measures_per_tablature)
+    end
+
+    test "take length" do
+      assert ts_constant("assets/js/practice/recorder_model.ts", "MAX_TAKE_MS") ==
+               Entitlements.safety(:take_ms)
+    end
+  end
+end

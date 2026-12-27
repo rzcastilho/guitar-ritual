@@ -330,7 +330,9 @@ defmodule Fretmonk.Plans.ManagementTest do
 
     test "refuses past the limit and creates nothing" do
       scope = scope_fixture()
-      for n <- 1..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}")
+
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
+          do: plan_fixture(scope, name: "P#{n}")
 
       assert {:limit, 100} = Plans.create_plan(scope, Ecto.UUID.generate(), "One more")
       assert length(Plans.list_plans(scope)) == 100
@@ -557,7 +559,10 @@ defmodule Fretmonk.Plans.ManagementTest do
 
     test "refuses past the limit and creates nothing" do
       scope = scope_fixture()
-      for n <- 1..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}")
+
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
+          do: plan_fixture(scope, name: "P#{n}")
+
       source = hd(Plans.list_plans(scope))
 
       assert {:limit, 100} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), source.id)

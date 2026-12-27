@@ -401,4 +401,104 @@ defmodule Fretmonk.AccountsTest do
       assert Repo.reload!(user).animate_session_end == false
     end
   end
+
+  describe "the stored tier (057)" do
+    test "a user created at sign-in is Pro" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+      assert user.tier == :pro
+      assert Repo.reload!(user).tier == :pro
+    end
+
+    test "a row inserted without the column reads Pro" do
+      id = Ecto.UUID.bingenerate()
+
+      Repo.query!(
+        "INSERT INTO users (id, provider, provider_uid, email, last_access_at, inserted_at, updated_at) " <>
+          "VALUES ($1, 'google', $2, $3, now(), now(), now())",
+        [id, unique_provider_uid(), "plain#{System.unique_integer([:positive])}@example.com"]
+      )
+
+      assert %User{tier: :pro} = Repo.get!(User, Ecto.UUID.cast!(id))
+    end
+
+    test "the database refuses an unknown tier and a NULL tier" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+
+      assert_raise Postgrex.Error, ~r/users_tier_check/, fn ->
+        Repo.query!("UPDATE users SET tier = 'gold' WHERE id = $1", [Ecto.UUID.dump!(user.id)])
+      end
+    end
+
+    test "the database refuses NULL" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+
+      assert_raise Postgrex.Error, ~r/not_null_violation|null value/, fn ->
+        Repo.query!("UPDATE users SET tier = NULL WHERE id = $1", [Ecto.UUID.dump!(user.id)])
+      end
+    end
+  end
+
+  describe "the stored tier ignores every request (057, FR-012)" do
+    defp set_free!(user) do
+      Repo.update_all(from(u in User, where: u.id == ^user.id), set: [tier: :free])
+      Repo.reload!(user)
+    end
+
+    test "the identity, locale, theme and animation changesets never cast :tier" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+      user = set_free!(user)
+
+      for attrs <- [%{"tier" => "pro"}, %{tier: :pro}, %{"tier" => "pro", "name" => "Ana"}] do
+        for cs <- [
+              User.identity_changeset(user, attrs),
+              User.locale_changeset(user, attrs),
+              User.theme_changeset(user, attrs),
+              User.session_end_animation_changeset(user, attrs)
+            ] do
+          refute Map.has_key?(cs.changes, :tier)
+        end
+      end
+    end
+
+    test "preference updates carrying a tier leave the stored tier unchanged" do
+      {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
+      user = set_free!(user)
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      assert {:ok, _} = Accounts.update_theme(scope, :dark)
+      assert {:ok, _} = Accounts.update_locale(scope, "pt-BR")
+      assert {:ok, _} = Accounts.update_session_end_animation(scope, false)
+
+      # forged fields reach the changesets only as attrs; the stored value must survive them
+      for attrs <- [%{"tier" => "pro", "theme" => "light"}, %{tier: :pro, theme: :light}] do
+        assert {:ok, _} = user |> User.theme_changeset(attrs) |> Repo.update()
+      end
+
+      assert Repo.reload!(user).tier == :free
+    end
+
+    test "a returning sign-in keeps the stored tier, a forged tier in the identity is ignored" do
+      identity = valid_identity()
+      {:ok, user} = Accounts.sign_in_with_identity(identity)
+      assert user.tier == :pro
+      set_free!(user)
+
+      assert {:ok, again} = Accounts.sign_in_with_identity(identity)
+      assert again.id == user.id
+      assert again.tier == :free
+      assert Repo.reload!(user).tier == :free
+
+      forged = Map.merge(identity, %{"tier" => "pro", tier: :pro, name: "Renamed"})
+      assert {:ok, third} = Accounts.sign_in_with_identity(forged)
+      assert third.tier == :free
+      assert Repo.reload!(user).tier == :free
+    end
+
+    test "a new account is Pro even when the identity claims a tier" do
+      identity = Map.merge(valid_identity(), %{"tier" => "free", tier: :free})
+      assert {:ok, user} = Accounts.sign_in_with_identity(identity)
+      assert user.tier == :pro
+      assert Repo.reload!(user).tier == :pro
+    end
+  end
 end

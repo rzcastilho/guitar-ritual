@@ -147,8 +147,9 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       view |> element("#plans-activate-#{fourth.id}") |> render_click()
 
-      assert has_element?(view, "#flash-error")
-      assert length(Plans.list_active_plans(scope)) == 3
+      max_active = Fretmonk.Entitlements.limit(scope, :active_plans)
+      assert has_element?(view, "#flash-error", Integer.to_string(max_active))
+      assert length(Plans.list_active_plans(scope)) == max_active
       refute has_element?(view, "#plans-active-tag-#{fourth.id}")
       assert has_element?(view, "#plans-activate-#{fourth.id}")
 
@@ -218,7 +219,8 @@ defmodule FretmonkWeb.PlansLiveTest do
     end
 
     test "Novo plano at the limit flashes and creates nothing", %{conn: conn, scope: scope} do
-      for n <- 3..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}", active: false)
+      for n <- 3..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
+          do: plan_fixture(scope, name: "P#{n}", active: false)
 
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-new") |> render_click()
@@ -253,7 +255,8 @@ defmodule FretmonkWeb.PlansLiveTest do
       scope: scope,
       first: first
     } do
-      for n <- 3..Plans.max_plans(), do: plan_fixture(scope, name: "P#{n}", active: false)
+      for n <- 3..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
+          do: plan_fixture(scope, name: "P#{n}", active: false)
 
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-duplicate-#{first.id}") |> render_click()
@@ -647,6 +650,117 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       render_click(view, "move_plan", %{params | "request_id" => Ecto.UUID.generate()})
       assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [zeta.id, alpha.id]
+    end
+  end
+
+  describe "a request cannot claim another tier or limit (057, FR-012)" do
+    defp stored_tier(user),
+      do:
+        Fretmonk.Repo.one!(
+          from u in Fretmonk.Accounts.User, where: u.id == ^user.id, select: u.tier
+        )
+
+    defp set_stored_tier!(user, tier),
+      do:
+        Fretmonk.Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^user.id),
+          set: [tier: tier]
+        )
+
+    @forged %{
+      "tier" => "free",
+      "limit" => "0",
+      "max_active_plans" => "0",
+      "max_plans" => "0",
+      "entitlements" => %{"tier" => "free", "active_plans" => "0"}
+    }
+    @forged_up %{
+      "tier" => "pro",
+      "limit" => "999",
+      "max_active_plans" => "999",
+      "max_plans" => "999",
+      "entitlements" => %{"tier" => "pro", "active_plans" => "999"}
+    }
+
+    test "activating: a forged higher claim does not lift the refusal", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      for n <- 1..3, do: plan_fixture(scope, name: "Active #{n}", active: true)
+      fourth = plan_fixture(scope, name: "Fourth", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-activate-#{fourth.id}") |> render_click(@forged_up)
+
+      assert has_element?(
+               view,
+               "#flash-error",
+               Integer.to_string(Fretmonk.Entitlements.limit(scope, :active_plans))
+             )
+
+      assert length(Plans.list_active_plans(scope)) == 3
+      assert stored_tier(user) == :pro
+    end
+
+    test "activating: a forged lower claim does not lock a Pro account", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      plan_fixture(scope, name: "First", active: true)
+      second = plan_fixture(scope, name: "Second", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-activate-#{second.id}") |> render_click(@forged)
+
+      assert has_element?(view, "#plans-active-tag-#{second.id}")
+      assert length(Plans.list_active_plans(scope)) == 2
+      assert stored_tier(user) == :pro
+    end
+
+    test "activating: a stored Free account is bound by its own limit whatever it claims", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      plan_fixture(scope, name: "First", active: true)
+      second = plan_fixture(scope, name: "Second", active: false)
+      set_stored_tier!(user, :free)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-activate-#{second.id}") |> render_click(@forged_up)
+
+      free_max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :active_plans)
+      assert has_element?(view, "#flash-error", Integer.to_string(free_max))
+      assert length(Plans.list_active_plans(scope)) == free_max
+      assert stored_tier(user) == :free
+    end
+
+    test "creating: the stored tier decides, the claim is ignored", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      for n <- 1..3, do: plan_fixture(scope, name: "Plan #{n}", active: false)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      # Pro: a fourth plan is allowed even when the request claims Free.
+      render_click(view, "create_plan", Map.put(@forged, "request_id", Ecto.UUID.generate()))
+      assert length(Plans.list_plans(scope)) == 4
+
+      set_stored_tier!(user, :free)
+      {:ok, free_view, _} = live(conn, ~p"/plans")
+
+      # Free: the fifth is refused even when the request claims Pro.
+      render_click(
+        free_view,
+        "create_plan",
+        Map.put(@forged_up, "request_id", Ecto.UUID.generate())
+      )
+
+      assert has_element?(free_view, "#flash-error")
+      assert length(Plans.list_plans(scope)) == 4
+      assert stored_tier(user) == :free
     end
   end
 end

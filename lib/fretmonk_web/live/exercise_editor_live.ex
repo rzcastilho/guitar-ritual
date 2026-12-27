@@ -11,6 +11,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   import FretmonkWeb.ExerciseComponents
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises
 
   alias Fretmonk.Exercises.{
@@ -29,13 +30,16 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   alias Fretmonk.Plans
   alias Fretmonk.YouTube
 
-  @max_clips 20
-  @max_audio 20
-
   @impl true
   def mount(_params, _session, socket) do
+    entitlements = Entitlements.for_scope(socket.assigns.current_scope)
+
     {:ok,
      assign(socket,
+       entitlements: entitlements,
+       max_clips: Entitlements.limit(entitlements, :clips_per_exercise),
+       max_audio: Entitlements.limit(entitlements, :audio_links_per_exercise),
+       max_tablatures: Entitlements.limit(entitlements, :tablatures_per_exercise),
        exercise: nil,
        template: nil,
        prefill: nil,
@@ -110,7 +114,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     )
     |> assign_clips(clips)
     |> assign_audio(audio)
-    |> assign_form(Exercises.change_exercise(exercise))
+    |> assign_form(Exercises.change_exercise(socket.assigns.current_scope, exercise))
   end
 
   defp new_draft(_scope, nil),
@@ -179,7 +183,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         )
         |> assign_clips(draft_clips(exercise))
         |> assign_audio(draft_audio(exercise))
-        |> assign_form(Exercises.change_exercise(exercise))
+        |> assign_form(Exercises.change_exercise(socket.assigns.current_scope, exercise))
     end
   end
 
@@ -189,7 +193,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     do: {:noreply, put_flash(socket, :info, gettext("exercise.template.read_only"))}
 
   def handle_event("validate", %{"exercise" => params}, socket) do
-    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
+    changeset =
+      Exercises.change_exercise(
+        socket.assigns.current_scope,
+        base(socket),
+        without_hook_fields(params)
+      )
 
     {:noreply,
      socket
@@ -203,18 +212,28 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # (not part of the form) start again.
   def handle_event("recover", params, socket) do
     params = Map.get(params, "exercise", %{})
-    changeset = Exercises.change_exercise(base(socket), without_hook_fields(params))
-    clips = recovered_clips(params)
+
+    changeset =
+      Exercises.change_exercise(
+        socket.assigns.current_scope,
+        base(socket),
+        without_hook_fields(params)
+      )
+
+    clips = recovered_clips(params, socket.assigns.max_clips)
 
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
-     |> assign(:tablature_draft, recovered_tablatures(base(socket), params))
+     |> assign(
+       :tablature_draft,
+       recovered_tablatures(base(socket), params, socket.assigns.max_tablatures)
+     )
      |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign(:chords_draft, recovered_chords(params))
      |> assign(:label_mode_draft, recovered_label_mode(params))
      |> assign_clips(clips)
-     |> assign_audio(recovered_audio(params))
+     |> assign_audio(recovered_audio(params, socket.assigns.max_audio))
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
 
@@ -228,9 +247,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        |> assign(:clip_alert, nil)
        |> assign_clip_form(params, socket.assigns.clip_attempted?)}
 
-  # The 20-clip limit is also enforced here, since the disabled button can be bypassed.
-  def handle_event("add_clip", _params, %{assigns: %{clips: clips}} = socket)
-      when length(clips) >= @max_clips,
+  # The clip limit is also enforced here, since the disabled button can be bypassed.
+  def handle_event("add_clip", _params, %{assigns: %{clips: clips, max_clips: max}} = socket)
+      when is_integer(max) and length(clips) >= max,
       do: {:noreply, socket}
 
   def handle_event("add_clip", %{"clip" => params}, socket) do
@@ -285,13 +304,17 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        |> assign(:audio_alert, nil)
        |> assign_audio_form(params, socket.assigns.audio_attempted?)}
 
-  # The 20-item limit is also enforced here, since the disabled button can be bypassed.
-  def handle_event("add_audio", %{"audio" => params}, %{assigns: %{audio_items: items}} = socket)
-      when length(items) >= @max_audio do
+  # The audio-link limit is also enforced here, since the disabled button can be bypassed.
+  def handle_event(
+        "add_audio",
+        %{"audio" => params},
+        %{assigns: %{audio_items: items, max_audio: max}} = socket
+      )
+      when is_integer(max) and length(items) >= max do
     {:noreply,
      socket
      |> assign(audio_announcement: nil)
-     |> assign(:audio_alert, translate_error({"audio.error.limit", count: @max_audio}))
+     |> assign(:audio_alert, translate_error({"audio.error.limit", count: max}))
      |> assign_audio_form(params, socket.assigns.audio_attempted?)}
   end
 
@@ -379,7 +402,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
          )
          |> assign_clips(draft_clips(latest))
          |> assign_audio(draft_audio(latest))
-         |> assign_form(Exercises.change_exercise(latest))
+         |> assign_form(Exercises.change_exercise(socket.assigns.current_scope, latest))
          |> push_event("tablature:stored", Tablature.to_payload(latest))
          |> push_event("fretboard:stored", fretboard_event(latest))
          |> push_event("chords:stored", chords_event(latest))}
@@ -490,14 +513,18 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       {:error, :stale, _latest} ->
         socket
         |> assign(confirm: :stale, saved?: false, warnings: [])
-        |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> assign_form(
+          Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
+        )
         |> save_result("stale")
         |> push_event("exercise:open_dialog", %{id: "stale-exercise-dialog"})
 
       {:error, :not_found} ->
         socket
         |> assign(confirm: :deleted_elsewhere, saved?: false, warnings: [])
-        |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> assign_form(
+          Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
+        )
         |> save_result("deleted_elsewhere")
 
       {:error, :template} ->
@@ -508,7 +535,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       :failed ->
         socket
         |> assign(saved?: false, warnings: [])
-        |> assign_form(Exercises.change_exercise(base(socket), params))
+        |> assign_form(
+          Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
+        )
         |> save_result("failed")
     end
   end
@@ -552,7 +581,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       |> assign(attempted?: false, saved?: true, warnings: warnings)
       |> assign(:clips, stored_clips(socket.assigns.clips, exercise))
       |> assign(:audio_items, stored_audio(socket.assigns.audio_items, exercise))
-      |> assign_form(Exercises.change_exercise(exercise))
+      |> assign_form(Exercises.change_exercise(socket.assigns.current_scope, exercise))
 
     cond do
       created? and socket.assigns.from == :plan ->
@@ -575,11 +604,11 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     do: Map.drop(params, ["clips", "audio_items", "tablatures", "tuning", "fretboard", "chords"])
 
   # The draft of the tablature section from a recovered form: decoded with the same rules as
-  # `Tablature.decode_list/1`, keeping the stored value when it is not valid (editor-form.md § 3).
-  defp recovered_tablatures(base, params) do
+  # `Tablature.decode_list/2`, keeping the stored value when it is not valid (editor-form.md § 3).
+  defp recovered_tablatures(base, params, max) do
     tuning = recovered_tuning(params["tuning"], base.tuning)
 
-    case Tablature.decode_list(params["tablatures"]) do
+    case Tablature.decode_list(params["tablatures"], max) do
       {:ok, tablatures} ->
         Tablature.to_payload(%{tuning: tuning, tablatures: tablatures})
 
@@ -711,7 +740,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   end
 
   # Rows with a missing or malformed value are dropped; a missing `clips` means none.
-  defp recovered_clips(%{"clips" => rows}) when is_map(rows) do
+  defp recovered_clips(%{"clips" => rows}, max) when is_map(rows) do
     rows
     |> Enum.flat_map(fn {index, row} ->
       with {position, ""} <- Integer.parse(to_string(index)),
@@ -724,10 +753,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.map(&elem(&1, 1))
     |> Enum.uniq_by(& &1.key)
-    |> Enum.take(@max_clips)
+    |> take_up_to(max)
   end
 
-  defp recovered_clips(_params), do: []
+  defp recovered_clips(_params, _max), do: []
 
   defp recovered_clip(%{"key" => key, "video_id" => video_id} = row)
        when is_binary(key) and is_binary(video_id) do
@@ -879,7 +908,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp stored_audio(_draft, exercise), do: draft_audio(exercise)
 
   # Rows with a missing or malformed value are dropped; a missing `audio_items` means none.
-  defp recovered_audio(%{"audio_items" => rows}) when is_map(rows) do
+  defp recovered_audio(%{"audio_items" => rows}, max) when is_map(rows) do
     rows
     |> Enum.flat_map(fn {index, row} ->
       with {position, ""} <- Integer.parse(to_string(index)),
@@ -892,10 +921,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.map(&elem(&1, 1))
     |> Enum.uniq_by(& &1.key)
-    |> Enum.take(@max_audio)
+    |> take_up_to(max)
   end
 
-  defp recovered_audio(_params), do: []
+  defp recovered_audio(_params, _max), do: []
+
+  defp take_up_to(list, :unlimited), do: list
+  defp take_up_to(list, max), do: Enum.take(list, max)
 
   defp recovered_audio_item(%{"key" => key, "url" => url} = row)
        when is_binary(key) and is_binary(url) do
@@ -1188,6 +1220,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             clip_form={@clip_form}
             announcement={@clip_announcement}
             alert={@clip_alert}
+            max={@max_clips}
           />
 
           <.audio_section
@@ -1195,10 +1228,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             audio_form={@audio_form}
             announcement={@audio_announcement}
             alert={@audio_alert}
+            max={@max_audio}
           />
 
           <.tablature_section
             form={@form}
+            max={@max_tablatures}
             initial={
               @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
             }

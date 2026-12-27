@@ -95,7 +95,11 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
       # The copy stays saved, inactive: close the question and say why it was not activated.
       {:limit, :active_plans} ->
-        message = gettext("plans.error.active_limit", count: Plans.max_active_plans())
+        message =
+          gettext("plans.error.active_limit",
+            count: Plans.max_active_plans(socket.assigns.current_scope)
+          )
+
         {:noreply, assign(socket, copy: nil, copy_error: message)}
 
       _ ->

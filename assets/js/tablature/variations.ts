@@ -12,7 +12,6 @@ import {
   type Variation,
 } from "./model"
 
-export const MAX_TABLATURES = 8
 export const MAX_LABEL = 40
 export const MIN_TEMPO = 40
 export const MAX_TEMPO = 240
@@ -33,6 +32,8 @@ export type VariationItem = {
 export type VariationsState = {
   items: readonly VariationItem[]
   selected: number
+  /** The account's variation limit, delivered by the server with the screen (FR-016). */
+  max: number
 }
 
 export type ProblemKey = "label_long" | "label_required" | "label_duplicate" | "tempo"
@@ -48,8 +49,14 @@ export const normalize = (label: string): string => label.trim().toLowerCase()
 
 const codePoints = (text: string): number => Array.from(text).length
 
-/** State from the server payload (`data-initial`, `tablature:stored`); selection is the first. */
-export function fromPayload(payload: {tuning?: Tuning; tablatures: readonly Variation[]}): VariationsState {
+/**
+ * State from the server payload (`data-initial`, `tablature:stored`); selection is the first.
+ * `max` is the account's limit; a missing or invalid one never refuses sooner than the server.
+ */
+export function fromPayload(
+  payload: {tuning?: Tuning; tablatures: readonly Variation[]},
+  max: number = Number.POSITIVE_INFINITY,
+): VariationsState {
   const tuning = payload.tuning ?? "standard"
   const items = payload.tablatures.map((v) => ({
     label: v.label ?? "",
@@ -57,8 +64,8 @@ export function fromPayload(payload: {tuning?: Tuning; tablatures: readonly Vari
     tab: tabFromPayload({...v, tuning}),
   }))
   return items.length > 0
-    ? {items, selected: 0}
-    : {items: [{label: "", tempoHint: null, tab: defaultState()}], selected: 0}
+    ? {items, selected: 0, max}
+    : {items: [{label: "", tempoHint: null, tab: defaultState()}], selected: 0, max}
 }
 
 export const current = (state: VariationsState): VariationItem => state.items[state.selected]
@@ -101,7 +108,7 @@ export function defaultLabel(labels: readonly string[]): string {
   }
 }
 
-export const canAdd = (state: VariationsState): boolean => state.items.length < MAX_TABLATURES
+export const canAdd = (state: VariationsState): boolean => state.items.length < state.max
 export const canRemove = (state: VariationsState): boolean => state.items.length > 1
 
 function append(state: VariationsState, tab: TabState, tempoHint: TempoHint): VariationsState {
@@ -113,7 +120,7 @@ function append(state: VariationsState, tab: TabState, tempoHint: TempoHint): Va
   }
   const label = defaultLabel(items.map((item) => item.label))
   items.push({label, tempoHint, tab})
-  return {items, selected: items.length - 1}
+  return {...state, items, selected: items.length - 1}
 }
 
 /** A new blank tablature (4/4, 2 measures, the shared tuning), selected. */
@@ -154,14 +161,14 @@ export function move(state: VariationsState, from: number, to: number): Variatio
   const [moved] = items.splice(from, 1)
   items.splice(to, 0, moved)
   const selectedItem = state.items[state.selected]
-  return {items, selected: items.indexOf(selectedItem)}
+  return {...state, items, selected: items.indexOf(selectedItem)}
 }
 
 /** Removes tablature `index` (never the last one) and selects `min(index, n - 2)`. */
 export function remove(state: VariationsState, index: number): VariationsState {
   if (!canRemove(state) || index < 0 || index >= state.items.length) return state
   const items = state.items.filter((_, i) => i !== index)
-  return {items, selected: Math.min(index, items.length - 1)}
+  return {...state, items, selected: Math.min(index, items.length - 1)}
 }
 
 /** The client mirror of the list rules L4–L7 (data-model.md § 3). */

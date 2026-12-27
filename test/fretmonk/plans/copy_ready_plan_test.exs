@@ -556,12 +556,27 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
       scope: scope,
       source: source
     } do
-      for n <- 1..Plans.max_plans(),
+      for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: {:ok, _} = Plans.create_plan(scope, Ecto.UUID.generate(), "P #{n}")
 
       before = counts(scope)
 
       assert {:limit, 100} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+      assert counts(scope) == before
+    end
+
+    test "the copy is refused at the stored tier's plan limit", %{scope: scope, source: source} do
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [tier: :free]
+      )
+
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :plans)
+
+      for n <- 1..max, do: {:ok, _} = Plans.create_plan(scope, Ecto.UUID.generate(), "P #{n}")
+
+      before = counts(scope)
+
+      assert {:limit, ^max} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
       assert counts(scope) == before
     end
 
