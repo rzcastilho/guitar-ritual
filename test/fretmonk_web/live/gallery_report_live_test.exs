@@ -174,6 +174,9 @@ defmodule FretmonkWeb.GalleryReportLiveTest do
     end
 
     test "a team plan offers no report control and forged events create nothing", %{conn: conn} do
+      Fretmonk.TemplatesFixtures.template_fixture(%{key: "chromatic-1-2-3-4"})
+      Fretmonk.GalleryFixtures.load_plans!([Fretmonk.GalleryFixtures.plan_input(%{key: "week"})])
+
       {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
 
       refute has_element?(view, "#gallery-report-button")
@@ -231,13 +234,17 @@ defmodule FretmonkWeb.GalleryReportLiveTest do
   end
 
   describe "signed out" do
-    test "is redirected to sign-in", %{publication: publication} do
+    test "a visitor is offered no report, and a forged one is ignored", %{
+      publication: publication
+    } do
       conn = Phoenix.ConnTest.build_conn()
+      reports = Repo.aggregate(Report, :count)
 
-      assert {:error, {:redirect, %{to: to}}} =
-               live(conn, ~p"/gallery/publications/#{publication.id}")
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      refute has_element?(view, "#gallery-report-button")
 
-      assert to =~ "sign"
+      render_hook(view, "send_report", %{"report_form" => %{"reason" => "other"}})
+      assert Repo.aggregate(Report, :count) == reports
     end
   end
 end

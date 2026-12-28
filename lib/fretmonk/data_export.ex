@@ -20,6 +20,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Languages
   alias Fretmonk.Plans.{Block, Plan, Tool}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
+  alias Fretmonk.Publications.Publication
   alias Fretmonk.Repo
   alias Fretmonk.Templates
 
@@ -77,6 +78,7 @@ defmodule Fretmonk.DataExport do
       {"account", account(user)},
       {"exercises", Enum.map(exercises, &exercise(&1, user))},
       {"plans", plans(scope, user)},
+      {"publications", publications(user)},
       {"tempo_log", tempo_log(user, own_ids)},
       {"sessions", sessions(user)}
     ])
@@ -279,6 +281,29 @@ defmodule Fretmonk.DataExport do
       {"tools", block.tools |> Tool.readable() |> Enum.map(&Atom.to_string/1)},
       {"notes", block.notes || ""}
     ])
+  end
+
+  # --- publications ------------------------------------------------------------------------
+
+  # What the user shared, of any status, and how far it reaches (FR-015b). The snapshot is not
+  # repeated: the plans section already exports the source plan.
+  defp publications(user) do
+    Repo.all(
+      from(p in Publication,
+        where: p.user_id == ^user.id,
+        order_by: [asc: p.published_at, asc: p.id]
+      )
+    )
+    |> Enum.map(fn p ->
+      object([
+        {"id", p.id},
+        {"title", p.title},
+        {"status", Atom.to_string(p.status)},
+        {"reach", Atom.to_string(p.reach)},
+        {"made_public_at", p.made_public_at && timestamp(p.made_public_at)},
+        {"published_at", timestamp(p.published_at)}
+      ])
+    end)
   end
 
   # --- tempo log and sessions --------------------------------------------------------------

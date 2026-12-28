@@ -12,6 +12,10 @@ config :fretmonk,
   # date check must accept them whatever the real date is.
   practice_date_window_days: 36_500
 
+# Every Playwright request comes from 127.0.0.1: the existing specs must never get a 429. The
+# limit specs use their own addresses (`x-e2e-client-ip`) and the test-only exhaust route.
+config :fretmonk, FretmonkWeb.PublicPlanLimiter, limit: 100_000, window_s: 60
+
 # YouTube lookups are served by the test-only routes of the e2e endpoint. The plain HTTP
 # listener only redirects, so the lookup goes to the HTTPS one (self-signed certificate).
 config :fretmonk, :youtube,

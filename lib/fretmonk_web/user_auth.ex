@@ -129,10 +129,7 @@ defmodule FretmonkWeb.UserAuth do
   after sign-out.
   """
   def require_authenticated(conn, _opts) do
-    conn =
-      conn
-      |> put_resp_header("cache-control", "no-store, private")
-      |> put_resp_header("pragma", "no-cache")
+    conn = put_no_store(conn, [])
 
     case conn.assigns[:current_scope] do
       nil ->
@@ -144,6 +141,13 @@ defmodule FretmonkWeb.UserAuth do
       _scope ->
         conn
     end
+  end
+
+  @doc "Marks the response as never cacheable (shared by the gated pipelines)."
+  def put_no_store(conn, _opts) do
+    conn
+    |> put_resp_header("cache-control", "no-store, private")
+    |> put_resp_header("pragma", "no-cache")
   end
 
   defp return_to_for(%Plug.Conn{method: "GET"} = conn) do
@@ -197,28 +201,71 @@ defmodule FretmonkWeb.UserAuth do
   `on_mount(:require_authenticated)`: validates the session on every mount and
   reconnect, then on every client event, so a session revoked in another tab or
   expired while idle ends on the next interaction (no background timer).
+
+  `on_mount(:mount_current_scope)`, for the pages a visitor may read (spec 059, R-09): a valid
+  token behaves like `:require_authenticated`; a missing or revoked token does not redirect,
+  `current_scope` is `nil`, the language is the request's, taken from `"visitor_locale"` (see
+  `visitor_session/1`), and only the `current_path` hook is attached.
   """
   def on_mount(:require_authenticated, _params, session, socket) do
     token = session[@token_key]
 
     case Accounts.fetch_scope_by_token(token) do
-      nil ->
-        {:halt, restrict(socket, nil)}
-
-      scope ->
-        socket =
-          socket
-          |> Phoenix.Component.assign(:current_scope, scope)
-          |> put_socket_locale(scope, session)
-          |> Phoenix.LiveView.attach_hook(:current_path, :handle_params, &track_path/3)
-          |> Phoenix.LiveView.attach_hook(:revalidate_session, :handle_event, fn _event,
-                                                                                 _params,
-                                                                                 socket ->
-            revalidate(socket, token)
-          end)
-
-        {:cont, socket}
+      nil -> {:halt, restrict(socket, nil)}
+      scope -> {:cont, mount_scope(socket, scope, token, session)}
     end
+  end
+
+  def on_mount(:mount_current_scope, _params, session, socket) do
+    token = session[@token_key]
+
+    case Accounts.fetch_scope_by_token(token) do
+      nil -> {:cont, mount_visitor(socket, session)}
+      scope -> {:cont, mount_scope(socket, scope, token, session)}
+    end
+  end
+
+  @doc """
+  The LiveView session of the visitor pages (`live_session ... session: {UserAuth, :visitor_session, []}`):
+  the request language, so the connected mount speaks the language of the dead render without
+  a session cookie, and the client address the dead render resolved (`"client_address"`, spec 059
+  FR-023), which the connected socket counts its navigations against.
+  """
+  @spec visitor_session(Plug.Conn.t()) :: %{required(String.t()) => String.t()}
+  def visitor_session(%Plug.Conn{} = conn) do
+    session = %{"client_address" => FretmonkWeb.ClientAddress.format(conn)}
+
+    case conn.assigns[:locale] do
+      code when is_binary(code) -> Map.put(session, "visitor_locale", code)
+      _ -> session
+    end
+  end
+
+  defp mount_scope(socket, scope, token, session) do
+    socket
+    |> Phoenix.Component.assign(:current_scope, scope)
+    |> put_socket_locale(scope, session)
+    |> Phoenix.LiveView.attach_hook(:current_path, :handle_params, &track_path/3)
+    |> Phoenix.LiveView.attach_hook(:revalidate_session, :handle_event, fn _event,
+                                                                           _params,
+                                                                           socket ->
+      revalidate(socket, token)
+    end)
+  end
+
+  defp mount_visitor(socket, session) do
+    code = session["visitor_locale"]
+    code = if Languages.supported?(code), do: code, else: Languages.default()
+
+    Gettext.put_locale(
+      FretmonkWeb.Gettext,
+      FretmonkWeb.Plugs.Locale.pseudo_locale(session) || Languages.gettext_locale(code)
+    )
+
+    socket
+    |> Phoenix.Component.assign(:current_scope, nil)
+    |> Phoenix.Component.assign(:locale, code)
+    |> Phoenix.LiveView.attach_hook(:current_path, :handle_params, &track_path/3)
   end
 
   defp put_socket_locale(socket, %Accounts.Scope{user: %{locale: locale}}, session) do

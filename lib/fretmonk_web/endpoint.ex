@@ -15,8 +15,8 @@ defmodule FretmonkWeb.Endpoint do
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options]]
+    websocket: [connect_info: [:peer_data, session: @session_options]],
+    longpoll: [connect_info: [:peer_data, session: @session_options]]
 
   # First, so every address (assets and /sw.js included) is covered.
   plug FretmonkWeb.Plugs.ForceSSL

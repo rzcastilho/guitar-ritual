@@ -8,7 +8,14 @@ defmodule FretmonkWeb.ReturnToTest do
     {"/practice", "/practice"},
     {"/exercises?tab=scales&page=2", "/exercises?tab=scales&page=2"},
     {"/plan?x=1#section", "/plan?x=1"},
-    {"/terms", "/terms"}
+    {"/terms", "/terms"},
+    {"/gallery/plans/week", "/gallery/plans/week"},
+    {"/gallery/plans/week?level=beginner&topic=scales",
+     "/gallery/plans/week?level=beginner&topic=scales"},
+    {"/gallery/plans/week/exercises/chromatic-1-2-3-4",
+     "/gallery/plans/week/exercises/chromatic-1-2-3-4"},
+    {"/gallery/publications/0f0e0d0c-0b0a-4000-8000-000000000000?level=beginner",
+     "/gallery/publications/0f0e0d0c-0b0a-4000-8000-000000000000?level=beginner"}
   ]
 
   @rejected [

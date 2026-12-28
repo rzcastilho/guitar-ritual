@@ -165,4 +165,110 @@ defmodule FretmonkWeb.UserAuthTest do
       assert flash["restricted"]
     end
   end
+
+  # `on_mount(:mount_current_scope)` serves the plan pages a visitor may read (spec 059, R-09).
+  # The hooks are driven on a bare socket: a route test needs the visitor view of the plan page.
+  describe "mount_current_scope" do
+    alias Phoenix.LiveView.{Lifecycle, Socket}
+
+    defp bare_socket do
+      %Socket{
+        router: FretmonkWeb.Router,
+        endpoint: FretmonkWeb.Endpoint,
+        view: FretmonkWeb.GalleryPlanLive,
+        assigns: %{__changed__: %{}, flash: %{}},
+        private: %{lifecycle: %Lifecycle{}, live_temp: %{}}
+      }
+    end
+
+    defp mount_scope(session) do
+      {:cont, socket} =
+        FretmonkWeb.UserAuth.on_mount(:mount_current_scope, %{}, session, bare_socket())
+
+      {:cont, socket} = FretmonkWeb.FrameHooks.on_mount(:default, %{}, session, socket)
+      socket
+    end
+
+    defp event(socket, name, params), do: Lifecycle.handle_event(name, params, socket)
+
+    test "visitor_session carries the request language and the client address, nothing else" do
+      conn = Plug.Conn.assign(Phoenix.ConnTest.build_conn(), :locale, "pt-BR")
+
+      assert FretmonkWeb.UserAuth.visitor_session(conn) ==
+               %{"visitor_locale" => "pt-BR", "client_address" => "127.0.0.1"}
+
+      assert FretmonkWeb.UserAuth.visitor_session(Phoenix.ConnTest.build_conn()) ==
+               %{"client_address" => "127.0.0.1"}
+    end
+
+    test "no token assigns a nil scope and the request language" do
+      socket = mount_scope(%{"visitor_locale" => "en-US"})
+
+      assert socket.assigns.current_scope == nil
+      assert socket.assigns.locale == "en-US"
+      assert Gettext.get_locale(FretmonkWeb.Gettext) == Fretmonk.Languages.gettext_locale("en-US")
+    end
+
+    test "an unsupported or missing visitor language falls back to the default" do
+      for session <- [%{}, %{"visitor_locale" => "xx"}] do
+        socket = mount_scope(session)
+        assert socket.assigns.locale == Fretmonk.Languages.default()
+      end
+    end
+
+    test "a revoked token assigns nil instead of redirecting" do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      token = Fretmonk.AccountsFixtures.session_token_fixture(user)
+      Repo.delete_all(UserSession)
+
+      socket = mount_scope(%{"user_token" => token, "visitor_locale" => "pt-BR"})
+
+      assert socket.assigns.current_scope == nil
+      assert socket.redirected == nil
+    end
+
+    test "a valid token assigns the scope and the account language" do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      token = Fretmonk.AccountsFixtures.session_token_fixture(user)
+
+      socket = mount_scope(%{"user_token" => token, "visitor_locale" => "xx"})
+
+      assert %Accounts.Scope{user: %{id: id}} = socket.assigns.current_scope
+      assert id == user.id
+      assert socket.assigns.locale == user.locale
+    end
+
+    test "a valid token is revalidated on every event" do
+      user = Fretmonk.AccountsFixtures.user_fixture()
+      token = Fretmonk.AccountsFixtures.session_token_fixture(user)
+      socket = mount_scope(%{"user_token" => token})
+
+      assert {:cont, _} = event(socket, "anything", %{})
+
+      Repo.delete_all(UserSession)
+      assert {:halt, socket} = event(socket, "anything", %{})
+      assert {:redirect, %{to: "/sign-in" <> _}} = socket.redirected
+    end
+
+    test "the account-menu events are ignored for a visitor" do
+      socket = mount_scope(%{})
+      before = Repo.all(Fretmonk.Accounts.User)
+
+      for {name, params} <- [
+            {"theme:set", %{"theme" => "dark", "seq" => 1}},
+            {"language:set", %{"language" => "en", "seq" => 2}},
+            {"session_end_animation:set", %{"enabled" => false, "seq" => 3}},
+            {"welcome:seen", %{}}
+          ] do
+        assert {:halt, %{ok: false}, returned} = event(socket, name, params)
+        assert returned.assigns.current_scope == nil
+      end
+
+      assert Repo.all(Fretmonk.Accounts.User) == before
+    end
+
+    test "other events pass through for a visitor" do
+      assert {:cont, _} = event(mount_scope(%{}), "copy", %{})
+    end
+  end
 end

@@ -86,7 +86,12 @@ defmodule FretmonkWeb.PlanTeamWithdrawnLiveTest do
 
     defp refute_secrets(conn, paths, reporter_name) do
       for path <- paths do
-        {:ok, _view, html} = live(conn, path)
+        # a withdrawn publication answers 404 (spec 059), which `live/2` cannot connect to
+        html =
+          case get(conn, path) do
+            %{status: 200} -> elem(live(conn, path), 2)
+            other -> html_response(other, 404)
+          end
 
         for secret <- @secrets ++ [reporter_name] do
           refute html =~ secret, "#{secret} leaked on #{path}"

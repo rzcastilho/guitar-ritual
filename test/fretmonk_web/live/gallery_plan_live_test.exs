@@ -28,6 +28,16 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
     )
   end
 
+  # An address that is not available answers 404 (spec 059, contracts/http-routes.md), which
+  # `live/2` cannot connect to: read the dead render.
+  defp unavailable_page(conn, path) do
+    conn = get(conn, path)
+    assert get_resp_header(conn, "x-robots-tag") == ["noindex"], path
+    conn |> html_response(404) |> LazyHTML.from_document()
+  end
+
+  defp query_count(doc, selector), do: doc |> LazyHTML.query(selector) |> Enum.count()
+
   defp load_week do
     load_plans!([
       plan_input(%{
@@ -43,13 +53,13 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
   end
 
   describe "signed out" do
-    test "redirects to sign in and renders no plan content", %{conn: conn} do
+    test "a visitor reads the plan and its exercise without signing in", %{conn: conn} do
       load_week()
-      assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/gallery/plans/week")
-      assert to =~ "return_to"
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      assert has_element?(view, "#gallery-plan")
 
-      assert {:error, {:redirect, _}} =
-               live(conn, ~p"/gallery/plans/week/exercises/spider-walk")
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week/exercises/spider-walk")
+      assert has_element?(view, "#gallery-exercise")
     end
   end
 
@@ -183,11 +193,11 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
             "/gallery/plans/week/exercises/Bad%20Key",
             "/gallery/plans/missing/exercises/spider-walk"
           ] do
-        {:ok, view, _} = live(conn, path <> "?q=x")
-        assert has_element?(view, "#gallery-unavailable"), path
-        assert has_element?(view, "#gallery-unavailable-back[href='/gallery?q=x']"), path
-        refute has_element?(view, "#gallery-plan"), path
-        refute has_element?(view, "#gallery-exercise"), path
+        doc = unavailable_page(conn, path <> "?q=x")
+        assert query_count(doc, "#gallery-unavailable") == 1, path
+        assert query_count(doc, "#gallery-unavailable-back[href='/gallery?q=x']") == 1, path
+        assert query_count(doc, "#gallery-plan") == 0, path
+        assert query_count(doc, "#gallery-exercise") == 0, path
       end
     end
 
@@ -445,8 +455,8 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
   describe "copy while signed out" do
     test "no control is offered and nothing is created", %{conn: conn} do
       load_week()
-      assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/gallery/plans/week")
-      assert to =~ "return_to"
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
+      refute has_element?(view, "#gallery-copy")
 
       import Ecto.Query
       alias Fretmonk.Repo
@@ -591,6 +601,31 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       end
     end
 
+    test "the signed-in report flow is unchanged: one per user, no visitor link", %{
+      conn: conn,
+      publication: publication
+    } do
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+
+      assert has_element?(view, "#gallery-report-button")
+      refute has_element?(view, "#visitor-report")
+
+      view |> element("#gallery-report-button") |> render_click()
+
+      view
+      |> form("#report-form", report_form: %{reason: "copyright", comment: "Copied song"})
+      |> render_submit()
+
+      assert has_element?(view, "#gallery-report-sent")
+      assert has_element?(view, "#report-received")
+      refute has_element?(view, "#gallery-report-button")
+
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      assert has_element?(view, "#gallery-report-sent")
+      refute has_element?(view, "#gallery-report-button")
+      refute has_element?(view, "#visitor-report")
+    end
+
     test "the author sees the own mark", %{conn: conn, user: user} do
       publication = publication_fixture(scope_fixture(user))
       {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
@@ -661,27 +696,25 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       conn: conn,
       publication: publication
     } do
-      {:ok, view, _} = live(conn, ~p"/gallery/publications/nope")
-      assert has_element?(view, "#gallery-unavailable")
+      doc = unavailable_page(conn, ~p"/gallery/publications/nope")
+      assert query_count(doc, "#gallery-unavailable") == 1
 
-      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{Ecto.UUID.generate()}")
-      assert has_element?(view, "#gallery-unavailable")
+      doc = unavailable_page(conn, ~p"/gallery/publications/#{Ecto.UUID.generate()}")
+      assert query_count(doc, "#gallery-unavailable") == 1
 
-      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}/exercises/99")
-      assert has_element?(view, "#gallery-unavailable")
+      doc = unavailable_page(conn, ~p"/gallery/publications/#{publication.id}/exercises/99")
+      assert query_count(doc, "#gallery-unavailable") == 1
 
       Fretmonk.Repo.delete!(publication)
-      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
-      assert has_element?(view, "#gallery-unavailable")
+      doc = unavailable_page(conn, ~p"/gallery/publications/#{publication.id}")
+      assert query_count(doc, "#gallery-unavailable") == 1
     end
 
-    test "signed out is sent to sign in", %{publication: publication} do
+    test "a visitor reads a public publication without signing in", %{publication: publication} do
       conn = Phoenix.ConnTest.build_conn()
 
-      assert {:error, {:redirect, %{to: to}}} =
-               live(conn, ~p"/gallery/publications/#{publication.id}")
-
-      assert to =~ "return_to"
+      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
+      assert has_element?(view, "#gallery-plan")
     end
 
     test "copy creates a community plan and the question follows", %{
@@ -754,9 +787,9 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
       {:ok, _} =
         Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), publication.source_plan_id)
 
-      {:ok, view, _} = live(conn, ~p"/gallery/publications/#{publication.id}")
-      refute has_element?(view, "#gallery-plan")
-      refute has_element?(view, "#gallery-copy")
+      doc = unavailable_page(conn, ~p"/gallery/publications/#{publication.id}")
+      assert query_count(doc, "#gallery-plan") == 0
+      assert query_count(doc, "#gallery-copy") == 0
     end
 
     test "copy after the withdrawal is refused and creates nothing", %{

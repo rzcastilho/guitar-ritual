@@ -23,6 +23,7 @@ defmodule Fretmonk.Application do
         simulated_google_children() ++
         report_channel_children() ++
         [
+          FretmonkWeb.PublicPlanLimiter,
           # Start to serve requests, typically the last entry
           FretmonkWeb.Endpoint
         ]

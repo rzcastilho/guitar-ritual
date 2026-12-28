@@ -36,13 +36,13 @@ msgstr "We couldn't find the address you tried to open."
 msgid "errors.server_error.heading"
 msgstr "Something went wrong"
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:37
+#: lib/fretmonk_web/components/layouts/root.html.heex:38
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:21
 #, elixir-autogen
 msgid "errors.server_error.body"
 msgstr "Something went wrong on our side. Please try again in a moment."
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:38
+#: lib/fretmonk_web/components/layouts/root.html.heex:39
 #: lib/fretmonk_web/controllers/error_html/404.html.heex:24
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:24
 #, elixir-autogen
@@ -111,7 +111,7 @@ msgstr[1] "An exercise can have at most %{count} clips."
 msgid "plan.error.notes_too_long"
 msgstr "Notes can be at most 2,000 characters long."
 
-#: lib/fretmonk_web/live/plan_live.ex:205
+#: lib/fretmonk_web/live/plan_live.ex:266
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "This day already has 30 blocks."
@@ -154,8 +154,8 @@ msgstr "Enter a name for the plan."
 msgid "plan.error.name_too_long"
 msgstr "The name can have at most %{limit} characters."
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:239
-#: lib/fretmonk_web/live/plan_live.ex:282
+#: lib/fretmonk_web/live/gallery_plan_live.ex:323
+#: lib/fretmonk_web/live/plan_live.ex:343
 #: lib/fretmonk_web/live/plans_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"

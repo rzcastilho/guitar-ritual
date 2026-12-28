@@ -170,6 +170,21 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @doc """
+    `POST /__test__/public-plan-limiter/exhaust` (param `address`): records the limit's worth of
+    plan openings for that client address, so its next opening is refused (spec 059, FR-023).
+    """
+    def exhaust_public_plan_limit(conn, %{"address" => address}) do
+      case :inet.parse_address(String.to_charlist(address)) do
+        {:ok, ip} ->
+          :ok = FretmonkWeb.PublicPlanLimiter.exhaust(ip)
+          send_resp(conn, :no_content, "")
+
+        {:error, _} ->
+          send_resp(conn, :unprocessable_entity, "")
+      end
+    end
+
+    @doc """
     `POST /__test__/locale/pseudo`: turns the `qps-ploc` pseudo-language on for this browser's
     session (the pt-BR text 40% longer), so layout specs can check longer strings.
     """
@@ -259,6 +274,28 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
           end
 
         if rows != [], do: Repo.insert_all(Plans.Change, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/publications/signed-in-only` `{"plan_id": id}`: sets the signed-in user's
+    publication of that plan back to "signed-in users only" (reach `signed_in`, no
+    `made_public_at`), as a publication made before feature 059 reads. The product itself has no
+    action that narrows reach (FR-014).
+    """
+    def signed_in_only(conn, params) do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           {:ok, plan_id} <- Ecto.UUID.cast(params["plan_id"]),
+           {1, _} <-
+             Repo.update_all(
+               from(p in Fretmonk.Publications.Publication,
+                 where: p.user_id == ^user_id and p.source_plan_id == ^plan_id
+               ),
+               set: [reach: :signed_in, made_public_at: nil]
+             ) do
         send_resp(conn, :no_content, "")
       else
         _ -> send_resp(conn, :bad_request, "")

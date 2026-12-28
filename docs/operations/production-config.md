@@ -21,12 +21,28 @@ git-ignored.
 | `PHX_SERVER` | no | set by `bin/server` | Starts the HTTP server inside the release |
 | `ECTO_IPV6` | no | `false` | Connect to the database over IPv6 |
 | `CANONICAL_HOST_REDIRECT` | no | `false` | Redirect requests for any other host to `PHX_HOST` (301 for GET/HEAD, 307 otherwise); `/health` is exempt. Use it when several domains point at the app |
+| `CLIENT_IP_HEADER` | no | unset | Name of the one request header that carries the client address, for the plan-page rate limit (below). Set it only behind a proxy that always overwrites that header (Fly.io: `fly-client-ip`, set in `fly.toml`). Unset, the peer address is used |
 
 ## Fly.io
 
 On Fly.io, `PHX_HOST`, `PORT`, `TRUST_FORWARDED_PROTO=true`, `DATABASE_SSL=false`,
 `ECTO_IPV6=true` and `POOL_SIZE` are set in `fly.toml`. `DATABASE_URL`, `SECRET_KEY_BASE` and
 `GOOGLE_*` are Fly secrets. See [`fly-deploy.md`](./fly-deploy.md).
+
+## Plan-page rate limit
+
+The four plan addresses a visitor may read (`/gallery/plans/:key`, its exercise address, and the
+two `/gallery/publications/...` ones) are limited per client address: 60 openings in a sliding
+60 seconds, then `429` with `retry-after` until the window has room again. The gallery list,
+sign-in, copy and report actions and media are never counted. The counts live in memory only,
+for the window, and are never persisted or logged; a restart empties them.
+
+- The numbers are in one place: `config :fretmonk, FretmonkWeb.PublicPlanLimiter, limit: 60,
+  window_s: 60` in `config/config.exs`.
+- The client address is the peer address unless `CLIENT_IP_HEADER` names a header (Fly.io:
+  `fly-client-ip`); an absent or malformed value falls back to the peer address.
+  `X-Forwarded-For` is never read. Behind a proxy that does not set a trusted header, leave
+  `CLIENT_IP_HEADER` unset or every visitor shares the proxy's address.
 
 ## Encrypted transport
 

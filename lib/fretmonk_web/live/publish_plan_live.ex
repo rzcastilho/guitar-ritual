@@ -16,9 +16,12 @@ defmodule FretmonkWeb.PublishPlanLive do
     action = socket.assigns.live_action
 
     case {Publications.publish_state(scope, id), Publications.change_form(scope, id)} do
-      {{:ok, %{status: :published, block_count: count}}, {:ok, changeset}}
+      {{:ok, %{status: :published, block_count: count, reach: reach}}, {:ok, changeset}}
       when action == :update and count > 0 ->
-        {:ok, init(socket, id, changeset, gettext("page_title.publish_update"))}
+        {:ok,
+         socket
+         |> init(id, changeset, gettext("page_title.publish_update"))
+         |> assign(makes_public?: reach == :signed_in)}
 
       {{:ok, %{status: status, block_count: count}}, {:ok, changeset}}
       when action == :new and status in [nil, :withdrawn_by_author] and count > 0 ->
@@ -51,6 +54,7 @@ defmodule FretmonkWeb.PublishPlanLive do
     |> assign(plan: Fretmonk.Plans.get_plan(socket.assigns.current_scope, id), step: :form)
     |> assign(form: to_form(changeset), preview: nil, form_params: %{})
     |> assign(request_id: Ecto.UUID.generate(), error: nil, error_href: nil, changed?: false)
+    |> assign(makes_public?: false)
   end
 
   @impl true
@@ -75,6 +79,7 @@ defmodule FretmonkWeb.PublishPlanLive do
          assign(socket,
            step: :preview,
            preview: preview,
+           makes_public?: Map.get(preview, :makes_public?, socket.assigns.makes_public?),
            form_params: params,
            error: nil,
            error_href: nil,
@@ -116,6 +121,7 @@ defmodule FretmonkWeb.PublishPlanLive do
         {:noreply,
          socket
          |> put_flash(:publish_status, confirmed_status(result))
+         |> put_flash(:publish_public, "1")
          |> redirect(to: ~p"/plan/#{plan_id}")}
 
       {:not_published, _status} ->
@@ -239,6 +245,7 @@ defmodule FretmonkWeb.PublishPlanLive do
             error={@error}
             error_href={@error_href}
             changed?={@changed?}
+            makes_public?={@makes_public?}
             action={@live_action}
           />
         <% end %>

@@ -119,8 +119,9 @@ test("no report control on own or team plans", async ({ page }) => {
   await expect(page.locator("#gallery-report-button")).toHaveCount(0);
 });
 
-test("a signed-out visitor is sent to sign in", async ({ page }) => {
+test("a signed-out visitor sees an unknown publication as not available, with no report control", async ({ page }) => {
   await page.goto("/gallery/publications/00000000-0000-0000-0000-000000000000");
-  await expect(page).toHaveURL(/\/sign-in/);
+  await expect(page).toHaveURL(/\/gallery\/publications\//);
+  await expect(page.locator("#gallery-unavailable")).toBeVisible();
   await expect(page.locator("#gallery-report-button")).toHaveCount(0);
 });

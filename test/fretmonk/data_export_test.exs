@@ -26,12 +26,12 @@ defmodule Fretmonk.DataExportTest do
 
   defp decode(json), do: Jason.decode!(json)
 
-  test "the document has the five sections in contract order", %{scope: scope} do
+  test "the document has the sections in contract order", %{scope: scope} do
     json = export(scope)
     assert %Jason.OrderedObject{values: values} = Jason.decode!(json, objects: :ordered_objects)
 
     assert Keyword.keys(Enum.map(values, fn {k, v} -> {String.to_atom(k), v} end)) ==
-             ~w(format_version generated_at account exercises plans tempo_log sessions)a
+             ~w(format_version generated_at account exercises plans publications tempo_log sessions)a
   end
 
   test "lists everything the user owns", %{scope: scope, seeded: seeded} do
@@ -50,6 +50,51 @@ defmodule Fretmonk.DataExportTest do
     assert account["email"] == scope.user.email
     refute Map.has_key?(account, "provider_uid")
     assert account["sign_in_provider"] == "google"
+  end
+
+  describe "publications" do
+    import Fretmonk.PublicationsFixtures
+    import Ecto.Query, only: [from: 2]
+
+    test "is empty without a publication", %{scope: scope} do
+      assert scope |> export() |> decode() |> Map.fetch!("publications") == []
+    end
+
+    test "lists the user's publications of any status with their reach", %{scope: scope} do
+      public_plan = publishable_plan_fixture(scope)
+      older_plan = publishable_plan_fixture(scope)
+      withdrawn_plan = publishable_plan_fixture(scope)
+      public = publication_fixture(scope, public_plan)
+      older = publication_fixture(scope, older_plan)
+      withdrawn = publication_fixture(scope, withdrawn_plan)
+
+      Repo.update_all(from(p in Fretmonk.Publications.Publication, where: p.id == ^older.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+
+      {:ok, _} = Fretmonk.Publications.withdraw(scope, Ecto.UUID.generate(), withdrawn_plan.id)
+
+      other = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+      _foreign = publication_fixture(other, publishable_plan_fixture(other))
+
+      rows = scope |> export() |> decode() |> Map.fetch!("publications")
+      assert length(rows) == 3
+      by_id = Map.new(rows, &{&1["id"], &1})
+
+      assert Enum.sort(Map.keys(by_id["#{public.id}"])) ==
+               ~w(id made_public_at published_at reach status title)
+
+      assert %{"reach" => "public", "status" => "published", "made_public_at" => made} =
+               by_id[public.id]
+
+      assert made =~ ~r/\A\d{4}-\d{2}-\d{2}T/
+
+      assert %{"reach" => "signed_in", "made_public_at" => nil, "status" => "published"} =
+               by_id[older.id]
+
+      assert %{"reach" => "public", "status" => "withdrawn_by_author"} = by_id[withdrawn.id]
+      assert by_id[public.id]["title"] == public.title
+    end
   end
 
   describe "account tier" do
@@ -97,7 +142,7 @@ defmodule Fretmonk.DataExportTest do
       assert doc["generated_at"] == "2026-12-12T23:59:58Z"
 
       assert Map.keys(doc) |> Enum.sort() ==
-               ~w(account exercises format_version generated_at plans sessions tempo_log)
+               ~w(account exercises format_version generated_at plans publications sessions tempo_log)
     end
   end
 
@@ -508,7 +553,7 @@ defmodule Fretmonk.DataExportTest do
       doc = decode(json)
 
       assert Map.keys(doc) |> Enum.sort() ==
-               ~w(account exercises format_version generated_at plans sessions tempo_log)
+               ~w(account exercises format_version generated_at plans publications sessions tempo_log)
 
       refute json =~ "feature_use"
       refute json =~ "recorder\""

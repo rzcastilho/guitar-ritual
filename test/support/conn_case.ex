@@ -35,8 +35,23 @@ defmodule FretmonkWeb.ConnCase do
   setup tags do
     Fretmonk.DataCase.setup_sandbox(tags)
     # Existing tests assert Portuguese; browsers with no language header would now get English.
-    conn = Phoenix.ConnTest.build_conn() |> Plug.Conn.put_req_header("accept-language", "pt-BR")
+    conn =
+      Phoenix.ConnTest.build_conn()
+      |> Plug.Conn.put_req_header("accept-language", "pt-BR")
+      |> Map.put(:remote_ip, unique_remote_ip())
+
     {:ok, conn: conn}
+  end
+
+  @doc """
+  A client address no other test uses, so the plan-page rate limit (spec 059), which is shared by
+  the whole node, never counts one test's openings against another's.
+  """
+  def unique_remote_ip do
+    n = System.unique_integer([:positive])
+
+    {10, Bitwise.band(Bitwise.bsr(n, 16), 255), Bitwise.band(Bitwise.bsr(n, 8), 255),
+     Bitwise.band(n, 255)}
   end
 
   @doc """

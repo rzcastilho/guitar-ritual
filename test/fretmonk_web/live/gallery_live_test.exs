@@ -275,8 +275,10 @@ defmodule FretmonkWeb.GalleryLiveTest do
       {:ok, searched, _} = live(conn, ~p"/gallery?q=sumindo")
       assert has_element?(searched, "#gallery-no-results")
 
-      {:ok, plan_view, _} = live(conn, ~p"/gallery/plans/gone")
-      assert has_element?(plan_view, "#gallery-unavailable")
+      # An address that is not available answers 404 (spec 059), so there is no live view to open.
+      conn = get(conn, ~p"/gallery/plans/gone")
+      doc = conn |> html_response(404) |> LazyHTML.from_document()
+      assert doc |> LazyHTML.query("#gallery-unavailable") |> Enum.count() == 1
     end
 
     test "loading and updating gallery plans leaves user plans untouched",

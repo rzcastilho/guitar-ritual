@@ -122,7 +122,7 @@ defmodule FretmonkWeb.PlanComponents do
   attr :publish, :map,
     default: nil,
     doc:
-      "`%{block_count: n, publication_id: id | nil, status: atom | nil, changed?: boolean}` from `Publications.publish_state/2`"
+      "`%{block_count: n, publication_id: id | nil, status: atom | nil, reach: atom | nil, changed?: boolean}` from `Publications.publish_state/2`"
 
   def plan_header(assigns) do
     ~H"""
@@ -185,6 +185,20 @@ defmodule FretmonkWeb.PlanComponents do
           <span :if={@publish.changed?} id="plan-unpublished-changes" class="tag">
             {gettext("plan.unpublished_changes")}
           </span>
+          <span id="publication-reach" class="tag" data-reach={@publish.reach}>
+            {if @publish.reach == :public,
+              do: gettext("plan.reach.public"),
+              else: gettext("plan.reach.signed_in")}
+          </span>
+          <button
+            :if={@publish.reach == :signed_in}
+            type="button"
+            id="publication-make-public"
+            phx-click="make_public"
+            class="secondary-button"
+          >
+            {gettext("plan.make_public")}
+          </button>
           <.link
             id="plan-update-publication"
             navigate={"/plan/#{@plan.id}/publish/update"}
@@ -308,6 +322,52 @@ defmodule FretmonkWeb.PlanComponents do
             phx-disable-with={gettext("plan.withdraw.confirm")}
           >
             {gettext("plan.withdraw.confirm")}
+          </button>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  @doc """
+  The inline confirmation of making the plan's signed-in-only publication public
+  (contracts/ui.md, FR-015, FR-016). It takes focus when it opens; cancelling returns focus to
+  `#publication-make-public` and changes nothing.
+  """
+  attr :plan, :map, required: true
+
+  def make_public_panel(assigns) do
+    ~H"""
+    <section
+      id="publication-make-public-confirmation"
+      role="region"
+      aria-labelledby="publication-make-public-heading"
+      tabindex="-1"
+      phx-mounted={JS.focus()}
+      class="notice notice-neutral"
+    >
+      <div class="notice-body">
+        <h2 id="publication-make-public-heading" class="notice-title" data-user-data>
+          {gettext("plan.make_public.heading", title: @plan.name)}
+        </h2>
+        <p id="publication-make-public-body" role="status">{gettext("plan.make_public.body")}</p>
+        <div class="notice-actions">
+          <button
+            type="button"
+            id="publication-make-public-cancel"
+            class="outline-button"
+            phx-click={JS.push("make_public_cancel") |> JS.focus(to: "#publication-make-public")}
+          >
+            {gettext("plan.make_public.cancel")}
+          </button>
+          <button
+            type="button"
+            id="publication-make-public-confirm"
+            class="primary-button"
+            phx-click="make_public_confirm"
+            phx-disable-with={gettext("plan.make_public.confirm")}
+          >
+            {gettext("plan.make_public.confirm")}
           </button>
         </div>
       </div>

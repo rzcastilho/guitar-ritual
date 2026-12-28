@@ -255,9 +255,15 @@ defmodule FretmonkWeb.CatalogCoverageTest do
     end
 
     test "unavailable state is fully translated", %{conn: conn} do
-      {:ok, view, _} = live(conn, "/gallery/plans/missing")
-      assert has_element?(view, "#gallery-unavailable")
-      assert_translated(render(view))
+      # An unavailable address answers 404 (spec 059): read the dead render.
+      html = conn |> get("/gallery/plans/missing") |> html_response(404)
+
+      assert html
+             |> LazyHTML.from_document()
+             |> LazyHTML.query("#gallery-unavailable")
+             |> Enum.count() == 1
+
+      assert_translated(html)
     end
   end
 

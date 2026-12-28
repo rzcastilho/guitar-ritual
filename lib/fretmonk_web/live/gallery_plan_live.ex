@@ -10,12 +10,19 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   import FretmonkWeb.GalleryComponents
 
-  alias Fretmonk.{Gallery, Plans, Reports}
+  alias Fretmonk.Accounts.Scope
+  alias Fretmonk.{Gallery, Languages, Plans, Reports}
+  alias FretmonkWeb.{ClientAddress, PublicPlanLimiter}
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     {:ok,
      socket
+     |> assign(
+       client_address: ClientAddress.from_connect_info(session, peer_data(socket)),
+       first_params?: true,
+       rate_limited: false
+     )
      |> assign(page_title: gettext("page_title.gallery_plan"))
      |> assign(
        filters: Gallery.parse_filters(%{}),
@@ -27,14 +34,59 @@ defmodule FretmonkWeb.GalleryPlanLive do
        report: :closed,
        report_form: nil,
        report_notice: nil,
-       report_error: nil
+       report_error: nil,
+       sign_in_href: ~p"/sign-in",
+       sign_in_required: false,
+       noindex: false
      )}
   end
 
+  # `get_connect_info/2` raises on the dead render, where the session already holds the address.
+  defp peer_data(socket), do: if(connected?(socket), do: get_connect_info(socket, :peer_data))
+
+  # A visitor (`current_scope: nil`) reads the same page through the same getters, in the request
+  # language; every write below matches only a `%Scope{}` (spec 059, R-02).
   @impl true
-  def handle_params(params, _uri, socket) do
+  def handle_params(params, uri, %{assigns: %{first_params?: true}} = socket),
+    do: read(params, uri, assign(socket, first_params?: false, rate_limited: false))
+
+  def handle_params(params, uri, socket) do
+    case count_opening(socket.assigns.client_address) do
+      :ok ->
+        read(params, uri, assign(socket, rate_limited: false))
+
+      :limited ->
+        {:noreply,
+         assign(socket,
+           rate_limited: true,
+           plan: nil,
+           exercise: nil,
+           report: :closed,
+           report_form: nil,
+           report_notice: nil,
+           report_error: nil,
+           sign_in_required: false,
+           noindex: true
+         )}
+    end
+  end
+
+  # The request that rendered this page was counted by `PublicPlanGate`, and so was the first
+  # `handle_params` of the connected mount (the same opening); each later navigation (a patch to
+  # an exercise or back) is one more opening of a plan page (FR-023).
+  defp count_opening(nil), do: :ok
+
+  defp count_opening(address) do
+    case PublicPlanLimiter.hit(address) do
+      :ok -> :ok
+      {:limited, _retry_after_s} -> :limited
+    end
+  end
+
+  defp read(params, uri, socket) do
     filters = Gallery.parse_filters(params)
     scope = socket.assigns.current_scope
+    sign_in_href = sign_in_href(uri)
 
     socket =
       assign(socket,
@@ -44,41 +96,73 @@ defmodule FretmonkWeb.GalleryPlanLive do
         report: :closed,
         report_form: nil,
         report_notice: nil,
-        report_error: nil
+        report_error: nil,
+        sign_in_required: false,
+        sign_in_href: sign_in_href
       )
 
-    case socket.assigns.live_action do
-      :show ->
-        case Gallery.get_plan(scope, params["key"]) do
-          {:ok, plan} -> {:noreply, assign(socket, plan: plan)}
-          {:error, :not_found} -> {:noreply, socket}
-        end
+    case fetch(socket.assigns.live_action, scope, params, content_language(socket)) do
+      {:plan, plan} ->
+        report = if reported?(scope, plan), do: :sent, else: :closed
+        {:noreply, assign(socket, plan: plan, report: report, noindex: false)}
 
-      :exercise ->
-        case Gallery.get_plan_exercise(scope, params["key"], params["template_key"]) do
-          {:ok, view} -> {:noreply, assign(socket, exercise: view)}
-          {:error, :not_found} -> {:noreply, socket}
-        end
+      {:exercise, view} ->
+        {:noreply, assign(socket, exercise: view, noindex: false)}
 
-      :publication ->
-        case Gallery.get_publication(scope, params["id"]) do
-          {:ok, plan} ->
-            report = if Reports.reported?(scope, plan.id), do: :sent, else: :closed
-            {:noreply, assign(socket, plan: plan, report: report)}
+      :not_found ->
+        {:noreply, assign(socket, noindex: true)}
 
-          {:error, :not_found} ->
-            {:noreply, socket}
-        end
-
-      :publication_exercise ->
-        case Gallery.get_publication_exercise(scope, params["id"], params["ref"]) do
-          {:ok, view} -> {:noreply, assign(socket, exercise: view)}
-          {:error, :not_found} -> {:noreply, socket}
-        end
+      # Not public: the page asks for sign-in and holds nothing of the plan (FR-017).
+      :sign_in_required ->
+        {:noreply, assign(socket, sign_in_required: true, noindex: true)}
     end
   end
 
+  defp fetch(:show, nil, params, language),
+    do: wrap(:plan, Gallery.get_plan(nil, params["key"], language))
+
+  defp fetch(:show, scope, params, _language),
+    do: wrap(:plan, Gallery.get_plan(scope, params["key"]))
+
+  defp fetch(:exercise, nil, params, language),
+    do:
+      wrap(
+        :exercise,
+        Gallery.get_plan_exercise(nil, params["key"], params["template_key"], language)
+      )
+
+  defp fetch(:exercise, scope, params, _language),
+    do: wrap(:exercise, Gallery.get_plan_exercise(scope, params["key"], params["template_key"]))
+
+  defp fetch(:publication, reader, params, _language),
+    do: wrap(:plan, Gallery.get_publication(reader, params["id"]))
+
+  defp fetch(:publication_exercise, reader, params, _language),
+    do: wrap(:exercise, Gallery.get_publication_exercise(reader, params["id"], params["ref"]))
+
+  defp wrap(kind, {:ok, found}), do: {kind, found}
+  defp wrap(_kind, {:error, reason}), do: reason
+
+  defp reported?(%Scope{} = scope, %{kind: :community, id: id}), do: Reports.reported?(scope, id)
+  defp reported?(_reader, _plan), do: false
+
+  defp content_language(%{assigns: %{locale: locale}}) when is_binary(locale),
+    do: Languages.content(locale)
+
+  defp content_language(_socket), do: Languages.content(Languages.default())
+
+  # Where "Sign in" leads: back to this page, filters included, never outside the product.
+  defp sign_in_href(uri) do
+    %URI{path: path, query: query} = URI.parse(uri)
+    return_to = FretmonkWeb.ReturnTo.sanitize(if(query, do: path <> "?" <> query, else: path))
+    "/sign-in?" <> URI.encode_query(return_to: return_to)
+  end
+
+  # A visitor has no account to act for: no event writes anything (spec 059, R-02).
   @impl true
+  def handle_event(_event, _params, %{assigns: %{current_scope: nil}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("copy", %{"request_id" => request_id}, socket),
     do: run_copy(socket, request_id, false)
 
@@ -255,34 +339,98 @@ defmodule FretmonkWeb.GalleryPlanLive do
     assigns = assign(assigns, :list_path, ~p"/gallery?#{query(assigns.filters)}")
 
     ~H"""
-    <Layouts.frame
-      current_scope={@current_scope}
-      current_destination={@current_destination}
-      flash={@flash}
-    >
-      <%= cond do %>
-        <% @plan -> %>
-          <.week
-            plan={@plan}
-            copy={@copy}
-            warn_again={@warn_again}
-            copy_error={@copy_error}
-            report={@report}
-            report_form={@report_form}
-            report_notice={@report_notice}
-            report_error={@report_error}
-            back_href={@list_path}
-            open_href={open_href(@plan, @filters)}
-          />
-        <% @exercise -> %>
-          <.exercise_view
-            view={@exercise}
-            back_href={exercise_back(@exercise.plan, @filters)}
-          />
-        <% true -> %>
-          <.unavailable back_href={@list_path} />
-      <% end %>
-    </Layouts.frame>
+    <%= if @current_scope do %>
+      <Layouts.frame
+        current_scope={@current_scope}
+        current_destination={@current_destination}
+        flash={@flash}
+      >
+        <.body
+          visitor?={false}
+          sign_in_href={@sign_in_href}
+          plan={@plan}
+          exercise={@exercise}
+          sign_in_required={@sign_in_required}
+          rate_limited={@rate_limited}
+          copy={@copy}
+          warn_again={@warn_again}
+          copy_error={@copy_error}
+          report={@report}
+          report_form={@report_form}
+          report_notice={@report_notice}
+          report_error={@report_error}
+          filters={@filters}
+          list_path={@list_path}
+        />
+      </Layouts.frame>
+    <% else %>
+      <Layouts.visitor sign_in_href={@sign_in_href}>
+        <.body
+          visitor?={true}
+          sign_in_href={@sign_in_href}
+          plan={@plan}
+          exercise={@exercise}
+          sign_in_required={@sign_in_required}
+          rate_limited={@rate_limited}
+          copy={nil}
+          warn_again={false}
+          copy_error={nil}
+          report={:closed}
+          report_form={nil}
+          report_notice={nil}
+          report_error={nil}
+          filters={@filters}
+          list_path={@list_path}
+        />
+      </Layouts.visitor>
+    <% end %>
+    """
+  end
+
+  attr :visitor?, :boolean, required: true
+  attr :sign_in_href, :string, required: true
+  attr :plan, :map, default: nil
+  attr :exercise, :map, default: nil
+  attr :sign_in_required, :boolean, default: false
+  attr :rate_limited, :boolean, default: false
+  attr :copy, :any, default: nil
+  attr :warn_again, :boolean, required: true
+  attr :copy_error, :any, default: nil
+  attr :report, :atom, required: true
+  attr :report_form, :any, default: nil
+  attr :report_notice, :atom, default: nil
+  attr :report_error, :any, default: nil
+  attr :filters, :map, required: true
+  attr :list_path, :string, required: true
+
+  # The page body is the same for everyone (FR-007); only `visitor?` removes the account actions.
+  defp body(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @rate_limited -> %>
+        <.rate_limited />
+      <% @plan -> %>
+        <.week
+          plan={@plan}
+          visitor?={@visitor?}
+          sign_in_href={@sign_in_href}
+          copy={@copy}
+          warn_again={@warn_again}
+          copy_error={@copy_error}
+          report={@report}
+          report_form={@report_form}
+          report_notice={@report_notice}
+          report_error={@report_error}
+          back_href={@list_path}
+          open_href={open_href(@plan, @filters)}
+        />
+      <% @exercise -> %>
+        <.exercise_view view={@exercise} back_href={exercise_back(@exercise.plan, @filters)} />
+      <% @sign_in_required -> %>
+        <.sign_in_required sign_in_href={@sign_in_href} />
+      <% true -> %>
+        <.unavailable back_href={@list_path} />
+    <% end %>
     """
   end
 end

@@ -1,9 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
-import { VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, seedVisitIdsFor, type Ids } from "../support/conformance";
+import { PLAN_KEY, VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, seedVisitIdsFor, type Ids } from "../support/conformance";
 import { signIn } from "../support/auth";
 import { signInFresh } from "../support/exercises";
 import { TUESDAY_NOON } from "../support/practice";
-import { sendReport } from "../support/gallery";
+import { makeSignedInOnly, publishPlan, sendReport } from "../support/gallery";
+import { seedPlan } from "../support/plans";
 import { emulateScheme, runningAnimations, type Scheme } from "../support/theme";
 
 // Constitution Principle VIII, rule 2 (issue #59 § N): every route of the `06-screens.md` registry
@@ -119,6 +120,86 @@ test.describe("report states of /gallery/publications/:id", () => {
     }
 
     await readerContext.close();
+  });
+});
+
+// 059 (SC-008): the visitor states of the Published plan and Gallery exercise screens, with no
+// session: a team plan, a public community plan and its exercise, the sign-in-required, not-available
+// and too-many-requests states. The too-many-requests visit has its own `x-e2e-client-ip` address
+// (filled through the exhaust route) so it never limits 127.0.0.1, which the other visits use.
+test.describe("visitor states of the gallery plan routes", () => {
+  const LIMITED_ADDRESS = "203.0.113.61";
+  let visits: { route: string; path: string; ready: string }[] = [];
+
+  test.beforeAll(async ({ browser, request }) => {
+    await loadVisitFixtures(request);
+    const context = await browser.newContext({ locale: "en-US" });
+    const author = await context.newPage();
+    await signInFresh(author);
+    const open = await seedVisitIdsFor(author, ["publicationId", "publicationRef", "templateKey"], "Chromatic 1-2-3-4");
+    const quietPlanId = await seedPlan(author, [{ day: 1, count: 2, duration_minutes: 20 }], { name: "Quiet audit" });
+    await publishPlan(author, quietPlanId, { title: "Quiet audit publication" });
+    const quietHref = (await author.locator("#plan-published-link").getAttribute("href")) ?? "";
+    await makeSignedInOnly(author, quietPlanId);
+    await context.close();
+
+    visits = [
+      { route: "/gallery/plans/:key", path: `/gallery/plans/${PLAN_KEY}`, ready: "#gallery-plan-title" },
+      {
+        route: "/gallery/plans/:key/exercises/:template_key",
+        path: `/gallery/plans/${PLAN_KEY}/exercises/${open.templateKey}`,
+        ready: "#gallery-exercise-name",
+      },
+      { route: "/gallery/publications/:id", path: `/gallery/publications/${open.publicationId}`, ready: "#visitor-report" },
+      {
+        route: "/gallery/publications/:id/exercises/:ref",
+        path: `/gallery/publications/${open.publicationId}/exercises/${open.publicationRef}`,
+        ready: "#gallery-exercise-name",
+      },
+      { route: "/gallery/publications/:id", path: quietHref, ready: "#plan-sign-in-required" },
+      {
+        route: "/gallery/publications/:id",
+        path: "/gallery/publications/00000000-0000-4000-8000-000000000059",
+        ready: "#gallery-unavailable",
+      },
+    ];
+  });
+
+  test("a visitor's plan, exercise, sign-in-required and not-available pages conform in both themes at 1440 and 320", async ({
+    page,
+  }) => {
+    for (const { route, path, ready } of visits) {
+      for (const scheme of SCHEMES) {
+        await emulateScheme(page, scheme);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(path);
+          await expect(page.locator("h1").first()).toBeVisible();
+          await expect(page.locator(ready)).toBeVisible();
+          await expect(page.locator("#visitor-sign-in")).toBeVisible();
+          await test.step(`${path} ${scheme} ${width}`, () => expectConformant(page, route));
+        }
+      }
+    }
+  });
+
+  test("the too-many-requests page conforms in both themes at 1440 and 320", async ({ browser, request }) => {
+    const response = await request.post("/__test__/public-plan-limiter/exhaust", { data: { address: LIMITED_ADDRESS } });
+    expect(response.status()).toBe(204);
+
+    const context = await browser.newContext({ locale: "en-US", extraHTTPHeaders: { "x-e2e-client-ip": LIMITED_ADDRESS } });
+    const limited = await context.newPage();
+    for (const scheme of SCHEMES) {
+      await emulateScheme(limited, scheme);
+      for (const width of WIDTHS) {
+        await limited.setViewportSize({ width, height: 900 });
+        const answer = await limited.goto(`/gallery/plans/${PLAN_KEY}`);
+        expect(answer?.status()).toBe(429);
+        await expect(limited.locator("#plan-rate-limited h1")).toBeVisible();
+        await test.step(`too many requests ${scheme} ${width}`, () => expectConformant(limited, "/gallery/plans/:key"));
+      }
+    }
+    await context.close();
   });
 });
 
