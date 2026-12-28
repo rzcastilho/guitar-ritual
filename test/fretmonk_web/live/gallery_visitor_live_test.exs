@@ -540,29 +540,35 @@ defmodule FretmonkWeb.GalleryVisitorLiveTest do
        Repo.aggregate(Fretmonk.Metrics.FeatureUse, :count), Repo.aggregate(Oban.Job, :count)}
     end
 
-    test "the list sets no seo assign and the page has no description, canonical or preview tags",
+    test "every variant of the list carries the one list head and no robots tag (spec 061)",
          %{conn: conn} do
       load_plans!([plan_input(%{key: "um", texts: texts("Plano um")})])
+      origin = FretmonkWeb.Endpoint.url()
 
       for address <- [~p"/gallery", ~p"/gallery?level=beginner&q=um"] do
         conn = get(conn, address)
         html = html_response(conn, 200)
         head = html |> LazyHTML.from_document() |> LazyHTML.query("head")
 
-        refute Map.has_key?(conn.assigns, :seo)
-        assert LazyHTML.query(head, ~s(link[rel=canonical])) |> Enum.empty?()
+        assert conn.assigns.seo == FretmonkWeb.PlanPages.list_head()
+
+        assert head |> LazyHTML.query(~s(link[rel=canonical])) |> LazyHTML.attribute("href") ==
+                 [origin <> "/gallery"]
+
         assert LazyHTML.query(head, ~s(link[rel=alternate])) |> Enum.empty?()
-        assert LazyHTML.query(head, ~s(meta[name=description])) |> Enum.empty?()
-        assert LazyHTML.query(head, ~s(meta[property^="og:"])) |> Enum.empty?()
-        assert LazyHTML.query(head, ~s(meta[name^="twitter:"])) |> Enum.empty?()
+        assert LazyHTML.query(head, ~s(meta[name=robots])) |> Enum.empty?()
+        refute head |> LazyHTML.to_html() =~ "Plano um"
       end
     end
 
-    test "the sitemap and robots.txt do not mention the gallery", %{conn: conn} do
+    test "robots.txt does not mention the gallery, the sitemap lists only readable plans (spec 061)",
+         %{conn: conn} do
+      load_plans!([plan_input(%{key: "listed", texts: texts("Plano listado")})])
       sitemap = conn |> get("/sitemap.xml") |> response(200)
       robots = conn |> get("/robots.txt") |> response(200)
 
-      refute sitemap =~ "gallery"
+      assert sitemap =~ "/pt-BR/gallery/plans/listed"
+      refute sitemap =~ "/exercises/"
       refute robots =~ "gallery"
       refute robots =~ "Disallow"
     end

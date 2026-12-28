@@ -141,7 +141,7 @@ defmodule FretmonkWeb.Plugs.PublicPlanGateTest do
   end
 
   describe "a readable plan" do
-    test "carries no indexing header and is not in the sitemap", %{
+    test "carries no indexing header and is in the sitemap (spec 061)", %{
       conn: conn,
       author_scope: scope
     } do
@@ -155,8 +155,8 @@ defmodule FretmonkWeb.Plugs.PublicPlanGateTest do
       end
 
       sitemap = conn |> get(~p"/sitemap.xml") |> response(200)
-      refute sitemap =~ "/gallery/"
-      refute sitemap =~ publication.id
+      assert sitemap =~ "/gallery/plans/week"
+      assert sitemap =~ "/gallery/publications/#{publication.id}"
     end
   end
 

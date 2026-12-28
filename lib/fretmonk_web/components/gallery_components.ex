@@ -241,6 +241,89 @@ defmodule FretmonkWeb.GalleryComponents do
     """
   end
 
+  attr :url, :string, required: true, doc: "the preferred address, computed by `PlanPages`"
+  attr :title, :string, required: true, doc: "the plan title as written"
+
+  @doc """
+  The secondary "Share" action of a readable plan (spec 061, contracts/ui-share.md): the device's
+  share menu when there is one, else the address in the clipboard, else a field to copy by hand.
+  Entirely client-side: nothing is sent to the server or stored (FR-026).
+  """
+  def share_button(assigns) do
+    ~H"""
+    <div
+      id="plan-share"
+      class="gallery-share"
+      phx-hook=".SharePlan"
+      phx-update="ignore"
+      data-url={@url}
+      data-title={@title}
+      data-copied={gettext("gallery.share.copied")}
+    >
+      <button type="button" id="plan-share-button" class="secondary-button gallery-share-button">
+        <.icon name="hero-share" class="gallery-share-icon" />
+        {gettext("gallery.share.label")}
+      </button>
+      <p id="plan-share-status" class="gallery-share-status" role="status" aria-live="polite"></p>
+      <div id="plan-share-fallback" class="gallery-share-fallback" hidden>
+        <label for="plan-share-url" class="field-label">{gettext("gallery.share.failed")}</label>
+        <input id="plan-share-url" class="text-input" type="text" readonly value={@url} />
+      </div>
+    </div>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".SharePlan">
+      export default {
+        mounted() {
+          this.timer = null
+          this.button = this.el.querySelector("#plan-share-button")
+          this.status = this.el.querySelector("#plan-share-status")
+          this.fallback = this.el.querySelector("#plan-share-fallback")
+          this.onClick = () => this.share()
+          this.button.addEventListener("click", this.onClick)
+        },
+        destroyed() {
+          clearTimeout(this.timer)
+          this.button.removeEventListener("click", this.onClick)
+        },
+        async share() {
+          const {url, title} = this.el.dataset
+          const payload = {title, url}
+          this.clearStatus()
+          this.fallback.hidden = true
+
+          if (navigator.share && navigator.canShare && navigator.canShare(payload)) {
+            try {
+              await navigator.share(payload)
+              return
+            } catch (error) {
+              if (error && error.name === "AbortError") return
+            }
+          }
+          await this.copy(url)
+        },
+        async copy(url) {
+          try {
+            await navigator.clipboard.writeText(url)
+            this.status.textContent = this.el.dataset.copied
+            clearTimeout(this.timer)
+            this.timer = setTimeout(() => this.clearStatus(), 4000)
+          } catch (_error) {
+            this.clearStatus()
+            this.fallback.hidden = false
+            const field = this.fallback.querySelector("#plan-share-url")
+            field.focus()
+            field.select()
+          }
+        },
+        clearStatus() {
+          clearTimeout(this.timer)
+          this.status.textContent = ""
+        },
+      }
+    </script>
+    """
+  end
+
   attr :plan, :map, required: true
   attr :copy, :map, default: nil, doc: "the just-made copy (`id`, `name`), once there is one"
   attr :warn_again, :boolean, default: false, doc: "the user already has a copy of this plan"
@@ -259,6 +342,10 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :report_error, :string, default: nil, doc: "why the last report was refused"
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
+
+  attr :share_url, :string,
+    default: nil,
+    doc: "the preferred address of the plan, for \"Share\" (061); `nil` = no Share button"
 
   attr :visitor?, :boolean,
     default: false,
@@ -323,6 +410,7 @@ defmodule FretmonkWeb.GalleryComponents do
           >
             {gettext("report.action")}
           </a>
+          <.share_button :if={@share_url} url={@share_url} title={@plan.title} />
         </:aside>
       </.page_header>
 

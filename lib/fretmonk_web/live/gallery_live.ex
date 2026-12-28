@@ -15,6 +15,7 @@ defmodule FretmonkWeb.GalleryLive do
   import FretmonkWeb.GalleryComponents
 
   alias Fretmonk.{Gallery, Languages}
+  alias FretmonkWeb.PlanPages
 
   require Logger
 
@@ -22,7 +23,7 @@ defmodule FretmonkWeb.GalleryLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: gettext("page_title.gallery"))
+     |> assign(page_title: gettext("page_title.gallery"), seo: PlanPages.list_head())
      |> assign(filters: Gallery.parse_filters(%{}), offset: 0, total: 0, any_plans: false)
      |> assign(load_error: false, sign_in_href: sign_in_href(Gallery.parse_filters(%{})))
      |> stream(:gallery_plans, [])}

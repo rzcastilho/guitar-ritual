@@ -150,6 +150,13 @@ test.describe("visitor states of the gallery plan routes", () => {
         path: `/gallery/plans/${PLAN_KEY}/exercises/${open.templateKey}`,
         ready: "#gallery-exercise-name",
       },
+      // 061: the Portuguese addresses of the two team-plan pages.
+      { route: "/pt-BR/gallery/plans/:key", path: `/pt-BR/gallery/plans/${PLAN_KEY}`, ready: "#gallery-plan-title" },
+      {
+        route: "/pt-BR/gallery/plans/:key/exercises/:template_key",
+        path: `/pt-BR/gallery/plans/${PLAN_KEY}/exercises/${open.templateKey}`,
+        ready: "#gallery-exercise-name",
+      },
       { route: "/gallery/publications/:id", path: `/gallery/publications/${open.publicationId}`, ready: "#visitor-report" },
       {
         route: "/gallery/publications/:id/exercises/:ref",
