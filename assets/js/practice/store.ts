@@ -3,6 +3,8 @@
 // memory otherwise (private mode, quota), so the session still works and still sends facts
 // while connected.
 
+import type {StreakSnapshot} from "./streak"
+
 export type BlockEntry = {remaining_ms: number; completed: boolean}
 
 export type FactState = {
@@ -79,16 +81,20 @@ export interface PracticeStore {
   listFacts(): Promise<OutboxRecord[]>
   putFact(record: OutboxRecord & {seq: number}): Promise<void>
   removeFact(seq: number): Promise<void>
-  /** Removes every day state and queued fact of `ownerId`; other owners' records stay. */
+  /** The last streak snapshot the server sent for `ownerId` (062). */
+  getStreak(ownerId: string): Promise<StreakSnapshot | null>
+  putStreak(ownerId: string, snapshot: StreakSnapshot): Promise<void>
+  /** Removes every day state, queued fact and streak snapshot of `ownerId`; other owners' records stay. */
   removeOwner(ownerId: string): Promise<void>
 }
 
 // Kept as "guitar-ritual": queued facts and day states written before the Fretmonk rename stay
 // readable; moving them would risk losing or duplicating facts (constitution Principle I).
 export const DB_NAME = "guitar-ritual"
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 const DAY_STATES = "day_states"
 const OUTBOX = "outbox"
+const STREAKS = "streaks"
 
 /** The key of a day state: `owner|date|weekday`. */
 export function dayStateKey(ownerId: string, date: string, weekday: number): string {
@@ -100,6 +106,7 @@ export class MemoryStore implements PracticeStore {
   readonly persistent = false
   private states = new Map<string, DayStateRecord>()
   private facts = new Map<number, OutboxRecord & {seq: number}>()
+  private streaks = new Map<string, StreakSnapshot>()
   private nextSeq = 1
 
   async getDayState(ownerId: string, date: string, weekday: number) {
@@ -133,7 +140,17 @@ export class MemoryStore implements PracticeStore {
     this.facts.delete(seq)
   }
 
+  async getStreak(ownerId: string) {
+    const found = this.streaks.get(ownerId)
+    return found ? structuredClone(found) : null
+  }
+
+  async putStreak(ownerId: string, snapshot: StreakSnapshot) {
+    this.streaks.set(ownerId, structuredClone(snapshot))
+  }
+
   async removeOwner(ownerId: string) {
+    this.streaks.delete(ownerId)
     for (const [key, record] of this.states) if (record.owner_id === ownerId) this.states.delete(key)
     for (const [seq, record] of this.facts) if (record.owner_id === ownerId) this.facts.delete(seq)
   }
@@ -154,7 +171,7 @@ function done(tx: IDBTransaction): Promise<void> {
   })
 }
 
-/** IndexedDB database `guitar-ritual` v1 with the `day_states` and `outbox` stores. */
+/** IndexedDB database `guitar-ritual` v2 with the `day_states`, `outbox` and `streaks` stores. */
 export class IdbStore implements PracticeStore {
   readonly persistent = true
 
@@ -169,6 +186,7 @@ export class IdbStore implements PracticeStore {
         if (!db.objectStoreNames.contains(OUTBOX)) {
           db.createObjectStore(OUTBOX, {keyPath: "seq", autoIncrement: true})
         }
+        if (!db.objectStoreNames.contains(STREAKS)) db.createObjectStore(STREAKS)
       }
       req.onsuccess = () => resolve(new IdbStore(req.result))
       req.onerror = () => reject(req.error)
@@ -227,8 +245,20 @@ export class IdbStore implements PracticeStore {
     await done(tx)
   }
 
+  async getStreak(ownerId: string) {
+    const tx = this.db.transaction(STREAKS, "readonly")
+    return ((await request(tx.objectStore(STREAKS).get(ownerId))) as StreakSnapshot | undefined) ?? null
+  }
+
+  async putStreak(ownerId: string, snapshot: StreakSnapshot) {
+    const tx = this.db.transaction(STREAKS, "readwrite")
+    tx.objectStore(STREAKS).put(snapshot, ownerId)
+    await done(tx)
+  }
+
   async removeOwner(ownerId: string) {
-    const tx = this.db.transaction([DAY_STATES, OUTBOX], "readwrite")
+    const tx = this.db.transaction([DAY_STATES, OUTBOX, STREAKS], "readwrite")
+    tx.objectStore(STREAKS).delete(ownerId)
     for (const name of [DAY_STATES, OUTBOX]) {
       const cursor = tx.objectStore(name).openCursor()
       cursor.onsuccess = () => {

@@ -398,6 +398,58 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     def practice_sessions(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
+    `POST /__test__/practice/sessions/seed`: inserts one completed session per date for the
+    signed-in user (no plan, ten minutes, one block).
+
+    Params: `dates`, a list of ISO-8601 dates (form-encoded as `dates[0]`, `dates[1]`, …).
+    """
+    def seed_practice_sessions(conn, params) do
+      dates = params |> Map.get("dates", []) |> seed_group_list()
+
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           true <- is_list(dates) and dates != [],
+           {:ok, parsed} <- parse_session_dates(dates) do
+        now = DateTime.utc_now()
+
+        rows =
+          for date <- parsed do
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              plan_id: nil,
+              date: date,
+              weekday: Date.day_of_week(date),
+              minutes: 10,
+              block_count: 1,
+              inserted_at: now
+            }
+          end
+
+        Repo.insert_all(Fretmonk.Practice.CompletedSession, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    defp parse_session_dates(dates) do
+      Enum.reduce_while(dates, {:ok, []}, fn
+        value, {:ok, acc} when is_binary(value) ->
+          case Date.from_iso8601(value) do
+            {:ok, date} -> {:cont, {:ok, [date | acc]}}
+            _ -> {:halt, :error}
+          end
+
+        _value, _acc ->
+          {:halt, :error}
+      end)
+      |> case do
+        {:ok, parsed} -> {:ok, Enum.reverse(parsed)}
+        :error -> :error
+      end
+    end
+
+    @doc """
     `GET /__test__/practice/tempo-entries`: every tempo entry of the signed-in user, tombstones
     included.
     """

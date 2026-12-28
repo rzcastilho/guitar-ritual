@@ -66,6 +66,36 @@ defmodule FretmonkWeb.TestSupportControllerTest do
     end
   end
 
+  describe "POST /__test__/practice/sessions/seed" do
+    test "inserts one completed session per date for the signed-in user only", %{
+      conn: conn,
+      user: user
+    } do
+      other = Fretmonk.AccountsFixtures.user_fixture()
+
+      assert conn
+             |> post(~p"/__test__/practice/sessions/seed", %{
+               "dates" => %{"0" => "2026-12-07", "1" => "2026-11-30", "2" => "2026-11-30"}
+             })
+             |> response(204)
+
+      scope = %Fretmonk.Accounts.Scope{user: user}
+      assert [%{weekday: 1}] = Fretmonk.Practice.list_sessions(scope, ~D[2026-12-07])
+      assert length(Fretmonk.Practice.list_sessions(scope, ~D[2026-11-30])) == 2
+
+      other_scope = %Fretmonk.Accounts.Scope{user: other}
+      assert Fretmonk.Practice.list_sessions(other_scope, ~D[2026-12-07]) == []
+    end
+
+    test "answers 400 for a missing, empty or malformed list", %{conn: conn} do
+      assert conn |> post(~p"/__test__/practice/sessions/seed", %{}) |> response(400)
+
+      assert conn
+             |> post(~p"/__test__/practice/sessions/seed", %{"dates" => %{"0" => "nope"}})
+             |> response(400)
+    end
+  end
+
   describe "feature-use test support" do
     test "POST /__test__/metrics/fail-next-feature-use arms the seam for the signed-in user only",
          %{

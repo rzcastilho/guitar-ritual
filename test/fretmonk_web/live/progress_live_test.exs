@@ -554,4 +554,169 @@ defmodule FretmonkWeb.ProgressLiveTest do
              ]
     end
   end
+
+  describe "week streak" do
+    alias Fretmonk.Exercises.FaultInjection
+
+    defp this_monday, do: Date.beginning_of_week(Date.utc_today(), :monday)
+
+    defp sessions_in_weeks(scope, weeks_ago) do
+      for n <- weeks_ago,
+          do: completed_session_fixture(scope, Date.add(this_monday(), -7 * n), 10)
+    end
+
+    test "running: a session this week shows current, longest and the days", %{
+      conn: conn,
+      scope: scope
+    } do
+      sessions_in_weeks(scope, [0, 1, 2])
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='running']")
+      assert has_element?(view, "#progress-streak-heading")
+      assert has_element?(view, "#progress-streak-current", "3")
+      assert has_element?(view, "#progress-streak-longest", "3")
+      refute has_element?(view, "#progress-streak-keep")
+      assert has_element?(view, "#progress-streak-days li", "")
+      assert has_element?(view, "#progress-streak-day-1[data-practiced='true']")
+
+      today = Date.day_of_week(Date.utc_today())
+      assert has_element?(view, "#progress-streak-day-#{today}[data-today='true']")
+
+      for weekday <- 1..7, weekday != today do
+        assert has_element?(view, "#progress-streak-day-#{weekday}[data-today='false']")
+      end
+    end
+
+    test "pending: an empty current week keeps the number and shows the keep note", %{
+      conn: conn,
+      scope: scope
+    } do
+      sessions_in_weeks(scope, [1, 2])
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='pending']")
+      assert has_element?(view, "#progress-streak-current", "2")
+      assert has_element?(view, "#progress-streak-keep")
+      assert has_element?(view, "#progress-streak-longest")
+      assert has_element?(view, "#progress-streak-days")
+      refute has_element?(view, "#progress-streak-days [data-practiced='true']")
+    end
+
+    test "ended: no current number, the last run and the longest are shown", %{
+      conn: conn,
+      scope: scope
+    } do
+      sessions_in_weeks(scope, [5, 4, 3, 2])
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='ended']")
+      refute has_element?(view, "#progress-streak-current")
+      assert has_element?(view, "#progress-streak-ended", "4")
+      assert has_element?(view, "#progress-streak-longest", "4")
+      assert has_element?(view, "#progress-streak-days")
+    end
+
+    test "none: only the invitation, no number and no days", %{conn: conn} do
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='none']")
+      assert has_element?(view, "#progress-streak-invite")
+      refute has_element?(view, "#progress-streak-current")
+      refute has_element?(view, "#progress-streak-longest")
+      refute has_element?(view, "#progress-streak-days")
+    end
+
+    test "tempo entries never feed the block", %{conn: conn, scope: scope} do
+      tempo_entry_row_fixture(scope, exercise_name: "Scales", logged_at: DateTime.utc_now())
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-stat-tempos-value", "1")
+      assert has_element?(view, "#progress-streak[data-state='none']")
+    end
+
+    test "the sample week never feeds the block", %{conn: conn} do
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-sample-tag")
+      assert has_element?(view, "#progress-streak[data-state='none']")
+    end
+
+    test "a failed streak load shows its own message and leaves the rest of the screen", %{
+      conn: conn,
+      scope: scope,
+      user: user
+    } do
+      sessions_in_weeks(scope, [0])
+      FaultInjection.fail_next!({:load, "progress_streak"}, user.id)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='failed']")
+      assert has_element?(view, "#progress-streak-failed")
+      refute has_element?(view, "#progress-streak-current")
+      assert has_element?(view, "#progress-stats")
+      assert has_element?(view, "#progress-chart")
+      assert has_element?(view, "#progress-week-nav")
+    end
+
+    test "week navigation and ?week= leave the block unchanged", %{conn: conn, scope: scope} do
+      sessions_in_weeks(scope, [0, 1, 2, 3])
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      before = view |> element("#progress-streak") |> render()
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert view |> element("#progress-streak") |> render() == before
+
+      view |> element("#progress-week-next") |> render_click()
+      assert view |> element("#progress-streak") |> render() == before
+
+      week = Date.to_iso8601(Date.add(this_monday(), -14))
+      {:ok, other, _html} = live(connect_params(conn), ~p"/progress?#{[week: week]}")
+      assert other |> element("#progress-streak") |> render() == before
+    end
+
+    test "a Free account's old run still counts for the longest streak", %{
+      conn: conn,
+      scope: scope
+    } do
+      sessions_in_weeks(scope, 20..31)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='ended']")
+      assert has_element?(view, "#progress-streak-longest", "12")
+    end
+
+    test "existing accounts with past sessions see their streak with no action", %{
+      conn: conn,
+      scope: scope
+    } do
+      sessions_in_weeks(scope, [0, 1])
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak-current", "2")
+    end
+
+    test "another user's sessions are never counted", %{conn: conn} do
+      other = Fretmonk.AccountsFixtures.user_fixture() |> scope_fixture()
+      completed_session_fixture(other, Date.utc_today(), 30)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-streak[data-state='none']")
+    end
+
+    test "the dead render shows no streak block", %{conn: conn} do
+      html = conn |> get(~p"/progress") |> html_response(200)
+
+      assert LazyHTML.query(LazyHTML.from_document(html), "#progress-streak") |> Enum.count() == 0
+    end
+  end
 end

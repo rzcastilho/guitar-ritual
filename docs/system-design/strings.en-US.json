@@ -668,6 +668,41 @@
   "progress.tempo.started": "Started at {first} bpm · {remaining} to go",
   "progress.tempo.reached": "Started at {first} bpm · target reached",
   "progress.tempo.empty": "No tempo logged yet. While practicing, use \"Log clean tempo\" on each block.",
+  "progress.streak.heading": "Your practice streak",
+  "progress.streak.current": {
+    "one": "{count} week in a row",
+    "other": "{count} weeks in a row"
+  },
+  "progress.streak.current.label": "Weeks in a row",
+  "progress.streak.longest": {
+    "one": "{count} week",
+    "other": "{count} weeks"
+  },
+  "progress.streak.longest.label": "Longest streak",
+  "progress.streak.keep": "One session this week keeps it going.",
+  "progress.streak.ended": {
+    "one": "Your last streak was {count} week. A session this week starts a new one.",
+    "other": "Your last streak was {count} weeks. A session this week starts a new one."
+  },
+  "progress.streak.invite": "Finish your first session to start a streak.",
+  "progress.streak.days": "This week",
+  "progress.streak.day.practiced": "practiced",
+  "progress.streak.day.today": "today",
+  "progress.streak.day.today_practiced": "today, practiced",
+  "progress.streak.failed": "Your streak could not be loaded. Reload the page to try again.",
+  "practice.summary.streak.current": {
+    "one": "{count} week in a row",
+    "other": "{count} weeks in a row"
+  },
+  "practice.summary.streak.longest": {
+    "one": "Longest streak: {count} week",
+    "other": "Longest streak: {count} weeks"
+  },
+  "practice.summary.streak.days": "This week",
+  "practice.summary.streak.day.practiced": "practiced",
+  "practice.summary.streak.day.today": "today",
+  "practice.summary.streak.day.today_practiced": "today, practiced",
+  "practice.summary.streak.saved": "Session saved. Your streak appears when the connection returns.",
   "state.loading": "Loading",
   "state.loadingExercises": "Loading exercises",
   "state.saving": "Saving…",

@@ -100,6 +100,7 @@ import {
   renderSummary,
   renderTimerCard,
 } from "./render"
+import {projectStreak, renderStreak, type StreakSnapshot} from "./streak"
 import {REFRESH_MS, SYSTEM_CLOCK, Timer, formatClock, type Clock} from "./timer"
 
 export type LoadReply =
@@ -116,6 +117,8 @@ export type LoadReply =
       blocks: ServerBlock[]
       state?: SavedState | null
       tempo_entries?: ServerTempoEntry[] | null
+      /** The week streak snapshot (062); `null` when the server could not compute it. */
+      streak?: StreakSnapshot | null
     }
 
 /** Reply of `load_day` (practice-protocol.md § 1): the rest-day choice. */
@@ -235,6 +238,10 @@ export class Engine {
   /** A block was picked from the list while the summary showed: the timer card replaces it. */
   private summaryDismissed = false
   private summaryMark: {key: string; el: HTMLElement; handle: Handle} | null = null
+  /** The last week streak snapshot of the server (062); `null` until one arrives or is read from the device. */
+  private streakSnapshot: StreakSnapshot | null = null
+  /** Dates of the `session_completed` facts still in the outbox, for the summary's projection. */
+  private streakDates: string[] = []
   private zeroAnnounced = false
   private destroyed = false
   private pendingCount = 0
@@ -441,6 +448,7 @@ export class Engine {
     // A rejoin re-applies the server's markup to the root; the view the engine shows stays.
     this.root.dataset.view = this.view
     this.outbox.retryNow?.()
+    if (this.summaryShowing()) this.askStreak()
   }
 
   ///// Loading
@@ -480,6 +488,7 @@ export class Engine {
         return
       case "ok":
         this.loadFailures = 0
+        this.adoptStreak(reply.streak)
         this.open(reply)
     }
   }
@@ -613,6 +622,70 @@ export class Engine {
     this.pendingFocus = viewOf(this.session) === "summary" ? "practice-summary-heading" : null
     this.render()
     this.updateSync()
+  }
+
+  ///// Week streak (062)
+
+  /** Keeps the snapshot of a `load`/`streak` reply on the device; without one, the stored snapshot stays in use. */
+  private adoptStreak(snapshot: StreakSnapshot | null | undefined): void {
+    const owner = this.ownerId()
+    if (snapshot) {
+      this.streakSnapshot = snapshot
+      if (owner) void this.store.putStreak(owner, snapshot).catch(() => {})
+      return
+    }
+    if (!owner || this.streakSnapshot) return
+    void this.store
+      .getStreak(owner)
+      .then(stored => {
+        if (this.destroyed || !stored || this.streakSnapshot) return
+        this.streakSnapshot = stored
+        this.redrawStreak()
+      })
+      .catch(() => {})
+  }
+
+  /** Dates of the owner's `session_completed` facts not yet confirmed (research R-07). */
+  private async pendingSessionDates(owner: string | null): Promise<string[]> {
+    if (!owner) return []
+    try {
+      const rows = await this.store.listFacts()
+      return rows.filter(row => row.owner_id === owner && row.fact.kind === "session_completed").map(row => row.fact.date)
+    } catch {
+      return []
+    }
+  }
+
+  private streakView(): HTMLElement {
+    const date = this.session?.date ?? this.day?.date ?? ""
+    return renderStreak(projectStreak(this.streakSnapshot, date, this.streakDates), "compact")
+  }
+
+  /** Redraws the summary's streak in place: no focus move, no announcement (FR-023). */
+  private redrawStreak(): void {
+    const current = this.root.querySelector("#practice-summary-streak")
+    if (current && this.session) current.replaceWith(this.streakView())
+  }
+
+  /** Re-reads the pending sessions of the device and redraws the projection. */
+  private async refreshStreak(): Promise<void> {
+    this.streakDates = await this.pendingSessionDates(this.ownerId())
+    if (!this.destroyed) this.redrawStreak()
+  }
+
+  /** Asks the server for the confirmed figures; a `retry`, `invalid` or lost reply keeps the projection silently. */
+  private askStreak(): void {
+    const session = this.session
+    if (!session || this.destroyed || !this.online()) return
+    try {
+      this.io.push("streak", {date: session.date}, reply => {
+        if (this.destroyed || reply.status !== "ok" || !reply.streak) return
+        this.adoptStreak(reply.streak)
+        this.redrawStreak()
+      })
+    } catch {
+      // The projection stays on screen.
+    }
   }
 
   /** The `tempo_*` facts still in the outbox for `owner`, in queue order (R-13). */
@@ -935,6 +1008,10 @@ export class Engine {
     }
     if (event.type === "sending" || event.type === "outcome") {
       this.onTempoActivity(event)
+      if (event.type === "outcome" && event.outcome === "sent" && event.fact.kind === "session_completed") {
+        void this.refreshStreak()
+        if (this.summaryShowing()) this.askStreak()
+      }
       return
     }
 
@@ -2294,7 +2371,8 @@ export class Engine {
   }
 
   private summaryView(): HTMLElement {
-    return renderSummary(this.session!, this.summaryTempos(), this.summaryMarkView())
+    void this.refreshStreak()
+    return renderSummary(this.session!, this.summaryTempos(), this.summaryMarkView(), this.streakView())
   }
 
   /** The session-end mark (026): the short logo animation, once per practice day and plan in

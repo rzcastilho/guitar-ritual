@@ -26,6 +26,18 @@ export async function seedProgressTempos(page: Page, entries: SeedTempoEntry[]) 
   await seedTempoEntries(page, entries);
 }
 
+/** Inserts one completed practice session per ISO date for the signed-in user (test-only endpoint of the e2e build). */
+export async function seedCompletedSessions(page: Page, dates: string[]) {
+  const csrf = (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
+  const fields: [string, string][] = [["_csrf_token", csrf]];
+  dates.forEach((date, index) => fields.push([`dates[${index}]`, date]));
+  const response = await page.request.post("/__test__/practice/sessions/seed", {
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    data: new URLSearchParams(fields).toString(),
+  });
+  expect(response.status()).toBe(204);
+}
+
 /** Completes `blocks` five-minute blocks of the Tuesday plan (the clock must already be pinned on that day). */
 export async function completeSession(page: Page, blocks: number, date: string) {
   await seedPlan(page, [{ day: 2, count: blocks, duration_minutes: 5 }]);

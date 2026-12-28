@@ -60,4 +60,19 @@ defmodule Fretmonk.Progress.PerformanceTest do
       assert ms < @budget_ms, "#{label} week took #{ms} ms"
     end
   end
+
+  test "the week streak of five years of daily sessions loads in under 2 s", %{
+    scope: scope,
+    base: base
+  } do
+    {micros, streak} = :timer.tc(fn -> Progress.streak(scope, base) end)
+
+    ms = div(micros, 1_000)
+    IO.puts("progress streak: #{ms} ms")
+
+    assert streak.state == :running
+    assert streak.longest >= 260
+    assert length(streak.days) == 7
+    assert ms < @budget_ms, "streak took #{ms} ms"
+  end
 end

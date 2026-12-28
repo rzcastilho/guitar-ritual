@@ -2383,7 +2383,7 @@ msgstr "Áudios (links)"
 msgid "editor.summary.note"
 msgstr "Na sessão, instruções, tablatura, acordes, braço, vídeos e áudios aparecem junto do cronômetro do bloco."
 
-#: lib/fretmonk_web/live/progress_live.ex:199
+#: lib/fretmonk_web/live/progress_live.ex:212
 #, elixir-autogen
 msgid "menu.progress"
 msgstr "Progresso"
@@ -2393,189 +2393,189 @@ msgstr "Progresso"
 msgid "page_title.progress"
 msgstr "Progresso"
 
-#: lib/fretmonk_web/live/progress_live.ex:202
+#: lib/fretmonk_web/live/progress_live.ex:215
 #, elixir-autogen
 msgid "progress.intro"
 msgstr "O que você praticou nesta semana e como o andamento de cada exercício está evoluindo."
 
-#: lib/fretmonk_web/live/progress_live.ex:211
+#: lib/fretmonk_web/live/progress_live.ex:224
 #, elixir-autogen
 msgid "progress.practice_today"
 msgstr "Praticar hoje"
 
-#: lib/fretmonk_web/live/progress_live.ex:224
+#: lib/fretmonk_web/live/progress_live.ex:237
 #, elixir-autogen
 msgid "progress.loading"
 msgstr "Carregando sua semana…"
 
-#: lib/fretmonk_web/live/progress_live.ex:219
+#: lib/fretmonk_web/live/progress_live.ex:232
 #, elixir-autogen
 msgid "progress.load_failed"
 msgstr "Não foi possível carregar seu progresso."
 
-#: lib/fretmonk_web/live/progress_live.ex:257
+#: lib/fretmonk_web/live/progress_live.ex:272
 #, elixir-autogen
 msgid "progress.stat.minutes.label"
 msgstr "Minutos nesta semana"
 
-#: lib/fretmonk_web/live/progress_live.ex:180
+#: lib/fretmonk_web/live/progress_live.ex:193
 #, elixir-autogen
 msgid "progress.stat.minutes.note"
 msgstr "em sessões concluídas"
 
-#: lib/fretmonk_web/live/progress_live.ex:265
+#: lib/fretmonk_web/live/progress_live.ex:280
 #, elixir-autogen
 msgid "progress.stat.sessions.label"
 msgstr "Sessões concluídas"
 
-#: lib/fretmonk_web/live/progress_live.ex:181
+#: lib/fretmonk_web/live/progress_live.ex:194
 #, elixir-autogen
 msgid "progress.stat.sessions.note"
 msgstr "nesta semana"
 
-#: lib/fretmonk_web/live/progress_live.ex:271
+#: lib/fretmonk_web/live/progress_live.ex:286
 #, elixir-autogen
 msgid "progress.stat.tempos.label"
 msgstr "Andamentos registrados"
 
-#: lib/fretmonk_web/live/progress_live.ex:183
+#: lib/fretmonk_web/live/progress_live.ex:196
 #, elixir-autogen
 msgid "progress.stat.tempos.note"
 msgstr "nesta semana"
 
-#: lib/fretmonk_web/components/progress_components.ex:77
-#: lib/fretmonk_web/live/progress_live.ex:279
+#: lib/fretmonk_web/components/progress_components.ex:193
+#: lib/fretmonk_web/live/progress_live.ex:294
 #, elixir-autogen
 msgid "progress.chart.title"
 msgstr "Minutos praticados por dia"
 
-#: lib/fretmonk_web/live/progress_live.ex:282
+#: lib/fretmonk_web/live/progress_live.ex:297
 #, elixir-autogen
 msgid "progress.chart.subtitle"
 msgstr "Sessões concluídas nesta semana, de segunda a domingo"
 
-#: lib/fretmonk_web/components/progress_components.ex:219
+#: lib/fretmonk_web/components/progress_components.ex:335
 #, elixir-autogen
 msgid "progress.chart.day"
 msgstr "%{day}: %{minutes} min"
 
-#: lib/fretmonk_web/components/progress_components.ex:102
+#: lib/fretmonk_web/components/progress_components.ex:218
 #, elixir-autogen
 msgid "progress.chart.alt"
 msgstr "Minutos por dia: %{values}"
 
-#: lib/fretmonk_web/components/progress_components.ex:106
+#: lib/fretmonk_web/components/progress_components.ex:222
 #, elixir-autogen
 msgid "progress.chart.today"
 msgstr "Hoje é %{weekday}. Passe o mouse ou foque um dia para ver os minutos."
 
-#: lib/fretmonk_web/components/progress_components.ex:229
+#: lib/fretmonk_web/components/progress_components.ex:356
 #, elixir-autogen
 msgid "progress.weekday.short.1"
 msgstr "Seg"
 
-#: lib/fretmonk_web/components/progress_components.ex:230
+#: lib/fretmonk_web/components/progress_components.ex:357
 #, elixir-autogen
 msgid "progress.weekday.short.2"
 msgstr "Ter"
 
-#: lib/fretmonk_web/components/progress_components.ex:231
+#: lib/fretmonk_web/components/progress_components.ex:358
 #, elixir-autogen
 msgid "progress.weekday.short.3"
 msgstr "Qua"
 
-#: lib/fretmonk_web/components/progress_components.ex:232
+#: lib/fretmonk_web/components/progress_components.ex:359
 #, elixir-autogen
 msgid "progress.weekday.short.4"
 msgstr "Qui"
 
-#: lib/fretmonk_web/components/progress_components.ex:233
+#: lib/fretmonk_web/components/progress_components.ex:360
 #, elixir-autogen
 msgid "progress.weekday.short.5"
 msgstr "Sex"
 
-#: lib/fretmonk_web/components/progress_components.ex:234
+#: lib/fretmonk_web/components/progress_components.ex:361
 #, elixir-autogen
 msgid "progress.weekday.short.6"
 msgstr "Sáb"
 
-#: lib/fretmonk_web/components/progress_components.ex:235
+#: lib/fretmonk_web/components/progress_components.ex:362
 #, elixir-autogen
 msgid "progress.weekday.short.7"
 msgstr "Dom"
 
-#: lib/fretmonk_web/live/progress_live.ex:293
+#: lib/fretmonk_web/live/progress_live.ex:308
 #, elixir-autogen
 msgid "progress.tempo.title"
 msgstr "Andamento por exercício"
 
-#: lib/fretmonk_web/live/progress_live.ex:294
+#: lib/fretmonk_web/live/progress_live.ex:309
 #, elixir-autogen
 msgid "progress.tempo.subtitle"
 msgstr "Do primeiro andamento limpo registrado até o alvo definido no plano"
 
-#: lib/fretmonk_web/components/progress_components.ex:164
+#: lib/fretmonk_web/components/progress_components.ex:280
 #, elixir-autogen
 msgid "progress.row.headline_deleted"
 msgstr "%{last} bpm"
 
-#: lib/fretmonk_web/components/progress_components.ex:133
+#: lib/fretmonk_web/components/progress_components.ex:249
 #, elixir-autogen
 msgid "progress.row.deleted"
 msgstr "excluído"
 
-#: lib/fretmonk_web/components/progress_components.ex:178
+#: lib/fretmonk_web/components/progress_components.ex:294
 #, elixir-autogen
 msgid "progress.row.bar_label_to_go"
 msgstr "%{name}: %{last} bpm, começou em %{first}, alvo %{target}, faltam %{remaining} bpm"
 
-#: lib/fretmonk_web/components/progress_components.ex:169
+#: lib/fretmonk_web/components/progress_components.ex:285
 #, elixir-autogen
 msgid "progress.row.bar_label_reached"
 msgstr "%{name}: %{last} bpm, começou em %{first}, alvo %{target}, alvo atingido"
 
-#: lib/fretmonk_web/live/progress_live.ex:299
+#: lib/fretmonk_web/live/progress_live.ex:314
 #, elixir-autogen
 msgid "progress.no_tempos"
 msgstr "Nenhum andamento registrado ainda. Durante a prática, use \"Registrar andamento limpo\" em cada bloco."
 
-#: lib/fretmonk_web/components/progress_components.ex:208
+#: lib/fretmonk_web/components/progress_components.ex:324
 #, elixir-autogen
 msgid "progress.row.note_to_go.one"
 msgid_plural "progress.row.note_to_go.other"
 msgstr[0] "Começou em %{first} bpm · %{count} registro · faltam %{remaining} bpm"
 msgstr[1] "Começou em %{first} bpm · %{count} registros · faltam %{remaining} bpm"
 
-#: lib/fretmonk_web/components/progress_components.ex:198
+#: lib/fretmonk_web/components/progress_components.ex:314
 #, elixir-autogen
 msgid "progress.row.note_reached.one"
 msgid_plural "progress.row.note_reached.other"
 msgstr[0] "Começou em %{first} bpm · %{count} registro · alvo atingido"
 msgstr[1] "Começou em %{first} bpm · %{count} registros · alvo atingido"
 
-#: lib/fretmonk_web/components/progress_components.ex:188
+#: lib/fretmonk_web/components/progress_components.ex:304
 #, elixir-autogen
 msgid "progress.row.note_deleted.one"
 msgid_plural "progress.row.note_deleted.other"
 msgstr[0] "Começou em %{first} bpm · %{count} registro"
 msgstr[1] "Começou em %{first} bpm · %{count} registros"
 
-#: lib/fretmonk_web/live/progress_live.ex:232
+#: lib/fretmonk_web/live/progress_live.ex:247
 #, elixir-autogen
 msgid "progress.sample_tag"
 msgstr "Dados de exemplo · conclua uma sessão para ver os seus"
 
-#: lib/fretmonk_web/live/progress_live.ex:185
+#: lib/fretmonk_web/live/progress_live.ex:198
 #, elixir-autogen
 msgid "progress.stat.minutes.note_sample"
 msgstr "valores de exemplo"
 
-#: lib/fretmonk_web/live/progress_live.ex:186
+#: lib/fretmonk_web/live/progress_live.ex:199
 #, elixir-autogen
 msgid "progress.stat.sessions.note_sample"
 msgstr "valores de exemplo"
 
-#: lib/fretmonk_web/live/progress_live.ex:187
+#: lib/fretmonk_web/live/progress_live.ex:200
 #, elixir-autogen
 msgid "progress.stat.tempos.note_sample"
 msgstr "nos exercícios de exemplo"
@@ -2700,37 +2700,37 @@ msgstr "novembro"
 msgid "progress.month.long.12"
 msgstr "dezembro"
 
-#: lib/fretmonk_web/live/progress_live.ex:258
+#: lib/fretmonk_web/live/progress_live.ex:273
 #, elixir-autogen
 msgid "progress.stat.minutes.label_past"
 msgstr "Minutos"
 
-#: lib/fretmonk_web/live/progress_live.ex:182
+#: lib/fretmonk_web/live/progress_live.ex:195
 #, elixir-autogen
 msgid "progress.stat.sessions.note_past"
 msgstr "na semana exibida"
 
-#: lib/fretmonk_web/live/progress_live.ex:184
+#: lib/fretmonk_web/live/progress_live.ex:197
 #, elixir-autogen
 msgid "progress.stat.tempos.note_past"
 msgstr "na semana exibida"
 
-#: lib/fretmonk_web/live/progress_live.ex:283
+#: lib/fretmonk_web/live/progress_live.ex:298
 #, elixir-autogen
 msgid "progress.chart.subtitle_past"
 msgstr "Sessões concluídas na semana exibida, de segunda a domingo"
 
-#: lib/fretmonk_web/components/progress_components.ex:108
+#: lib/fretmonk_web/components/progress_components.ex:224
 #, elixir-autogen
 msgid "progress.chart.hint"
 msgstr "Passe o mouse ou foque um dia para ver seus minutos."
 
-#: lib/fretmonk_web/live/progress_live.ex:248
+#: lib/fretmonk_web/live/progress_live.ex:263
 #, elixir-autogen
 msgid "progress.empty.current"
 msgstr "Nada foi registrado nesta semana."
 
-#: lib/fretmonk_web/live/progress_live.ex:249
+#: lib/fretmonk_web/live/progress_live.ex:264
 #, elixir-autogen
 msgid "progress.empty.past"
 msgstr "Nada foi registrado naquela semana."
@@ -3913,12 +3913,12 @@ msgstr "Copiado do time Fretmonk"
 msgid "plan.origin.copied_from_team"
 msgstr "Copiado do time Fretmonk"
 
-#: lib/fretmonk_web/components/progress_components.ex:166
+#: lib/fretmonk_web/components/progress_components.ex:282
 #, elixir-autogen
 msgid "progress.row.latest"
 msgstr "%{last} bpm"
 
-#: lib/fretmonk_web/components/progress_components.ex:139
+#: lib/fretmonk_web/components/progress_components.ex:255
 #, elixir-autogen
 msgid "progress.row.of_target"
 msgstr "de %{target}"
@@ -3928,37 +3928,37 @@ msgstr "de %{target}"
 msgid "gallery.week.scroll_label"
 msgstr "Dias da semana, role para ver todos"
 
-#: lib/fretmonk_web/components/progress_components.ex:221
+#: lib/fretmonk_web/components/progress_components.ex:348
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.1"
 msgstr "segunda"
 
-#: lib/fretmonk_web/components/progress_components.ex:222
+#: lib/fretmonk_web/components/progress_components.ex:349
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.2"
 msgstr "terça"
 
-#: lib/fretmonk_web/components/progress_components.ex:223
+#: lib/fretmonk_web/components/progress_components.ex:350
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.3"
 msgstr "quarta"
 
-#: lib/fretmonk_web/components/progress_components.ex:224
+#: lib/fretmonk_web/components/progress_components.ex:351
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.4"
 msgstr "quinta"
 
-#: lib/fretmonk_web/components/progress_components.ex:225
+#: lib/fretmonk_web/components/progress_components.ex:352
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.5"
 msgstr "sexta"
 
-#: lib/fretmonk_web/components/progress_components.ex:226
+#: lib/fretmonk_web/components/progress_components.ex:353
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.6"
 msgstr "sábado"
 
-#: lib/fretmonk_web/components/progress_components.ex:227
+#: lib/fretmonk_web/components/progress_components.ex:354
 #, elixir-autogen
 msgid "progress.weekday.in_sentence.7"
 msgstr "domingo"
@@ -4120,7 +4120,7 @@ msgstr "A lista mudou. Esta é a ordem atual."
 msgid "plans.error.move_invalid"
 msgstr "Este movimento não está disponível."
 
-#: lib/fretmonk_web/live/practice_live.ex:125
+#: lib/fretmonk_web/live/practice_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "practice.plan_order_link"
 msgstr "Mudar a ordem dos planos"
@@ -4344,3 +4344,76 @@ msgstr "Link copiado"
 #, elixir-autogen, elixir-format
 msgid "gallery.share.failed"
 msgstr "Não foi possível copiar o link"
+
+#: lib/fretmonk_web/components/progress_components.ex:66
+#: lib/fretmonk_web/components/progress_components.ex:84
+#, elixir-autogen
+msgid "progress.streak.heading"
+msgstr "Sua sequência de prática"
+
+#: lib/fretmonk_web/components/progress_components.ex:99
+#, elixir-autogen
+msgid "progress.streak.current"
+msgid_plural "progress.streak.current.other"
+msgstr[0] "%{count} semana seguida"
+msgstr[1] "%{count} semanas seguidas"
+
+#: lib/fretmonk_web/components/progress_components.ex:97
+#, elixir-autogen
+msgid "progress.streak.current.label"
+msgstr "Semanas seguidas"
+
+#: lib/fretmonk_web/components/progress_components.ex:128
+#, elixir-autogen
+msgid "progress.streak.longest"
+msgid_plural "progress.streak.longest.other"
+msgstr[0] "%{count} semana"
+msgstr[1] "%{count} semanas"
+
+#: lib/fretmonk_web/components/progress_components.ex:126
+#, elixir-autogen
+msgid "progress.streak.longest.label"
+msgstr "Maior sequência"
+
+#: lib/fretmonk_web/components/progress_components.ex:107
+#, elixir-autogen
+msgid "progress.streak.keep"
+msgstr "Uma sessão nesta semana mantém a sequência."
+
+#: lib/fretmonk_web/components/progress_components.ex:112
+#, elixir-autogen
+msgid "progress.streak.ended"
+msgid_plural "progress.streak.ended.other"
+msgstr[0] "Sua última sequência foi de %{count} semana. Uma sessão nesta semana começa uma nova."
+msgstr[1] "Sua última sequência foi de %{count} semanas. Uma sessão nesta semana começa uma nova."
+
+#: lib/fretmonk_web/components/progress_components.ex:88
+#, elixir-autogen
+msgid "progress.streak.invite"
+msgstr "Termine sua primeira sessão para começar uma sequência."
+
+#: lib/fretmonk_web/components/progress_components.ex:141
+#, elixir-autogen
+msgid "progress.streak.days"
+msgstr "Esta semana"
+
+#: lib/fretmonk_web/components/progress_components.ex:343
+#, elixir-autogen
+msgid "progress.streak.day.practiced"
+msgstr "praticou"
+
+#: lib/fretmonk_web/components/progress_components.ex:154
+#: lib/fretmonk_web/components/progress_components.ex:342
+#, elixir-autogen
+msgid "progress.streak.day.today"
+msgstr "hoje"
+
+#: lib/fretmonk_web/components/progress_components.ex:341
+#, elixir-autogen
+msgid "progress.streak.day.today_practiced"
+msgstr "hoje, praticou"
+
+#: lib/fretmonk_web/components/progress_components.ex:69
+#, elixir-autogen
+msgid "progress.streak.failed"
+msgstr "Não foi possível carregar sua sequência. Recarregue a página para tentar de novo."

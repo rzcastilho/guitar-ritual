@@ -250,6 +250,73 @@ defmodule FretmonkWeb.PracticeLiveTest do
     end
   end
 
+  describe "week streak (062)" do
+    setup %{scope: scope} do
+      practice_plan_fixture(scope, %{3 => [10, 15, 5]})
+      :ok
+    end
+
+    test "the load reply carries the streak snapshot", %{conn: conn, scope: scope} do
+      monday = Date.beginning_of_week(today(), :monday)
+      completed_session_fixture(scope, Date.add(monday, -7), 20)
+      completed_session_fixture(scope, today(), 20)
+
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params())
+
+      assert_reply(view, %{
+        status: "ok",
+        streak: %{week: week, practiced: practiced, run_before: 1, longest: 2, ever: true}
+      })
+
+      assert week == Date.to_iso8601(monday)
+      assert Date.day_of_week(today()) in practiced
+    end
+
+    test "a new account gets an empty snapshot", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params())
+
+      assert_reply(view, %{
+        status: "ok",
+        streak: %{practiced: [], run_before: 0, longest: 0, last_run: 0, ever: false}
+      })
+    end
+
+    test "an invalid reply has no streak", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", %{"date" => "nope", "weekday" => 3})
+      assert_reply(view, reply)
+      assert reply.status == "invalid"
+      refute Map.has_key?(reply, :streak)
+    end
+
+    test "the streak event replies ok with the snapshot", %{conn: conn, scope: scope} do
+      completed_session_fixture(scope, today(), 20)
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      render_hook(view, "streak", %{"date" => Date.to_iso8601(today())})
+
+      assert_reply(view, %{status: "ok", streak: %{ever: true, longest: 1, practiced: practiced}})
+      assert Date.day_of_week(today()) in practiced
+    end
+
+    test "the streak event rejects a bad or out-of-window date", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      for params <- [
+            %{"date" => "2026-13-45"},
+            %{"date" => "x"},
+            %{"date" => Date.to_iso8601(Date.add(today(), 400))},
+            %{"date" => 5},
+            %{}
+          ] do
+        render_hook(view, "streak", params)
+        assert_reply(view, %{status: "invalid"})
+      end
+    end
+  end
+
   describe "clips in the block payload" do
     setup %{scope: scope} do
       %{plan: plan, blocks: blocks} = practice_plan_fixture(scope, %{3 => [10]})

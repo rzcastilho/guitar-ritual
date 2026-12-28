@@ -793,3 +793,56 @@ It is the fourth built tool well, after the recorder (section 27). It is the tun
 **One microphone at a time.** Starting the tuner or the recorder stops Note Reader, which returns to its start state with an empty trail; starting Note Reader stops the tuner and, during a recording, ends the take into its review.
 
 No sound is made and nothing is written to the device apart from the shared flag. The plan chip is `button#block-note_reader` (`02-components.md`, section 2.1).
+
+## 31. Week streak
+
+How many weeks in a row the user has practiced, shown where the user looks for progress: the Progress screen (feature 062) and the session summary. A week counts when it holds at least one completed session; weeks run Monday to Sunday in the user's own time zone (the device date for the summary, the dates already stored for the Progress screen). It is a quiet record, not a game: no points, no levels, no notification, no loss language. It is private to the owner and never leaves the account: it is not in a publication, a plan copy, an export or a measurement event, and no tier gates it.
+
+It is built from three parts: the Card (`02-components.md`, section 5) for the Progress block, the Stat (section 10) for the two figures, and the Small marks (section 11) for the seven days.
+
+**Figures**
+
+| Figure | Meaning |
+|---|---|
+| Current | Consecutive counted weeks ending this week, or ending last week while this week has no session yet |
+| Longest | The longest run of counted weeks in the whole history; never smaller than the current one |
+
+**States** (`data-state` on the Progress block; the summary has only `figures` and `saved`)
+
+| State | When | What shows |
+|---|---|---|
+| `none` | No completed session ever | The invitation "Finish your first session to start a streak." and nothing else |
+| `running` | This week already has a session | Current, Longest, the seven days |
+| `pending` | Last week counted, this week has no session yet | Current (still the earned number), the note "One session this week keeps it going.", Longest, the seven days |
+| `ended` | Earlier weeks counted, but not last week and not this one | The statement "Your last streak was N weeks. A session this week starts a new one.", Longest, the seven days |
+| `failed` | The figures could not be loaded | "Your streak could not be loaded. Reload the page to try again." in the same block; the rest of the screen is unaffected |
+| `saved` (summary only) | The device has no snapshot yet (first visit offline) | "Session saved. Your streak appears when the connection returns." |
+
+**Composition: Progress** (`/progress`)
+
+- **Root:** `<section id="progress-streak" class="week-streak week-streak-card" aria-labelledby="progress-streak-heading" data-state>`, a Card (`bg.surface`, `border.subtle`, radius `xl`), placed after the page header and before the week bar `#progress-week-nav`. It describes the current week and the whole history, so browsing weeks never changes it. It is drawn only on the connected mount.
+- **Heading:** `h2#progress-streak-heading`, fixed text "Your practice streak", `font-size.h3`, weight 600.
+- **Stats:** `#progress-streak-current` and `#progress-streak-longest`, each a label (`text.secondary`, caption) over a value (`font-size.h3`, weight 600, with the plural unit). Side by side from the `sm` breakpoint (`04-patterns.md`, section 1.4), stacked below it. `#progress-streak-keep` (pending) and `#progress-streak-ended` (ended) are caption lines in `text.secondary`.
+- **Days:** `ol#progress-streak-days`, accessible name "This week", seven items `#progress-streak-day-1` to `-7` (Monday to Sunday), each with `data-practiced` and `data-today`. It is a keyboard stop (`tabindex="0"`) with the focus ring.
+
+**Composition: session summary** (`/practice`)
+
+- **Root:** `div#practice-summary-streak` (`data-kind="figures"` or `"saved"`), inside `#practice-summary`, after `#practice-summary-line` and before `#practice-summary-tempos`, drawn by the practice hook in compact density (no card, no heading).
+- **Figures:** `#practice-summary-streak-current` (`font-size.h3`, weight 600, "N weeks in a row"), `#practice-summary-streak-longest` (`text.secondary`, "Longest streak: N weeks"), `ol#practice-summary-streak-days` with items `#practice-summary-streak-day-1` to `-7`.
+- **Offline:** the figures are projected on the device from the last snapshot the server sent plus the sessions waiting in the outbox, so the session just finished counts. When the server confirms the fact, the block is redrawn in place with the server's figures. The redraw does not move focus and is not announced; the summary heading already took focus when the summary opened.
+
+**The seven days.** Each day is a mark with a short label under it; the three states differ by shape, never by color alone:
+
+| State | Mark | Label |
+|---|---|---|
+| Practiced | Check on an `accent.default` disc | Weekday abbreviation |
+| Neutral (no session, or not yet reached) | Small dot (`border.neutral.emphasis`) | Weekday abbreviation |
+| Today | Ring in `accent.default` around the mark (a practiced today is the disc plus the ring) | The word "Today", `text.primary`, weight 600 |
+
+A neutral day is a day, not a miss: no red, no amber, no cross, no struck-through text. Each item carries visually hidden text for assistive technology: the weekday name, then "practiced", "today" or "today, practiced"; a neutral day announces only its name. The marks are not interactive, so the 44-point target rule does not apply; each item is at least 36 points wide and the seven always fit one row from 320 to 1920 points. Under `prefers-reduced-motion` no transition applies, and nothing animates in either case.
+
+**Copy rules.** The copy states what is true and what the next session does. It never uses a word of loss or pressure and never an exclamation mark. Banned in both languages, checked by `test/fretmonk_web/streak_copy_test.exs`: English "lost", "lose", "broken", "break", "failed", "fail", "reset", "behind", "risk"; Portuguese "perdeu", "perdida", "perder", "quebrou", "quebrada", "falhou", "zerou", "zerada", "atrasado", "risco". The `failed` state is about loading the figures, not about the user.
+
+**Tokens.** Only tokens: `bg.surface`, `border.subtle`, `text.primary`, `text.secondary`, `accent.default`, `bg.page`, `border.neutral.emphasis`, `font.size.h3`, `font.size.caption`, the `space` scale, radius `xl` and the circle radius. The CSS lives between `@tokens-only begin week-streak` and `end week-streak` in `assets/css/app.css`. No danger or warning color is used.
+
+**Where the strings live.** Server (Gettext): `progress.streak.*`. Device (`assets/js/i18n/locales`): `practice.summary.streak.*`. Weekday names reuse the existing plan-day entries.
