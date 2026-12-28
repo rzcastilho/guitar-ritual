@@ -144,6 +144,34 @@ defmodule FretmonkWeb.AuthControllerTest do
       assert conn |> outcome() |> attribute("data-destination") == "/practice"
     end
 
+    test "returns to a shared plan page, filters included, for a new account", %{conn: conn} do
+      plan_path = "/gallery/plans/week?level=beginner"
+
+      conn = conn |> consent(%{}, %{"return_to" => plan_path}) |> callback()
+
+      assert conn |> outcome() |> attribute("data-destination") == plan_path
+      assert Repo.aggregate(User, :count) == 1
+    end
+
+    test "returns to a shared plan page for an existing account", %{conn: conn} do
+      Fretmonk.AccountsFixtures.user_fixture(%{
+        sub: "sim-0001",
+        email: "ana@example.test"
+      })
+
+      plan_path = "/gallery/publications/0f0e0d0c-0b0a-4000-8000-000000000000"
+
+      conn = conn |> consent(%{}, %{"return_to" => plan_path}) |> callback()
+
+      assert conn |> outcome() |> attribute("data-destination") == plan_path
+      assert Repo.aggregate(User, :count) == 1
+    end
+
+    test "an external return_to ends at the Plan", %{conn: conn} do
+      conn = conn |> consent(%{}, %{"return_to" => "https://evil.example/plan"}) |> callback()
+      assert conn |> outcome() |> attribute("data-destination") == "/plan"
+    end
+
     test "never shows the user's data in the popup", %{conn: conn} do
       html = conn |> consent() |> callback() |> html_response(200)
       refute html =~ "ana@example.test"

@@ -79,6 +79,30 @@ defmodule FretmonkWeb.PageControllerTest do
     end
   end
 
+  describe "privacy page public-plans paragraph" do
+    @public_plans_statement %{
+      "/privacy" => ["anyone on the internet", "display name", "Withdrawing"],
+      "/pt-BR/privacy" => ["qualquer pessoa na internet", "nome de exibição", "retirá-lo"]
+    }
+
+    for path <- ["/privacy", "/pt-BR/privacy"] do
+      test "#{path} says a public plan is readable by anyone without signing in", %{conn: conn} do
+        doc =
+          conn
+          |> put_req_header("accept-language", "en")
+          |> get(unquote(path))
+          |> document()
+
+        assert has_selector?(doc, "article.prose-page > p#privacy-public-plans")
+        text = doc |> LazyHTML.query("#privacy-public-plans") |> LazyHTML.text()
+
+        for fragment <- Map.fetch!(@public_plans_statement, unquote(path)) do
+          assert text =~ fragment, "missing #{fragment}"
+        end
+      end
+    end
+  end
+
   describe "GET /" do
     test "shows the landing page to a signed-out visitor", %{conn: conn} do
       doc = conn |> get(~p"/") |> document()

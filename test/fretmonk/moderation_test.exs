@@ -182,6 +182,38 @@ defmodule Fretmonk.ModerationTest do
     end
   end
 
+  describe "reach" do
+    defp reach_of(publication) do
+      row = Repo.get!(Publication, publication.id)
+      {row.reach, row.made_public_at}
+    end
+
+    test "team withdraw and restore leave reach and made_public_at unchanged",
+         %{identity: identity, publication: publication} do
+      before = reach_of(publication)
+      assert {:public, %DateTime{}} = before
+
+      {:ok, _} = Moderation.withdraw(identity, publication.id, %{})
+      assert reach_of(publication) == before
+
+      {:ok, _} = Moderation.restore(identity, publication.id, %{})
+      assert reach_of(publication) == before
+    end
+
+    test "a signed-in row stays signed-in through team withdraw and restore",
+         %{identity: identity, publication: publication} do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+
+      {:ok, _} = Moderation.withdraw(identity, publication.id, %{})
+      assert reach_of(publication) == {:signed_in, nil}
+
+      {:ok, _} = Moderation.restore(identity, publication.id, %{})
+      assert reach_of(publication) == {:signed_in, nil}
+    end
+  end
+
   describe "restore/3" do
     setup %{identity: identity, publication: publication} do
       {:ok, _} = Moderation.withdraw(identity, publication.id, %{})

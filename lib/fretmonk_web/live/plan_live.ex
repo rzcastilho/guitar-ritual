@@ -23,6 +23,7 @@ defmodule FretmonkWeb.PlanLive do
      socket
      |> assign(plan: nil, active_name: nil, active_count: 0, active_plans: [], publish: nil)
      |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
+     |> assign(make_public_confirm?: false, make_public_request_id: nil, public_notice?: false)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
      |> assign(q: "", category: nil, shown_count: 0, total_count: 0, own_count: 0)
      |> stream(:library, [])
@@ -38,7 +39,10 @@ defmodule FretmonkWeb.PlanLive do
         {:noreply,
          socket
          |> assign(plan: plan, action_status: action_status(socket), next_status: nil)
-         |> assign(withdraw_confirm?: false)
+         |> assign(withdraw_confirm?: false, make_public_confirm?: false)
+         |> assign(
+           public_notice?: Phoenix.Flash.get(socket.assigns.flash, :publish_public) != nil
+         )
          |> consume_publish_status()
          |> load_plans()
          |> load_publish_state()
@@ -58,7 +62,11 @@ defmodule FretmonkWeb.PlanLive do
 
   # The static render keeps the flash for the connected mount, which is where it is consumed.
   defp consume_publish_status(socket),
-    do: if(connected?(socket), do: clear_flash(socket, :publish_status), else: socket)
+    do:
+      if(connected?(socket),
+        do: socket |> clear_flash(:publish_status) |> clear_flash(:publish_public),
+        else: socket
+      )
 
   # `/plan/:id` selects that plan; `/plan` the default one (possibly none).
   defp select_plan(scope, %{"id" => id}) do
@@ -156,6 +164,59 @@ defmodule FretmonkWeb.PlanLive do
   end
 
   def handle_event("withdraw_confirm", _params, socket), do: {:noreply, socket}
+
+  def handle_event(
+        "make_public",
+        _params,
+        %{assigns: %{publish: %{status: :published, reach: :signed_in}}} = socket
+      ),
+      do:
+        {:noreply,
+         assign(socket, make_public_confirm?: true, make_public_request_id: Ecto.UUID.generate())}
+
+  def handle_event("make_public", _params, socket), do: {:noreply, socket}
+
+  def handle_event("make_public_cancel", _params, socket),
+    do: {:noreply, assign(socket, make_public_confirm?: false)}
+
+  def handle_event(
+        "make_public_confirm",
+        _params,
+        %{assigns: %{make_public_confirm?: true}} = socket
+      ) do
+    scope = socket.assigns.current_scope
+
+    result =
+      guarded(fn ->
+        Publications.make_public(
+          scope,
+          socket.assigns.make_public_request_id,
+          socket.assigns.plan.id
+        )
+      end)
+
+    socket = assign(socket, make_public_confirm?: false)
+
+    case result do
+      {:ok, %{already_public?: true}} ->
+        {:noreply, made_public(socket, gettext("plan.make_public.already"))}
+
+      {:ok, _public} ->
+        {:noreply,
+         socket |> made_public(gettext("plan.make_public.done")) |> assign(public_notice?: true)}
+
+      :not_found ->
+        {:noreply, socket |> load_publish_state() |> assign(action_status: nil) |> not_found()}
+
+      _gone_or_failed ->
+        {:noreply,
+         socket
+         |> assign(make_public_confirm?: true)
+         |> put_flash(:error, gettext("plan.make_public.failed"))}
+    end
+  end
+
+  def handle_event("make_public_confirm", _params, socket), do: {:noreply, socket}
 
   def handle_event("load", %{"plan_id" => plan_id}, socket),
     do: {:reply, load_reply(socket.assigns.current_scope, plan_id), socket}
@@ -318,6 +379,10 @@ defmodule FretmonkWeb.PlanLive do
     end
   end
 
+  defp made_public(socket, status) do
+    socket |> load_publish_state() |> assign(action_status: status)
+  end
+
   defp withdrawn(socket, status) do
     socket |> load_publish_state() |> assign(action_status: status)
   end
@@ -365,6 +430,7 @@ defmodule FretmonkWeb.PlanLive do
             />
 
             <.withdraw_panel :if={@withdraw_confirm?} plan={@plan} />
+            <.make_public_panel :if={@make_public_confirm?} plan={@plan} />
 
             <p
               :if={@action_status}
@@ -373,6 +439,10 @@ defmodule FretmonkWeb.PlanLive do
               class="plan-notice"
             >
               {@action_status}
+            </p>
+
+            <p :if={@public_notice?} id="publish-success-public" role="status" class="plan-notice">
+              {gettext("publish.success_public")}
             </p>
 
             <div class="plan-layout">

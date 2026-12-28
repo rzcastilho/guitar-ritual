@@ -81,7 +81,7 @@ defmodule FretmonkWeb.GalleryLoggingTest do
           live(conn, ~p"/gallery/plans/log-plan-3/exercises/log-tpl-3?q=ZEBRA-TITULO")
 
         render(exercise_view)
-        live(conn, ~p"/gallery/plans/no-such-plan")
+        get(conn, ~p"/gallery/plans/no-such-plan")
       end)
 
     refute log =~ "ZEBRA"

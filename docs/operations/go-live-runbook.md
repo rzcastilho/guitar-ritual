@@ -71,7 +71,20 @@ Monitoring rule: alert on the log line `event=sign_in_failure_spike` (error leve
 in 15 minutes and re-arms after a quiet 15 minutes. Also alert on
 `event=google_credentials_missing` after a deploy.
 
-## 8. Record
+## 8. Public gallery launch conditions (wave 010)
+
+Wave 010 (the public gallery, which starts with public plan pages, spec 059) must not go live
+until both items below are checked. They are operator gates: no product code, flag or text
+depends on them, and the product shows no number or text for either.
+
+- [ ] **Response time to reports.** The team has defined how quickly it answers a reported
+  publication, and the number is recorded in the go-live log. Settle it before the first author
+  makes a plan public.
+- [ ] **Rights of team content named after commercial methods.** The rights to the team's
+  exercise templates and plans named after commercial methods, books or courses are checked
+  (constitution 1.9.0, Development Workflow) before the wave goes live.
+
+## 9. Record
 
 Fill in [`go-live-log.md`](./go-live-log.md). The product is not
 live until every field there is completed.

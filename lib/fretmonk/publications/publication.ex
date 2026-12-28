@@ -3,8 +3,10 @@ defmodule Fretmonk.Publications.Publication do
   A plan published to the community gallery (data-model.md § 1): card columns plus one frozen
   snapshot document (§ 2) that no later edit of the source plan changes.
 
-  `user_id`, `source_plan_id` and `published_at` come from the caller, never from input; the
-  derived card values are computed and validated by `Fretmonk.Publications`.
+  `user_id`, `source_plan_id`, `published_at`, `reach` and `made_public_at` come from the
+  caller, never from input (never in a `cast` list); the derived card values are computed and
+  validated by `Fretmonk.Publications`. Reach only widens (`:signed_in` to `:public`); no
+  changeset here narrows it, and the team and withdraw changesets never touch it.
   """
   use Ecto.Schema
 
@@ -35,6 +37,9 @@ defmodule Fretmonk.Publications.Publication do
     field :content_digest, :binary
     field :published_at, :utc_datetime_usec
 
+    field :reach, Ecto.Enum, values: [:signed_in, :public], default: :signed_in
+    field :made_public_at, :utc_datetime_usec
+
     field :status, Ecto.Enum,
       values: [:published, :withdrawn_by_author, :withdrawn_by_team],
       default: :published
@@ -62,10 +67,14 @@ defmodule Fretmonk.Publications.Publication do
   `:content_digest`); `title_key` and `search_text` are derived here from title and description.
   """
   def create_changeset(user_id, source_plan_id, attrs) do
+    now = DateTime.utc_now()
+
     %__MODULE__{
       user_id: user_id,
       source_plan_id: source_plan_id,
-      published_at: DateTime.utc_now()
+      published_at: now,
+      reach: :public,
+      made_public_at: now
     }
     |> validated(attrs)
     |> unique_constraint(:source_plan_id,
@@ -77,15 +86,26 @@ defmodule Fretmonk.Publications.Publication do
 
   @doc """
   Replaces the card values and the snapshot of `publication` with `attrs` (same keys as
-  `create_changeset/3`). `published_at` and `status` are kept.
+  `create_changeset/3`). `published_at` and `status` are kept. A `:signed_in` publication
+  becomes public in the same changeset (the author confirmed the notice); a public one keeps
+  its `made_public_at`.
   """
   def update_changeset(%__MODULE__{} = publication, attrs) do
-    publication |> validated(attrs) |> source_constraint()
+    publication |> validated(attrs) |> put_public(DateTime.utc_now()) |> source_constraint()
+  end
+
+  @doc """
+  Makes a `:signed_in` `publication` public at `now`. Only `reach` and `made_public_at` change;
+  a public one is returned unchanged.
+  """
+  def make_public_changeset(%__MODULE__{} = publication, %DateTime{} = now) do
+    publication |> change() |> put_public(now) |> reach_constraints()
   end
 
   @doc """
   Publishes a withdrawn `publication` again with `attrs`: same row, `status: :published`,
-  `withdrawn_at` cleared and `published_at` reset to `now`.
+  `withdrawn_at` cleared and `published_at` reset to `now`. Reach becomes public, keeping an
+  earlier `made_public_at`.
   """
   def republish_changeset(%__MODULE__{} = publication, attrs, %DateTime{} = now) do
     publication
@@ -94,6 +114,8 @@ defmodule Fretmonk.Publications.Publication do
     |> put_change(:withdrawn_at, nil)
     |> put_change(:team_prior_status, nil)
     |> put_change(:published_at, now)
+    |> put_change(:reach, :public)
+    |> put_change(:made_public_at, publication.made_public_at || now)
     |> source_constraint()
   end
 
@@ -159,8 +181,31 @@ defmodule Fretmonk.Publications.Publication do
     )
   end
 
+  defp put_public(changeset, now) do
+    case changeset.data.reach do
+      :signed_in ->
+        changeset |> put_change(:reach, :public) |> put_change(:made_public_at, now)
+
+      _public ->
+        changeset
+    end
+  end
+
+  defp reach_constraints(changeset) do
+    changeset
+    |> check_constraint(:reach,
+      name: :publications_reach_valid,
+      message: "publish.error.invalid"
+    )
+    |> check_constraint(:made_public_at,
+      name: :publications_reach_agreement_coherent,
+      message: "publish.error.invalid"
+    )
+  end
+
   defp source_constraint(changeset) do
     changeset
+    |> reach_constraints()
     |> unique_constraint(:source_plan_id,
       name: :publications_source_plan_id_index,
       message: "publish.error.already_published"

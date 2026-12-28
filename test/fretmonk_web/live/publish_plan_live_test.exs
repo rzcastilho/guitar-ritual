@@ -131,6 +131,8 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
       assert has_element?(view, "#gallery-week")
       assert has_element?(view, "#gallery-exercises")
       assert has_element?(view, "#publish-not-published")
+      assert has_element?(view, "#publish-public-notice")
+      refute has_element?(view, "#publish-update-makes-public")
       assert has_element?(view, "#publish-back")
       assert has_element?(view, "#publish-confirm")
       refute has_element?(view, "#publish-form")
@@ -162,11 +164,12 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
 
       assert {:error, {:redirect, %{to: path}}} = result
       assert path == "/plan/#{plan.id}"
-      assert %Publication{title: "Week of scales"} = Repo.one!(Publication)
+      assert %Publication{title: "Week of scales", reach: :public} = Repo.one!(Publication)
 
       {:ok, conn} = follow_redirect(result, conn)
       {:ok, plan_view, _} = live(conn)
       assert has_element?(plan_view, "#plan-action-status")
+      assert has_element?(plan_view, "#publish-success-public")
       assert has_element?(plan_view, "#plan-published")
       assert has_element?(plan_view, "#plan-published-link")
       refute has_element?(plan_view, "#plan-publish")
@@ -305,6 +308,37 @@ defmodule FretmonkWeb.PublishPlanLiveTest do
       assert has_element?(view, "#publish-update-note")
       assert has_element?(view, "#publish-not-published")
       assert has_element?(view, "#publish-confirm", "Atualizar publicação")
+    end
+
+    test "updating a public publication shows the public notice but not the widening one",
+         %{conn: conn, plan: plan} do
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+
+      assert has_element?(view, "#publish-public-notice")
+      refute has_element?(view, "#publish-update-makes-public")
+    end
+
+    test "updating a signed-in publication says it also makes the plan public",
+         %{conn: conn, plan: plan, publication: publication} do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+
+      {:ok, view, _} = open_update(conn, plan)
+      view |> fill(%{"title" => "Renewed"}) |> render_submit()
+
+      assert has_element?(view, "#publish-public-notice")
+      assert has_element?(view, "#publish-update-makes-public")
+
+      result = view |> element("#publish-confirm") |> render_click()
+      assert {:error, {:redirect, _}} = result
+      assert %Publication{reach: :public} = Repo.get!(Publication, publication.id)
+
+      {:ok, conn} = follow_redirect(result, conn)
+      {:ok, plan_view, _} = live(conn)
+      assert has_element?(plan_view, "#publish-success-public")
+      assert has_element?(plan_view, "#publication-reach[data-reach=public]")
     end
 
     test "the publish page has no update note", %{conn: conn, scope: scope} do

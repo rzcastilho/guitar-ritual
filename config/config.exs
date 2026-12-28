@@ -170,6 +170,10 @@ config :fretmonk, :youtube,
   lookup_timeout: 3000,
   req_options: []
 
+# Plan pages a visitor may read: openings allowed per client address in a sliding window (spec 059,
+# FR-023). The one place the numbers live; config/e2e.exs raises the limit for the browser suite.
+config :fretmonk, FretmonkWeb.PublicPlanLimiter, limit: 60, window_s: 60
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

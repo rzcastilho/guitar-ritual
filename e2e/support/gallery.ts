@@ -287,3 +287,16 @@ export async function teamReports(request: APIRequestContext, token: string, pub
   expect(response.status()).toBe(200);
   return response.json();
 }
+
+/**
+ * Sets the signed-in user's publication of `planId` back to "signed-in users only", as a
+ * publication made before 059 reads (test-only seam; the product has no action that narrows reach).
+ */
+export async function makeSignedInOnly(page: Page, planId: string) {
+  const csrf = (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
+  const response = await page.request.post("/__test__/publications/signed-in-only", {
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    data: new URLSearchParams({ _csrf_token: csrf, plan_id: planId }).toString(),
+  });
+  expect(response.status()).toBe(204);
+}

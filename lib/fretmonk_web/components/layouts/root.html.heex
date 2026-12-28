@@ -8,6 +8,7 @@
       {assigns[:page_title]}
     </.live_title>
     <.seo_head :if={assigns[:seo]} seo={@seo} />
+    <meta :if={assigns[:noindex]} name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href={~p"/images/icon.svg"} />
     <link rel="icon" sizes="32x32" href={~p"/favicon.ico"} />
     <link

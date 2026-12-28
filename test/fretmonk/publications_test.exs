@@ -1223,6 +1223,241 @@ defmodule Fretmonk.PublicationsTest do
     end
   end
 
+  describe "reach" do
+    defp narrow_to_signed_in(publication) do
+      Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+    end
+
+    test "a new publication is public with made_public_at set", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      row = Repo.get!(Publication, publication.id)
+
+      assert row.reach == :public
+      assert %DateTime{} = row.made_public_at
+      assert {:ok, %{reach: :public}} = Publications.publish_state(scope, plan.id)
+    end
+
+    test "publish_state reports no reach before publishing", %{scope: scope, plan: plan} do
+      assert {:ok, %{reach: nil}} = Publications.publish_state(scope, plan.id)
+    end
+
+    test "republishing a withdrawn signed-in row makes it public", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      assert %{reach: :signed_in, made_public_at: nil} = Repo.get!(Publication, publication.id)
+      assert {:ok, %{reach: :signed_in}} = Publications.publish_state(scope, plan.id)
+
+      assert {:ok, _} = publish(scope, plan)
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.reach == :public
+      assert %DateTime{} = row.made_public_at
+    end
+
+    test "republishing a public row keeps its made_public_at", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      before = Repo.get!(Publication, publication.id)
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+
+      assert {:ok, _} = publish(scope, plan)
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.reach == :public
+      assert row.made_public_at == before.made_public_at
+    end
+
+    test "updating a signed-in row makes it public in the same transaction",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+
+      assert {:ok, %{publication: %{reach: :public}}} =
+               update_pub(scope, plan, update_params(%{"level" => "advanced"}))
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.reach == :public
+      assert row.title == "Updated week"
+      assert %DateTime{} = row.made_public_at
+    end
+
+    test "an update that changes nothing in the snapshot still makes a signed-in row public",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+      params = publish_params()
+
+      assert {:ok, %{unchanged?: true}} = update_pub(scope, plan, params)
+      assert %{reach: :public} = Repo.get!(Publication, publication.id)
+    end
+
+    test "a refused update changes neither the content nor the reach",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+      before = Repo.get!(Publication, publication.id)
+
+      assert {:changed, _preview} = update_pub(scope, plan, update_params(), digest: "AAAA")
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.reach == :signed_in
+      assert row.made_public_at == nil
+      assert row.title == before.title
+    end
+
+    test "updating a public row keeps its made_public_at", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      before = Repo.get!(Publication, publication.id)
+
+      assert {:ok, _} = update_pub(scope, plan, update_params())
+
+      row = Repo.get!(Publication, publication.id)
+      assert row.reach == :public
+      assert row.made_public_at == before.made_public_at
+    end
+
+    test "author withdraw leaves reach and made_public_at unchanged", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      before = Repo.get!(Publication, publication.id)
+
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+
+      row = Repo.get!(Publication, publication.id)
+      assert {row.reach, row.made_public_at} == {before.reach, before.made_public_at}
+    end
+
+    test "a signed-in row stays signed-in through withdraw", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+
+      assert %{reach: :signed_in, made_public_at: nil} = Repo.get!(Publication, publication.id)
+    end
+
+    test "the database rejects an incoherent reach and made_public_at pair",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+
+      assert_raise Postgrex.Error, ~r/publications_reach_agreement_coherent/, fn ->
+        Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+          set: [made_public_at: nil]
+        )
+      end
+    end
+
+    test "the database rejects an unknown reach", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+
+      assert_raise Postgrex.Error, ~r/publications_reach_valid/, fn ->
+        Repo.query!(
+          "UPDATE publications SET reach = 'everyone', made_public_at = NULL WHERE id = $1",
+          [
+            Ecto.UUID.dump!(publication.id)
+          ]
+        )
+      end
+    end
+
+    test "a pre-migration row reads signed-in with no made_public_at", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+
+      assert %{reach: :signed_in, made_public_at: nil} = Repo.get!(Publication, publication.id)
+    end
+
+    test "make_public/3 widens a signed-in publication and stamps made_public_at",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+
+      assert {:ok, %{publication_id: id, already_public?: false, duplicate: false}} =
+               Publications.make_public(scope, Ecto.UUID.generate(), plan.id)
+
+      assert id == publication.id
+      row = Repo.get!(Publication, id)
+      assert row.reach == :public
+      assert %DateTime{} = row.made_public_at
+      assert row.status == :published
+      assert {:ok, %{reach: :public}} = Publications.publish_state(scope, plan.id)
+    end
+
+    test "make_public/3 on a public publication writes nothing", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      before = Repo.get!(Publication, publication.id)
+
+      assert {:ok, %{already_public?: true, duplicate: false}} =
+               Publications.make_public(scope, Ecto.UUID.generate(), plan.id)
+
+      assert Repo.get!(Publication, publication.id) == before
+    end
+
+    test "make_public/3 is not found for foreign, unpublished, withdrawn and team-withdrawn",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+
+      assert Publications.make_public(scope_fixture(), Ecto.UUID.generate(), plan.id) ==
+               :not_found
+
+      assert Publications.make_public(scope, Ecto.UUID.generate(), "nope") == :not_found
+
+      unpublished = publishable_plan_fixture(scope)
+      assert Publications.make_public(scope, Ecto.UUID.generate(), unpublished.id) == :not_found
+
+      withdraw_row(publication, :withdrawn_by_team)
+      assert Publications.make_public(scope, Ecto.UUID.generate(), plan.id) == :not_found
+
+      withdraw_row(publication, :withdrawn_by_author)
+
+      assert Publications.make_public(scope, Ecto.UUID.generate(), plan.id) == :not_found
+      assert %{reach: :signed_in, made_public_at: nil} = Repo.get!(Publication, publication.id)
+    end
+
+    test "make_public/3 replays idempotently for the same request id",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+      narrow_to_signed_in(publication)
+      request_id = Ecto.UUID.generate()
+
+      assert {:ok, %{duplicate: false, already_public?: false}} =
+               Publications.make_public(scope, request_id, plan.id)
+
+      stamped = Repo.get!(Publication, publication.id).made_public_at
+
+      assert {:ok, %{duplicate: true, already_public?: false, publication_id: id}} =
+               Publications.make_public(scope, request_id, plan.id)
+
+      assert id == publication.id
+      assert Repo.get!(Publication, publication.id).made_public_at == stamped
+    end
+
+    test "preview_update/3 reports makes_public? only for signed-in rows",
+         %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+
+      assert {:ok, %{makes_public?: false}} =
+               Publications.preview_update(scope, plan.id, update_params())
+
+      narrow_to_signed_in(publication)
+
+      assert {:ok, %{makes_public?: true}} =
+               Publications.preview_update(scope, plan.id, update_params())
+    end
+
+    test "no function narrows a public publication", %{scope: scope, plan: plan} do
+      publication = publication_fixture(scope, plan)
+
+      refute function_exported?(Publications, :make_signed_in, 3)
+      refute function_exported?(Publication, :narrow_changeset, 2)
+      assert {:ok, _} = update_pub(scope, plan, update_params())
+      {:ok, _} = Publications.withdraw(scope, Ecto.UUID.generate(), plan.id)
+      assert %{reach: :public} = Repo.get!(Publication, publication.id)
+    end
+  end
+
   describe "chords in the snapshot" do
     test "the key is emitted only when non-empty and the copy keeps the chords", %{
       scope: scope,

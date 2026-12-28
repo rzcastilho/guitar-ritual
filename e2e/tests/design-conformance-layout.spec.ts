@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { brandX, expectedBrandX, mainContentBox } from "../support/container";
 import { expectNoPageHScroll } from "../support/layout";
-import { publishPlan } from "../support/gallery";
+import { loadStarterPlans, makeSignedInOnly, publishPlan } from "../support/gallery";
 import { seedPlan, signInFresh } from "../support/plans";
 import { expectTargetsLargeEnough } from "../support/targets";
 import { emulateScheme, type Scheme } from "../support/theme";
@@ -94,6 +94,74 @@ test.describe("signed in, publish and community routes", () => {
       await served(page, paths[index]);
       await expectNoPageHScroll(page);
       await expectTargetsLargeEnough(page);
+    });
+  }
+});
+
+// 059 FR-026: the pages a visitor reads, with no session, use the same container as the signed-in
+// ones: the brand at the container edge, content 1360 wide, no sideways scroll, targets of 44 points.
+test.describe("visitor routes", () => {
+  const LIMITED_ADDRESS = "203.0.113.62";
+  let paths: string[] = [];
+
+  test.beforeAll(async ({ browser, request }) => {
+    await loadStarterPlans(request);
+    const context = await browser.newContext();
+    const author = await context.newPage();
+    await signInFresh(author);
+    const publicId = await seedPlan(author, WEEK);
+    await publishPlan(author, publicId, { title: `Visitor layout ${Date.now()}` });
+    const publicHref = (await author.locator("#plan-published-link").getAttribute("href")) ?? "";
+    await author.goto(publicHref);
+    const exercise = (await author.locator("[id^='gallery-exercise-'][id$='-open']").first().getAttribute("href")) ?? "";
+    const quietId = await seedPlan(author, WEEK);
+    await publishPlan(author, quietId, { title: `Visitor quiet ${Date.now()}` });
+    const quietHref = (await author.locator("#plan-published-link").getAttribute("href")) ?? "";
+    await makeSignedInOnly(author, quietId);
+    await context.close();
+
+    await request.post("/__test__/public-plan-limiter/exhaust", { data: { address: LIMITED_ADDRESS } });
+    paths = [
+      "/gallery/plans/pentatonic-starter",
+      "/gallery/plans/pentatonic-starter/exercises/chromatic-1-2-3-4",
+      publicHref,
+      exercise,
+      quietHref,
+      "/gallery/publications/00000000-0000-4000-8000-000000000059",
+    ];
+  });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [320, 800],
+  ] as const) {
+    test(`visitor routes at ${width}: brand, content width, no overflow, targets`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      for (const path of paths) {
+        await test.step(path, async () => {
+          await served(page, path);
+          await expect(page.locator("#visitor-sign-in")).toBeVisible();
+          if (width === 1440) {
+            expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
+            expect(Math.abs((await mainContentBox(page)).width - 1360)).toBeLessThanOrEqual(2);
+          }
+          await expectNoPageHScroll(page);
+          await expectTargetsLargeEnough(page);
+        });
+      }
+    });
+
+    test(`too-many-requests page at ${width}: no overflow, targets`, async ({ browser }) => {
+      const context = await browser.newContext({ extraHTTPHeaders: { "x-e2e-client-ip": LIMITED_ADDRESS } });
+      const limited = await context.newPage();
+      await limited.setViewportSize({ width, height });
+      const response = await limited.goto("/gallery/plans/pentatonic-starter");
+      expect(response?.status()).toBe(429);
+      await expect(limited.locator("#plan-rate-limited")).toBeVisible();
+      if (width === 1440) expect(Math.abs((await mainContentBox(limited)).width - 1360)).toBeLessThanOrEqual(2);
+      await expectNoPageHScroll(limited);
+      await expectTargetsLargeEnough(limited);
+      await context.close();
     });
   }
 });

@@ -3,7 +3,8 @@ defmodule FretmonkWeb.FrameHooks do
   `on_mount` hook of the internal frame: assigns the current menu destination,
   the page title and a per-LiveView correlation id (used by error reporting), and
   handles the account menu's `theme:set`, `language:set` and `session_end_animation:set` events and the
-  first-sign-in welcome's `welcome:seen` event for every screen.
+  first-sign-in welcome's `welcome:seen` event for every screen. With a `nil` scope (a visitor on
+  a public plan page) those events are ignored.
   """
   import Phoenix.Component, only: [assign: 3]
 
@@ -25,6 +26,14 @@ defmodule FretmonkWeb.FrameHooks do
 
     {:cont, socket}
   end
+
+  # A visitor (spec 059, `current_scope: nil`) has no account to act on: the account-menu events
+  # are answered as refused and change nothing.
+  @account_events ["theme:set", "language:set", "session_end_animation:set", "welcome:seen"]
+
+  defp handle_event(event, params, %{assigns: %{current_scope: nil}} = socket)
+       when event in @account_events,
+       do: {:halt, %{ok: false, seq: params["seq"]}, socket}
 
   # `theme:set` (contracts/live-events.md): the owner is always the scope's user.
   defp handle_event("theme:set", params, socket) do

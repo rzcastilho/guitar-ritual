@@ -260,6 +260,14 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :back_href, :string, required: true
   attr :open_href, :any, required: true, doc: "function from a template key to its exercise path"
 
+  attr :visitor?, :boolean,
+    default: false,
+    doc: "a reader with no account: no copy, activation or report controls (FR-005)"
+
+  attr :sign_in_href, :string,
+    default: nil,
+    doc: "where a visitor's \"Copy to my account\" leads: sign-in, then back to this page"
+
   @doc """
   A whole plan, read-only (03 § 21): the page header with the back link, title, load, description,
   tags and the copy action; the week card; the plan's exercises and what the copy includes.
@@ -294,8 +302,27 @@ defmodule FretmonkWeb.GalleryComponents do
           <.plan_tags id="gallery-plan-topics" level={@plan.level} topics={@plan.topics} />
         </:subtitle>
         <:aside>
-          <.copy_control plan={@plan} copy={@copy} warn_again={@warn_again} copy_error={@copy_error} />
-          <.report_control :if={reportable?(@plan)} report={@report} />
+          <div :if={@visitor?} class="gallery-copy">
+            <a id="visitor-copy" class="primary-button gallery-copy-button" href={@sign_in_href}>
+              {gettext("gallery.copy.button")}
+            </a>
+          </div>
+          <.copy_control
+            :if={!@visitor?}
+            plan={@plan}
+            copy={@copy}
+            warn_again={@warn_again}
+            copy_error={@copy_error}
+          />
+          <.report_control :if={!@visitor? and reportable?(@plan)} report={@report} />
+          <a
+            :if={@visitor? and reportable?(@plan)}
+            id="visitor-report"
+            class="outline-button report-button"
+            href={@sign_in_href}
+          >
+            {gettext("report.action")}
+          </a>
         </:aside>
       </.page_header>
 
@@ -904,6 +931,38 @@ defmodule FretmonkWeb.GalleryComponents do
       <a id="gallery-unavailable-back" href={@back_href} class="secondary-button action-link">
         {gettext("gallery.unavailable.back")}
       </a>
+    </section>
+    """
+  end
+
+  attr :sign_in_href, :string, required: true
+
+  @doc """
+  What a visitor sees on the address of a publication its author shares with signed-in users
+  only (spec 059, FR-017). It receives no plan data on purpose: nothing about the plan can reach
+  the page.
+  """
+  def sign_in_required(assigns) do
+    ~H"""
+    <section id="plan-sign-in-required" role="status" class="gallery-panel">
+      <h1>{gettext("gallery.sign_in_required.heading")}</h1>
+      <p>{gettext("gallery.sign_in_required.body")}</p>
+      <a id="plan-sign-in-required-action" href={@sign_in_href} class="primary-button action-link">
+        {gettext("gallery.sign_in_required.action")}
+      </a>
+    </section>
+    """
+  end
+
+  @doc """
+  What a client address that opened too many plan pages sees, as a page and inside the
+  LiveView (spec 059, FR-023). It holds nothing of any plan.
+  """
+  def rate_limited(assigns) do
+    ~H"""
+    <section id="plan-rate-limited" role="status" class="gallery-panel">
+      <h1>{gettext("gallery.rate_limited.heading")}</h1>
+      <p>{gettext("gallery.rate_limited.body")}</p>
     </section>
     """
   end

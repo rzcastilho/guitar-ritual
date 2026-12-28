@@ -462,6 +462,190 @@ defmodule Fretmonk.GalleryTest do
     end
   end
 
+  describe "access/2 and the getters for a nil reader (visitor)" do
+    setup %{scope: scope} do
+      author = user_fixture() |> Ecto.Changeset.change(name: "Ana Souza") |> Repo.update!()
+      %{author_scope: scope_fixture(author), signed_in: scope}
+    end
+
+    defp narrow(publication) do
+      Repo.update_all(
+        from(p in Fretmonk.Publications.Publication, where: p.id == ^publication.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+    end
+
+    defp ref_of(publication),
+      do: publication.content |> Map.fetch!("exercises") |> hd() |> Map.fetch!("ref")
+
+    # `access/2` and the matching getter must agree for `reader` (the plug and the LiveView).
+    defp assert_agree(reader, target, expected) do
+      assert Gallery.access(reader, target) == expected
+      assert getter_outcome(reader, target) == expected
+    end
+
+    defp getter_outcome(reader, {:team_plan, key}),
+      do: outcome(Gallery.get_plan(reader, key, "pt"))
+
+    defp getter_outcome(reader, {:team_exercise, key, template_key}),
+      do: outcome(Gallery.get_plan_exercise(reader, key, template_key, "pt"))
+
+    defp getter_outcome(reader, {:publication, id}),
+      do: outcome(Gallery.get_publication(reader, id))
+
+    defp getter_outcome(reader, {:publication_exercise, id, ref}),
+      do: outcome(Gallery.get_publication_exercise(reader, id, ref))
+
+    defp outcome({:ok, _view}), do: :readable
+    defp outcome({:error, :sign_in_required}), do: :sign_in_required
+    defp outcome({:error, :not_found}), do: :unavailable
+
+    test "a listed team plan and its exercise are readable by a visitor and a signed-in reader",
+         %{signed_in: signed_in} do
+      load(plan_input(%{key: "open-plan"}))
+
+      for reader <- [nil, signed_in] do
+        assert_agree(reader, {:team_plan, "open-plan"}, :readable)
+        assert_agree(reader, {:team_exercise, "open-plan", "chromatic-1-2-3-4"}, :readable)
+      end
+
+      assert {:ok, %{key: "open-plan", blocks: [_]}} = Gallery.get_plan(nil, "open-plan", "pt")
+    end
+
+    test "the language is the caller's for a visitor" do
+      load(
+        plan_input(%{
+          key: "bilingual",
+          texts: %{
+            "pt" => %{"title" => "Semana", "description" => ""},
+            "en" => %{"title" => "Week", "description" => ""}
+          }
+        })
+      )
+
+      assert {:ok, %{title: "Week"}} = Gallery.get_plan(nil, "bilingual", "en")
+      assert {:ok, %{title: "Semana"}} = Gallery.get_plan(nil, "bilingual", "pt")
+      assert {:ok, %{title: "Semana"}} = Gallery.get_plan(nil, "bilingual", "fr")
+    end
+
+    test "an unlisted, unknown, malformed or foreign exercise team target is unavailable" do
+      load(
+        plan_input(%{key: "only-en", texts: %{"en" => %{"title" => "Only", "description" => ""}}})
+      )
+
+      load(plan_input(%{key: "listed"}))
+      template_fixture(%{key: "other-template"})
+
+      for target <- [
+            {:team_plan, "only-en"},
+            {:team_plan, "unknown"},
+            {:team_plan, "Bad Key!"},
+            {:team_plan, nil},
+            {:team_plan, 42},
+            {:team_exercise, "only-en", "chromatic-1-2-3-4"},
+            {:team_exercise, "listed", "other-template"},
+            {:team_exercise, "listed", "Bad Key!"},
+            {:team_exercise, "unknown", "chromatic-1-2-3-4"}
+          ] do
+        assert_agree(nil, target, :unavailable)
+      end
+    end
+
+    test "a public publication is readable with the author's display name and no private data",
+         %{author_scope: author_scope} do
+      publication = publication_fixture(author_scope, nil, %{"title" => "Aberta"})
+      ref = ref_of(publication)
+
+      assert_agree(nil, {:publication, publication.id}, :readable)
+      assert_agree(nil, {:publication_exercise, publication.id, ref}, :readable)
+
+      assert {:ok, view} = Gallery.get_publication(nil, publication.id)
+      assert %{kind: :community, own?: false, author_name: "Ana Souza"} = view
+
+      # FR-004: nothing of the author's account or the author's own practice data.
+      flat = inspect(view, limit: :infinity)
+      refute flat =~ author_scope.user.email
+      refute flat =~ author_scope.user.id
+      refute Map.has_key?(view, :user_id)
+      refute Map.has_key?(view, :email)
+      refute Map.has_key?(view, :tempo_log)
+      refute Map.has_key?(view, :recordings)
+
+      assert {:ok, exercise_view} = Gallery.get_publication_exercise(nil, publication.id, ref)
+      refute inspect(exercise_view, limit: :infinity) =~ author_scope.user.email
+    end
+
+    test "a signed-in-only publication gives a visitor the atom and no data",
+         %{author_scope: author_scope, signed_in: signed_in} do
+      publication = publication_fixture(author_scope)
+      narrow(publication)
+      ref = ref_of(publication)
+
+      assert_agree(nil, {:publication, publication.id}, :sign_in_required)
+      assert_agree(nil, {:publication_exercise, publication.id, ref}, :sign_in_required)
+      # decided before the ref is looked at: a visitor learns nothing about the plan
+      assert_agree(nil, {:publication_exercise, publication.id, "nope"}, :sign_in_required)
+
+      assert Gallery.get_publication(nil, publication.id) == {:error, :sign_in_required}
+
+      assert_agree(signed_in, {:publication, publication.id}, :readable)
+      assert_agree(signed_in, {:publication_exercise, publication.id, ref}, :readable)
+    end
+
+    test "a publication withdrawn by its author or by the team is unavailable for everyone",
+         %{author_scope: author_scope, signed_in: signed_in} do
+      by_author = publication_fixture(author_scope)
+
+      {:ok, _} =
+        Fretmonk.Publications.withdraw(
+          author_scope,
+          Ecto.UUID.generate(),
+          by_author.source_plan_id
+        )
+
+      by_team = publication_fixture(author_scope)
+      {identity, _token} = Fretmonk.ModerationFixtures.team_identity_fixture()
+      {:ok, _} = Fretmonk.Moderation.withdraw(identity, by_team.id, %{})
+
+      for publication <- [by_author, by_team], reader <- [nil, signed_in] do
+        ref = ref_of(publication)
+        assert_agree(reader, {:publication, publication.id}, :unavailable)
+        assert_agree(reader, {:publication_exercise, publication.id, ref}, :unavailable)
+      end
+
+      # a withdrawn signed-in row never answers sign_in_required either
+      narrow(by_author)
+      assert_agree(nil, {:publication, by_author.id}, :unavailable)
+    end
+
+    test "a publication of an erased author is unavailable", %{author_scope: author_scope} do
+      publication = publication_fixture(author_scope)
+      Fretmonk.Publications.erase_for_user!(author_scope.user.id)
+
+      assert_agree(nil, {:publication, publication.id}, :unavailable)
+    end
+
+    test "unknown and malformed publication ids and refs are unavailable",
+         %{author_scope: author_scope} do
+      publication = publication_fixture(author_scope)
+
+      for target <- [
+            {:publication, Ecto.UUID.generate()},
+            {:publication, "nope"},
+            {:publication, nil},
+            {:publication, 42},
+            {:publication_exercise, "nope", "1"},
+            {:publication_exercise, Ecto.UUID.generate(), "1"},
+            {:publication_exercise, publication.id, "not-a-ref"},
+            {:publication_exercise, publication.id, nil}
+          ] do
+        assert_agree(nil, target, :unavailable)
+      end
+
+      assert Gallery.access(nil, :garbage) == :unavailable
+    end
+  end
+
   describe "fetch_for_copy/2 fretboard" do
     test "templates carry their stored fretboard value, Blank as nil" do
       load(plan_input(%{key: "diagram-plan"}))

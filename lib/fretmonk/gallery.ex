@@ -39,6 +39,15 @@ defmodule Fretmonk.Gallery do
   @max_terms 10
 
   @type result :: %{key: String.t(), status: :loaded | :updated | :unchanged}
+
+  @typedoc "The signed-in reader, or `nil` for a visitor with no session (spec 059)."
+  @type reader :: Scope.t() | nil
+
+  @type target ::
+          {:team_plan, term()}
+          | {:team_exercise, term(), term()}
+          | {:publication, term()}
+          | {:publication_exercise, term(), term()}
   @sources ["team", "community"]
 
   @type filters :: %{
@@ -284,43 +293,118 @@ defmodule Fretmonk.Gallery do
   end
 
   @doc """
-  A live publication by id, in the shape of `get_plan/2` plus `kind: :community`, `key` (the id,
-  which the views use to address it), `author_name` (the author's current display name) and
-  `own?`. A malformed, unknown or erased id is `{:error, :not_found}`.
+  Whether `reader` (a scope, or `nil` for a visitor) may read `target` (data-model.md § 3),
+  with one indexed lookup and no plan data:
+
+  - `:unavailable`: malformed, unknown, unlisted team plan, publication not `:published`, erased
+    author, or an exercise that is not part of the plan. Never distinguished (FR-018).
+  - `:sign_in_required`: a published `:signed_in` publication and a visitor. This is decided
+    before the exercise `ref` is looked at, so a visitor learns nothing about the plan.
+  - `:readable`: otherwise.
+
+  The four getters below answer `{:error, :sign_in_required}` / `{:error, :not_found}` exactly
+  where this function answers `:sign_in_required` / `:unavailable`, so a plug and the LiveView
+  cannot disagree.
   """
-  @spec get_publication(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
-  def get_publication(%Scope{user: user}, id) do
+  @spec access(reader(), target()) :: :readable | :sign_in_required | :unavailable
+  def access(reader, target) when is_nil(reader) or is_struct(reader, Scope) do
+    case do_access(reader, target) do
+      :readable -> :readable
+      :sign_in_required -> :sign_in_required
+      _ -> :unavailable
+    end
+  end
+
+  defp do_access(_reader, {:team_plan, key}) do
+    if valid_key?(key) and
+         Repo.exists?(from(p in ReadyPlan, where: p.team_key == ^key and p.listed), @repo_opts),
+       do: :readable,
+       else: :unavailable
+  end
+
+  defp do_access(_reader, {:team_exercise, plan_key, template_key}) do
+    if valid_key?(plan_key) and valid_key?(template_key) and
+         fetch_plan_template(plan_key, template_key) != nil,
+       do: :readable,
+       else: :unavailable
+  end
+
+  defp do_access(reader, {:publication, id}) do
+    case readable_publication(reader, id) do
+      {:ok, _publication, _name} -> :readable
+      other -> other
+    end
+  end
+
+  defp do_access(reader, {:publication_exercise, id, ref}) do
+    with {:ok, publication, _name} <- readable_publication(reader, id),
+         true <- Enum.any?(publication.content["exercises"], &(&1["ref"] == ref)) do
+      :readable
+    else
+      :sign_in_required -> :sign_in_required
+      _ -> :unavailable
+    end
+  end
+
+  defp do_access(_reader, _target), do: :unavailable
+
+  # The published publication `id` as `reader` may see it.
+  defp readable_publication(reader, id) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),
          {%Publication{} = publication, name} <- fetch_publication(uuid) do
-      {:ok,
-       publication.content
-       |> Snapshot.detail()
-       |> Map.merge(%{
-         id: publication.id,
-         key: publication.id,
-         kind: :community,
-         title: publication.title,
-         description: publication.description,
-         level: publication.level,
-         topics: publication.topics,
-         published_at: publication.published_at,
-         author_name: Accounts.display_name(%User{name: name}),
-         own?: publication.user_id == user.id
-       })}
+      if is_nil(reader) and publication.reach == :signed_in,
+        do: :sign_in_required,
+        else: {:ok, publication, name}
     else
-      _ -> {:error, :not_found}
+      _ -> :unavailable
+    end
+  end
+
+  defp publication_error(:sign_in_required), do: {:error, :sign_in_required}
+  defp publication_error(_unavailable), do: {:error, :not_found}
+
+  @doc """
+  A live publication by id, in the shape of `get_plan/3` plus `kind: :community`, `key` (the id,
+  which the views use to address it), `author_name` (the author's current display name) and
+  `own?` (always `false` for a `nil` reader). A malformed, unknown or erased id is
+  `{:error, :not_found}`; a `:signed_in` publication and a `nil` reader is
+  `{:error, :sign_in_required}` and nothing else.
+  """
+  @spec get_publication(reader(), term()) ::
+          {:ok, map()} | {:error, :not_found | :sign_in_required}
+  def get_publication(reader, id) when is_nil(reader) or is_struct(reader, Scope) do
+    case readable_publication(reader, id) do
+      {:ok, %Publication{} = publication, name} ->
+        {:ok,
+         publication.content
+         |> Snapshot.detail()
+         |> Map.merge(%{
+           id: publication.id,
+           key: publication.id,
+           kind: :community,
+           title: publication.title,
+           description: publication.description,
+           level: publication.level,
+           topics: publication.topics,
+           published_at: publication.published_at,
+           author_name: Accounts.display_name(%User{name: name}),
+           own?: not is_nil(reader) and publication.user_id == reader.user.id
+         })}
+
+      error ->
+        publication_error(error)
     end
   end
 
   @doc """
   One frozen exercise of a publication, read-only, in the shape `exercise_view/1` consumes.
-  `{:error, :not_found}` unless the publication is live and has that exercise `ref`.
+  `{:error, :not_found}` unless the publication is live and has that exercise `ref`;
+  `{:error, :sign_in_required}` for a `:signed_in` publication and a `nil` reader.
   """
-  @spec get_publication_exercise(Scope.t(), term(), term()) ::
-          {:ok, map()} | {:error, :not_found}
-  def get_publication_exercise(%Scope{}, id, ref) do
-    with {:ok, uuid} <- Ecto.UUID.cast(id),
-         {%Publication{} = publication, _name} <- fetch_publication(uuid),
+  @spec get_publication_exercise(reader(), term(), term()) ::
+          {:ok, map()} | {:error, :not_found | :sign_in_required}
+  def get_publication_exercise(reader, id, ref) when is_nil(reader) or is_struct(reader, Scope) do
+    with {:ok, %Publication{} = publication, _name} <- readable_publication(reader, id),
          %{} = exercise <- Enum.find(publication.content["exercises"], &(&1["ref"] == ref)) do
       {:ok,
        %{
@@ -328,6 +412,7 @@ defmodule Fretmonk.Gallery do
          template: Snapshot.template(exercise)
        }}
     else
+      :sign_in_required -> {:error, :sign_in_required}
       _ -> {:error, :not_found}
     end
   end
@@ -397,11 +482,16 @@ defmodule Fretmonk.Gallery do
   `:exercises`: each template once, in first-use order, with its instructions and what material
   it carries (clip and audio counts, tablature, fretboard).
   An unknown or malformed key and an unlisted plan are all `{:error, :not_found}`.
+
+  `language` is the content language to show; `get_plan/2` takes the signed-in reader's own.
+  A `nil` reader (a visitor) has none, so the caller passes it to `get_plan/3`.
   """
   @spec get_plan(Scope.t(), term()) :: {:ok, map()} | {:error, :not_found}
-  def get_plan(%Scope{} = scope, key) do
-    language = language(scope)
+  def get_plan(%Scope{} = scope, key), do: get_plan(scope, key, language(scope))
 
+  @doc "`get_plan/2` in the content language `language`, for a scope or a `nil` visitor."
+  @spec get_plan(reader(), term(), String.t()) :: {:ok, map()} | {:error, :not_found}
+  def get_plan(reader, key, language) when is_nil(reader) or is_struct(reader, Scope) do
     with true <- valid_key?(key),
          %{} = plan <- key |> fetch_listed() |> maybe_localize(language) do
       blocks = plan.id |> plan_blocks() |> localize_blocks(language)
@@ -421,9 +511,14 @@ defmodule Fretmonk.Gallery do
   is listed and one of its blocks references that template.
   """
   @spec get_plan_exercise(Scope.t(), term(), term()) :: {:ok, map()} | {:error, :not_found}
-  def get_plan_exercise(%Scope{} = scope, plan_key, template_key) do
-    language = language(scope)
+  def get_plan_exercise(%Scope{} = scope, plan_key, template_key),
+    do: get_plan_exercise(scope, plan_key, template_key, language(scope))
 
+  @doc "`get_plan_exercise/3` in the content language `language`, for a scope or a `nil` visitor."
+  @spec get_plan_exercise(reader(), term(), term(), String.t()) ::
+          {:ok, map()} | {:error, :not_found}
+  def get_plan_exercise(reader, plan_key, template_key, language)
+      when is_nil(reader) or is_struct(reader, Scope) do
     with true <- valid_key?(plan_key) and valid_key?(template_key),
          %{} = found <- fetch_plan_template(plan_key, template_key) do
       plan =

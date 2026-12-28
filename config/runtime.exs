@@ -26,6 +26,10 @@ if config_env() != :test do
     http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 end
 
+# Header that carries the client address behind a trusted proxy (Fly.io: `fly-client-ip`); unset,
+# the peer address is used. `X-Forwarded-For` is never read (spec 059, FR-023).
+config :fretmonk, :client_ip_header, System.get_env("CLIENT_IP_HEADER")
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :fretmonk, FretmonkWeb.Endpoint,

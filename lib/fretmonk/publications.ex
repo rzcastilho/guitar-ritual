@@ -31,6 +31,7 @@ defmodule Fretmonk.Publications do
              block_count: non_neg_integer(),
              publication_id: Ecto.UUID.t() | nil,
              status: nil | :published | :withdrawn_by_author | :withdrawn_by_team,
+             reach: nil | :signed_in | :public,
              changed?: boolean()
            }}
           | :not_found
@@ -47,7 +48,13 @@ defmodule Fretmonk.Publications do
           Repo.one(
             from(p in Publication,
               where: p.source_plan_id == ^id,
-              select: %{id: p.id, status: p.status, content: p.content, plan_id: p.source_plan_id}
+              select: %{
+                id: p.id,
+                status: p.status,
+                reach: p.reach,
+                content: p.content,
+                plan_id: p.source_plan_id
+              }
             ),
             @repo_opts
           )
@@ -57,6 +64,7 @@ defmodule Fretmonk.Publications do
            block_count: count,
            publication_id: publication && publication.id,
            status: publication && publication.status,
+           reach: publication && publication.reach,
            changed?: publication != nil and changed_plans(scope, [publication]) != []
          }}
     end
@@ -124,10 +132,13 @@ defmodule Fretmonk.Publications do
           {:ok, map()} | {:invalid, Changeset.t()} | {:error, term()}
   def preview_update(%Scope{} = scope, plan_id, form_params) do
     with %Plan{} = plan <- owned_plan(scope, plan_id) || {:error, :not_found},
-         {:ok, _publication} <- published_row(plan),
+         {:ok, publication} <- published_row(plan),
          {:ok, form} <- validate_form(plan, form_params),
          {:ok, document} <- build_document(scope, plan, false) do
-      {:ok, preview_map(scope, form, document)}
+      {:ok,
+       scope
+       |> preview_map(form, document)
+       |> Map.put(:makes_public?, publication.reach == :signed_in)}
     end
   end
 
@@ -163,6 +174,7 @@ defmodule Fretmonk.Publications do
   Returns `{:ok, %{publication: p, unchanged?: boolean, duplicate: boolean}}`,
   `{:invalid, changeset}`, `{:error, :no_blocks | {:invalid_media, name}}`,
   `{:changed, preview}`, `{:not_published, status}`, `:not_found`, `:gone` or `:failed`.
+  An update of a signed-in-only publication also makes it public (FR-015a).
   """
   @spec update_publication(Scope.t(), term(), term(), %{form: map(), digest: term()}) :: term()
   def update_publication(%Scope{user: user} = scope, request_id, plan_id, %{
@@ -174,6 +186,27 @@ defmodule Fretmonk.Publications do
       request_id,
       "update_publication",
       fn -> update_locked(scope, plan_id, params, digest) end,
+      &replay/3
+    )
+  rescue
+    _error -> :failed
+  end
+
+  @doc """
+  Makes the plan's `:published`, signed-in-only publication public at most once per
+  `request_id` (FR-015, FR-016). Reach is never narrowed again except by withdrawing.
+
+  Returns `{:ok, %{publication_id: id, already_public?: boolean, duplicate: boolean}}`,
+  `:not_found` (foreign or missing plan, no publication, withdrawn by the author or the team),
+  `:gone` or `:failed`.
+  """
+  @spec make_public(Scope.t(), term(), term()) :: term()
+  def make_public(%Scope{user: user}, request_id, plan_id) do
+    Ledger.run(
+      user.id,
+      request_id,
+      "make_publication_public",
+      fn -> make_public_locked(user.id, plan_id) end,
       &replay/3
     )
   rescue
@@ -248,6 +281,30 @@ defmodule Fretmonk.Publications do
          {:ok, publication, already?} <- withdraw_row(publication) do
       {:ok, %{publication_id: publication.id, already_withdrawn?: already?},
        %{publication_id: publication.id, already_withdrawn: already?}}
+    end
+  end
+
+  defp make_public_locked(user_id, plan_id) do
+    with {:ok, plan} <- lock_plan(user_id, plan_id),
+         %Publication{status: :published} = publication <- locked_publication(plan) || :not_found,
+         {:ok, publication, already?} <- widen(publication) do
+      {:ok, %{publication_id: publication.id, already_public?: already?},
+       %{publication_id: publication.id, already_public: already?}}
+    else
+      %Publication{} -> :not_found
+      other -> other
+    end
+  end
+
+  defp widen(%Publication{reach: :public} = publication), do: {:ok, publication, true}
+
+  defp widen(%Publication{} = publication) do
+    case Repo.update(
+           Publication.make_public_changeset(publication, DateTime.utc_now()),
+           @repo_opts
+         ) do
+      {:ok, updated} -> {:ok, updated, false}
+      {:error, _changeset} -> :failed
     end
   end
 
@@ -343,13 +400,29 @@ defmodule Fretmonk.Publications do
   defp replace(publication, form, document) do
     attrs = publication_attrs(form, document)
 
-    if publication.content_digest == attrs.content_digest do
-      {:ok, publication, true}
-    else
-      case Repo.update(Publication.update_changeset(publication, attrs), @repo_opts) do
-        {:ok, updated} -> {:ok, updated, false}
-        {:error, %Changeset{} = changeset} -> {:invalid, changeset}
-      end
+    cond do
+      publication.content_digest != attrs.content_digest ->
+        update_content(publication, attrs)
+
+      publication.reach == :signed_in ->
+        # Confirming an update always makes the publication public (FR-015a), even when the
+        # snapshot is identical.
+        changeset = Publication.make_public_changeset(publication, DateTime.utc_now())
+
+        case Repo.update(changeset, @repo_opts) do
+          {:ok, updated} -> {:ok, updated, true}
+          {:error, %Changeset{} = changeset} -> {:invalid, changeset}
+        end
+
+      true ->
+        {:ok, publication, true}
+    end
+  end
+
+  defp update_content(publication, attrs) do
+    case Repo.update(Publication.update_changeset(publication, attrs), @repo_opts) do
+      {:ok, updated} -> {:ok, updated, false}
+      {:error, %Changeset{} = changeset} -> {:invalid, changeset}
     end
   end
 
@@ -453,6 +526,17 @@ defmodule Fretmonk.Publications do
         %{
           publication_id: publication.id,
           already_withdrawn?: result["already_withdrawn"] == true,
+          duplicate: true
+        }
+    end
+  end
+
+  defp replay(user_id, "make_publication_public", result) do
+    case replay(user_id, "publish", result) do
+      %{publication: publication} ->
+        %{
+          publication_id: publication.id,
+          already_public?: result["already_public"] == true,
           duplicate: true
         }
     end

@@ -1,7 +1,7 @@
 defmodule FretmonkWeb.Router do
   use FretmonkWeb, :router
 
-  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2, put_locale: 2]
+  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2, put_locale: 2, put_no_store: 2]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -28,6 +28,13 @@ defmodule FretmonkWeb.Router do
   # Signed-out visitors are sent to sign in; responses are never cached.
   pipeline :require_authenticated do
     plug FretmonkWeb.UserAuth, :require_authenticated
+  end
+
+  # The four plan addresses a visitor may read: never cached, 404 and noindex by availability
+  # (spec 059, contracts/http-routes.md). Runs after :browser, which resolves the scope.
+  pipeline :public_plan do
+    plug :put_no_store
+    plug FretmonkWeb.Plugs.PublicPlanGate
   end
 
   # Machine-facing JSON that needs the session but no CSRF or layout.
@@ -148,13 +155,24 @@ defmodule FretmonkWeb.Router do
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
       live "/gallery", GalleryLive, :index
+      live "/progress", ProgressLive
+      live "/account/export", DataExportLive
+      live "/account/delete", AccountDeleteLive
+    end
+  end
+
+  # A plan page may be read with no session (spec 059): it has its own live session, with the
+  # scope or nil, so /gallery -> plan is a full page load. Addresses and filters are unchanged.
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :public_plan]
+
+    live_session :gallery_plan,
+      on_mount: [{FretmonkWeb.UserAuth, :mount_current_scope}, FretmonkWeb.FrameHooks],
+      session: {FretmonkWeb.UserAuth, :visitor_session, []} do
       live "/gallery/plans/:key", GalleryPlanLive, :show
       live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
       live "/gallery/publications/:id", GalleryPlanLive, :publication
       live "/gallery/publications/:id/exercises/:ref", GalleryPlanLive, :publication_exercise
-      live "/progress", ProgressLive
-      live "/account/export", DataExportLive
-      live "/account/delete", AccountDeleteLive
     end
   end
 
@@ -266,6 +284,7 @@ defmodule FretmonkWeb.Router do
       post "/plans/seed-copies", TestSupportController, :seed_copies
       post "/plans/seed", TestSupportController, :seed_plan
       post "/plans/seed-many", TestSupportController, :seed_many_plans
+      post "/publications/signed-in-only", TestSupportController, :signed_in_only
       post "/practice/fail-next-fact", TestSupportController, :fail_next_practice_fact
       post "/metrics/fail-next-feature-use", TestSupportController, :fail_next_feature_use
       get "/metrics/feature-use", TestSupportController, :feature_use
@@ -282,6 +301,7 @@ defmodule FretmonkWeb.Router do
       pipe_through :health_json
 
       get "/youtube/oembed", TestSupportController, :youtube_oembed
+      post "/public-plan-limiter/exhaust", TestSupportController, :exhaust_public_plan_limit
       post "/team/identities", TestSupportController, :grant_team_identity
       post "/team/identities/revoke", TestSupportController, :revoke_team_identity
       post "/team/starter-content", TestSupportController, :apply_starter_content

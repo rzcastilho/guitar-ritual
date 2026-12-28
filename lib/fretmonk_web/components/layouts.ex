@@ -133,6 +133,7 @@ defmodule FretmonkWeb.Layouts do
   attr :current_destination, :atom, default: nil
   attr :centered, :boolean, default: false
   attr :home_link, :boolean, default: false
+  slot :actions, doc: "controls at the end of the top bar"
   slot :inner_block, required: true
 
   defp public_chrome(assigns) do
@@ -146,6 +147,7 @@ defmodule FretmonkWeb.Layouts do
           aria_label={gettext("brand.home_link")}
         />
         <.brand_lockup :if={!@home_link} mode={:text} />
+        <div :if={@actions != []} class="top-bar-actions">{render_slot(@actions)}</div>
       </div>
     </header>
     <.offline_banner context={offline_context(@current_destination)} />
@@ -156,6 +158,28 @@ defmodule FretmonkWeb.Layouts do
     >
       {render_slot(@inner_block)}
     </main>
+    """
+  end
+
+  @doc """
+  Layout of the pages a visitor with no account may read (spec 059): `public_chrome` with the
+  lockup linking to `/` and the outline `#visitor-sign-in` link to `sign_in_href`, which brings
+  the visitor back to the page after signing in.
+  """
+  attr :sign_in_href, :string, required: true
+  attr :current_destination, :atom, default: nil
+  slot :inner_block, required: true
+
+  def visitor(assigns) do
+    ~H"""
+    <.public_chrome current_destination={@current_destination} home_link>
+      <:actions>
+        <a id="visitor-sign-in" class="outline-button" href={@sign_in_href}>
+          {gettext("visitor.sign_in")}
+        </a>
+      </:actions>
+      {render_slot(@inner_block)}
+    </.public_chrome>
     """
   end
 

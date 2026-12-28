@@ -10,6 +10,7 @@ defmodule FretmonkWeb.PublishComponents do
     only: [exercise_list: 1, load: 2, plan_tags: 1, week_card: 1]
 
   import FretmonkWeb.ShellComponents, only: [back_link: 1, page_header: 1]
+  import FretmonkWeb.StateComponents, only: [notice: 1]
 
   alias Fretmonk.Gallery.{Level, Topic}
 
@@ -162,6 +163,7 @@ defmodule FretmonkWeb.PublishComponents do
   attr :error_href, :string, default: nil
   attr :changed?, :boolean, default: false
   attr :action, :atom, values: [:new, :update], default: :new
+  attr :makes_public?, :boolean, default: false
 
   @doc """
   Step `:preview`: exactly what will be published. The confirm event carries the digest the
@@ -200,6 +202,19 @@ defmodule FretmonkWeb.PublishComponents do
 
       <.week_card plan={@plan} />
       <.exercise_list plan={@plan} />
+
+      <.notice id="publish-public-notice" kind={:neutral} role="status">
+        {gettext("publish.public_notice")}
+      </.notice>
+
+      <.notice
+        :if={@action == :update and @makes_public?}
+        id="publish-update-makes-public"
+        kind={:neutral}
+        role="status"
+      >
+        {gettext("publish.update.makes_public")}
+      </.notice>
 
       <p id="publish-not-published" class="publish-not-published">
         {gettext("publish.not_published")}

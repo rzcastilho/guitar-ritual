@@ -39,6 +39,8 @@ export HTTPS_PORT=4443
 export TLS_CERT_PATH="$cert_dir/cert.pem"
 export TLS_KEY_PATH="$cert_dir/key.pem"
 export PHX_SERVER=true
+# Lets a spec give each test its own client address (spec 059 limit cases).
+export CLIENT_IP_HEADER=x-e2e-client-ip
 
 "${runner[@]}" mix deps.get --only prod >&2
 "${runner[@]}" mix compile >&2

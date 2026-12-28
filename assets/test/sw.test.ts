@@ -93,4 +93,18 @@ describe("service worker", () => {
     const {responses} = await dispatch("fetch", {request: {mode: "cors", url: "https://x.test/assets/app.js"}})
     expect(responses).toHaveLength(0)
   })
+
+  it("never caches a public plan page, served live and refused offline (spec 059)", async () => {
+    await dispatch("install")
+    const planPaths = ["/gallery/plans/week", "/gallery/plans/week/exercises/spider-walk", "/gallery/publications/abc"]
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("plan")))
+    for (const path of planPaths) {
+      const {responses} = await dispatch("fetch", {request: {mode: "navigate", url: `https://x.test${path}`}})
+      expect(await (await responses[0]).text()).toBe("plan")
+    }
+
+    // Only the offline notice is ever stored, whatever was opened.
+    expect([...store.values()].map(bucket => [...bucket.keys()])).toEqual([["/offline"]])
+  })
 })

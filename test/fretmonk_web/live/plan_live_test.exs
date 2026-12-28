@@ -1321,4 +1321,132 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert stored_tier(user) == :pro
     end
   end
+
+  describe "publication reach and Make public" do
+    alias Fretmonk.Publications.Publication
+
+    defp signed_in_only(publication) do
+      Fretmonk.Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [reach: :signed_in, made_public_at: nil]
+      )
+    end
+
+    defp set_status(publication, status) do
+      Fretmonk.Repo.update_all(from(p in Publication, where: p.id == ^publication.id),
+        set: [
+          status: status,
+          withdrawn_at: DateTime.utc_now(),
+          team_prior_status: if(status == :withdrawn_by_team, do: :published)
+        ]
+      )
+    end
+
+    setup %{scope: scope} do
+      plan = Fretmonk.PublicationsFixtures.publishable_plan_fixture(scope)
+      publication = Fretmonk.PublicationsFixtures.publication_fixture(scope, plan)
+      %{plan: plan, publication: publication}
+    end
+
+    test "a public publication states its reach and offers no Make public", %{
+      conn: conn,
+      plan: plan
+    } do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(view, "#publication-reach[data-reach=public]")
+      refute has_element?(view, "#publication-make-public")
+    end
+
+    test "a signed-in-only publication states its reach and offers Make public", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      signed_in_only(publication)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(view, "#publication-reach[data-reach=signed_in]")
+      assert has_element?(view, "#publication-make-public")
+      refute has_element?(view, "#publication-make-public-confirmation")
+    end
+
+    test "withdrawn and team-withdrawn publications offer neither reach nor Make public", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      signed_in_only(publication)
+
+      for status <- [:withdrawn_by_author, :withdrawn_by_team] do
+        set_status(publication, status)
+        {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+        refute has_element?(view, "#publication-reach")
+        refute has_element?(view, "#publication-make-public")
+      end
+    end
+
+    test "Make public opens the confirmation and cancel changes nothing", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      signed_in_only(publication)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      view |> element("#publication-make-public") |> render_click()
+
+      assert has_element?(
+               view,
+               "#publication-make-public-confirmation[role=region][aria-labelledby=publication-make-public-heading]"
+             )
+
+      assert has_element?(view, "#publication-make-public-body")
+      assert has_element?(view, "#publication-make-public-cancel")
+      assert has_element?(view, "#publication-make-public-confirm")
+
+      view |> element("#publication-make-public-cancel") |> render_click()
+
+      refute has_element?(view, "#publication-make-public-confirmation")
+      assert has_element?(view, "#publication-make-public")
+
+      assert %{reach: :signed_in, made_public_at: nil} =
+               Fretmonk.Repo.get!(Publication, publication.id)
+    end
+
+    test "confirm widens the publication, shows the notice and drops the action", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      signed_in_only(publication)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      view |> element("#publication-make-public") |> render_click()
+      view |> element("#publication-make-public-confirm") |> render_click()
+
+      assert %{reach: :public, made_public_at: %DateTime{}} =
+               Fretmonk.Repo.get!(Publication, publication.id)
+
+      refute has_element?(view, "#publication-make-public-confirmation")
+      refute has_element?(view, "#publication-make-public")
+      assert has_element?(view, "#publication-reach[data-reach=public]")
+      assert has_element?(view, "#plan-action-status")
+      assert has_element?(view, "#publish-success-public")
+    end
+
+    test "a forged make_public event for a public publication is ignored", %{
+      conn: conn,
+      plan: plan,
+      publication: publication
+    } do
+      before = Fretmonk.Repo.get!(Publication, publication.id)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      render_click(view, "make_public", %{})
+      render_click(view, "make_public_confirm", %{})
+
+      refute has_element?(view, "#publication-make-public-confirmation")
+      assert Fretmonk.Repo.get!(Publication, publication.id) == before
+    end
+  end
 end
