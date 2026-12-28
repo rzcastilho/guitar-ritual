@@ -488,6 +488,14 @@ export const VISITS: Record<string, Visit> = {
     needs: ["templateKey"],
     prepare: async (page) => expectSwitcher(page, "#template-tablature-switcher"),
   },
+  // 061: the Portuguese addresses of the two team-plan pages, the same screens always in Portuguese.
+  "/pt-BR/gallery/plans/:key": { signedIn: true, open: async () => `/pt-BR/gallery/plans/${PLAN_KEY}` },
+  "/pt-BR/gallery/plans/:key/exercises/:template_key": {
+    signedIn: true,
+    open: async (_page, ids) => `/pt-BR/gallery/plans/${PLAN_KEY}/exercises/${ids.templateKey}`,
+    needs: ["templateKey"],
+    prepare: async (page) => expectSwitcher(page, "#template-tablature-switcher"),
+  },
 };
 
 const AUDIT_CHORD = {

@@ -12,7 +12,7 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.{Gallery, Languages, Plans, Reports}
-  alias FretmonkWeb.{ClientAddress, PublicPlanLimiter}
+  alias FretmonkWeb.{ClientAddress, PlanPages, PublicPlanLimiter}
 
   @impl true
   def mount(_params, session, socket) do
@@ -23,7 +23,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
        first_params?: true,
        rate_limited: false
      )
-     |> assign(page_title: gettext("page_title.gallery_plan"))
+     |> assign(page_title: gettext("page_title.gallery_plan"), bare_title: false, seo: nil)
+     |> assign(path_prefix: path_prefix(socket))
      |> assign(
        filters: Gallery.parse_filters(%{}),
        plan: nil,
@@ -37,9 +38,14 @@ defmodule FretmonkWeb.GalleryPlanLive do
        report_error: nil,
        sign_in_href: ~p"/sign-in",
        sign_in_required: false,
-       noindex: false
+       noindex: false,
+       share_url: nil
      )}
   end
+
+  # The Portuguese-prefix address forces the language of the page (spec 061, R-05).
+  defp path_prefix(%{assigns: %{page_language: "pt-BR"}}), do: "/pt-BR"
+  defp path_prefix(_socket), do: ""
 
   # `get_connect_info/2` raises on the dead render, where the session already holds the address.
   defp peer_data(socket), do: if(connected?(socket), do: get_connect_info(socket, :peer_data))
@@ -67,7 +73,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
            report_error: nil,
            sign_in_required: false,
            noindex: true
-         )}
+         )
+         |> assign_generic_head()}
     end
   end
 
@@ -100,11 +107,22 @@ defmodule FretmonkWeb.GalleryPlanLive do
         sign_in_required: false,
         sign_in_href: sign_in_href
       )
+      |> assign_generic_head()
 
-    case fetch(socket.assigns.live_action, scope, params, content_language(socket)) do
+    case fetch(
+           socket.assigns.live_action,
+           scope,
+           params,
+           content_language(socket),
+           forced?(socket)
+         ) do
       {:plan, plan} ->
         report = if reported?(scope, plan), do: :sent, else: :closed
-        {:noreply, assign(socket, plan: plan, report: report, noindex: false)}
+
+        {:noreply,
+         socket
+         |> assign(plan: plan, report: report, noindex: false)
+         |> assign_plan_head(plan)}
 
       {:exercise, view} ->
         {:noreply, assign(socket, exercise: view, noindex: false)}
@@ -118,27 +136,47 @@ defmodule FretmonkWeb.GalleryPlanLive do
     end
   end
 
-  defp fetch(:show, nil, params, language),
-    do: wrap(:plan, Gallery.get_plan(nil, params["key"], language))
+  # A reader signed in reads in their own language, unless the address forces one (`forced?`).
+  defp fetch(:show, scope, params, language, forced?),
+    do: wrap(:plan, get_plan(scope, params["key"], language, forced?))
 
-  defp fetch(:show, scope, params, _language),
-    do: wrap(:plan, Gallery.get_plan(scope, params["key"]))
+  defp fetch(:exercise, scope, params, language, forced?),
+    do: wrap(:exercise, get_plan_exercise(scope, params, language, forced?))
 
-  defp fetch(:exercise, nil, params, language),
-    do:
-      wrap(
-        :exercise,
-        Gallery.get_plan_exercise(nil, params["key"], params["template_key"], language)
-      )
-
-  defp fetch(:exercise, scope, params, _language),
-    do: wrap(:exercise, Gallery.get_plan_exercise(scope, params["key"], params["template_key"]))
-
-  defp fetch(:publication, reader, params, _language),
+  defp fetch(:publication, reader, params, _language, _forced?),
     do: wrap(:plan, Gallery.get_publication(reader, params["id"]))
 
-  defp fetch(:publication_exercise, reader, params, _language),
+  defp fetch(:publication_exercise, reader, params, _language, _forced?),
     do: wrap(:exercise, Gallery.get_publication_exercise(reader, params["id"], params["ref"]))
+
+  defp get_plan(%Scope{} = scope, key, _language, false), do: Gallery.get_plan(scope, key)
+  defp get_plan(reader, key, language, _forced?), do: Gallery.get_plan(reader, key, language)
+
+  defp get_plan_exercise(%Scope{} = scope, params, _language, false),
+    do: Gallery.get_plan_exercise(scope, params["key"], params["template_key"])
+
+  defp get_plan_exercise(reader, params, language, _forced?),
+    do: Gallery.get_plan_exercise(reader, params["key"], params["template_key"], language)
+
+  defp forced?(%{assigns: %{page_language: code}}) when is_binary(code), do: true
+  defp forced?(_socket), do: false
+
+  # Every state but a readable plan carries today's generic head and nothing of the plan.
+  defp assign_generic_head(socket),
+    do:
+      assign(socket, seo: nil, bare_title: false, page_title: gettext("page_title.gallery_plan"))
+
+  # A readable plan: its title as written, the short description and the preferred address.
+  defp assign_plan_head(socket, plan) do
+    title = PlanPages.plan_title(plan)
+
+    assign(socket,
+      seo: PlanPages.head(plan, socket.assigns[:locale]),
+      share_url: PlanPages.share_url(plan, socket.assigns[:locale]),
+      page_title: title,
+      bare_title: title == ""
+    )
+  end
 
   defp wrap(kind, {:ok, found}), do: {kind, found}
   defp wrap(_kind, {:error, reason}), do: reason
@@ -322,15 +360,23 @@ defmodule FretmonkWeb.GalleryPlanLive do
   defp limit_message(limit),
     do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
 
-  defp open_href(%{kind: :community, id: id}, filters),
+  defp open_href(%{kind: :community, id: id}, filters, _prefix),
     do: &~p"/gallery/publications/#{id}/exercises/#{&1}?#{query(filters)}"
 
-  defp open_href(%{key: key}, filters),
+  defp open_href(%{key: key}, filters, "/pt-BR"),
+    do: &~p"/pt-BR/gallery/plans/#{key}/exercises/#{&1}?#{query(filters)}"
+
+  defp open_href(%{key: key}, filters, _prefix),
     do: &~p"/gallery/plans/#{key}/exercises/#{&1}?#{query(filters)}"
 
-  defp exercise_back(%{key: key}, filters), do: ~p"/gallery/plans/#{key}?#{query(filters)}"
+  defp exercise_back(%{key: key}, filters, "/pt-BR"),
+    do: ~p"/pt-BR/gallery/plans/#{key}?#{query(filters)}"
 
-  defp exercise_back(%{id: id}, filters), do: ~p"/gallery/publications/#{id}?#{query(filters)}"
+  defp exercise_back(%{key: key}, filters, _prefix),
+    do: ~p"/gallery/plans/#{key}?#{query(filters)}"
+
+  defp exercise_back(%{id: id}, filters, _prefix),
+    do: ~p"/gallery/publications/#{id}?#{query(filters)}"
 
   defp query(filters), do: Gallery.filters_to_params(filters)
 
@@ -361,6 +407,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
           report_error={@report_error}
           filters={@filters}
           list_path={@list_path}
+          path_prefix={@path_prefix}
+          share_url={@share_url}
         />
       </Layouts.frame>
     <% else %>
@@ -381,6 +429,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
           report_error={nil}
           filters={@filters}
           list_path={@list_path}
+          path_prefix={@path_prefix}
+          share_url={@share_url}
         />
       </Layouts.visitor>
     <% end %>
@@ -402,6 +452,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
   attr :report_error, :any, default: nil
   attr :filters, :map, required: true
   attr :list_path, :string, required: true
+  attr :path_prefix, :string, default: ""
+  attr :share_url, :string, default: nil
 
   # The page body is the same for everyone (FR-007); only `visitor?` removes the account actions.
   defp body(assigns) do
@@ -422,10 +474,14 @@ defmodule FretmonkWeb.GalleryPlanLive do
           report_notice={@report_notice}
           report_error={@report_error}
           back_href={@list_path}
-          open_href={open_href(@plan, @filters)}
+          open_href={open_href(@plan, @filters, @path_prefix)}
+          share_url={@share_url}
         />
       <% @exercise -> %>
-        <.exercise_view view={@exercise} back_href={exercise_back(@exercise.plan, @filters)} />
+        <.exercise_view
+          view={@exercise}
+          back_href={exercise_back(@exercise.plan, @filters, @path_prefix)}
+        />
       <% @sign_in_required -> %>
         <.sign_in_required sign_in_href={@sign_in_href} />
       <% true -> %>

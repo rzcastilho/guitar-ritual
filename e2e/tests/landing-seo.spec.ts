@@ -101,7 +101,14 @@ test("/robots.txt and /sitemap.xml use the origin of the host", async ({ request
   expect(sitemap.status()).toBe(200);
   expect(sitemap.headers()["content-type"]).toContain("application/xml");
   const locs = Array.from((await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
-  expect(locs).toEqual(["/", "/terms", "/privacy", "/pt-BR", "/pt-BR/terms", "/pt-BR/privacy"].map((p) => `${base}${p}`));
+  // 061: seven fixed entries, then one per findable team plan and public publication, whose number
+  // depends on what the shared database holds when this spec runs.
+  const fixed = ["/", "/terms", "/privacy", "/pt-BR", "/pt-BR/terms", "/pt-BR/privacy", "/gallery"].map((p) => `${base}${p}`);
+  expect(locs.slice(0, fixed.length)).toEqual(fixed);
+  for (const loc of locs.slice(fixed.length)) {
+    expect(loc).toMatch(new RegExp(`^${base}(/pt-BR)?/gallery/(plans|publications)/[^/?#]+$`));
+  }
+  expect(new Set(locs).size).toBe(locs.length);
 });
 
 test("X-Robots-Tag is noindex on /sign-in and absent on the public pages", async ({ request }) => {

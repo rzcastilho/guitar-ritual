@@ -206,6 +206,11 @@ defmodule FretmonkWeb.UserAuth do
   token behaves like `:require_authenticated`; a missing or revoked token does not redirect,
   `current_scope` is `nil`, the language is the request's, taken from `"visitor_locale"` (see
   `visitor_session/1`), and only the `current_path` hook is attached.
+
+  `on_mount({:page_language, code})` runs after `:mount_current_scope` on an address that names
+  a language (`/pt-BR/gallery/plans/...`, spec 061): the socket speaks `code` whatever the
+  visitor's or account's language, the same contract as `FretmonkWeb.Plugs.PageLanguage`. It
+  never writes the session or the account.
   """
   def on_mount(:require_authenticated, _params, session, socket) do
     token = session[@token_key]
@@ -223,6 +228,20 @@ defmodule FretmonkWeb.UserAuth do
       nil -> {:cont, mount_visitor(socket, session)}
       scope -> {:cont, mount_scope(socket, scope, token, session)}
     end
+  end
+
+  def on_mount({:page_language, code}, _params, session, socket) when is_binary(code) do
+    locale = FretmonkWeb.Plugs.Locale.pseudo_locale(session) || code
+
+    Gettext.put_locale(
+      FretmonkWeb.Gettext,
+      FretmonkWeb.Plugs.Locale.pseudo_locale(session) || Languages.gettext_locale(code)
+    )
+
+    {:cont,
+     socket
+     |> Phoenix.Component.assign(:locale, locale)
+     |> Phoenix.Component.assign(:page_language, code)}
   end
 
   @doc """

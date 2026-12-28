@@ -190,11 +190,26 @@ defmodule FretmonkWeb.SeoHeadTest do
       refute_tags(conn |> html_response(404) |> LazyHTML.from_document())
     end
 
-    test "signed-in LiveView pages carry none", %{conn: conn} do
+    test "the signed-in plan page carries none", %{conn: conn} do
       conn = log_in_user(conn, user_fixture())
 
-      for path <- ["/plan", "/gallery"] do
-        refute_tags(conn |> get(path) |> document())
+      refute_tags(conn |> get("/plan") |> document())
+    end
+
+    # Spec 061 (plan.md assumption 4) supersedes "none" for this one path.
+    test "/gallery carries the list head, signed in or not", %{conn: conn} do
+      signed_in = log_in_user(conn, user_fixture())
+
+      for conn <- [conn, signed_in] do
+        doc = conn |> english() |> get("/gallery") |> document()
+
+        assert attr(doc, "link[rel=canonical]", "href") == @origin <> "/gallery"
+        assert attr(doc, "meta[property='og:url']", "content") == @origin <> "/gallery"
+        assert attr(doc, "meta[property='og:title']", "content") == title(doc)
+        assert title(doc) =~ " · Fretmonk"
+        assert count(doc, "meta[name=description]") == 1
+        assert count(doc, "link[rel=alternate][hreflang]") == 0
+        assert count(doc, "meta[property='og:locale']") == 0
       end
     end
   end

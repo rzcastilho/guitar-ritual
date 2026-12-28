@@ -526,6 +526,51 @@ defmodule Fretmonk.Gallery do
   end
 
   @doc """
+  Every plan a visitor may read, for the site map (data-model.md `Findable plan`): the listed
+  team plans ordered by `team_key`, each with the content languages it has text in (`["pt"]` or
+  `["en", "pt"]`), and the ids of the published, public publications ordered by `id`. The same
+  predicates as `access(nil, target) == :readable`, so the site map and the page gate cannot
+  disagree. Two queries, no cache.
+  """
+  @spec findable_plans() :: %{
+          team: [%{key: String.t(), languages: [String.t()]}],
+          community: [String.t()]
+        }
+  def findable_plans do
+    team =
+      from(p in ReadyPlan,
+        left_join: t in ReadyPlanText,
+        on: t.gallery_plan_id == p.id,
+        where: p.listed,
+        group_by: [p.id, p.team_key],
+        order_by: p.team_key,
+        select: %{
+          key: p.team_key,
+          languages:
+            fragment(
+              "coalesce(array_agg(? ORDER BY ?) FILTER (WHERE ? IS NOT NULL), '{}')",
+              t.language,
+              t.language,
+              t.language
+            )
+        }
+      )
+      |> Repo.all(@repo_opts)
+
+    community =
+      from(p in Publication,
+        join: u in User,
+        on: u.id == p.user_id,
+        where: p.status == :published and p.reach == :public,
+        order_by: p.id,
+        select: p.id
+      )
+      |> Repo.all(@repo_opts)
+
+    %{team: team, community: community}
+  end
+
+  @doc """
   A listed plan by team key, with its blocks ordered by `(day, position)` joined to their
   templates (current name and category, R-05), the totals of each day and of the week, and
   `:exercises`: each template once, in first-use order, with its instructions and what material
@@ -548,11 +593,22 @@ defmodule Fretmonk.Gallery do
       {:ok,
        plan
        |> Map.put(:blocks, blocks)
+       |> Map.put(:languages, plan_languages(plan.id))
        |> Map.put(:exercises, blocks |> plan_exercises() |> Templates.localize(language))
        |> Map.put(:totals, Plans.totals(%{blocks: blocks}))}
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  # Sorted content languages with a text row; a listed plan always has the Portuguese one.
+  defp plan_languages(plan_id) do
+    from(t in ReadyPlanText,
+      where: t.gallery_plan_id == ^plan_id,
+      order_by: t.language,
+      select: t.language
+    )
+    |> Repo.all(@repo_opts)
   end
 
   @doc """

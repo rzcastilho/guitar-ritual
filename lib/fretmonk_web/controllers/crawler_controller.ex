@@ -2,11 +2,14 @@ defmodule FretmonkWeb.CrawlerController do
   @moduledoc """
   The two files search-engine crawlers ask for: `/robots.txt` and `/sitemap.xml`
   (specs/055-make-fretmonk-app-indexable-by/contracts/crawler-files.md). Both are built
-  from `FretmonkWeb.PublicPages`, so the sitemap lists exactly the canonical addresses.
+  from `FretmonkWeb.PublicPages` and, for the plans a visitor may read, `FretmonkWeb.PlanPages`
+  over `Fretmonk.Gallery.findable_plans/0`, so the sitemap lists exactly the canonical addresses
+  and is computed on every request.
   """
   use FretmonkWeb, :controller
 
-  alias FretmonkWeb.PublicPages
+  alias Fretmonk.Gallery
+  alias FretmonkWeb.PlanPages
 
   def robots(conn, _params) do
     body = "User-agent: *\n\nSitemap: " <> FretmonkWeb.Endpoint.url() <> "/sitemap.xml\n"
@@ -18,7 +21,7 @@ defmodule FretmonkWeb.CrawlerController do
 
   def sitemap(conn, _params) do
     urls =
-      Enum.map_join(PublicPages.sitemap_urls(), "", fn url ->
+      Enum.map_join(PlanPages.sitemap_urls(Gallery.findable_plans()), "", fn url ->
         "  <url><loc>" <> xml_escape(url) <> "</loc></url>\n"
       end)
 

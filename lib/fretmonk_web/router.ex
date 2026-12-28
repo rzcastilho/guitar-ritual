@@ -193,6 +193,23 @@ defmodule FretmonkWeb.Router do
     end
   end
 
+  # The Portuguese addresses of the two team-plan pages (spec 061): the same gate and the same
+  # LiveView, with the language forced by the address. Community publications get no twin.
+  scope "/pt-BR", FretmonkWeb do
+    pipe_through [:browser, :pt_br_page, :public_plan]
+
+    live_session :gallery_plan_pt_br,
+      on_mount: [
+        {FretmonkWeb.UserAuth, :mount_current_scope},
+        {FretmonkWeb.UserAuth, {:page_language, "pt-BR"}},
+        FretmonkWeb.FrameHooks
+      ],
+      session: {FretmonkWeb.UserAuth, :visitor_session, []} do
+      live "/gallery/plans/:key", GalleryPlanLive, :show
+      live "/gallery/plans/:key/exercises/:template_key", GalleryPlanLive, :exercise
+    end
+  end
+
   # The Plan screen has its own session so every exit goes through a full page load that
   # the leave guard can intercept (R-13).
   scope "/", FretmonkWeb do

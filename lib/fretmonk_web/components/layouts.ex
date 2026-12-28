@@ -37,12 +37,24 @@ defmodule FretmonkWeb.Layouts do
 
   @doc """
   Description, canonical, alternate-language links and the Open Graph / Twitter preview tags
-  of one of the six public pages (contracts/head-tags.md). `seo` is the map of
-  `FretmonkWeb.PublicPages.head/3`.
+  of a public page (contracts/head-tags.md). `seo` is the map of
+  `FretmonkWeb.PublicPages.head/3` or `FretmonkWeb.PlanPages`.
+
+  Three relaxations serve the plan pages (spec 061): an empty `alternates` renders no
+  `hreflang` link, a `nil` `locale` renders no `og:locale` (and a `nil` `locale_alternate` no
+  alternate), and `preview_description`, when present, feeds `og:description` and
+  `twitter:description` while `description` stays the search-result text.
   """
   attr :seo, :map, required: true
 
   def seo_head(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :preview_description,
+        Map.get(assigns.seo, :preview_description) || assigns.seo.description
+      )
+
     ~H"""
     <meta name="description" content={@seo.description} />
     <link rel="canonical" href={@seo.canonical} />
@@ -55,17 +67,21 @@ defmodule FretmonkWeb.Layouts do
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={@seo.site_name} />
     <meta property="og:title" content={@seo.title} />
-    <meta property="og:description" content={@seo.description} />
+    <meta property="og:description" content={@preview_description} />
     <meta property="og:url" content={@seo.canonical} />
     <meta property="og:image" content={@seo.image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={@seo.image_alt} />
-    <meta property="og:locale" content={@seo.locale} />
-    <meta property="og:locale:alternate" content={@seo.locale_alternate} />
+    <meta :if={@seo.locale} property="og:locale" content={@seo.locale} />
+    <meta
+      :if={@seo.locale && @seo.locale_alternate}
+      property="og:locale:alternate"
+      content={@seo.locale_alternate}
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={@seo.title} />
-    <meta name="twitter:description" content={@seo.description} />
+    <meta name="twitter:description" content={@preview_description} />
     <meta name="twitter:image" content={@seo.image} />
     """
   end

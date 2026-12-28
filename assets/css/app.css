@@ -6905,6 +6905,44 @@ button.clip-thumb:hover .clip-thumb-play {
   display: none;
 }
 
+.gallery-share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-3);
+  max-inline-size: 100%;
+}
+
+.gallery-share-status {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.gallery-share-status:empty {
+  display: none;
+}
+
+.gallery-share-icon {
+  inline-size: var(--fm-space-8);
+  block-size: var(--fm-space-8);
+}
+
+.gallery-share-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  inline-size: 100%;
+}
+
+.gallery-share-fallback[hidden] {
+  display: none;
+}
+
+.gallery-share-fallback .text-input {
+  inline-size: 100%;
+}
+
 .card-header {
   display: flex;
   flex-direction: column;
