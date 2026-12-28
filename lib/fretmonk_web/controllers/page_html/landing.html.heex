@@ -139,7 +139,19 @@
         {gettext("landing.plans.title")}
       </h2>
       <p class="landing-section-text">{gettext("landing.plans.text")}</p>
-      <a id="landing-plans-cta" class="outline-button" href={~p"/sign-in"}>
+      <ul
+        :if={@landing_plans != []}
+        id="landing-plans-list"
+        class="gallery-grid landing-plans-list"
+      >
+        <GalleryComponents.plan_card
+          :for={card <- @landing_plans}
+          id={"landing-plan-#{card.key}"}
+          card={card}
+          href={~p"/gallery/plans/#{card.key}"}
+        />
+      </ul>
+      <a id="landing-plans-cta" class="outline-button" href={~p"/gallery"}>
         {gettext("landing.plans.cta")}
       </a>
     </div>

@@ -1090,6 +1090,138 @@ defmodule Fretmonk.GalleryTest do
     end
   end
 
+  describe "a nil reader (visitor) lists the public set only (spec 060)" do
+    setup %{scope: scope} do
+      author = user_fixture() |> Ecto.Changeset.change(name: "Ana Souza") |> Repo.update!()
+
+      %{author_scope: scope_fixture(author), signed_in: scope}
+    end
+
+    defp publish_both!(author_scope) do
+      public = publication_fixture(author_scope, nil, %{"title" => "Aberta zebra"})
+      narrowed = publication_fixture(author_scope, nil, %{"title" => "Fechada quimera"})
+      narrow(narrowed)
+      %{public: public, narrowed: narrowed}
+    end
+
+    defp ids(cards), do: Enum.map(cards, & &1.id)
+
+    test "a :signed_in publication is absent from cards and count; a :public one is present",
+         %{author_scope: author_scope} do
+      %{public: public, narrowed: narrowed} = publish_both!(author_scope)
+
+      cards = Gallery.list_plans(nil, no_filters(), 0, "pt")
+
+      assert ids(cards) == [public.id]
+      refute narrowed.id in ids(cards)
+      assert Gallery.count_plans(nil, no_filters(), "pt") == 1
+    end
+
+    test "search covers the same set: a word only in a :signed_in publication finds nothing",
+         %{author_scope: author_scope} do
+      %{public: public} = publish_both!(author_scope)
+
+      only_narrowed = Gallery.parse_filters(%{"q" => "quimera"})
+      assert Gallery.list_plans(nil, only_narrowed, 0, "pt") == []
+      assert Gallery.count_plans(nil, only_narrowed, "pt") == 0
+
+      only_public = Gallery.parse_filters(%{"q" => "zebra"})
+      assert ids(Gallery.list_plans(nil, only_public, 0, "pt")) == [public.id]
+      assert Gallery.count_plans(nil, only_public, "pt") == 1
+    end
+
+    test "a withdrawn :public publication is absent", %{author_scope: author_scope} do
+      publish_both!(author_scope)
+      withdraw_all!()
+
+      assert Gallery.list_plans(nil, no_filters(), 0, "pt") == []
+      assert Gallery.count_plans(nil, no_filters(), "pt") == 0
+    end
+
+    test "own? is always false and team cards keep a nil author", %{author_scope: author_scope} do
+      publish_both!(author_scope)
+      load(plan_input(%{key: "equipe"}))
+
+      cards = Gallery.list_plans(nil, no_filters(), 0, "pt")
+
+      assert Enum.sort(Enum.map(cards, & &1.kind)) == [:community, :team]
+      assert Enum.all?(cards, &(&1.own? == false))
+      assert %{author_name: nil} = Enum.find(cards, &(&1.kind == :team))
+      assert %{author_name: "Ana Souza"} = Enum.find(cards, &(&1.kind == :community))
+    end
+
+    test "the source filter keeps its side", %{author_scope: author_scope} do
+      publish_both!(author_scope)
+      load(plan_input(%{key: "equipe"}))
+
+      team = Gallery.parse_filters(%{"source" => "team"})
+      community = Gallery.parse_filters(%{"source" => "community"})
+
+      assert [%{kind: :team}] = Gallery.list_plans(nil, team, 0, "pt")
+      assert [%{kind: :community}] = Gallery.list_plans(nil, community, 0, "pt")
+      assert Gallery.count_plans(nil, community, "pt") == 1
+    end
+
+    test "any_plans?(nil) is false when only :signed_in publications exist and no team plan",
+         %{author_scope: author_scope} do
+      narrowed = publication_fixture(author_scope, nil, %{})
+      narrow(narrowed)
+
+      refute Gallery.any_plans?(nil)
+      assert Gallery.any_plans?(author_scope)
+    end
+
+    test "any_plans?(nil) is true for a listed team plan or a :public publication",
+         %{author_scope: author_scope} do
+      refute Gallery.any_plans?(nil)
+
+      publication_fixture(author_scope, nil, %{})
+      assert Gallery.any_plans?(nil)
+
+      withdraw_all!()
+      refute Gallery.any_plans?(nil)
+
+      load(plan_input(%{key: "equipe"}))
+      assert Gallery.any_plans?(nil)
+    end
+
+    test "a %Scope{} reader still gets both reaches and the own? mark",
+         %{author_scope: author_scope, signed_in: signed_in} do
+      %{public: public, narrowed: narrowed} = publish_both!(author_scope)
+
+      for reader <- [signed_in, author_scope] do
+        assert Enum.sort(ids(Gallery.list_plans(reader, no_filters(), 0, "pt"))) ==
+                 Enum.sort([public.id, narrowed.id])
+
+        assert Gallery.count_plans(reader, no_filters(), "pt") == 2
+      end
+
+      assert Enum.all?(Gallery.list_plans(author_scope, no_filters(), 0, "pt"), & &1.own?)
+      refute Enum.any?(Gallery.list_plans(signed_in, no_filters(), 0, "pt"), & &1.own?)
+
+      assert Gallery.list_plans(signed_in, no_filters(), 0, "pt") ==
+               Gallery.list_plans(signed_in, no_filters(), 0)
+    end
+  end
+
+  describe "landing_plans/2" do
+    test "returns the newest listed team plans as team cards, at most the limit" do
+      for key <- ~w(um dois tres quatro), do: load(plan_input(%{key: key}))
+
+      cards = Gallery.landing_plans("pt")
+
+      assert keys(cards) == ["quatro", "tres", "dois"]
+      assert Enum.all?(cards, &(&1.kind == :team and &1.author_name == nil and &1.own? == false))
+      assert keys(Gallery.landing_plans("pt", 1)) == ["quatro"]
+    end
+
+    test "is empty without listed plans and never lists a publication" do
+      publication_fixture(scope_fixture(user_fixture()), nil, %{})
+
+      assert Gallery.landing_plans("pt") == []
+    end
+  end
+
   describe "fetch_for_copy/2 legacy tools" do
     test "locked blocks come back as readable tool atoms" do
       load(plan_input(%{key: "legacy-tools-plan"}))

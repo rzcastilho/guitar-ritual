@@ -160,7 +160,7 @@ defmodule FretmonkWeb.CatalogTest do
         "exercise.origin.from_team" => "Sua cópia de um modelo do time",
         "exercise.origin.from_community" => "Copiado da galeria · %{author}",
         "landing.nav.plans" => "Planos prontos",
-        "landing.plans.cta" => "Entrar para ver a galeria"
+        "landing.plans.cta" => "Ver a galeria"
       },
       "en" => %{
         "exercise.category.improvisation" => "Improvisation",
@@ -177,7 +177,7 @@ defmodule FretmonkWeb.CatalogTest do
         "exercise.origin.from_team" => "Your copy of a team template",
         "exercise.origin.from_community" => "Copied from the gallery · %{author}",
         "landing.nav.plans" => "Ready-made plans",
-        "landing.plans.cta" => "Sign in to see the gallery"
+        "landing.plans.cta" => "Browse the gallery"
       }
     }
 

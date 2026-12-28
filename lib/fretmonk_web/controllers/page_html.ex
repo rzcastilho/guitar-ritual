@@ -7,6 +7,8 @@ defmodule FretmonkWeb.PageHTML do
   import FretmonkWeb.StateComponents, only: [notice: 1]
   import FretmonkWeb.LandingComponents
 
+  alias FretmonkWeb.GalleryComponents
+
   embed_templates "page_html/*"
 
   # The stylesheet of the self-contained /offline page: tokens, fonts and the

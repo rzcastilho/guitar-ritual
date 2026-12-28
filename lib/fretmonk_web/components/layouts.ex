@@ -163,11 +163,14 @@ defmodule FretmonkWeb.Layouts do
 
   @doc """
   Layout of the pages a visitor with no account may read (spec 059): `public_chrome` with the
-  lockup linking to `/` and the outline `#visitor-sign-in` link to `sign_in_href`, which brings
-  the visitor back to the page after signing in.
+  lockup linking to `/`, the outline `#visitor-sign-in` link and `#visitor-start-free` (both to
+  `sign_in_href`, which brings the visitor back to the page after signing in). `start_free_primary`
+  makes "Start free" the page's accent fill; pages that already have one (the plan pages'
+  `#visitor-copy`) keep it outline (spec 060 R-06).
   """
   attr :sign_in_href, :string, required: true
   attr :current_destination, :atom, default: nil
+  attr :start_free_primary, :boolean, default: false
   slot :inner_block, required: true
 
   def visitor(assigns) do
@@ -176,6 +179,13 @@ defmodule FretmonkWeb.Layouts do
       <:actions>
         <a id="visitor-sign-in" class="outline-button" href={@sign_in_href}>
           {gettext("visitor.sign_in")}
+        </a>
+        <a
+          id="visitor-start-free"
+          class={if @start_free_primary, do: "primary-button", else: "outline-button"}
+          href={@sign_in_href}
+        >
+          {gettext("landing.start_free")}
         </a>
       </:actions>
       {render_slot(@inner_block)}

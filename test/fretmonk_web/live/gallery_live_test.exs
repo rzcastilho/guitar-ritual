@@ -21,16 +21,21 @@ defmodule FretmonkWeb.GalleryLiveTest do
     |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
   end
 
-  describe "signed out" do
-    test "redirects to sign in and renders no plan content", %{conn: conn} do
-      load_plans!([plan_input(%{texts: title("Segredo")})])
+  describe "signed in chrome and marks (spec 060)" do
+    setup :register_and_sign_in
 
-      assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/gallery?level=beginner")
-      assert to =~ "return_to"
-      refute to =~ "Segredo"
+    test "the list keeps both reaches, the Yours tag and the frame, with no visitor chrome",
+         %{conn: conn, user: user} do
+      load_plans!([plan_input(%{key: "equipe", texts: title("Do time")})])
+      publication = publication_fixture(Fretmonk.ExercisesFixtures.scope_fixture(user))
 
-      html = conn |> get(~p"/gallery") |> html_response(302)
-      refute html =~ "Segredo"
+      {:ok, view, _} = live(conn, ~p"/gallery")
+
+      assert has_element?(view, "#gallery_plans-#{publication.id} [data-own]")
+      assert has_element?(view, "#gallery-plan-link-equipe[href^='/gallery/plans/equipe']")
+      assert has_element?(view, "#gallery-heading")
+      refute has_element?(view, "#visitor-sign-in")
+      refute has_element?(view, "#visitor-start-free")
     end
   end
 

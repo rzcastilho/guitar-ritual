@@ -86,4 +86,26 @@ defmodule FretmonkWeb.GalleryLoggingTest do
 
     refute log =~ "ZEBRA"
   end
+
+  test "a visitor's browsing and filtering log no plan or template text", %{conn: conn} do
+    load_plans!([secret_plan("log-plan-4", "log-tpl-4")],
+      templates: [secret_template("log-tpl-4")]
+    )
+
+    log =
+      capture_log(fn ->
+        {:ok, view, _html} = live(conn, ~p"/gallery")
+        render(view)
+
+        view
+        |> form("#gallery-filters", %{"q" => "ZEBRA-TITULO", "level" => "", "topic" => ""})
+        |> render_change()
+
+        assert_patch(view)
+        get(conn, ~p"/gallery?q=ZEBRA-TITULO&level=beginner")
+      end)
+
+    refute log =~ "ZEBRA"
+    refute log =~ "q=ZEBRA"
+  end
 end

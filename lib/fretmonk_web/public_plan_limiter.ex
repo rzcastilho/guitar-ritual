@@ -1,12 +1,16 @@
 defmodule FretmonkWeb.PublicPlanLimiter do
   @moduledoc """
-  Sliding-window limit on how many plan pages one client address may open (spec 059, FR-023,
-  data-model.md § 4).
+  Sliding-window limit on how many pages one client address may open (spec 059, FR-023,
+  data-model.md § 4; spec 060, FR-021, data-model.md § 3).
+
+  There are two buckets, `:plan_page` (the plan pages) and `:gallery_list` (the public gallery
+  list); the same limit and window apply to each `{bucket, address}` on its own, so one bucket
+  being exhausted never refuses the other.
 
   The hits live in a public `:ordered_set` ETS table keyed by
-  `{address, monotonic_us, unique}`; they are never persisted and never logged, and a sweep
-  every 10 seconds deletes the ones older than the window (FR-024). Reads and writes of a hit go
-  through this process, so the count and the insert are one step.
+  `{{bucket, address}, monotonic_us, unique}`; they are never persisted and never logged, and a
+  sweep every 10 seconds deletes the ones older than the window (FR-022). Reads and writes of a
+  hit go through this process, so the count and the insert are one step.
 
   The limit and the window are read from `config :fretmonk, #{inspect(__MODULE__)}` on each call.
   """
@@ -14,27 +18,40 @@ defmodule FretmonkWeb.PublicPlanLimiter do
 
   @table :public_plan_hits
   @sweep_every_ms 10_000
+  @buckets [:plan_page, :gallery_list]
 
   @type address :: :inet.ip_address()
+  @type bucket :: :plan_page | :gallery_list
 
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   @doc """
-  Records one opening of a plan page from `address`: `:ok` while the address is below the limit,
+  Records one opening in `bucket` from `address`: `:ok` while the address is below the limit,
   `{:limited, retry_after_s}` (1..window) when it is not; a refused opening is not recorded.
+  `hit/1` is `hit(:plan_page, address)`.
   """
+  @spec hit(bucket(), address()) :: :ok | {:limited, pos_integer()}
+  def hit(bucket, address) when bucket in @buckets,
+    do: GenServer.call(__MODULE__, {:hit, {bucket, address}, now_us()})
+
   @spec hit(address()) :: :ok | {:limited, pos_integer()}
-  def hit(address), do: GenServer.call(__MODULE__, {:hit, address, now_us()})
+  def hit(address), do: hit(:plan_page, address)
 
   @doc false
-  def hit(address, now_us), do: GenServer.call(__MODULE__, {:hit, address, now_us})
+  def hit(bucket, address, now_us) when bucket in @buckets,
+    do: GenServer.call(__MODULE__, {:hit, {bucket, address}, now_us})
 
   @doc "Test-only: forgets every hit."
   def reset, do: GenServer.call(__MODULE__, :reset)
 
-  @doc "Test-only: records `limit` hits for `address`, so its next opening is refused."
+  @doc "Test-only: records `limit` hits in `bucket` for `address`, so its next opening there is refused."
+  @spec exhaust(bucket(), address()) :: :ok
+  def exhaust(bucket, address) when bucket in @buckets,
+    do: GenServer.call(__MODULE__, {:exhaust, {bucket, address}, now_us()})
+
+  @doc "Test-only: `exhaust(:plan_page, address)`."
   @spec exhaust(address()) :: :ok
-  def exhaust(address), do: GenServer.call(__MODULE__, {:exhaust, address, now_us()})
+  def exhaust(address), do: exhaust(:plan_page, address)
 
   @doc false
   def sweep(now_us), do: GenServer.call(__MODULE__, {:sweep, now_us})
@@ -50,11 +67,11 @@ defmodule FretmonkWeb.PublicPlanLimiter do
   end
 
   @impl true
-  def handle_call({:hit, address, now}, _from, state),
-    do: {:reply, record(address, now), state}
+  def handle_call({:hit, key, now}, _from, state),
+    do: {:reply, record(key, now), state}
 
-  def handle_call({:exhaust, address, now}, _from, state) do
-    for _ <- 1..limit(), do: insert(address, now)
+  def handle_call({:exhaust, key, now}, _from, state) do
+    for _ <- 1..limit(), do: insert(key, now)
     {:reply, :ok, state}
   end
 
@@ -72,11 +89,12 @@ defmodule FretmonkWeb.PublicPlanLimiter do
     {:noreply, state}
   end
 
-  defp record(address, now) do
-    times = in_window(address, now)
+  # `key` is `{bucket, address}`.
+  defp record(key, now) do
+    times = in_window(key, now)
 
     if length(times) < limit() do
-      insert(address, now)
+      insert(key, now)
       :ok
     else
       oldest = hd(times)
@@ -84,14 +102,14 @@ defmodule FretmonkWeb.PublicPlanLimiter do
     end
   end
 
-  # Timestamps of the hits of `address` inside the window, oldest first (key order).
-  defp in_window(address, now) do
+  # Timestamps of the hits of `key` inside the window, oldest first (key order).
+  defp in_window(key, now) do
     cutoff = now - window_us()
-    :ets.select(@table, [{{{address, :"$1", :_}}, [{:>, :"$1", cutoff}], [:"$1"]}])
+    :ets.select(@table, [{{{key, :"$1", :_}}, [{:>, :"$1", cutoff}], [:"$1"]}])
   end
 
-  defp insert(address, now),
-    do: :ets.insert(@table, {{address, now, System.unique_integer([:monotonic])}})
+  defp insert(key, now),
+    do: :ets.insert(@table, {{key, now, System.unique_integer([:monotonic])}})
 
   defp delete_older(now) do
     cutoff = now - window_us()

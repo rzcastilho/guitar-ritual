@@ -1,6 +1,10 @@
 defmodule FretmonkWeb.PageController do
   use FretmonkWeb, :controller
 
+  require Logger
+
+  alias Fretmonk.Gallery
+  alias Fretmonk.Languages
   alias FretmonkWeb.PublicPages
 
   # The public landing page for signed-out visitors (017); signed-in ones never reach it.
@@ -16,7 +20,23 @@ defmodule FretmonkWeb.PageController do
     conn
     |> assign(:body_class, "landing")
     |> assign(:bare_title, true)
+    |> assign(:landing_plans, landing_plans())
     |> render_public_page(:landing, gettext("page_title.landing"))
+  end
+
+  # The newest team plans in the language the page is rendered in. The landing page must always
+  # render, so a failing read shows no cards and logs only the exception module (R-09).
+  defp landing_plans do
+    locale = Gettext.get_locale(FretmonkWeb.Gettext)
+
+    language =
+      Enum.find(Languages.all(), &(&1.gettext == locale)) || Languages.fetch!(Languages.default())
+
+    Gallery.landing_plans(language.content)
+  rescue
+    exception ->
+      Logger.warning("landing plans unavailable: #{inspect(exception.__struct__)}")
+      []
   end
 
   # The popup flow needs the opener link to survive a hop to Google (R-03).
