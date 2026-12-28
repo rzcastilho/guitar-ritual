@@ -37,6 +37,13 @@ defmodule FretmonkWeb.Router do
     plug FretmonkWeb.Plugs.PublicPlanGate
   end
 
+  # The gallery list, readable with no session (spec 060): never cached, one opening counted per
+  # client address in its own bucket, apart from the plan pages'. Runs after :browser.
+  pipeline :gallery_list do
+    plug :put_no_store
+    plug FretmonkWeb.Plugs.GalleryListGate
+  end
+
   # Machine-facing JSON that needs the session but no CSRF or layout.
   pipeline :auth_json do
     plug :accepts, ["json"]
@@ -154,15 +161,25 @@ defmodule FretmonkWeb.Router do
       live "/exercises", ExercisesLive
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
-      live "/gallery", GalleryLive, :index
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
       live "/account/delete", AccountDeleteLive
     end
   end
 
-  # A plan page may be read with no session (spec 059): it has its own live session, with the
-  # scope or nil, so /gallery -> plan is a full page load. Addresses and filters are unchanged.
+  # The gallery list and a plan page may be read with no session (specs 060, 059): each has its
+  # own live session, with the scope or nil, so /gallery -> plan is a full page load. Addresses
+  # and filters are unchanged.
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :gallery_list]
+
+    live_session :gallery_list,
+      on_mount: [{FretmonkWeb.UserAuth, :mount_current_scope}, FretmonkWeb.FrameHooks],
+      session: {FretmonkWeb.UserAuth, :visitor_session, []} do
+      live "/gallery", GalleryLive, :index
+    end
+  end
+
   scope "/", FretmonkWeb do
     pipe_through [:browser, :public_plan]
 

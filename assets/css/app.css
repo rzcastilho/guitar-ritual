@@ -6127,6 +6127,11 @@ button.clip-thumb:hover .clip-thumb-play {
   gap: var(--fm-space-6);
 }
 
+.landing .landing-plans-list {
+  align-self: stretch;
+  margin-block-end: var(--fm-space-6);
+}
+
 .landing .landing-question p {
   margin: 0;
   padding: 0 var(--fm-space-9) var(--fm-space-8);

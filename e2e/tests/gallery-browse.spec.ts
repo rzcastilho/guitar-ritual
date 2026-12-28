@@ -39,11 +39,10 @@ test("starter plans show as cards, newest first, with their fields", async ({ pa
   await expect(card.locator("[data-role=totals]")).toHaveText("4 dias · 1h 20 por semana");
 });
 
-test("signed out visitors are sent to sign in", async ({ page }) => {
+test("signed out visitors open the gallery with no sign-in screen", async ({ page }) => {
   await page.goto("/gallery");
-  await expect(page).not.toHaveURL(/\/gallery$/);
-  await expect(page.locator("#gallery-heading")).toHaveCount(0);
-  await expect(page.locator("#gallery_plans")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/gallery$/);
+  await expect(page.locator("#gallery-heading")).toBeVisible();
 });
 
 test("with no plans loaded a distinct message shows", async ({ page }) => {

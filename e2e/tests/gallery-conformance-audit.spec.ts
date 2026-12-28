@@ -203,6 +203,35 @@ test.describe("visitor states of the gallery plan routes", () => {
   });
 });
 
+// 060 (FR-024, SC-009): the gallery list as a visitor, with results and with no results. The list
+// answers a visitor in the public chrome with "Start free" as the one accent fill. The visits use
+// their own address (`x-e2e-client-ip`) so the list's limit never counts the other specs' visits.
+test.describe("visitor states of /gallery", () => {
+  test("the visitor list, with and without results, conforms in both themes at 1440 and 320", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "en-US", extraHTTPHeaders: { "x-e2e-client-ip": "203.0.113.64" } });
+    const page = await context.newPage();
+    const visits = [
+      { path: "/gallery", ready: "#gallery_plans" },
+      { path: "/gallery?q=zzzz-no-such-plan", ready: "#gallery-no-results" },
+    ];
+    for (const { path, ready } of visits) {
+      for (const scheme of SCHEMES) {
+        await emulateScheme(page, scheme);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(path);
+          await expect(page.locator("h1").first()).toBeVisible();
+          await expect(page.locator(ready)).toBeVisible();
+          await expect(page.locator("#visitor-sign-in")).toBeVisible();
+          await expect(page.locator("#visitor-start-free")).toBeVisible();
+          await test.step(`${path} ${scheme} ${width}`, () => expectConformant(page, "/gallery"));
+        }
+      }
+    }
+    await context.close();
+  });
+});
+
 // 045 D1: every page title is a translated sentence, never a raw message key, in both languages.
 // One test per route and language (issue #103), each seeding only the ids its route reads.
 for (const locale of ["pt-BR", "en-US"]) {

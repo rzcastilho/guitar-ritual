@@ -1,6 +1,9 @@
 defmodule FretmonkWeb.LandingTest do
   use FretmonkWeb.ConnCase, async: true
 
+  import Fretmonk.GalleryFixtures
+  import Fretmonk.TemplatesFixtures, only: [template_fixture: 1]
+
   # contracts/ui-landing.md §§ 1-5; catalog-keys.md § 9
 
   @sections ~w(landing-hero landing-demo-section landing-facts features how plans faq landing-closing)
@@ -30,8 +33,8 @@ defmodule FretmonkWeb.LandingTest do
 
     assert ids == @sections
     assert has?(doc, "section#plans a#landing-plans-cta.outline-button")
-    assert attr(doc, "#landing-plans-cta", "href") == ["/sign-in"]
-    refute has?(doc, "#plans .landing-card, #plans [class*=plan-card]")
+    assert attr(doc, "#landing-plans-cta", "href") == ["/gallery"]
+    refute has?(doc, "#plans .landing-card")
     assert has?(doc, "body.landing")
     assert has?(doc, "header#landing-top-bar #brand-lockup")
     assert has?(doc, "footer#landing-footer")
@@ -90,17 +93,19 @@ defmodule FretmonkWeb.LandingTest do
     assert has?(doc, "#landing-hero a#landing-hero-cta")
   end
 
-  test "every call to action leads to the sign-in screen except the one to the steps", %{
-    conn: conn
-  } do
+  test "every call to action leads to the sign-in screen except the ones to the steps and the gallery",
+       %{
+         conn: conn
+       } do
     doc = landing(conn)
 
     for id <-
-          ~w(landing-sign-in landing-start-free landing-hero-cta landing-plans-cta landing-closing-cta) do
+          ~w(landing-sign-in landing-start-free landing-hero-cta landing-closing-cta) do
       assert attr(doc, "##{id}", "href") == ["/sign-in"], "##{id} does not lead to /sign-in"
     end
 
     assert attr(doc, "#landing-see-how", "href") == ["#how"]
+    assert attr(doc, "#landing-plans-cta", "href") == ["/gallery"]
 
     hrefs =
       doc
@@ -110,7 +115,8 @@ defmodule FretmonkWeb.LandingTest do
     assert hrefs != []
 
     for href <- hrefs do
-      assert href == "/sign-in" or String.starts_with?(href, "#"), "stray link #{href}"
+      assert href in ["/sign-in", "/gallery"] or String.starts_with?(href, "#"),
+             "stray link #{href}"
     end
   end
 
@@ -215,5 +221,113 @@ defmodule FretmonkWeb.LandingTest do
 
     refute has?(doc, "blockquote, [itemprop=aggregateRating], [itemprop=review], .testimonial")
     refute has?(doc, "[class*=testimonial], [class*=rating], [id*=testimonial]")
+  end
+
+  describe "the plans section leads into the gallery" do
+    # contracts/ui.md § Landing; FR-018..FR-020
+
+    setup do
+      template_fixture(%{key: "chromatic-1-2-3-4"})
+      :ok
+    end
+
+    defp plan(key, pt, en) do
+      plan_input(%{
+        key: key,
+        texts: %{
+          "pt" => %{"title" => pt, "description" => ""},
+          "en" => %{"title" => en, "description" => ""}
+        }
+      })
+    end
+
+    defp page(conn, path, accept_language) do
+      conn
+      |> put_req_header("accept-language", accept_language)
+      |> get(path)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+    end
+
+    defp card_text(doc, key),
+      do: doc |> LazyHTML.query("#landing-plan-#{key} [data-role=title]") |> LazyHTML.text()
+
+    test "shows the three newest team plans, each leading to its plan page", %{conn: conn} do
+      load_plans!(for key <- ~w(um dois tres quatro), do: plan(key, "PT #{key}", "EN #{key}"))
+
+      doc = page(conn, "/pt-BR", "pt-BR")
+
+      ids =
+        doc
+        |> LazyHTML.query("#landing-plans-list > li")
+        |> Enum.map(&(&1 |> LazyHTML.attribute("id") |> List.first()))
+
+      assert length(ids) == 3
+      assert Enum.all?(ids, &String.starts_with?(&1, "landing-plan-"))
+
+      for id <- ids do
+        key = String.replace_prefix(id, "landing-plan-", "")
+        assert attr(doc, "##{id} a.outline-button", "href") == ["/gallery/plans/#{key}"]
+      end
+
+      assert attr(doc, "#landing-plans-cta", "href") == ["/gallery"]
+    end
+
+    test "the cards follow the language of the page", %{conn: conn} do
+      load_plans!([plan("so-um", "Plano em português", "Plan in English")])
+
+      assert card_text(page(conn, "/pt-BR", "en"), "so-um") =~ "Plano em português"
+      assert card_text(page(conn, "/", "en"), "so-um") =~ "Plan in English"
+    end
+
+    test "falls back to Portuguese for a plan with no English text", %{conn: conn} do
+      load_plans!([
+        plan_input(%{
+          key: "somente-pt",
+          texts: %{"pt" => %{"title" => "Só português", "description" => ""}}
+        })
+      ])
+
+      assert card_text(page(conn, "/", "en"), "somente-pt") =~ "Só português"
+    end
+
+    test "fewer than three plans show those; none omits the list but keeps text and CTA", %{
+      conn: conn
+    } do
+      doc = page(conn, "/", "en")
+
+      refute has?(doc, "#landing-plans-list")
+      assert has?(doc, "#landing-plans-title")
+      assert attr(doc, "#landing-plans-cta", "href") == ["/gallery"]
+
+      load_plans!([plan("a", "A", "A"), plan("b", "B", "B")])
+
+      assert count(page(conn, "/", "en"), "#landing-plans-list > li") == 2
+    end
+
+    test "a plan that is no longer listed is absent on the next request", %{conn: conn} do
+      load_plans!([plan("sai", "Sai", "Leaves")])
+      assert has?(page(conn, "/", "en"), "#landing-plan-sai")
+
+      load_plans!([
+        plan_input(%{
+          key: "sai",
+          texts: %{"en" => %{"title" => "Leaves", "description" => ""}}
+        })
+      ])
+
+      refute has?(page(conn, "/", "en"), "#landing-plan-sai")
+    end
+
+    test "still renders the landing when reading the plans fails", %{conn: conn} do
+      load_plans!([plan("x", "X", "X")])
+      Fretmonk.Repo.query!("ALTER TABLE gallery_plans RENAME TO gallery_plans_gone")
+
+      doc = page(conn, "/", "en")
+
+      assert has?(doc, "#landing-hero")
+      refute has?(doc, "#landing-plans-list")
+      assert attr(doc, "#landing-plans-cta", "href") == ["/gallery"]
+    end
   end
 end

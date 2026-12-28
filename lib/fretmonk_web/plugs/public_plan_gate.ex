@@ -16,8 +16,6 @@ defmodule FretmonkWeb.Plugs.PublicPlanGate do
   `noindex`, and the page holds nothing of the plan. Otherwise the conn is never halted: the
   LiveView renders every case.
   """
-  use Gettext, backend: FretmonkWeb.Gettext
-
   import Plug.Conn
 
   alias Fretmonk.Gallery
@@ -26,22 +24,10 @@ defmodule FretmonkWeb.Plugs.PublicPlanGate do
   def init(opts), do: opts
 
   def call(conn, _opts) do
-    case PublicPlanLimiter.hit(ClientAddress.from_conn(conn)) do
+    case PublicPlanLimiter.hit(:plan_page, ClientAddress.from_conn(conn)) do
       :ok -> authorize(conn)
-      {:limited, retry_after_s} -> rate_limited(conn, retry_after_s)
+      {:limited, retry_after_s} -> PublicPlanHTML.reject_rate_limited(conn, retry_after_s)
     end
-  end
-
-  defp rate_limited(conn, retry_after_s) do
-    conn
-    |> put_status(429)
-    |> put_resp_header("retry-after", Integer.to_string(retry_after_s))
-    |> put_resp_header("cache-control", "no-store, private")
-    |> noindex()
-    |> Phoenix.Controller.put_view(html: PublicPlanHTML)
-    |> assign(:page_title, gettext("gallery.rate_limited.heading"))
-    |> Phoenix.Controller.render(:rate_limited)
-    |> halt()
   end
 
   defp authorize(conn) do

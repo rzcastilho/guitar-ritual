@@ -27,6 +27,15 @@ defmodule FretmonkWeb.GalleryPlanVisitorLiveTest do
   defp plan_body(view),
     do: view |> element("#gallery-plan") |> render()
 
+  defp visitor_hrefs(view, selector) do
+    view
+    |> element(selector)
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("a")
+    |> Enum.flat_map(&LazyHTML.attribute(&1, "href"))
+  end
+
   describe "a team plan" do
     test "is read without an account, with visitor chrome and no account actions", %{conn: conn} do
       {:ok, view, html} = live(conn, ~p"/gallery/plans/week")
@@ -59,6 +68,15 @@ defmodule FretmonkWeb.GalleryPlanVisitorLiveTest do
       assert URI.decode_query(URI.parse(link).query) == %{
                "return_to" => "/gallery/plans/week?level=beginner"
              }
+    end
+
+    test "Start free returns to the plan page and stays outline", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/gallery/plans/week?level=beginner")
+
+      [sign_in] = visitor_hrefs(view, "#visitor-sign-in")
+      assert visitor_hrefs(view, "#visitor-start-free") == [sign_in]
+      assert has_element?(view, "#visitor-start-free.outline-button")
+      refute has_element?(view, "#visitor-start-free.primary-button")
     end
 
     test "the interface and the plan text follow the visitor's language", %{conn: conn} do

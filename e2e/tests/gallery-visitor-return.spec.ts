@@ -177,3 +177,57 @@ test("a team plan offers a visitor no report", async ({ page }) => {
   await expect(page.locator("#gallery-plan-title")).toBeVisible();
   await expect(page.locator("#visitor-report, #gallery-report-button")).toHaveCount(0);
 });
+
+// 060 US4: the gallery list's visitor header offers "Sign in" and "Start free"; both finish on the
+// same filtered list, and the signed-in header is the product's own.
+async function openFilteredGallery(page: Page) {
+  await page.goto("/gallery?level=beginner");
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  await expect(page.locator("#gallery_plans > li").first()).toBeVisible();
+}
+
+for (const id of ["#visitor-start-free", "#visitor-sign-in"]) {
+  test(`${id} from the filtered gallery returns to the same list with today's navigation`, async ({
+    page,
+  }) => {
+    await openFilteredGallery(page);
+    await page.locator(id).click();
+    await expect(page).toHaveURL(/\/sign-in\?return_to=/);
+
+    await consentAndReturn(
+      page,
+      persona(`gallery-return${id.slice(9)}`),
+      /\/gallery\?level=beginner$/,
+    );
+
+    await expect(page.locator("#gallery-heading")).toBeVisible();
+    await expect(page.locator("#account-menu")).toBeVisible();
+    await expect(page.locator("#visitor-start-free, #visitor-sign-in")).toHaveCount(0);
+    await expect(page.locator("#gallery-level-beginner")).toBeChecked();
+  });
+}
+
+test("abandoning the sign-in from the gallery leaves it readable", async ({ page }) => {
+  await page.goto("/gallery");
+  await expect(page.locator(".phx-connected").first()).toBeVisible();
+  await page.locator("#visitor-start-free").click();
+  await expect(page).toHaveURL(/\/sign-in\?return_to=/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/gallery$/);
+  await expect(page.locator("#gallery-heading")).toBeVisible();
+  await expect(page.locator("#visitor-start-free")).toBeVisible();
+});
+
+test("a return_to outside the product never leaves it from the gallery's sign-in", async ({
+  page,
+}) => {
+  const popup = await openConsent(
+    page,
+    `/sign-in?return_to=${encodeURIComponent("https://example.com")}`,
+  );
+  await fillConsent(popup, persona("gallery-external"));
+  await popup.locator("#sim-continue").click();
+  await expect(page).toHaveURL(/\/plan$/);
+  expect(new URL(page.url()).origin).not.toContain("example.com");
+});

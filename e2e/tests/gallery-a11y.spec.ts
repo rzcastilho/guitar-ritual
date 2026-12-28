@@ -53,6 +53,26 @@ for (const width of VIEWPORTS) {
   });
 }
 
+// 060 (FR-024, SC-009): the visitor list, with results and with none. The visits use their own
+// address (`x-e2e-client-ip`) so the list's limit never counts the other specs' visits.
+for (const width of VIEWPORTS) {
+  test(`axe and targets on the visitor gallery list at ${width} px`, async ({ browser }) => {
+    const context = await browser.newContext({ locale: "en-US", extraHTTPHeaders: { "x-e2e-client-ip": "203.0.113.65" } });
+    const page = await context.newPage();
+    await page.setViewportSize({ width, height: 900 });
+
+    await page.goto("/gallery");
+    await expect(page.locator("#gallery-plan-link-pentatonic-starter")).toBeVisible();
+    await expect(page.locator("#visitor-start-free")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto("/gallery?q=zzzz-no-such-plan");
+    await expect(page.locator("#gallery-no-results")).toBeVisible();
+    await expectAccessible(page);
+    await context.close();
+  });
+}
+
 test("the gallery is keyboard operable with a visible focus", async ({ page }) => {
   await signInFresh(page);
   await page.goto("/gallery");

@@ -170,19 +170,24 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     end
 
     @doc """
-    `POST /__test__/public-plan-limiter/exhaust` (param `address`): records the limit's worth of
-    plan openings for that client address, so its next opening is refused (spec 059, FR-023).
+    `POST /__test__/public-plan-limiter/exhaust` (params `address`, optional `bucket`, `plan_page`
+    by default or `gallery_list`): records the limit's worth of openings in that bucket for that
+    client address, so its next opening there is refused (specs 059 FR-023, 060 FR-021).
     """
-    def exhaust_public_plan_limit(conn, %{"address" => address}) do
-      case :inet.parse_address(String.to_charlist(address)) do
-        {:ok, ip} ->
-          :ok = FretmonkWeb.PublicPlanLimiter.exhaust(ip)
-          send_resp(conn, :no_content, "")
-
-        {:error, _} ->
-          send_resp(conn, :unprocessable_entity, "")
+    def exhaust_public_plan_limit(conn, %{"address" => address} = params) do
+      with {:ok, ip} <- :inet.parse_address(String.to_charlist(address)),
+           {:ok, bucket} <- limiter_bucket(params["bucket"]) do
+        :ok = FretmonkWeb.PublicPlanLimiter.exhaust(bucket, ip)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :unprocessable_entity, "")
       end
     end
+
+    defp limiter_bucket(nil), do: {:ok, :plan_page}
+    defp limiter_bucket("plan_page"), do: {:ok, :plan_page}
+    defp limiter_bucket("gallery_list"), do: {:ok, :gallery_list}
+    defp limiter_bucket(_), do: :error
 
     @doc """
     `POST /__test__/locale/pseudo`: turns the `qps-ploc` pseudo-language on for this browser's

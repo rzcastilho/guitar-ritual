@@ -142,10 +142,20 @@ defmodule Fretmonk.Gallery do
   #{@page_size} starting at `offset`. The `source` filter keeps one side.
   """
   @spec list_plans(Scope.t(), filters(), non_neg_integer()) :: [card()]
-  def list_plans(%Scope{} = scope, filters, offset) when is_integer(offset) and offset >= 0 do
-    language = language(scope)
+  def list_plans(%Scope{} = scope, filters, offset),
+    do: list_plans(scope, filters, offset, language(scope))
 
-    from(c in subquery(cards_query(scope, filters, language)),
+  @doc """
+  The same list for any `reader` (`nil` is a visitor). `language` is the content language of the
+  list; a `%Scope{}` reader ignores it in favour of the account's language, so a signed-in result
+  is the one of `list_plans/3`. A visitor sees listed plans and `:public` publications only.
+  """
+  @spec list_plans(reader(), filters(), non_neg_integer(), String.t()) :: [card()]
+  def list_plans(reader, filters, offset, language)
+      when (is_nil(reader) or is_struct(reader, Scope)) and is_integer(offset) and offset >= 0 do
+    language = reader_language(reader, language)
+
+    from(c in subquery(cards_query(reader, filters, language)),
       order_by: [desc: c.published_at, asc: c.title_key, asc: c.kind, asc: c.id],
       limit: ^@page_size,
       offset: ^offset,
@@ -158,9 +168,36 @@ defmodule Fretmonk.Gallery do
 
   @doc "How many listed plans and publications match `filters` (no page limit)."
   @spec count_plans(Scope.t(), filters()) :: non_neg_integer()
-  def count_plans(%Scope{} = scope, filters) do
-    from(c in subquery(cards_query(scope, filters, language(scope))), select: count())
+  def count_plans(%Scope{} = scope, filters), do: count_plans(scope, filters, language(scope))
+
+  @doc "As `count_plans/2`, for any `reader` (`nil` is a visitor); same set as `list_plans/4`."
+  @spec count_plans(reader(), filters(), String.t()) :: non_neg_integer()
+  def count_plans(reader, filters, language)
+      when is_nil(reader) or is_struct(reader, Scope) do
+    from(c in subquery(cards_query(reader, filters, reader_language(reader, language))),
+      select: count()
+    )
     |> Repo.one(@repo_opts)
+  end
+
+  defp reader_language(%Scope{} = scope, _language), do: language(scope)
+  defp reader_language(nil, language), do: language
+
+  @doc """
+  The first `limit` listed team plans, newest first (`published_at` DESC, `title_key`, `id`),
+  localized in `language` with the all-or-nothing Portuguese fallback. Cards are `kind: :team`
+  with `author_name: nil` and `own?: false`; the landing page shows them (spec 060, R-09).
+  """
+  @spec landing_plans(String.t(), pos_integer()) :: [card()]
+  def landing_plans(language, limit \\ 3) when is_integer(limit) and limit > 0 do
+    from(c in subquery(team_cards(%{}, language)),
+      order_by: [desc: c.published_at, asc: c.title_key, asc: c.id],
+      limit: ^limit,
+      select: c
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.map(&to_card/1)
+    |> localize(language)
   end
 
   defp to_card(row) do
@@ -181,9 +218,9 @@ defmodule Fretmonk.Gallery do
   end
 
   # The team side comes first: a union takes its field types from its first query.
-  defp cards_query(scope, filters, language) do
+  defp cards_query(reader, filters, language) do
     team = team_cards(filters, language)
-    community = community_cards(scope, filters)
+    community = community_cards(reader, filters)
 
     case Map.get(filters, :source) do
       "team" -> team
@@ -211,8 +248,9 @@ defmodule Fretmonk.Gallery do
     })
   end
 
-  defp community_cards(%Scope{user: user}, filters) do
+  defp community_cards(reader, filters) do
     from(p in Publication, join: u in User, on: u.id == p.user_id, where: p.status == :published)
+    |> readable_by(reader)
     |> filter_community_search(Map.get(filters, :q, ""))
     |> filter_level(Map.get(filters, :level))
     |> filter_topic(Map.get(filters, :topic))
@@ -228,10 +266,19 @@ defmodule Fretmonk.Gallery do
       weekly_minutes: p.weekly_minutes,
       published_at: p.published_at,
       kind: fragment("'community'::text"),
-      author_name: u.name,
-      own?: p.user_id == ^user.id
+      author_name: u.name
     })
+    |> mark_own(reader)
   end
+
+  # A visitor reads `:public` publications only (R(nil), data-model.md § 2).
+  defp readable_by(query, nil), do: where(query, [p], p.reach == :public)
+  defp readable_by(query, %Scope{}), do: query
+
+  defp mark_own(query, nil), do: select_merge(query, [p], %{own?: fragment("false")})
+
+  defp mark_own(query, %Scope{user: user}),
+    do: select_merge(query, [p], %{own?: p.user_id == ^user.id})
 
   defp filter_community_search(query, q) do
     case search_terms(q) do
@@ -283,13 +330,15 @@ defmodule Fretmonk.Gallery do
       if(Map.has_key?(row, :description), do: Map.put(row, :description, description), else: row)
 
   @doc """
-  Whether at least one listed plan or publication exists (tells \"no plans yet\" from \"no
-  match\").
+  Whether at least one listed plan or publication exists for `reader` (`nil` is a visitor, who
+  counts `:public` publications only); tells \"no plans yet\" from \"no match\".
   """
-  @spec any_plans?(Scope.t()) :: boolean()
-  def any_plans?(%Scope{}) do
+  @spec any_plans?(reader()) :: boolean()
+  def any_plans?(reader) when is_nil(reader) or is_struct(reader, Scope) do
     from(p in ReadyPlan, where: p.listed) |> Repo.exists?(@repo_opts) or
-      Repo.exists?(from(p in Publication, where: p.status == :published), @repo_opts)
+      from(p in Publication, where: p.status == :published)
+      |> readable_by(reader)
+      |> Repo.exists?(@repo_opts)
   end
 
   @doc """

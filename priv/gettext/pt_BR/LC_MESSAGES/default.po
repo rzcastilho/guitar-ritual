@@ -50,18 +50,18 @@ msgstr "Exercícios"
 msgid "menu.gallery"
 msgstr "Galeria"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:31
+#: lib/fretmonk_web/controllers/page_controller.ex:51
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:39
+#: lib/fretmonk_web/controllers/page_controller.ex:59
 #: lib/fretmonk_web/public_pages.ex:88
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:42
+#: lib/fretmonk_web/controllers/page_controller.ex:62
 #: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "page_title.privacy"
@@ -840,19 +840,19 @@ msgstr "Tentar de novo com Google"
 msgid "login.data_use"
 msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua conta. Não publicamos nada em seu nome."
 
-#: lib/fretmonk_web/controllers/page_html.ex:68
+#: lib/fretmonk_web/controllers/page_html.ex:70
 #, elixir-autogen, elixir-format
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
-#: lib/fretmonk_web/components/layouts.ex:231
-#: lib/fretmonk_web/controllers/page_html.ex:85
+#: lib/fretmonk_web/components/layouts.ex:241
+#: lib/fretmonk_web/controllers/page_html.ex:87
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/components/layouts.ex:232
-#: lib/fretmonk_web/controllers/page_html.ex:91
+#: lib/fretmonk_web/components/layouts.ex:242
+#: lib/fretmonk_web/controllers/page_html.ex:93
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
 msgstr "Política de privacidade"
@@ -1052,19 +1052,19 @@ msgstr "Filtrar por categoria"
 msgid "plan.library.item_meta"
 msgstr "%{category} · %{minutes} min"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:189
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:201
 #: lib/fretmonk_web/landing_catalog.ex:86
 #, elixir-autogen, elixir-format
 msgid "landing.cta.action"
 msgstr "Começar com Google"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:187
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:199
 #: lib/fretmonk_web/landing_catalog.ex:85
 #, elixir-autogen, elixir-format
 msgid "landing.cta.text"
 msgstr "Monte a primeira semana em poucos minutos e comece o bloco de hoje."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:185
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:197
 #: lib/fretmonk_web/landing_catalog.ex:84
 #, elixir-autogen, elixir-format
 msgid "landing.cta.title"
@@ -1187,55 +1187,55 @@ msgstr "Ferramentas na tela de prática: metrônomo, afinador e gravador"
 msgid "landing.facts.tools.value"
 msgstr "3"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:167
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
 msgstr "Sim. Planejar, praticar com cronômetro, metrônomo e afinador, registrar andamentos e copiar planos é gratuito. Recursos pagos opcionais podem vir depois."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:154
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:166
 #: lib/fretmonk_web/landing_catalog.ex:70
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.q"
 msgstr "É gratuito mesmo?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:165
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:177
 #: lib/fretmonk_web/landing_catalog.ex:75
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.a"
 msgstr "Para você não precisar criar mais uma senha. Usamos o seu nome, e-mail e foto para criar a conta, e não publicamos nada em seu nome. Por enquanto, o Google é a única opção de entrada."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:164
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:176
 #: lib/fretmonk_web/landing_catalog.ex:74
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.q"
 msgstr "Por que o acesso é com a conta Google?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:160
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:172
 #: lib/fretmonk_web/landing_catalog.ex:73
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.a"
 msgstr "Não. Ele roda no navegador do computador, do tablet ou do celular."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:159
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:171
 #: lib/fretmonk_web/landing_catalog.ex:72
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.q"
 msgstr "Preciso instalar alguma coisa?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:151
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:163
 #: lib/fretmonk_web/landing_catalog.ex:69
 #, elixir-autogen, elixir-format
 msgid "landing.faq.title"
 msgstr "Perguntas frequentes"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:170
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:182
 #: lib/fretmonk_web/landing_catalog.ex:77
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.a"
 msgstr "Não há envio de arquivos. Vídeos entram por link do YouTube."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:169
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:181
 #: lib/fretmonk_web/landing_catalog.ex:76
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.q"
@@ -1295,7 +1295,7 @@ msgstr "Cole um link do YouTube, marque início e fim, e o trecho toca em repeti
 msgid "landing.features.video.title"
 msgstr "Vídeo no ponto certo"
 
-#: lib/fretmonk_web/components/layouts.ex:223
+#: lib/fretmonk_web/components/layouts.ex:233
 #: lib/fretmonk_web/landing_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "landing.footer.label"
@@ -1391,43 +1391,44 @@ msgstr "Registre o andamento limpo"
 msgid "landing.how.title"
 msgstr "Três passos, repetidos todo dia."
 
-#: lib/fretmonk_web/components/layouts.ex:208
+#: lib/fretmonk_web/components/layouts.ex:218
 #: lib/fretmonk_web/landing_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "landing.nav.faq"
 msgstr "Perguntas"
 
-#: lib/fretmonk_web/components/layouts.ex:205
+#: lib/fretmonk_web/components/layouts.ex:215
 #: lib/fretmonk_web/landing_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "landing.nav.features"
 msgstr "Recursos"
 
-#: lib/fretmonk_web/components/layouts.ex:206
+#: lib/fretmonk_web/components/layouts.ex:216
 #: lib/fretmonk_web/landing_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "landing.nav.how"
 msgstr "Como funciona"
 
-#: lib/fretmonk_web/components/layouts.ex:204
+#: lib/fretmonk_web/components/layouts.ex:214
 #: lib/fretmonk_web/landing_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "landing.nav.label"
 msgstr "Nesta página"
 
-#: lib/fretmonk_web/components/layouts.ex:212
+#: lib/fretmonk_web/components/layouts.ex:222
 #: lib/fretmonk_web/landing_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "landing.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/components/layouts.ex:215
+#: lib/fretmonk_web/components/layouts.ex:188
+#: lib/fretmonk_web/components/layouts.ex:225
 #: lib/fretmonk_web/landing_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "landing.start_free"
 msgstr "Começar grátis"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:19
+#: lib/fretmonk_web/controllers/page_controller.ex:24
 #: lib/fretmonk_web/landing_catalog.ex:12
 #: lib/fretmonk_web/public_pages.ex:87
 #, elixir-autogen, elixir-format
@@ -1458,7 +1459,7 @@ msgstr "dias no plano da semana"
 msgid "landing.facts.days.value"
 msgstr "7"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:150
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:162
 #: lib/fretmonk_web/landing_catalog.ex:68
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
@@ -1589,12 +1590,12 @@ msgstr "Escolher um plano pronto"
 msgid "gallery.author.team"
 msgstr "Do time"
 
-#: lib/fretmonk_web/live/gallery_live.ex:134
+#: lib/fretmonk_web/live/gallery_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "gallery.clear_filters"
 msgstr "Limpar filtros"
 
-#: lib/fretmonk_web/live/gallery_live.ex:123
+#: lib/fretmonk_web/live/gallery_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "gallery.count.one"
 msgid_plural "gallery.count.other"
@@ -1627,7 +1628,7 @@ msgstr "Nível"
 msgid "gallery.filter.topic"
 msgstr "Tema"
 
-#: lib/fretmonk_web/live/gallery_live.ex:99
+#: lib/fretmonk_web/live/gallery_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "gallery.heading"
 msgstr "Galeria"
@@ -1652,7 +1653,7 @@ msgstr "Intermediário"
 msgid "gallery.load_error"
 msgstr "Não foi possível carregar os planos. Tente novamente."
 
-#: lib/fretmonk_web/live/gallery_live.ex:127
+#: lib/fretmonk_web/live/gallery_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "gallery.no_results.body"
 msgstr "Nenhum plano encontrado com esses filtros."
@@ -1662,12 +1663,12 @@ msgstr "Nenhum plano encontrado com esses filtros."
 msgid "gallery.retry"
 msgstr "Tentar de novo"
 
-#: lib/fretmonk_web/live/gallery_live.ex:155
+#: lib/fretmonk_web/live/gallery_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "gallery.show_more"
 msgstr "Mostrar mais"
 
-#: lib/fretmonk_web/live/gallery_live.ex:107
+#: lib/fretmonk_web/live/gallery_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "gallery.team.heading"
 msgstr "Do time"
@@ -1712,7 +1713,7 @@ msgstr "Escalas"
 msgid "gallery.topic.technique"
 msgstr "Técnica"
 
-#: lib/fretmonk_web/live/gallery_live.ex:22
+#: lib/fretmonk_web/live/gallery_live.ex:25
 #, elixir-autogen, elixir-format
 msgid "page_title.gallery"
 msgstr "Galeria"
@@ -1979,7 +1980,7 @@ msgstr "Informações"
 msgid "editor.summary.material"
 msgstr "Material anexado"
 
-#: lib/fretmonk_web/live/gallery_live.ex:102
+#: lib/fretmonk_web/live/gallery_live.ex:181
 #, elixir-autogen
 msgid "gallery.intro"
 msgstr "Planos prontos do time. Copie um plano para a sua conta e adapte como quiser."
@@ -2001,7 +2002,7 @@ msgstr "0"
 msgid "landing.facts.install.label"
 msgstr "Instalações: roda no navegador"
 
-#: lib/fretmonk_web/components/layouts.ex:207
+#: lib/fretmonk_web/components/layouts.ex:217
 #: lib/fretmonk_web/landing_catalog.ex:16
 #, elixir-autogen
 msgid "landing.nav.plans"
@@ -2025,19 +2026,19 @@ msgstr "Não sabe por onde começar? Copie um plano."
 msgid "landing.plans.text"
 msgstr "A galeria tem planos prontos do time para cada nível. A cópia é sua: mude o que quiser."
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:143
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:155
 #: lib/fretmonk_web/landing_catalog.ex:83
 #, elixir-autogen
 msgid "landing.plans.cta"
-msgstr "Entrar para ver a galeria"
+msgstr "Ver a galeria"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:174
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:186
 #: lib/fretmonk_web/landing_catalog.ex:78
 #, elixir-autogen
 msgid "landing.faq.beginners.q"
 msgstr "Serve para quem está começando?"
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:175
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:187
 #: lib/fretmonk_web/landing_catalog.ex:79
 #, elixir-autogen
 msgid "landing.faq.beginners.a"
@@ -2320,12 +2321,12 @@ msgstr "Ligada"
 msgid "landing.intro.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/components/layouts.ex:328
+#: lib/fretmonk_web/components/layouts.ex:338
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/layouts.ex:332
+#: lib/fretmonk_web/components/layouts.ex:342
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
@@ -3302,12 +3303,12 @@ msgstr "Você está sem conexão. Conecte-se à internet para excluir sua conta.
 msgid "account.delete.mismatch"
 msgstr "A palavra não confere. Digite exatamente como aparece."
 
-#: lib/fretmonk_web/controllers/page_html.ex:28
+#: lib/fretmonk_web/controllers/page_html.ex:30
 #, elixir-autogen, elixir-format
 msgid "login.account_deleted.title"
 msgstr "Sua conta foi excluída."
 
-#: lib/fretmonk_web/controllers/page_html.ex:29
+#: lib/fretmonk_web/controllers/page_html.ex:31
 #, elixir-autogen, elixir-format
 msgid "login.account_deleted.text"
 msgstr "Seus dados foram apagados. Você pode entrar de novo quando quiser para começar uma conta nova."
@@ -4137,12 +4138,12 @@ msgstr "Termos de uso do Fretmonk, o planejador gratuito de estudo de guitarra: 
 msgid "meta.preview_image.alt"
 msgstr "Logotipo e nome do Fretmonk sobre fundo escuro"
 
-#: lib/fretmonk_web/components/layouts.ex:240
+#: lib/fretmonk_web/components/layouts.ex:250
 #, elixir-autogen, elixir-format
 msgid "language_link.en"
 msgstr "English"
 
-#: lib/fretmonk_web/components/layouts.ex:249
+#: lib/fretmonk_web/components/layouts.ex:259
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr "Português (Brasil)"
@@ -4157,57 +4158,57 @@ msgstr "O Fretmonk pode oferecer recursos pagos opcionais. Ninguém é cobrado s
 msgid "privacy.feature_use"
 msgstr "Para saber quais recursos as pessoas usam, uma vez por dia e por recurso registramos apenas que a sua conta o usou, e a data. Os recursos são: %{features}. Nunca registramos áudio, anotações, andamentos nem qualquer conteúdo, e o áudio das suas práticas nunca sai do seu dispositivo. Ao excluir sua conta, esses registros deixam de estar ligados a você."
 
-#: lib/fretmonk_web/controllers/page_html.ex:55
+#: lib/fretmonk_web/controllers/page_html.ex:57
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.join_last"
 msgstr "%{rest} e %{last}"
 
-#: lib/fretmonk_web/controllers/page_html.ex:43
+#: lib/fretmonk_web/controllers/page_html.ex:45
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.backing_audio"
 msgstr "áudio de acompanhamento"
 
-#: lib/fretmonk_web/controllers/page_html.ex:46
+#: lib/fretmonk_web/controllers/page_html.ex:48
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.fretboard_editing"
 msgstr "edição do braço"
 
-#: lib/fretmonk_web/controllers/page_html.ex:47
+#: lib/fretmonk_web/controllers/page_html.ex:49
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.multiple_active_plans"
 msgstr "sessões com mais de um plano ativo"
 
-#: lib/fretmonk_web/controllers/page_html.ex:41
+#: lib/fretmonk_web/controllers/page_html.ex:43
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.note_reader"
 msgstr "Leitor de notas"
 
-#: lib/fretmonk_web/controllers/page_html.ex:48
+#: lib/fretmonk_web/controllers/page_html.ex:50
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.older_history"
 msgstr "histórico de progresso mais antigo"
 
-#: lib/fretmonk_web/controllers/page_html.ex:42
+#: lib/fretmonk_web/controllers/page_html.ex:44
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.recorder"
 msgstr "gravador"
 
-#: lib/fretmonk_web/controllers/page_html.ex:44
+#: lib/fretmonk_web/controllers/page_html.ex:46
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.speed_control"
 msgstr "velocidade de reprodução"
 
-#: lib/fretmonk_web/controllers/page_html.ex:40
+#: lib/fretmonk_web/controllers/page_html.ex:42
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.speed_trainer"
 msgstr "treinador de velocidade"
 
-#: lib/fretmonk_web/controllers/page_html.ex:45
+#: lib/fretmonk_web/controllers/page_html.ex:47
 #, elixir-autogen, elixir-format
 msgid "privacy.feature_use.name.tab_variation_switching"
 msgstr "variações de tablatura"
 
-#: lib/fretmonk_web/components/layouts.ex:178
+#: lib/fretmonk_web/components/layouts.ex:181
 #, elixir-autogen, elixir-format
 msgid "visitor.sign_in"
 msgstr "Entrar"
@@ -4304,7 +4305,7 @@ msgid "gallery.rate_limited.body"
 msgstr "Tente de novo em instantes."
 
 #: lib/fretmonk_web/components/gallery_components.ex:964
-#: lib/fretmonk_web/plugs/public_plan_gate.ex:42
+#: lib/fretmonk_web/controllers/public_plan_html.ex:26
 #, elixir-autogen, elixir-format
 msgid "gallery.rate_limited.heading"
 msgstr "Muitas requisições"
