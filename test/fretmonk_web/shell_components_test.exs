@@ -245,4 +245,29 @@ defmodule FretmonkWeb.ShellComponentsTest do
       assert root =~ ~s(id="server-error")
     end
   end
+
+  describe "account_menu/1 links" do
+    test "Reminders comes after the session-end animation control and right before export" do
+      scope = %Fretmonk.Accounts.Scope{
+        user: %Fretmonk.Accounts.User{
+          id: Ecto.UUID.generate(),
+          email: "a@example.test",
+          name: "A",
+          locale: "en-US"
+        }
+      }
+
+      doc = doc(render_component(&FretmonkWeb.AccountMenu.account_menu/1, current_scope: scope))
+
+      ids =
+        doc
+        |> LazyHTML.query("#account-menu-panel [id]")
+        |> LazyHTML.attribute("id")
+
+      reminders = Enum.find_index(ids, &(&1 == "account-reminders-link"))
+      assert reminders
+      assert Enum.find_index(ids, &(&1 == "session-end-animation-preference")) < reminders
+      assert Enum.at(ids, reminders + 1) == "account-export-link"
+    end
+  end
 end

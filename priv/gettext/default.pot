@@ -175,7 +175,7 @@ msgstr ""
 msgid "account.provider.google"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:77
+#: lib/fretmonk_web/components/account_menu.ex:84
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
@@ -514,7 +514,7 @@ msgstr ""
 msgid "clip.default_name"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:452
+#: lib/fretmonk/plans.ex:476
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr ""
@@ -741,22 +741,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:132
+#: lib/fretmonk_web/components/account_menu.ex:139
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:197
+#: lib/fretmonk_web/components/account_menu.ex:204
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:198
+#: lib/fretmonk_web/components/account_menu.ex:205
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:199
+#: lib/fretmonk_web/components/account_menu.ex:206
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -1557,7 +1557,7 @@ msgstr ""
 msgid "plan.status.renamed"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:588
+#: lib/fretmonk/plans.ex:612
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr ""
@@ -1587,7 +1587,7 @@ msgstr ""
 msgid "plan.empty.pick_ready_made"
 msgstr ""
 
-#: lib/fretmonk/data_export.ex:200
+#: lib/fretmonk/data_export.ex:213
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:314
 #, elixir-autogen, elixir-format
@@ -1781,7 +1781,7 @@ msgstr ""
 msgid "gallery.copy.in_progress"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:827
+#: lib/fretmonk/plans.ex:851
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr ""
@@ -2307,17 +2307,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:171
+#: lib/fretmonk_web/components/account_menu.ex:178
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:189
+#: lib/fretmonk_web/components/account_menu.ex:196
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:188
+#: lib/fretmonk_web/components/account_menu.ex:195
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -3026,7 +3026,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:103
+#: lib/fretmonk_web/components/account_menu.ex:110
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -3061,7 +3061,7 @@ msgstr ""
 msgid "format.ordinal.two"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:66
+#: lib/fretmonk_web/components/account_menu.ex:73
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr ""
@@ -3167,7 +3167,7 @@ msgstr ""
 msgid "account.export.page_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:73
+#: lib/fretmonk_web/components/account_menu.ex:80
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr ""
@@ -3357,7 +3357,7 @@ msgstr ""
 msgid "gallery.tag.yours"
 msgstr ""
 
-#: lib/fretmonk/plans.ex:828
+#: lib/fretmonk/plans.ex:852
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"
@@ -4415,4 +4415,179 @@ msgstr ""
 #: lib/fretmonk_web/components/progress_components.ex:69
 #, elixir-autogen
 msgid "progress.streak.failed"
+msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:66
+#, elixir-autogen, elixir-format
+msgid "account.reminders.menu"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:157
+#, elixir-autogen, elixir-format
+msgid "reminders.back"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:85
+#, elixir-autogen, elixir-format
+msgid "reminders.email.blocks.one"
+msgid_plural "reminders.email.blocks.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk/reminders/email.ex:78
+#, elixir-autogen, elixir-format
+msgid "reminders.email.from_name"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:80
+#, elixir-autogen, elixir-format
+msgid "reminders.email.intro"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:95
+#, elixir-autogen, elixir-format
+msgid "reminders.email.off"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:93
+#, elixir-autogen, elixir-format
+msgid "reminders.email.open"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:81
+#, elixir-autogen, elixir-format
+msgid "reminders.email.plans_heading"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:79
+#, elixir-autogen, elixir-format
+msgid "reminders.email.subject"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:83
+#, elixir-autogen, elixir-format
+msgid "reminders.email.totals"
+msgstr ""
+
+#: lib/fretmonk/reminders/email.ex:94
+#, elixir-autogen, elixir-format
+msgid "reminders.email.why"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:190
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.label"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:204
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.off"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:203
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.on"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:249
+#, elixir-autogen, elixir-format
+msgid "reminders.error.save"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:164
+#, elixir-autogen, elixir-format
+msgid "reminders.lead"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:266
+#, elixir-autogen, elixir-format
+msgid "reminders.offline"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:240
+#, elixir-autogen, elixir-format
+msgid "reminders.save"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "reminders.status.off"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "reminders.status.on"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "reminders.time.label"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:25
+#: lib/fretmonk_web/live/reminders_live.ex:161
+#, elixir-autogen, elixir-format
+msgid "reminders.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.label"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:6
+#, elixir-autogen, elixir-format
+msgid "reminders.off.body"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.body"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.sign_in"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_controller.ex:26
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:3
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "reminders.off.open"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/reminder_off_controller.ex:21
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "reminders.off.title"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "reminders.status.zone_changed"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:227
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.offer"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:234
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.use"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:172
+#, elixir-autogen, elixir-format
+msgid "reminders.stopped.body"
+msgstr ""
+
+#: lib/fretmonk_web/live/reminders_live.ex:171
+#, elixir-autogen, elixir-format
+msgid "reminders.stopped.title"
 msgstr ""

@@ -91,6 +91,42 @@ if config_env() in [:prod, :e2e] do
 
   config :fretmonk, Fretmonk.Reports, report_channel
 
+  # Reminder emails (spec 063, R-01): Postmark when a server token is set. Without one, prod gets
+  # the NotConfigured adapter (every send is a temporary error, so reminders are dropped at 2 h)
+  # and a boot warning; FakeMailbox is never selected in prod. e2e keeps the FakeMailbox default.
+  postmark_token = System.get_env("POSTMARK_SERVER_TOKEN")
+  reminder_from_email = System.get_env("REMINDER_FROM_EMAIL")
+
+  if postmark_token && is_nil(reminder_from_email) do
+    raise """
+    environment variable REMINDER_FROM_EMAIL is missing.
+    It is the sender address of reminder emails and is required when POSTMARK_SERVER_TOKEN is set.
+    """
+  end
+
+  config :fretmonk, Fretmonk.Reminders,
+    from_email: reminder_from_email || "reminders@#{host}",
+    message_stream: System.get_env("POSTMARK_MESSAGE_STREAM", "reminders"),
+    webhook_secret: System.get_env("POSTMARK_WEBHOOK_SECRET")
+
+  cond do
+    postmark_token ->
+      config :fretmonk, Fretmonk.Reminders.Mailer,
+        adapter: Swoosh.Adapters.Postmark,
+        api_key: postmark_token
+
+    config_env() == :prod ->
+      config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Fretmonk.Reminders.NotConfigured
+
+      IO.warn(
+        "POSTMARK_SERVER_TOKEN is not set: reminder emails will not be sent",
+        []
+      )
+
+    true ->
+      :ok
+  end
+
   # In-app TLS: when a certificate is configured the endpoint also listens on
   # HTTPS_PORT, while the plain `http` listener (PORT) only redirects (R-06).
   tls_cert = System.get_env("TLS_CERT_PATH")

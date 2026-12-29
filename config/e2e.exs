@@ -28,3 +28,8 @@ config :fretmonk, Fretmonk.Reports,
   channel_url:
     "https://localhost:#{System.get_env("HTTPS_PORT", "443")}/__test__/reports/channel",
   req_options: [connect_options: [transport_opts: [verify: :verify_none]]]
+
+# The browser suite runs the reminder jobs itself through `POST /__test__/reminders/dispatch`
+# (spec 063, R-14): the reminders queue stays paused so a background worker never races it.
+config :fretmonk, Oban,
+  queues: [default: 10, metrics: 5, reports: 1, reminders: [limit: 5, paused: true]]

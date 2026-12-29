@@ -10629,3 +10629,47 @@ button.clip-thumb:hover .clip-thumb-play {
   }
 }
 /* @tokens-only end week-streak */
+
+/* Reminders screen (spec 063): one card with the switch, the time select, the zone and Save. */
+.reminders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-7);
+}
+
+.reminders-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-7);
+}
+
+.reminders-field {
+  inline-size: 100%;
+  max-inline-size: 16rem;
+}
+
+.reminders-field select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--fm-size-target-min);
+  padding: var(--fm-space-5) var(--fm-space-7);
+  background: var(--fm-color-bg-page);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  color: var(--fm-color-text-primary);
+  font-family: var(--fm-font-family-body);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.reminders-zone,
+.reminders-status {
+  margin-block: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.reminders-card .primary-button[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}

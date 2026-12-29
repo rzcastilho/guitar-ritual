@@ -27,7 +27,9 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     alias Fretmonk.Metrics.FeatureUse
     alias Fretmonk.Plans.Block
     alias Fretmonk.Repo
-    alias FretmonkWeb.TestSupport.ReportChannel
+    alias Fretmonk.Reminders.FakeMailbox
+    alias Fretmonk.Reminders.Workers.{Deliver, Dispatch}
+    alias FretmonkWeb.TestSupport.{FixedClock, ReportChannel}
 
     @seed_tools %{
       "metronome" => :metronome,
@@ -1079,6 +1081,139 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
         :ok -> json(conn, %{"ok" => true})
         :error -> send_resp(conn, 503, "")
       end
+    end
+
+    @doc "`POST /__test__/reminders/clock`: fixes `Fretmonk.Clock` to `now` (ISO 8601), or restores it."
+    def reminders_clock(conn, %{"now" => nil}) do
+      FixedClock.set(nil)
+      send_resp(conn, :no_content, "")
+    end
+
+    def reminders_clock(conn, %{"now" => now}) when is_binary(now) do
+      case DateTime.from_iso8601(now) do
+        {:ok, datetime, _offset} ->
+          FixedClock.set(datetime)
+          send_resp(conn, :no_content, "")
+
+        {:error, _} ->
+          send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def reminders_clock(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/reminders/dispatch`: runs `Dispatch` and every enqueued or retryable `Deliver`
+    job inline; answers with the number of emails handed over meanwhile. A job that returns an
+    error stays `retryable`, so the next call is its retry, as Oban's backoff would make it.
+    """
+    def reminders_dispatch(conn, _params) do
+      before = length(FakeMailbox.list())
+      :ok = Dispatch.perform(%Oban.Job{})
+
+      jobs =
+        Repo.all(
+          from(j in Oban.Job,
+            where:
+              j.worker == ^Oban.Worker.to_string(Deliver) and
+                j.state in ["available", "retryable"],
+            order_by: j.id
+          )
+        )
+
+      for job <- jobs do
+        job = %{job | attempt: job.attempt + 1}
+
+        case Deliver.perform(job) do
+          {:error, _reason} ->
+            job
+            |> Ecto.Changeset.change(state: "retryable", attempt: job.attempt)
+            |> Repo.update!()
+
+          _done ->
+            job
+            |> Ecto.Changeset.change(state: "completed", attempt: job.attempt)
+            |> Repo.update!()
+        end
+      end
+
+      json(conn, %{"sent" => length(FakeMailbox.list()) - before})
+    end
+
+    @doc "`POST /__test__/reminders/mailbox/fail`: every send is a temporary error."
+    def reminders_mailbox_fail(conn, _params) do
+      FakeMailbox.fail()
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/reminders/mailbox/recover`: sends succeed again."
+    def reminders_mailbox_recover(conn, _params) do
+      FakeMailbox.recover()
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc "`POST /__test__/reminders/mailbox/reject`: sends to `email` are permanently rejected."
+    def reminders_mailbox_reject(conn, %{"email" => email}) when is_binary(email) do
+      FakeMailbox.reject(email)
+      send_resp(conn, :no_content, "")
+    end
+
+    def reminders_mailbox_reject(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/reminders/report`: applies a sending-service report (`record_type`, `type`,
+    `message_id`) the way the webhook does, without the HTTP credentials.
+    """
+    def reminders_report(
+          conn,
+          %{"record_type" => record_type, "message_id" => message_id} = params
+        ) do
+      :ok =
+        Fretmonk.Reminders.record_report(%{
+          "RecordType" => record_type,
+          "Type" => params["type"],
+          "MessageID" => message_id
+        })
+
+      send_resp(conn, :no_content, "")
+    end
+
+    def reminders_report(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `GET /__test__/reminders/off-link`: the path of the signed-in user's personal turn-off link,
+    with the setting saved first when the user has none. `404` without a session.
+    """
+    def reminders_off_link(conn, _params) do
+      case conn.assigns[:current_scope] do
+        %{user: %User{}} = scope ->
+          settings =
+            Fretmonk.Reminders.get_settings(scope) ||
+              with {:ok, saved} <- Fretmonk.Reminders.save(scope, %{"enabled" => "true"}, "UTC"),
+                   do: saved
+
+          path = URI.parse(Fretmonk.Reminders.unsubscribe_url(settings)).path
+          json(conn, %{"path" => path})
+
+        _none ->
+          send_resp(conn, :not_found, "")
+      end
+    end
+
+    @doc "`GET /__test__/reminders/mailbox`: the delivered emails."
+    def reminders_mailbox(conn, _params) do
+      emails =
+        for email <- FakeMailbox.list() do
+          %{email | headers: Map.new(email.headers)}
+        end
+
+      json(conn, %{"emails" => emails})
+    end
+
+    @doc "`DELETE /__test__/reminders/mailbox`: forgets the delivered emails."
+    def reminders_mailbox_clear(conn, _params) do
+      FakeMailbox.clear()
+      send_resp(conn, :no_content, "")
     end
 
     @doc "`POST /__test__/reports/channel/fail`: the endpoint answers 503."

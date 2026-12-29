@@ -127,7 +127,7 @@ defmodule Fretmonk.DataExportTest do
       keys = account_keys(scope)
 
       assert keys ==
-               ~w(name email photo_url language theme session_end_animation sign_in_provider tier created_at)
+               ~w(name email photo_url language theme session_end_animation sign_in_provider tier created_at reminders)
     end
 
     test "everything else is unchanged for the same data and clock", %{scope: scope} do
@@ -135,7 +135,7 @@ defmodule Fretmonk.DataExportTest do
       {_tier, account} = Map.pop(doc["account"], "tier")
 
       assert Map.keys(account) |> Enum.sort() ==
-               ~w(created_at email language name photo_url session_end_animation sign_in_provider theme)
+               ~w(created_at email language name photo_url reminders session_end_animation sign_in_provider theme)
 
       assert account["email"] == scope.user.email
       assert account["sign_in_provider"] == "google"
@@ -342,6 +342,57 @@ defmodule Fretmonk.DataExportTest do
     {micros, json} = :timer.tc(fn -> export(scope) end)
     assert micros < 30_000_000
     assert length(decode(json)["exercises"]) >= 500
+  end
+
+  describe "account reminders" do
+    test "is null when the setting was never saved", %{scope: scope} do
+      doc = scope |> export() |> decode()
+
+      assert Map.has_key?(doc["account"], "reminders")
+      assert doc["account"]["reminders"] == nil
+    end
+
+    test "has the four fields and no token, counter or day row", %{scope: scope} do
+      {:ok, _} =
+        Fretmonk.Reminders.save(
+          scope,
+          %{"enabled" => "true", "time_of_day" => "07:30"},
+          "Asia/Tokyo"
+        )
+
+      Repo.insert!(%Fretmonk.Reminders.Day{
+        user_id: scope.user.id,
+        date: ~D[2026-12-29],
+        status: :sent,
+        due_at: ~U[2026-12-29 22:00:00Z]
+      })
+
+      json = export(scope)
+      doc = decode(json)
+
+      assert doc["account"]["reminders"] == %{
+               "enabled" => true,
+               "time_of_day" => "07:30",
+               "time_zone" => "Asia/Tokyo",
+               "stopped_for_rejections" => false
+             }
+
+      refute json =~ "unsubscribe_token"
+      refute json =~ "rejection_count"
+      refute json =~ "armed_at"
+      refute json =~ "reminder_days"
+    end
+
+    test "states that reminders were stopped for rejections", %{scope: scope} do
+      {:ok, _} = Fretmonk.Reminders.save(scope, %{"enabled" => "true"}, nil)
+
+      Repo.update_all(Fretmonk.Reminders.Settings,
+        set: [enabled: false, stopped_reason: :rejected]
+      )
+
+      doc = scope |> export() |> decode()
+      assert %{"enabled" => false, "stopped_for_rejections" => true} = doc["account"]["reminders"]
+    end
   end
 
   describe "an account with no content of its own" do

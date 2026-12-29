@@ -36,6 +36,8 @@ Statuses were set on December 11, 2026, after the conformance work of issue #59.
 | Publish plan | none | none | `/plan/:id/publish`, `/plan/:id/publish/update` | Deviations recorded | No picture; composition in section 8, derived from the publish panel of `Planos.dc.html` and `published-plan.png`. States: form; form prefilled from a withdrawn publication (republish, same gallery address), including after a team withdrawal once the plan has changed; form with field errors; preview; preview changed since shown; update page (`/plan/:id/publish/update`: prefilled form, "The gallery keeps showing the current version until you confirm." note, "Update publication" confirm); refusals (no blocks, already published, no longer published, rate limit, failed); public notice above the confirm button on both previews, and on the update preview of a signed-in-only publication the notice that confirming also makes the plan public (059, section 8). | 03 §24, §21, §1, §15; 02 §2.1, §3, §5, §6.4, §7, §8 |
 | Export my data | none | none | `/account/export` | Deviations recorded | No picture; composition in section 8. | 02 §1, §5, §6.3, §6.4, §7, §8 |
 | Delete account | none | none | `/account/delete` | Deviations recorded | No picture; composition in section 8. | 02 §1.4, §5, §6.3, §6.4, §7, §8 |
+| Reminders | none | none | `/account/reminders` | Deviations recorded | No picture; composition in section 8 (spec 063). The time field is a native select drawn as the text field. | 02 §2.3, §3, §5, §6.4, §7, §8 |
+| Reminders turned off | none | none | `/reminders/off/:token` | Deviations recorded | No picture; composition in section 8 (spec 063). Two states on one route: the confirmation for a personal link that matches (`reminders.off.title`) and the one neutral page for a link that matches nothing (`reminders.off.invalid.title`). Readable with no session; names no account data. | 03 §26; 02 §1.1, §6.5, §7 |
 | Terms | none | none | `/terms`, `/pt-BR/terms` | Deviations recorded | No picture; composition in section 8. `/pt-BR/terms` is the Portuguese address (issue #129). | 02 §6.4, §8 |
 | Privacy | none | none | `/privacy`, `/pt-BR/privacy` | Deviations recorded | No picture; composition in section 8. `/pt-BR/privacy` is the Portuguese address (issue #129). | 02 §6.4, §8 |
 | Offline | none | none | `/offline` | Deviations recorded | No picture; system page layout in section 8. Shown by the service worker when a page is not cached. | 03 §26; 04 §3.1 |
@@ -239,6 +241,24 @@ Export my data (`/account/export`, issue 035):
 - Opened from the "Export my data" outline button of the account menu (02 §6.3). Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
 - One column of two cards (02 §5): what the file contains (five items) and what is not included (recordings, internal records). Below them one accent-filled button, "Export my data"; it is the only accent fill of the page.
 - States of the action (hook-owned): idle, busy (ring spinner and "Preparing your file…", button disabled), failed (error notice with "Try again", 02 §8) and offline (neutral notice, button disabled).
+
+Reminders (`/account/reminders`, spec 063):
+
+- Opened from the "Reminders" outline button of the account menu (02 §6.3), after the session-end animation control and right before "Export my data". Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- One card (02 §5) with the form: an Off / On segmented control (02 §2.3), a time select (00:00 to 23:45 in quarter hours, shown only when on), the time zone in use as text, and one accent-filled "Save" button (the only accent fill of the page). A status line announces the saved result; an offline notice (02 §8) disables Save.
+- **Deviation from 02 §3:** the time field is a native `<select>` drawn with the text field's classes (the design system has no select variant yet).
+
+Reminders turned off (`/reminders/off/:token`, spec 063):
+
+- System page layout (03 §26): the logo, one `h1`, one sentence and one link, in a centred 640 column. No picture; no account menu, because the visitor may have no session.
+- **Match:** the `h1` "Reminders are off" (the heading region is `role="status"`, so the result is announced), the sentence "You will not receive reminder emails…" and the outline link "Open Reminders" to `/account/reminders` (02 §6.5; a signed-out visitor passes through sign-in).
+- **No match** (malformed link, unknown link, deleted account: one page for all): the `h1` "This link is no longer valid", "Sign in to manage reminders." and the outline link "Sign in".
+- Neither state shows a name, an address, a plan or a count. The match state is in the language of the account that owns the link; the no-match state follows the visitor's language.
+
+Reminder email (no screen; built by `Fretmonk.Reminders.Email`, contracts/email.md):
+
+- Email clients read neither CSS variables nor the app's stylesheet, so the HTML part writes the dark-theme token values inline, read from `tokens.json` at compile time: `bg.page` for the body, `bg.surface` for the 480-wide card, `border.default` for its 1-point border, `text.primary`, `text.secondary` for the heading of the plan list and the footer, `accent.default` with `text.on-accent` for the one button, `text.link` for the turn-off link. Radii follow `radius.lg` (card, 12) and `radius.sm` (button, 8); the font stack is the system one.
+- One accent fill (the "Open today's practice" button). No image, no tracking pixel, no exercise content (FR-019).
 
 Delete account (`/account/delete`, issue 036):
 

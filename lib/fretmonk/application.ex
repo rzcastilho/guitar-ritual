@@ -22,6 +22,7 @@ defmodule Fretmonk.Application do
       ] ++
         simulated_google_children() ++
         report_channel_children() ++
+        reminder_mailbox_children() ++
         [
           FretmonkWeb.PublicPlanLimiter,
           # Start to serve requests, typically the last entry
@@ -63,6 +64,13 @@ defmodule Fretmonk.Application do
     defp report_channel_children, do: [FretmonkWeb.TestSupport.ReportChannel]
   else
     defp report_channel_children, do: []
+  end
+
+  # The in-memory mailbox runs only where it is the configured reminder mail adapter (dev, e2e).
+  defp reminder_mailbox_children do
+    if Fretmonk.Reminders.FakeMailbox.configured?(),
+      do: [Fretmonk.Reminders.FakeMailbox],
+      else: []
   end
 
   # Tell Phoenix to update the endpoint configuration

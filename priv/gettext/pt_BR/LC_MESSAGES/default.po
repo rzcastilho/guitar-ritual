@@ -176,7 +176,7 @@ msgstr "Menu da conta de %{name}"
 msgid "account.provider.google"
 msgstr "Conectado com Google"
 
-#: lib/fretmonk_web/components/account_menu.ex:77
+#: lib/fretmonk_web/components/account_menu.ex:84
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr "Sair"
@@ -515,7 +515,7 @@ msgstr "Você está offline. Reconecte para adicionar trechos; o que você digit
 msgid "clip.default_name"
 msgstr "Trecho %{n}"
 
-#: lib/fretmonk/plans.ex:452
+#: lib/fretmonk/plans.ex:476
 #, elixir-autogen
 msgid "plan.default_name"
 msgstr "Meu plano"
@@ -742,22 +742,22 @@ msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia
 msgid "page_title.template"
 msgstr "Modelo de exercício"
 
-#: lib/fretmonk_web/components/account_menu.ex:132
+#: lib/fretmonk_web/components/account_menu.ex:139
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Tema"
 
-#: lib/fretmonk_web/components/account_menu.ex:197
+#: lib/fretmonk_web/components/account_menu.ex:204
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "Sistema"
 
-#: lib/fretmonk_web/components/account_menu.ex:198
+#: lib/fretmonk_web/components/account_menu.ex:205
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Escuro"
 
-#: lib/fretmonk_web/components/account_menu.ex:199
+#: lib/fretmonk_web/components/account_menu.ex:206
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Claro"
@@ -1558,7 +1558,7 @@ msgstr "Plano criado."
 msgid "plan.status.renamed"
 msgstr "Plano renomeado."
 
-#: lib/fretmonk/plans.ex:588
+#: lib/fretmonk/plans.ex:612
 #, elixir-autogen, elixir-format
 msgid "plan.copy_name"
 msgstr "Cópia de %{name}"
@@ -1588,7 +1588,7 @@ msgstr "Plano excluído."
 msgid "plan.empty.pick_ready_made"
 msgstr "Escolher um plano pronto"
 
-#: lib/fretmonk/data_export.ex:200
+#: lib/fretmonk/data_export.ex:213
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:314
 #, elixir-autogen, elixir-format
@@ -1782,7 +1782,7 @@ msgstr "Copiar para a minha conta"
 msgid "gallery.copy.in_progress"
 msgstr "Copiando…"
 
-#: lib/fretmonk/plans.ex:827
+#: lib/fretmonk/plans.ex:851
 #, elixir-format, elixir-autogen
 msgid "plan.copy.team_mark"
 msgstr " (do time)"
@@ -2308,17 +2308,17 @@ msgstr[1] "%{count} vídeos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:171
+#: lib/fretmonk_web/components/account_menu.ex:178
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Animação ao fim da sessão"
 
-#: lib/fretmonk_web/components/account_menu.ex:189
+#: lib/fretmonk_web/components/account_menu.ex:196
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Desligada"
 
-#: lib/fretmonk_web/components/account_menu.ex:188
+#: lib/fretmonk_web/components/account_menu.ex:195
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "Ligada"
@@ -3027,7 +3027,7 @@ msgstr "Repete"
 msgid "material.unavailable"
 msgstr "Este material não pôde ser exibido."
 
-#: lib/fretmonk_web/components/account_menu.ex:103
+#: lib/fretmonk_web/components/account_menu.ex:110
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Idioma"
@@ -3062,7 +3062,7 @@ msgstr "%{count}ª"
 msgid "format.ordinal.two"
 msgstr "%{count}ª"
 
-#: lib/fretmonk_web/components/account_menu.ex:66
+#: lib/fretmonk_web/components/account_menu.ex:73
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr "Exportar meus dados"
@@ -3168,7 +3168,7 @@ msgstr "Exportar precisa de conexão. Estará disponível de novo quando você v
 msgid "account.export.page_title"
 msgstr "Exportar meus dados"
 
-#: lib/fretmonk_web/components/account_menu.ex:73
+#: lib/fretmonk_web/components/account_menu.ex:80
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr "Excluir conta"
@@ -3358,7 +3358,7 @@ msgstr "Do time"
 msgid "gallery.tag.yours"
 msgstr "Seu"
 
-#: lib/fretmonk/plans.ex:828
+#: lib/fretmonk/plans.ex:852
 #: lib/fretmonk_web/publish_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "plan.copy.community_mark"
@@ -4417,3 +4417,178 @@ msgstr "hoje, praticou"
 #, elixir-autogen
 msgid "progress.streak.failed"
 msgstr "Não foi possível carregar sua sequência. Recarregue a página para tentar de novo."
+
+#: lib/fretmonk_web/components/account_menu.ex:66
+#, elixir-autogen, elixir-format
+msgid "account.reminders.menu"
+msgstr "Lembretes"
+
+#: lib/fretmonk_web/live/reminders_live.ex:157
+#, elixir-autogen, elixir-format
+msgid "reminders.back"
+msgstr "Voltar"
+
+#: lib/fretmonk/reminders/email.ex:85
+#, elixir-autogen, elixir-format
+msgid "reminders.email.blocks.one"
+msgid_plural "reminders.email.blocks.other"
+msgstr[0] "%{count} bloco"
+msgstr[1] "%{count} blocos"
+
+#: lib/fretmonk/reminders/email.ex:78
+#, elixir-autogen, elixir-format
+msgid "reminders.email.from_name"
+msgstr "Fretmonk"
+
+#: lib/fretmonk/reminders/email.ex:80
+#, elixir-autogen, elixir-format
+msgid "reminders.email.intro"
+msgstr "A prática de hoje está esperando."
+
+#: lib/fretmonk/reminders/email.ex:95
+#, elixir-autogen, elixir-format
+msgid "reminders.email.off"
+msgstr "Desligar os lembretes"
+
+#: lib/fretmonk/reminders/email.ex:93
+#, elixir-autogen, elixir-format
+msgid "reminders.email.open"
+msgstr "Abrir a prática de hoje"
+
+#: lib/fretmonk/reminders/email.ex:81
+#, elixir-autogen, elixir-format
+msgid "reminders.email.plans_heading"
+msgstr "Planejado para hoje:"
+
+#: lib/fretmonk/reminders/email.ex:79
+#, elixir-autogen, elixir-format
+msgid "reminders.email.subject"
+msgstr "Sua prática de hoje"
+
+#: lib/fretmonk/reminders/email.ex:83
+#, elixir-autogen, elixir-format
+msgid "reminders.email.totals"
+msgstr "%{blocks} · %{duration}"
+
+#: lib/fretmonk/reminders/email.ex:94
+#, elixir-autogen, elixir-format
+msgid "reminders.email.why"
+msgstr "Você recebe este e-mail porque ligou os lembretes de prática."
+
+#: lib/fretmonk_web/live/reminders_live.ex:190
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.label"
+msgstr "Lembretes por e-mail"
+
+#: lib/fretmonk_web/live/reminders_live.ex:204
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.off"
+msgstr "Desligados"
+
+#: lib/fretmonk_web/live/reminders_live.ex:203
+#, elixir-autogen, elixir-format
+msgid "reminders.enabled.on"
+msgstr "Ligados"
+
+#: lib/fretmonk_web/live/reminders_live.ex:249
+#, elixir-autogen, elixir-format
+msgid "reminders.error.save"
+msgstr "Não foi possível salvar. Tente de novo."
+
+#: lib/fretmonk_web/live/reminders_live.ex:164
+#, elixir-autogen, elixir-format
+msgid "reminders.lead"
+msgstr "Um e-mail nos dias com prática planejada, nunca quando o dia já está concluído."
+
+#: lib/fretmonk_web/live/reminders_live.ex:266
+#, elixir-autogen, elixir-format
+msgid "reminders.offline"
+msgstr "Você está sem conexão. É preciso estar conectado para salvar."
+
+#: lib/fretmonk_web/live/reminders_live.ex:240
+#, elixir-autogen, elixir-format
+msgid "reminders.save"
+msgstr "Salvar"
+
+#: lib/fretmonk_web/live/reminders_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "reminders.status.off"
+msgstr "Lembretes desligados."
+
+#: lib/fretmonk_web/live/reminders_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "reminders.status.on"
+msgstr "Lembretes ligados, às %{time} (%{zone})."
+
+#: lib/fretmonk_web/live/reminders_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "reminders.time.label"
+msgstr "Horário"
+
+#: lib/fretmonk_web/live/reminders_live.ex:25
+#: lib/fretmonk_web/live/reminders_live.ex:161
+#, elixir-autogen, elixir-format
+msgid "reminders.title"
+msgstr "Lembretes"
+
+#: lib/fretmonk_web/live/reminders_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.label"
+msgstr "Fuso horário: %{zone}"
+
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:6
+#, elixir-autogen, elixir-format
+msgid "reminders.off.body"
+msgstr "Você não vai receber e-mails de lembrete. Para ligá-los de novo, abra Lembretes no menu da sua conta."
+
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.body"
+msgstr "Entre para gerenciar os lembretes."
+
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.sign_in"
+msgstr "Entrar"
+
+#: lib/fretmonk_web/controllers/reminder_off_controller.ex:26
+#: lib/fretmonk_web/controllers/reminder_off_html/invalid.html.heex:3
+#, elixir-autogen, elixir-format
+msgid "reminders.off.invalid.title"
+msgstr "Este link não é mais válido"
+
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "reminders.off.open"
+msgstr "Abrir Lembretes"
+
+#: lib/fretmonk_web/controllers/reminder_off_controller.ex:21
+#: lib/fretmonk_web/controllers/reminder_off_html/show.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "reminders.off.title"
+msgstr "Os lembretes estão desligados"
+
+#: lib/fretmonk_web/live/reminders_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "reminders.status.zone_changed"
+msgstr "Fuso horário alterado para %{zone}."
+
+#: lib/fretmonk_web/live/reminders_live.ex:227
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.offer"
+msgstr "Este dispositivo está em %{zone}."
+
+#: lib/fretmonk_web/live/reminders_live.ex:234
+#, elixir-autogen, elixir-format
+msgid "reminders.zone.use"
+msgstr "Usar %{zone}"
+
+#: lib/fretmonk_web/live/reminders_live.ex:172
+#, elixir-autogen, elixir-format
+msgid "reminders.stopped.body"
+msgstr "Três lembretes seguidos não puderam ser entregues, então paramos de enviá-los. Verifique se o seu endereço consegue receber e-mails. O endereço vem da sua conta Google e não pode ser alterado aqui. Para recomeçar, ligue os lembretes e salve."
+
+#: lib/fretmonk_web/live/reminders_live.ex:171
+#, elixir-autogen, elixir-format
+msgid "reminders.stopped.title"
+msgstr "Lembretes interrompidos"
