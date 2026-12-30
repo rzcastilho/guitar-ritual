@@ -413,6 +413,33 @@ body:has(.phx-server-error) #server-error {
   inline-size: 100%;
 }
 
+/* Sign-out warning (065, US4): replaces the button in place when facts still wait on the device.
+   The armed confirm is the only place the danger colour appears. */
+.sign-out-warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.sign-out-warning[hidden] {
+  display: none;
+}
+
+.sign-out-warning-text {
+  margin: 0;
+  font-size: var(--fm-font-size-caption);
+}
+
+.sign-out-warning .outline-button {
+  min-block-size: var(--fm-size-target-min);
+}
+
+.sign-out-confirm {
+  border-color: var(--fm-color-border-danger);
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
 /* Page header (contracts/styles.md § 4): title left, aside right, wraps title-first. */
 .page-header {
   display: flex;
@@ -595,7 +622,7 @@ body:has(.phx-server-error) #server-error {
    whose only child is the brand is as tall as one with the nav and the account trigger. */
 .top-bar .brand-lockup,
 #landing-top-bar .brand-lockup {
-  min-block-size: 44px;
+  min-block-size: var(--fm-size-target-min);
 }
 
 /* Phone and tablet header (018, R-07; 045, R-20): two rows, brand and account over a wrapping nav.
@@ -650,7 +677,7 @@ body:has(.phx-server-error) #server-error {
     inline-size: 44px;
     min-inline-size: 44px;
     block-size: 44px;
-    min-block-size: 44px;
+    min-block-size: var(--fm-size-target-min);
     padding: 0;
   }
 }
@@ -4018,6 +4045,12 @@ button.clip-thumb:hover .clip-thumb-play {
 }
 
 .practice-notice {
+  color: var(--fm-color-text-secondary);
+}
+
+/* 065: when the kept plan was confirmed; muted, static, no accent. */
+.practice-plan-from {
+  margin: 0;
   color: var(--fm-color-text-secondary);
 }
 
@@ -9607,7 +9640,7 @@ button.clip-thumb:hover .clip-thumb-play {
 
 .chord-select {
   inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: var(--fm-size-target-min);
   padding-inline: var(--fm-space-3);
   background: var(--fm-color-bg-raised);
   border: var(--fm-border-width-default) solid var(--fm-color-border-control);

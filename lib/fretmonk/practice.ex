@@ -63,37 +63,103 @@ defmodule Fretmonk.Practice do
   def open(%Scope{} = scope, date, weekday) do
     with :ok <- check_window(date, weekday),
          :ok <- require_active(scope) do
-      today = Plans.active_day_blocks(scope, weekday)
-      rest_day = today == []
-
-      practiced =
-        if rest_day, do: last_saved_weekday(scope, date, weekday), else: weekday
-
-      groups =
-        cond do
-          not rest_day -> today
-          practiced == nil -> []
-          true -> Plans.active_day_blocks(scope, practiced)
-        end
-
-      blocks = flatten_groups(groups)
-
-      {:ok,
-       %{
-         plan_id: single_plan_id(groups),
-         plans: plan_refs(groups),
-         today_weekday: weekday,
-         rest_day: rest_day,
-         day_counts: Plans.day_counts(scope),
-         practiced_weekday: practiced,
-         blocks: blocks,
-         tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
-         state: practiced && state_view(scope, date, practiced)
-       }}
+      {:ok, build_opening(scope, date, weekday)}
     else
       :no_plan -> :no_plan
       {:invalid, _field} = invalid -> invalid
     end
+  end
+
+  # The `load` payload of `weekday` for `date`, without the streak and without any window check.
+  defp build_opening(scope, date, weekday) do
+    today = Plans.active_day_blocks(scope, weekday)
+    rest_day = today == []
+
+    practiced =
+      if rest_day, do: last_saved_weekday(scope, date, weekday), else: weekday
+
+    groups =
+      cond do
+        not rest_day -> today
+        practiced == nil -> []
+        true -> Plans.active_day_blocks(scope, practiced)
+      end
+
+    blocks = flatten_groups(groups)
+
+    %{
+      plan_id: single_plan_id(groups),
+      plans: plan_refs(groups),
+      today_weekday: weekday,
+      rest_day: rest_day,
+      day_counts: Plans.day_counts(scope),
+      practiced_weekday: practiced,
+      blocks: blocks,
+      tempo_entries: tempo_entries_for(scope, exercise_ids(blocks), date),
+      state: practiced && state_view(scope, date, practiced)
+    }
+  end
+
+  @fallback_time_zone "America/Sao_Paulo"
+
+  @doc """
+  The Monday-to-Sunday week that holds `date` (the device's today, inside the date window), for
+  the device to keep and start practice from with no connection (065, data-model.md § 1).
+
+  Each of the seven days carries the `load` payload of its own weekday (`opening`, built by the
+  same code as `open/3`, no streak), or `nil` when the day has nothing to open: `status` is
+  `"no_plan"` with no active plan, `"empty"` for a rest day with nothing practiced, else `"ok"`.
+  Reads only; every read is scoped by `scope`. `time_zone` is echoed back, an unknown zone becomes
+  America/Sao_Paulo.
+
+  Returns `{:ok, week}` or `{:invalid, :date}`.
+  """
+  def open_week(%Scope{user: user} = scope, %Date{} = date, time_zone) do
+    if date_in_window?(date) do
+      week_start = Date.beginning_of_week(date, :monday)
+      active? = Plans.active_count(scope) > 0
+
+      {:ok,
+       %{
+         owner_id: user.id,
+         week_start: week_start,
+         week_end: Date.add(week_start, 6),
+         confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second),
+         locale: user.locale,
+         time_zone: week_time_zone(time_zone),
+         days: for(offset <- 0..6, do: week_day(scope, Date.add(week_start, offset), active?)),
+         streak: week_streak(scope, date)
+       }}
+    else
+      {:invalid, :date}
+    end
+  end
+
+  def open_week(%Scope{}, _date, _time_zone), do: {:invalid, :date}
+
+  defp week_time_zone(zone) do
+    if Fretmonk.Reminders.Settings.valid_time_zone?(zone), do: zone, else: @fallback_time_zone
+  end
+
+  defp week_day(_scope, date, false),
+    do: %{date: date, weekday: Date.day_of_week(date), status: "no_plan", opening: nil}
+
+  defp week_day(scope, date, true) do
+    weekday = Date.day_of_week(date)
+    opening = build_opening(scope, date, weekday)
+
+    if opening.rest_day and opening.blocks == [] do
+      %{date: date, weekday: weekday, status: "empty", opening: nil}
+    else
+      %{date: date, weekday: weekday, status: "ok", opening: opening}
+    end
+  end
+
+  # The streak never stops the week from opening, as for `load`: a failure sends `nil`.
+  defp week_streak(scope, date) do
+    Fretmonk.Progress.streak_snapshot(scope, date)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> nil
   end
 
   @doc """

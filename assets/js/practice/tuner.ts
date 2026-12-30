@@ -90,6 +90,11 @@ export class Tuner {
     return this.explained.seen ? "start" : "explain"
   }
 
+  /** True while the microphone is starting or listening, for the engine's arbitration. */
+  get active(): boolean {
+    return this.phase === "starting" || this.phase === "listening"
+  }
+
   viewState(): TunerViewState {
     return {
       phase: this.phase,

@@ -185,14 +185,23 @@ defmodule FretmonkWeb.UserAuth do
   drops the cookie session. Other browsers keep their own sessions. Idempotent.
   """
   def log_out_user(conn) do
+    conn
+    |> end_session()
+    |> redirect(to: ~p"/sign-in")
+  end
+
+  @doc """
+  Deletes this browser's session row, disconnects its LiveViews and drops the cookie session,
+  without answering. Shared by `log_out_user/1` and the owed sign-out of an offline device.
+  Idempotent.
+  """
+  def end_session(conn) do
     if token = get_session(conn, @token_key) do
       Accounts.delete_session(token)
       Endpoint.broadcast(Accounts.live_socket_id(token), "disconnect", %{})
     end
 
-    conn
-    |> configure_session(drop: true)
-    |> redirect(to: ~p"/sign-in")
+    configure_session(conn, drop: true)
   end
 
   ## LiveView

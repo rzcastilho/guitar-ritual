@@ -164,6 +164,7 @@ defmodule FretmonkWeb.PlansLive do
          socket
          |> assign(request_id: Ecto.UUID.generate(), status: nil)
          |> load_rows()
+         |> push_event("kept-week-stale", %{})
          |> push_event("plans:announce", %{
            text: gettext("plans.move.announced", name: name, position: position, count: count)
          })}
@@ -205,6 +206,7 @@ defmodule FretmonkWeb.PlansLive do
     socket
     |> assign(request_id: Ecto.UUID.generate(), status: status)
     |> load_rows()
+    |> push_event("kept-week-stale", %{})
   end
 
   defp not_found(socket) do

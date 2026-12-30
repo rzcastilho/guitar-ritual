@@ -65,5 +65,5 @@ test("a socket drop and a new service worker leave the running session untouched
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const caches = await page.evaluate(() => globalThis.caches.keys());
-  expect(caches).toEqual(["fm-offline-v2"]);
+  expect(caches).toEqual(["fm-offline-v3"]);
 });

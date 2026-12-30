@@ -225,7 +225,12 @@ defmodule FretmonkWeb.PlanLive do
 
   def handle_event("change", params, socket) do
     reply = change_reply(socket.assigns.current_scope, params)
-    socket = if reply[:status] == "ok", do: load_publish_state(socket), else: socket
+
+    socket =
+      if reply[:status] == "ok",
+        do: socket |> load_publish_state() |> push_event("kept-week-stale", %{}),
+        else: socket
+
     {:reply, reply, socket}
   end
 
@@ -321,6 +326,7 @@ defmodule FretmonkWeb.PlanLive do
         |> assign(plan: Plans.get_plan(scope, plan.id) || plan, action_status: status)
         |> assign(request_id: Ecto.UUID.generate())
         |> load_plans()
+        |> push_event("kept-week-stale", %{})
 
       {:limit, :active_plans} ->
         put_flash(

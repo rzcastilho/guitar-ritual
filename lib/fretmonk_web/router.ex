@@ -52,6 +52,20 @@ defmodule FretmonkWeb.Router do
     plug :put_locale
   end
 
+  # The sign-out a device made offline, finished by the service worker (065, R-09). No CSRF token
+  # is available there; the controller requires the `X-Fretmonk-Sign-Out: owed` header and a
+  # same-origin `Sec-Fetch-Site` instead.
+  pipeline :device_sign_out do
+    plug :accepts, ["json"]
+    plug :fetch_session
+    plug :fetch_current_scope
+  end
+
+  # Reads that must never be cached by the browser, a proxy or the service worker.
+  pipeline :no_store do
+    plug :put_no_store
+  end
+
   # Device outbox facts: session cookie and CSRF token header, JSON in and out; the controller
   # answers 401 itself when signed out (practice-protocol.md § 2).
   pipeline :practice_json do
@@ -276,6 +290,13 @@ defmodule FretmonkWeb.Router do
     post "/metrics/feature-use", FeatureUseController, :create, log: false
   end
 
+  # The week the device keeps for starting practice with no connection (065); answers 401 itself.
+  scope "/", FretmonkWeb do
+    pipe_through [:auth_json, :no_store]
+
+    get "/practice/week", PracticeWeekController, :show, log: false
+  end
+
   scope "/", FretmonkWeb do
     pipe_through :export_download
 
@@ -312,6 +333,12 @@ defmodule FretmonkWeb.Router do
     pipe_through :browser
 
     delete "/sign-out", SessionController, :delete
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :device_sign_out
+
+    post "/sign-out/device", SessionController, :owed_sign_out, log: false
   end
 
   # The sign-in flow runs in the popup; the outcome page is controller-rendered.

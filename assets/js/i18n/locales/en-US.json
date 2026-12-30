@@ -282,6 +282,18 @@
     "other": "{count} entries waiting to sync"
   },
   "offline.item_pending": "not saved yet",
+  "practice.offline.plan_from": "Plan from {when}",
+  "practice.offline.plan_updated": "Plan updated.",
+  "practice.offline.media": "Videos and linked audio need a connection. They come back when you are online.",
+  "practice.offline.not_kept": "This entry could not be kept on this device. Free some space or reconnect before closing the page.",
+  "practice.offline.refused": "An entry could not be saved.",
+  "offline.notice.back_to_practice": "Back to today's practice",
+  "account.sign_out.pending_warning": {
+    "one": "{count} entry is not saved yet. It will be lost if you sign out now. Wait for the connection, or sign out anyway.",
+    "other": "{count} entries are not saved yet. They will be lost if you sign out now. Wait for the connection, or sign out anyway."
+  },
+  "account.sign_out.confirm": "Sign out anyway",
+  "account.sign_out.cancel": "Stay signed in",
   "state.loading.exercises": "Loading exercises",
   "state.loading.plan": "Loading your plan",
   "state.loading.session": "Loading the session",

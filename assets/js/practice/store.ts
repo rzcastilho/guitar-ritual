@@ -3,6 +3,7 @@
 // memory otherwise (private mode, quota), so the session still works and still sends facts
 // while connected.
 
+import type {KeptWeek} from "./kept_week"
 import type {StreakSnapshot} from "./streak"
 
 export type BlockEntry = {remaining_ms: number; completed: boolean}
@@ -59,6 +60,9 @@ export type DayStateRecord = {
   checkpoint_at: number | null
 }
 
+/** A device bookkeeping record (data-model.md § 2): `sign_out_owed` is `{owner_id, at}` under `name`. */
+export type DeviceRecord = {name: string; owner_id: string; at: string}
+
 /** An outbox row. `seq` is the auto-increment key and the send order. */
 export type OutboxRecord = {
   seq?: number
@@ -84,17 +88,36 @@ export interface PracticeStore {
   /** The last streak snapshot the server sent for `ownerId` (062). */
   getStreak(ownerId: string): Promise<StreakSnapshot | null>
   putStreak(ownerId: string, snapshot: StreakSnapshot): Promise<void>
-  /** Removes every day state, queued fact and streak snapshot of `ownerId`; other owners' records stay. */
+  /** The kept week of `ownerId` (data-model.md § 1), if any. */
+  getKeptWeek(ownerId: string): Promise<KeptWeek | undefined>
+  /** Replaces the kept week of `week.owner_id`. */
+  putKeptWeek(week: KeptWeek): Promise<void>
+  /** Deletes every kept week whose owner is not `ownerId` (another account signed in, FR-020). */
+  deleteOtherKeptWeeks(ownerId: string): Promise<void>
+  getDevice(name: string): Promise<DeviceRecord | undefined>
+  putDevice(record: DeviceRecord): Promise<void>
+  deleteDevice(name: string): Promise<void>
+  /** Releases the connection of a store opened for one short use (the service worker). */
+  close?(): void
+  /**
+   * Removes every day state, queued fact, streak snapshot, kept week and device record of
+   * `ownerId`; other owners' records stay.
+   */
   removeOwner(ownerId: string): Promise<void>
 }
 
 // Kept as "guitar-ritual": queued facts and day states written before the Fretmonk rename stay
 // readable; moving them would risk losing or duplicating facts (constitution Principle I).
 export const DB_NAME = "guitar-ritual"
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 const DAY_STATES = "day_states"
 const OUTBOX = "outbox"
 const STREAKS = "streaks"
+const KEPT_WEEKS = "kept_weeks"
+const DEVICE = "device"
+
+/** Marker `name` in the `device` store while a sign-out waits for a connection (FR-019). */
+export const SIGN_OUT_OWED = "sign_out_owed"
 
 /** The key of a day state: `owner|date|weekday`. */
 export function dayStateKey(ownerId: string, date: string, weekday: number): string {
@@ -107,6 +130,8 @@ export class MemoryStore implements PracticeStore {
   private states = new Map<string, DayStateRecord>()
   private facts = new Map<number, OutboxRecord & {seq: number}>()
   private streaks = new Map<string, StreakSnapshot>()
+  private keptWeeks = new Map<string, KeptWeek>()
+  private device = new Map<string, DeviceRecord>()
   private nextSeq = 1
 
   async getDayState(ownerId: string, date: string, weekday: number) {
@@ -149,8 +174,36 @@ export class MemoryStore implements PracticeStore {
     this.streaks.set(ownerId, structuredClone(snapshot))
   }
 
+  async getKeptWeek(ownerId: string) {
+    const found = this.keptWeeks.get(ownerId)
+    return found && structuredClone(found)
+  }
+
+  async putKeptWeek(week: KeptWeek) {
+    this.keptWeeks.set(week.owner_id, structuredClone(week))
+  }
+
+  async deleteOtherKeptWeeks(ownerId: string) {
+    for (const key of this.keptWeeks.keys()) if (key !== ownerId) this.keptWeeks.delete(key)
+  }
+
+  async getDevice(name: string) {
+    const found = this.device.get(name)
+    return found && structuredClone(found)
+  }
+
+  async putDevice(record: DeviceRecord) {
+    this.device.set(record.name, structuredClone(record))
+  }
+
+  async deleteDevice(name: string) {
+    this.device.delete(name)
+  }
+
   async removeOwner(ownerId: string) {
     this.streaks.delete(ownerId)
+    this.keptWeeks.delete(ownerId)
+    for (const [name, record] of this.device) if (record.owner_id === ownerId) this.device.delete(name)
     for (const [key, record] of this.states) if (record.owner_id === ownerId) this.states.delete(key)
     for (const [seq, record] of this.facts) if (record.owner_id === ownerId) this.facts.delete(seq)
   }
@@ -171,11 +224,15 @@ function done(tx: IDBTransaction): Promise<void> {
   })
 }
 
-/** IndexedDB database `guitar-ritual` v2 with the `day_states`, `outbox` and `streaks` stores. */
+/** IndexedDB database `guitar-ritual` v3: `day_states`, `outbox`, `streaks`, `kept_weeks` and `device` stores. */
 export class IdbStore implements PracticeStore {
   readonly persistent = true
 
   private constructor(private readonly db: IDBDatabase) {}
+
+  close() {
+    this.db.close()
+  }
 
   static open(factory: IDBFactory): Promise<IdbStore> {
     return new Promise((resolve, reject) => {
@@ -187,6 +244,8 @@ export class IdbStore implements PracticeStore {
           db.createObjectStore(OUTBOX, {keyPath: "seq", autoIncrement: true})
         }
         if (!db.objectStoreNames.contains(STREAKS)) db.createObjectStore(STREAKS)
+        if (!db.objectStoreNames.contains(KEPT_WEEKS)) db.createObjectStore(KEPT_WEEKS)
+        if (!db.objectStoreNames.contains(DEVICE)) db.createObjectStore(DEVICE)
       }
       req.onsuccess = () => resolve(new IdbStore(req.result))
       req.onerror = () => reject(req.error)
@@ -256,10 +315,51 @@ export class IdbStore implements PracticeStore {
     await done(tx)
   }
 
+  async getKeptWeek(ownerId: string) {
+    const tx = this.db.transaction(KEPT_WEEKS, "readonly")
+    return (await request(tx.objectStore(KEPT_WEEKS).get(ownerId))) as KeptWeek | undefined
+  }
+
+  async putKeptWeek(week: KeptWeek) {
+    const tx = this.db.transaction(KEPT_WEEKS, "readwrite")
+    tx.objectStore(KEPT_WEEKS).put(week, week.owner_id)
+    await done(tx)
+  }
+
+  async deleteOtherKeptWeeks(ownerId: string) {
+    const tx = this.db.transaction(KEPT_WEEKS, "readwrite")
+    const cursor = tx.objectStore(KEPT_WEEKS).openCursor()
+    cursor.onsuccess = () => {
+      const current = cursor.result
+      if (!current) return
+      if ((current.value as KeptWeek).owner_id !== ownerId) current.delete()
+      current.continue()
+    }
+    await done(tx)
+  }
+
+  async getDevice(name: string) {
+    const tx = this.db.transaction(DEVICE, "readonly")
+    return (await request(tx.objectStore(DEVICE).get(name))) as DeviceRecord | undefined
+  }
+
+  async putDevice(record: DeviceRecord) {
+    const tx = this.db.transaction(DEVICE, "readwrite")
+    tx.objectStore(DEVICE).put(record, record.name)
+    await done(tx)
+  }
+
+  async deleteDevice(name: string) {
+    const tx = this.db.transaction(DEVICE, "readwrite")
+    tx.objectStore(DEVICE).delete(name)
+    await done(tx)
+  }
+
   async removeOwner(ownerId: string) {
-    const tx = this.db.transaction([DAY_STATES, OUTBOX, STREAKS], "readwrite")
+    const tx = this.db.transaction([DAY_STATES, OUTBOX, STREAKS, KEPT_WEEKS, DEVICE], "readwrite")
     tx.objectStore(STREAKS).delete(ownerId)
-    for (const name of [DAY_STATES, OUTBOX]) {
+    tx.objectStore(KEPT_WEEKS).delete(ownerId)
+    for (const name of [DAY_STATES, OUTBOX, DEVICE]) {
       const cursor = tx.objectStore(name).openCursor()
       cursor.onsuccess = () => {
         const current = cursor.result

@@ -582,6 +582,18 @@ These sizes are above the product scale in `01-foundations.md` and are used only
 
 The "States" board also defines loading, saving and offline states. They are described in `04-patterns.md`, sections 3.1 and 3.2.
 
+### 26.1 Offline practice (065)
+
+The practice screen can start with no connection from the plan kept on the device. It uses the same components as the live session; only these states are added.
+
+- **Plan from line.** `#practice-plan-from`: one line in `text.secondary`, 13, directly below the offline banner (04 §3.2), reading "Plan from {when}" with the time the plan was last confirmed by the server, written in the user's language and time zone. No accent colour, no live region (it is static). It exists only while the kept plan is shown; when the live plan replaces it, the line is removed and `#practice-status` announces "Plan updated." politely.
+- **Media notice.** In the place of the video and the audio list of each block, `#practice-media-offline-<block_id>`: the neutral notice of 02 §8, "Videos and linked audio need a connection. They come back when you are online." Replaced in place by the player when the connection returns.
+- **Entry not kept.** `#practice-alert` shows once either "This entry could not be kept on this device. Free some space or reconnect before closing the page." or "An entry could not be saved."
+- **Back to practice.** On the offline notice page, when a kept plan covers today and the path is not `/practice`, a primary button "Back to today's practice" (`#offline-notice-back-to-practice`) is the only accent fill of the page. No link when there is no usable plan.
+- **Sign-out warning.** In the account menu, pressing "Sign out" with entries not yet sent opens `#sign-out-warning` in place of the button: a plural sentence ("{count} entry is not saved yet. It will be lost if you sign out now. Wait for the connection, or sign out anyway." / "{count} entries are not saved yet…"), the danger-outline "Sign out anyway" (`#sign-out-confirm`) and the secondary "Stay signed in" (`#sign-out-cancel`). Focus moves to the sentence; Escape or "Stay signed in" restores the button. With nothing pending, sign-out stays one step.
+
+All targets are at least 44 px and nothing overflows from 320 to 1920 px. The texts are in the client catalog and in `strings.*.json` (`practice.offline.*`, `offline.notice.backToPractice`, `account.signOut.*`).
+
 ## 27. Session tools row
 
 In the practice session, the tools chosen for the current block sit in one card directly under the timer card, in the main column. There is no separate tools column.

@@ -39,6 +39,7 @@ import {
   type TrainerSettings,
 } from "./speed_trainer"
 import {getOutbox} from "./outbox"
+import {engineIO, liveViewHost, type LiveViewHost, type PracticeHost, type PushEventHook} from "./host"
 import {
   adjacentBlock,
   blockStatus,
@@ -135,6 +136,10 @@ export type EngineIO = {
 
 export type EngineDeps = {
   store: PracticeStore
+  /** The plan comes from the kept week, not the server (065): media show a notice while offline. */
+  keptPlan?: boolean
+  /** The "Plan from …" line of a kept plan (065, FR-014); absent on the live plan. */
+  planFrom?: () => string | undefined
   outbox: {
     enqueue(fact: Fact): Promise<void>
     retryNow?(): void
@@ -292,6 +297,11 @@ export class Engine {
 
   private readonly store: PracticeStore
   private readonly outbox: EngineDeps["outbox"]
+  /** The plan comes from the kept week (065). */
+  private readonly keptPlan: boolean
+  private readonly planFrom: (() => string | undefined) | undefined
+  /** The refusal of a fact (`422`) is told once per engine (FR-022). */
+  private refusalShown = false
   private readonly chime: Chime
   private readonly metronome: Metronome
   private readonly tuner: Tuner
@@ -316,6 +326,8 @@ export class Engine {
     this.timeZone = deps.timeZone
     this.ownerId = deps.ownerId ?? (() => currentOwnerId())
     this.uuid = deps.uuid ?? (() => crypto.randomUUID())
+    this.keptPlan = deps.keptPlan ?? false
+    this.planFrom = deps.planFrom
     this.online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
     this.material = new Material({
       adapter: deps.clipAdapter,
@@ -323,6 +335,7 @@ export class Engine {
       waveform: deps.waveform,
       clock: this.clock,
       online: this.online,
+      keptPlan: deps.keptPlan,
     })
     const audio = deps.audio ?? new PracticeAudio()
     this.chime = deps.chime ?? new Chime({audio})
@@ -402,11 +415,20 @@ export class Engine {
   /** The session's date, fixed here and never recomputed (FR-012, R-03). */
   begin(): void {
     this.day = localDateFor(new Date(this.clock.now()), this.timeZone)
+    this.showPlanFrom()
     void this.store.deleteOtherDates(this.day.date).catch(() => {})
     void this.unavailableNotice()
       .then(show => show && this.alert(t("practice.storage.unavailable")))
       .catch(() => {})
     this.load()
+  }
+
+  /** The age of the kept plan, as a static line just above the screen; the live plan has none (065). */
+  private showPlanFrom(): void {
+    const text = this.keptPlan ? this.planFrom?.() : undefined
+    if (!text) return
+    const line = el("p", {id: "practice-plan-from", class: "practice-plan-from"}, text)
+    this.root.before(line)
   }
 
   destroy(): void {
@@ -446,6 +468,24 @@ export class Engine {
     window.removeEventListener("offline", this.onConnectivity)
     this.material.destroy()
     this.summaryMark?.handle.destroy()
+  }
+
+  /** A block's timer runs, or the metronome, tuner, note reader or recorder is on: nothing may be swapped under it. */
+  busy(): boolean {
+    return !!(this.timer?.running || this.metronome.active || this.tuner.active || this.noteReader.active || this.recorder.active)
+  }
+
+  /**
+   * The host's plan changed (065, R-06): shows it in place once nothing is running. The day keeps
+   * its own date and the saved progress, so a finished session is not reopened; no reload happens.
+   */
+  async replacePlan(): Promise<void> {
+    if (this.destroyed || !this.day || this.busy()) return
+    await this.persistLocal()
+    if (this.destroyed || this.busy()) return
+    document.getElementById("practice-plan-from")?.remove()
+    this.status(t("practice.offline.plan_updated"))
+    this.load()
   }
 
   /** The socket came back: pending facts are resent; the date is not recomputed. */
@@ -985,23 +1025,27 @@ export class Engine {
       ...(blockId ? {block_id: blockId} : {}),
     }
     void this.persistLocal()
+    this.keepFact(fact)
+  }
+
+  /** Queues `fact`; offline with a store that only lives in memory, says it may not survive (FR-023, R-11). */
+  private keepFact(fact: Fact): void {
+    if (!this.store.persistent && !this.online()) this.alert(t("practice.offline.not_kept"))
     void this.outbox.enqueue(fact).catch(() => {})
   }
 
   private enqueueCompletion(completion: Completion): void {
     const session = this.session
     if (!session) return
-    void this.outbox
-      .enqueue({
-        id: this.uuid(),
-        kind: "session_completed",
-        date: session.date,
-        weekday: session.weekday,
-        plan_id: completion.plan_id,
-        session_id: completion.session_id,
-        blocks: completion.blocks,
-      })
-      .catch(() => {})
+    this.keepFact({
+      id: this.uuid(),
+      kind: "session_completed",
+      date: session.date,
+      weekday: session.weekday,
+      plan_id: completion.plan_id,
+      session_id: completion.session_id,
+      blocks: completion.blocks,
+    })
   }
 
   ///// Pending markers
@@ -1009,7 +1053,10 @@ export class Engine {
   private onOutbox(event: OutboxEvent): void {
     if (this.destroyed) return
     if (event.type === "rejected") {
-      this.alert(t("practice.fact.rejected"))
+      // A fact refused for good is told once, however many follow it (FR-022).
+      if (this.refusalShown) return
+      this.refusalShown = true
+      this.alert(t(this.keptPlan ? "practice.offline.refused" : "practice.fact.rejected"))
       return
     }
     if (event.type === "sending" || event.type === "outcome") {
@@ -1093,8 +1140,8 @@ export class Engine {
   private updateSync(): void {
     const sync = this.root.querySelector("#practice-sync") as HTMLElement | null
     if (sync) {
-      // Offline, the banner shows the count.
-      sync.hidden = this.pendingCount === 0 || !this.online()
+      // Offline, the banner shows the count; the offline shell has none, so its tag shows it (065).
+      sync.hidden = this.pendingCount === 0 || (!this.online() && !this.keptPlan)
       const label = sync.querySelector(".practice-sync-text")
       if (label) label.textContent = this.pendingCount === 0 ? "" : tn("offline.pending", this.pendingCount)
     }
@@ -1957,7 +2004,7 @@ export class Engine {
       bpm: this.metroBpm,
       logged_at: isoWithOffset(new Date(this.clock.now()), this.timeZone),
     })
-    void this.outbox.enqueue(this.tempoFact("tempo_logged", entry)).catch(() => {})
+    this.keepFact(this.tempoFact("tempo_logged", entry))
     this.refreshTempoViews()
     this.status(t("practice.tempo_log.logged", {bpm: entry.bpm}))
   }
@@ -2477,34 +2524,59 @@ function weekdayName(weekday: number): string {
   )
 }
 
+/** An engine mounted on a host: the way to stop it (and the host's connection signal). */
+export type MountedEngine = {engine: Engine; destroy(): void}
+
+/**
+ * Starts the practice engine on `root`, loading through `host` (research R-05). Resolves `null`
+ * when `cancelled()` turns true before the stores are ready (the hook went away first).
+ */
+export async function mountPracticeEngine(
+  root: HTMLElement,
+  host: PracticeHost,
+  cancelled: () => boolean = () => false,
+): Promise<MountedEngine | null> {
+  const [{store}, outbox] = await Promise.all([sharedStore(), getOutbox()])
+  if (cancelled()) return null
+  const engine = new Engine(root, engineIO(host), {store, outbox, keptPlan: host.keptPlan, planFrom: host.planFrom?.bind(host)})
+  const stopConnection = host.onConnection(() => engine.reconnected())
+  engine.begin()
+  return {
+    engine,
+    destroy() {
+      stopConnection()
+      engine.destroy()
+    },
+  }
+}
+
 type HookContext = {
   el: HTMLElement
-  pushEvent: (event: string, payload: object, onReply: (reply: unknown) => void) => void
-  engine?: Engine
+  pushEvent: PushEventHook["pushEvent"]
+  host?: LiveViewHost
+  running?: MountedEngine
   gone?: boolean
 }
 
-/** LiveView hook of `#practice-engine`. */
+/** LiveView hook of `#practice-engine`: a thin adapter over `mountPracticeEngine`. */
 export const PracticeEngine = {
   mounted(this: HookContext) {
-    void Promise.all([sharedStore(), getOutbox()]).then(([{store}, outbox]) => {
-      if (this.gone) return
-      this.engine = new Engine(
-        this.el,
-        {push: (event, payload, onReply) => this.pushEvent(event, payload, onReply as (r: unknown) => void)},
-        {store, outbox},
-      )
-      this.engine.begin()
+    const host = liveViewHost(this)
+    this.host = host
+    void mountPracticeEngine(this.el, host, () => !!this.gone).then(mounted => {
+      if (!mounted) return
+      if (this.gone) mounted.destroy()
+      else this.running = mounted
     })
   },
 
   // Neither disconnecting nor reconnecting recomputes the date or reloads the day (FR-012).
   reconnected(this: HookContext) {
-    this.engine?.reconnected()
+    this.host?.reconnected()
   },
 
   destroyed(this: HookContext) {
     this.gone = true
-    this.engine?.destroy()
+    this.running?.destroy()
   },
 }

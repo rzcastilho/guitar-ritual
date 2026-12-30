@@ -8,8 +8,13 @@
     <style>
       <%= Phoenix.HTML.raw(offline_css()) %>
     </style>
+    <link rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <script defer type="text/javascript" src={~p"/assets/js/app.js"}>
+    </script>
   </head>
-  <body>
+  <%!-- The app shell the worker serves when /practice cannot be reached (065, R-03): no account
+       data here. `data-precache` lists the runtime files the worker keeps with the page. --%>
+  <body data-offline-shell data-precache={Jason.encode!(precache_files())}>
     <header id="top-bar" class="top-bar">
       <div class="fm-container top-bar-inner">
         <span id="brand-lockup" class="brand-lockup">
@@ -19,9 +24,35 @@
       </div>
     </header>
     <main id="main">
-      <h1>{gettext("offline.notice.heading")}</h1>
-      <p>{gettext("offline.notice.body")}</p>
-      <p><a id="try-again" href="">{gettext("offline.notice.try_again")}</a></p>
+      <section id="offline-notice">
+        <h1>{gettext("offline.notice.heading")}</h1>
+        <p>{gettext("offline.notice.body")}</p>
+        <%!-- The way back is shown by the shell only when a kept plan covers today (065, FR-014). --%>
+        <p>
+          <a id="offline-notice-back-to-practice" class="primary-button" href="/practice" hidden>
+            {gettext("offline.notice.back_to_practice")}
+          </a>
+        </p>
+        <p><a id="try-again" href="">{gettext("offline.notice.try_again")}</a></p>
+      </section>
+      <section id="practice-offline" hidden>
+        <%!-- The h1 is added when the practice starts, so the notice stays the page's only h1. --%>
+        <p
+          id="practice-status"
+          role="status"
+          aria-live="polite"
+          class="practice-visually-hidden"
+        >
+        </p>
+        <p id="practice-alert" role="alert" class="practice-alert"></p>
+        <div
+          id="practice-offline-root"
+          data-sound="idle"
+          data-view="loading"
+          data-metronome-probe={metronome_probe()}
+        >
+        </div>
+      </section>
     </main>
   </body>
 </html>

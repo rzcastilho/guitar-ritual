@@ -282,6 +282,18 @@
     "other": "{count} registros aguardando sincronização"
   },
   "offline.item_pending": "ainda não salvo",
+  "practice.offline.plan_from": "Plano de {when}",
+  "practice.offline.plan_updated": "Plano atualizado.",
+  "practice.offline.media": "Vídeos e áudios vinculados precisam de conexão. Eles voltam quando você estiver online.",
+  "practice.offline.not_kept": "Não foi possível guardar este registro neste dispositivo. Libere espaço ou reconecte antes de fechar a página.",
+  "practice.offline.refused": "Um registro não pôde ser salvo.",
+  "offline.notice.back_to_practice": "Voltar à prática de hoje",
+  "account.sign_out.pending_warning": {
+    "one": "{count} registro ainda não foi salvo. Ele será perdido se você sair agora. Espere a conexão ou saia mesmo assim.",
+    "other": "{count} registros ainda não foram salvos. Eles serão perdidos se você sair agora. Espere a conexão ou saia mesmo assim."
+  },
+  "account.sign_out.confirm": "Sair mesmo assim",
+  "account.sign_out.cancel": "Continuar conectado",
   "state.loading.exercises": "Carregando exercícios",
   "state.loading.plan": "Carregando seu plano",
   "state.loading.session": "Carregando a sessão",
