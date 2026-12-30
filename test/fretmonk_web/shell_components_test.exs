@@ -247,7 +247,7 @@ defmodule FretmonkWeb.ShellComponentsTest do
   end
 
   describe "account_menu/1 links" do
-    test "Reminders comes after the session-end animation control and right before export" do
+    test "Reminders comes after the session-end animation control and right before the install entry" do
       scope = %Fretmonk.Accounts.Scope{
         user: %Fretmonk.Accounts.User{
           id: Ecto.UUID.generate(),
@@ -267,7 +267,8 @@ defmodule FretmonkWeb.ShellComponentsTest do
       reminders = Enum.find_index(ids, &(&1 == "account-reminders-link"))
       assert reminders
       assert Enum.find_index(ids, &(&1 == "session-end-animation-preference")) < reminders
-      assert Enum.at(ids, reminders + 1) == "account-export-link"
+      assert Enum.at(ids, reminders + 1) == "account-install"
+      assert Enum.find_index(ids, &(&1 == "account-export-link")) > reminders
     end
   end
 end

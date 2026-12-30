@@ -2,7 +2,7 @@
 // answers failed navigations with it. Nothing else is cached or intercepted.
 const OFFLINE_URL = "/offline"
 const CACHE_PREFIX = "fm-offline-"
-const CACHE_NAME = `${CACHE_PREFIX}v1`
+const CACHE_NAME = `${CACHE_PREFIX}v2`
 
 const sw = self as unknown as ServiceWorkerGlobalScope
 
@@ -13,12 +13,13 @@ sw.addEventListener("install", event => {
   void sw.skipWaiting()
 })
 
+// No `clients.claim()`: a new worker takes over at the next full load, never under a running
+// practice session (spec 064, FR-013/FR-014).
 sw.addEventListener("activate", event => {
   event.waitUntil(
     caches
       .keys()
-      .then(names => Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))))
-      .then(() => sw.clients.claim()),
+      .then(names => Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name)))),
   )
 })
 

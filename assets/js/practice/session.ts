@@ -354,6 +354,20 @@ export function viewOf(session: Session): ViewName {
     : "session"
 }
 
+/**
+ * Whether the screen should stay on (feature 064): the session view with the timer running, or
+ * after something was started (a completed block, or one with time already used). False for no
+ * session, the summary and a day where nothing was started.
+ */
+export function screenWakeWanted(session: Session | null, running: boolean): boolean {
+  if (!session || viewOf(session) !== "session") return false
+  if (running) return true
+  return session.blocks.some(block => {
+    const entry = session.entries[block.id]
+    return !!entry && (entry.completed || entry.remainingMs < durationMs(block))
+  })
+}
+
 /** What the summary reports: completed blocks and their planned minutes. */
 export function summaryOf(session: Session): {blocks: number; minutes: number} {
   return {blocks: completedCount(session), minutes: completedMinutes(session)}

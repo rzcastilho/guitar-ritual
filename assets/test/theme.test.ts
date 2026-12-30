@@ -45,6 +45,54 @@ describe("theme", () => {
     expect(root.getAttribute("data-theme-preference")).toBe("system")
   })
 
+  describe("window color (theme-color tags)", () => {
+    const tags = () => Array.from(document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+
+    beforeEach(() => {
+      document.head.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.remove())
+      document.head.insertAdjacentHTML(
+        "beforeend",
+        `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111111"
+           data-theme-color-dark="#111111" data-theme-color-light="#eeeeee">
+         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeeeee">`,
+      )
+    })
+
+    afterEach(() => {
+      document.head.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.remove())
+    })
+
+    it("dark and light leave one tag with the matching value", () => {
+      applyPreference("light")
+      expect(tags().map(tag => [tag.getAttribute("content"), tag.getAttribute("media")])).toEqual([["#eeeeee", null]])
+      applyPreference("dark")
+      expect(tags().map(tag => [tag.getAttribute("content"), tag.getAttribute("media")])).toEqual([["#111111", null]])
+    })
+
+    it("system writes two media-scoped tags and the first keeps both values", () => {
+      applyPreference("dark")
+      applyPreference("system")
+      expect(tags().map(tag => [tag.getAttribute("content"), tag.getAttribute("media")])).toEqual([
+        ["#111111", "(prefers-color-scheme: dark)"],
+        ["#eeeeee", "(prefers-color-scheme: light)"],
+      ])
+      expect(tags()[0].dataset.themeColorDark).toBe("#111111")
+      expect(tags()[0].dataset.themeColorLight).toBe("#eeeeee")
+    })
+
+    it("does nothing when the page has no theme-color tag", () => {
+      document.head.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.remove())
+      applyPreference("light")
+      expect(tags()).toHaveLength(0)
+    })
+
+    it("has no hex literal in the source", async () => {
+      const {readFileSync} = await import("node:fs")
+      const source = readFileSync(`${process.cwd()}/js/theme.ts`, "utf8")
+      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    })
+  })
+
   it("initTheme wraps a prefers-color-scheme change in the same window", () => {
     initTheme()
     expect(listeners).toHaveLength(1)

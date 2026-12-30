@@ -131,7 +131,7 @@ defmodule FretmonkWeb.Router do
     plug FretmonkWeb.Plugs.BodyLimit, max: 64 * 1024
   end
 
-  # Crawler files: no session, CSRF, auth or locale; the same answer for everyone.
+  # Crawler files and the web app manifest: no session, CSRF, auth or locale; the same answer for everyone.
   pipeline :crawler do
   end
 
@@ -164,6 +164,7 @@ defmodule FretmonkWeb.Router do
 
     get "/robots.txt", CrawlerController, :robots
     get "/sitemap.xml", CrawlerController, :sitemap
+    get "/manifest.webmanifest", AppManifestController, :show
   end
 
   scope "/", FretmonkWeb do

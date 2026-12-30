@@ -57,6 +57,7 @@ import {
   pendingCompletion,
   restartBlock,
   restoreCheckpoint,
+  screenWakeWanted,
   selectBlock,
   setRemaining,
   toPracticeBlock,
@@ -102,6 +103,7 @@ import {
 } from "./render"
 import {projectStreak, renderStreak, type StreakSnapshot} from "./streak"
 import {REFRESH_MS, SYSTEM_CLOCK, Timer, formatClock, type Clock} from "./timer"
+import {ScreenWake} from "./wake_lock"
 
 export type LoadReply =
   | {status: "no_plan"}
@@ -244,6 +246,8 @@ export class Engine {
   private streakDates: string[] = []
   private zeroAnnounced = false
   private destroyed = false
+  /** Keeps the screen on while practising (064); driven only by render, never by a timer or the outbox. */
+  private readonly wake = new ScreenWake()
   private pendingCount = 0
   private pendingBlockIds = new Set<string>()
   private held = false
@@ -426,6 +430,7 @@ export class Engine {
     this.root.removeEventListener("pointerup", this.onPointerUp)
     this.root.removeEventListener("pointercancel", this.onPointerUp)
     document.removeEventListener("keydown", this.onShortcut)
+    this.wake.destroy()
     this.metroObserver?.disconnect()
     this.metronome.destroy()
     this.tuner.destroy()
@@ -533,6 +538,7 @@ export class Engine {
     this.timer = null
     this.offlineNote = false
     this.setView("rest")
+    this.wake.want(false)
     this.renderRest()
   }
 
@@ -1116,7 +1122,11 @@ export class Engine {
     }
   }
 
-  private onWake = () => this.tick()
+  private onWake = () => {
+    this.tick()
+    // A page restored from the back/forward cache lost its lock at pagehide.
+    if (this.session && !this.destroyed) this.wake.want(screenWakeWanted(this.session, this.timer?.running ?? false))
+  }
 
   // The tag moves between the header (online) and the banner (offline).
   private onConnectivity = () => {
@@ -1125,6 +1135,7 @@ export class Engine {
 
   // Leaving the page stops the video; hiding the tab does not (a clip may play alongside).
   private onPageHide = () => {
+    this.wake.want(false)
     this.material.pause()
     this.tuner.stop()
     this.noteReader.stop()
@@ -1188,6 +1199,7 @@ export class Engine {
 
   private renderLoading(): void {
     this.setView("loading")
+    this.wake.want(false)
     this.setRoot()
   }
 
@@ -1261,6 +1273,7 @@ export class Engine {
     )
     if (keep) document.getElementById(keep)?.focus()
     this.updateLive()
+    this.wake.want(screenWakeWanted(session, this.timer?.running ?? false))
   }
 
   private headerView(): HTMLElement {

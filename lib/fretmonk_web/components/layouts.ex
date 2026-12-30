@@ -122,6 +122,55 @@ defmodule FretmonkWeb.Layouts do
   def theme_attrs(_scope, _override), do: []
 
   @doc """
+  The `theme-color` tags of the root layout (specs/064-installable-app/data-model.md § 2): one tag
+  for an explicit `dark` or `light` preference, two media-scoped tags for `system` and for
+  visitors. The colors are the `color.bg.page` token values; the first tag also carries both
+  values in `data-theme-color-dark/-light` for `theme.ts`.
+  """
+  attr :scope, :any, default: nil
+  attr :override, :any, default: nil
+
+  def theme_color_tags(assigns) do
+    colors = FretmonkWeb.AppManifest.theme_colors()
+
+    preference =
+      case assigns.scope do
+        %Fretmonk.Accounts.Scope{user: user} -> assigns.override || Fretmonk.Accounts.theme(user)
+        _ -> :system
+      end
+
+    assigns = assign(assigns, colors: colors, preference: preference)
+
+    ~H"""
+    <%= case @preference do %>
+      <% :dark -> %>
+        <meta
+          name="theme-color"
+          content={@colors.dark}
+          data-theme-color-dark={@colors.dark}
+          data-theme-color-light={@colors.light}
+        />
+      <% :light -> %>
+        <meta
+          name="theme-color"
+          content={@colors.light}
+          data-theme-color-dark={@colors.dark}
+          data-theme-color-light={@colors.light}
+        />
+      <% _system -> %>
+        <meta
+          name="theme-color"
+          media="(prefers-color-scheme: dark)"
+          content={@colors.dark}
+          data-theme-color-dark={@colors.dark}
+          data-theme-color-light={@colors.light}
+        />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={@colors.light} />
+    <% end %>
+    """
+  end
+
+  @doc """
   Layout of the public screens (sign-in, terms, privacy): top bar with the text
   lockup and `<main>`. With `centered`, the bar, banner and `<main>` sit in
   `div.public-page` and `<main>` is vertically centered. With `home_link`, the lockup

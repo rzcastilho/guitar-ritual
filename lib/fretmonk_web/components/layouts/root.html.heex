@@ -11,6 +11,10 @@
     <meta :if={assigns[:noindex]} name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href={~p"/images/icon.svg"} />
     <link rel="icon" sizes="32x32" href={~p"/favicon.ico"} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href={~p"/images/app/apple-touch-icon-180.png"} />
+    <meta name="apple-mobile-web-app-title" content="Fretmonk" />
+    <.theme_color_tags scope={assigns[:current_scope]} override={assigns[:theme_override]} />
     <link
       rel="preload"
       as="font"
@@ -25,6 +29,8 @@
       href={~p"/fonts/space-grotesk/space-grotesk-latin-wght-normal.woff2"}
       crossorigin
     />
+    <%!-- No `static_changed?/1` reload on /practice: a release must never interrupt a running
+         session (spec 064, research R-06). --%>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>

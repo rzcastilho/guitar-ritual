@@ -17,12 +17,13 @@ async function openFromMenu(page: import("@playwright/test").Page) {
   await expect(page.locator(".phx-connected").first()).toBeVisible();
 }
 
-test("US1: the account menu lists Reminders right before Export my data", async ({ page }) => {
+test("US1: the account menu lists Reminders before Install app and Export my data", async ({ page }) => {
   await signIn(page, persona());
   await page.locator("#account-menu-trigger").click();
   const ids = await page.locator("#account-menu-panel .account-action").evaluateAll((nodes) => nodes.map((n) => n.id));
   expect(ids.indexOf("account-reminders-link")).toBeGreaterThanOrEqual(0);
-  expect(ids[ids.indexOf("account-reminders-link") + 1]).toBe("account-export-link");
+  expect(ids[ids.indexOf("account-reminders-link") + 1]).toBe("account-install-button");
+  expect(ids[ids.indexOf("account-reminders-link") + 2]).toBe("account-export-link");
 });
 
 test("US1: turn on, keep 19:00, save in four interactions", async ({ page }) => {
