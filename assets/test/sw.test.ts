@@ -67,11 +67,11 @@ describe("service worker", () => {
     expect([...store.keys()]).toEqual([current])
   })
 
-  it("activate removes the pre-Fretmonk cache and keeps only fm-offline-v1", async () => {
+  it("activate removes the pre-Fretmonk cache and keeps only fm-offline-v2", async () => {
     store.set("gr-offline-v1", new Map())
     await dispatch("install")
     await dispatch("activate")
-    expect([...store.keys()]).toEqual(["fm-offline-v1"])
+    expect([...store.keys()]).toEqual(["fm-offline-v2"])
   })
 
   it("serves the cached notice when a navigation fails", async () => {

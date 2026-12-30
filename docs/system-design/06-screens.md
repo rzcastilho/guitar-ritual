@@ -236,15 +236,17 @@ Text and system pages:
 - Terms and privacy: back link above the `h1`, then the provisional notice with its weight-600 lead phrase ("Texto provisório.").
 - 404, 500 and offline share one layout: a centred 640 column with the heading, a sentence and the action as a primary button.
 
+Account menu (every signed-in page, 02 §6.3), top to bottom: photo, name, email and provider; the language, theme and session-end animation controls; the outline buttons "Reminders", "Install app" (spec 064), "Export my data" and "Delete account"; "Sign out". The "Install app" entry (`#account-install`) has three states: hidden (installed window, or installed in this load), prompt (the button starts the browser's install dialog) and manual (the button expands `#account-install-help`: three steps and one sentence about other browsers). Documented as a variant in 02 §6.3; no new picture.
+
 Export my data (`/account/export`, issue 035):
 
-- Opened from the "Export my data" outline button of the account menu (02 §6.3). Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- Opened from the "Export my data" outline button of the account menu (02 §6.3), which follows "Reminders" and the "Install app" entry. Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
 - One column of two cards (02 §5): what the file contains (five items) and what is not included (recordings, internal records). Below them one accent-filled button, "Export my data"; it is the only accent fill of the page.
 - States of the action (hook-owned): idle, busy (ring spinner and "Preparing your file…", button disabled), failed (error notice with "Try again", 02 §8) and offline (neutral notice, button disabled).
 
 Reminders (`/account/reminders`, spec 063):
 
-- Opened from the "Reminders" outline button of the account menu (02 §6.3), after the session-end animation control and right before "Export my data". Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
+- Opened from the "Reminders" outline button of the account menu (02 §6.3), after the session-end animation control and right before "Install app" and "Export my data". Back link to the Plan screen above the `h1`, then the page header's subtitle (02 §6.4, §7).
 - One card (02 §5) with the form: an Off / On segmented control (02 §2.3), a time select (00:00 to 23:45 in quarter hours, shown only when on), the time zone in use as text, and one accent-filled "Save" button (the only accent fill of the page). A status line announces the saved result; an offline notice (02 §8) disables Save.
 - **Deviation from 02 §3:** the time field is a native `<select>` drawn with the text field's classes (the design system has no select variant yet).
 

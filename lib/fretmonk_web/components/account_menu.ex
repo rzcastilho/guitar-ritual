@@ -65,6 +65,25 @@ defmodule FretmonkWeb.AccountMenu do
         >
           {gettext("account.reminders.menu")}
         </.link>
+        <div id="account-install" class="account-install" phx-hook="InstallApp" hidden>
+          <button
+            id="account-install-button"
+            type="button"
+            class="outline-button account-action"
+            aria-expanded="false"
+            aria-controls="account-install-help"
+          >
+            {gettext("account.install.menu")}
+          </button>
+          <div id="account-install-help" class="account-install-help" hidden>
+            <ol>
+              <li>{gettext("account.install.step_menu")}</li>
+              <li>{gettext("account.install.step_choose")}</li>
+              <li>{gettext("account.install.step_open")}</li>
+            </ol>
+            <p>{gettext("account.install.other_browser")}</p>
+          </div>
+        </div>
         <.link
           id="account-export-link"
           navigate={~p"/account/export"}

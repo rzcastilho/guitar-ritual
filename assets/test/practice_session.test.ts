@@ -15,6 +15,7 @@ import {
   pendingCompletion,
   restartBlock,
   restoreCheckpoint,
+  screenWakeWanted,
   sessionKey,
   sessionPlanIds,
   selectBlock,
@@ -463,5 +464,30 @@ describe("combined session over several plans", () => {
     expect(memory.remembered("pa", "2026-12-08", "a1", ["Fast", "Slow"])).toBe(0)
     expect(memory.remembered("pb", "2026-12-08", "a1", ["Slow", "Fast"])).toBe(1)
     memory.forgetSession("pb", "2026-12-08")
+  })
+})
+
+describe("screenWakeWanted (064)", () => {
+  it("is false for no session and for an untouched day", () => {
+    expect(screenWakeWanted(null, false)).toBe(false)
+    expect(screenWakeWanted(fresh(), false)).toBe(false)
+  })
+
+  it("is true while the timer runs and after something was started", () => {
+    expect(screenWakeWanted(fresh(), true)).toBe(true)
+    expect(screenWakeWanted(setRemaining(fresh(), "a", 599_000), false)).toBe(true)
+    expect(screenWakeWanted(completeBlock(fresh(), "a"), false)).toBe(true)
+  })
+
+  it("is false on the summary, even with the timer flag set", () => {
+    const done = ["a", "b", "c"].reduce((session, id) => completeBlock(session, id), fresh())
+    expect(viewOf(done)).toBe("summary")
+    expect(screenWakeWanted(done, false)).toBe(false)
+    expect(screenWakeWanted(done, true)).toBe(false)
+  })
+
+  it("is true for a state restored mid-block", () => {
+    const restored = mergeState(fresh(), saved())
+    expect(screenWakeWanted(restored, false)).toBe(true)
   })
 })

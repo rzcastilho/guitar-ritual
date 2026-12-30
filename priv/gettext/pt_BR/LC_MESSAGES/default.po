@@ -31,7 +31,7 @@ msgstr ""
 msgid "app.name"
 msgstr "Fretmonk"
 
-#: lib/fretmonk_web/components/layouts/root.html.heex:36
+#: lib/fretmonk_web/components/layouts/root.html.heex:42
 #: lib/fretmonk_web/controllers/error_html/404.html.heex:12
 #: lib/fretmonk_web/controllers/error_html/500.html.heex:12
 #, elixir-autogen
@@ -176,7 +176,7 @@ msgstr "Menu da conta de %{name}"
 msgid "account.provider.google"
 msgstr "Conectado com Google"
 
-#: lib/fretmonk_web/components/account_menu.ex:84
+#: lib/fretmonk_web/components/account_menu.ex:103
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr "Sair"
@@ -742,22 +742,22 @@ msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia
 msgid "page_title.template"
 msgstr "Modelo de exercício"
 
-#: lib/fretmonk_web/components/account_menu.ex:139
+#: lib/fretmonk_web/components/account_menu.ex:158
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Tema"
 
-#: lib/fretmonk_web/components/account_menu.ex:204
+#: lib/fretmonk_web/components/account_menu.ex:223
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "Sistema"
 
-#: lib/fretmonk_web/components/account_menu.ex:205
+#: lib/fretmonk_web/components/account_menu.ex:224
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Escuro"
 
-#: lib/fretmonk_web/components/account_menu.ex:206
+#: lib/fretmonk_web/components/account_menu.ex:225
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Claro"
@@ -850,13 +850,13 @@ msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua cont
 msgid "login.agreement"
 msgstr "Ao entrar, você concorda com os %{terms} e a %{privacy}."
 
-#: lib/fretmonk_web/components/layouts.ex:257
+#: lib/fretmonk_web/components/layouts.ex:306
 #: lib/fretmonk_web/controllers/page_html.ex:87
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/components/layouts.ex:258
+#: lib/fretmonk_web/components/layouts.ex:307
 #: lib/fretmonk_web/controllers/page_html.ex:93
 #, elixir-autogen, elixir-format
 msgid "login.privacy"
@@ -1300,7 +1300,7 @@ msgstr "Cole um link do YouTube, marque início e fim, e o trecho toca em repeti
 msgid "landing.features.video.title"
 msgstr "Vídeo no ponto certo"
 
-#: lib/fretmonk_web/components/layouts.ex:249
+#: lib/fretmonk_web/components/layouts.ex:298
 #: lib/fretmonk_web/landing_catalog.ex:20
 #, elixir-autogen, elixir-format
 msgid "landing.footer.label"
@@ -1396,38 +1396,38 @@ msgstr "Registre o andamento limpo"
 msgid "landing.how.title"
 msgstr "Três passos, repetidos todo dia."
 
-#: lib/fretmonk_web/components/layouts.ex:234
+#: lib/fretmonk_web/components/layouts.ex:283
 #: lib/fretmonk_web/landing_catalog.ex:17
 #, elixir-autogen, elixir-format
 msgid "landing.nav.faq"
 msgstr "Perguntas"
 
-#: lib/fretmonk_web/components/layouts.ex:231
+#: lib/fretmonk_web/components/layouts.ex:280
 #: lib/fretmonk_web/landing_catalog.ex:14
 #, elixir-autogen, elixir-format
 msgid "landing.nav.features"
 msgstr "Recursos"
 
-#: lib/fretmonk_web/components/layouts.ex:232
+#: lib/fretmonk_web/components/layouts.ex:281
 #: lib/fretmonk_web/landing_catalog.ex:15
 #, elixir-autogen, elixir-format
 msgid "landing.nav.how"
 msgstr "Como funciona"
 
-#: lib/fretmonk_web/components/layouts.ex:230
+#: lib/fretmonk_web/components/layouts.ex:279
 #: lib/fretmonk_web/landing_catalog.ex:13
 #, elixir-autogen, elixir-format
 msgid "landing.nav.label"
 msgstr "Nesta página"
 
-#: lib/fretmonk_web/components/layouts.ex:238
+#: lib/fretmonk_web/components/layouts.ex:287
 #: lib/fretmonk_web/landing_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "landing.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/components/layouts.ex:204
-#: lib/fretmonk_web/components/layouts.ex:241
+#: lib/fretmonk_web/components/layouts.ex:253
+#: lib/fretmonk_web/components/layouts.ex:290
 #: lib/fretmonk_web/landing_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "landing.start_free"
@@ -1440,7 +1440,7 @@ msgstr "Começar grátis"
 msgid "page_title.landing"
 msgstr "Fretmonk — seu estudo de guitarra, um bloco por vez"
 
-#: lib/fretmonk_web/components/layouts.ex:163
+#: lib/fretmonk_web/components/layouts.ex:212
 #: lib/fretmonk_web/exercise_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "brand.home_link"
@@ -2009,7 +2009,7 @@ msgstr "0"
 msgid "landing.facts.install.label"
 msgstr "Instalações: roda no navegador"
 
-#: lib/fretmonk_web/components/layouts.ex:233
+#: lib/fretmonk_web/components/layouts.ex:282
 #: lib/fretmonk_web/landing_catalog.ex:16
 #, elixir-autogen
 msgid "landing.nav.plans"
@@ -2308,17 +2308,17 @@ msgstr[1] "%{count} vídeos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:178
+#: lib/fretmonk_web/components/account_menu.ex:197
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Animação ao fim da sessão"
 
-#: lib/fretmonk_web/components/account_menu.ex:196
+#: lib/fretmonk_web/components/account_menu.ex:215
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Desligada"
 
-#: lib/fretmonk_web/components/account_menu.ex:195
+#: lib/fretmonk_web/components/account_menu.ex:214
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "Ligada"
@@ -2328,12 +2328,12 @@ msgstr "Ligada"
 msgid "landing.intro.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/components/layouts.ex:354
+#: lib/fretmonk_web/components/layouts.ex:403
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/layouts.ex:358
+#: lib/fretmonk_web/components/layouts.ex:407
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
@@ -3027,7 +3027,7 @@ msgstr "Repete"
 msgid "material.unavailable"
 msgstr "Este material não pôde ser exibido."
 
-#: lib/fretmonk_web/components/account_menu.ex:110
+#: lib/fretmonk_web/components/account_menu.ex:129
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Idioma"
@@ -3062,7 +3062,7 @@ msgstr "%{count}ª"
 msgid "format.ordinal.two"
 msgstr "%{count}ª"
 
-#: lib/fretmonk_web/components/account_menu.ex:73
+#: lib/fretmonk_web/components/account_menu.ex:92
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr "Exportar meus dados"
@@ -3168,7 +3168,7 @@ msgstr "Exportar precisa de conexão. Estará disponível de novo quando você v
 msgid "account.export.page_title"
 msgstr "Exportar meus dados"
 
-#: lib/fretmonk_web/components/account_menu.ex:80
+#: lib/fretmonk_web/components/account_menu.ex:99
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr "Excluir conta"
@@ -4148,12 +4148,12 @@ msgstr "Termos de uso do Fretmonk, o planejador gratuito de estudo de guitarra: 
 msgid "meta.preview_image.alt"
 msgstr "Logotipo e nome do Fretmonk sobre fundo escuro"
 
-#: lib/fretmonk_web/components/layouts.ex:266
+#: lib/fretmonk_web/components/layouts.ex:315
 #, elixir-autogen, elixir-format
 msgid "language_link.en"
 msgstr "English"
 
-#: lib/fretmonk_web/components/layouts.ex:275
+#: lib/fretmonk_web/components/layouts.ex:324
 #, elixir-autogen, elixir-format
 msgid "language_link.pt_br"
 msgstr "Português (Brasil)"
@@ -4218,7 +4218,7 @@ msgstr "treinador de velocidade"
 msgid "privacy.feature_use.name.tab_variation_switching"
 msgstr "variações de tablatura"
 
-#: lib/fretmonk_web/components/layouts.ex:197
+#: lib/fretmonk_web/components/layouts.ex:246
 #, elixir-autogen, elixir-format
 msgid "visitor.sign_in"
 msgstr "Entrar"
@@ -4592,3 +4592,28 @@ msgstr "Três lembretes seguidos não puderam ser entregues, então paramos de e
 #, elixir-autogen, elixir-format
 msgid "reminders.stopped.title"
 msgstr "Lembretes interrompidos"
+
+#: lib/fretmonk_web/components/account_menu.ex:76
+#, elixir-autogen, elixir-format
+msgid "account.install.menu"
+msgstr "Instalar o app"
+
+#: lib/fretmonk_web/components/account_menu.ex:80
+#, elixir-autogen, elixir-format
+msgid "account.install.step_menu"
+msgstr "Abra o menu do navegador ou, no iPhone e no iPad, o botão Compartilhar."
+
+#: lib/fretmonk_web/components/account_menu.ex:81
+#, elixir-autogen, elixir-format
+msgid "account.install.step_choose"
+msgstr "Escolha \"Instalar app\" ou \"Adicionar à Tela de Início\"."
+
+#: lib/fretmonk_web/components/account_menu.ex:82
+#, elixir-autogen, elixir-format
+msgid "account.install.step_open"
+msgstr "Abra o Fretmonk pelo novo ícone."
+
+#: lib/fretmonk_web/components/account_menu.ex:84
+#, elixir-autogen, elixir-format
+msgid "account.install.other_browser"
+msgstr "Se o seu navegador não tiver esse comando, outro navegador deste aparelho pode oferecê-lo."

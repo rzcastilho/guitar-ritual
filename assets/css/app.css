@@ -9138,6 +9138,53 @@ button.clip-thumb:hover .clip-thumb-play {
   inline-size: 100%;
 }
 
+/* "Install app" entry of the account menu (064, contracts/ui-install-entry.md): the button keeps the
+   outline-button 44-point target; the explanation panel wraps inside the menu at 320 wide. */
+.account-install {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+  inline-size: 100%;
+}
+
+.account-install[hidden],
+.account-install-help[hidden] {
+  display: none;
+}
+
+.account-install-help {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--fm-space-5);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-default);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-page);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+  overflow-wrap: anywhere;
+}
+
+.account-install-help ol {
+  margin: 0;
+  padding-inline-start: var(--fm-space-8);
+}
+
+.account-install-help li + li {
+  margin-block-start: var(--fm-space-3);
+}
+
+.account-install-help p {
+  margin: var(--fm-space-5) 0 0;
+}
+
+/* An installed window has nothing to install (SC-004). */
+@media (display-mode: standalone) {
+  .account-install {
+    display: none;
+  }
+}
+
 .data-export {
   display: flex;
   flex-direction: column;

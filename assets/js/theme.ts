@@ -28,8 +28,38 @@ function setAttributes(pref: ThemePreference): void {
   el.setAttribute("data-theme-preference", pref)
 }
 
+// Window color (spec 064, contracts/app-manifest.md): dark / light -> one `theme-color` tag, system ->
+// two media-scoped tags. The values are read from the first tag's `data-theme-color-*` attributes
+// (written by the server from the design tokens), never from literals here.
+function setThemeColor(pref: ThemePreference): void {
+  const first = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  const dark = first?.dataset.themeColorDark
+  const light = first?.dataset.themeColorLight
+  if (!first || !dark || !light) return
+
+  const make = (content: string, media?: string): HTMLMetaElement => {
+    const meta = document.createElement("meta")
+    meta.setAttribute("name", "theme-color")
+    meta.setAttribute("content", content)
+    if (media) meta.setAttribute("media", media)
+    return meta
+  }
+
+  const tags =
+    pref === "system"
+      ? [make(dark, "(prefers-color-scheme: dark)"), make(light, "(prefers-color-scheme: light)")]
+      : [make(pref === "dark" ? dark : light)]
+  tags[0].dataset.themeColorDark = dark
+  tags[0].dataset.themeColorLight = light
+
+  const old = Array.from(document.head.querySelectorAll('meta[name="theme-color"]'))
+  old.forEach(meta => meta.remove())
+  document.head.append(...tags)
+}
+
 export function applyPreference(pref: ThemePreference): void {
   withoutTransitions(() => setAttributes(pref))
+  setThemeColor(pref)
 }
 
 export function initTheme(): void {
