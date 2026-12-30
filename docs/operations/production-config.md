@@ -88,6 +88,25 @@ must allow:
 
 Clip names, links, video ids and titles are never logged.
 
+## Practice reminder emails (Postmark)
+
+Reminder emails (spec 063) are sent through Postmark. Four variables, all read in `config/runtime.exs`:
+
+| Variable | Needed | Meaning |
+|---|---|---|
+| `POSTMARK_SERVER_TOKEN` | to send | Server API token of the Postmark server. Without it the app boots, logs the warning "POSTMARK_SERVER_TOKEN is not set: reminder emails will not be sent", and every send fails as a temporary error, so each reminder is dropped after 2 hours. Production never falls back to the in-memory mailbox. |
+| `REMINDER_FROM_EMAIL` | with the token | Sender address, on a domain verified in Postmark. The boot fails when the token is set and this is missing. Without a token it defaults to `reminders@<PHX_HOST>` (unused). |
+| `POSTMARK_MESSAGE_STREAM` | no | Postmark message stream id; default `reminders`. Use a broadcast stream, not the transactional one, so unsubscribe handling applies. |
+| `POSTMARK_WEBHOOK_SECRET` | for bounce handling | Password of the HTTP basic auth on `POST /webhooks/email/postmark` (any user name). Without it the route answers `404`, and bounces and delivery reports are not read. |
+
+Postmark setup, by hand:
+
+- **Domain DNS records** for the `REMINDER_FROM_EMAIL` domain, as Postmark lists them for the server: DKIM (a `TXT` record at the selector Postmark gives), the Return-Path `CNAME` (usually `pm-bounces`, so bounces align with the domain), and an SPF `TXT` record that includes Postmark (`include:spf.mtasv.net`); merge it into the existing SPF record when the domain has one. Add a DMARC `TXT` at `_dmarc` (start with `p=none`) so receivers can check alignment. Postmark shows each record as verified when the DNS has propagated.
+- **Webhook**: in the message stream's settings add `https://<webhook user>:<POSTMARK_WEBHOOK_SECRET>@<PHX_HOST>/webhooks/email/postmark` for the Bounce and Delivery events (hard bounces and spam complaints stop sending to the address; a delivery resets the count).
+- **Tracking**: the app sets `TrackOpens: false` and `TrackLinks: "None"` on every message; leave the stream's own tracking options off too.
+
+Only the account's own address (the one from Google sign-in) is ever a recipient. The email names no exercise, note or tempo. Real sending, real bounce reports, one-click unsubscribe and the email's look in real mail programs are checked by a person before the pull request is merged (`specs/063-practice-reminders/tasks.md`, "Pre-merge manual verification").
+
 ## Running the image
 
 ```text

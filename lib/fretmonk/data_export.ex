@@ -21,6 +21,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Plans.{Block, Plan, Tool}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
   alias Fretmonk.Publications.Publication
+  alias Fretmonk.Reminders
   alias Fretmonk.Repo
   alias Fretmonk.Templates
 
@@ -96,8 +97,20 @@ defmodule Fretmonk.DataExport do
       {"session_end_animation", user.animate_session_end},
       {"sign_in_provider", Atom.to_string(user.provider)},
       {"tier", Atom.to_string(user.tier)},
-      {"created_at", timestamp(user.inserted_at)}
+      {"created_at", timestamp(user.inserted_at)},
+      {"reminders", reminders(user)}
     ])
+  end
+
+  defp reminders(user) do
+    with %{} = reminders <- Reminders.export(user) do
+      object([
+        {"enabled", reminders.enabled},
+        {"time_of_day", reminders.time_of_day},
+        {"time_zone", reminders.time_zone},
+        {"stopped_for_rejections", reminders.stopped_for_rejections}
+      ])
+    end
   end
 
   # --- exercises ---------------------------------------------------------------------------

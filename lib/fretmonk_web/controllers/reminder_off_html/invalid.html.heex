@@ -1,0 +1,15 @@
+<Layouts.public centered>
+  <article class="prose-page">
+    <h1 id="reminders-off-invalid-title">{gettext("reminders.off.invalid.title")}</h1>
+    <p id="reminders-off-invalid-body">{gettext("reminders.off.invalid.body")}</p>
+    <p>
+      <.link
+        id="reminders-off-sign-in"
+        href={~p"/sign-in?return_to=/account/reminders"}
+        class="outline-button"
+      >
+        {gettext("reminders.off.invalid.sign_in")}
+      </.link>
+    </p>
+  </article>
+</Layouts.public>

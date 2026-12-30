@@ -133,6 +133,7 @@ Uses: the tablature variations of an exercise (03 §13.7).
 - **Prominent field** (exercise name): height 48, padding 12 × 14, text 17.
 - **Text area:** padding 12 × 14, three initial rows, resizable vertically only.
 - **Time field** (start and end): tabular figures, with "0:00" as placeholder.
+- **Select variant** (Reminders time, 063): a native `<select>` drawn with the field's own classes: same background, border, radius, padding, minimum height 44 and text size; the platform arrow stays (`appearance` is left to the browser so the list opens natively on every device). Visible label above, focus ring as the field's. Values are fixed options (quarter hours 00:00 to 23:45, 24-hour), never free text.
 - Placeholder text describes the format ("https://…", "e.g. slow demonstration"); it never replaces the label.
 
 **Error.** The message appears right below the field or the form, in `text.danger`, 14, and is announced to assistive technology. It says what is wrong and how to fix it.

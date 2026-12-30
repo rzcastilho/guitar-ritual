@@ -63,7 +63,9 @@ defmodule Fretmonk.MixProject do
       {:jason, "~> 1.2"},
       {:bandit, "~> 1.7"},
       {:oban, "~> 2.20"},
-      {:req, "~> 0.5"}
+      {:req, "~> 0.5"},
+      {:swoosh, "~> 1.19"},
+      {:tz, "~> 0.28"}
     ]
   end
 

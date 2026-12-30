@@ -38,7 +38,7 @@ config :fretmonk, FretmonkWeb.Endpoint,
 # Background jobs
 config :fretmonk, Oban,
   repo: Fretmonk.Repo,
-  queues: [default: 10, metrics: 5, reports: 1],
+  queues: [default: 10, metrics: 5, reports: 1, reminders: 5],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day
@@ -48,9 +48,20 @@ config :fretmonk, Oban,
        {"30 3 * * *", Fretmonk.Plans.Workers.PruneChanges},
        {"45 3 * * *", Fretmonk.Practice.Workers.PruneDayStates},
        # Alerts the team when reports wait too long in the outbox
-       {"* * * * *", Fretmonk.Reports.Workers.CheckBacklog}
+       {"* * * * *", Fretmonk.Reports.Workers.CheckBacklog},
+       # Practice reminders: the per-minute scan for due accounts, and the 30-day day-record prune
+       {"* * * * *", Fretmonk.Reminders.Workers.Dispatch},
+       {"0 4 * * *", Fretmonk.Reminders.Workers.PruneDays}
      ]}
   ]
+
+# Time zone database, for the reminders' due instant in the account's saved zone (spec 063, R-03)
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
+# Reminder emails: the local fake mailbox by default; config/test.exs and config/runtime.exs
+# select the test and Postmark adapters (spec 063, R-01, R-02)
+config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Fretmonk.Reminders.FakeMailbox
+config :swoosh, :api_client, Swoosh.ApiClient.Req
 
 # Sign-in and session lifetimes (data-model.md section 6)
 config :fretmonk, Fretmonk.Accounts,

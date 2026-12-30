@@ -133,4 +133,26 @@ defmodule FretmonkWeb.TestSupportControllerTest do
              ]
     end
   end
+
+  describe "GET /__test__/reminders/off-link" do
+    test "answers the path of the signed-in user's turn-off link and saves the setting once", %{
+      conn: conn,
+      user: user
+    } do
+      %{"path" => path} = conn |> get(~p"/__test__/reminders/off-link") |> json_response(200)
+
+      assert %{"path" => ^path} =
+               conn |> get(~p"/__test__/reminders/off-link") |> json_response(200)
+
+      assert "/reminders/off/" <> token = path
+      assert {:ok, _locale} = Fretmonk.Reminders.turn_off_by_token(token)
+
+      assert Fretmonk.Reminders.get_settings(%Fretmonk.Accounts.Scope{user: user}).user_id ==
+               user.id
+    end
+
+    test "answers 404 with nobody signed in" do
+      assert build_conn() |> get(~p"/__test__/reminders/off-link") |> response(404)
+    end
+  end
 end

@@ -59,6 +59,13 @@ defmodule FretmonkWeb.AccountMenu do
         <.theme_control theme={Accounts.theme(@user)} />
         <.session_end_animation_control enabled={@user.animate_session_end} />
         <.link
+          id="account-reminders-link"
+          navigate={~p"/account/reminders"}
+          class="outline-button account-action"
+        >
+          {gettext("account.reminders.menu")}
+        </.link>
+        <.link
           id="account-export-link"
           navigate={~p"/account/export"}
           class="outline-button account-action"

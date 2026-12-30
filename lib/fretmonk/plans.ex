@@ -306,6 +306,30 @@ defmodule Fretmonk.Plans do
     end)
   end
 
+  @doc """
+  The blocks of `weekday` that a practice reminder counts, one group per active plan that has
+  blocks that weekday: `[%{plan_id, name, blocks: [%{id, duration_minutes}]}]` in plan order.
+  Nothing else is read: no exercises, tablatures, clips or audio, so the email cannot carry them
+  (spec 063 FR-019, R-08). Takes the account id because it runs without a session.
+  """
+  def reminder_day_blocks(user_id, weekday) do
+    ranks = plan_ranks(%Scope{user: %Fretmonk.Accounts.User{id: user_id}})
+
+    from(b in Block,
+      join: p in Plan,
+      on: p.id == b.plan_id,
+      where: p.user_id == ^user_id and p.active and b.day == ^weekday,
+      order_by: [asc: b.position],
+      select: {p.id, p.name, %{id: b.id, duration_minutes: b.duration_minutes}}
+    )
+    |> Repo.all(@repo_opts)
+    |> Enum.group_by(fn {plan_id, name, _block} -> {plan_id, name} end, &elem(&1, 2))
+    |> Enum.sort_by(fn {{plan_id, _name}, _blocks} -> Map.get(ranks, plan_id, 0) end)
+    |> Enum.map(fn {{plan_id, name}, blocks} ->
+      %{plan_id: plan_id, name: name, blocks: blocks}
+    end)
+  end
+
   # Template names in the user's content language; own exercises keep their text (R-09).
   defp localize_names(rows, locale) do
     exercises =

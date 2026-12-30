@@ -459,6 +459,18 @@ export const VISITS: Record<string, Visit> = {
   "/progress": { signedIn: true, open: async () => "/progress" },
   "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/account/delete": { signedIn: true, open: async () => "/account/delete" },
+  "/account/reminders": { signedIn: true, open: async () => "/account/reminders" },
+  // 063: the confirmation of a personal link (the user's own, made by the test route) and, as the
+  // second path, the one neutral page of a link that matches nothing.
+  "/reminders/off/:token": {
+    signedIn: true,
+    open: async (page) => {
+      const response = await page.request.get("/__test__/reminders/off-link");
+      expect(response.status()).toBe(200);
+      return ((await response.json()) as { path: string }).path;
+    },
+    also: () => ["/reminders/off/garbled"],
+  },
   "/gallery": { signedIn: true, open: async () => "/gallery", also: () => ["/gallery?source=community"] },
   "/plan/:id/publish": {
     signedIn: true,

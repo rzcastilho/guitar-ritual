@@ -107,6 +107,30 @@ defmodule FretmonkWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # The turn-off link of a reminder email (spec 063, contracts/http-routes.md § 2): readable with
+  # no session and no sign-in side effect; the scope is fetched only for the top bar.
+  pipeline :reminders_off do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :put_root_layout, html: {FretmonkWeb.Layouts, :root}
+    plug :put_secure_browser_headers
+    plug :fetch_current_scope
+    plug :put_locale
+    plug :put_no_store
+  end
+
+  # One-click unsubscribe (RFC 8058, contracts/http-routes.md § 3): the mail provider posts with
+  # no cookie, CSRF token or content negotiation.
+  pipeline :reminders_one_click do
+  end
+
+  # Sending-service reports (spec 063, contracts/http-routes.md § 4): JSON in and out, no session,
+  # no CSRF; the controller checks the basic-auth password. A body over 64 KB is refused.
+  pipeline :email_webhook do
+    plug :accepts, ["json"]
+    plug FretmonkWeb.Plugs.BodyLimit, max: 64 * 1024
+  end
+
   # Crawler files: no session, CSRF, auth or locale; the same answer for everyone.
   pipeline :crawler do
   end
@@ -115,6 +139,24 @@ defmodule FretmonkWeb.Router do
     pipe_through :health
 
     get "/health", HealthController, :show
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :reminders_off
+
+    get "/reminders/off/:token", ReminderOffController, :show
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :email_webhook
+
+    post "/webhooks/email/postmark", EmailWebhookController, :create
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :reminders_one_click
+
+    post "/reminders/off/:token", ReminderOffController, :one_click
   end
 
   scope "/", FretmonkWeb do
@@ -163,6 +205,7 @@ defmodule FretmonkWeb.Router do
       live "/exercises/:id", ExerciseEditorLive, :edit
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
+      live "/account/reminders", RemindersLive
       live "/account/delete", AccountDeleteLive
     end
   end
@@ -302,6 +345,7 @@ defmodule FretmonkWeb.Router do
       get "/boom", BoomController, :show
       live "/boom_live", BoomLive
       post "/sign-in-failures", TestSupportController, :sign_in_failures
+      get "/reminders/off-link", TestSupportController, :reminders_off_link
       post "/session/age", TestSupportController, :age_session
       post "/exercises/seed", TestSupportController, :seed_exercises
       post "/exercises/fail-next-save", TestSupportController, :fail_next_save
@@ -344,6 +388,14 @@ defmodule FretmonkWeb.Router do
       post "/team/starter-plans", TestSupportController, :apply_starter_plans
       post "/gallery/seed-many", TestSupportController, :seed_many_gallery_plans
       delete "/team/plans", TestSupportController, :reset_plans
+      post "/reminders/clock", TestSupportController, :reminders_clock
+      post "/reminders/dispatch", TestSupportController, :reminders_dispatch
+      post "/reminders/mailbox/fail", TestSupportController, :reminders_mailbox_fail
+      post "/reminders/mailbox/recover", TestSupportController, :reminders_mailbox_recover
+      post "/reminders/mailbox/reject", TestSupportController, :reminders_mailbox_reject
+      post "/reminders/report", TestSupportController, :reminders_report
+      get "/reminders/mailbox", TestSupportController, :reminders_mailbox
+      delete "/reminders/mailbox", TestSupportController, :reminders_mailbox_clear
       post "/reports/channel", TestSupportController, :report_channel
       post "/reports/channel/fail", TestSupportController, :report_channel_fail
       post "/reports/channel/recover", TestSupportController, :report_channel_recover

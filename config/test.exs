@@ -39,6 +39,9 @@ config :fretmonk, team_push_req_options: [plug: {Req.Test, Fretmonk.TeamPush}]
 # since Oban refuses to start with a crontab worker it cannot load.
 config :fretmonk, Oban, testing: :manual, plugins: [Oban.Plugins.Pruner]
 
+# Reminder emails are collected by Swoosh's test adapter
+config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Swoosh.Adapters.Test
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
