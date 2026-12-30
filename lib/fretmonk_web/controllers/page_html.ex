@@ -23,6 +23,29 @@ defmodule FretmonkWeb.PageHTML do
   @doc "The inline stylesheet of the offline page."
   def offline_css, do: @offline_css
 
+  # The font files the stylesheets name: kept with the offline shell so it looks the same without
+  # a connection (065, R-03). Read from `fonts.css`, so a new face is listed without a second edit.
+  @offline_font_paths ~r{url\("(/fonts/[^"]+\.woff2)"\)}
+                      |> Regex.scan(File.read!(Enum.at(@offline_css_files, 1)),
+                        capture: :all_but_first
+                      )
+                      |> List.flatten()
+                      |> Enum.uniq()
+
+  @doc """
+  The runtime static files of the offline shell besides `app.css` and `app.js`, which the page
+  links: what the worker caches with `/offline` (contracts/service-worker-offline.md § Cache).
+  """
+  def precache_files, do: Enum.map(@offline_font_paths, &FretmonkWeb.Endpoint.static_path/1)
+
+  # The Playwright timing specs read the click and paint times the engine records when this
+  # attribute is present; it exists only in builds with the test-only routes (as on /practice).
+  if Application.compile_env(:fretmonk, :test_routes, false) do
+    defp metronome_probe, do: ""
+  else
+    defp metronome_probe, do: nil
+  end
+
   @doc "The text of the account-deleted notice in the language the account was deleted in."
   def account_deleted_text(code, part) do
     Gettext.with_locale(FretmonkWeb.Gettext, Fretmonk.Languages.gettext_locale(code), fn ->

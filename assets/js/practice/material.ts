@@ -31,6 +31,11 @@ export type MaterialDeps = {
   waveform?: PeaksLoader | false
   clock?: Clock
   online?: () => boolean
+  /**
+   * The plan comes from the kept week (065): with no connection the videos and audio are replaced
+   * by a notice, and come back in place when the connection does (R-13).
+   */
+  keptPlan?: boolean
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -70,6 +75,10 @@ export class Material {
   private variation = 0
   private switcher: Switcher | null = null
   private readonly offLanguage: () => void
+  private readonly keptPlan: boolean
+  private readonly online: () => boolean
+  private readonly mediaNotice: HTMLElement
+  private readonly offOnline: () => void
   private readonly variationListeners = new Set<(blockId: string, index: number) => void>()
   private buttons = new Map<string, HTMLButtonElement>()
   private readonly playbackListeners = new Set<(playing: boolean) => void>()
@@ -78,6 +87,9 @@ export class Material {
   private playing = false
 
   constructor(deps: MaterialDeps = {}) {
+    this.keptPlan = deps.keptPlan === true
+    this.online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
+    this.mediaNotice = el("p", {class: "practice-notice", hidden: ""})
     this.el = el("section", {
       id: "practice-material",
       class: "card clip-material",
@@ -137,6 +149,7 @@ export class Material {
       this.fretboardHeading,
       this.fretboardHost,
       this.clipsHeading,
+      this.mediaNotice,
       this.picker,
     )
 
@@ -176,7 +189,24 @@ export class Material {
       this.syncPlaying()
     }
     // The switcher keeps its labels (the author's text) and selection; only its catalog text follows.
-    this.offLanguage = onLanguageChanged(() => this.guard(() => this.switcher?.relabel()))
+    this.offLanguage = onLanguageChanged(() => {
+      this.guard(() => this.switcher?.relabel())
+      if (!this.mediaNotice.hidden) this.mediaNotice.textContent = t("practice.offline.media")
+    })
+    // The connection is back: the notice gives way to the players, in place (R-13).
+    const onOnline = () => this.guard(() => this.restoreMedia())
+    if (this.keptPlan && typeof window !== "undefined") window.addEventListener("online", onOnline)
+    this.offOnline = () => {
+      if (this.keptPlan && typeof window !== "undefined") window.removeEventListener("online", onOnline)
+    }
+  }
+
+  // Redraws the block in focus now that its media can load; nothing to do while the notice is not shown.
+  private restoreMedia(): void {
+    const block = this.block
+    if (!block || this.mediaNotice.hidden) return
+    this.block = null
+    this.show(block, this.variation)
   }
 
   private syncPlaying(): void {
@@ -262,6 +292,22 @@ export class Material {
     this.chordsHead.hidden = !hasChords
     this.fretboardHeading.hidden = !(several && hasFretboard)
     this.clipsHeading.hidden = !(several && hasClips)
+    // Videos and audio need a connection: a kept plan with none shows a notice instead of them.
+    const mediaOffline = this.keptPlan && !this.online() && (hasClips || hasAudio)
+    this.mediaNotice.hidden = !mediaOffline
+    if (mediaOffline) {
+      this.mediaNotice.id = `practice-media-offline-${block.id}`
+      this.mediaNotice.textContent = t("practice.offline.media")
+      this.picker.hidden = true
+      this.player.hidden = true
+      this.audioView.setItems([])
+      this.audioView.el.hidden = true
+      this.audioView.heading.hidden = true
+      this.buildPicker([])
+      this.el.hidden = false
+      return
+    }
+    this.mediaNotice.removeAttribute("id")
     this.showAudio(audio, several && hasAudio)
     this.el.hidden = false
     if (hasClips) {
@@ -368,6 +414,7 @@ export class Material {
 
   hide(): void {
     this.block = null
+    this.mediaNotice.hidden = true
     this.switcher = null
     this.el.hidden = true
     this.tablatureHost.replaceChildren()
@@ -389,6 +436,7 @@ export class Material {
 
   destroy(): void {
     this.offLanguage()
+    this.offOnline()
     this.hide()
   }
 

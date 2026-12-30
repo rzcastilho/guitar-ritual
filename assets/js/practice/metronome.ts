@@ -205,6 +205,11 @@ export class Metronome {
     return this.muteReasons.size > 0
   }
 
+  /** True from `start()` until `stop()`: the click is running (or waiting for the audio to unlock). */
+  get active(): boolean {
+    return this.on
+  }
+
   /** Call from the click handler: the audio unlock must happen inside the gesture. */
   async start(): Promise<void> {
     if (this.on && this.soundState !== "blocked") return

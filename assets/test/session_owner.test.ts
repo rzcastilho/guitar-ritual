@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from "vitest"
-import {currentOwnerId, initSessionOwner, isDifferentOwner, storedOwnerId} from "../js/session_owner"
+import {clearOwner, currentOwnerId, initSessionOwner, isDifferentOwner, storedOwnerId} from "../js/session_owner"
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = {...initial}
@@ -51,5 +51,26 @@ describe("session owner", () => {
     expect(storage.snapshot()).toEqual({"fretmonk-owner": "u-1"})
     document.body.dataset.userId = "u-1"
     expect(initSessionOwner(document, storage)).toEqual({owner: "u-1", changed: false})
+  })
+
+  it("clears the owner on a confirmed sign-out, both keys", () => {
+    const storage = memoryStorage({"fretmonk-owner": "u-1", "guitar-ritual-owner": "u-1"})
+    clearOwner(storage)
+    expect(storage.snapshot()).toEqual({})
+    expect(storedOwnerId(storage)).toBeNull()
+  })
+
+  it("an expired session never clears the owner (FR-021)", () => {
+    const storage = memoryStorage({"fretmonk-owner": "u-1"})
+    delete document.body.dataset.userId
+    expect(initSessionOwner(document, storage)).toEqual({owner: "u-1", changed: false})
+    expect(storage.snapshot()).toEqual({"fretmonk-owner": "u-1"})
+  })
+
+  it("after a sign-out the next account is not reported as a change", () => {
+    const storage = memoryStorage({"fretmonk-owner": "u-1"})
+    clearOwner(storage)
+    document.body.dataset.userId = "u-2"
+    expect(initSessionOwner(document, storage)).toEqual({owner: "u-2", changed: false})
   })
 })

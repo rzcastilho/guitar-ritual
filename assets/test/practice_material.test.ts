@@ -804,3 +804,50 @@ describe("chord label control (042)", () => {
     expect(marks()).not.toContain("♭3")
   })
 })
+
+describe("kept plan with no connection (065)", () => {
+  function kept(online: {value: boolean}) {
+    const fake = fakeFactory()
+    const material = new Material({adapter: fake.factory, online: () => online.value, keptPlan: true})
+    document.body.append(material.el)
+    return {material, fake}
+  }
+
+  it("shows the media notice in place of the videos, keeping the other material", () => {
+    const {material, fake} = kept({value: false})
+    material.focus(withTab("a", CLIPS))
+    expect($("#practice-media-offline-a")).not.toBeNull()
+    expect($("#practice-media-offline-a")!.hidden).toBe(false)
+    expect(text("#practice-media-offline-a")).toBe(ptBR["practice.offline.media"])
+    expect($("#practice-player")!.hidden).toBe(true)
+    expect($("#practice-clips")!.hidden).toBe(true)
+    expect($("#practice-tablature")).not.toBeNull()
+    expect(fake.adapters).toHaveLength(0)
+    material.destroy()
+  })
+
+  it("gives the notice way to the player when the connection comes back", async () => {
+    const online = {value: false}
+    const {material, fake} = kept(online)
+    material.focus(block("a", CLIPS))
+    online.value = true
+    window.dispatchEvent(new Event("online"))
+    await flush()
+    expect($("#practice-media-offline-a")).toBeNull()
+    expect($("#practice-player")!.hidden).toBe(false)
+    expect(fake.adapters.length).toBeGreaterThan(0)
+    material.destroy()
+  })
+
+  it("shows no notice for a block without videos or audio, nor on the live plan", () => {
+    const {material} = kept({value: false})
+    material.focus(withTab("a"))
+    expect(document.querySelector("[id^='practice-media-offline-']")).toBeNull()
+
+    const live = new Material({adapter: fakeFactory().factory, online: () => false})
+    document.body.append(live.el)
+    live.focus(block("b", CLIPS))
+    expect($("#practice-media-offline-b")).toBeNull()
+    material.destroy()
+  })
+})

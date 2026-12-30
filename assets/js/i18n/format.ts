@@ -118,3 +118,18 @@ export function formatRecordedAt(epochMs: number, timeZone?: string): string {
   const day = new Intl.DateTimeFormat(currentLocale(), {dateStyle: "medium", timeZone}).format(date)
   return `${day} · ${formatTime(date, timeZone)}`
 }
+
+const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000
+
+/**
+ * When the kept plan was last confirmed (065, FR-014): the weekday and time within six days
+ * ("Tuesday · 2:32 PM"), the date and time after ("Dec 14, 2026 · 2:32 PM"). Rendered in the zone
+ * and language the plan was kept in, not the device's current ones. Client only, no server twin.
+ */
+export function formatConfirmedAt(iso: string, now: Date, locale: string, timeZone?: string): string {
+  const date = new Date(iso)
+  const time = new Intl.DateTimeFormat(locale, {hour: "numeric", minute: "2-digit", timeZone}).format(date)
+  const recent = now.getTime() - date.getTime() <= SIX_DAYS_MS
+  const day = new Intl.DateTimeFormat(locale, recent ? {weekday: "long", timeZone} : {dateStyle: "medium", timeZone}).format(date)
+  return `${day} · ${time}`
+}

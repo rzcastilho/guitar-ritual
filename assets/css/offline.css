@@ -76,7 +76,8 @@ p {
   margin: 0;
 }
 
-#try-again {
+#try-again,
+#offline-notice-back-to-practice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -91,7 +92,20 @@ p {
   text-decoration: none;
 }
 
-#try-again:focus-visible {
+#offline-notice-back-to-practice[hidden] {
+  display: none;
+}
+
+/* The way back to the practice is the page's only accent fill: "Try again" becomes a text link. */
+#offline-notice[data-back-to-practice] #try-again {
+  background: transparent;
+  color: var(--fm-color-text-primary);
+  text-decoration: underline;
+  transition: none;
+}
+
+#try-again:focus-visible,
+#offline-notice-back-to-practice:focus-visible {
   outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
   outline-offset: var(--fm-focus-ring-offset);
 }

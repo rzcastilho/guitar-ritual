@@ -19,9 +19,12 @@ import {initConnection} from "./states/connection"
 import {PlanBoard} from "./plan/board"
 import {PlanLibrary} from "./plan/library"
 import {PracticeEngine} from "./practice/engine"
+import {refreshKeptWeek, removeOthers} from "./practice/kept_week"
+import {initOfflineShell} from "./offline_shell"
 import {startOutbox} from "./practice/outbox"
 import {startFeatureUse} from "./feature_use"
 import {initSessionOwner} from "./session_owner"
+import {SignOutGuard} from "./sign_out_guard"
 import {initLanding} from "./landing"
 import {InstallApp} from "./install_app"
 import {initSignIn} from "./sign_in"
@@ -47,7 +50,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: () => ({_csrf_token: csrfToken, ...connectZoneParams()}),
-  hooks: {...colocatedHooks, AccountDelete, AudioPreview, AvatarFallback, ChordEditor, ClipPreview, DataExport, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, InstallApp, LanguageControl, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, TablatureEditor, ThemeControl, WelcomeIntro},
+  hooks: {...colocatedHooks, AccountDelete, AudioPreview, AvatarFallback, ChordEditor, ClipPreview, DataExport, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, InstallApp, LanguageControl, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, SignOutGuard, TablatureEditor, ThemeControl, WelcomeIntro},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.
@@ -71,11 +74,31 @@ initTheme()
 
 initDialogs()
 
-initSessionOwner()
+// Another account on this device never sees the first account's kept plan (065, FR-020): the
+// other kept weeks go before anything else reads the device. Their held facts stay held.
+const sessionOwner = initSessionOwner()
+if (sessionOwner.changed && sessionOwner.owner) void removeOthers(sessionOwner.owner).catch(() => {})
 
 // Practice facts not yet confirmed are sent from any signed-in page (R-08).
 if (document.body.dataset.userId) void startOutbox()
 startFeatureUse()
+
+// The plan kept on this device for the offline practice (065, R-07): refreshed after a page that
+// shows or changes the plan has loaded, and when a save there says it is stale. Never in the way
+// of the practice itself.
+const KEPT_WEEK_PATHS = /^\/(practice|plan|plans|exercises)(\/|$)/
+const keepWeekFresh = () => {
+  if (document.body.dataset.userId && KEPT_WEEK_PATHS.test(window.location.pathname)) refreshKeptWeek()
+}
+window.addEventListener("phx:page-loading-stop", keepWeekFresh)
+window.addEventListener("phx:kept-week-stale", () => {
+  if (document.body.dataset.userId) refreshKeptWeek()
+})
+window.addEventListener("online", keepWeekFresh)
+keepWeekFresh()
+
+// The offline shell starts the practice from the kept week when it is the document (065, R-03).
+initOfflineShell()
 
 // A signed-in page restored from the back/forward cache is reloaded, so it is
 // re-validated and a signed-out browser never sees internal content (R-15).
@@ -86,7 +109,16 @@ window.addEventListener("pageshow", event => {
 // The service worker answers navigations with the offline notice once the network fails.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch(() => {})
+    navigator.serviceWorker
+      .register("/sw.js", {scope: "/"})
+      .then(() => navigator.serviceWorker.ready)
+      .then(registration => {
+        // A connected page keeps the shell current with the release it runs (065, R-03).
+        if (navigator.onLine && document.body.dataset.userId && !document.body.hasAttribute("data-offline-shell")) {
+          registration.active?.postMessage({type: "refresh-shell"})
+        }
+      })
+      .catch(() => {})
   })
 }
 

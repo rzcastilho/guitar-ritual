@@ -98,10 +98,29 @@ defmodule FretmonkWeb.AccountMenu do
         >
           {gettext("account.delete.menu")}
         </.link>
-        <.form for={%{}} action={~p"/sign-out"} method="delete" class="account-sign-out">
+        <.form
+          for={%{}}
+          id="sign-out-form"
+          action={~p"/sign-out"}
+          method="delete"
+          class="account-sign-out"
+          phx-hook="SignOutGuard"
+          phx-update="ignore"
+        >
           <button id="sign-out" type="submit" class="outline-button">
             {gettext("account.sign_out")}
           </button>
+          <%!-- Shown by the SignOutGuard hook when facts still wait on this device. --%>
+          <div id="sign-out-warning" class="sign-out-warning" hidden>
+            <p id="sign-out-warning-text" class="sign-out-warning-text" tabindex="-1" role="status">
+            </p>
+            <button id="sign-out-confirm" type="button" class="outline-button sign-out-confirm">
+              {gettext("account.sign_out.confirm")}
+            </button>
+            <button id="sign-out-cancel" type="button" class="outline-button">
+              {gettext("account.sign_out.cancel")}
+            </button>
+          </div>
         </.form>
       </div>
     </div>

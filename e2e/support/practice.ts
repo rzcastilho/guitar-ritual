@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { seedPlan, signInFresh } from "./plans";
 
 export { seedPlan, signInFresh, type SeedAudio, type SeedClip, type SeedGroup } from "./plans";
 
@@ -138,4 +139,52 @@ export function columns(page: Page) {
     main: page.locator("#practice-main"),
     tools: page.locator("#practice-tools-column"),
   };
+}
+
+// The offline-from-the-kept-plan specs (065) run on the real clock in São Paulo.
+
+/** ISO weekday (Monday = 1) of today in São Paulo. */
+export function todayWeekday(): number {
+  const short = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(new Date());
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(short) + 1;
+}
+
+/** Signs in, keeps a plan, opens Practice online and waits until the week and the shell are on the device. */
+export async function keepPlanOnDevice(page: Page, groups: Parameters<typeof seedPlan>[1]) {
+  await signInFresh(page);
+  await seedPlan(page, groups);
+  await openPractice(page, groups.length === 0 || groups.every((g) => g.day !== todayWeekday()) ? "rest" : "session");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((resolve) => {
+              const open = indexedDB.open("guitar-ritual");
+              open.onerror = () => resolve(false);
+              open.onsuccess = () => {
+                const db = open.result;
+                if (!db.objectStoreNames.contains("kept_weeks")) return resolve(false);
+                const count = db.transaction("kept_weeks").objectStore("kept_weeks").count();
+                count.onsuccess = () => resolve(count.result > 0);
+                count.onerror = () => resolve(false);
+              };
+            }),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+
+  await expect
+    .poll(() => page.evaluate(async () => (await caches.keys()).includes("fm-offline-v3") && !!(await caches.match("/offline"))), {
+      timeout: 15_000,
+    })
+    .toBe(true);
+}
+
+/** Today's date in São Paulo, as the practice stamps it on its facts. */
+export function todaySaoPaulo(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }

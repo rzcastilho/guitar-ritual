@@ -582,6 +582,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
       |> assign(:clips, stored_clips(socket.assigns.clips, exercise))
       |> assign(:audio_items, stored_audio(socket.assigns.audio_items, exercise))
       |> assign_form(Exercises.change_exercise(socket.assigns.current_scope, exercise))
+      |> push_event("kept-week-stale", %{})
 
     cond do
       created? and socket.assigns.from == :plan ->

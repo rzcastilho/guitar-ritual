@@ -6,7 +6,7 @@
 
 import {BACKOFF_SECONDS} from "../plan/sync"
 import {pendingChanged, registerPendingSource} from "../states/connection"
-import {currentOwnerId} from "../session_owner"
+import {currentOwnerId, shellCsrfToken} from "../session_owner"
 import {sharedStore, type Fact, type OutboxRecord, type PracticeStore} from "./store"
 
 export const FACTS_URL = "/practice/facts"
@@ -38,6 +38,8 @@ export type OutboxOptions = {
   /** `null` disables the lock: the tab then sends only while visible. */
   locks?: LockLike | null
   visible?: () => boolean
+  /** Whether the browser says there is a connection; no request is made while it says there is none. */
+  online?: () => boolean
   now?: () => number
   timeoutMs?: number
 }
@@ -49,8 +51,10 @@ function defaultLocks(): LockLike | null {
   return locks ? (locks as unknown as LockLike) : null
 }
 
+// A page has the token in its meta tag; the offline shell has none and uses the one stored with
+// the owner's kept week (065, R-06). A refused token (`403`) holds the facts like a `401`.
 function defaultCsrfToken(): string | null {
-  return document.querySelector("meta[name='csrf-token']")?.getAttribute("content") ?? null
+  return document.querySelector("meta[name='csrf-token']")?.getAttribute("content") ?? shellCsrfToken()
 }
 
 export class Outbox {
@@ -60,6 +64,7 @@ export class Outbox {
   private readonly fetchFn: typeof fetch
   private readonly locks: LockLike | null
   private readonly visible: () => boolean
+  private readonly online: () => boolean
   private readonly now: () => number
   private readonly timeoutMs: number
 
@@ -86,6 +91,7 @@ export class Outbox {
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args))
     this.locks = options.locks === undefined ? defaultLocks() : options.locks
     this.visible = options.visible ?? (() => document.visibilityState === "visible")
+    this.online = options.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false)
     this.now = options.now ?? Date.now
     this.timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
   }
@@ -227,6 +233,9 @@ export class Outbox {
     }
     if (this.held || !this.ownerId()) return
     if (!this.locks && !this.visible()) return
+    // Offline the facts wait on the device without a request that can only fail; the browser's
+    // `online` event sends them (R-06, 065).
+    if (!this.online()) return
 
     this.running = true
     try {

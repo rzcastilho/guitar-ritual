@@ -95,6 +95,11 @@ export class NoteReader {
     return this.explained.seen ? "start" : "explain"
   }
 
+  /** True while the microphone is starting or listening, for the engine's arbitration. */
+  get active(): boolean {
+    return this.phase === "starting" || this.phase === "listening"
+  }
+
   viewState(): NoteReaderViewState {
     return {
       phase: this.phase,

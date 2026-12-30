@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {
   formatBlock,
+  formatConfirmedAt,
   formatCents,
   formatDayMonth,
   formatDecimal,
@@ -205,5 +206,29 @@ describe("showsSolfege", () => {
     expect(showsSolfege()).toBe(true)
     setLocale("en-US")
     expect(showsSolfege()).toBe(false)
+  })
+})
+
+describe("formatConfirmedAt", () => {
+  // Saturday 12 Dec 2026, 14:32 UTC.
+  const NOW = new Date("2026-12-12T18:00:00Z")
+
+  it("names the weekday and the time within six days", () => {
+    expect(formatConfirmedAt("2026-12-12T14:32:00Z", NOW, "en-US", UTC)).toBe("Saturday · 2:32 PM")
+    expect(formatConfirmedAt("2026-12-08T14:32:00Z", NOW, "en-US", UTC)).toBe("Tuesday · 2:32 PM")
+    expect(formatConfirmedAt("2026-12-08T14:32:00Z", NOW, "pt-BR", UTC)).toBe("terça-feira · 14:32")
+  })
+
+  it("shows the date and the time after six days", () => {
+    expect(formatConfirmedAt("2026-12-04T14:32:00Z", NOW, "en-US", UTC)).toBe("Dec 4, 2026 · 2:32 PM")
+    expect(formatConfirmedAt("2026-12-04T14:32:00Z", NOW, "pt-BR", UTC)).toBe("4 de dez. de 2026 · 14:32")
+  })
+
+  it("renders in the given zone", () => {
+    expect(formatConfirmedAt("2026-12-12T02:30:00Z", NOW, "en-US", "America/Sao_Paulo")).toBe("Friday · 11:30 PM")
+  })
+
+  it("keeps a plan confirmed a moment ahead of the clock as recent", () => {
+    expect(formatConfirmedAt("2026-12-12T18:05:00Z", NOW, "en-US", UTC)).toBe("Saturday · 6:05 PM")
   })
 })
