@@ -325,6 +325,7 @@ defmodule FretmonkWeb.Router do
       post "/loads/fail-next", TestSupportController, :fail_next_load
       post "/loads/delay-next", TestSupportController, :delay_next_load
       get "/practice/sessions", TestSupportController, :practice_sessions
+      post "/practice/sessions/seed", TestSupportController, :seed_practice_sessions
       get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
       post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb

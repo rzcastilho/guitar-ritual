@@ -11,6 +11,7 @@ defmodule FretmonkWeb.PracticeLive do
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Plans
   alias Fretmonk.Practice
+  alias Fretmonk.Progress
   alias FretmonkWeb.PracticeMessages
 
   @impl true
@@ -32,6 +33,13 @@ defmodule FretmonkWeb.PracticeLive do
   def handle_event("load", _params, socket),
     do: {:reply, %{status: "invalid", message: PracticeMessages.invalid_date()}, socket}
 
+  # The week streak after a completed session (062, contracts/practice-streak-protocol.md § 2).
+  def handle_event("streak", %{"date" => date}, socket) do
+    {:reply, streak_reply(socket.assigns.current_scope, date), socket}
+  end
+
+  def handle_event("streak", _params, socket), do: {:reply, %{status: "invalid"}, socket}
+
   # Rest-day choice: the blocks of another weekday, opened for the same device date.
   def handle_event("load_day", %{"date" => date, "weekday" => weekday}, socket) do
     {:reply, load_day_reply(socket.assigns.current_scope, date, weekday), socket}
@@ -48,7 +56,7 @@ defmodule FretmonkWeb.PracticeLive do
     with {:ok, date} <- parse_date(date),
          true <- is_integer(weekday) do
       case Practice.open(scope, date, weekday) do
-        {:ok, opening} -> opening_reply(opening)
+        {:ok, opening} -> opening_reply(scope, opening, date)
         :no_plan -> %{status: "no_plan"}
         {:invalid, _field} -> %{status: "invalid", message: PracticeMessages.invalid_date()}
       end
@@ -92,8 +100,29 @@ defmodule FretmonkWeb.PracticeLive do
 
   defp parse_date(_), do: :error
 
-  defp opening_reply(opening) do
-    Map.put(opening, :status, "ok")
+  # The streak never stops the day from opening: a failure sends `nil` and the hook keeps
+  # the snapshot it already has (FR-021).
+  defp opening_reply(scope, opening, date) do
+    opening
+    |> Map.put(:status, "ok")
+    |> Map.put(:streak, streak_or_nil(scope, date))
+  end
+
+  defp streak_or_nil(scope, date) do
+    Progress.streak_snapshot(scope, date)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> nil
+  end
+
+  defp streak_reply(scope, date) do
+    with {:ok, date} <- parse_date(date),
+         true <- Practice.date_in_window?(date) do
+      %{status: "ok", streak: Progress.streak_snapshot(scope, date)}
+    else
+      _ -> %{status: "invalid"}
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] -> %{status: "retry"}
   end
 
   # The Playwright timing specs read the click and paint times the engine records when this

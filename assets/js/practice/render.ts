@@ -772,7 +772,12 @@ export function renderTempoLog(state: TempoLogViewState): HTMLElement {
 
 /** The end-of-session card; the tempo lines come from the engine, which owns the tempo log. The
  *  optional `mark` is the session-end logo animation (026): decoration above the heading. */
-export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLElement | null = null): HTMLElement {
+export function renderSummary(
+  session: Session,
+  tempos: HTMLElement,
+  mark: HTMLElement | null = null,
+  streak: HTMLElement | null = null,
+): HTMLElement {
   const summary = summaryOf(session)
   const section = el("section", {
     id: "practice-summary",
@@ -790,6 +795,7 @@ export function renderSummary(session: Session, tempos: HTMLElement, mark: HTMLE
         minutes: t("practice.header.total", {minutes: summary.minutes}),
       }),
     ),
+    ...(streak ? [streak] : []),
     tempos,
     el("a", {id: "practice-summary-plan-link", href: "/plan", class: "practice-link"}, t("practice.summary.plan_link")),
     el(

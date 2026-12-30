@@ -29,6 +29,7 @@ defmodule FretmonkWeb.ProgressLive do
         rows?: false,
         rows_loaded?: false,
         load_failed?: false,
+        streak: nil,
         older_history_recorded_on: nil
       )
       |> stream_configure(:rows, dom_id: &"progress-row-#{&1.key}")
@@ -63,6 +64,8 @@ defmodule FretmonkWeb.ProgressLive do
     params = get_connect_params(socket) || %{}
     base = Progress.resolve_week(scope, params["time_zone"], params["today"])
 
+    socket = load_streak(socket, scope, base)
+
     try do
       has_data? = Progress.has_data?(scope)
       earliest = if has_data?, do: Progress.earliest_monday(scope, base), else: base.monday
@@ -82,6 +85,16 @@ defmodule FretmonkWeb.ProgressLive do
           requested_monday: base.monday
         )
     end
+  end
+
+  # The streak describes the current week and the whole history, so it is loaded once per mount
+  # and never by week navigation. Its failure is its own: the rest of the screen still renders.
+  defp load_streak(socket, scope, base) do
+    FaultInjection.maybe_fail!({:load, "progress_streak"}, scope.user.id)
+    assign(socket, streak: Progress.streak(scope, base))
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      assign(socket, streak: :failed)
   end
 
   # Users with no data ever see the sample week; `?week=` is ignored and the address is kept.
@@ -223,6 +236,8 @@ defmodule FretmonkWeb.ProgressLive do
       <p :if={is_nil(@week)} id="progress-loading" class="progress-loading" aria-busy="true">
         {gettext("progress.loading")}
       </p>
+
+      <.week_streak :if={@streak} streak={@streak} />
 
       <p
         :if={@summary && @summary.mode == :sample}

@@ -189,6 +189,19 @@
     "other": "{count} andamentos registrados"
   },
   "practice.summary.no_tempos": "Nenhum andamento limpo registrado hoje",
+  "practice.summary.streak.current": {
+    "one": "{count} semana seguida",
+    "other": "{count} semanas seguidas"
+  },
+  "practice.summary.streak.longest": {
+    "one": "Maior sequência: {count} semana",
+    "other": "Maior sequência: {count} semanas"
+  },
+  "practice.summary.streak.days": "Esta semana",
+  "practice.summary.streak.day.practiced": "praticou",
+  "practice.summary.streak.day.today": "hoje",
+  "practice.summary.streak.day.today_practiced": "hoje, praticou",
+  "practice.summary.streak.saved": "Sessão salva. Sua sequência aparece quando a conexão voltar.",
   "practice.rest.title": "Hoje é dia de descanso.",
   "practice.rest.prompt": "Quer praticar os blocos de outro dia?",
   "practice.rest.day_blocks": {

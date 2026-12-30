@@ -189,6 +189,19 @@
     "other": "{count} tempos logged"
   },
   "practice.summary.no_tempos": "No clean tempos logged today",
+  "practice.summary.streak.current": {
+    "one": "{count} week in a row",
+    "other": "{count} weeks in a row"
+  },
+  "practice.summary.streak.longest": {
+    "one": "Longest streak: {count} week",
+    "other": "Longest streak: {count} weeks"
+  },
+  "practice.summary.streak.days": "This week",
+  "practice.summary.streak.day.practiced": "practiced",
+  "practice.summary.streak.day.today": "today",
+  "practice.summary.streak.day.today_practiced": "today, practiced",
+  "practice.summary.streak.saved": "Session saved. Your streak appears when the connection returns.",
   "practice.rest.title": "Today is a rest day.",
   "practice.rest.prompt": "Want to practice the blocks of another day?",
   "practice.rest.day_blocks": {

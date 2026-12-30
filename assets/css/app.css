@@ -10476,3 +10476,156 @@ button.clip-thumb:hover .clip-thumb-play {
     flex: 1 1 auto;
   }
 }
+
+/* @tokens-only begin week-streak */
+/* Week streak (062, contracts/ui-streak.md § 2, § 4): figures and the seven days of the week.
+   Practiced = check shape, today = ring and visible label, neutral = small dot; no state is
+   drawn by color alone and none uses a danger or warning color. */
+.week-streak {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4) var(--fm-space-8);
+  align-items: baseline;
+}
+
+.week-streak p {
+  margin: 0;
+}
+
+.week-streak-current {
+  flex: 1 1 auto;
+  font-size: var(--fm-font-size-h3);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.week-streak-longest,
+.week-streak-saved {
+  color: var(--fm-color-text-secondary);
+}
+
+.week-streak-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--fm-size-target-compact), 1fr));
+  gap: var(--fm-space-2);
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-streak-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fm-space-2);
+  min-inline-size: var(--fm-size-target-compact);
+  font-size: var(--fm-font-size-caption);
+  color: var(--fm-color-text-secondary);
+}
+
+.week-streak-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fm-space-10);
+  block-size: var(--fm-space-10);
+  border-radius: var(--fm-radius-circle);
+  border: var(--fm-border-width-emphasis) solid transparent;
+  font-weight: var(--fm-font-weight-bold);
+  line-height: 1;
+}
+
+.week-streak-day[data-practiced="false"] .week-streak-mark::after {
+  content: "";
+  inline-size: var(--fm-space-2);
+  block-size: var(--fm-space-2);
+  border-radius: var(--fm-radius-circle);
+  background: var(--fm-color-border-neutral-emphasis);
+}
+
+.week-streak-day[data-practiced="true"] .week-streak-mark {
+  background: var(--fm-color-accent-default);
+  color: var(--fm-color-bg-page);
+}
+
+.week-streak-day[data-today="true"] {
+  color: var(--fm-color-text-primary);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.week-streak-day[data-today="true"] .week-streak-mark {
+  border-color: var(--fm-color-accent-default);
+}
+
+/* Progress block (062, contracts/ui-streak.md § 1, § 4): the two stats sit side by side while
+   they fit and stack when they no longer do (04 § 1); the seven days always take one full row. */
+.week-streak-card {
+  flex-direction: row;
+  padding: var(--fm-space-9);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-xl);
+  background: var(--fm-color-bg-surface);
+}
+
+.week-streak-heading {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fm-font-size-h3);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.week-streak-stat {
+  display: flex;
+  flex: 1 1 min(var(--progress-tile-measure), 100%);
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  min-inline-size: 0;
+}
+
+.week-streak-label,
+.week-streak-note,
+.week-streak-ended {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.week-streak-ended {
+  flex: 1 1 100%;
+}
+
+.week-streak-value {
+  font-size: var(--fm-font-size-h3);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.week-streak-stat:focus-visible,
+.week-streak-days:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+/* From 320 points the seven days (each at least 36 wide) must still fit one row: the row uses the
+   card's full inner width, padding included. */
+@media (max-width: 420px) {
+  .week-streak-card {
+    padding-inline: var(--fm-space-5);
+  }
+
+  .week-streak-days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--fm-space-1);
+    flex-basis: calc(100% + 2 * var(--fm-space-5));
+    margin-inline: calc(-1 * var(--fm-space-5));
+  }
+
+  .week-streak-day {
+    min-inline-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-streak-mark {
+    transition: none;
+  }
+}
+/* @tokens-only end week-streak */

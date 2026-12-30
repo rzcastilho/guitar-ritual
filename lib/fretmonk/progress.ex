@@ -14,7 +14,7 @@ defmodule Fretmonk.Progress do
   alias Fretmonk.Plans
   alias Fretmonk.Plans.{Block, Plan}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
-  alias Fretmonk.Progress.{Meter, Sample}
+  alias Fretmonk.Progress.{Meter, Sample, Streak}
   alias Fretmonk.{Clock, Practice, Repo}
 
   @repo_opts [log: false]
@@ -246,6 +246,109 @@ defmodule Fretmonk.Progress do
         ),
       today_weekday: week.today_weekday
     }
+  end
+
+  @type streak_day :: %{
+          weekday: 1..7,
+          date: Date.t(),
+          practiced?: boolean(),
+          today?: boolean()
+        }
+
+  @type streak_view :: %{
+          state: Streak.state(),
+          current: non_neg_integer(),
+          longest: non_neg_integer(),
+          last_run: non_neg_integer(),
+          days: [streak_day()]
+        }
+
+  @doc """
+  The week streak view model of the Progress screen (data-model.md § 2.5).
+
+  `week` is the base (current) week from `resolve_week/3`, never a browsed week. Counts every
+  completed session of the user up to the end of that week, whatever the plan or tier; tempo
+  entries and the sample week never feed it. Database failures raise for the caller to rescue.
+  """
+  @spec streak(Scope.t(), week()) :: streak_view()
+  def streak(%Scope{user: user}, week) do
+    figures = user.id |> counted_mondays(week.sunday) |> Streak.compute(week.monday)
+    practiced = practiced_dates(user.id, week.monday, week.sunday)
+
+    %{
+      state: Streak.state(figures),
+      current: figures.current,
+      longest: figures.longest,
+      last_run: figures.last_run,
+      days:
+        for offset <- 0..6 do
+          date = Date.add(week.monday, offset)
+
+          %{
+            weekday: offset + 1,
+            date: date,
+            practiced?: MapSet.member?(practiced, date),
+            today?: date == week.today
+          }
+        end
+    }
+  end
+
+  @doc """
+  The JSON-ready streak snapshot for the practice screen (data-model.md § 3).
+
+  `date` is the device date, already inside `Practice.date_in_window?/1`. Database failures
+  raise for the caller to rescue.
+  """
+  @spec streak_snapshot(Scope.t(), Date.t()) :: %{
+          week: String.t(),
+          practiced: [1..7],
+          run_before: non_neg_integer(),
+          longest: non_neg_integer(),
+          last_run: non_neg_integer(),
+          ever: boolean()
+        }
+  def streak_snapshot(%Scope{user: user}, %Date{} = date) do
+    monday = Date.beginning_of_week(date, :monday)
+    sunday = Date.add(monday, 6)
+    figures = user.id |> counted_mondays(sunday) |> Streak.compute(monday)
+    practiced = practiced_dates(user.id, monday, sunday)
+
+    %{
+      week: Date.to_iso8601(monday),
+      practiced: practiced_weekdays(practiced, monday),
+      run_before: figures.run_before,
+      longest: figures.longest,
+      last_run: figures.last_run,
+      ever: figures.ever?
+    }
+  end
+
+  # Mondays (ascending, unique) of the weeks with a completed session dated up to `until`.
+  defp counted_mondays(user_id, until) do
+    Repo.all(
+      from(s in CompletedSession,
+        where: s.user_id == ^user_id and s.date <= ^until,
+        distinct: true,
+        select: fragment("date_trunc('week', ?)::date", s.date),
+        order_by: fragment("date_trunc('week', ?)::date", s.date)
+      ),
+      @repo_opts
+    )
+  end
+
+  defp practiced_weekdays(practiced, monday) do
+    for offset <- 0..6, MapSet.member?(practiced, Date.add(monday, offset)), do: offset + 1
+  end
+
+  defp practiced_dates(user_id, monday, sunday) do
+    from(s in CompletedSession,
+      where: s.user_id == ^user_id and s.date >= ^monday and s.date <= ^sunday,
+      distinct: true,
+      select: s.date
+    )
+    |> Repo.all(@repo_opts)
+    |> MapSet.new()
   end
 
   @doc """

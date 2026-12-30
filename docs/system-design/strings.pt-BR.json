@@ -668,6 +668,41 @@
   "progress.tempo.started": "Começou em {first} bpm · faltam {remaining}",
   "progress.tempo.reached": "Começou em {first} bpm · alvo atingido",
   "progress.tempo.empty": "Nenhum andamento registrado ainda. Durante a prática, use \"Registrar andamento limpo\" em cada bloco.",
+  "progress.streak.heading": "Sua sequência de prática",
+  "progress.streak.current": {
+    "one": "{count} semana seguida",
+    "other": "{count} semanas seguidas"
+  },
+  "progress.streak.current.label": "Semanas seguidas",
+  "progress.streak.longest": {
+    "one": "{count} semana",
+    "other": "{count} semanas"
+  },
+  "progress.streak.longest.label": "Maior sequência",
+  "progress.streak.keep": "Uma sessão nesta semana mantém a sequência.",
+  "progress.streak.ended": {
+    "one": "Sua última sequência foi de {count} semana. Uma sessão nesta semana começa uma nova.",
+    "other": "Sua última sequência foi de {count} semanas. Uma sessão nesta semana começa uma nova."
+  },
+  "progress.streak.invite": "Termine sua primeira sessão para começar uma sequência.",
+  "progress.streak.days": "Esta semana",
+  "progress.streak.day.practiced": "praticou",
+  "progress.streak.day.today": "hoje",
+  "progress.streak.day.today_practiced": "hoje, praticou",
+  "progress.streak.failed": "Não foi possível carregar sua sequência. Recarregue a página para tentar de novo.",
+  "practice.summary.streak.current": {
+    "one": "{count} semana seguida",
+    "other": "{count} semanas seguidas"
+  },
+  "practice.summary.streak.longest": {
+    "one": "Maior sequência: {count} semana",
+    "other": "Maior sequência: {count} semanas"
+  },
+  "practice.summary.streak.days": "Esta semana",
+  "practice.summary.streak.day.practiced": "praticou",
+  "practice.summary.streak.day.today": "hoje",
+  "practice.summary.streak.day.today_practiced": "hoje, praticou",
+  "practice.summary.streak.saved": "Sessão salva. Sua sequência aparece quando a conexão voltar.",
   "state.loading": "Carregando",
   "state.loadingExercises": "Carregando exercícios",
   "state.saving": "Salvando…",

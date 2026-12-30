@@ -45,6 +45,122 @@ defmodule FretmonkWeb.ProgressComponents do
     """
   end
 
+  attr :streak, :any,
+    required: true,
+    doc: "the `Progress.streak/2` view model, or `:failed` when it could not be loaded"
+
+  @doc """
+  The week streak block (contracts/ui-streak.md § 1). It describes the current week and the
+  account's run, never the browsed week. Practiced days are a check, today a ring with its label,
+  other days a small dot; no state relies on color alone and none is a "missed" state.
+  """
+  def week_streak(%{streak: :failed} = assigns) do
+    ~H"""
+    <section
+      id="progress-streak"
+      class="week-streak week-streak-card progress-streak"
+      data-state="failed"
+      aria-labelledby="progress-streak-heading"
+    >
+      <h2 id="progress-streak-heading" class="week-streak-heading">
+        {gettext("progress.streak.heading")}
+      </h2>
+      <p id="progress-streak-failed" class="week-streak-saved">
+        {gettext("progress.streak.failed")}
+      </p>
+    </section>
+    """
+  end
+
+  def week_streak(assigns) do
+    ~H"""
+    <section
+      id="progress-streak"
+      class="week-streak week-streak-card progress-streak"
+      data-state={@streak.state}
+      aria-labelledby="progress-streak-heading"
+    >
+      <h2 id="progress-streak-heading" class="week-streak-heading">
+        {gettext("progress.streak.heading")}
+      </h2>
+
+      <p :if={@streak.state == :none} id="progress-streak-invite" class="week-streak-saved">
+        {gettext("progress.streak.invite")}
+      </p>
+
+      <div
+        :if={@streak.state in [:running, :pending]}
+        id="progress-streak-current"
+        class="week-streak-stat week-streak-current"
+        tabindex="0"
+      >
+        <p class="week-streak-label">{gettext("progress.streak.current.label")}</p>
+        <p class="week-streak-value">
+          {ngettext(
+            "progress.streak.current",
+            "progress.streak.current.other",
+            @streak.current,
+            count: @streak.current
+          )}
+        </p>
+        <p :if={@streak.state == :pending} id="progress-streak-keep" class="week-streak-note">
+          {gettext("progress.streak.keep")}
+        </p>
+      </div>
+
+      <p :if={@streak.state == :ended} id="progress-streak-ended" class="week-streak-ended">
+        {ngettext(
+          "progress.streak.ended",
+          "progress.streak.ended.other",
+          @streak.last_run,
+          count: @streak.last_run
+        )}
+      </p>
+
+      <div
+        :if={@streak.state != :none}
+        id="progress-streak-longest"
+        class="week-streak-stat week-streak-longest"
+        tabindex="0"
+      >
+        <p class="week-streak-label">{gettext("progress.streak.longest.label")}</p>
+        <p class="week-streak-value">
+          {ngettext(
+            "progress.streak.longest",
+            "progress.streak.longest.other",
+            @streak.longest,
+            count: @streak.longest
+          )}
+        </p>
+      </div>
+
+      <ol
+        :if={@streak.state != :none}
+        id="progress-streak-days"
+        class="week-streak-days"
+        aria-label={gettext("progress.streak.days")}
+        tabindex="0"
+      >
+        <li
+          :for={day <- @streak.days}
+          id={"progress-streak-day-#{day.weekday}"}
+          class="week-streak-day"
+          data-practiced={to_string(day.practiced?)}
+          data-today={to_string(day.today?)}
+        >
+          <span class="week-streak-mark" aria-hidden="true">{if day.practiced?, do: "✓"}</span>
+          <span class="week-streak-day-label" aria-hidden="true">
+            {if day.today?,
+              do: String.capitalize(gettext("progress.streak.day.today")),
+              else: weekday_short(day.weekday)}
+          </span>
+          <span class="progress-sr-only">{streak_day_text(day)}</span>
+        </li>
+      </ol>
+    </section>
+    """
+  end
+
   attr :id, :string, required: true
   attr :label, :string, required: true
   attr :value, :integer, required: true
@@ -217,6 +333,17 @@ defmodule FretmonkWeb.ProgressComponents do
 
   defp day_text(day),
     do: gettext("progress.chart.day", day: Day.label(day.weekday), minutes: day.minutes)
+
+  defp streak_day_text(day) do
+    name = Day.label(day.weekday)
+
+    case {day.today?, day.practiced?} do
+      {true, true} -> "#{name}, #{gettext("progress.streak.day.today_practiced")}"
+      {true, false} -> "#{name}, #{gettext("progress.streak.day.today")}"
+      {false, true} -> "#{name}, #{gettext("progress.streak.day.practiced")}"
+      {false, false} -> name
+    end
+  end
 
   defp weekday_in_sentence(1), do: gettext("progress.weekday.in_sentence.1")
   defp weekday_in_sentence(2), do: gettext("progress.weekday.in_sentence.2")
