@@ -96,8 +96,8 @@ defmodule FretmonkWeb.EmailLinkControllerTest do
       assert redirected_to(conn) == "/account/name?return_to=%2Fplan%2Fweek"
       assert get_session(conn, :user_token)
 
-      user =
-        Repo.get_by!(Fretmonk.Accounts.User, provider: :email, provider_uid: "new@example.com")
+      user = user_by_method!(:email, "new@example.com")
+      assert user.provider == :email
 
       assert is_nil(user.name)
 
@@ -384,10 +384,7 @@ defmodule FretmonkWeb.EmailLinkControllerTest do
       assert redirected_to(conn) == "/account/name"
       assert get_session(conn, :user_token)
 
-      assert Repo.get_by!(Fretmonk.Accounts.User,
-               provider: :email,
-               provider_uid: "new@example.com"
-             )
+      assert user_by_method!(:email, "new@example.com")
     end
 
     test "pressing the button for a Google-held address shows the Google page", %{conn: conn} do
@@ -422,6 +419,234 @@ defmodule FretmonkWeb.EmailLinkControllerTest do
 
       assert redirected_to(conn) == "/plan/week"
       assert {:ok, _} = EmailSignIn.peek(token)
+    end
+  end
+
+  describe "a link that adds an address" do
+    # Asks for an add link as `user`, runs the delivery job and returns the raw token.
+    defp add_link_for(user, address) do
+      assert {:ok, :queued} =
+               EmailSignIn.request_link(address,
+                 purpose: :add_method,
+                 user_id: user.id,
+                 locale: "en-US",
+                 place: "127.0.0.1"
+               )
+
+      link = Repo.get_by!(EmailSignInLink, email: address)
+      assert :ok = perform_job(DeliverSignInLink, %{"link_id" => link.id})
+      assert_received {:email, email}
+      [_, token] = Regex.run(~r{/auth/email/open\?token=([A-Za-z0-9_%-]+)}, email.text_body)
+      URI.decode_www_form(token)
+    end
+
+    test "opened signed in as the asking account adds the address and goes to the screen", %{
+      conn: conn
+    } do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+
+      conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert redirected_to(conn) == "/account/sign-in-methods"
+      assert Phoenix.Flash.get(conn.assigns.flash, :sign_in_methods) == "email_added"
+      assert user_by_method!(:email, "new@example.com").id == user.id
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+    end
+
+    test "the browser stays signed in and no second session is made", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+
+      conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert Repo.aggregate(Fretmonk.Accounts.UserSession, :count) == 1
+      assert get_session(conn, :user_token)
+    end
+
+    test "opened signed out shows the wrong-account page and keeps the link", %{conn: conn} do
+      user = user_with_methods(:google, google_email: "owner@example.com", name: "Owner Name")
+      token = add_link_for(user, "new@example.com")
+
+      conn = get(conn, ~p"/auth/email/open?#{[token: token]}")
+
+      body = html_response(conn, 200)
+      assert body =~ ~s(id="email-link-wrong-account")
+      assert body =~ ~s(id="email-link-wrong-account-sign-in")
+      refute body =~ "new@example.com"
+      refute body =~ "owner@example.com"
+      refute body =~ "Owner Name"
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert is_nil(user_by_method(:email, "new@example.com"))
+      assert get_resp_header(conn, "cache-control") == ["no-store, private"]
+      assert get_resp_header(conn, "referrer-policy") == ["no-referrer"]
+    end
+
+    test "opened as another account shows the wrong-account page and keeps the link", %{
+      conn: conn
+    } do
+      asker = user_with_methods(:google)
+      other = user_with_methods(:google)
+      token = add_link_for(asker, "new@example.com")
+
+      conn = conn |> log_in_user(other) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert html_response(conn, 200) =~ ~s(id="email-link-wrong-account")
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert is_nil(user_by_method(:email, "new@example.com"))
+      assert {:ok, %{user_id: user_id}} = EmailSignIn.peek(token)
+      assert user_id == asker.id
+    end
+
+    test "a POST never uses it", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+
+      conn = conn |> log_in_user(user) |> post(~p"/auth/email/open", %{"token" => token})
+
+      assert html_response(conn, 200) =~ ~s(id="email-link-wrong-account")
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert is_nil(user_by_method(:email, "new@example.com"))
+    end
+
+    test "works once: a second opening shows the expired page", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+      conn = log_in_user(conn, user)
+
+      assert redirected_to(get(conn, ~p"/auth/email/open?#{[token: token]}")) ==
+               "/account/sign-in-methods"
+
+      again = get(recycle(conn), ~p"/auth/email/open?#{[token: token]}")
+      assert html_response(again, 200) =~ ~s(id="email-link-expired")
+    end
+
+    test "after the account is deleted shows the expired page", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+      Repo.delete!(user)
+
+      conn = get(conn, ~p"/auth/email/open?#{[token: token]}")
+
+      assert html_response(conn, 200) =~ ~s(id="email-link-expired")
+    end
+
+    test "when an address was connected meanwhile reports it and uses the link up", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+      {:ok, _} = Fretmonk.Accounts.SignInMethods.add_email(user.id, "first@example.com")
+
+      conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert redirected_to(conn) == "/account/sign-in-methods"
+      assert Phoenix.Flash.get(conn.assigns.flash, :sign_in_methods) == "email_already"
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+    end
+
+    test "when another account took the address meanwhile reports it", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+      email_user_fixture("new@example.com")
+
+      conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :sign_in_methods) == "email_taken"
+      assert is_nil(method_of(user, :email))
+    end
+
+    test "when a Google account holds the address meanwhile reports it", %{conn: conn} do
+      user = user_with_methods(:google)
+      token = add_link_for(user, "new@example.com")
+      _holder = user_with_methods(:google, google_email: "new@example.com")
+
+      conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :sign_in_methods) == "email_taken_google"
+    end
+
+    for {reason, holder_opts} <- [
+          {"email_taken", [kind: :email]},
+          {"email_taken_google", [kind: :google]}
+        ] do
+      test "the #{reason} refusal uses the link up, names nothing and changes neither account", %{
+        conn: conn
+      } do
+        user = user_with_methods(:google, name: "Asker Name")
+        token = add_link_for(user, "held@example.com")
+
+        holder =
+          case unquote(holder_opts)[:kind] do
+            :email ->
+              email_user_fixture("held@example.com", name: "Holder Secret")
+
+            :google ->
+              user_with_methods(:google, google_email: "held@example.com", name: "Holder Secret")
+          end
+
+        holder_before = Repo.reload!(holder)
+        user_before = Repo.reload!(user)
+
+        conn = conn |> log_in_user(user) |> get(~p"/auth/email/open?#{[token: token]}")
+
+        assert redirected_to(conn) == "/account/sign-in-methods"
+        assert Phoenix.Flash.get(conn.assigns.flash, :sign_in_methods) == unquote(reason)
+        assert conn.assigns.flash == %{"sign_in_methods" => unquote(reason)}
+        refute conn.resp_body =~ "Holder Secret"
+        refute conn.resp_body =~ "held@example.com"
+
+        # The browser is still the asking account's, the link is gone and nothing else moved.
+        assert Repo.aggregate(EmailSignInLink, :count) == 0
+        assert Repo.aggregate(Fretmonk.Accounts.UserSession, :count) == 1
+        assert Repo.reload!(user) == user_before
+        assert Repo.reload!(holder) == holder_before
+        assert is_nil(method_of(user, :email))
+        assert Repo.all(Fretmonk.Accounts.SignInMethodNotice) == []
+
+        # Opening it again finds nothing: the refusal consumed it.
+        again = get(build_conn(), ~p"/auth/email/open?#{[token: token]}")
+        assert html_response(again, 200) =~ ~s(id="email-link-expired")
+      end
+    end
+  end
+
+  describe "an address held by a Google account: connecting it (spec 067)" do
+    alias Fretmonk.Accounts.{SignInMethodProof, User}
+
+    test "shows both buttons, uses up the link, signs nobody in and writes the proof", %{
+      conn: conn
+    } do
+      holder = user_fixture(%{email: "ana@example.com"})
+      before = Repo.aggregate(User, :count)
+      {conn, token} = ask_for_link(conn, "ana@example.com")
+
+      conn = get(conn, ~p"/auth/email/open?#{[token: token]}")
+      doc = conn |> html_response(200) |> LazyHTML.from_document()
+
+      assert Enum.count(LazyHTML.query(doc, "#google-sign-in")) == 1
+      assert Enum.count(LazyHTML.query(doc, "#email-link-connect")) == 1
+      assert Enum.count(LazyHTML.query(doc, "#email-link-connect-text")) == 1
+
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+      assert Repo.aggregate(User, :count) == before
+      refute get_session(conn, :user_token)
+
+      assert [%SignInMethodProof{kind: :connect_email} = proof] = Repo.all(SignInMethodProof)
+      assert proof.user_id == holder.id
+      assert proof.email == "ana@example.com"
+      assert is_nil(proof.session_id)
+
+      token = get_session(conn, "connect_proof")
+      assert is_binary(token)
+      assert proof.token_hash == :crypto.hash(:sha256, token)
+    end
+
+    test "the page for an address with no account writes no proof", %{conn: conn} do
+      {conn, token} = ask_for_link(conn, "new@example.com")
+      conn = get(conn, ~p"/auth/email/open?#{[token: token]}")
+
+      assert redirected_to(conn)
+      assert Repo.aggregate(Fretmonk.Accounts.SignInMethodProof, :count) == 0
+      refute get_session(conn, "connect_proof")
     end
   end
 end

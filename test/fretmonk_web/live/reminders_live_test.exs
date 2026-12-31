@@ -97,7 +97,11 @@ defmodule FretmonkWeb.RemindersLiveTest do
   test "the account menu link sits before the install entry and the export link", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/account/reminders")
     assert has_element?(view, "#account-reminders-link[href='/account/reminders']")
-    assert has_element?(view, "#account-reminders-link + #account-install + #account-export-link")
+
+    assert has_element?(
+             view,
+             "#account-reminders-link + #account-sign-in-methods-link + #account-install + #account-export-link"
+           )
   end
 
   describe "zone offer" do

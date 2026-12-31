@@ -46,7 +46,7 @@ defmodule Fretmonk.Accounts.SignInEmail do
   @doc """
   Builds the message for `link` (its `email` and `locale`) carrying the raw `token`.
 
-  The token appears once, in the button URL `https://<host>/auth/email/open?token=<token>`.
+  The wording follows `link.purpose`: sign-in (066) or add-address (067). The token appears once, in the button URL `https://<host>/auth/email/open?token=<token>`.
   """
   @spec build(EmailSignInLink.t(), String.t()) :: Swoosh.Email.t()
   def build(%EmailSignInLink{} = link, token) when is_binary(token) do
@@ -56,7 +56,7 @@ defmodule Fretmonk.Accounts.SignInEmail do
     privacy_url = FretmonkWeb.Endpoint.url() <> "/privacy"
 
     Gettext.with_locale(FretmonkWeb.Gettext, Languages.gettext_locale(link.locale), fn ->
-      texts = texts(config)
+      texts = texts(link.purpose, config)
       links = %{open: url, terms: terms_url, privacy: privacy_url}
 
       SwooshEmail.new()
@@ -66,7 +66,7 @@ defmodule Fretmonk.Accounts.SignInEmail do
       |> SwooshEmail.text_body(text_body(texts, links))
       |> SwooshEmail.html_body(html_body(texts, links))
       |> SwooshEmail.put_provider_option(:message_stream, config[:message_stream] || "outbound")
-      |> SwooshEmail.put_provider_option(:tag, "sign-in")
+      |> SwooshEmail.put_provider_option(:tag, tag(link.purpose))
       |> SwooshEmail.put_provider_option(:track_opens, false)
       |> SwooshEmail.put_provider_option(:track_links, "None")
     end)
@@ -75,7 +75,25 @@ defmodule Fretmonk.Accounts.SignInEmail do
   defp from_address(config),
     do: config[:from_email] || "no-reply@" <> FretmonkWeb.Endpoint.host()
 
-  defp texts(config) do
+  defp tag(:add_method), do: "sign-in-method"
+  defp tag(_purpose), do: "sign-in"
+
+  # The add-address message (spec 067, contracts/email.md § 1) says what the link does and nothing
+  # about the account: it reads the same for an address held elsewhere and one that is free.
+  defp texts(:add_method, config) do
+    %{
+      from_name: gettext("sign_in_email.from_name"),
+      subject: gettext("sign_in_methods.email.add.subject"),
+      heading: gettext("sign_in_methods.email.add.heading"),
+      button: gettext("sign_in_methods.email.add.button"),
+      validity: gettext("sign_in_email.validity", minutes: ttl_minutes(config)),
+      ignore: gettext("sign_in_email.ignore"),
+      terms: gettext("sign_in_email.terms"),
+      privacy: gettext("sign_in_email.privacy")
+    }
+  end
+
+  defp texts(_purpose, config) do
     %{
       from_name: gettext("sign_in_email.from_name"),
       subject: gettext("sign_in_email.subject"),

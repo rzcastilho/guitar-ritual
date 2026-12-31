@@ -108,7 +108,7 @@ test("US3: axe finds no violations with the menu open", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("011 US2 / 026: Tab order in the open panel is the language items, the theme items, the session-end animation items, Reminders, Install app, Export my data, Delete account, then Sign out", async ({ page }) => {
+test("011 US2 / 026: Tab order in the open panel is the language items, the theme items, the session-end animation items, Reminders, Sign-in methods, Install app, Export my data, Delete account, then Sign out", async ({ page }) => {
   await signIn(page, { sub: "e2e-theme-tab" });
   await page.locator(trigger).click();
   // Opening the panel focuses its first control, the first language item.
@@ -121,6 +121,7 @@ test("011 US2 / 026: Tab order in the open panel is the language items, the them
     "session-end-animation-on",
     "session-end-animation-off",
     "account-reminders-link",
+    "account-sign-in-methods-link",
     "account-install-button",
     "account-export-link",
     "account-delete-link",

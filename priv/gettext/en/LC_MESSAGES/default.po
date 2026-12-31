@@ -140,12 +140,12 @@ msgstr "Fretmonk can't be opened without internet. Check your connection and try
 msgid "offline.notice.try_again"
 msgstr "Try again"
 
-#: lib/fretmonk/accounts.ex:179
+#: lib/fretmonk/accounts.ex:279
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Person"
 
-#: lib/fretmonk_web/controllers/auth_controller.ex:153
+#: lib/fretmonk_web/controllers/auth_controller.ex:285
 #, elixir-autogen, elixir-format
 msgid "page_title.sign_in_outcome"
 msgstr "Finishing sign-in"
@@ -160,17 +160,12 @@ msgstr "Continue"
 msgid "sign_in.popup.working"
 msgstr "Finishing sign-in…"
 
-#: lib/fretmonk_web/components/account_menu.ex:36
+#: lib/fretmonk_web/components/account_menu.ex:38
 #, elixir-autogen, elixir-format
 msgid "account.menu.open"
 msgstr "%{name}'s account menu"
 
-#: lib/fretmonk_web/components/account_menu.ex:131
-#, elixir-autogen, elixir-format
-msgid "account.provider.google"
-msgstr "Signed in with Google"
-
-#: lib/fretmonk_web/components/account_menu.ex:111
+#: lib/fretmonk_web/components/account_menu.ex:120
 #: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
@@ -737,22 +732,22 @@ msgstr "Templates can't be changed. Use Customize to make your own copy."
 msgid "page_title.template"
 msgstr "Exercise template"
 
-#: lib/fretmonk_web/components/account_menu.ex:180
+#: lib/fretmonk_web/components/account_menu.ex:192
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Theme"
 
-#: lib/fretmonk_web/components/account_menu.ex:245
+#: lib/fretmonk_web/components/account_menu.ex:257
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "System"
 
-#: lib/fretmonk_web/components/account_menu.ex:246
+#: lib/fretmonk_web/components/account_menu.ex:258
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Dark"
 
-#: lib/fretmonk_web/components/account_menu.ex:247
+#: lib/fretmonk_web/components/account_menu.ex:259
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Light"
@@ -1585,7 +1580,7 @@ msgstr "Plan deleted."
 msgid "plan.empty.pick_ready_made"
 msgstr "Pick a ready-made plan"
 
-#: lib/fretmonk/data_export.ex:213
+#: lib/fretmonk/data_export.ex:226
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:316
 #, elixir-autogen, elixir-format
@@ -2305,17 +2300,17 @@ msgstr[1] "%{count} videos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:219
+#: lib/fretmonk_web/components/account_menu.ex:231
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Session-end animation"
 
-#: lib/fretmonk_web/components/account_menu.ex:237
+#: lib/fretmonk_web/components/account_menu.ex:249
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Off"
 
-#: lib/fretmonk_web/components/account_menu.ex:236
+#: lib/fretmonk_web/components/account_menu.ex:248
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "On"
@@ -3024,42 +3019,42 @@ msgstr "Loops"
 msgid "material.unavailable"
 msgstr "This material could not be shown."
 
-#: lib/fretmonk_web/components/account_menu.ex:151
+#: lib/fretmonk_web/components/account_menu.ex:163
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Language"
 
-#: lib/fretmonk_web/format.ex:29
+#: lib/fretmonk_web/format.ex:31
 #, elixir-autogen, elixir-format
 msgid "format.decimal.group"
 msgstr ","
 
-#: lib/fretmonk_web/format.ex:33
+#: lib/fretmonk_web/format.ex:35
 #, elixir-autogen, elixir-format
 msgid "format.decimal.separator"
 msgstr "."
 
-#: lib/fretmonk_web/format.ex:48
+#: lib/fretmonk_web/format.ex:50
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.few"
 msgstr "%{count}rd"
 
-#: lib/fretmonk_web/format.ex:46
+#: lib/fretmonk_web/format.ex:48
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.one"
 msgstr "%{count}st"
 
-#: lib/fretmonk_web/format.ex:49
+#: lib/fretmonk_web/format.ex:51
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.other"
 msgstr "%{count}th"
 
-#: lib/fretmonk_web/format.ex:47
+#: lib/fretmonk_web/format.ex:49
 #, elixir-autogen, elixir-format
 msgid "format.ordinal.two"
 msgstr "%{count}nd"
 
-#: lib/fretmonk_web/components/account_menu.ex:92
+#: lib/fretmonk_web/components/account_menu.ex:101
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr "Export my data"
@@ -3165,7 +3160,7 @@ msgstr "Exporting needs a connection. It will be available again when you're bac
 msgid "account.export.page_title"
 msgstr "Export my data"
 
-#: lib/fretmonk_web/components/account_menu.ex:99
+#: lib/fretmonk_web/components/account_menu.ex:108
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr "Delete account"
@@ -4415,7 +4410,7 @@ msgstr "today, practiced"
 msgid "progress.streak.failed"
 msgstr "Your streak could not be loaded. Reload the page to try again."
 
-#: lib/fretmonk_web/components/account_menu.ex:66
+#: lib/fretmonk_web/components/account_menu.ex:68
 #, elixir-autogen, elixir-format
 msgid "account.reminders.menu"
 msgstr "Reminders"
@@ -4590,37 +4585,37 @@ msgstr "Three reminders in a row could not be delivered, so we stopped sending t
 msgid "reminders.stopped.title"
 msgstr "Reminders stopped"
 
-#: lib/fretmonk_web/components/account_menu.ex:76
+#: lib/fretmonk_web/components/account_menu.ex:85
 #, elixir-autogen, elixir-format
 msgid "account.install.menu"
 msgstr "Install app"
 
-#: lib/fretmonk_web/components/account_menu.ex:80
+#: lib/fretmonk_web/components/account_menu.ex:89
 #, elixir-autogen, elixir-format
 msgid "account.install.step_menu"
 msgstr "Open your browser's menu, or the Share button on iPhone and iPad."
 
-#: lib/fretmonk_web/components/account_menu.ex:81
+#: lib/fretmonk_web/components/account_menu.ex:90
 #, elixir-autogen, elixir-format
 msgid "account.install.step_choose"
 msgstr "Choose \"Install app\" or \"Add to Home Screen\"."
 
-#: lib/fretmonk_web/components/account_menu.ex:82
+#: lib/fretmonk_web/components/account_menu.ex:91
 #, elixir-autogen, elixir-format
 msgid "account.install.step_open"
 msgstr "Open Fretmonk from the new icon."
 
-#: lib/fretmonk_web/components/account_menu.ex:84
+#: lib/fretmonk_web/components/account_menu.ex:93
 #, elixir-autogen, elixir-format
 msgid "account.install.other_browser"
 msgstr "If your browser has no such command, another browser on this device may offer it."
 
-#: lib/fretmonk_web/components/account_menu.ex:121
+#: lib/fretmonk_web/components/account_menu.ex:130
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.cancel"
 msgstr "Stay signed in"
 
-#: lib/fretmonk_web/components/account_menu.ex:118
+#: lib/fretmonk_web/components/account_menu.ex:127
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.confirm"
 msgstr "Sign out anyway"
@@ -4630,42 +4625,50 @@ msgstr "Sign out anyway"
 msgid "offline.notice.back_to_practice"
 msgstr "Back to today's practice"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:83
+#: lib/fretmonk/accounts/sign_in_email.ex:101
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.button"
 msgstr "Sign in"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:80
+#: lib/fretmonk/accounts/method_notice_email.ex:93
+#: lib/fretmonk/accounts/sign_in_email.ex:85
+#: lib/fretmonk/accounts/sign_in_email.ex:98
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.from_name"
 msgstr "Fretmonk"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:82
+#: lib/fretmonk/accounts/sign_in_email.ex:100
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.heading"
 msgstr "Sign in to Fretmonk"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:85
+#: lib/fretmonk/accounts/sign_in_email.ex:90
+#: lib/fretmonk/accounts/sign_in_email.ex:103
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.ignore"
 msgstr "If you did not ask for it, you can ignore this message."
 
-#: lib/fretmonk/accounts/sign_in_email.ex:87
+#: lib/fretmonk/accounts/method_notice_email.ex:96
+#: lib/fretmonk/accounts/sign_in_email.ex:92
+#: lib/fretmonk/accounts/sign_in_email.ex:105
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.privacy"
 msgstr "Privacy notice"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:81
+#: lib/fretmonk/accounts/sign_in_email.ex:99
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.subject"
 msgstr "Your Fretmonk sign-in link"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:86
+#: lib/fretmonk/accounts/method_notice_email.ex:95
+#: lib/fretmonk/accounts/sign_in_email.ex:91
+#: lib/fretmonk/accounts/sign_in_email.ex:104
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.terms"
 msgstr "Terms of use"
 
-#: lib/fretmonk/accounts/sign_in_email.ex:84
+#: lib/fretmonk/accounts/sign_in_email.ex:89
+#: lib/fretmonk/accounts/sign_in_email.ex:102
 #, elixir-autogen, elixir-format
 msgid "sign_in_email.validity"
 msgstr "This link works once, for %{minutes} minutes."
@@ -4776,7 +4779,7 @@ msgstr "Back to sign in"
 msgid "sign_in.email.failed.text"
 msgstr "We couldn't finish signing you in with that link. Nothing was changed; go back and ask for a new link in a moment."
 
-#: lib/fretmonk_web/controllers/email_link_controller.ex:94
+#: lib/fretmonk_web/controllers/email_link_controller.ex:155
 #, elixir-autogen, elixir-format
 msgid "page_title.sign_in_link_expired"
 msgstr "Link no longer works"
@@ -4801,7 +4804,7 @@ msgstr "This link has expired or was already used"
 msgid "sign_in.notice.link_expired"
 msgstr "That link no longer works. Ask for a new one below."
 
-#: lib/fretmonk_web/controllers/email_link_controller.ex:104
+#: lib/fretmonk_web/controllers/email_link_controller.ex:181
 #, elixir-autogen, elixir-format
 msgid "page_title.sign_in_google_account"
 msgstr "This address signs in with Google"
@@ -4822,7 +4825,7 @@ msgstr "The account for this address was created with Google. Use Google to sign
 msgid "sign_in.email.google_account.title"
 msgstr "This address signs in with Google"
 
-#: lib/fretmonk_web/controllers/email_link_controller.ex:54
+#: lib/fretmonk_web/controllers/email_link_controller.ex:109
 #, elixir-autogen, elixir-format
 msgid "page_title.sign_in_link_confirm"
 msgstr "Sign in on this device?"
@@ -4848,6 +4851,7 @@ msgid "sign_in.email.confirm.title"
 msgstr "Sign in on this device?"
 
 #: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:67
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "sign_in.email.invalid"
 msgstr "Enter a valid email address"
@@ -4877,7 +4881,280 @@ msgid_plural "sign_in.email.throttled.seconds.other"
 msgstr[0] "Too many links were asked for. You can ask again in %{count} second."
 msgstr[1] "Too many links were asked for. You can ask again in %{count} seconds."
 
-#: lib/fretmonk_web/components/account_menu.ex:130
+#: lib/fretmonk_web/format.ex:77
 #, elixir-autogen, elixir-format
-msgid "account.provider.email"
+msgid "format.date.long"
+msgstr "%{month} %{day}, %{year}"
+
+#: lib/fretmonk_web/format.ex:94
+#, elixir-autogen, elixir-format
+msgid "format.datetime.utc"
+msgstr "%{date}, %{time} UTC"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.add"
+msgstr "Add"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:272
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.added_on"
+msgstr "Added on %{date}"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:218
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.back"
+msgstr "Back to plan"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:365
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.last_hint"
+msgstr "This is your only way to sign in. Add another one before you remove this one."
+
+#: lib/fretmonk/accounts/method_notice_email.ex:109
+#: lib/fretmonk_web/components/account_menu.ex:143
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:428
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.method.email"
 msgstr "Email"
+
+#: lib/fretmonk/accounts/method_notice_email.ex:108
+#: lib/fretmonk_web/components/account_menu.ex:142
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:427
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.method.google"
+msgstr "Google"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:278
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.not_connected"
+msgstr "Not connected"
+
+#: lib/fretmonk/accounts/method_notice_email.ex:79
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.notice.added"
+msgstr "%{method} sign-in (%{address}) was added to your account on %{time}."
+
+#: lib/fretmonk/accounts/method_notice_email.ex:94
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.notice.not_you"
+msgstr "If you did not make this change, open Sign-in methods in your account menu and remove the method you do not know."
+
+#: lib/fretmonk/accounts/method_notice_email.ex:87
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.notice.removed"
+msgstr "%{method} sign-in (%{address}) was removed from your account on %{time}."
+
+#: lib/fretmonk/accounts/method_notice_email.ex:78
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.notice.subject.added"
+msgstr "A sign-in method was added to your Fretmonk account"
+
+#: lib/fretmonk/accounts/method_notice_email.ex:86
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.notice.subject.removed"
+msgstr "A sign-in method was removed from your Fretmonk account"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.page_title"
+msgstr "Sign-in methods"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:292
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:302
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:397
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.remove"
+msgstr "Remove"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:225
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.subtitle"
+msgstr "The ways you can sign in to your account."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:222
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.title"
+msgstr "Sign-in methods"
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:100
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_link_wrong_account"
+msgstr "Open this link where you asked for it"
+
+#: lib/fretmonk_web/controllers/email_link_html/wrong_account.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.wrong_account.sign_in"
+msgstr "Go to sign-in"
+
+#: lib/fretmonk_web/controllers/email_link_html/wrong_account.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.wrong_account.text"
+msgstr "Sign in to the account you asked from, then open the link again."
+
+#: lib/fretmonk_web/controllers/email_link_html/wrong_account.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.wrong_account.title"
+msgstr "Open this link where you asked for it"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:88
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.button"
+msgstr "Add this address"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:87
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.heading"
+msgstr "Add this address as a way to sign in"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.label"
+msgstr "Email address"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:358
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.sent"
+msgstr "If this address can receive mail, a message with a link to add it is on its way. The link works once, for 15 minutes. Open it in this browser."
+
+#: lib/fretmonk/accounts/sign_in_email.ex:86
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.subject"
+msgstr "Add this address to Fretmonk"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:355
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.email.add.submit"
+msgstr "Send me a link"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:49
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.error.email_taken"
+msgstr "That address is already a way to sign in to another account."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.error.email_taken_google"
+msgstr "That address belongs to a Google account. To use it, sign out and ask for a sign-in link for that address."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:43
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.email_added"
+msgstr "Email added as a way to sign in."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:46
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.email_already"
+msgstr "This account already has an email to sign in."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.error.google_taken"
+msgstr "That Google account already belongs to another Fretmonk account."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:314
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.google.add"
+msgstr "Add with Google"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:55
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.google_added"
+msgstr "Google added as a way to sign in."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.google_already"
+msgstr "This account already has Google to sign in."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:58
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.google_cancelled"
+msgstr "Nothing was added. Google's sign-in was not finished."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:142
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:168
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.error.last_method"
+msgstr "This is your only way to sign in, so it cannot be removed. Add another one first."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:177
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.error.remove_failed"
+msgstr "The method could not be removed. Nothing changed. Try again."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:383
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.remove.body"
+msgstr "Your other devices will be signed out. %{method} will stop opening your account. You can add it again at any time."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:406
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.remove.cancel"
+msgstr "Cancel"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:378
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.remove.title"
+msgstr "Remove %{method}?"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:139
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:173
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.already_removed"
+msgstr "That sign-in method was already removed."
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:160
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.status.removed"
+msgstr "%{method} removed. Your other devices were signed out."
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:31
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.connect"
+msgstr "Connect this address to that account"
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:24
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.connect_text"
+msgstr "Or connect this address to the Google account, so it can sign in with either. Sign in with that Google account to confirm."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:159
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.connected"
+msgstr "This address is now connected to your account."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:166
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.failed"
+msgstr "We couldn't connect that address. Nothing was changed; ask for a new link and try again."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:173
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.not_connected.expired"
+msgstr "That address was not connected: the step took too long. Ask for a new link and try again."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:171
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.not_connected.has_email"
+msgstr "That address was not connected: this account already has an email address. Remove it first, then ask for a new link."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:169
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.not_connected.other_account"
+msgstr "That address was not connected: you signed in with a different Google account than the one it belongs to. Ask for a new link and sign in with the right account."
+
+#: lib/fretmonk_web/controllers/auth_controller.ex:172
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.connect.not_connected.taken"
+msgstr "That address was not connected: another account already uses it."
+
+#: lib/fretmonk_web/components/account_menu.ex:75
+#, elixir-autogen, elixir-format
+msgid "account.sign_in_methods.menu"
+msgstr "Sign-in methods"
+
+#: lib/fretmonk_web/live/sign_in_methods_live.ex:251
+#, elixir-autogen, elixir-format
+msgid "sign_in_methods.offline"
+msgstr "You need a connection to change sign-in methods."

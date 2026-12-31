@@ -3,6 +3,7 @@
     { "name": "shell", "projects": ["shell"] },
     { "name": "a11y", "projects": ["a11y"] },
     { "name": "account", "projects": ["account"] },
+    { "name": "sign-in", "projects": ["sign-in"] },
     { "name": "practice", "projects": ["practice"] },
     { "name": "practice-tools", "projects": ["practice-tools"] },
     { "name": "exercises", "projects": ["exercises"] },

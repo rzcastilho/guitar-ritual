@@ -1,7 +1,7 @@
 defmodule Fretmonk.Accounts.UserEmailTest do
   use Fretmonk.DataCase, async: true
 
-  alias Fretmonk.Accounts.User
+  alias Fretmonk.Accounts.{SignInMethod, User}
   alias Fretmonk.Repo
 
   @now ~U[2026-12-31 10:00:00Z]
@@ -15,7 +15,7 @@ defmodule Fretmonk.Accounts.UserEmailTest do
 
       assert changeset.valid?
       assert changeset.changes.provider == :email
-      assert changeset.changes.provider_uid == "ana@example.com"
+      refute Map.has_key?(changeset.changes, :provider_uid)
       assert changeset.changes.email == "ana@example.com"
       assert changeset.changes.locale == "en-US"
       assert changeset.changes.last_access_at == @now
@@ -32,17 +32,52 @@ defmodule Fretmonk.Accounts.UserEmailTest do
       assert user.tier == %User{}.tier
     end
 
-    test "refuses a second account for the same (provider, provider_uid)" do
-      %User{} |> User.email_account_changeset(attrs()) |> Repo.insert!()
+    test "refuses a second account for the same (kind, identifier) of a method" do
+      first = %User{} |> User.email_account_changeset(attrs()) |> Repo.insert!()
+      second = %User{} |> User.email_account_changeset(attrs()) |> Repo.insert!()
+
+      method = fn user ->
+        %SignInMethod{
+          user_id: user.id,
+          kind: :email,
+          identifier: "ana@example.com",
+          email: "ana@example.com",
+          inserted_at: @now,
+          updated_at: @now
+        }
+      end
+
+      assert {:ok, _} = first |> method.() |> SignInMethod.changeset() |> Repo.insert()
 
       assert {:error, changeset} =
-               %User{} |> User.email_account_changeset(attrs()) |> Repo.insert()
+               second |> method.() |> SignInMethod.changeset() |> Repo.insert()
 
-      assert %{provider: [_]} = errors_on(changeset)
+      assert SignInMethod.error_reason(changeset) == :taken
+    end
+
+    test "refuses a second method of the same kind for one account" do
+      user = %User{} |> User.email_account_changeset(attrs()) |> Repo.insert!()
+
+      insert = fn identifier ->
+        %SignInMethod{
+          user_id: user.id,
+          kind: :email,
+          identifier: identifier,
+          email: identifier,
+          inserted_at: @now,
+          updated_at: @now
+        }
+        |> SignInMethod.changeset()
+        |> Repo.insert()
+      end
+
+      assert {:ok, _} = insert.("a@example.com")
+      assert {:error, changeset} = insert.("b@example.com")
+      assert SignInMethod.error_reason(changeset) == :already_connected
     end
 
     test "an email and a Google account may share an address" do
-      %User{provider: :google, provider_uid: "g-1", last_access_at: @now}
+      %User{provider: :google, last_access_at: @now}
       |> User.identity_changeset(%{email: "ana@example.com"})
       |> Repo.insert!()
 

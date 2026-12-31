@@ -440,6 +440,13 @@ body:has(.phx-server-error) #server-error {
   font-weight: var(--fm-font-weight-semibold);
 }
 
+/* Remove-method dialog (067, US3): the confirm is the armed step, so it alone takes the danger colour. */
+.remove-method-confirm {
+  border-color: var(--fm-color-border-danger);
+  color: var(--fm-color-text-danger);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
 /* Page header (contracts/styles.md § 4): title left, aside right, wraps title-first. */
 .page-header {
   display: flex;
@@ -9402,6 +9409,109 @@ button.clip-thumb:hover .clip-thumb-play {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Sign-in methods (067): one row per way to sign in
+   --------------------------------------------------------------------------- */
+
+.sign-in-methods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-8);
+}
+
+.sign-in-methods-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-5);
+  margin: 0;
+  padding: 0;
+  max-inline-size: var(--fm-size-text-measure);
+  list-style: none;
+}
+
+.sign-in-method-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fm-space-5);
+  min-inline-size: 0;
+}
+
+.sign-in-method-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-2);
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.sign-in-method-info p,
+.sign-in-method-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sign-in-method-added,
+.sign-in-method-missing,
+.sign-in-methods-hint {
+  color: var(--fm-color-text-secondary);
+}
+
+.sign-in-methods-hint {
+  margin: 0;
+  max-inline-size: var(--fm-size-text-measure);
+}
+
+.sign-in-method-action {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+/* The Google button of the Add row sizes to its label like the other row actions. */
+.google-button.sign-in-method-action {
+  inline-size: auto;
+}
+
+/* Inert yet focusable: the last method cannot be removed, and the hint says why. */
+.sign-in-method-action[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sign-in-methods-status:empty,
+.sign-in-methods-error:empty {
+  display: none;
+}
+
+#sign-in-methods-offline {
+  box-sizing: border-box;
+  max-inline-size: var(--fm-size-text-measure);
+}
+
+/* The add-address form opens under its row, over the row's full width; its submit is the one accent
+   fill of the viewport while it is open. */
+.add-email-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-4);
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+.add-email-form .text-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+.add-email-sent {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------------------

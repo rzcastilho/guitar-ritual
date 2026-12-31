@@ -156,6 +156,47 @@ defmodule FretmonkWeb.TestSupportControllerTest do
     end
   end
 
+  describe "POST /__test__/sign-in-methods/age-proofs" do
+    test "moves every proof's expiry into the past" do
+      user = Fretmonk.AccountsFixtures.user_with_methods(:google, [])
+
+      {:ok, _} =
+        Fretmonk.Accounts.SignInMethods.create_proof(:connect_email, user.id, "a@example.com")
+
+      conn = post(build_conn(), ~p"/__test__/sign-in-methods/age-proofs")
+      assert response(conn, 204)
+
+      [proof] = Fretmonk.Repo.all(Fretmonk.Accounts.SignInMethodProof)
+      assert DateTime.compare(proof.expires_at, Fretmonk.Clock.utc_now()) == :lt
+    end
+  end
+
+  describe "POST /__test__/sign-in-methods/fail-notices" do
+    setup do
+      pid =
+        Process.whereis(Fretmonk.Reminders.FakeMailbox) ||
+          start_supervised!(Fretmonk.Reminders.FakeMailbox)
+
+      Fretmonk.Reminders.FakeMailbox.reset()
+      on_exit(fn -> if Process.alive?(pid), do: Fretmonk.Reminders.FakeMailbox.reset() end)
+      :ok
+    end
+
+    test "makes the capture mailbox refuse sends until it recovers" do
+      email = Swoosh.Email.new(to: "a@example.com", from: "b@example.com", subject: "s")
+
+      assert {:ok, _} = Fretmonk.Reminders.FakeMailbox.deliver(email, [])
+
+      conn = post(build_conn(), ~p"/__test__/sign-in-methods/fail-notices")
+      assert response(conn, 204)
+      assert {:error, _} = Fretmonk.Reminders.FakeMailbox.deliver(email, [])
+
+      conn = post(build_conn(), ~p"/__test__/reminders/mailbox/recover")
+      assert response(conn, 204)
+      assert {:ok, _} = Fretmonk.Reminders.FakeMailbox.deliver(email, [])
+    end
+  end
+
   describe "POST /__test__/sign-in/links/age" do
     test "moves every link and request record back by the given seconds" do
       now = Fretmonk.Clock.utc_now()

@@ -130,4 +130,75 @@ defmodule Fretmonk.Accounts.SignInEmailTest do
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(&1 in ["", "·"]))
   end
+
+  describe "an add-address link (purpose :add_method)" do
+    defp add_link(attrs \\ []),
+      do:
+        link(
+          Keyword.merge(
+            [purpose: :add_method, user_id: Ecto.UUID.generate(), device_hash: nil],
+            attrs
+          )
+        )
+
+    test "uses the add-address wording, not the sign-in wording" do
+      add = SignInEmail.build(add_link(), @token)
+      sign_in = SignInEmail.build(link(), @token)
+
+      assert add.subject == "Add this address to Fretmonk"
+      refute add.subject == sign_in.subject
+      assert add.text_body =~ "Add this address as a way to sign in"
+      assert add.html_body =~ "Add this address</a>"
+      refute add.text_body =~ sign_in.subject
+    end
+
+    test "has one button link to the open page, the 15-minute sentence and the usual footer" do
+      email = SignInEmail.build(add_link(), @token)
+
+      assert open_url() in hrefs(email.html_body)
+      assert Enum.count(hrefs(email.html_body), &String.contains?(&1, "/auth/email/open")) == 1
+      assert email.text_body =~ open_url()
+      assert email.text_body =~ "This link works once, for 15 minutes."
+      assert email.text_body =~ "you can ignore this message"
+
+      assert Enum.sort(hrefs(email.html_body)) ==
+               Enum.sort([
+                 open_url(),
+                 FretmonkWeb.Endpoint.url() <> "/terms",
+                 FretmonkWeb.Endpoint.url() <> "/privacy"
+               ])
+    end
+
+    test "carries no display name and no account information" do
+      email = SignInEmail.build(add_link(user_id: "11111111-2222-3333-4444-555555555555"), @token)
+
+      assert email.to == [{"", "ana@example.com"}]
+      refute email.text_body =~ "11111111-2222"
+      refute email.html_body =~ "11111111-2222"
+    end
+
+    test "is identical whatever the address, apart from the recipient" do
+      held = SignInEmail.build(add_link(email: "held@example.com"), @token)
+      free = SignInEmail.build(add_link(email: "free@example.com"), @token)
+
+      assert held.subject == free.subject
+      assert held.text_body == free.text_body
+      assert held.html_body == free.html_body
+    end
+
+    test "is written in the language saved on the link" do
+      email = SignInEmail.build(add_link(locale: "pt-BR"), @token)
+
+      assert email.subject == "Adicionar este endereço ao Fretmonk"
+      assert email.text_body =~ "Adicionar este endereço"
+    end
+
+    test "has no exclamation mark" do
+      for locale <- ["en-US", "pt-BR"] do
+        email = SignInEmail.build(add_link(locale: locale), @token)
+        refute email.subject =~ "!"
+        refute email.text_body =~ "!"
+      end
+    end
+  end
 end

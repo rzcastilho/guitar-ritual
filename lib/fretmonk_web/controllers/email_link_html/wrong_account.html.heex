@@ -1,0 +1,21 @@
+<Layouts.public centered>
+  <section
+    id="email-link-wrong-account-card"
+    class="email-sign-in-card"
+    aria-labelledby="email-link-wrong-account-title"
+  >
+    <div id="email-link-wrong-account" role="status">
+      <h1 id="email-link-wrong-account-title">{gettext("sign_in.email.wrong_account.title")}</h1>
+      <p id="email-link-wrong-account-text">{gettext("sign_in.email.wrong_account.text")}</p>
+    </div>
+    <div class="email-sign-in-actions">
+      <.link
+        id="email-link-wrong-account-sign-in"
+        href={~p"/sign-in"}
+        class="email-sign-in-link"
+      >
+        {gettext("sign_in.email.wrong_account.sign_in")}
+      </.link>
+    </div>
+  </section>
+</Layouts.public>

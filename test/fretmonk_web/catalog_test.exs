@@ -105,12 +105,12 @@ defmodule FretmonkWeb.CatalogTest do
       "pt_BR" => %{
         "menu.label" => "Principal",
         "menu.practice" => "Praticar",
-        "account.provider.google" => "Conectado com Google"
+        "account.sign_in_methods.menu" => "Formas de entrar"
       },
       "en" => %{
         "menu.label" => "Main",
         "menu.practice" => "Practice",
-        "account.provider.google" => "Signed in with Google"
+        "account.sign_in_methods.menu" => "Sign-in methods"
       }
     }
 

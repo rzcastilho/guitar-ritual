@@ -9,7 +9,7 @@ defmodule Fretmonk.Accounts do
 
   require Logger
 
-  alias Fretmonk.Accounts.{EmailSignIn, Scope, User, UserSession}
+  alias Fretmonk.Accounts.{EmailSignIn, Scope, SignInMethod, SignInMethods, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.{Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
 
@@ -17,8 +17,13 @@ defmodule Fretmonk.Accounts do
   @max_photo_url 2048
 
   @doc """
-  Signs a provider identity in: normalises it (R-06) and upserts the account
-  on `[:provider, :provider_uid]` (R-05).
+  Signs a provider identity in: normalises it (R-06) and resolves the account through its Google
+  method, `(google, sub)` in `user_sign_in_methods` (spec 067, R-03).
+
+  A returning identity refreshes the method's email, the photo and the last access; the name is
+  refreshed only for an account created with Google (FR-010, FR-044), then the own address is
+  rewritten from the methods. An unknown identity creates the account and its Google method in one
+  transaction; a racing first sign-in of the same `sub` yields one account.
 
   A missing `sub` or email, or any database error, yields
   `{:error, :account_error}` and writes nothing.
@@ -32,11 +37,11 @@ defmodule Fretmonk.Accounts do
 
     with sub when is_binary(sub) <- clean(identity[:sub]),
          email when is_binary(email) <- clean(identity[:email]),
-         {:ok, user} <- upsert_user(sub, email, identity, locale, now) do
-      # A row inserted by this call carries exactly `now` (set in `upsert_user/4`); an existing
-      # row keeps its older `inserted_at`. Measured outside any transaction (feature 029).
-      if user.inserted_at == now,
-        do: Metrics.record(user.id, :account_created, DateTime.to_date(now))
+         attrs = identity_attrs(identity, email),
+         true <- User.identity_changeset(%User{locale: locale}, attrs).valid?,
+         {:ok, user, outcome} <- resolve_google(sub, attrs, locale, now) do
+      # Measured outside any transaction, once, by the call that inserted the account (feature 029).
+      if outcome == :created, do: Metrics.record(user.id, :account_created, DateTime.to_date(now))
 
       {:ok, user}
     else
@@ -44,32 +49,119 @@ defmodule Fretmonk.Accounts do
     end
   end
 
-  defp upsert_user(sub, email, identity, locale, now) do
-    attrs = %{
+  defp identity_attrs(identity, email) do
+    %{
       name: identity[:name] |> clean() |> truncate(@max_name),
       email: email,
       photo_url: normalise_photo(identity[:picture])
     }
+  end
 
-    changeset =
-      %User{
-        provider: :google,
-        provider_uid: sub,
-        locale: locale,
-        last_access_at: now,
-        inserted_at: now
-      }
-      |> User.identity_changeset(attrs)
+  defp resolve_google(sub, attrs, locale, now) do
+    case find_google_user(sub) do
+      %User{} = user ->
+        refresh_google_user(user.id, sub, attrs, now)
 
-    # `:tier` is deliberately absent from the replaced columns: a new row takes the struct
-    # default, a returning sign-in leaves the stored tier untouched (data-model.md `users.tier`).
-    Repo.insert(changeset,
-      on_conflict: {:replace, [:name, :email, :photo_url, :last_access_at, :updated_at]},
-      conflict_target: [:provider, :provider_uid],
-      returning: true
-    )
+      nil ->
+        case create_google_user(sub, attrs, locale, now) do
+          {:error, :lost_race} -> refresh_after_race(sub, attrs, now)
+          other -> other
+        end
+    end
   rescue
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :db_error}
+  end
+
+  defp find_google_user(sub) do
+    Repo.one(
+      from u in User,
+        join: m in SignInMethod,
+        on: m.user_id == u.id and m.kind == :google and m.identifier == ^sub,
+        select: u
+    )
+  end
+
+  defp refresh_after_race(sub, attrs, now) do
+    case find_google_user(sub) do
+      %User{} = user -> refresh_google_user(user.id, sub, attrs, now)
+      nil -> {:error, :account_error}
+    end
+  end
+
+  # A returning identity. The row is locked so a concurrent removal or sign-in sees the result.
+  defp refresh_google_user(user_id, sub, attrs, now) do
+    Repo.transaction(fn ->
+      user = Repo.one!(from u in User, where: u.id == ^user_id, lock: "FOR UPDATE")
+
+      Repo.update_all(
+        from(m in SignInMethod,
+          where: m.user_id == ^user_id and m.kind == :google and m.identifier == ^sub
+        ),
+        set: [email: attrs.email, updated_at: now]
+      )
+
+      changes = [photo_url: attrs.photo_url, last_access_at: now]
+      changes = if user.provider == :google, do: [{:name, attrs.name} | changes], else: changes
+
+      user = user |> Ecto.Changeset.change(changes) |> Repo.update!()
+      %{user | email: SignInMethods.refresh_own_address!(user_id)}
+    end)
+    |> case do
+      {:ok, user} -> {:ok, user, :existing}
+      {:error, _} -> {:error, :account_error}
+    end
+  end
+
+  # `on_conflict: :nothing` makes a racing first sign-in of the same `sub` yield one account: the
+  # method row is re-read by its identity and the transaction is undone when it is not ours.
+  defp create_google_user(sub, attrs, locale, now) do
+    id = Ecto.UUID.generate()
+
+    changeset =
+      User.identity_changeset(
+        %User{
+          id: id,
+          provider: :google,
+          locale: locale,
+          last_access_at: now,
+          inserted_at: now
+        },
+        attrs
+      )
+
+    Repo.transaction(fn ->
+      with {:ok, user} <- Repo.insert(changeset),
+           {:ok, method} <- insert_google_method(user, sub, attrs.email, now) do
+        if method.user_id == user.id, do: user, else: Repo.rollback(:lost_race)
+      else
+        {:error, _changeset} -> Repo.rollback(:account_error)
+      end
+    end)
+    |> case do
+      {:ok, user} -> {:ok, user, :created}
+      {:error, :lost_race} -> {:error, :lost_race}
+      {:error, _} -> {:error, :account_error}
+    end
+  end
+
+  defp insert_google_method(user, sub, email, now) do
+    result =
+      Repo.insert(
+        %SignInMethod{
+          user_id: user.id,
+          kind: :google,
+          identifier: sub,
+          email: email,
+          inserted_at: now,
+          updated_at: now
+        },
+        on_conflict: :nothing,
+        conflict_target: [:kind, :identifier]
+      )
+
+    with {:ok, _method} <- result do
+      {:ok, Repo.get_by!(SignInMethod, kind: :google, identifier: sub)}
+    end
   end
 
   defp clean(value) when is_binary(value) do
@@ -84,7 +176,9 @@ defmodule Fretmonk.Accounts do
   defp truncate(nil, _max), do: nil
   defp truncate(value, max), do: String.slice(value, 0, max)
 
-  defp normalise_photo(value) do
+  @doc false
+  # The photo URL to store: `https`, bounded, or `nil`. Shared with `SignInMethods.add_google/3`.
+  def normalise_photo(value) do
     with url when is_binary(url) <- clean(value),
          true <- byte_size(url) <= @max_photo_url,
          {:ok, %URI{scheme: "https", host: host}} when is_binary(host) and host != "" <-
@@ -107,7 +201,7 @@ defmodule Fretmonk.Accounts do
       Moderation.clear_reasons_for_user!(user.id)
       Publications.erase_for_user!(user.id)
       Reports.detach_reporter!(user.id)
-      erase_sign_in_links(user)
+      erase_sign_in_links(user.id)
 
       case Repo.delete(user) do
         {:ok, deleted} -> deleted
@@ -139,18 +233,18 @@ defmodule Fretmonk.Accounts do
       case Repo.one(
              from u in User,
                where: u.id == ^id,
-               select: {u.locale, u.provider, u.email},
+               select: u.locale,
                lock: "FOR UPDATE"
            ) do
         nil ->
           Repo.rollback(:not_found)
 
-        {locale, provider, email} ->
+        locale ->
           hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
           Moderation.clear_reasons_for_user!(id)
           Publications.erase_for_user!(id)
           Reports.detach_reporter!(id)
-          erase_sign_in_links(%User{provider: provider, email: email})
+          erase_sign_in_links(id)
           Repo.delete_all(from u in User, where: u.id == ^id)
           FaultInjection.maybe_fail!(:account_delete, id)
           FaultInjection.maybe_delay!(:account_delete, id)
@@ -165,11 +259,17 @@ defmodule Fretmonk.Accounts do
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :failed}
   end
 
-  # An email account's address leaves the sign-in link tables with the account (spec 066, FR-029).
-  defp erase_sign_in_links(%User{provider: :email, email: email}),
-    do: EmailSignIn.erase_for_address(email)
-
-  defp erase_sign_in_links(%User{}), do: :ok
+  # Every email method's address leaves the sign-in link tables with the account (spec 066,
+  # FR-029; spec 067, FR-035). The methods themselves, the add links, proofs and notices go by FK
+  # cascade with the user row.
+  defp erase_sign_in_links(user_id) do
+    from(m in SignInMethod,
+      where: m.user_id == ^user_id and m.kind == :email,
+      select: m.identifier
+    )
+    |> Repo.all()
+    |> Enum.each(&EmailSignIn.erase_for_address/1)
+  end
 
   @doc """
   The name to show for `user`: the provider name, or the catalog default

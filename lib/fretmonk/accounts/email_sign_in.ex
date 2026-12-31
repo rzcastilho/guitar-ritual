@@ -9,7 +9,16 @@ defmodule Fretmonk.Accounts.EmailSignIn do
   """
   import Ecto.Query
 
-  alias Fretmonk.Accounts.{EmailAddress, EmailSignInLink, EmailSignInRequest, User}
+  alias Fretmonk.Accounts.{
+    EmailAddress,
+    EmailSignInLink,
+    EmailSignInRequest,
+    Scope,
+    SignInMethod,
+    SignInMethods,
+    User
+  }
+
   alias Fretmonk.Accounts.Workers.DeliverSignInLink
   alias Fretmonk.{Clock, Languages, Metrics, Repo}
   alias FretmonkWeb.ReturnTo
@@ -21,7 +30,9 @@ defmodule Fretmonk.Accounts.EmailSignIn do
           return_to: String.t() | nil,
           locale: String.t(),
           place: String.t(),
-          device_hash: binary()
+          device_hash: binary(),
+          purpose: :sign_in | :add_method,
+          user_id: binary()
         ]
 
   @doc """
@@ -31,6 +42,9 @@ defmodule Fretmonk.Accounts.EmailSignIn do
   one), the two request records of the limits and the delivery job go in one transaction. The job
   args hold only the link id. A refused request writes nothing, so a refused person is not locked
   out for longer (research R-07).
+
+  `purpose: :add_method` (spec 067) asks the link for the signed-in account `user_id`; it needs no
+  `device_hash`. Both purposes share one row per address and the same limits (FR-012, FR-014).
   """
   @spec request_link(term(), request_opts()) ::
           {:ok, :queued}
@@ -42,11 +56,15 @@ defmodule Fretmonk.Accounts.EmailSignIn do
       address_key = key_hash(:address, email)
       place_key = key_hash(:place, to_string(opts[:place]))
 
+      purpose = Keyword.get(opts, :purpose, :sign_in)
+
       row = %EmailSignInLink{
         id: Ecto.UUID.generate(),
         email: email,
         token_hash: nil,
-        device_hash: Keyword.fetch!(opts, :device_hash),
+        purpose: purpose,
+        user_id: link_user_id(purpose, opts),
+        device_hash: link_device_hash(purpose, opts),
         return_to: ReturnTo.sanitize(opts[:return_to]),
         locale: locale(opts[:locale]),
         inserted_at: now,
@@ -74,12 +92,28 @@ defmodule Fretmonk.Accounts.EmailSignIn do
     end
   end
 
+  defp link_user_id(:add_method, opts), do: Keyword.fetch!(opts, :user_id)
+  defp link_user_id(:sign_in, _opts), do: nil
+
+  defp link_device_hash(:sign_in, opts), do: Keyword.fetch!(opts, :device_hash)
+  defp link_device_hash(:add_method, _opts), do: nil
+
   defp queue(row, address_key, place_key, now) do
     link =
       Repo.insert!(row,
         on_conflict:
           {:replace,
-           [:id, :token_hash, :device_hash, :return_to, :locale, :inserted_at, :expires_at]},
+           [
+             :id,
+             :token_hash,
+             :device_hash,
+             :purpose,
+             :user_id,
+             :return_to,
+             :locale,
+             :inserted_at,
+             :expires_at
+           ]},
         conflict_target: [:email],
         returning: true,
         log: false
@@ -96,6 +130,16 @@ defmodule Fretmonk.Accounts.EmailSignIn do
 
     Oban.insert!(DeliverSignInLink.new(%{"link_id" => link.id}))
     :queued
+  end
+
+  @doc """
+  Takes the per-address advisory lock until the end of the caller's transaction, the one that
+  `consume/2` takes before creating an account (research R-10). `address` is already normalized.
+  """
+  @spec lock_address(String.t()) :: :ok
+  def lock_address(address) when is_binary(address) do
+    lock(key_hash(:address, address))
+    :ok
   end
 
   # Held to the end of the transaction: the count and the insert of one key are one step.
@@ -226,9 +270,19 @@ defmodule Fretmonk.Accounts.EmailSignIn do
   defp config, do: Application.get_env(:fretmonk, __MODULE__, [])
 
   @doc """
-  Reads a live link without using it: its saved destination and the device it was asked from.
+  Reads a live link without using it: its purpose, its address, the account an add link was asked
+  by, its saved destination and the device it was asked from.
   """
-  @spec peek(term()) :: {:ok, %{return_to: String.t() | nil, device_hash: binary()}} | :error
+  @spec peek(term()) ::
+          {:ok,
+           %{
+             purpose: :sign_in | :add_method,
+             email: String.t(),
+             user_id: binary() | nil,
+             return_to: String.t() | nil,
+             device_hash: binary() | nil
+           }}
+          | :error
   def peek(token) when is_binary(token) do
     hash = hash_token(token)
     now = Clock.utc_now()
@@ -236,7 +290,13 @@ defmodule Fretmonk.Accounts.EmailSignIn do
     query =
       from l in EmailSignInLink,
         where: l.token_hash == ^hash and l.expires_at > ^now,
-        select: %{return_to: l.return_to, device_hash: l.device_hash}
+        select: %{
+          purpose: l.purpose,
+          email: l.email,
+          user_id: l.user_id,
+          return_to: l.return_to,
+          device_hash: l.device_hash
+        }
 
     case Repo.one(query, log: false) do
       nil -> :error
@@ -249,12 +309,13 @@ defmodule Fretmonk.Accounts.EmailSignIn do
   @doc """
   Uses a link: deletes its row and resolves the account of its address (research R-06).
 
+  Only `:sign_in` links are used here: the token of an `:add_method` link answers `:expired`.
   Two uses of one token at once yield one non-`:expired` answer.
   """
   @spec consume(term(), String.t() | nil) ::
           {:signed_in, User.t(), String.t() | nil}
           | {:created, User.t(), String.t() | nil}
-          | {:google_account, String.t() | nil}
+          | {:google_account, String.t() | nil, Ecto.UUID.t()}
           | :expired
           | {:error, :account_error}
   def consume(token, locale) when is_binary(token) do
@@ -263,7 +324,9 @@ defmodule Fretmonk.Accounts.EmailSignIn do
 
     result =
       Repo.transaction(fn ->
-        query = from l in EmailSignInLink, where: l.token_hash == ^hash and l.expires_at > ^now
+        query =
+          from l in EmailSignInLink,
+            where: l.token_hash == ^hash and l.expires_at > ^now and l.purpose == :sign_in
 
         case Repo.delete_all(select(query, [l], l), log: false) do
           {1, [link]} -> resolve(link, locale, now)
@@ -290,36 +353,128 @@ defmodule Fretmonk.Accounts.EmailSignIn do
 
   def consume(_token, _locale), do: :expired
 
-  # An existing email account signs in (FR-020); an address held only by a Google account creates
-  # nothing and signs nobody in (FR-021); an address with no account gets one (FR-019).
-  defp resolve(%EmailSignInLink{} = link, locale, now) do
-    return_to = ReturnTo.sanitize(link.return_to)
+  @doc """
+  Uses an `:add_method` link for the signed-in account (spec 067, research R-06).
 
-    case Repo.get_by(User, [provider: :email, provider_uid: link.email], log: false) do
-      %User{} = user ->
-        {:signed_in, touch(user, now), return_to}
+  The row is deleted only when the token, its expiry, its purpose and `user_id = scope.user.id` all
+  match; the method is added in the same transaction. A live link of another account (or of a
+  `:sign_in` purpose) answers `:wrong_account` and is left as it was. The link is used up by every
+  answer of `add_email/2`, refusals included.
+  """
+  @spec consume_addition(term(), Scope.t()) ::
+          {:ok, SignInMethod.t()}
+          | {:error, :already_connected | :taken | :taken_google | :failed}
+          | :expired
+          | :wrong_account
+  def consume_addition(token, %Scope{user: %User{id: user_id}}) when is_binary(token) do
+    hash = hash_token(token)
+    now = Clock.utc_now()
 
-      nil ->
-        if google_account?(link.email),
-          do: {:google_account, return_to},
-          else: create_account(link, locale, now, return_to)
+    SignInMethods.guard(fn ->
+      result =
+        Repo.transaction(fn ->
+          query =
+            from l in EmailSignInLink,
+              where:
+                l.token_hash == ^hash and l.expires_at > ^now and l.purpose == :add_method and
+                  l.user_id == ^user_id
+
+          case Repo.delete_all(select(query, [l], l), log: false) do
+            {1, [link]} -> add_or_refuse(link, user_id)
+            {0, _} -> live_link_answer(hash, now)
+          end
+        end)
+
+      case result do
+        {:ok, answer} -> answer
+        {:error, _reason} -> {:error, :failed}
+      end
+    end)
+  end
+
+  def consume_addition(_token, _scope), do: :expired
+
+  # The link is gone for the use that deleted it, so a refusal of `add_email/2` keeps the deletion
+  # (the link is used up) and answers the reason; `{:error, :failed}` rolls everything back.
+  defp add_or_refuse(%EmailSignInLink{email: address}, user_id) do
+    case SignInMethods.add_email(user_id, address) do
+      {:ok, _method} = ok -> ok
+      {:error, :failed} -> Repo.rollback(:failed)
+      {:error, _reason} = refusal -> refusal
     end
   end
 
-  # Matches the stored Google email trimmed and lower-cased, with no `+` or dot folding; served by
-  # `users_google_email_lower_index`.
-  defp google_account?(address) do
-    Repo.exists?(
-      from(u in User,
-        where: u.provider == :google and fragment("lower(btrim(?))", u.email) == ^address
-      ),
-      log: false
-    )
+  # No row matched for this account: a live link of another account or purpose is `:wrong_account`
+  # and stays unused; anything else is dead.
+  defp live_link_answer(hash, now) do
+    live? =
+      Repo.exists?(
+        from(l in EmailSignInLink, where: l.token_hash == ^hash and l.expires_at > ^now),
+        log: false
+      )
+
+    if live?, do: :wrong_account, else: :expired
   end
 
-  # `on_conflict: :nothing` makes a racing first sign-in of the same address yield one row. The
-  # row is re-read by its identity: it is ours when it carries the id generated here, otherwise
-  # the winner's row is signed in (FR-022).
+  # The email method of any account wins (FR-024, spec 067 R-04); an address held as the stored
+  # Google email of an account that still has its Google method creates nothing and signs nobody in
+  # (066 FR-021), and the answer carries that account's id for the connect proof; an address with no
+  # holder gets an account (066 FR-019).
+  defp resolve(%EmailSignInLink{} = link, locale, now) do
+    return_to = ReturnTo.sanitize(link.return_to)
+
+    case holders(link.email) do
+      {%User{} = user, _google} ->
+        {:signed_in, touch(user, now), return_to}
+
+      {nil, holder_id} when is_binary(holder_id) ->
+        {:google_account, return_to, holder_id}
+
+      {nil, nil} ->
+        # Held to the end of the transaction: the check of the holders and the insert of the
+        # account are one step against a concurrent creation or connection of the same address.
+        lock(key_hash(:address, link.email))
+
+        case holders(link.email) do
+          {%User{} = user, _google} -> {:signed_in, touch(user, now), return_to}
+          {nil, holder_id} when is_binary(holder_id) -> {:google_account, return_to, holder_id}
+          {nil, nil} -> create_account(link, locale, now, return_to)
+        end
+    end
+  end
+
+  # `{email_account, google_holder_id}`: the account whose email method is `address`, else the id
+  # of an account whose Google method has `address` as its stored email, trimmed and lower-cased
+  # with no `+` or dot folding (served by `user_sign_in_methods_google_email_lower_index`).
+  defp holders(address) do
+    email_holder =
+      Repo.one(
+        from(u in User,
+          join: m in SignInMethod,
+          on: m.user_id == u.id and m.kind == :email and m.identifier == ^address,
+          select: u
+        ),
+        log: false
+      )
+
+    google_holder =
+      if is_nil(email_holder) do
+        Repo.one(
+          from(m in SignInMethod,
+            where: m.kind == :google and fragment("lower(btrim(?))", m.email) == ^address,
+            select: m.user_id,
+            limit: 1
+          ),
+          log: false
+        )
+      end
+
+    {email_holder, google_holder}
+  end
+
+  # `on_conflict: :nothing` makes a racing first sign-in of the same address yield one account. The
+  # method is re-read by its identity: the account is ours when the method carries the user id
+  # generated here, otherwise the winner's account is signed in (FR-022).
   defp create_account(link, locale, now, return_to) do
     id = Ecto.UUID.generate()
 
@@ -330,20 +485,36 @@ defmodule Fretmonk.Accounts.EmailSignIn do
         now: now
       })
 
-    case Repo.insert(changeset,
-           on_conflict: :nothing,
-           conflict_target: [:provider, :provider_uid],
-           log: false
-         ) do
-      {:ok, _user} ->
-        case Repo.get_by!(User, [provider: :email, provider_uid: link.email], log: false) do
-          %User{id: ^id} = user -> {:created, user, return_to}
-          %User{} = user -> {:signed_in, touch(user, now), return_to}
-        end
+    with {:ok, user} <- Repo.insert(changeset, log: false),
+         {:ok, _method} <- insert_email_method(user, link.email, now) do
+      case Repo.get_by!(SignInMethod, [kind: :email, identifier: link.email], log: false) do
+        %SignInMethod{user_id: ^id} ->
+          {:created, user, return_to}
 
-      {:error, _changeset} ->
-        Repo.rollback(:account_error)
+        %SignInMethod{user_id: winner_id} ->
+          # Lost the race: undo this account and sign the winner in.
+          Repo.delete!(user, log: false)
+          {:signed_in, touch(Repo.get!(User, winner_id, log: false), now), return_to}
+      end
+    else
+      {:error, _changeset} -> Repo.rollback(:account_error)
     end
+  end
+
+  defp insert_email_method(user, address, now) do
+    Repo.insert(
+      %SignInMethod{
+        user_id: user.id,
+        kind: :email,
+        identifier: address,
+        email: address,
+        inserted_at: now,
+        updated_at: now
+      },
+      on_conflict: :nothing,
+      conflict_target: [:kind, :identifier],
+      log: false
+    )
   end
 
   defp account_locale(detected, requested) do

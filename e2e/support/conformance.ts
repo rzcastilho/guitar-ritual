@@ -484,6 +484,9 @@ export const VISITS: Record<string, Visit> = {
   "/account/export": { signedIn: true, open: async () => "/account/export" },
   "/account/delete": { signedIn: true, open: async () => "/account/delete" },
   "/account/reminders": { signedIn: true, open: async () => "/account/reminders" },
+  // 067: the screen of the account's sign-in methods (one Google method; the states with both and
+  // with the form open are covered by sign-in-methods-layout.spec.ts).
+  "/account/sign-in-methods": { signedIn: true, open: async () => "/account/sign-in-methods" },
   // 063: the confirmation of a personal link (the user's own, made by the test route) and, as the
   // second path, the one neutral page of a link that matches nothing.
   "/reminders/off/:token": {

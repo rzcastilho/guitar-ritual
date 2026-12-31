@@ -22,8 +22,9 @@ test("US1: the account menu lists Reminders before Install app and Export my dat
   await page.locator("#account-menu-trigger").click();
   const ids = await page.locator("#account-menu-panel .account-action").evaluateAll((nodes) => nodes.map((n) => n.id));
   expect(ids.indexOf("account-reminders-link")).toBeGreaterThanOrEqual(0);
-  expect(ids[ids.indexOf("account-reminders-link") + 1]).toBe("account-install-button");
-  expect(ids[ids.indexOf("account-reminders-link") + 2]).toBe("account-export-link");
+  expect(ids[ids.indexOf("account-reminders-link") + 1]).toBe("account-sign-in-methods-link");
+  expect(ids[ids.indexOf("account-reminders-link") + 2]).toBe("account-install-button");
+  expect(ids[ids.indexOf("account-reminders-link") + 3]).toBe("account-export-link");
 });
 
 test("US1: turn on, keep 19:00, save in four interactions", async ({ page }) => {

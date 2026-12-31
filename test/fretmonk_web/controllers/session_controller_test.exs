@@ -1,6 +1,7 @@
 defmodule FretmonkWeb.SessionControllerTest do
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import ExUnit.CaptureLog
 
   alias Fretmonk.Accounts
@@ -40,6 +41,16 @@ defmodule FretmonkWeb.SessionControllerTest do
     test "drops the cookie session so the browser is signed out", %{conn: conn} do
       conn = delete(conn, ~p"/sign-out")
       conn = conn |> recycle() |> get(~p"/plan")
+
+      assert redirected_to(conn) =~ "/sign-in"
+      assert conn.assigns.current_scope == nil
+    end
+
+    test "a session row removed by a sign-in method removal sends the browser to sign-in (067)",
+         %{conn: conn, user: user} do
+      Repo.delete_all(from(s in Fretmonk.Accounts.UserSession, where: s.user_id == ^user.id))
+
+      conn = get(conn, ~p"/plan")
 
       assert redirected_to(conn) =~ "/sign-in"
       assert conn.assigns.current_scope == nil

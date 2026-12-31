@@ -230,13 +230,15 @@ defmodule FretmonkWeb.Router do
     pipe_through [:browser, :require_authenticated]
 
     live_session :frame,
-      on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks] do
+      on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks],
+      session: {FretmonkWeb.UserAuth, :client_session, []} do
       live "/practice", PracticeLive
       live "/exercises", ExercisesLive
       live "/exercises/new", ExerciseEditorLive, :new
       live "/exercises/:id", ExerciseEditorLive, :edit
       live "/progress", ProgressLive
       live "/account/export", DataExportLive
+      live "/account/sign-in-methods", SignInMethodsLive
       live "/account/reminders", RemindersLive
       live "/account/delete", AccountDeleteLive
     end
@@ -440,6 +442,8 @@ defmodule FretmonkWeb.Router do
       post "/reminders/mailbox/fail", TestSupportController, :reminders_mailbox_fail
       post "/reminders/mailbox/recover", TestSupportController, :reminders_mailbox_recover
       post "/reminders/mailbox/reject", TestSupportController, :reminders_mailbox_reject
+      post "/sign-in-methods/age-proofs", TestSupportController, :age_proofs
+      post "/sign-in-methods/fail-notices", TestSupportController, :fail_notices
       post "/reminders/report", TestSupportController, :reminders_report
       post "/sign-in/email-account", TestSupportController, :email_account
       post "/sign-in/links/age", TestSupportController, :age_sign_in_links

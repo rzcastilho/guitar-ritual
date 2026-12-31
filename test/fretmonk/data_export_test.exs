@@ -49,7 +49,9 @@ defmodule Fretmonk.DataExportTest do
     account = doc["account"]
     assert account["email"] == scope.user.email
     refute Map.has_key?(account, "provider_uid")
-    assert account["sign_in_provider"] == "google"
+    refute Map.has_key?(account, "sign_in_provider")
+    assert [%{"kind" => "google", "email" => email}] = account["sign_in_methods"]
+    assert email == scope.user.email
   end
 
   describe "publications" do
@@ -123,11 +125,11 @@ defmodule Fretmonk.DataExportTest do
       assert doc["format_version"] == 1
     end
 
-    test "places tier after sign_in_provider and before created_at", %{scope: scope} do
+    test "places tier after sign_in_methods and before created_at", %{scope: scope} do
       keys = account_keys(scope)
 
       assert keys ==
-               ~w(name email photo_url language theme session_end_animation sign_in_provider tier created_at reminders)
+               ~w(name email photo_url language theme session_end_animation sign_in_methods tier created_at reminders)
     end
 
     test "everything else is unchanged for the same data and clock", %{scope: scope} do
@@ -135,10 +137,10 @@ defmodule Fretmonk.DataExportTest do
       {_tier, account} = Map.pop(doc["account"], "tier")
 
       assert Map.keys(account) |> Enum.sort() ==
-               ~w(created_at email language name photo_url reminders session_end_animation sign_in_provider theme)
+               ~w(created_at email language name photo_url reminders session_end_animation sign_in_methods theme)
 
       assert account["email"] == scope.user.email
-      assert account["sign_in_provider"] == "google"
+      assert [%{"kind" => "google"}] = account["sign_in_methods"]
       assert doc["generated_at"] == "2026-12-12T23:59:58Z"
 
       assert Map.keys(doc) |> Enum.sort() ==
@@ -616,9 +618,42 @@ defmodule Fretmonk.DataExportTest do
       user = Fretmonk.AccountsFixtures.email_user_fixture("ana@example.com", name: "Ana Souza")
       account = user |> scope_fixture() |> export() |> decode() |> Map.fetch!("account")
 
-      assert account["sign_in_provider"] == "email"
+      assert [%{"kind" => "email", "email" => "ana@example.com"}] = account["sign_in_methods"]
       assert account["email"] == "ana@example.com"
       assert account["name"] == "Ana Souza"
+    end
+
+    test "an account with both methods lists them in row order with their dates" do
+      created = ~U[2026-12-01 10:00:00Z]
+      added = ~U[2026-12-02 11:30:00Z]
+
+      user =
+        Fretmonk.AccountsFixtures.user_with_methods(:both,
+          created_with: :email,
+          email: "both@example.com",
+          google_email: "g@example.com",
+          created_at: created,
+          added_at: added
+        )
+
+      account = user |> scope_fixture() |> export() |> decode() |> Map.fetch!("account")
+
+      assert account["sign_in_methods"] == [
+               %{
+                 "kind" => "google",
+                 "email" => "g@example.com",
+                 "added_at" => "2026-12-02T11:30:00Z"
+               },
+               %{
+                 "kind" => "email",
+                 "email" => "both@example.com",
+                 "added_at" => "2026-12-01T10:00:00Z"
+               }
+             ]
+
+      assert account["email"] == "both@example.com"
+      refute Map.has_key?(account, "sign_in_provider")
+      refute inspect(account) =~ "provider_uid"
     end
   end
 end

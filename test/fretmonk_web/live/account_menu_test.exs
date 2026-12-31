@@ -105,12 +105,52 @@ defmodule FretmonkWeb.AccountMenuTest do
       assert has_element?(view, "#account-name", "Ana Souza")
       assert has_element?(view, "#account-email", "ana@example.com")
       assert has_element?(view, "#account-provider", "Email")
+      refute has_element?(view, "#account-provider", "Google")
       assert has_element?(view, ~s(#account-menu-panel form[action="/sign-out"] #sign-out))
     end
 
-    test "a Google account's method line is unchanged", %{conn: conn} do
+    test "a Google account's method line names Google only", %{conn: conn} do
       {:ok, view, _html} = live(conn, "/plan")
-      assert has_element?(view, "#account-provider", "Conectado com Google")
+      assert has_element?(view, "#account-provider", "Google")
+      refute has_element?(view, "#account-provider", "Email")
+    end
+  end
+
+  describe "sign-in methods (067, FR-006)" do
+    test "the method line lists every connected method in row order", %{conn: conn} do
+      user = user_with_methods(:both)
+      {:ok, view, _html} = live(log_in_user(conn, user), "/plan")
+
+      assert element(view, "#account-provider") |> render() =~ "Google · Email"
+    end
+
+    test "the link follows the reminders link and leads to the screen", %{conn: conn} do
+      {:ok, view, html} = live(log_in_user(conn, user_with_methods(:both)), "/plan")
+
+      assert has_element?(
+               view,
+               ~s(#account-sign-in-methods-link[href="/account/sign-in-methods"])
+             )
+
+      ids =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#account-reminders-link, #account-sign-in-methods-link")
+        |> LazyHTML.attribute("id")
+
+      assert ids == ["account-reminders-link", "account-sign-in-methods-link"]
+    end
+
+    test "the own address is the oldest method's after the removal of the first", %{conn: conn} do
+      user = user_with_methods(:both, google_email: "g@example.com", email: "e@example.com")
+      assert user.email == "g@example.com"
+
+      scope = %Fretmonk.Accounts.Scope{user: user, session_id: Ecto.UUID.generate()}
+      assert {:ok, _} = Fretmonk.Accounts.SignInMethods.remove(scope, :google)
+
+      {:ok, view, _html} = live(log_in_user(conn, user), "/plan")
+      assert has_element?(view, "#account-email", "e@example.com")
+      assert element(view, "#account-provider") |> render() =~ "Email"
     end
   end
 

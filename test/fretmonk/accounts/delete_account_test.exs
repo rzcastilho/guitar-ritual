@@ -123,11 +123,18 @@ defmodule Fretmonk.Accounts.DeleteAccountTest do
     user: user,
     scope: scope
   } do
+    sub = AccountsFixtures.method_of(user, :google).identifier
     assert {:ok, _} = Accounts.delete_own_account(scope)
+    refute AccountsFixtures.user_by_method(:google, sub)
 
     assert {:ok, again} =
              Accounts.sign_in_with_identity(
-               %{sub: user.provider_uid, email: user.email, name: "Again", picture: nil},
+               %{
+                 sub: sub,
+                 email: user.email,
+                 name: "Again",
+                 picture: nil
+               },
                "en-US"
              )
 
@@ -345,6 +352,196 @@ defmodule Fretmonk.Accounts.DeleteAccountTest do
       assert {:created, again, _} = EmailSignIn.consume(token, "en-US")
       refute again.id == ctx.email_user.id
       assert Accounts.display_name_pending?(again)
+    end
+  end
+
+  describe "an account with both methods (067)" do
+    alias Fretmonk.Accounts.{
+      EmailSignIn,
+      EmailSignInLink,
+      EmailSignInRequest,
+      SignInMethod,
+      SignInMethodNotice,
+      SignInMethodProof,
+      SignInMethods
+    }
+
+    @device :crypto.hash(:sha256, "device-nonce")
+
+    setup do
+      user =
+        AccountsFixtures.user_with_methods(:both,
+          created_with: :google,
+          email: "both@example.com"
+        )
+
+      {:ok, :queued} =
+        EmailSignIn.request_link("both@example.com",
+          return_to: nil,
+          locale: "en-US",
+          place: "10.0.0.9",
+          device_hash: @device
+        )
+
+      %{user: user, scope: ExercisesFixtures.scope_fixture(user)}
+    end
+
+    for {name, delete} <- [
+          own: &Accounts.delete_own_account/1,
+          admin: &Accounts.delete_account/1
+        ] do
+      test "deleting it (#{name}) erases both methods and the address's link and records", ctx do
+        key = EmailSignIn.key_hash(:address, "both@example.com")
+        assert Repo.get_by(EmailSignInLink, email: "both@example.com")
+
+        arg = if unquote(name) == :own, do: ctx.scope, else: ctx.user
+        assert {:ok, _} = unquote(delete).(arg)
+
+        assert Repo.aggregate(from(m in SignInMethod, where: m.user_id == ^ctx.user.id), :count) ==
+                 0
+
+        refute Repo.get_by(EmailSignInLink, email: "both@example.com")
+
+        assert Repo.aggregate(from(r in EmailSignInRequest, where: r.key_hash == ^key), :count) ==
+                 0
+      end
+    end
+
+    test "both identities are free afterwards", ctx do
+      sub = AccountsFixtures.method_of(ctx.user, :google).identifier
+      assert {:ok, _} = Accounts.delete_own_account(ctx.scope)
+
+      refute AccountsFixtures.user_by_method(:google, sub)
+      refute AccountsFixtures.user_by_method(:email, "both@example.com")
+    end
+
+    defp seed_pending_steps(user) do
+      {_token, session} = AccountsFixtures.second_session_fixture(user)
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      later = DateTime.add(now, 600)
+
+      Repo.insert!(%EmailSignInLink{
+        email: "added@example.com",
+        token_hash: EmailSignIn.hash_token(EmailSignIn.new_token()),
+        purpose: :add_method,
+        user_id: user.id,
+        locale: "en-US",
+        inserted_at: now,
+        expires_at: later
+      })
+
+      Repo.insert!(%SignInMethodProof{
+        kind: :add_google,
+        token_hash: EmailSignIn.hash_token(EmailSignIn.new_token()),
+        user_id: user.id,
+        session_id: session.id,
+        inserted_at: now,
+        expires_at: later
+      })
+
+      Repo.insert!(%SignInMethodProof{
+        kind: :connect_email,
+        token_hash: EmailSignIn.hash_token(EmailSignIn.new_token()),
+        user_id: user.id,
+        email: "added@example.com",
+        inserted_at: now,
+        expires_at: later
+      })
+
+      Repo.insert!(%SignInMethodNotice{
+        user_id: user.id,
+        recipient: "both@example.com",
+        event: :added,
+        method_kind: :google,
+        method_email: "g@example.com",
+        locale: "en-US",
+        occurred_at: now
+      })
+    end
+
+    defp pending_rows(user_id) do
+      %{
+        methods: Repo.aggregate(from(m in SignInMethod, where: m.user_id == ^user_id), :count),
+        links: Repo.aggregate(from(l in EmailSignInLink, where: l.user_id == ^user_id), :count),
+        proofs:
+          Repo.aggregate(from(p in SignInMethodProof, where: p.user_id == ^user_id), :count),
+        notices:
+          Repo.aggregate(from(n in SignInMethodNotice, where: n.user_id == ^user_id), :count)
+      }
+    end
+
+    for {name, delete} <- [
+          own: &Accounts.delete_own_account/1,
+          admin: &Accounts.delete_account/1
+        ] do
+      test "deleting it (#{name}) erases the unused links, proofs and notices", ctx do
+        seed_pending_steps(ctx.user)
+
+        assert %{methods: 2, links: 1, proofs: 2, notices: 1} = pending_rows(ctx.user.id)
+
+        arg = if unquote(name) == :own, do: ctx.scope, else: ctx.user
+        assert {:ok, _} = unquote(delete).(arg)
+
+        assert %{methods: 0, links: 0, proofs: 0, notices: 0} = pending_rows(ctx.user.id)
+        refute Repo.get_by(EmailSignInLink, email: "added@example.com")
+      end
+    end
+
+    test "a failed deletion keeps the methods and the pending steps", ctx do
+      seed_pending_steps(ctx.user)
+      FaultInjection.fail_next!(:account_delete, ctx.user.id)
+
+      assert {:error, :failed} = Accounts.delete_own_account(ctx.scope)
+      assert %{methods: 2, links: 1, proofs: 2, notices: 1} = pending_rows(ctx.user.id)
+    end
+
+    test "the freed Google sub starts a new empty account", ctx do
+      sub = AccountsFixtures.method_of(ctx.user, :google).identifier
+      google_email = AccountsFixtures.method_of(ctx.user, :google).email
+      assert {:ok, _} = Accounts.delete_own_account(ctx.scope)
+
+      assert {:ok, again} =
+               Accounts.sign_in_with_identity(
+                 %{sub: sub, email: google_email, name: "Again", picture: nil},
+                 "en-US"
+               )
+
+      refute again.id == ctx.user.id
+      assert [%{kind: :google}] = Repo.all(from m in SignInMethod, where: m.user_id == ^again.id)
+      assert %{exercises: 0, plans: 0, tempo: 0, practice: 0} = owned_counts(again.id)
+    end
+
+    test "the freed address starts a new empty account", ctx do
+      assert {:ok, _} = Accounts.delete_own_account(ctx.scope)
+      token = EmailSignIn.new_token()
+
+      Repo.insert!(%EmailSignInLink{
+        email: "both@example.com",
+        token_hash: EmailSignIn.hash_token(token),
+        device_hash: @device,
+        purpose: :sign_in,
+        locale: "en-US",
+        inserted_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        expires_at: DateTime.utc_now() |> DateTime.add(600) |> DateTime.truncate(:second)
+      })
+
+      assert {:created, again, _} = EmailSignIn.consume(token, "en-US")
+      refute again.id == ctx.user.id
+      assert [%{kind: :email}] = Repo.all(from m in SignInMethod, where: m.user_id == ^again.id)
+      assert %{exercises: 0, plans: 0, tempo: 0, practice: 0} = owned_counts(again.id)
+    end
+
+    test "another account can add the freed Google method's address and the freed address", ctx do
+      google_email = AccountsFixtures.method_of(ctx.user, :google).email
+      assert {:ok, _} = Accounts.delete_own_account(ctx.scope)
+
+      other = AccountsFixtures.user_with_methods(:google)
+
+      assert {:ok, %SignInMethod{kind: :email}} =
+               SignInMethods.add_email(other.id, "both@example.com")
+
+      third = AccountsFixtures.user_with_methods(:google)
+      assert {:ok, %SignInMethod{}} = SignInMethods.add_email(third.id, google_email)
     end
   end
 end

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Tests run against a production-mode build served over HTTPS on localhost (plan.md R-17).
-const baseURL = "https://localhost:4443";
+const baseURL = `https://localhost:${process.env.E2E_HTTPS_PORT ?? "4443"}`;
 
 // `groups.json` is the only list of browser groups (one CI job each) and of the projects in each.
 // With `E2E_GROUP` set (scripts/check.sh browser <group>, CI) the projects have no cross-group
@@ -35,6 +35,7 @@ const timingSpec = specFile(["practice-metronome-timing"]);
 // single-worker test time (constitution, Development Workflow). Patterns anchor on the file name:
 // `/clips-` does not match `practice-clips-*`, `/audio-` does not match `audit-*`.
 const a11ySpec = specFile(["a11y"]);
+const signInSpecs = /\/sign-in-methods-.*\.spec\.ts$/;
 const accountSpecs =
   /\/(sign-in.*|google-sign-in|account-.*|restricted|session-expiry|data-export|landing.*|logo-animation|i18n-detection|i18n-switch|not-found|health|brand|fonts|theme.*)\.spec\.ts$/;
 const practiceToolsSpecs = /\/practice-(tuner|metronome|recorder|note-reader)(-.*)?\.spec\.ts$/;
@@ -51,6 +52,7 @@ const desktop = { ...devices["Desktop Chrome"] };
 const otherSpecs = [
   a11ySpec,
   accountSpecs,
+  signInSpecs,
   practiceSpecs,
   exercisesSpecs,
   diagramsSpecs,
@@ -67,7 +69,17 @@ const otherSpecs = [
 
 const projects = [
   { name: "a11y", testMatch: a11ySpec, use: desktop },
-  { name: "account", testMatch: accountSpecs, use: desktop },
+  // `accountSpecs` also matches `sign-in-methods-*` (its `sign-in.*`); those run apart in `sign-in`.
+  { name: "account", testMatch: accountSpecs, testIgnore: signInSpecs, use: desktop },
+  {
+    // `age-proofs` and `fail-notices` change state every browser shares (every pending proof, the
+    // capture mailbox), so these specs run one after the other on one worker.
+    name: "sign-in",
+    testMatch: signInSpecs,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
   // `practice-metronome-timing` stays in `timing`; the tool specs run apart in `practice-tools`.
   { name: "practice", testMatch: practiceSpecs, testIgnore: [timingSpec, practiceToolsSpecs], use: desktop },
   { name: "practice-tools", testMatch: practiceToolsSpecs, testIgnore: timingSpec, use: desktop },
