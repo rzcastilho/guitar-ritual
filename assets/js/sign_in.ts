@@ -11,7 +11,7 @@ export type SignInState = "idle" | "waiting" | "canceled" | "failed" | "blocked"
 
 export const CHANNEL_NAME = "fretmonk-auth"
 export const POPUP_NAME = "fretmonk-google"
-const POPUP_FEATURES = "popup,width=500,height=640"
+export const POPUP_FEATURES = "popup,width=500,height=640"
 const DEFAULT_DESTINATION = "/plan"
 const POLL_MS = 1000
 const SELF_NAVIGATE_MS = 500
@@ -166,7 +166,10 @@ export function initSignInScreen(deps: SignInDeps): {state: () => SignInState} {
       return
     }
 
-    const query = returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ""
+    openPopup(returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : "")
+  })
+
+  function openPopup(query: string) {
     const opened = deps.open(`/auth/google${query}`, POPUP_NAME, POPUP_FEATURES)
     if (!opened || opened.closed) {
       popup = null
@@ -175,6 +178,19 @@ export function initSignInScreen(deps: SignInDeps): {state: () => SignInState} {
     }
     popup = opened
     set("waiting")
+  }
+
+  // "Connect this address to that account" (spec 067, FR-025): the same popup, started with
+  // `intent=connect`; the session holds the proof, so nothing else is passed.
+  const connect = document.getElementById("email-link-connect")
+  connect?.addEventListener("click", () => {
+    if (state === "waiting" && popup && !popup.closed) {
+      popup.focus()
+      return
+    }
+    const params = new URLSearchParams({intent: "connect"})
+    if (returnTo) params.set("return_to", returnTo)
+    openPopup(`?${params.toString()}`)
   })
 
   function onOutcome(message: SignInOutcomeMessage) {

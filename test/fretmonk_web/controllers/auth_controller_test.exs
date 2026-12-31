@@ -1,12 +1,31 @@
+defmodule FretmonkWeb.AuthControllerTest.ShiftedClock do
+  @moduledoc false
+  # A clock that runs `shift` seconds ahead; the controller tests age an attempt with it.
+  def shift(seconds), do: Application.put_env(:fretmonk, :clock_shift, seconds)
+
+  def utc_now,
+    do: DateTime.add(DateTime.utc_now(), Application.get_env(:fretmonk, :clock_shift, 0))
+end
+
 defmodule FretmonkWeb.AuthControllerTest do
   # Not async: the log tests lower the global logger level
   use FretmonkWeb.ConnCase, async: false
 
   import ExUnit.CaptureLog
+  import Fretmonk.AccountsFixtures, only: [method_of: 2]
 
   @moduletag :capture_log
 
-  alias Fretmonk.Accounts.{User, UserSession}
+  setup do
+    Application.put_env(:fretmonk, :clock, FretmonkWeb.AuthControllerTest.ShiftedClock)
+
+    on_exit(fn ->
+      Application.delete_env(:fretmonk, :clock)
+      Application.delete_env(:fretmonk, :clock_shift)
+    end)
+  end
+
+  alias Fretmonk.Accounts.{SignInMethod, SignInMethodNotice, SignInMethodProof, User, UserSession}
   alias Fretmonk.Repo
 
   @persona %{
@@ -119,7 +138,7 @@ defmodule FretmonkWeb.AuthControllerTest do
       assert attribute(root, "data-destination") == "/plan"
 
       assert [user] = Repo.all(User)
-      assert user.provider_uid == "sim-0001"
+      assert method_of(user, :google).identifier == "sim-0001"
       assert user.name == "Ana Simulada"
       assert user.email == "ana@example.test"
       assert user.photo_url == "https://example.test/ana.png"
@@ -418,6 +437,373 @@ defmodule FretmonkWeb.AuthControllerTest do
 
         assert extra == []
       end
+    end
+  end
+
+  describe "adding Google (intent=add, spec 067)" do
+    import Fretmonk.AccountsFixtures, only: [user_with_methods: 2, user_by_method: 2]
+
+    @methods_path "/account/sign-in-methods"
+
+    setup %{conn: conn} do
+      user = user_with_methods(:email, email: "e@example.com", name: "Chosen")
+      conn = log_in_user(conn, user)
+      %{conn: conn, user: user, token: get_session(conn, :user_token)}
+    end
+
+    defp start_add(conn), do: get(conn, ~p"/auth/google", %{"intent" => "add"})
+
+    defp flash_of(conn), do: get_session(conn, "phoenix_flash")
+
+    test "signed in: writes a proof bound to the session and an attempt carrying it", %{
+      conn: conn,
+      user: user
+    } do
+      conn = start_add(conn)
+      attempt = get_session(conn, "sign_in_attempt")
+
+      assert attempt["intent"] == "add"
+      assert attempt["return_to"] == @methods_path
+      assert is_binary(attempt["proof"])
+
+      assert [proof] = Repo.all(SignInMethodProof)
+      assert proof.kind == :add_google
+      assert proof.user_id == user.id
+      assert proof.token_hash == :crypto.hash(:sha256, attempt["proof"])
+      assert proof.session_id
+    end
+
+    test "a return_to given with the intent is ignored", %{conn: conn} do
+      conn = get(conn, ~p"/auth/google", %{"intent" => "add", "return_to" => "/practice"})
+      assert get_session(conn, "sign_in_attempt")["return_to"] == @methods_path
+    end
+
+    test "signed out: the intent is ignored and no proof is written" do
+      conn = Phoenix.ConnTest.build_conn() |> start_add()
+      attempt = get_session(conn, "sign_in_attempt")
+
+      refute Map.has_key?(attempt, "intent")
+      refute Map.has_key?(attempt, "proof")
+      assert Repo.all(SignInMethodProof) == []
+    end
+
+    test "an unknown intent is ignored", %{conn: conn} do
+      conn = get(conn, ~p"/auth/google", %{"intent" => "other"})
+      refute Map.has_key?(get_session(conn, "sign_in_attempt"), "proof")
+      assert Repo.all(SignInMethodProof) == []
+    end
+
+    test "success adds Google to the signed-in account and signs nobody in", %{
+      conn: conn,
+      user: user,
+      token: token
+    } do
+      conn = conn |> consent(%{}, %{"intent" => "add"}) |> callback()
+
+      root = outcome(conn)
+      assert attribute(root, "data-outcome") == "success"
+      assert attribute(root, "data-destination") == @methods_path
+
+      assert flash_of(conn) == %{"sign_in_methods" => "google_added"}
+      assert get_session(conn, :user_token) == token
+      assert get_session(conn, "sign_in_attempt") == nil
+
+      assert user_by_method(:google, "sim-0001").id == user.id
+      assert Repo.aggregate(User, :count) == 1
+      assert Repo.aggregate(UserSession, :count) == 1
+      assert Repo.all(SignInMethodProof) == []
+
+      reloaded = Repo.reload!(user)
+      assert reloaded.name == "Chosen"
+      assert reloaded.photo_url == "https://example.test/ana.png"
+      assert reloaded.email == "e@example.com"
+
+      assert [%SignInMethodNotice{recipient: "e@example.com", method_kind: :google}] =
+               Repo.all(SignInMethodNotice)
+    end
+
+    test "the screen shows the result after the popup closes", %{conn: conn} do
+      import Phoenix.LiveViewTest
+
+      conn = conn |> consent(%{}, %{"intent" => "add"}) |> callback() |> recycle()
+      {:ok, view, _html} = live(conn, @methods_path)
+
+      assert has_element?(view, "#sign-in-methods-status", "Google added")
+      assert has_element?(view, "#sign-in-method-google[data-connected='true']")
+    end
+
+    test "leaving Google's sign-in unfinished adds nothing and says so", %{
+      conn: conn,
+      token: token
+    } do
+      conn = conn |> consent(%{"action" => "decline"}, %{"intent" => "add"}) |> callback()
+
+      root = outcome(conn)
+      assert attribute(root, "data-outcome") == "success"
+      assert attribute(root, "data-destination") == @methods_path
+      assert flash_of(conn) == %{"sign_in_methods" => "google_cancelled"}
+      assert get_session(conn, :user_token) == token
+      assert Repo.all(SignInMethodProof) == []
+      assert Repo.aggregate(SignInMethod, :count) == 1
+    end
+
+    test "a Google identity of another account is refused; the browser stays signed in", %{
+      conn: conn,
+      token: token
+    } do
+      holder = user_with_methods(:google, sub: "sim-0001", google_email: "h@example.test")
+
+      conn = conn |> consent(%{}, %{"intent" => "add"}) |> callback()
+
+      assert flash_of(conn) == %{"sign_in_methods" => "google_taken"}
+      assert attribute(outcome(conn), "data-destination") == @methods_path
+      assert get_session(conn, :user_token) == token
+      assert user_by_method(:google, "sim-0001").id == holder.id
+      assert Repo.aggregate(User, :count) == 2
+      assert Repo.all(SignInMethodNotice) == []
+    end
+
+    test "a refused Google identity signs the holder in nowhere and shows nothing about it", %{
+      conn: conn,
+      user: user,
+      token: token
+    } do
+      holder =
+        user_with_methods(:google,
+          sub: "sim-0001",
+          google_email: "holder.secret@example.test",
+          name: "Holder Secret"
+        )
+
+      holder_before = Repo.reload!(holder)
+      user_before = Repo.reload!(user)
+      sessions = Repo.aggregate(UserSession, :count)
+
+      conn = conn |> consent(%{}, %{"intent" => "add"}) |> callback()
+
+      refute conn.resp_body =~ "Holder Secret"
+      refute conn.resp_body =~ "holder.secret@example.test"
+      assert flash_of(conn) == %{"sign_in_methods" => "google_taken"}
+      # Still the asking account's browser: no session for the holder, none replaced.
+      assert get_session(conn, :user_token) == token
+      assert Repo.aggregate(UserSession, :count) == sessions
+      assert Repo.reload!(holder) == holder_before
+      assert Repo.reload!(user) == user_before
+      assert is_nil(Repo.get_by(SignInMethod, user_id: user.id, kind: :google))
+      assert Repo.all(SignInMethodProof) == []
+    end
+
+    test "an account that got Google meanwhile answers google_already", %{
+      conn: conn,
+      user: user
+    } do
+      conn = consent(conn, %{}, %{"intent" => "add"})
+
+      Repo.insert!(%SignInMethod{
+        user_id: user.id,
+        kind: :google,
+        identifier: "other-sub",
+        email: "x@example.com",
+        inserted_at: Fretmonk.Clock.utc_now(),
+        updated_at: Fretmonk.Clock.utc_now()
+      })
+
+      conn = callback(conn)
+      assert flash_of(conn) == %{"sign_in_methods" => "google_already"}
+    end
+
+    test "a missing proof falls back to the usual Google sign-in (FR-009)", %{
+      conn: conn,
+      user: user
+    } do
+      conn = consent(conn, %{}, %{"intent" => "add"})
+      Repo.delete_all(SignInMethodProof)
+      conn = callback(conn)
+
+      assert attribute(outcome(conn), "data-outcome") == "success"
+      assert flash_of(conn) == nil
+      refute user_by_method(:google, "sim-0001").id == user.id
+      assert Repo.aggregate(User, :count) == 2
+    end
+
+    test "an expired proof falls back to the usual Google sign-in (FR-009)", %{
+      conn: conn,
+      user: user
+    } do
+      conn = consent(conn, %{}, %{"intent" => "add"})
+
+      Repo.update_all(SignInMethodProof,
+        set: [expires_at: DateTime.add(Fretmonk.Clock.utc_now(), -1)]
+      )
+
+      conn = callback(conn)
+
+      assert flash_of(conn) == nil
+      refute user_by_method(:google, "sim-0001").id == user.id
+    end
+
+    test "a provider error discards the proof and adds nothing", %{conn: conn} do
+      conn = conn |> consent(%{"action" => "fail"}, %{"intent" => "add"}) |> callback()
+
+      assert attribute(outcome(conn), "data-outcome") == "failed"
+      assert Repo.all(SignInMethodProof) == []
+      assert Repo.aggregate(SignInMethod, :count) == 1
+    end
+
+    test "an attempt without a proof still ages out at ten minutes", %{conn: conn} do
+      conn = consent(conn)
+      FretmonkWeb.AuthControllerTest.ShiftedClock.shift(601)
+      conn = callback(conn)
+
+      assert attribute(outcome(conn), "data-outcome") == "failed"
+    end
+
+    test "an add return at minute 12 adds Google", %{conn: conn, user: user} do
+      conn = consent(conn, %{}, %{"intent" => "add"})
+      FretmonkWeb.AuthControllerTest.ShiftedClock.shift(12 * 60)
+      conn = callback(conn)
+
+      assert flash_of(conn) == %{"sign_in_methods" => "google_added"}
+      assert user_by_method(:google, "sim-0001").id == user.id
+    end
+
+    test "at minute 16 nothing is added and the usual sign-in rules reject the attempt", %{
+      conn: conn
+    } do
+      conn = consent(conn, %{}, %{"intent" => "add"})
+      FretmonkWeb.AuthControllerTest.ShiftedClock.shift(16 * 60)
+      conn = callback(conn)
+
+      assert attribute(outcome(conn), "data-outcome") == "failed"
+      assert user_by_method(:google, "sim-0001") == nil
+      assert Repo.aggregate(User, :count) == 1
+    end
+  end
+
+  describe "connecting an address (intent=connect, spec 067)" do
+    import Fretmonk.AccountsFixtures, only: [user_with_methods: 2, user_by_method: 2]
+
+    alias Fretmonk.Accounts.SignInMethods
+
+    setup %{conn: conn} do
+      holder = user_with_methods(:google, sub: "sim-0001", google_email: "ana@example.test")
+      {:ok, proof} = SignInMethods.create_proof(:connect_email, holder.id, "ana@example.test")
+      conn = Plug.Test.init_test_session(conn, %{"connect_proof" => proof})
+      %{conn: conn, holder: holder, proof: proof}
+    end
+
+    defp start_connect(conn, params \\ %{}),
+      do: get(conn, ~p"/auth/google", Map.put(params, "intent", "connect"))
+
+    test "with the proof in the session the attempt carries it and keeps the destination", %{
+      conn: conn,
+      proof: proof
+    } do
+      conn = start_connect(conn, %{"return_to" => "/practice"})
+      attempt = get_session(conn, "sign_in_attempt")
+
+      assert attempt["intent"] == "connect"
+      assert attempt["proof"] == proof
+      assert attempt["return_to"] == "/practice"
+    end
+
+    test "without a proof in the session the intent is ignored" do
+      conn = Phoenix.ConnTest.build_conn() |> start_connect()
+      attempt = get_session(conn, "sign_in_attempt")
+
+      refute Map.has_key?(attempt, "intent")
+      refute Map.has_key?(attempt, "proof")
+    end
+
+    test "the holder's own Google sign-in connects the address and lands on the destination", %{
+      conn: conn,
+      holder: holder
+    } do
+      conn =
+        conn |> consent(%{}, %{"intent" => "connect", "return_to" => "/practice"}) |> callback()
+
+      root = outcome(conn)
+      assert attribute(root, "data-outcome") == "success"
+      assert attribute(root, "data-destination") == "/practice"
+
+      assert %{"info" => info} = get_session(conn, "phoenix_flash")
+      assert is_binary(info)
+      assert get_session(conn, :user_token)
+      assert get_session(conn, "connect_proof") == nil
+
+      assert user_by_method(:email, "ana@example.test").id == holder.id
+      assert Repo.aggregate(User, :count) == 1
+      assert Repo.all(SignInMethodProof) == []
+      assert Repo.all(SignInMethodNotice) == []
+    end
+
+    test "without a saved destination the Plan is the destination", %{conn: conn} do
+      conn = conn |> consent(%{}, %{"intent" => "connect"}) |> callback()
+      assert attribute(outcome(conn), "data-destination") == "/plan"
+    end
+
+    test "another Google account signs in, connects nothing and says why", %{
+      conn: conn,
+      holder: holder
+    } do
+      overrides = %{"sub" => "sim-9999", "email" => "other@example.test"}
+      conn = conn |> consent(overrides, %{"intent" => "connect"}) |> callback()
+
+      assert attribute(outcome(conn), "data-outcome") == "success"
+      assert %{"error" => reason} = get_session(conn, "phoenix_flash")
+      assert is_binary(reason)
+
+      assert get_session(conn, :user_token)
+      assert user_by_method(:email, "ana@example.test") == nil
+      assert Repo.get_by(SignInMethod, user_id: holder.id, kind: :email) == nil
+      assert Repo.all(SignInMethodProof) == []
+      assert get_session(conn, "connect_proof") == nil
+    end
+
+    test "an account with another email is refused with its own reason", %{conn: conn} do
+      Repo.delete_all(SignInMethod)
+      Repo.delete_all(User)
+
+      holder =
+        user_with_methods(:both,
+          sub: "sim-0001",
+          google_email: "ana@example.test",
+          email: "x@example.com"
+        )
+
+      {:ok, proof} = SignInMethods.create_proof(:connect_email, holder.id, "ana@example.test")
+      conn = Plug.Test.init_test_session(conn, %{"connect_proof" => proof})
+
+      conn = conn |> consent(%{}, %{"intent" => "connect"}) |> callback()
+
+      assert %{"error" => _} = get_session(conn, "phoenix_flash")
+      assert user_by_method(:email, "ana@example.test") == nil
+      assert user_by_method(:email, "x@example.com").id == holder.id
+    end
+
+    test "an aged proof is refused", %{conn: conn} do
+      conn = consent(conn, %{}, %{"intent" => "connect"})
+      Repo.update_all(SignInMethodProof, set: [expires_at: ~U[2020-01-01 00:00:00Z]])
+      conn = callback(conn)
+
+      assert %{"error" => _} = get_session(conn, "phoenix_flash")
+      assert user_by_method(:email, "ana@example.test") == nil
+    end
+
+    test "leaving Google's sign-in unfinished keeps the proof for another try", %{conn: conn} do
+      conn = conn |> consent(%{"action" => "decline"}, %{"intent" => "connect"}) |> callback()
+
+      assert attribute(outcome(conn), "data-outcome") == "canceled"
+      assert [%SignInMethodProof{kind: :connect_email}] = Repo.all(SignInMethodProof)
+      assert get_session(conn, :user_token) == nil
+    end
+
+    test "a Google sign-in with no link never adds an email method (FR-028)" do
+      conn = Phoenix.ConnTest.build_conn() |> consent() |> callback()
+
+      assert attribute(outcome(conn), "data-outcome") == "success"
+      assert user_by_method(:email, "ana@example.test") == nil
+      assert Repo.aggregate(SignInMethod, :count) == 1
     end
   end
 end

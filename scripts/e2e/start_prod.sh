@@ -15,7 +15,7 @@ fi
 
 docker compose up -d --wait db
 
-db=fretmonk_e2e
+db="${E2E_DB:-fretmonk_e2e}"
 if ! docker compose exec -T db psql -U postgres -d postgres -tAc \
   "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1; then
   docker compose exec -T db psql -U postgres -d postgres -c "CREATE DATABASE $db" >/dev/null
@@ -34,8 +34,10 @@ export SECRET_KEY_BASE="${SECRET_KEY_BASE:-$(openssl rand -base64 64 | tr -d '\n
 export DATABASE_URL="ecto://postgres:postgres@localhost:5432/$db"
 export DATABASE_SSL=false
 export PHX_HOST=localhost
-export PORT=4080
-export HTTPS_PORT=4443
+export PORT="${E2E_HTTP_PORT:-4080}"
+export HTTPS_PORT="${E2E_HTTPS_PORT:-4443}"
+# E2E_NODE lets a second checkout run its release beside one that holds the default node name.
+if [ -n "${E2E_NODE:-}" ]; then export RELEASE_NODE="$E2E_NODE"; fi
 export TLS_CERT_PATH="$cert_dir/cert.pem"
 export TLS_KEY_PATH="$cert_dir/key.pem"
 export PHX_SERVER=true

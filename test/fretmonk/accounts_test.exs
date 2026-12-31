@@ -1,5 +1,6 @@
 defmodule Fretmonk.AccountsTest do
   use Fretmonk.DataCase, async: true
+  use Oban.Testing, repo: Fretmonk.Repo
 
   alias Fretmonk.Accounts
   alias Fretmonk.Accounts.{Scope, User}
@@ -287,7 +288,8 @@ defmodule Fretmonk.AccountsTest do
       assert {:ok, %User{} = user} = Accounts.sign_in_with_identity(identity, "pt-BR")
 
       assert user.provider == :google
-      assert user.provider_uid == identity.sub
+      assert method_of(user, :google).identifier == identity.sub
+      assert method_of(user, :google).email == identity.email
       assert user.name == "Ana Souza"
       assert user.email == identity.email
       assert user.photo_url == identity.picture
@@ -444,6 +446,119 @@ defmodule Fretmonk.AccountsTest do
     end
   end
 
+  describe "Google sign-in through the methods table (067)" do
+    defp google_identity(user, attrs \\ %{}) do
+      method = method_of(user, :google)
+
+      Enum.into(attrs, %{
+        sub: method.identifier,
+        email: method.email,
+        name: "Name From Google",
+        picture: "https://example.com/new.jpg"
+      })
+    end
+
+    test "an email-created account keeps its name and its own address on Google sign-in" do
+      user = user_with_methods(:both, created_with: :email, name: "Ana")
+      own = method_of(user, :email).email
+
+      assert {:ok, signed_in} =
+               Accounts.sign_in_with_identity(
+                 google_identity(user, %{email: "new@gmail.example"})
+               )
+
+      assert signed_in.id == user.id
+      assert signed_in.name == "Ana"
+      assert signed_in.email == own
+      assert signed_in.photo_url == "https://example.com/new.jpg"
+      assert Repo.get!(User, user.id).name == "Ana"
+      assert method_of(user, :google).email == "new@gmail.example"
+      assert Repo.aggregate(User, :count) == 1
+    end
+
+    test "a Google-created account still has its name refreshed" do
+      user = user_with_methods(:both, created_with: :google, name: "Old Name")
+
+      assert {:ok, signed_in} = Accounts.sign_in_with_identity(google_identity(user))
+      assert signed_in.id == user.id
+      assert signed_in.name == "Name From Google"
+    end
+
+    test "a Google-created account's own address follows the Google email" do
+      user = user_with_methods(:both, created_with: :google)
+
+      assert {:ok, signed_in} =
+               Accounts.sign_in_with_identity(
+                 google_identity(user, %{email: "moved@gmail.example"})
+               )
+
+      assert signed_in.email == "moved@gmail.example"
+      assert Repo.get!(User, user.id).email == "moved@gmail.example"
+    end
+
+    test "a sub whose method is gone creates a new account" do
+      user = user_with_methods(:both)
+      identity = google_identity(user)
+      Repo.delete!(method_of(user, :google))
+
+      assert {:ok, again} = Accounts.sign_in_with_identity(identity)
+      refute again.id == user.id
+      assert again.provider == :google
+      assert method_of(again, :google).identifier == identity.sub
+      assert method_of(user, :email)
+    end
+
+    test "an account created with email keeps its language on Google sign-in" do
+      user = user_with_methods(:both, created_with: :email, locale: "pt-BR")
+
+      assert {:ok, signed_in} = Accounts.sign_in_with_identity(google_identity(user), "en-US")
+      assert signed_in.locale == "pt-BR"
+    end
+
+    test "the two methods of an account are never two accounts" do
+      user = user_with_methods(:both)
+      assert {:ok, signed_in} = Accounts.sign_in_with_identity(google_identity(user))
+
+      assert signed_in.id == user.id
+      assert Repo.aggregate(Fretmonk.Accounts.SignInMethod, :count) == 2
+    end
+
+    test "concurrent first sign-ins of one sub give one account and one method" do
+      identity = valid_identity()
+
+      results =
+        1..6
+        |> Task.async_stream(fn _ -> Accounts.sign_in_with_identity(identity) end,
+          timeout: :infinity
+        )
+        |> Enum.map(fn {:ok, result} -> result end)
+
+      assert Enum.all?(results, &match?({:ok, %User{}}, &1))
+      assert results |> Enum.map(fn {:ok, u} -> u.id end) |> Enum.uniq() |> length() == 1
+      assert Repo.aggregate(User, :count) == 1
+      assert Repo.aggregate(Fretmonk.Accounts.SignInMethod, :count) == 1
+    end
+
+    test "the account is counted once at creation" do
+      identity = valid_identity()
+      {:ok, user} = Accounts.sign_in_with_identity(identity)
+      {:ok, _} = Accounts.sign_in_with_identity(identity)
+
+      assert [job] = all_enqueued(worker: Fretmonk.Metrics.Workers.RecordEvent)
+      assert job.args["account_id"] == user.id
+      assert job.args["type"] == "account_created"
+    end
+
+    test "an invalid identity writes nothing" do
+      assert {:error, :account_error} =
+               Accounts.sign_in_with_identity(%{sub: "s", email: String.duplicate("a", 330)})
+
+      assert {:error, :account_error} = Accounts.sign_in_with_identity(%{sub: "s", email: " "})
+      assert Repo.aggregate(User, :count) == 0
+      assert Repo.aggregate(Fretmonk.Accounts.SignInMethod, :count) == 0
+    end
+  end
+
   describe "the stored tier (057)" do
     test "a user created at sign-in is Pro" do
       {:ok, user} = Accounts.sign_in_with_identity(valid_identity())
@@ -455,9 +570,9 @@ defmodule Fretmonk.AccountsTest do
       id = Ecto.UUID.bingenerate()
 
       Repo.query!(
-        "INSERT INTO users (id, provider, provider_uid, email, last_access_at, inserted_at, updated_at) " <>
-          "VALUES ($1, 'google', $2, $3, now(), now(), now())",
-        [id, unique_provider_uid(), "plain#{System.unique_integer([:positive])}@example.com"]
+        "INSERT INTO users (id, provider, email, last_access_at, inserted_at, updated_at) " <>
+          "VALUES ($1, 'google', $2, now(), now(), now())",
+        [id, "plain#{System.unique_integer([:positive])}@example.com"]
       )
 
       assert %User{tier: :pro} = Repo.get!(User, Ecto.UUID.cast!(id))

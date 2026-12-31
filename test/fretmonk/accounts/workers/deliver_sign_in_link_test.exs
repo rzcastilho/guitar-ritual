@@ -106,4 +106,47 @@ defmodule Fretmonk.Accounts.Workers.DeliverSignInLinkTest do
 
     assert backoffs == [5, 10, 20, 40, 60, 60, 60]
   end
+
+  describe "an add-address link" do
+    setup do
+      user = Fretmonk.AccountsFixtures.user_with_methods(:google)
+
+      {:ok, :queued} =
+        EmailSignIn.request_link("new@example.com",
+          purpose: :add_method,
+          user_id: user.id,
+          locale: "pt-BR",
+          place: "127.0.0.1"
+        )
+
+      %{add_link: Repo.get_by!(EmailSignInLink, email: "new@example.com"), user: user}
+    end
+
+    test "sends the add message in the saved language with a token that adds only", %{
+      add_link: link,
+      user: user
+    } do
+      assert :ok = perform_job(DeliverSignInLink, %{"link_id" => link.id})
+
+      assert_received {:email, email}
+      assert email.to == [{"", "new@example.com"}]
+      assert email.subject == "Adicionar este endereço ao Fretmonk"
+      token = token_of(email)
+
+      assert Repo.get!(EmailSignInLink, link.id).token_hash == EmailSignIn.hash_token(token)
+      assert {:ok, %{purpose: :add_method, user_id: user_id}} = EmailSignIn.peek(token)
+      assert user_id == user.id
+      assert :expired = EmailSignIn.consume(token, "en-US")
+    end
+
+    test "a retry sends a fresh token and only the newest one matches", %{add_link: link} do
+      assert :ok = perform_job(DeliverSignInLink, %{"link_id" => link.id})
+      assert_received {:email, first}
+      assert :ok = perform_job(DeliverSignInLink, %{"link_id" => link.id})
+      assert_received {:email, second}
+
+      assert :error = EmailSignIn.peek(token_of(first))
+      assert {:ok, %{purpose: :add_method}} = EmailSignIn.peek(token_of(second))
+    end
+  end
 end

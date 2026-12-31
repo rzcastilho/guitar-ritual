@@ -859,3 +859,25 @@ A neutral day is a day, not a miss: no red, no amber, no cross, no struck-throug
 **Tokens.** Only tokens: `bg.surface`, `border.subtle`, `text.primary`, `text.secondary`, `accent.default`, `bg.page`, `border.neutral.emphasis`, `font.size.h3`, `font.size.caption`, the `space` scale, radius `xl` and the circle radius. The CSS lives between `@tokens-only begin week-streak` and `end week-streak` in `assets/css/app.css`. No danger or warning color is used.
 
 **Where the strings live.** Server (Gettext): `progress.streak.*`. Device (`assets/js/i18n/locales`): `practice.summary.streak.*`. Weekday names reuse the existing plan-day entries.
+
+## 32. Sign-in method row
+
+One way to sign in, shown on the Sign-in methods screen (`06-screens.md`, section 8, spec 067). It is the Card (`02-components.md`, section 5) as a row: text on the left, one action on the right, wrapping the action under the text when the row is narrow (from 320 points). It is not a list row of the plan or the gallery: it has no drag handle, no selection and no link.
+
+| Part | Content | Style |
+|---|---|---|
+| Name | "Google" or "Email" (`h2`) | `font.size.h3`, weight 600 |
+| Address | The method's address, user data (`data-user-data`) | `text.primary`, wraps anywhere |
+| Added | "Added on <date>" in the account's language | `text.secondary` |
+| Missing | "Not connected", instead of address and added | `text.secondary` |
+| Action | Outline "Remove", outline "Add", or the Google button of the provider (`google-button`) | 44-point target |
+
+**States** (`data-connected` on the row)
+
+| State | Action | Notes |
+|---|---|---|
+| `true`, two methods | "Remove" | Opens the removal dialog |
+| `true`, one method | "Remove", `aria-disabled="true"`, `aria-describedby="sign-in-methods-last-hint"` | Focusable, inert, 60% opacity; the hint sentence says why |
+| `false` | "Add" (Email) or "Add with Google" (Google) | Email opens the address form under the row |
+
+The rows come in the fixed order Google, Email. Tokens only: `bg.surface`, `border.subtle`, `text.primary`, `text.secondary`, `font.size.h3`, the `space` scale and radius `xl`. No accent fill belongs to the row; the form's submit is the one accent fill of the page while it is open. The CSS is the `.sign-in-method-*` block of `assets/css/app.css`.

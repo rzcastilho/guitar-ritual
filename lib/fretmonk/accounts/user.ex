@@ -2,12 +2,16 @@ defmodule Fretmonk.Accounts.User do
   @moduledoc """
   A person identified by their sign-in provider account (data-model.md § 1).
 
-  Identity is `(provider, provider_uid)`; the email is private data, never a key.
+  Identity lives in `Fretmonk.Accounts.SignInMethod` (`user_sign_in_methods`, spec 067): an account
+  has one or two methods. `provider` records what the account was **created with** and never
+  changes; `email` is the **own address**, a copy of the email of the oldest method, kept by
+  `Fretmonk.Accounts.SignInMethods.refresh_own_address!/1`. The email is private data, never a key.
   """
   use Ecto.Schema
 
   import Ecto.Changeset
 
+  alias Fretmonk.Accounts.SignInMethod
   alias Fretmonk.Languages
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -17,7 +21,6 @@ defmodule Fretmonk.Accounts.User do
 
   schema "users" do
     field :provider, Ecto.Enum, values: [:google, :email]
-    field :provider_uid, :string
     field :name, :string
     field :email, :string
     field :photo_url, :string
@@ -31,13 +34,15 @@ defmodule Fretmonk.Accounts.User do
     # `Fretmonk.Entitlements`.
     field :tier, Ecto.Enum, values: [:free, :pro], default: :pro
 
+    has_many :sign_in_methods, SignInMethod
+
     timestamps(type: :utc_datetime)
   end
 
   @doc """
   The only changeset: casts the normalised identity (`name`, `email`, `photo_url`).
 
-  `provider`, `provider_uid`, `locale` and `last_access_at` are set on the struct.
+  `provider`, `locale` and `last_access_at` are set on the struct.
   """
   def identity_changeset(%__MODULE__{} = user, attrs) do
     user
@@ -48,28 +53,25 @@ defmodule Fretmonk.Accounts.User do
     |> validate_length(:photo_url, max: 2048)
     |> validate_format(:photo_url, ~r/^https:\/\//)
     |> validate_inclusion(:locale, Languages.codes())
-    |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
     |> check_constraint(:photo_url, name: :users_photo_url_https)
   end
 
   @doc """
   Changeset for a new email account (data-model.md § 1): casts nothing.
 
-  `provider`, `provider_uid`, `email`, `locale` and `last_access_at` are set on the struct; the
-  name stays `nil` until the display name step. `address` is the normalized address.
+  `provider`, `email`, `locale` and `last_access_at` are set on the struct; the name stays `nil`
+  until the display name step. `address` is the normalized address.
   """
   def email_account_changeset(%__MODULE__{} = user, %{address: address, locale: locale, now: now}) do
     user
     |> change(
       provider: :email,
-      provider_uid: address,
       email: address,
       locale: locale,
       last_access_at: now
     )
     |> validate_length(:email, max: 320)
     |> validate_inclusion(:locale, Languages.codes())
-    |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
   end
 
   @doc """

@@ -330,6 +330,16 @@ defmodule FretmonkWeb.UserAuth do
     end
   end
 
+  @doc """
+  The LiveView session of a signed-in screen that counts a request against the client's place
+  (`live_session ... session: {UserAuth, :client_session, []}`): only the client address the dead
+  render resolved, which the connected socket cannot learn on its own behind a proxy (spec 067,
+  the sign-in methods screen asks for links).
+  """
+  @spec client_session(Plug.Conn.t()) :: %{required(String.t()) => String.t()}
+  def client_session(%Plug.Conn{} = conn),
+    do: %{"client_address" => FretmonkWeb.ClientAddress.format(conn)}
+
   defp name_pending?(%Accounts.Scope{user: user}), do: Accounts.display_name_pending?(user)
 
   defp mount_scope(socket, scope, token, session) do

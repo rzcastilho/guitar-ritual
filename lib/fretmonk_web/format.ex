@@ -1,12 +1,14 @@
 defmodule FretmonkWeb.Format do
   @moduledoc """
-  The server's one formatter for decimals and ordinals (constitution VIII, rule 3).
+  The server's one formatter for decimals, ordinals and dates (constitution VIII, rule 3).
 
   Separators and ordinal forms come from the catalog, so a language needs only its own texts.
   The client twin is `formatDecimal` / `formatOrdinal` in `assets/js/i18n/format.ts`; both read
   the same keys (`format.decimal.*`, `format.ordinal.*`) and give the same text.
   """
   use Gettext, backend: FretmonkWeb.Gettext
+
+  alias Fretmonk.Languages
 
   @doc """
   A decimal number with exactly `digits` fraction digits, the language's separators and
@@ -62,6 +64,44 @@ defmodule FretmonkWeb.Format do
   end
 
   defp ordinal_category(_n, _locale), do: :other
+
+  @doc """
+  A calendar day in the language `locale` (a language code such as `"en-US"`): the long month
+  name from the catalog, e.g. `December 31, 2026` or `31 de dezembro de 2026`.
+  """
+  @spec day(Date.t() | DateTime.t(), String.t()) :: String.t()
+  def day(%DateTime{} = datetime, locale), do: datetime |> DateTime.to_date() |> day(locale)
+
+  def day(%Date{} = date, locale) do
+    in_locale(locale, fn ->
+      gettext("format.date.long",
+        month: Gettext.gettext(FretmonkWeb.Gettext, "progress.month.long.#{date.month}"),
+        day: date.day,
+        year: date.year
+      )
+    end)
+  end
+
+  @doc """
+  A moment in UTC, always ending with "UTC": `December 31, 2026, 04:20 UTC` in English and
+  `31 de dezembro de 2026, 04:20 UTC` in Portuguese. `datetime` is read as UTC.
+  """
+  @spec utc_datetime(DateTime.t(), String.t()) :: String.t()
+  def utc_datetime(%DateTime{} = datetime, locale) do
+    utc = DateTime.shift_zone!(datetime, "Etc/UTC")
+
+    in_locale(locale, fn ->
+      gettext("format.datetime.utc",
+        date: day(DateTime.to_date(utc), locale),
+        time: "#{pad(utc.hour)}:#{pad(utc.minute)}"
+      )
+    end)
+  end
+
+  defp pad(number), do: number |> Integer.to_string() |> String.pad_leading(2, "0")
+
+  defp in_locale(locale, fun),
+    do: Gettext.with_locale(FretmonkWeb.Gettext, Languages.gettext_locale(locale), fun)
 
   defp group(digits, separator) do
     digits

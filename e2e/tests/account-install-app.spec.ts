@@ -39,14 +39,14 @@ async function openMenu(page: Page) {
   await expect(page.locator(panel)).toBeVisible();
 }
 
-test("the entry sits between Reminders and Export my data", async ({ page }) => {
+test("the entry sits between Sign-in methods and Export my data", async ({ page }) => {
   await signIn(page, persona("order"));
   await openMenu(page);
 
   const ids = await page.locator(`${panel} [id]`).evaluateAll((nodes) => nodes.map((node) => node.id));
   const install = ids.indexOf("account-install");
   expect(install).toBeGreaterThan(-1);
-  expect(ids[install - 1]).toBe("account-reminders-link");
+  expect(ids[install - 1]).toBe("account-sign-in-methods-link");
   expect(ids.indexOf("account-export-link")).toBeGreaterThan(install);
 });
 

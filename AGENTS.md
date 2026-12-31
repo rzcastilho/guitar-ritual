@@ -7,7 +7,7 @@ This is a web application written using the Phoenix web framework.
 
 ### E2E tests (Playwright)
 
-- The browser suite is split into fourteen groups (`shell`, `a11y`, `account`, `practice`, `practice-tools`,
+- The browser suite is split into fifteen groups (`shell`, `a11y`, `account`, `sign-in`, `practice`, `practice-tools`,
   `exercises`, `diagrams`, `media`, `plans`, `templates`, `gallery`, `community`, `audits`, `quiet`), one CI job
   each. No group owns more than ~400 tests or ~8 minutes of single-worker test time: when one outgrows that,
   split it by feature area in `e2e/groups.json` (not shards, not more workers). `check:groups -- --union`

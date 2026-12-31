@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.ShellComponentsTest do
-  use ExUnit.Case, async: true
+  use FretmonkWeb.ConnCase, async: true
 
   import Phoenix.Component
   import Phoenix.LiveViewTest
@@ -200,11 +200,10 @@ defmodule FretmonkWeb.ShellComponentsTest do
 
     alias FretmonkWeb.Layouts
 
+    # The account menu reads the account's sign-in methods (067), so the user is a stored one.
     defp frame_html(destination) do
       assigns = %{
-        scope: %Fretmonk.Accounts.Scope{
-          user: %Fretmonk.Accounts.User{id: Ecto.UUID.generate()}
-        },
+        scope: %Fretmonk.Accounts.Scope{user: user_with_methods(:google)},
         destination: destination
       }
 
@@ -247,15 +246,8 @@ defmodule FretmonkWeb.ShellComponentsTest do
   end
 
   describe "account_menu/1 links" do
-    test "Reminders comes after the session-end animation control and right before the install entry" do
-      scope = %Fretmonk.Accounts.Scope{
-        user: %Fretmonk.Accounts.User{
-          id: Ecto.UUID.generate(),
-          email: "a@example.test",
-          name: "A",
-          locale: "en-US"
-        }
-      }
+    test "Reminders comes after the session-end animation control, then Sign-in methods, then the install entry" do
+      scope = %Fretmonk.Accounts.Scope{user: user_with_methods(:google, name: "A")}
 
       doc = doc(render_component(&FretmonkWeb.AccountMenu.account_menu/1, current_scope: scope))
 
@@ -267,7 +259,8 @@ defmodule FretmonkWeb.ShellComponentsTest do
       reminders = Enum.find_index(ids, &(&1 == "account-reminders-link"))
       assert reminders
       assert Enum.find_index(ids, &(&1 == "session-end-animation-preference")) < reminders
-      assert Enum.at(ids, reminders + 1) == "account-install"
+      assert Enum.at(ids, reminders + 1) == "account-sign-in-methods-link"
+      assert Enum.at(ids, reminders + 2) == "account-install"
       assert Enum.find_index(ids, &(&1 == "account-export-link")) > reminders
     end
   end

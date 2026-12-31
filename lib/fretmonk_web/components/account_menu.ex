@@ -3,13 +3,14 @@ defmodule FretmonkWeb.AccountMenu do
   The account menu of the top bar (R-07, contracts/ui-shell.md § 2.3).
 
   A disclosure: a pill trigger showing the avatar and name, and a floating panel
-  with the photo, name, email, provider and a sign-out button. Opening and
+  with the photo, name, email, the connected sign-in methods and a sign-out button. Opening and
   closing are client-side `Phoenix.LiveView.JS` commands. This is the only place
   an email is rendered (FR-006).
   """
   use FretmonkWeb, :html
 
   alias Fretmonk.Accounts
+  alias Fretmonk.Accounts.SignInMethods
   alias Fretmonk.Languages
   alias Phoenix.LiveView.JS
 
@@ -18,6 +19,7 @@ defmodule FretmonkWeb.AccountMenu do
   def account_menu(assigns) do
     assigns = assign(assigns, :user, assigns.current_scope.user)
     assigns = assign(assigns, :name, Accounts.display_name(assigns.user))
+    assigns = assign(assigns, :methods, SignInMethods.list(assigns.current_scope))
 
     ~H"""
     <div
@@ -54,7 +56,7 @@ defmodule FretmonkWeb.AccountMenu do
         />
         <p id="account-name" class="account-name" data-user-data>{@name}</p>
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
-        <p id="account-provider" class="account-provider">{provider_label(@user)}</p>
+        <p id="account-provider" class="account-provider">{providers_label(@methods)}</p>
         <.language_control language={@user.locale} />
         <.theme_control theme={Accounts.theme(@user)} />
         <.session_end_animation_control enabled={@user.animate_session_end} />
@@ -64,6 +66,13 @@ defmodule FretmonkWeb.AccountMenu do
           class="outline-button account-action"
         >
           {gettext("account.reminders.menu")}
+        </.link>
+        <.link
+          id="account-sign-in-methods-link"
+          navigate={~p"/account/sign-in-methods"}
+          class="outline-button account-action"
+        >
+          {gettext("account.sign_in_methods.menu")}
         </.link>
         <div id="account-install" class="account-install" phx-hook="InstallApp" hidden>
           <button
@@ -127,8 +136,11 @@ defmodule FretmonkWeb.AccountMenu do
     """
   end
 
-  defp provider_label(%{provider: :email}), do: gettext("account.provider.email")
-  defp provider_label(_user), do: gettext("account.provider.google")
+  # Every connected method in row order, "Google · Email" (FR-006).
+  defp providers_label(methods), do: Enum.map_join(methods, " · ", &method_name(&1.kind))
+
+  defp method_name(:google), do: gettext("sign_in_methods.method.google")
+  defp method_name(:email), do: gettext("sign_in_methods.method.email")
 
   attr :language, :string, required: true
 

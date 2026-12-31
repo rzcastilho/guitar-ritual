@@ -21,5 +21,14 @@
       <img src={~p"/images/google-g.svg"} alt="" width="20" height="20" />
       <span id="google-sign-in-label">{gettext("sign_in.email.google_account.continue")}</span>
     </button>
+    <p id="email-link-connect-text">{gettext("sign_in.email.google_account.connect_text")}</p>
+    <button
+      id="email-link-connect"
+      type="button"
+      class="secondary-button"
+      data-return-to={@return_to}
+    >
+      {gettext("sign_in.email.google_account.connect")}
+    </button>
   </section>
 </Layouts.public>

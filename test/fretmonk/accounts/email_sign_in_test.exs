@@ -4,7 +4,15 @@ defmodule Fretmonk.Accounts.EmailSignInTest do
 
   import Fretmonk.AccountsFixtures
 
-  alias Fretmonk.Accounts.{EmailSignIn, EmailSignInLink, EmailSignInRequest, User}
+  alias Fretmonk.Accounts.{
+    EmailSignIn,
+    EmailSignInLink,
+    EmailSignInRequest,
+    Scope,
+    SignInMethod,
+    User
+  }
+
   alias Fretmonk.Accounts.Workers.DeliverSignInLink
 
   @device :crypto.hash(:sha256, "device-nonce")
@@ -128,11 +136,12 @@ defmodule Fretmonk.Accounts.EmailSignInTest do
       {:ok, :queued} = request("a@example.com", return_to: "/plan/week")
       token = deliver_token("a@example.com")
 
-      assert {:google_account, "/plan/week"} = EmailSignIn.consume(token, "en-US")
+      assert {:google_account, "/plan/week", holder_id} = EmailSignIn.consume(token, "en-US")
+      assert holder_id == google.id
       assert Repo.aggregate(EmailSignInLink, :count) == 0
       assert Repo.aggregate(User, :count) == before
       assert Repo.get!(User, google.id).provider == :google
-      refute Repo.get_by(User, provider: :email, provider_uid: "a@example.com")
+      refute user_by_method(:email, "a@example.com")
 
       assert :expired = EmailSignIn.consume(token, "en-US")
     end
@@ -155,9 +164,84 @@ defmodule Fretmonk.Accounts.EmailSignInTest do
         {:ok, :queued} = request(address)
         token = deliver_token(address)
 
-        assert {:created, %User{provider: :email, provider_uid: ^address}, nil} =
+        assert {:created, %User{provider: :email} = user, nil} =
                  EmailSignIn.consume(token, "en-US")
+
+        assert method_of(user, :email).identifier == address
       end
+    end
+
+    test "an email method of any account wins, whatever its created-with provider" do
+      holder = user_with_methods(:both, created_with: :google, email: "a@example.com")
+
+      {:ok, :queued} = request("a@example.com")
+      token = deliver_token("a@example.com")
+
+      assert {:signed_in, signed_in, nil} = EmailSignIn.consume(token, "en-US")
+      assert signed_in.id == holder.id
+    end
+
+    test "an address that is only a Google email answers with the holder's id" do
+      holder = user_with_methods(:google, google_email: "g@example.com")
+
+      {:ok, :queued} = request("g@example.com")
+      token = deliver_token("g@example.com")
+
+      assert {:google_account, nil, holder_id} = EmailSignIn.consume(token, "en-US")
+      assert holder_id == holder.id
+      refute user_by_method(:email, "g@example.com")
+    end
+
+    test "an account that dropped its Google method no longer holds the address" do
+      holder = user_with_methods(:both, google_email: "g@example.com")
+      Repo.delete!(method_of(holder, :google))
+
+      {:ok, :queued} = request("g@example.com")
+      token = deliver_token("g@example.com")
+
+      assert {:created, user, nil} = EmailSignIn.consume(token, "en-US")
+      refute user.id == holder.id
+      assert method_of(user, :email).identifier == "g@example.com"
+    end
+
+    test "a link of the add purpose is not used here" do
+      user = user_with_methods(:google)
+      token = EmailSignIn.new_token()
+      now = Fretmonk.Clock.utc_now()
+
+      Repo.insert!(%EmailSignInLink{
+        email: "added@example.com",
+        token_hash: EmailSignIn.hash_token(token),
+        purpose: :add_method,
+        user_id: user.id,
+        locale: "en-US",
+        inserted_at: now,
+        expires_at: DateTime.add(now, 900)
+      })
+
+      assert :expired = EmailSignIn.consume(token, "en-US")
+      assert Repo.get_by(EmailSignInLink, email: "added@example.com")
+      refute user_by_method(:email, "added@example.com")
+    end
+
+    test "concurrent first uses of one address give one account and one email method" do
+      {:ok, :queued} = request("race@example.com")
+      token = deliver_token("race@example.com")
+
+      results =
+        1..4
+        |> Task.async_stream(fn _ -> EmailSignIn.consume(token, "en-US") end, timeout: :infinity)
+        |> Enum.map(fn {:ok, result} -> result end)
+
+      assert Enum.count(results, &match?({:created, _, _}, &1)) == 1
+      assert Repo.aggregate(from(u in User, where: u.email == "race@example.com"), :count) == 1
+
+      assert Repo.aggregate(
+               from(m in Fretmonk.Accounts.SignInMethod,
+                 where: m.identifier == "race@example.com"
+               ),
+               :count
+             ) == 1
     end
 
     test "an unknown token is :expired" do
@@ -195,7 +279,8 @@ defmodule Fretmonk.Accounts.EmailSignInTest do
 
       assert {:created, user, "/plan/week"} = EmailSignIn.consume(token, "en-US")
       assert user.provider == :email
-      assert user.provider_uid == "new@example.com"
+      assert method_of(user, :email).identifier == "new@example.com"
+      assert method_of(user, :email).email == "new@example.com"
       assert user.email == "new@example.com"
       assert user.locale == "en-US"
       assert is_nil(user.name)
@@ -451,6 +536,183 @@ defmodule Fretmonk.Accounts.EmailSignInTest do
       age_sign_in_requests(6)
       assert {:error, {:throttled, wait}} = request("ana@example.com")
       assert wait > 3000
+    end
+  end
+
+  describe "add-address links (purpose :add_method)" do
+    defp add_request(user, address, opts \\ []) do
+      EmailSignIn.request_link(
+        address,
+        Keyword.merge(
+          [purpose: :add_method, user_id: user.id, locale: "en-US", place: "127.0.0.1"],
+          opts
+        )
+      )
+    end
+
+    defp scope_of(user), do: %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+    test "saves a row for the account with no device and queues one job" do
+      user = user_with_methods(:google)
+
+      assert {:ok, :queued} = add_request(user, " New@Example.com ")
+
+      link = Repo.get_by!(EmailSignInLink, email: "new@example.com")
+      assert link.purpose == :add_method
+      assert link.user_id == user.id
+      assert is_nil(link.device_hash)
+      assert_enqueued(worker: DeliverSignInLink, args: %{"link_id" => link.id})
+    end
+
+    test "needs the asking account" do
+      assert_raise KeyError, fn ->
+        EmailSignIn.request_link("new@example.com",
+          purpose: :add_method,
+          locale: "en-US",
+          place: "127.0.0.1"
+        )
+      end
+
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+    end
+
+    test "the 60-second rule and the counts are shared by both purposes" do
+      user = user_with_methods(:google)
+
+      assert {:ok, :queued} = request("new@example.com")
+      assert {:error, {:throttled, wait}} = add_request(user, "new@example.com")
+      assert wait > 0 and wait <= 60
+
+      age_sign_in_requests(61)
+      assert {:ok, :queued} = add_request(user, "new@example.com")
+
+      assert Repo.aggregate(EmailSignInRequest, :count) == 4
+    end
+
+    test "five requests of either purpose in an hour refuse the sixth for the address" do
+      user = user_with_methods(:google)
+
+      for n <- 1..5 do
+        purpose = if rem(n, 2) == 0, do: :sign_in, else: :add_method
+        age_sign_in_requests(61)
+
+        assert {:ok, :queued} =
+                 if(purpose == :sign_in,
+                   do: request("new@example.com"),
+                   else: add_request(user, "new@example.com")
+                 )
+      end
+
+      age_sign_in_requests(61)
+      assert {:error, {:throttled, _wait}} = add_request(user, "new@example.com")
+    end
+
+    test "a newer link of either purpose replaces the older one" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      first = deliver_token("new@example.com")
+      age_sign_in_requests(61)
+
+      {:ok, :queued} = request("new@example.com")
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert :expired = EmailSignIn.consume_addition(first, scope_of(user))
+      second = deliver_token("new@example.com")
+      assert {:ok, %{purpose: :sign_in, user_id: nil}} = EmailSignIn.peek(second)
+      age_sign_in_requests(61)
+
+      {:ok, :queued} = add_request(user, "new@example.com")
+      assert :error = EmailSignIn.peek(second)
+      assert %{purpose: :add_method, user_id: user_id} = Repo.one!(EmailSignInLink)
+      assert user_id == user.id
+    end
+
+    test "peek/1 reports the purpose and the asking account" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert {:ok, %{purpose: :add_method, user_id: user_id, device_hash: nil}} =
+               EmailSignIn.peek(token)
+
+      assert user_id == user.id
+    end
+
+    test "consume/2 answers :expired for an add link and leaves it" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert :expired = EmailSignIn.consume(token, "en-US")
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert is_nil(user_by_method(:email, "new@example.com"))
+    end
+
+    test "consume_addition/2 adds the method to the asking account and uses the link up" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert {:ok, %SignInMethod{kind: :email, identifier: "new@example.com"}} =
+               EmailSignIn.consume_addition(token, scope_of(user))
+
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+      assert user_by_method!(:email, "new@example.com").id == user.id
+      assert :expired = EmailSignIn.consume_addition(token, scope_of(user))
+    end
+
+    test "another account consumes nothing" do
+      asker = user_with_methods(:google)
+      other = user_with_methods(:google)
+      {:ok, :queued} = add_request(asker, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert :wrong_account = EmailSignIn.consume_addition(token, scope_of(other))
+
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+      assert is_nil(user_by_method(:email, "new@example.com"))
+      assert {:ok, _method} = EmailSignIn.consume_addition(token, scope_of(asker))
+    end
+
+    test "a sign-in link is never used as an addition" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = request("new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert :wrong_account = EmailSignIn.consume_addition(token, scope_of(user))
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+    end
+
+    test "no scope consumes nothing" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      assert :expired = EmailSignIn.consume_addition(token, nil)
+      assert Repo.aggregate(EmailSignInLink, :count) == 1
+    end
+
+    test "expired and unknown tokens answer :expired" do
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "new@example.com")
+      token = deliver_token("new@example.com")
+
+      Repo.update_all(EmailSignInLink,
+        set: [expires_at: DateTime.add(Fretmonk.Clock.utc_now(), -1, :second)]
+      )
+
+      assert :expired = EmailSignIn.consume_addition(token, scope_of(user))
+      assert :expired = EmailSignIn.consume_addition("nope", scope_of(user))
+    end
+
+    test "a refused addition still uses the link up" do
+      holder = email_user_fixture("held@example.com")
+      user = user_with_methods(:google)
+      {:ok, :queued} = add_request(user, "held@example.com")
+      token = deliver_token("held@example.com")
+
+      assert {:error, :taken} = EmailSignIn.consume_addition(token, scope_of(user))
+      assert Repo.aggregate(EmailSignInLink, :count) == 0
+      assert user_by_method!(:email, "held@example.com").id == holder.id
     end
   end
 

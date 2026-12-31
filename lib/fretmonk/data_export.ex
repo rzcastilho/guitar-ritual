@@ -13,6 +13,7 @@ defmodule Fretmonk.DataExport do
   import Ecto.Query
 
   alias Fretmonk.Accounts.Scope
+  alias Fretmonk.Accounts.SignInMethods
   alias Fretmonk.Accounts.User
   alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Exercises.FaultInjection
@@ -76,7 +77,7 @@ defmodule Fretmonk.DataExport do
     object([
       {"format_version", @format_version},
       {"generated_at", timestamp(now)},
-      {"account", account(user)},
+      {"account", account(scope, user)},
       {"exercises", Enum.map(exercises, &exercise(&1, user))},
       {"plans", plans(scope, user)},
       {"publications", publications(user)},
@@ -87,7 +88,7 @@ defmodule Fretmonk.DataExport do
 
   # --- account -----------------------------------------------------------------------------
 
-  defp account(user) do
+  defp account(scope, user) do
     object([
       {"name", user.name},
       {"email", user.email},
@@ -95,11 +96,23 @@ defmodule Fretmonk.DataExport do
       {"language", user.locale},
       {"theme", Atom.to_string(user.theme)},
       {"session_end_animation", user.animate_session_end},
-      {"sign_in_provider", Atom.to_string(user.provider)},
+      {"sign_in_methods", sign_in_methods(scope)},
       {"tier", Atom.to_string(user.tier)},
       {"created_at", timestamp(user.inserted_at)},
       {"reminders", reminders(user)}
     ])
+  end
+
+  # FR-036: one entry per connected method, in the fixed order Google, Email. The provider
+  # identity (`sub`) never leaves the database.
+  defp sign_in_methods(scope) do
+    for method <- SignInMethods.list(scope) do
+      object([
+        {"kind", Atom.to_string(method.kind)},
+        {"email", method.email},
+        {"added_at", timestamp(method.added_at)}
+      ])
+    end
   end
 
   defp reminders(user) do

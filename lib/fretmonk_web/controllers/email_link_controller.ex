@@ -7,25 +7,40 @@ defmodule FretmonkWeb.EmailLinkController do
   belongs to a Google account it signs nobody in and offers "Continue with Google" (FR-021).
   Any other browser is shown a confirmation page and uses the link only when its button is pressed
   (`POST /auth/email/open`): loading the page reads the link without using it (FR-016).
+
+  An address-adding link (spec 067) is used only by a browser signed in to the account that asked
+  for it, which then goes back to Sign-in methods; any other browser is told where to open it and
+  nothing is used up. A POST never uses it.
   """
   use FretmonkWeb, :controller
 
   require Logger
 
   alias Fretmonk.Accounts
-  alias Fretmonk.Accounts.EmailSignIn
+  alias Fretmonk.Accounts.{EmailSignIn, Scope, SignInMethods}
   alias FretmonkWeb.{EmailSignInSession, ReturnTo, UserAuth}
 
   @name_step "/account/name"
 
   @default_destination "/plan"
+  @connect_key "connect_proof"
 
   plug :put_privacy_headers
 
   @doc "`GET /auth/email/open?token=…`."
   def open(conn, %{"token" => token}) when is_binary(token) do
+    case EmailSignIn.peek(token) do
+      {:ok, %{purpose: :add_method}} -> add_method(conn, token)
+      peek -> open_sign_in(conn, token, peek)
+    end
+  end
+
+  # A missing, empty or non-text token is a dead link like any other (FR-017).
+  def open(conn, _params), do: expired(conn)
+
+  defp open_sign_in(conn, token, peek) do
     with false <- UserAuth.signed_in?(conn),
-         {:ok, link} <- EmailSignIn.peek(token) do
+         {:ok, link} <- peek do
       if EmailSignInSession.same_device?(conn, link.device_hash) do
         use_link(conn, token)
       else
@@ -37,15 +52,55 @@ defmodule FretmonkWeb.EmailLinkController do
     end
   end
 
-  # A missing, empty or non-text token is a dead link like any other (FR-017).
-  def open(conn, _params), do: expired(conn)
-
   @doc "`POST /auth/email/open`: the button of the confirmation page uses the link here."
   def confirm(conn, %{"token" => token}) when is_binary(token) do
-    if UserAuth.signed_in?(conn), do: signed_in_redirect(conn, token), else: use_link(conn, token)
+    case EmailSignIn.peek(token) do
+      # An add link is never used by a POST (contracts/http-routes.md § 2).
+      {:ok, %{purpose: :add_method}} -> wrong_account(conn)
+      _peek -> confirm_sign_in(conn, token)
+    end
   end
 
   def confirm(conn, _params), do: expired(conn)
+
+  defp confirm_sign_in(conn, token) do
+    if UserAuth.signed_in?(conn), do: signed_in_redirect(conn, token), else: use_link(conn, token)
+  end
+
+  # An address-adding link works only in the browser signed in to the account that asked for it
+  # (spec 067, FR-013, R-06): anywhere else nothing is used up and the page tells where to open it.
+  defp add_method(conn, token) do
+    case conn.assigns[:current_scope] do
+      %Scope{} = scope -> use_addition(conn, token, scope)
+      nil -> wrong_account(conn)
+    end
+  end
+
+  defp use_addition(conn, token, scope) do
+    case EmailSignIn.consume_addition(token, scope) do
+      {:ok, _method} -> to_methods(conn, "email_added")
+      {:error, :taken} -> to_methods(conn, "email_taken")
+      {:error, :taken_google} -> to_methods(conn, "email_taken_google")
+      {:error, :already_connected} -> to_methods(conn, "email_already")
+      {:error, :failed} -> account_error(conn)
+      :wrong_account -> wrong_account(conn)
+      :expired -> expired(conn)
+    end
+  end
+
+  defp to_methods(conn, result) do
+    conn
+    |> put_flash(:sign_in_methods, result)
+    |> redirect(to: ~p"/account/sign-in-methods")
+  end
+
+  # Shows neither an address nor a name: the page is the same whoever opens it (FR-013).
+  defp wrong_account(conn) do
+    conn
+    |> assign(:page_title, gettext("page_title.sign_in_link_wrong_account"))
+    |> put_view(FretmonkWeb.EmailLinkHTML)
+    |> render(:wrong_account)
+  end
 
   # The link was asked for from another browser: nothing is consumed and no account is looked up
   # until this one is confirmed (FR-016). The page shows neither the address nor a name.
@@ -59,6 +114,12 @@ defmodule FretmonkWeb.EmailLinkController do
 
   # Shared by `open` (same device) and `confirm`: uses the link and answers for the account.
   defp use_link(conn, token) do
+    address =
+      case EmailSignIn.peek(token) do
+        {:ok, %{email: email}} -> email
+        :error -> nil
+      end
+
     case EmailSignIn.consume(token, conn.assigns[:locale]) do
       {:signed_in, user, return_to} ->
         case UserAuth.log_in_user(conn, user) do
@@ -76,8 +137,8 @@ defmodule FretmonkWeb.EmailLinkController do
       {:created, user, return_to} ->
         sign_in_new(conn, user, return_to)
 
-      {:google_account, return_to} ->
-        google_account(conn, return_to)
+      {:google_account, return_to, holder_id} ->
+        google_account(conn, return_to, holder_id, address)
 
       {:error, :account_error} ->
         account_error(conn)
@@ -97,8 +158,24 @@ defmodule FretmonkWeb.EmailLinkController do
   end
 
   # The address belongs to a Google account: nothing was created and nobody is signed in (FR-021).
-  # The page offers the normal Google flow with the same destination (R-12).
-  defp google_account(conn, return_to) do
+  # The page offers the normal Google flow with the same destination (R-12) and, with the proof
+  # this writes, the connection of the address to that account (spec 067, FR-025, R-12).
+  defp google_account(conn, return_to, holder_id, address) when is_binary(address) do
+    case SignInMethods.create_proof(:connect_email, holder_id, address) do
+      {:ok, proof} ->
+        conn
+        |> put_session(@connect_key, proof)
+        |> render_google_account(return_to)
+
+      {:error, :failed} ->
+        account_error(conn)
+    end
+  end
+
+  defp google_account(conn, return_to, _holder_id, _address),
+    do: render_google_account(conn, return_to)
+
+  defp render_google_account(conn, return_to) do
     conn
     |> put_resp_header("cross-origin-opener-policy", "same-origin-allow-popups")
     |> assign(:page_title, gettext("page_title.sign_in_google_account"))

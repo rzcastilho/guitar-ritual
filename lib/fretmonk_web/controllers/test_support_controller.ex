@@ -9,7 +9,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
     import Ecto.Query
 
-    alias Fretmonk.Accounts.{SignInMonitor, User, UserSession}
+    alias Fretmonk.Accounts.{SignInMethodProof, SignInMonitor, User, UserSession}
 
     alias Fretmonk.Exercises.{
       AudioItem,
@@ -94,6 +94,26 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       else
         _ -> send_resp(conn, :bad_request, "")
       end
+    end
+
+    @doc """
+    `POST /__test__/sign-in-methods/age-proofs`: moves every pending sign-in method proof's
+    `expires_at` into the past, so the next use finds it expired (spec 067).
+    """
+    def age_proofs(conn, _params) do
+      past = DateTime.add(Fretmonk.Clock.utc_now(), -60, :second)
+      Repo.update_all(SignInMethodProof, set: [expires_at: past])
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/sign-in-methods/fail-notices`: the capture mailbox refuses every send, so the
+    change notices fail while the change itself goes through (spec 067, FR-031). The existing
+    `POST /__test__/reminders/mailbox/recover` ends it.
+    """
+    def fail_notices(conn, _params) do
+      FakeMailbox.fail()
+      send_resp(conn, :no_content, "")
     end
 
     @doc """
@@ -1207,14 +1227,34 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     def email_account(conn, %{"email" => email} = params) do
       {:ok, address} = Fretmonk.Accounts.EmailAddress.normalize(email)
 
-      %User{}
-      |> User.email_account_changeset(%{
-        address: address,
-        locale: "en-US",
-        now: Fretmonk.Clock.utc_now()
-      })
-      |> Ecto.Changeset.change(name: params["name"] || "Ana")
-      |> Repo.insert!(on_conflict: :nothing, conflict_target: [:provider, :provider_uid])
+      # Idempotent: the address's email method decides, so a second call leaves the first account.
+      unless Repo.exists?(
+               from m in Fretmonk.Accounts.SignInMethod,
+                 where: m.kind == :email and m.identifier == ^address
+             ) do
+        now = Fretmonk.Clock.utc_now()
+
+        Repo.transaction(fn ->
+          user =
+            %User{}
+            |> User.email_account_changeset(%{address: address, locale: "en-US", now: now})
+            |> Ecto.Changeset.change(name: params["name"] || "Ana")
+            |> Repo.insert!()
+
+          Repo.insert!(
+            %Fretmonk.Accounts.SignInMethod{
+              user_id: user.id,
+              kind: :email,
+              identifier: address,
+              email: address,
+              inserted_at: now,
+              updated_at: now
+            },
+            on_conflict: :nothing,
+            conflict_target: [:kind, :identifier]
+          )
+        end)
+      end
 
       send_resp(conn, :no_content, "")
     end

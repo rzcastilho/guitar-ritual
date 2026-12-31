@@ -48,4 +48,33 @@ defmodule FretmonkWeb.FormatTest do
                ["1ª", "2ª", "3ª", "11ª"]
     end
   end
+
+  describe "day/2 and utc_datetime/2" do
+    test "write the long date in each language" do
+      date = ~D[2026-12-31]
+      assert Format.day(date, "en-US") == "December 31, 2026"
+      assert Format.day(date, "pt-BR") == "31 de dezembro de 2026"
+    end
+
+    test "day/2 accepts a DateTime" do
+      assert Format.day(~U[2026-03-05 23:59:59Z], "en-US") == "March 5, 2026"
+    end
+
+    test "utc_datetime/2 always ends with UTC" do
+      moment = ~U[2026-12-31 04:20:33Z]
+      assert Format.utc_datetime(moment, "en-US") == "December 31, 2026, 04:20 UTC"
+      assert Format.utc_datetime(moment, "pt-BR") == "31 de dezembro de 2026, 04:20 UTC"
+    end
+
+    test "utc_datetime/2 pads hours and minutes" do
+      assert Format.utc_datetime(~U[2026-01-02 03:04:00Z], "en-US") ==
+               "January 2, 2026, 03:04 UTC"
+    end
+
+    test "leave the process locale as it was" do
+      Gettext.put_locale(FretmonkWeb.Gettext, "en")
+      Format.day(~D[2026-12-31], "pt-BR")
+      assert Gettext.get_locale(FretmonkWeb.Gettext) == "en"
+    end
+  end
 end

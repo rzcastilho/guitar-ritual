@@ -76,6 +76,13 @@ config :fretmonk, Fretmonk.Accounts.EmailSignIn,
   message_stream: "outbound",
   from_email: nil
 
+# Linked sign-in methods (spec 067, contracts/contexts.md "Configuration"): how long a fresh proof of
+# identity lets a person add or remove a method, and how long a change notice may wait for delivery
+# before it is dropped. No new environment variable or secret.
+config :fretmonk, Fretmonk.Accounts.SignInMethods,
+  proof_ttl: {15, :minute},
+  notice_ttl: {15, :minute}
+
 # Sign-in and session lifetimes (data-model.md section 6)
 config :fretmonk, Fretmonk.Accounts,
   session_inactivity: {14, :day},

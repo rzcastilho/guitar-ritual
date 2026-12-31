@@ -21,7 +21,9 @@ File name: `fretmonk-data-YYYY-MM-DD.json` (UTC date of `generated_at`).
     "language": "pt-BR",
     "theme": "system",
     "session_end_animation": true,
-    "sign_in_provider": "google",
+    "sign_in_methods": [
+      { "kind": "google", "email": "ana@example.com", "added_at": "2026-12-08T10:00:00Z" }
+    ],
     "created_at": "2026-12-08T10:00:00Z"
   },
   "exercises": [
@@ -107,7 +109,8 @@ File name: `fretmonk-data-YYYY-MM-DD.json` (UTC date of `generated_at`).
 | `account.language` | string | no | `pt-BR` \| `en-US` |
 | `account.theme` | string | no | `system` \| `dark` \| `light` |
 | `account.session_end_animation` | boolean | no | |
-| `account.sign_in_provider` | string | no | `google` |
+| `account.sign_in_methods[]` | object | no | spec 067: `{kind: google \| email, email, added_at}` in the order Google, Email; replaces `sign_in_provider` |
+| `account.sign_in_methods[].added_at` | string | no | ISO 8601 UTC |
 | `account.created_at` | string | no | ISO 8601 UTC |
 | `exercises[].category` | string | no | `warm_up` \| `technique` \| `theory` \| `repertoire` \| `improvisation` \| `ear_training` |
 | `exercises[].default_start_bpm` / `default_target_bpm` | integer | yes | |
@@ -145,7 +148,7 @@ recordings or audio data, `lock_version`, `name_key`, `team_key`, `source_key`.
 {
   "format_version": 1,
   "generated_at": "2026-12-12T14:03:22Z",
-  "account": { "name": "…", "email": "…", "photo_url": null, "language": "en-US", "theme": "system", "session_end_animation": true, "sign_in_provider": "google", "created_at": "…" },
+  "account": { "name": "…", "email": "…", "photo_url": null, "language": "en-US", "theme": "system", "session_end_animation": true, "sign_in_methods": [], "created_at": "…" },
   "exercises": [],
   "plans": [],
   "tempo_log": [],

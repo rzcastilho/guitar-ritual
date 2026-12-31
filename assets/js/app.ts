@@ -25,6 +25,7 @@ import {startOutbox} from "./practice/outbox"
 import {startFeatureUse} from "./feature_use"
 import {initSessionOwner} from "./session_owner"
 import {SignOutGuard} from "./sign_out_guard"
+import {AddGoogle} from "./add_google"
 import {initLanding} from "./landing"
 import {InstallApp} from "./install_app"
 import {initSignIn} from "./sign_in"
@@ -50,7 +51,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribut
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: () => ({_csrf_token: csrfToken, ...connectZoneParams()}),
-  hooks: {...colocatedHooks, AccountDelete, AudioPreview, AvatarFallback, ChordEditor, ClipPreview, DataExport, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, InstallApp, LanguageControl, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, SignOutGuard, TablatureEditor, ThemeControl, WelcomeIntro},
+  hooks: {...colocatedHooks, AccountDelete, AddGoogle, AudioPreview, AvatarFallback, ChordEditor, ClipPreview, DataExport, ExerciseEditor: ClipEditor, ExerciseList, FretboardEditor, InstallApp, LanguageControl, MaterialView, PlanBoard, PlanLibrary, PlansList, PracticeEngine, SessionEndAnimationControl, SignOutGuard, TablatureEditor, ThemeControl, WelcomeIntro},
 })
 
 // Progress bar on live navigation and form submits, never when the user prefers reduced motion.

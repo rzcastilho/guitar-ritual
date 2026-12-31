@@ -101,10 +101,16 @@ test("US8-2: the export holds the method, the address and the name", async ({
     page.locator("#data-export-submit").click(),
   ]);
   const doc = JSON.parse(await readFile((await download.path())!, "utf8")) as {
-    account: { sign_in_provider: string; email: string; name: string };
+    account: {
+      sign_in_methods: { kind: string; email: string; added_at: string }[];
+      email: string;
+      name: string;
+    };
   };
 
-  expect(doc.account.sign_in_provider).toBe("email");
+  expect(doc.account.sign_in_methods.map((m) => [m.kind, m.email])).toEqual([
+    ["email", email],
+  ]);
   expect(doc.account.email).toBe(email);
   expect(doc.account.name).toBe("Ana Export");
 });

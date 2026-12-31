@@ -52,6 +52,13 @@ config :fretmonk, Fretmonk.Accounts.EmailSignIn,
   message_stream: "outbound",
   from_email: "no-reply@localhost"
 
+# Linked sign-in methods (spec 067): the production defaults. A test that needs a shorter lifetime
+# overrides it for its own run with `Application.put_env/3` (restored in `on_exit`) rather than
+# changing them here, so the other tests keep the real windows.
+config :fretmonk, Fretmonk.Accounts.SignInMethods,
+  proof_ttl: {15, :minute},
+  notice_ttl: {15, :minute}
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

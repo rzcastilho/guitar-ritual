@@ -23,12 +23,12 @@ defmodule FretmonkWeb.InstallAppMenuTest do
 
   defp text(doc, selector), do: doc |> LazyHTML.query(selector) |> LazyHTML.text()
 
-  test "the entry sits after Reminders and before Export my data" do
+  test "the entry sits after Sign-in methods and before Export my data" do
     ids = menu("en-US") |> LazyHTML.query("#account-menu-panel [id]") |> LazyHTML.attribute("id")
 
     install = Enum.find_index(ids, &(&1 == "account-install"))
     assert install
-    assert Enum.at(ids, install - 1) == "account-reminders-link"
+    assert Enum.at(ids, install - 1) == "account-sign-in-methods-link"
     assert "account-export-link" in ids
     assert Enum.find_index(ids, &(&1 == "account-export-link")) > install
   end
