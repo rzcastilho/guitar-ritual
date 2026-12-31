@@ -8,6 +8,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   use Phoenix.VerifiedRoutes, endpoint: FretmonkWeb.Endpoint, router: FretmonkWeb.Router
 
   import FretmonkWeb.CoreComponents, only: [icon: 1, translate_error: 1]
+  import FretmonkWeb.LimitComponents, only: [limit_notice: 1]
 
   alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.{AudioLink, Category, ClipTime, Exercise, YouTubeLink}
@@ -172,6 +173,10 @@ defmodule FretmonkWeb.ExerciseComponents do
             {@exercise.name}
           </h3>
           <.origin_tag origin={@origin} id={"exercise-tag-#{@exercise.id}"} />
+          <FretmonkWeb.LimitComponents.read_only_tag
+            :if={@exercise.read_only?}
+            id={"exercise-read-only-tag-#{@exercise.id}"}
+          />
         </div>
         <p id={"exercise-meta-#{@exercise.id}"} class="exercise-row-meta">
           {gettext("exercises.row.meta",
@@ -823,6 +828,7 @@ defmodule FretmonkWeb.ExerciseComponents do
   """
   attr :form, Phoenix.HTML.Form, required: true
   attr :initial, :map, required: true
+  attr :stored_count, :integer, default: 0, doc: "how many tablatures the exercise stores now"
 
   attr :max, :any,
     default: nil,
@@ -853,6 +859,13 @@ defmodule FretmonkWeb.ExerciseComponents do
       <p :if={@error} id="tablature-error" class="field-error" role="alert">
         {translate_error(@error)}
       </p>
+      <.limit_notice
+        :if={is_integer(@max) and Entitlements.at_limit?(@stored_count, @max)}
+        id="tablatures-limit-notice"
+        kind={:tablatures}
+        limit={@max}
+        count={@stored_count}
+      />
       <div
         id="tablature-staff-anchor"
         tabindex="-1"
@@ -1252,14 +1265,13 @@ defmodule FretmonkWeb.ExerciseComponents do
           {gettext("clip.add")}
         </button>
         <p id="clip_url_hint" class="field-hint">{gettext("clip.field.url_hint")}</p>
-        <p
+        <.limit_notice
           :if={Entitlements.at_limit?(length(@clips), @max)}
-          id="clip-limit"
-          role="note"
-          class="muted"
-        >
-          {ngettext("clip.limit_reached", "clip.limit_reached.other", @max, count: @max)}
-        </p>
+          id="clips-limit-notice"
+          kind={:clips}
+          limit={@max}
+          count={length(@clips)}
+        />
       </fieldset>
 
       <div id="clip-alert" role="alert" class="sr-only">{@alert}</div>

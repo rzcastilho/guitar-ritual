@@ -74,6 +74,100 @@ defmodule Fretmonk.Exercises.ExerciseTest do
       }
   end
 
+  describe "growth-only rule for clips, audio and tablatures (068)" do
+    alias Fretmonk.Exercises.{AudioItem, TabVariation, VideoClip}
+
+    defp loaded(struct), do: Ecto.put_meta(struct, state: :loaded)
+
+    defp stored(clips, audio, tablatures) do
+      %Exercise{
+        clips: for(_ <- 1..clips//1, do: loaded(%VideoClip{id: Ecto.UUID.generate()})),
+        audio_items: for(_ <- 1..audio//1, do: loaded(%AudioItem{id: Ecto.UUID.generate()})),
+        tablatures: for(n <- 1..tablatures//1, do: %TabVariation{label: "V#{n}"})
+      }
+    end
+
+    defp free, do: Entitlements.for_tier(:free)
+
+    defp base_attrs, do: Map.delete(exercise_attrs_with_clips(0), "clips")
+
+    defp tablatures_attrs(count),
+      do: Map.put(base_attrs(), "tablatures", Jason.encode!(for(n <- 1..count, do: tab("V#{n}"))))
+
+    test "an exercise above the limit saves an edit that leaves the clips alone" do
+      limit = Entitlements.limit(free(), :clips_per_exercise)
+      exercise = stored(limit + 3, 0, 1)
+
+      changeset = Exercise.changeset(exercise, Map.put(base_attrs(), "name", "Renamed"), free())
+
+      assert changeset.valid?
+    end
+
+    test "clips above the limit may be kept or shrunk, never grown" do
+      limit = Entitlements.limit(free(), :clips_per_exercise)
+      stored_count = limit + 3
+      exercise = stored(stored_count, 0, 1)
+
+      for count <- [stored_count, stored_count - 1, limit] do
+        assert Exercise.changeset(exercise, exercise_attrs_with_clips(count), free()).valid?
+      end
+
+      refuted = Exercise.changeset(exercise, exercise_attrs_with_clips(stored_count + 1), free())
+      refute refuted.valid?
+      assert {"clip.error.limit", opts} = refuted.errors[:clips]
+      assert opts[:count] == limit
+    end
+
+    test "after removing down below the limit a clip can be added again" do
+      limit = Entitlements.limit(free(), :clips_per_exercise)
+      exercise = stored(limit - 1, 0, 1)
+
+      assert Exercise.changeset(exercise, exercise_attrs_with_clips(limit), free()).valid?
+      refute Exercise.changeset(exercise, exercise_attrs_with_clips(limit + 1), free()).valid?
+    end
+
+    test "a new exercise follows the plain limit" do
+      limit = Entitlements.limit(free(), :clips_per_exercise)
+
+      assert changeset(exercise_attrs_with_clips(limit), free()).valid?
+      refute changeset(exercise_attrs_with_clips(limit + 1), free()).valid?
+    end
+
+    test "audio items above the limit may shrink but never grow" do
+      entitlements = entry(:audio_links_per_exercise, 2)
+      exercise = stored(0, 4, 1)
+
+      assert Exercise.changeset(exercise, exercise_attrs_with_audio(4), entitlements).valid?
+      assert Exercise.changeset(exercise, exercise_attrs_with_audio(3), entitlements).valid?
+
+      refuted = Exercise.changeset(exercise, exercise_attrs_with_audio(5), entitlements)
+      refute refuted.valid?
+      assert {"audio.error.limit", opts} = refuted.errors[:audio_items]
+      assert opts[:count] == 2
+    end
+
+    test "tablatures above the limit may be kept or shrunk, never grown" do
+      limit = Entitlements.limit(free(), :tablatures_per_exercise)
+      stored_count = limit + 2
+      exercise = stored(0, 0, stored_count)
+
+      for count <- [stored_count, stored_count - 1, limit] do
+        assert Exercise.changeset(exercise, tablatures_attrs(count), free()).valid?
+      end
+
+      refuted = Exercise.changeset(exercise, tablatures_attrs(stored_count + 1), free())
+      refute refuted.valid?
+      assert {"tablature.error.limit", [count: ^limit]} = refuted.errors[:tablatures]
+    end
+
+    test "a new exercise cannot hold more tablatures than the limit" do
+      limit = Entitlements.limit(free(), :tablatures_per_exercise)
+
+      assert changeset(tablatures_attrs(limit), free()).valid?
+      refute changeset(tablatures_attrs(limit + 1), free()).valid?
+    end
+  end
+
   describe "from_community?/1" do
     test "is true only for an author other than the team" do
       assert Exercise.from_community?(%Exercise{source_author: "Ana Souza"})
@@ -106,6 +200,45 @@ defmodule Fretmonk.Exercises.ExerciseTest do
 
     test "an exercise with no recorded source is created by the user" do
       assert Exercise.provenance(%Exercise{}) == :created
+    end
+  end
+
+  describe "provenance fields are not castable (068)" do
+    test "source_key, source_title and source_author never come from input" do
+      attrs = %{
+        "name" => "Mine",
+        "category" => "technique",
+        "default_duration_minutes" => 15,
+        "default_start_bpm" => 60,
+        "default_target_bpm" => 120,
+        "tuning" => "standard",
+        "source_key" => "gallery-plan",
+        "source_title" => "A gallery plan",
+        "source_author" => "team"
+      }
+
+      for entitlements <- [Entitlements.for_tier(:free), Entitlements.for_tier(:pro)] do
+        changeset = changeset(attrs, entitlements)
+
+        refute Map.has_key?(changeset.changes, :source_key)
+        refute Map.has_key?(changeset.changes, :source_title)
+        refute Map.has_key?(changeset.changes, :source_author)
+      end
+    end
+
+    test "an edit cannot clear the provenance of a copied exercise" do
+      copied = %Exercise{source_key: "k", source_title: "T", source_author: "team"}
+
+      changeset =
+        Exercise.changeset(
+          copied,
+          %{"source_key" => nil, "source_title" => nil, "source_author" => nil},
+          Entitlements.for_tier(:free)
+        )
+
+      refute Map.has_key?(changeset.changes, :source_key)
+      refute Map.has_key?(changeset.changes, :source_title)
+      refute Map.has_key?(changeset.changes, :source_author)
     end
   end
 end

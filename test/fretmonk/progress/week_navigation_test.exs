@@ -25,7 +25,7 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
     ])
   end
 
-  describe "normalize_week/3" do
+  describe "normalize_week/4" do
     setup %{base: base} do
       %{earliest: ~D[2026-09-28], base: base}
     end
@@ -34,19 +34,19 @@ defmodule Fretmonk.Progress.WeekNavigationTest do
       assert base.monday == @base_monday
 
       for {param, expected} <- [
-            {nil, {@base_monday, true}},
-            {Date.to_iso8601(@prev_monday), {@prev_monday, true}},
-            {Date.to_iso8601(@base_monday), {@base_monday, false}},
-            {Date.to_iso8601(Date.add(@prev_monday, 3)), {@prev_monday, false}},
-            {Date.to_iso8601(Date.add(@base_monday, 90)), {@base_monday, false}},
-            {Date.to_iso8601(Date.add(@base_monday, 6)), {@base_monday, false}},
-            {"2020-01-06", {earliest, false}},
-            {"2026-09-28", {earliest, true}},
-            {"nope", {@base_monday, false}},
-            {"2026-13-01", {@base_monday, false}},
-            {"", {@base_monday, false}}
+            {nil, {@base_monday, true, :visible}},
+            {Date.to_iso8601(@prev_monday), {@prev_monday, true, :visible}},
+            {Date.to_iso8601(@base_monday), {@base_monday, false, :visible}},
+            {Date.to_iso8601(Date.add(@prev_monday, 3)), {@prev_monday, false, :visible}},
+            {Date.to_iso8601(Date.add(@base_monday, 90)), {@base_monday, false, :visible}},
+            {Date.to_iso8601(Date.add(@base_monday, 6)), {@base_monday, false, :visible}},
+            {"2020-01-06", {earliest, false, :visible}},
+            {"2026-09-28", {earliest, true, :visible}},
+            {"nope", {@base_monday, false, :visible}},
+            {"2026-13-01", {@base_monday, false, :visible}},
+            {"", {@base_monday, false, :visible}}
           ] do
-        assert Progress.normalize_week(param, base, earliest) == expected,
+        assert Progress.normalize_week(param, base, earliest, nil) == expected,
                "param #{inspect(param)}"
       end
     end

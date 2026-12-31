@@ -92,6 +92,8 @@ export class Board {
   private readonly unsubscribeLanguage: () => void
   /** Read once: a different plan is a different board element (R-05). */
   private readonly planId: string
+  /** Free keeps this plan above its limit: the board shows it and changes nothing (068 FR-010). */
+  private readonly readOnly: boolean
 
   constructor(
     private readonly root: HTMLElement,
@@ -100,6 +102,7 @@ export class Board {
   ) {
     this.uuid = options.uuid ?? (() => crypto.randomUUID())
     this.planId = root.dataset.planId ?? ""
+    this.readOnly = root.dataset.readOnly === "true"
     this.indicator = new SaveIndicator({
       retryId: "plan-save-retry",
       onRetry: () => this.retrySave(),
@@ -257,7 +260,7 @@ export class Board {
 
   private readonly onAdd = (event: Event) => {
     const detail = (event as CustomEvent<AddRequest>).detail
-    if (detail) this.add(detail)
+    if (detail && !this.readOnly) this.add(detail)
   }
 
   /** Adds the exercise to the end of the selected day (FR-004, FR-012). */
@@ -295,6 +298,11 @@ export class Board {
     const target = event.target instanceof Element ? event.target : null
     const chip = target?.closest("button.tool-toggle")
     const tool = PLAN_TOOL_CHIPS.find(key => chip?.id === toolChipId(key))
+    if (this.readOnly) {
+      // Only selecting a day or a block stays: it changes nothing on the server.
+      this.select(state, target)
+      return
+    }
     if (state && tool) {
       this.toggleTool(state, tool)
       return
@@ -309,6 +317,10 @@ export class Board {
       this.runAction(state, action)
       return
     }
+    this.select(state, target)
+  }
+
+  private select(state: PlanState | null, target: Element | null): void {
     const button = target?.closest("button[data-day], button[data-block]")
     if (!state || !(button instanceof HTMLElement)) return
 
@@ -413,6 +425,7 @@ export class Board {
   }
 
   private fieldOf(target: EventTarget | null): {field: UpdateField; input: HTMLInputElement | HTMLTextAreaElement} | null {
+    if (this.readOnly) return null
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return null
     const field = target.dataset.field as UpdateField | undefined
     return field && this.panel?.contains(target) ? {field, input: target} : null
@@ -650,6 +663,7 @@ export class Board {
         : ""
 
     this.root.dataset.selectedDay = String(state.selectedDay)
+    if (this.readOnly) this.disableEditing(this.panel)
     if (this.week && this.week.parentElement === this.root) {
       // The new card starts at scrollLeft 0: keep the column the user was looking at.
       const scrollLeft = this.week.scrollLeft
@@ -664,6 +678,14 @@ export class Board {
     if (focusId) document.getElementById(focusId)?.focus({preventScroll: true})
     this.renderSummary(state)
     document.dispatchEvent(new CustomEvent(DAY_SELECTED_EVENT, {detail: {day: state.selectedDay}}))
+  }
+
+  /** A read-only plan lists its blocks with every editing control disabled. */
+  private disableEditing(panel: HTMLElement): void {
+    const controls = panel.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+      "input, textarea, button.tool-toggle, button[data-stepper-step], button[data-action]",
+    )
+    for (const control of controls) control.disabled = true
   }
 
   /** Brings today's column into view, once per mount: the week card scrolls, never the page. */

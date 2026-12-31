@@ -11,6 +11,7 @@ defmodule FretmonkWeb.ProgressLive do
   import FretmonkWeb.ProgressComponents
   import FretmonkWeb.StateComponents, only: [load_failed: 1]
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Metrics
   alias Fretmonk.Progress
@@ -24,6 +25,9 @@ defmodule FretmonkWeb.ProgressLive do
         week: nil,
         summary: nil,
         earliest_monday: nil,
+        history_floor: nil,
+        history_weeks: nil,
+        history_limited?: false,
         requested_monday: nil,
         has_data?: false,
         rows?: false,
@@ -69,11 +73,14 @@ defmodule FretmonkWeb.ProgressLive do
     try do
       has_data? = Progress.has_data?(scope)
       earliest = if has_data?, do: Progress.earliest_monday(scope, base), else: base.monday
+      floor = Progress.history_floor(scope, base)
 
       assign(socket,
         base_week: base,
         has_data?: has_data?,
-        earliest_monday: earliest,
+        history_floor: floor,
+        history_weeks: Entitlements.limit(scope, :history_weeks),
+        earliest_monday: navigable_earliest(earliest, floor),
         requested_monday: base.monday
       )
     rescue
@@ -86,6 +93,11 @@ defmodule FretmonkWeb.ProgressLive do
         )
     end
   end
+
+  # The previous-week control reaches one week past the history floor, so the user finds the
+  # notice by stepping, and no further (feature 068, R-09).
+  defp navigable_earliest(earliest, nil), do: earliest
+  defp navigable_earliest(earliest, floor), do: Enum.max([earliest, Date.add(floor, -7)], Date)
 
   # The streak describes the current week and the whole history, so it is loaded once per mount
   # and never by week navigation. Its failure is its own: the rest of the screen still renders.
@@ -103,15 +115,22 @@ defmodule FretmonkWeb.ProgressLive do
   end
 
   defp select_week(socket, param) do
-    %{base_week: base, earliest_monday: earliest} = socket.assigns
-    {monday, canonical?} = Progress.normalize_week(param, base, earliest)
+    %{base_week: base, earliest_monday: earliest, history_floor: floor} = socket.assigns
+    {monday, canonical?, visibility} = Progress.normalize_week(param, base, earliest, floor)
 
-    if canonical? do
-      socket
-      |> assign(requested_monday: monday)
-      |> load(Progress.week_for(base, monday))
-    else
-      push_patch(socket, to: week_path(base, monday), replace: true)
+    cond do
+      not canonical? ->
+        push_patch(socket, to: week_path(base, monday), replace: true)
+
+      visibility == :beyond_limit ->
+        socket
+        |> assign(requested_monday: monday)
+        |> load_beyond_limit(Progress.week_for(base, monday))
+
+      true ->
+        socket
+        |> assign(requested_monday: monday)
+        |> load(Progress.week_for(base, monday))
     end
   end
 
@@ -147,12 +166,25 @@ defmodule FretmonkWeb.ProgressLive do
     summary = Progress.week_summary(scope, week)
 
     socket
-    |> assign(week: week, summary: summary, load_failed?: false)
-    |> load_rows(scope, summary)
+    |> assign(week: week, summary: summary, history_limited?: false, load_failed?: false)
+    |> load_rows(scope, summary.mode)
     |> record_older_history(week)
   rescue
     _error in [DBConnection.ConnectionError, Postgrex.Error] ->
-      assign(socket, week: week, summary: nil, load_failed?: true)
+      assign(socket, week: week, summary: nil, history_limited?: false, load_failed?: true)
+  end
+
+  # A week older than the history floor is never queried: the week keeps its title and the
+  # notice replaces its numbers. The all-time tempo rows stay (feature 068, FR-003).
+  defp load_beyond_limit(socket, week) do
+    scope = socket.assigns.current_scope
+
+    socket
+    |> assign(week: week, summary: nil, history_limited?: true, load_failed?: false)
+    |> load_rows(scope, :real)
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      assign(socket, week: week, summary: nil, history_limited?: false, load_failed?: true)
   end
 
   # Viewing a week on or before the current Monday - 28 days is the `older_history` feature
@@ -176,11 +208,11 @@ defmodule FretmonkWeb.ProgressLive do
 
   # The exercise rows are all-time, so they are streamed once per mount (R-09); week changes
   # reload only the summary.
-  defp load_rows(%{assigns: %{rows_loaded?: true}} = socket, _scope, _summary), do: socket
+  defp load_rows(%{assigns: %{rows_loaded?: true}} = socket, _scope, _mode), do: socket
 
-  defp load_rows(socket, scope, summary) do
+  defp load_rows(socket, scope, mode) do
     rows =
-      case summary.mode do
+      case mode do
         :sample -> Progress.sample_rows()
         :real -> Progress.exercise_rows(scope)
       end
@@ -254,6 +286,12 @@ defmodule FretmonkWeb.ProgressLive do
         requested_monday={@requested_monday}
       />
 
+      <.history_limited
+        :if={@history_limited?}
+        id="progress-history-limit"
+        limit={@history_weeks}
+      />
+
       <p
         :if={@summary && @summary.mode == :real && @summary.empty?}
         id="progress-week-empty"
@@ -289,8 +327,13 @@ defmodule FretmonkWeb.ProgressLive do
         />
       </div>
 
-      <div :if={@summary} class="progress-sections">
-        <section id="progress-week" class="progress-week" aria-labelledby="progress-week-heading">
+      <div :if={@summary || @history_limited?} class="progress-sections">
+        <section
+          :if={@summary}
+          id="progress-week"
+          class="progress-week"
+          aria-labelledby="progress-week-heading"
+        >
           <h2 id="progress-week-heading">{gettext("progress.chart.title")}</h2>
           <p id="progress-chart-subtitle" class="progress-section-subtitle">
             {if @summary.current?,

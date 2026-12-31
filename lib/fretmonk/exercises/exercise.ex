@@ -60,6 +60,9 @@ defmodule Fretmonk.Exercises.Exercise do
     # On a template row of the library: whether the user has an exercise copied from it.
     field :has_own_version, :boolean, virtual: true, default: false
 
+    # Set by the screens from `Exercises.editable_exercise_ids/1`: an own exercise Free keeps read-only.
+    field :read_only?, :boolean, virtual: true, default: false
+
     embeds_many :tablatures, TabVariation, on_replace: :delete
 
     has_many :clips, VideoClip, preload_order: [asc: :position], on_replace: :delete
@@ -268,7 +271,7 @@ defmodule Fretmonk.Exercises.Exercise do
     if Map.has_key?(attrs, "clips") or Map.has_key?(attrs, :clips) do
       changeset
       |> cast_assoc(:clips, with: &VideoClip.changeset/3, sort_param: nil)
-      |> validate_max_length(:clips, max, "clip.error.limit")
+      |> validate_growth(:clips, max, "clip.error.limit")
     else
       changeset
     end
@@ -279,16 +282,28 @@ defmodule Fretmonk.Exercises.Exercise do
     if Map.has_key?(attrs, "audio_items") or Map.has_key?(attrs, :audio_items) do
       changeset
       |> cast_assoc(:audio_items, with: &AudioItem.changeset/3, sort_param: nil)
-      |> validate_max_length(:audio_items, max, "audio.error.limit")
+      |> validate_growth(:audio_items, max, "audio.error.limit")
     else
       changeset
     end
   end
 
-  defp validate_max_length(changeset, _field, :unlimited, _message), do: changeset
+  # The growth-only rule (068, R-04): a saved list above the limit (a Pro list on Free) may keep
+  # or shrink what it holds but never grow; a new exercise follows the plain limit.
+  defp validate_growth(changeset, field, max, message) do
+    new_count = changeset |> get_field(field) |> length()
 
-  defp validate_max_length(changeset, field, max, message),
-    do: validate_length(changeset, field, max: max, message: message)
+    if Entitlements.growth_allowed?(stored_count(changeset, field), new_count, max),
+      do: changeset,
+      else: add_error(changeset, field, message, count: max)
+  end
+
+  defp stored_count(%Ecto.Changeset{data: data}, field) do
+    case Map.fetch!(data, field) do
+      list when is_list(list) -> length(list)
+      _not_loaded -> 0
+    end
+  end
 
   # Absent `tablatures` leaves the stored list untouched; present is validated whole (R-02, R-03):
   # one invalid tablature refuses the list and nothing is stored.
@@ -313,9 +328,16 @@ defmodule Fretmonk.Exercises.Exercise do
   @spec put_tablatures(Ecto.Changeset.t(), term(), pos_integer() | :unlimited) ::
           Ecto.Changeset.t()
   def put_tablatures(%Ecto.Changeset{} = changeset, raw, max) do
-    case Tablature.decode_list(raw, max) do
+    # Decoded without the count cut-off: the count rule is the growth-only rule (068, R-04), so a
+    # stored list above the limit can be saved again and only a growing one is refused.
+    case Tablature.decode_list(raw, :unlimited) do
       {:ok, list} ->
-        put_embed(changeset, :tablatures, Enum.map(list, &TabVariation.from_decoded/1))
+        if Entitlements.growth_allowed?(stored_count(changeset, :tablatures), length(list), max),
+          do: put_embed(changeset, :tablatures, Enum.map(list, &TabVariation.from_decoded/1)),
+          else: add_error(changeset, :tablatures, "tablature.error.limit", count: max)
+
+      {:error, {:limit, _}} ->
+        add_error(changeset, :tablatures, "tablature.error.limit", count: max)
 
       {:error, {code, detail}} ->
         add_error(changeset, :tablatures, "tablature.error.#{code}", error_bindings(code, detail))
@@ -330,7 +352,6 @@ defmodule Fretmonk.Exercises.Exercise do
   end
 
   defp error_bindings(:invalid, _), do: []
-  defp error_bindings(:limit, count), do: [count: count]
   defp error_bindings(_code, name), do: [name: name]
 
   # Absent `fretboard` leaves the stored value untouched; present is validated whole (R-02).

@@ -110,7 +110,7 @@ msgstr[1] ""
 msgid "plan.error.notes_too_long"
 msgstr ""
 
-#: lib/fretmonk_web/live/plan_live.ex:271
+#: lib/fretmonk_web/live/plan_live.ex:273
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr ""
@@ -124,7 +124,7 @@ msgstr ""
 msgid "plan.error.change_invalid"
 msgstr ""
 
-#: lib/fretmonk_web/live/plans_live.ex:256
+#: lib/fretmonk_web/live/plans_live.ex:279
 #, elixir-autogen
 msgid "plan.error.name_invalid"
 msgstr ""
@@ -153,9 +153,7 @@ msgstr ""
 msgid "plan.error.name_too_long"
 msgstr ""
 
-#: lib/fretmonk_web/live/gallery_plan_live.ex:361
-#: lib/fretmonk_web/live/plan_live.ex:349
-#: lib/fretmonk_web/live/plans_live.ex:231
+#: lib/fretmonk_web/live/plan_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

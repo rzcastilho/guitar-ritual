@@ -398,7 +398,7 @@ defmodule FretmonkWeb.GalleryPlanLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/gallery/plans/week")
       copy_event(view)
-      assert has_element?(view, "#gallery-copy-error")
+      assert has_element?(view, "#plans-limit-notice")
       refute has_element?(view, "#gallery-copy-question")
     end
 

@@ -118,6 +118,7 @@ defmodule FretmonkWeb.PlanComponents do
   attr :active_count, :integer, default: 0
   attr :active_plans, :list, default: []
   attr :request_id, :string, default: nil
+  attr :read_only?, :boolean, default: false
 
   attr :publish, :map,
     default: nil,
@@ -145,6 +146,7 @@ defmodule FretmonkWeb.PlanComponents do
             <% end %>
           </span>
         </p>
+        <FretmonkWeb.LimitComponents.read_only_tag :if={@read_only?} id="plan-read-only-tag" />
         <.link navigate="/plans" id="plan-my-plans" class="text-link">
           {gettext("plan.my_plans")}
         </.link>

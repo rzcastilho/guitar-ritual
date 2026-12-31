@@ -325,6 +325,12 @@ export const ExerciseEditor = {
       )
     })
 
+    // A refusal notice (feature 068) takes focus after the patch, which would otherwise hand
+    // focus back to the Save button.
+    this.handleEvent?.("exercise:focus_notice", (payload?: unknown) => {
+      requestAnimationFrame(() => focusById((payload as {id?: string} | undefined)?.id))
+    })
+
     this.handleEvent?.("audio:focus", (payload?: unknown) =>
       focusById((payload as {id?: string} | undefined)?.id),
     )

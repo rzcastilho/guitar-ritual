@@ -656,4 +656,23 @@ defmodule Fretmonk.DataExportTest do
       refute inspect(account) =~ "provider_uid"
     end
   end
+
+  describe "a Free account (068 FR-018)" do
+    test "exports every plan, every exercise and the stored active values, as on Pro" do
+      scope = scope_fixture(Fretmonk.AccountsFixtures.user_fixture())
+
+      Fretmonk.FreeTierHelpers.seed_plans(scope, 6, active: 3)
+      Fretmonk.FreeTierHelpers.seed_exercises(scope, 4)
+      pro = scope |> export() |> decode()
+
+      Fretmonk.FreeTierHelpers.set_tier(scope, :free)
+      free = scope |> export() |> decode()
+
+      assert length(free["plans"]) == length(pro["plans"])
+      assert length(free["exercises"]) == length(pro["exercises"])
+      # The stored activation, not the effective one the tier shows.
+      assert Enum.count(free["plans"], & &1["active"]) ==
+               Enum.count(pro["plans"], & &1["active"])
+    end
+  end
 end

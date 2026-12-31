@@ -18,11 +18,11 @@ test("creating or duplicating a plan is refused at 100 and nothing is created", 
   await expect(page.locator("#plans-list > li")).toHaveCount(100);
 
   await page.locator("#plans-new").click();
-  await expect(page.locator("#flash-error")).toContainText("100");
+  await expect(page.locator("#plans-limit-notice")).toContainText("100");
   await expect(page).toHaveURL(/\/plans$/);
   await expect(page.locator("#plans-list > li")).toHaveCount(100);
 
   await page.locator("#plans-list > li").first().locator("button[id^='plans-duplicate-']").click();
-  await expect(page.locator("#flash-error")).toContainText("100");
+  await expect(page.locator("#plans-limit-notice")).toContainText("100");
   await expect(page.locator("#plans-list > li")).toHaveCount(100);
 });

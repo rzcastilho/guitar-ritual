@@ -173,6 +173,18 @@ defmodule Fretmonk.Entitlements do
   @spec at_limit?(non_neg_integer(), limit()) :: boolean()
   def at_limit?(count, limit), do: not within?(count, limit)
 
+  @doc """
+  The growth rule (feature 068): a collection may grow when `limit` is `:unlimited`, when the
+  new count fits under the limit, or when it does not exceed what is already stored, so an
+  over-the-limit collection can shrink or stay the same but never grow.
+  """
+  @spec growth_allowed?(non_neg_integer(), non_neg_integer(), limit()) :: boolean()
+  def growth_allowed?(_stored_count, _new_count, :unlimited), do: true
+
+  def growth_allowed?(stored_count, new_count, limit)
+      when is_integer(stored_count) and is_integer(new_count) and is_integer(limit),
+      do: new_count <= limit or new_count <= stored_count
+
   @doc "Whether the subject's tier includes `capability`. No caller outside tests (FR-006)."
   @spec capability?(subject(), capability()) :: boolean()
   def capability?(subject, capability),

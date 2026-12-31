@@ -127,6 +127,51 @@ defmodule FretmonkWeb.PracticeLiveTest do
     end
   end
 
+  describe "the kept takes limit reaches the device (068)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
+
+    alias Fretmonk.Entitlements
+
+    setup %{scope: scope} do
+      plan_fixture(scope, name: "Current", active: true)
+      :ok
+    end
+
+    test "Free: data-max-kept-takes holds the account's limit", %{conn: conn, scope: scope} do
+      set_tier(scope, :free)
+      limit = Entitlements.limit(Entitlements.for_tier(:free), :kept_takes_per_exercise)
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-engine[data-max-kept-takes='#{limit}']")
+    end
+
+    test "Pro: the attribute is absent", %{conn: conn, scope: scope} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/practice")
+
+      assert has_element?(view, "#practice-engine")
+      refute has_element?(view, "#practice-engine[data-max-kept-takes]")
+    end
+
+    test "the limit is read once at mount: a tier change mid-session does not move it",
+         %{conn: conn, scope: scope} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/practice")
+      render_hook(view, "load", today_params())
+
+      set_tier(scope, :free)
+      render_hook(view, "load", today_params())
+      render_hook(view, "streak", %{"date" => Date.to_iso8601(today())})
+
+      refute has_element?(view, "#practice-engine[data-max-kept-takes]")
+
+      # The next mount reads the stored tier.
+      limit = Entitlements.limit(Entitlements.for_tier(:free), :kept_takes_per_exercise)
+      {:ok, next, _} = live(conn, ~p"/practice")
+      assert has_element?(next, "#practice-engine[data-max-kept-takes='#{limit}']")
+    end
+  end
+
   describe "with several active plans" do
     test "load replies with the contributing plans and a plan_id per block", ctx do
       %{conn: conn, scope: scope} = ctx

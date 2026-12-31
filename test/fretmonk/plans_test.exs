@@ -73,7 +73,8 @@ defmodule Fretmonk.PlansTest do
       for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: plan_fixture(scope, name: "Plan #{n}")
 
-      assert {:limit, 100} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+      assert {:limit, %{limit: 100}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
     end
   end
 
@@ -103,8 +104,10 @@ defmodule Fretmonk.PlansTest do
       assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Last but one")
       assert {:ok, %{plan: _}} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
 
-      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
-      assert {:limit, ^max} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+      assert {:limit, %{limit: ^max}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+
+      assert {:limit, %{limit: ^max}} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
     end
 
     test "Free: the check reads the stored tier", %{scope: scope, plan: plan} do
@@ -115,8 +118,10 @@ defmodule Fretmonk.PlansTest do
       fill_to(scope, max - 1)
       assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Last allowed")
 
-      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
-      assert {:limit, ^max} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
+      assert {:limit, %{limit: ^max}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "One too many")
+
+      assert {:limit, %{limit: ^max}} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), plan.id)
     end
 
     test "a stale struct in the scope does not decide: the stored tier does", %{scope: scope} do
@@ -125,7 +130,7 @@ defmodule Fretmonk.PlansTest do
       max = Entitlements.limit(Entitlements.for_tier(:free), :plans)
       fill_to(scope, max)
 
-      assert {:limit, ^max} = Plans.create_plan(scope, Ecto.UUID.generate(), "Refused")
+      assert {:limit, %{limit: ^max}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Refused")
     end
   end
 
@@ -1842,7 +1847,20 @@ defmodule Fretmonk.PlansTest do
       for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: {:ok, _} = Plans.create_plan(reader, Ecto.UUID.generate(), "P #{n}")
 
-      assert {:limit, 100} = copy_p(reader, publication)
+      assert {:limit, %{limit: 100}} = copy_p(reader, publication)
+      assert user_exercises(reader) == []
+    end
+
+    test "on Free, the refusal names the limit and the count and creates nothing", %{
+      publication: publication,
+      reader: reader
+    } do
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :plans)
+      set_tier(reader, :free)
+      Fretmonk.FreeTierHelpers.seed_plans(reader, max)
+
+      assert {:limit, %{limit: ^max, count: ^max}} = copy_p(reader, publication)
+      assert Repo.aggregate(from(p in Plan, where: p.user_id == ^reader.user.id), :count) == max
       assert user_exercises(reader) == []
     end
 
@@ -1924,6 +1942,68 @@ defmodule Fretmonk.PlansTest do
     end
   end
 
+  describe "Free limit refusals carry the limit and the count (068)" do
+    alias Fretmonk.Entitlements
+    import Fretmonk.FreeTierHelpers, only: [seed_plans: 3]
+
+    defp free_at_plan_limit do
+      scope = scope_fixture()
+
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [tier: :free]
+      )
+
+      max = Entitlements.limit(Entitlements.for_tier(:free), :plans)
+      plans = seed_plans(scope, max, active: 1)
+      {scope, max, plans}
+    end
+
+    defp plan_count(scope),
+      do: Repo.aggregate(from(p in Plan, where: p.user_id == ^scope.user.id), :count)
+
+    test "create is refused at the limit with {limit, count}; nothing is created" do
+      {scope, max, _plans} = free_at_plan_limit()
+
+      assert {:limit, %{limit: ^max, count: ^max}} =
+               Plans.create_plan(scope, Ecto.UUID.generate(), "Over")
+
+      assert plan_count(scope) == max
+    end
+
+    test "duplicate is refused at the limit with {limit, count}; nothing is created" do
+      {scope, max, [first | _]} = free_at_plan_limit()
+
+      assert {:limit, %{limit: ^max, count: ^max}} =
+               Plans.duplicate_plan(scope, Ecto.UUID.generate(), first.id)
+
+      assert plan_count(scope) == max
+    end
+
+    test "creation works again after deleting one" do
+      {scope, max, [first | _]} = free_at_plan_limit()
+      assert {:limit, _} = Plans.create_plan(scope, Ecto.UUID.generate(), "Over")
+
+      assert {:ok, _} = Plans.delete_plan(scope, Ecto.UUID.generate(), first.id)
+      assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Fits now")
+      assert plan_count(scope) == max
+    end
+
+    test "activate is refused with {limit, :active_plans} at one active plan" do
+      {scope, _max, [_active, second | _]} = free_at_plan_limit()
+
+      assert {:limit, :active_plans} = Plans.activate_plan(scope, Ecto.UUID.generate(), second.id)
+      assert Plans.active_count(scope) == 1
+    end
+
+    test "Pro is not refused at the Free limit" do
+      scope = scope_fixture()
+      max = Entitlements.limit(Entitlements.for_tier(:free), :plans)
+      seed_plans(scope, max, [])
+
+      assert {:ok, %{plan: _}} = Plans.create_plan(scope, Ecto.UUID.generate(), "Pro room")
+    end
+  end
+
   describe "the active-plan limit follows the stored tier (057)" do
     alias Fretmonk.Entitlements
 
@@ -1982,6 +2062,111 @@ defmodule Fretmonk.PlansTest do
       assert Entitlements.within?(1, Entitlements.limit(two, :active_plans))
       refute Entitlements.within?(2, Entitlements.limit(two, :active_plans))
       assert Entitlements.within?(2, Entitlements.limit(pro, :active_plans))
+    end
+  end
+
+  describe "effective activation after a move from Pro to Free (068 FR-013)" do
+    alias Fretmonk.Entitlements
+    alias Fretmonk.FreeTierHelpers
+
+    @free_active Entitlements.limit(Entitlements.for_tier(:free), :active_plans)
+
+    # A Pro account with three stored-active plans A, B, C (in that practice order) and a
+    # fourth inactive one, moved to Free.
+    defp downgraded_with_three_active do
+      scope = scope_fixture()
+      [a, b, c] = active_plans_fixture(scope, 3)
+      d = plan_fixture(scope, name: "Plan D", active: false)
+      scope = FreeTierHelpers.set_tier(scope, :free)
+      %{scope: scope, a: a, b: b, c: c, d: d}
+    end
+
+    defp stored_plan(plan), do: Repo.get!(Plan, plan.id)
+
+    test "only the first plans in practice order are effectively active; stored values are kept" do
+      %{scope: scope, a: a, b: b, c: c} = downgraded_with_three_active()
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) ==
+               [a, b, c] |> Enum.take(@free_active) |> Enum.map(& &1.id)
+
+      assert Plans.active_count(scope) == @free_active
+      assert Plans.effectively_active?(scope, a)
+      refute Plans.effectively_active?(scope, c)
+      assert Plans.plan_ranks(scope) |> map_size() == @free_active
+      # No tier change writes anything (FR-016).
+      assert Enum.all?([a, b, c], &stored_plan(&1).active)
+    end
+
+    test "the effective set follows a saved practice order" do
+      %{scope: scope, a: a, b: b, c: c} = downgraded_with_three_active()
+      # C first: a saved order puts it ahead of A.
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [custom_plan_order: true]
+      )
+
+      Repo.update_all(from(p in Plan, where: p.id == ^c.id), set: [order_position: 1])
+      Repo.update_all(from(p in Plan, where: p.id == ^b.id), set: [order_position: 2])
+      Repo.update_all(from(p in Plan, where: p.id == ^a.id), set: [order_position: 3])
+
+      assert [%{id: first}] = Enum.take(Plans.list_active_plans(scope), 1)
+      assert first == c.id
+    end
+
+    test "returning to Pro restores the stored set when nothing changed on Free" do
+      %{scope: scope, a: a, b: b, c: c} = downgraded_with_three_active()
+      assert Plans.active_count(scope) == @free_active
+
+      pro = FreeTierHelpers.set_tier(scope, :pro)
+
+      assert Plans.list_active_plans(pro) |> Enum.map(& &1.id) |> Enum.sort() ==
+               Enum.sort([a.id, b.id, c.id])
+    end
+
+    test "activate on Free is refused while the effective set is full; nothing is written" do
+      %{scope: scope, d: d, c: c} = downgraded_with_three_active()
+
+      assert {:limit, :active_plans} = Plans.activate_plan(scope, Ecto.UUID.generate(), d.id)
+      # A hidden stored-active plan is not effective: activating it is refused as well.
+      assert {:limit, :active_plans} = Plans.activate_plan(scope, Ecto.UUID.generate(), c.id)
+      assert stored_plan(c).active
+      refute stored_plan(d).active
+    end
+
+    test "the first deactivation stores the activation as seen: hidden plans become inactive" do
+      %{scope: scope, a: a, b: b, c: c, d: d} = downgraded_with_three_active()
+
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), a.id)
+
+      for plan <- [a, b, c] do
+        refute stored_plan(plan).active
+        assert stored_plan(plan).order_position == nil
+      end
+
+      assert Plans.list_active_plans(scope) == []
+
+      # And a later activation fits: the effective set is empty.
+      assert {:ok, %{plan: %{active: true}}} =
+               Plans.activate_plan(scope, Ecto.UUID.generate(), d.id)
+
+      assert Enum.map(Plans.list_active_plans(scope), & &1.id) == [d.id]
+    end
+
+    test "deactivating a hidden stored-active plan stores the shown set" do
+      %{scope: scope, a: a, c: c} = downgraded_with_three_active()
+
+      assert {:ok, _} = Plans.deactivate_plan(scope, Ecto.UUID.generate(), c.id)
+
+      refute stored_plan(c).active
+      # The effective plan was not changed by that: it is still shown active.
+      assert Plans.effectively_active?(scope, a)
+    end
+
+    test "Pro: the effective set equals the stored set" do
+      scope = scope_fixture()
+      plans = active_plans_fixture(scope, 3)
+
+      assert Plans.list_active_plans(scope) |> Enum.map(& &1.id) == Enum.map(plans, & &1.id)
+      assert Plans.active_count(scope) == 3
     end
   end
 end

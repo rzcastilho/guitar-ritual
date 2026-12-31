@@ -116,6 +116,28 @@ function stubFactory(options: {writeError?: {name: string}; readError?: boolean}
   } as unknown as IDBFactory
 }
 
+describe("kept takes are counted per account and exercise on this device (068)", () => {
+  it("list returns only the owner's rows of the exercise, so another account's or exercise's takes never count", async () => {
+    const store = new MemoryRecordingStore()
+    await store.add(record("a", 1))
+    await store.add(record("b", 2))
+    await store.add(record("c", 3, "u2"))
+    await store.add(record("d", 4, "u1", "e2"))
+
+    expect((await store.list("u1", "e1")).map(row => row.id)).toEqual(["b", "a"])
+    expect(await store.list("u2", "e1")).toHaveLength(1)
+    expect(await store.list("u1", "e2")).toHaveLength(1)
+  })
+
+  it("deleting one takes it out of the count", async () => {
+    const store = new MemoryRecordingStore()
+    await store.add(record("a", 1))
+    await store.add(record("b", 2))
+    await store.remove("a")
+    expect(await store.list("u1", "e1")).toHaveLength(1)
+  })
+})
+
 describe("IdbRecordingStore", () => {
   it("adds, lists newest first and removes", async () => {
     const store = await IdbRecordingStore.open(stubFactory({}))

@@ -1449,4 +1449,43 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert Fretmonk.Repo.get!(Publication, publication.id) == before
     end
   end
+
+  describe "a read-only plan after a move to Free (068 US3)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_plans: 3]
+
+    setup %{scope: scope} do
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :plans)
+      plans = seed_plans(scope, max + 1, active: 1)
+      set_tier(scope, :free)
+      %{read_only: hd(plans), editable: List.last(plans)}
+    end
+
+    test "shows the notice and the Tag, keeps Practice, Activate and Publish; no library",
+         %{conn: conn, read_only: plan} do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      assert has_element?(view, "#plan-read-only-notice")
+      assert has_element?(view, "#plan-read-only-tag")
+      assert has_element?(view, "#plan-board-#{plan.id}[data-read-only='true']")
+      assert has_element?(view, "#practice-today")
+      assert has_element?(view, "#plan-publish")
+      refute has_element?(view, "#plan-library")
+    end
+
+    test "an editable plan shows neither", %{conn: conn, editable: plan} do
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      refute has_element?(view, "#plan-read-only-notice")
+      refute has_element?(view, "#plan-read-only-tag")
+      assert has_element?(view, "#plan-board-#{plan.id}[data-read-only='false']")
+    end
+
+    test "Pro shows neither on any plan", %{conn: conn, scope: scope, read_only: plan} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/plan/#{plan.id}")
+
+      refute has_element?(view, "#plan-read-only-notice")
+      refute has_element?(view, "#plan-read-only-tag")
+    end
+  end
 end

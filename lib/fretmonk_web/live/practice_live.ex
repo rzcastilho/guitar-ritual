@@ -8,6 +8,7 @@ defmodule FretmonkWeb.PracticeLive do
   """
   use FretmonkWeb, :live_view
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Plans
   alias Fretmonk.Practice
@@ -21,6 +22,7 @@ defmodule FretmonkWeb.PracticeLive do
     {:ok,
      assign(socket,
        status: Plans.practice_status(scope),
+       kept_takes_limit: Entitlements.limit(scope, :kept_takes_per_exercise),
        order_link?: Plans.active_count(scope) >= 2
      )}
   end
@@ -184,6 +186,7 @@ defmodule FretmonkWeb.PracticeLive do
         data-sound="idle"
         data-view="loading"
         data-metronome-probe={metronome_probe()}
+        data-max-kept-takes={is_integer(@kept_takes_limit) && @kept_takes_limit}
         data-animate-session-end={to_string(@current_scope.user.animate_session_end)}
       >
       </div>

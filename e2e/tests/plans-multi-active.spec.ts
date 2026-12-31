@@ -23,7 +23,7 @@ test("activate three plans, the fourth is refused, deactivate one and activate t
   await expect(page.locator("#plans-list [id^='plans-active-tag-']")).toHaveCount(3);
 
   await plansRow(page, "Delta").locator("button[id^='plans-activate-']").click();
-  await expect(page.locator("#flash-error")).toBeVisible();
+  await expect(page.locator("#active-plans-limit-notice")).toBeVisible();
   await expect(plansRow(page, "Delta").locator("[id^='plans-active-tag-']")).toHaveCount(0);
   await expect(page.locator("#plans-list [id^='plans-active-tag-']")).toHaveCount(3);
 

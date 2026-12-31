@@ -4,6 +4,7 @@ defmodule FretmonkWeb.ProgressLiveTest do
 
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+  import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
   import Fretmonk.PracticeFixtures
 
   setup :register_and_sign_in
@@ -717,6 +718,132 @@ defmodule FretmonkWeb.ProgressLiveTest do
       html = conn |> get(~p"/progress") |> html_response(200)
 
       assert LazyHTML.query(LazyHTML.from_document(html), "#progress-streak") |> Enum.count() == 0
+    end
+  end
+
+  describe "history window on Free (feature 068)" do
+    defp seed_ten_weeks(scope) do
+      exercise = Fretmonk.ExercisesFixtures.exercise_fixture(scope, %{name: "All time"})
+
+      for n <- 0..9 do
+        week = Date.add(monday(), -7 * n)
+        completed_session_fixture(scope, week, 10 + n)
+
+        tempo_entry_row_fixture(scope,
+          exercise: exercise,
+          bpm: 60 + n,
+          logged_at: DateTime.new!(week, ~T[12:00:00.000000])
+        )
+      end
+    end
+
+    test "weeks 0 to 3 render data, week 4 shows the notice and no numbers", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_ten_weeks(scope)
+      set_tier(scope, :free)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      refute has_element?(view, "#progress-history-limit")
+
+      for n <- 1..3 do
+        view |> element("#progress-week-previous") |> render_click()
+        assert has_element?(view, "#progress-stat-minutes-value", "#{10 + n}")
+        refute has_element?(view, "#progress-history-limit")
+      end
+
+      view |> element("#progress-week-previous") |> render_click()
+
+      assert has_element?(view, "#progress-history-limit[role='alert']")
+      assert has_element?(view, "#progress-week-label")
+      refute has_element?(view, "#progress-stats")
+      refute has_element?(view, "#progress-chart")
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+      assert has_element?(view, "#progress-rows li", "All time")
+
+      view |> element("#progress-week-previous") |> render_click()
+      assert has_element?(view, "#progress-history-limit")
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+    end
+
+    test "a ?week= address older than the floor shows the notice and no numbers", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_ten_weeks(scope)
+      set_tier(scope, :free)
+
+      {:ok, view, _html} =
+        live(connect_params(conn), ~p"/progress?week=#{week_param(Date.add(monday(), -63))}")
+
+      assert has_element?(view, "#progress-history-limit")
+      refute has_element?(view, "#progress-stats")
+      refute has_element?(view, "[id^='progress-stat-']")
+      assert has_element?(view, "#progress-rows li", "All time")
+
+      {:ok, view, _html} =
+        live(connect_params(conn), ~p"/progress?week=#{week_param(Date.add(monday(), -21))}")
+
+      refute has_element?(view, "#progress-history-limit")
+      assert has_element?(view, "#progress-stat-minutes-value", "13")
+    end
+
+    test "the current week and the streak are unaffected on Free", %{conn: conn, scope: scope} do
+      seed_ten_weeks(scope)
+      set_tier(scope, :free)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+
+      assert has_element?(view, "#progress-stat-minutes-value", "10")
+      assert has_element?(view, "#progress-streak-current", "10")
+    end
+
+    test "under 4 weeks of history never shows the notice", %{conn: conn, scope: scope} do
+      completed_session_fixture(scope, Date.add(monday(), -14), 30)
+      set_tier(scope, :free)
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress")
+      view |> element("#progress-week-previous") |> render_click()
+      view |> element("#progress-week-previous") |> render_click()
+
+      refute has_element?(view, "#progress-history-limit")
+      assert has_element?(view, "#progress-stat-minutes-value", "30")
+      assert has_element?(view, "#progress-week-previous[aria-disabled='true']")
+    end
+
+    test "Pro opens every week and so does the account after returning to Pro", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_ten_weeks(scope)
+      old = week_param(Date.add(monday(), -63))
+
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{old}")
+      refute has_element?(view, "#progress-history-limit")
+      assert has_element?(view, "#progress-stat-minutes-value", "19")
+
+      set_tier(scope, :free)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{old}")
+      assert has_element?(view, "#progress-history-limit")
+
+      set_tier(scope, :pro)
+      {:ok, view, _html} = live(connect_params(conn), ~p"/progress?week=#{old}")
+      refute has_element?(view, "#progress-history-limit")
+      assert has_element?(view, "#progress-stat-minutes-value", "19")
+    end
+
+    test "the older_history feature is not recorded for a week the Free account cannot see", %{
+      conn: conn,
+      scope: scope
+    } do
+      seed_ten_weeks(scope)
+      set_tier(scope, :free)
+
+      {:ok, _view, _html} =
+        live(connect_params(conn), ~p"/progress?week=#{week_param(Date.add(monday(), -35))}")
+
+      assert all_enqueued(worker: Fretmonk.Metrics.Workers.RecordFeatureUse) == []
     end
   end
 end

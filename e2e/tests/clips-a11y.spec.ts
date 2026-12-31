@@ -49,7 +49,7 @@ for (const viewport of VIEWPORTS) {
     test("20-clip limit", async ({ page }) => {
       test.setTimeout(120_000);
       for (let i = 0; i < 20; i++) await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
-      await expect(page.locator("#clip-limit")).toBeVisible();
+      await expect(page.locator("#clips-limit-notice")).toBeVisible();
       await expectNoViolations(page);
     });
 

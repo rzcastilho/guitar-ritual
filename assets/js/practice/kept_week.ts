@@ -35,6 +35,8 @@ export type KeptWeek = {
   days: KeptDay[]
   streak: StreakSnapshot | null
   csrf_token: string
+  /** Kept takes allowed per exercise (068, R-08); absent when the account has no limit. */
+  max_kept_takes?: number
   schema: number
 }
 

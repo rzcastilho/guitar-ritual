@@ -90,19 +90,17 @@ defmodule FretmonkWeb.ExercisesLive do
   end
 
   # An exercise that is already gone counts as deleted: the row must leave the list either way.
-  # Deleting a copy of a template refreshes that template's row, whose "own version" note may go.
+  # Deleting reloads the list: a template row's "own version" note may go, and the read-only set moves.
   def handle_event("delete_exercise", %{"id" => id}, socket) do
     scope = socket.assigns.current_scope
     FaultInjection.maybe_fail!(:exercise_delete, scope.user.id)
-    exercise = Exercises.get_exercise(scope, id)
 
     case Exercises.delete_exercise(scope, id) do
       result when result in [:ok, {:error, :not_found}] ->
         socket =
           socket
           |> stream_delete_by_dom_id(:mine, "exercises-#{id}")
-          |> refresh_template(exercise && exercise.template_id)
-          |> recount()
+          |> reload_read_only()
 
         {:reply, %{status: "deleted", message: gettext("exercise.deleted")}, socket}
 
@@ -115,23 +113,9 @@ defmodule FretmonkWeb.ExercisesLive do
       {:reply, %{status: "failed", message: gettext("exercises.delete_failed")}, socket}
   end
 
-  defp refresh_template(socket, nil), do: socket
-
-  defp refresh_template(socket, template_id) do
-    if show_templates?(socket.assigns.origin) do
-      rows =
-        Exercises.list_library(socket.assigns.current_scope,
-          q: socket.assigns.q,
-          category: socket.assigns.category,
-          origin: :templates,
-          ids: [template_id]
-        )
-
-      Enum.reduce(rows, socket, &stream_insert(&2, :templates, &1))
-    else
-      socket
-    end
-  end
+  # Deleting an editable exercise promotes the next read-only one (FR-012): the rows are loaded
+  # and marked again.
+  defp reload_read_only(socket), do: load_exercises(socket)
 
   defp recount(socket) do
     scope = socket.assigns.current_scope
@@ -160,10 +144,14 @@ defmodule FretmonkWeb.ExercisesLive do
 
     %{q: q, category: category, origin: origin} = socket.assigns
 
+    editable = Exercises.editable_exercise_ids(scope)
+
     {mine, templates} =
       scope
       |> Exercises.list_library(q: q, category: category, origin: origin)
       |> Enum.split_with(&(not is_nil(&1.user_id)))
+
+    mine = Enum.map(mine, &mark_read_only(&1, editable))
 
     socket
     |> assign(load_failed?: false)
@@ -174,6 +162,12 @@ defmodule FretmonkWeb.ExercisesLive do
     _error in [DBConnection.ConnectionError, Postgrex.Error] ->
       assign(socket, load_failed?: true)
   end
+
+  # Own exercises outside the editable set carry the read-only Tag; copied ones never do.
+  defp mark_read_only(%{source_key: nil} = exercise, editable),
+    do: %{exercise | read_only?: Exercises.read_only_id?(editable, exercise.id)}
+
+  defp mark_read_only(exercise, _editable), do: exercise
 
   defp push_loaded(socket) do
     if connected?(socket) do

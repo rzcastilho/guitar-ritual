@@ -2,6 +2,7 @@ defmodule FretmonkWeb.ExercisesLiveTest do
   # async: false: the load-failure tests arm the global fault-injection seam.
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures
   import Fretmonk.TemplatesFixtures
@@ -739,5 +740,82 @@ defmodule FretmonkWeb.ExercisesLiveTest do
 
     assert view |> element("#exercises-#{two.id} .exercise-row-material") |> render() =~
              "2 áudios"
+  end
+
+  describe "read-only own exercises after a move to Free (068 US3)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_exercises: 3]
+
+    setup %{scope: scope} do
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :exercises)
+      exercises = seed_exercises(scope, max + 2, [])
+      set_tier(scope, :free)
+      %{exercises: exercises, max: max}
+    end
+
+    test "the Tag is on the two least recently changed exercises only", %{
+      conn: conn,
+      exercises: exercises
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      {read_only, editable} = Enum.split(exercises, 2)
+
+      for exercise <- read_only do
+        assert has_element?(view, "#exercise-read-only-tag-#{exercise.id}")
+        # Open and delete stay on a read-only exercise.
+        assert has_element?(view, "#edit-#{exercise.id}")
+        assert has_element?(view, "#delete-#{exercise.id}")
+      end
+
+      for exercise <- editable,
+          do: refute(has_element?(view, "#exercise-read-only-tag-#{exercise.id}"))
+    end
+
+    test "deleting an editable exercise promotes the next read-only one", %{
+      conn: conn,
+      scope: scope,
+      exercises: exercises
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises")
+      [_oldest, second | _] = exercises
+      assert has_element?(view, "#exercise-read-only-tag-#{second.id}")
+
+      render_hook(view, "delete_exercise", %{"id" => List.last(exercises).id})
+      refute Fretmonk.Exercises.get_exercise(scope, List.last(exercises).id)
+
+      refute has_element?(view, "#exercise-read-only-tag-#{second.id}")
+    end
+
+    test "a copied exercise is never marked", %{conn: conn, scope: scope} do
+      # Created while the account was Pro, then turned into a gallery copy.
+      set_tier(scope, :pro)
+      copied = exercise_fixture(scope, %{name: "Copied"}) |> make_copy()
+      set_tier(scope, :free)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      refute has_element?(view, "#exercise-read-only-tag-#{copied.id}")
+    end
+
+    test "Pro shows no Tag", %{conn: conn, scope: scope, exercises: exercises} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/exercises")
+
+      for exercise <- exercises,
+          do: refute(has_element?(view, "#exercise-read-only-tag-#{exercise.id}"))
+    end
+
+    defp make_copy(exercise) do
+      {1, _} =
+        Fretmonk.Repo.update_all(
+          from(e in Fretmonk.Exercises.Exercise, where: e.id == ^exercise.id),
+          set: [
+            source_key: "team/plan",
+            source_title: "A plan",
+            source_author: "team",
+            updated_at: DateTime.add(DateTime.utc_now(), -3600)
+          ]
+        )
+
+      exercise
+    end
   end
 end

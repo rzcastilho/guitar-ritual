@@ -46,6 +46,64 @@ defmodule Fretmonk.EntitlementsSingleSourceTest do
     assert hits(files("lib/**/*.ex"), ~r/@max_blocks_per_day/) == []
   end
 
+  # Feature 068: the free-tier limits (30 exercises, 3 plans, 4 weeks, 1 kept take) are read from
+  # `Entitlements` by the modules that enforce them, the notice component and the device code.
+  # FR-004, SC-010.
+  @free_tier_literals [
+    ~r/@(max|free)_(exercises|plans|active_plans|kept_takes|history_weeks|takes)\b/,
+    ~r/@(history|kept)_(weeks|takes)\s+\d/,
+    ~r/\b(MAX_KEPT_TAKES|MAX_TAKES|KEPT_TAKES|HISTORY_WEEKS|FREE_[A-Z_]*)\b/,
+    ~r/\bmaxKeptTakes\s*(:\s*number\s*)?=\s*\d/,
+    ~r/\b(keptTakes|maxTakes|historyWeeks)\s*(:\s*number\s*)?=\s*\d/,
+    ~r/\bkept\.length\s*(>=|>|===|==)\s*\d/,
+    ~r/\b(count|stored|length)\s*(>=|>|<=|<|==)\s*(30|3|4)\b/,
+    ~r/\b7\s*\*\s*\(?\s*(30|3|4)\b/,
+    ~r/\bweeks?:\s*(30|3|4)\b/
+  ]
+
+  @free_tier_modules [
+    "lib/fretmonk_web/components/limit_components.ex",
+    "lib/fretmonk/exercises.ex",
+    "lib/fretmonk/exercises/*.ex",
+    "lib/fretmonk/templates.ex",
+    "lib/fretmonk/plans.ex",
+    "lib/fretmonk/plans/*.ex",
+    "lib/fretmonk/progress.ex",
+    "lib/fretmonk/progress/*.ex",
+    "lib/fretmonk_web/live/**/*.ex",
+    "lib/fretmonk_web/controllers/practice*.ex"
+  ]
+
+  test "no free-tier limit value is a literal in the modules that enforce or show it" do
+    files = Enum.flat_map(@free_tier_modules, &files/1)
+    assert files != []
+
+    for needle <- @free_tier_literals do
+      assert hits(files, needle) == [],
+             "#{inspect(needle)} found in #{inspect(hits(files, needle))}"
+    end
+  end
+
+  test "the limit notice component holds no number of its own" do
+    [component] = files("lib/fretmonk_web/components/limit_components.ex")
+    source = File.read!(component)
+    code = Regex.replace(~r/^\s*#.*$/m, source, "")
+    code = Regex.replace(~r/@(module)?doc\s+"""(.|\n)*?"""/, code, "")
+
+    refute code =~ ~r/(?<![\w.])(30|3|4)(?![\w.])/,
+           "limit_components.ex must take every limit from its `limit` attribute"
+  end
+
+  test "the device practice code holds no kept-take, history or exercise limit value" do
+    files = files("assets/js/practice/**/*.ts")
+    assert files != []
+
+    for needle <- @free_tier_literals do
+      assert hits(files, needle) == [],
+             "#{inspect(needle)} found in #{inspect(hits(files, needle))}"
+    end
+  end
+
   test "the guard reads the files it checks" do
     assert files("lib/**/*.ex") != []
     assert files("assets/js/**/*.ts") != []

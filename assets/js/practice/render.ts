@@ -1103,6 +1103,7 @@ export function renderRecorderPanel(state: RecorderViewState): HTMLElement {
     section.append(renderRecorderReview(state, state.take))
   } else {
     if (state.notice === "limit") section.append(renderRecorderLimitNotice(state))
+    if (state.notice === "kept_takes" && state.maxKeptTakes !== null) section.append(renderRecorderKeptTakesNotice(state.maxKeptTakes))
     section.append(renderRecorderButton(state.phase === "starting" || noSpace))
   }
   section.append(renderRecorderList(state))
@@ -1190,6 +1191,24 @@ function renderRecorderLimitNotice(state: RecorderViewState): HTMLElement {
     {id: "recorder-limit-notice", class: "notice notice-neutral recorder-notice", role: "status"},
     t("recorder.limit_notice", {limit: limitText(state.limitMs)}),
   )
+}
+
+/** Free keeps a limited number of takes per exercise (068): what the limit is, what to do, and that Pro raises it. */
+function renderRecorderKeptTakesNotice(limit: number): HTMLElement {
+  const notice = el("div", {
+    id: "recorder-kept-limit-notice",
+    class: "notice notice-neutral recorder-notice",
+    role: "alert",
+    tabindex: "-1",
+  })
+  const body = el("div", {class: "notice-body"})
+  body.append(
+    el("p", {class: "notice-title"}, tn("recorder.limit.kept_takes", limit, {count: limit})),
+    el("p", {class: "recorder-notice-text"}, t("recorder.limit.delete_to_record")),
+    el("p", {class: "recorder-notice-text"}, t("recorder.limit.pro_raises")),
+  )
+  notice.append(el("span", {class: "notice-icon hero-information-circle", "aria-hidden": "true"}), body)
+  return notice
 }
 
 /** The save failed: the cause as title and sentence, announced at once. */

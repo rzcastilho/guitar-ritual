@@ -70,24 +70,52 @@ defmodule Fretmonk.Plans do
   Whether the user saved an order of their own (FR-006a). Read from the database, not from
   `scope.user`, which may be stale.
   """
-  def custom_plan_order?(%Scope{user: user}) do
+  def custom_plan_order?(%Scope{user: user}), do: custom_plan_order?(user.id)
+
+  def custom_plan_order?(user_id) when is_binary(user_id) do
     Repo.one(
-      from(u in Fretmonk.Accounts.User, where: u.id == ^user.id, select: u.custom_plan_order),
+      from(u in Fretmonk.Accounts.User, where: u.id == ^user_id, select: u.custom_plan_order),
       @repo_opts
     ) == true
   end
 
   @doc """
-  The user's active plans (a bounded set, see `Fretmonk.Entitlements`) in plan order: the saved order when
-  there is one, else by name.
+  The user's *effective* active plans in plan order: the saved order when there is one, else by
+  name. They are the stored-active plans cut to the active-plan limit of the stored tier (R-05),
+  so a Free account that came from Pro with more stored-active plans sees the first ones only;
+  the stored `active` of the others is kept until the user changes an activation.
   """
-  def list_active_plans(%Scope{user: user} = scope) do
-    custom? = custom_plan_order?(scope)
+  def list_active_plans(%Scope{user: user}), do: effective_active(user.id)
 
-    from(p in Plan, where: p.user_id == ^user.id and p.active)
-    |> Repo.all(@repo_opts)
-    |> Enum.sort_by(&plan_sort_key(&1, custom?))
+  # `{effective, hidden}`: the stored-active plans in plan order, split at the tier's limit.
+  defp split_active(user_id) do
+    custom? = custom_plan_order?(user_id)
+
+    stored =
+      from(p in Plan, where: p.user_id == ^user_id and p.active)
+      |> Repo.all(@repo_opts)
+      |> Enum.sort_by(&plan_sort_key(&1, custom?))
+
+    case Entitlements.limit(Entitlements.for_user_id(user_id), :active_plans) do
+      limit when is_integer(limit) -> Enum.split(stored, limit)
+      _unlimited -> {stored, []}
+    end
   end
+
+  defp effective_active(user_id), do: user_id |> split_active() |> elem(0)
+
+  defp effective_active_ids(user_id),
+    do: user_id |> effective_active() |> MapSet.new(& &1.id)
+
+  # Rows read from `plans` carry the effective `active`, never the stored one.
+  defp with_effective_active(rows, user_id) do
+    ids = effective_active_ids(user_id)
+    Enum.map(rows, &%{&1 | active: MapSet.member?(ids, &1.id)})
+  end
+
+  @doc "Whether `plan` is one of the scope's effective active plans (R-05)."
+  def effectively_active?(%Scope{user: user}, %{id: id}),
+    do: MapSet.member?(effective_active_ids(user.id), id)
 
   @doc """
   The 1-based position of each active plan in plan order, `%{plan_id => rank}`.
@@ -100,15 +128,8 @@ defmodule Fretmonk.Plans do
     |> Map.new(fn {plan, rank} -> {plan.id, rank} end)
   end
 
-  @doc "How many plans of the user are active, bounded by the active-plan limit."
-  def active_count(%Scope{user: user}),
-    do:
-      Repo.aggregate(
-        from(p in Plan, where: p.user_id == ^user.id and p.active),
-        :count,
-        :id,
-        @repo_opts
-      )
+  @doc "How many plans of the user are effectively active, bounded by the active-plan limit."
+  def active_count(%Scope{user: user}), do: user.id |> effective_active() |> length()
 
   @doc "The first active plan in plan order, else the most recently changed one, else `nil`."
   def default_plan(%Scope{user: user} = scope) do
@@ -121,6 +142,57 @@ defmodule Fretmonk.Plans do
         ),
         @repo_opts
       )
+  end
+
+  @doc """
+  The ids of the plans the user may still edit (R-06): `:all` when the tier has no plan limit or
+  the user is at or under it, else the `limit` most recently changed ones (`updated_at`,
+  `inserted_at`, `id`, newest first). Derived on every call, never stored (FR-012). Activating,
+  deactivating, moving and practicing do not touch `plans.updated_at`, so they never change it.
+  """
+  @spec editable_plan_ids(Scope.t() | Ecto.UUID.t()) :: :all | MapSet.t()
+  def editable_plan_ids(%Scope{user: user}), do: editable_plan_ids(user.id)
+
+  def editable_plan_ids(user_id) when is_binary(user_id) do
+    case Entitlements.limit(Entitlements.for_user_id(user_id), :plans) do
+      :unlimited ->
+        :all
+
+      limit ->
+        count =
+          Repo.aggregate(from(p in Plan, where: p.user_id == ^user_id), :count, :id, @repo_opts)
+
+        if count <= limit do
+          :all
+        else
+          from(p in Plan,
+            where: p.user_id == ^user_id,
+            order_by: [desc: p.updated_at, desc: p.inserted_at, desc: p.id],
+            limit: ^limit,
+            select: p.id
+          )
+          |> Repo.all(@repo_opts)
+          |> MapSet.new()
+        end
+    end
+  end
+
+  @doc "Whether `plan` is outside the editable set (FR-009, FR-010)."
+  @spec read_only?(Scope.t() | Ecto.UUID.t(), %{id: Ecto.UUID.t()}) :: boolean()
+  def read_only?(owner, %{id: id}), do: read_only_id?(editable_plan_ids(owner), id)
+
+  @doc "Whether `id` is outside the `editable_plan_ids/1` set `editable`."
+  @spec read_only_id?(:all | MapSet.t(), Ecto.UUID.t()) :: boolean()
+  def read_only_id?(:all, _id), do: false
+  def read_only_id?(%MapSet{} = editable, id), do: not MapSet.member?(editable, id)
+
+  # A content write on a read-only plan is refused before it runs (FR-010, R-07).
+  defp refuse_read_only(user_id, %{id: _} = plan) do
+    if read_only?(user_id, plan) do
+      {:read_only, :plan, %{limit: Entitlements.limit(Entitlements.for_user_id(user_id), :plans)}}
+    else
+      :ok
+    end
   end
 
   @doc "Whether `id` is one of the scope's plans."
@@ -165,6 +237,7 @@ defmodule Fretmonk.Plans do
       }
     )
     |> Repo.all(@repo_opts)
+    |> with_effective_active(user.id)
     |> sort_listed(custom_plan_order?(scope))
   end
 
@@ -201,6 +274,7 @@ defmodule Fretmonk.Plans do
     )
     |> Repo.all(@repo_opts)
     |> Enum.map(&%{&1 | week_minutes: to_integer(&1.week_minutes)})
+    |> with_effective_active(user.id)
     |> sort_listed(custom_plan_order?(scope))
   end
 
@@ -239,7 +313,7 @@ defmodule Fretmonk.Plans do
         %{
           plan_id: plan.id,
           name: plan.name,
-          active: plan.active,
+          active: effectively_active?(scope, plan),
           origin: origin(plan),
           blocks: blocks
         }
@@ -254,13 +328,14 @@ defmodule Fretmonk.Plans do
   """
   def active_day_blocks(%Scope{user: user} = scope, weekday) do
     ranks = plan_ranks(scope)
+    active_ids = Map.keys(ranks)
 
     from(b in Block,
       join: p in Plan,
       on: p.id == b.plan_id,
       join: e in Exercise,
       on: e.id == b.exercise_id,
-      where: p.user_id == ^user.id and p.active and b.day == ^weekday,
+      where: p.user_id == ^user.id and p.id in ^active_ids and b.day == ^weekday,
       order_by: [asc: b.position],
       select: %{
         id: b.id,
@@ -318,7 +393,7 @@ defmodule Fretmonk.Plans do
     from(b in Block,
       join: p in Plan,
       on: p.id == b.plan_id,
-      where: p.user_id == ^user_id and p.active and b.day == ^weekday,
+      where: p.user_id == ^user_id and p.id in ^Map.keys(ranks) and b.day == ^weekday,
       order_by: [asc: b.position],
       select: {p.id, p.name, %{id: b.id, duration_minutes: b.duration_minutes}}
     )
@@ -428,12 +503,13 @@ defmodule Fretmonk.Plans do
   @doc "Number of blocks of each weekday `1..7`, summed over the active plans; all zeros without one."
   def day_counts(%Scope{user: user}) do
     zeros = Map.new(Day.all(), &{&1, 0})
+    active_ids = user.id |> effective_active_ids() |> MapSet.to_list()
 
     counts =
       from(b in Block,
         join: p in Plan,
         on: p.id == b.plan_id,
-        where: p.user_id == ^user.id and p.active,
+        where: p.user_id == ^user.id and p.id in ^active_ids,
         group_by: b.day,
         select: {b.day, count(b.id)}
       )
@@ -470,7 +546,7 @@ defmodule Fretmonk.Plans do
   `request_id`. It becomes active only when the user has no active plan (R-02, R-03).
 
   Returns `{:ok, %{plan: plan, activated: boolean, duplicate: boolean}}`,
-  `{:invalid, errors}`, `{:limit, max}` or `:gone`.
+  `{:invalid, errors}`, `{:limit, %{limit: max, count: count}}` or `:gone`.
   """
   def create_plan(%Scope{user: user}, request_id, name) do
     name = if name == :default, do: gettext("plan.default_name"), else: name
@@ -482,7 +558,7 @@ defmodule Fretmonk.Plans do
       max = Entitlements.limit(Entitlements.for_user_id(user.id), :plans)
 
       if Entitlements.at_limit?(count, max) do
-        {:limit, max}
+        {:limit, %{limit: max, count: count}}
       else
         active = active_count(%Scope{user: user}) == 0
 
@@ -533,7 +609,8 @@ defmodule Fretmonk.Plans do
   Renames `plan_id` to `name`, at most once per `request_id`. Blocks and `active` are kept;
   `updated_at` is touched (R-11).
 
-  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, %{name: key}}` or `:gone`.
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:invalid, %{name: key}}`,
+  `{:read_only, :plan, %{limit: n}}` (Free, outside the editable set) or `:gone`.
   """
   def rename_plan(%Scope{user: user}, request_id, plan_id, name) do
     with_request(user.id, request_id, "rename", fn ->
@@ -543,13 +620,15 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
-        plan
-        |> Plan.name_changeset(%{name: name})
-        |> Ecto.Changeset.force_change(:updated_at, DateTime.utc_now())
-        |> Repo.update(@repo_opts)
-        |> case do
-          {:ok, plan} -> {:ok, %{plan: plan}, %{plan_id: plan.id}}
-          {:error, changeset} -> {:invalid, changeset_errors(changeset, :name)}
+        with :ok <- refuse_read_only(user.id, plan) do
+          plan
+          |> Plan.name_changeset(%{name: name})
+          |> Ecto.Changeset.force_change(:updated_at, DateTime.utc_now())
+          |> Repo.update(@repo_opts)
+          |> case do
+            {:ok, plan} -> {:ok, %{plan: plan}, %{plan_id: plan.id}}
+            {:error, changeset} -> {:invalid, changeset_errors(changeset, :name)}
+          end
         end
       else
         _ -> :gone
@@ -562,7 +641,7 @@ defmodule Fretmonk.Plans do
   (R-09). The copy is inactive, `origin: :own`, named `plan.copy_name` shortened to the
   name limit; sessions and tempo history are not copied.
 
-  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:limit, max}` or `:gone`.
+  Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:limit, %{limit: max, count: count}}` or `:gone`.
   """
   def duplicate_plan(%Scope{user: user}, request_id, plan_id) do
     with_request(user.id, request_id, "duplicate", fn ->
@@ -578,7 +657,7 @@ defmodule Fretmonk.Plans do
         max = Entitlements.limit(Entitlements.for_user_id(user.id), :plans)
 
         if Entitlements.at_limit?(count, max) do
-          {:limit, max}
+          {:limit, %{limit: max, count: count}}
         else
           name = copy_name(source.name)
           copy = Repo.insert!(Plan.create_changeset(user.id, name, false), @repo_opts)
@@ -646,7 +725,7 @@ defmodule Fretmonk.Plans do
 
   Returns `{:ok, %{plan: plan, exercises_count: k, duplicate: boolean}}`,
   `{:already_copied, %{title: title}}` (unless `again: true`), `{:error, :not_found}`,
-  `{:rate_limited, minutes}`, `{:limit, max}`, `{:invalid, errors}`, `:gone` or `:failed` (a database error, rolled back).
+  `{:rate_limited, minutes}`, `{:limit, %{limit: max, count: count}}`, `{:invalid, errors}`, `:gone` or `:failed` (a database error, rolled back).
   """
   def copy_ready_plan(%Scope{user: user}, request_id, key, opts \\ []) do
     again? = Keyword.get(opts, :again, false)
@@ -744,7 +823,7 @@ defmodule Fretmonk.Plans do
   defp check_plan_limit(user_id) do
     count = Repo.aggregate(from(p in Plan, where: p.user_id == ^user_id), :count, :id, @repo_opts)
     max = Entitlements.limit(Entitlements.for_user_id(user_id), :plans)
-    if Entitlements.at_limit?(count, max), do: {:limit, max}, else: :ok
+    if Entitlements.at_limit?(count, max), do: {:limit, %{limit: max, count: count}}, else: :ok
   end
 
   defp already_copied?(user_id, kind, key) do
@@ -764,6 +843,12 @@ defmodule Fretmonk.Plans do
       else: :notes
   end
 
+  # A copy arrives whole whatever the tier (068, FR-007): the exercise rows, their embedded
+  # tablatures, chords and fretboard, and the clips and audio items are written with `insert_all`,
+  # never through `Exercise.changeset/3`, so no per-exercise limit and no own-exercise limit applies.
+  # `source_key` is set here and nowhere else (`Exercise.changeset/3` does not cast it), which is
+  # what keeps a copy outside `Exercises.count_own_exercises/1`. Only the plan limit is checked,
+  # before this runs, by `check_plan_limit/1`.
   defp insert_copy(user_id, source, kind) do
     now = DateTime.utc_now()
 
@@ -954,7 +1039,7 @@ defmodule Fretmonk.Plans do
   Returns `{:ok, %{plan: plan, duplicate: boolean}}`, `{:limit, :active_plans}`,
   `{:invalid, errors}` or `:gone`.
   """
-  def activate_plan(%Scope{user: user} = scope, request_id, plan_id) do
+  def activate_plan(%Scope{user: user}, request_id, plan_id) do
     with_request(user.id, request_id, "activate", fn ->
       with {:ok, plan_id} <- Ecto.UUID.cast(plan_id),
            %Plan{} = plan <-
@@ -962,17 +1047,21 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
+        {effective, hidden} = split_active(user.id)
+        limit = Entitlements.limit(Entitlements.for_user_id(user.id), :active_plans)
+
         cond do
-          plan.active ->
+          Enum.any?(effective, &(&1.id == plan.id)) ->
             {:ok, %{plan: plan}, %{plan_id: plan.id}}
 
-          Entitlements.at_limit?(
-            active_count(scope),
-            Entitlements.limit(Entitlements.for_user_id(user.id), :active_plans)
-          ) ->
+          Entitlements.at_limit?(length(effective), limit) ->
             {:limit, :active_plans}
 
           true ->
+            # The activation as the user saw it is stored first: plans hidden by the tier go
+            # inactive (R-05).
+            deactivate_hidden(hidden)
+
             from(p in Plan, where: p.id == ^plan.id)
             |> Repo.update_all([set: [active: true]], @repo_opts)
 
@@ -1000,9 +1089,10 @@ defmodule Fretmonk.Plans do
                from(p in Plan, where: p.id == ^plan_id and p.user_id == ^user.id),
                @repo_opts
              ) do
+        # Hidden stored-active plans are stored as inactive with the plan (R-05).
         if plan.active do
-          from(p in Plan, where: p.id == ^plan.id)
-          |> Repo.update_all([set: [active: false, order_position: nil]], @repo_opts)
+          {_effective, hidden} = split_active(user.id)
+          deactivate_hidden([plan | hidden])
         end
 
         {:ok, %{plan: %{plan | active: false, order_position: nil}}, %{plan_id: plan.id}}
@@ -1010,6 +1100,18 @@ defmodule Fretmonk.Plans do
         _ -> :gone
       end
     end)
+  end
+
+  # Stores `active = false, order_position = nil` for `plans`; no-op for an empty list.
+  defp deactivate_hidden([]), do: :ok
+
+  defp deactivate_hidden(plans) do
+    ids = plans |> Enum.map(& &1.id) |> Enum.uniq()
+
+    from(p in Plan, where: p.id in ^ids)
+    |> Repo.update_all([set: [active: false, order_position: nil]], @repo_opts)
+
+    :ok
   end
 
   @doc """
@@ -1040,11 +1142,17 @@ defmodule Fretmonk.Plans do
   defp cast_move_direction(direction) when direction in ["up", "down"], do: {:ok, direction}
   defp cast_move_direction(_), do: {:invalid, %{direction: "plans.error.move_invalid"}}
 
-  defp do_move_plan(_scope, %Plan{active: false}, _direction), do: {:stale, :inactive}
-
   defp do_move_plan(%Scope{user: user} = scope, %Plan{} = plan, direction) do
     order = Enum.map(list_active_plans(scope), & &1.id)
-    index = Enum.find_index(order, &(&1 == plan.id))
+
+    # A plan the tier hides is stored-active but not effectively active: nothing to move.
+    case Enum.find_index(order, &(&1 == plan.id)) do
+      nil -> {:stale, :inactive}
+      index -> move_in_order(user, plan, order, index, direction)
+    end
+  end
+
+  defp move_in_order(user, %Plan{} = plan, order, index, direction) do
     target = if direction == "up", do: index - 1, else: index + 1
 
     if target < 0 or target >= length(order) do
@@ -1184,7 +1292,8 @@ defmodule Fretmonk.Plans do
   @doc """
   Applies one client change atomically and at most once (R-03, R-08).
 
-  Returns `{:ok, payload}`, `{:invalid, errors}`, `{:full, day}`, `{:unavailable, direction}`
+  Returns `{:ok, payload}`, `{:invalid, errors}`, `{:full, day}`, `{:unavailable, direction}`,
+  `{:read_only, :plan, %{limit: n}}` (the plan is outside the editable set: Free, over the limit),
   `:gone` or `:plan_gone` (the change's plan is malformed, missing or foreign). Database failures raise so the caller can ask the client to retry.
   """
   def apply_change(%Scope{user: user}, change) when is_map(change) do
@@ -1195,7 +1304,8 @@ defmodule Fretmonk.Plans do
         fn ->
           with {:ok, change_id} <- cast_id(Map.get(change, "id"), :id),
                {:ok, plan} <- lock_plan(user.id, Map.get(change, "plan_id")),
-               :ok <- record_change(change_id, user.id) do
+               :ok <- record_change(change_id, user.id),
+               :ok <- refuse_read_only(user.id, plan) do
             dispatch(plan, change)
           else
             {:duplicate, payload} -> payload

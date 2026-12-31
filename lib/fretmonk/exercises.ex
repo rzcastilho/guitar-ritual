@@ -211,6 +211,61 @@ defmodule Fretmonk.Exercises do
   def count_exercises(%Scope{} = scope),
     do: scope |> owned() |> Repo.aggregate(:count, :id, @repo_opts)
 
+  @doc """
+  The number of exercises the user made (or customized from a team template): the ones the
+  Free limit counts. Rows copied from the gallery (`source_key`) are not counted.
+  """
+  @spec count_own_exercises(Scope.t() | Ecto.UUID.t()) :: non_neg_integer()
+  def count_own_exercises(%Scope{user: user}), do: count_own_exercises(user.id)
+
+  def count_own_exercises(user_id) when is_binary(user_id) do
+    from(e in Exercise, where: e.user_id == ^user_id and is_nil(e.source_key))
+    |> Repo.aggregate(:count, :id, @repo_opts)
+  end
+
+  @doc """
+  The ids of the own exercises the user may still edit (R-06): `:all` when the tier has no
+  exercise limit or the user is at or under it, else the `limit` most recently changed ones
+  (`updated_at`, `inserted_at`, `id`, newest first). Derived on every call, never stored, so
+  deleting an editable exercise promotes the next one (FR-012). Copied exercises are not in the
+  set: they are never read-only.
+  """
+  @spec editable_exercise_ids(Scope.t() | Ecto.UUID.t()) :: :all | MapSet.t()
+  def editable_exercise_ids(%Scope{user: user}), do: editable_exercise_ids(user.id)
+
+  def editable_exercise_ids(user_id) when is_binary(user_id) do
+    case Entitlements.limit(Entitlements.for_user_id(user_id), :exercises) do
+      :unlimited ->
+        :all
+
+      limit ->
+        if count_own_exercises(user_id) <= limit do
+          :all
+        else
+          from(e in Exercise,
+            where: e.user_id == ^user_id and is_nil(e.source_key),
+            order_by: [desc: e.updated_at, desc: e.inserted_at, desc: e.id],
+            limit: ^limit,
+            select: e.id
+          )
+          |> Repo.all(@repo_opts)
+          |> MapSet.new()
+        end
+    end
+  end
+
+  @doc "Whether `exercise` is an own exercise outside the editable set (FR-009, FR-010)."
+  @spec read_only?(Scope.t() | Ecto.UUID.t(), Exercise.t()) :: boolean()
+  def read_only?(_owner, %Exercise{source_key: key}) when not is_nil(key), do: false
+  def read_only?(_owner, %Exercise{user_id: nil}), do: false
+
+  def read_only?(owner, %Exercise{id: id}), do: read_only_id?(editable_exercise_ids(owner), id)
+
+  @doc "Whether `id` is outside the `editable_exercise_ids/1` set `editable` (own exercises only)."
+  @spec read_only_id?(:all | MapSet.t(), Ecto.UUID.t()) :: boolean()
+  def read_only_id?(:all, _id), do: false
+  def read_only_id?(%MapSet{} = editable, id), do: not MapSet.member?(editable, id)
+
   @doc "The user's exercise, or `nil` when missing, foreign or `id` is not a UUID."
   def get_exercise(%Scope{} = scope, id) do
     case Ecto.UUID.cast(id) do
@@ -239,23 +294,63 @@ defmodule Fretmonk.Exercises do
   def create_exercise(%Scope{user: user} = scope, attrs, opts \\ []) do
     FaultInjection.maybe_fail!(:exercise_save, user.id)
 
-    %Exercise{user_id: user.id, template_id: source_template_id(scope, opts[:template_id])}
-    |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
-    |> Repo.insert(@repo_opts)
-    |> case do
+    # The user row is locked while counting, so two concurrent creations cannot both take the
+    # last free slot (FR-021).
+    result =
+      Repo.transaction(
+        fn ->
+          lock_user!(user.id)
+          entitlements = Entitlements.for_user_id(user.id)
+          limit = Entitlements.limit(entitlements, :exercises)
+          count = count_own_exercises(user.id)
+
+          if Entitlements.at_limit?(count, limit) do
+            Repo.rollback({:limit, :exercises, %{limit: limit, count: count}})
+          else
+            %Exercise{
+              user_id: user.id,
+              template_id: source_template_id(scope, opts[:template_id])
+            }
+            |> Exercise.changeset(attrs, entitlements)
+            |> Repo.insert(@repo_opts)
+            |> case do
+              {:ok, exercise} -> exercise
+              {:error, changeset} -> Repo.rollback(changeset)
+            end
+          end
+        end,
+        @repo_opts
+      )
+
+    case result do
       {:ok, exercise} ->
         exercise = Repo.preload(exercise, [:clips, :audio_items], @repo_opts)
         {:ok, exercise, warnings(scope, exercise)}
 
-      {:error, changeset} ->
+      {:error, {:limit, :exercises, _} = limit} ->
+        limit
+
+      {:error, %Ecto.Changeset{} = changeset} ->
         {:error, changeset}
     end
   end
 
+  defp lock_user!(user_id),
+    do:
+      Repo.one!(
+        from(u in Fretmonk.Accounts.User,
+          where: u.id == ^user_id,
+          select: u.id,
+          lock: "FOR UPDATE"
+        ),
+        @repo_opts
+      )
+
   @doc """
   Updates an exercise if it is still at `expected_version` (optimistic lock, R-05).
 
-  Invalid attributes are reported before the version is checked.
+  Invalid attributes are reported before the version is checked. An own exercise outside the
+  editable set (Free, over the limit) is refused with `{:read_only, :exercise, %{limit: n}}`.
   """
   def update_exercise(%Scope{user: user} = scope, id, expected_version, attrs) do
     FaultInjection.maybe_fail!(:exercise_save, user.id)
@@ -265,14 +360,36 @@ defmodule Fretmonk.Exercises do
         if get_visible_template(scope, id), do: {:error, :template}, else: {:error, :not_found}
 
       exercise ->
-        %{exercise | lock_version: expected_version}
-        |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
-        |> Ecto.Changeset.optimistic_lock(:lock_version)
-        |> Repo.update([stale_error_field: :lock_version] ++ @repo_opts)
-        |> case do
-          {:ok, updated} -> {:ok, updated, warnings(scope, updated)}
-          {:error, changeset} -> update_failure(scope, id, changeset)
+        case refuse_read_only(user.id, exercise) do
+          {:read_only, _, _} = refusal -> refusal
+          :ok -> apply_update(scope, exercise, id, expected_version, attrs)
         end
+    end
+  end
+
+  defp apply_update(%Scope{user: user} = scope, exercise, id, expected_version, attrs) do
+    %{exercise | lock_version: expected_version}
+    |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
+    |> Ecto.Changeset.optimistic_lock(:lock_version)
+    |> Repo.update([stale_error_field: :lock_version] ++ @repo_opts)
+    |> case do
+      {:ok, updated} -> {:ok, updated, warnings(scope, updated)}
+      {:error, changeset} -> update_failure(scope, id, changeset)
+    end
+  end
+
+  @doc """
+  `:ok` when `exercise` may be edited, else `{:read_only, :exercise, %{limit: n}}` (FR-010, R-07).
+  Content writes call it before applying; delete, tempo and practice facts never do.
+  """
+  @spec refuse_read_only(Ecto.UUID.t(), Exercise.t()) ::
+          :ok | {:read_only, :exercise, %{limit: pos_integer()}}
+  def refuse_read_only(user_id, %Exercise{} = exercise) do
+    if read_only?(user_id, exercise) do
+      limit = Entitlements.limit(Entitlements.for_user_id(user_id), :exercises)
+      {:read_only, :exercise, %{limit: limit}}
+    else
+      :ok
     end
   end
 
