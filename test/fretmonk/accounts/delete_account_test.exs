@@ -278,4 +278,73 @@ defmodule Fretmonk.Accounts.DeleteAccountTest do
       end
     end
   end
+
+  describe "an email account" do
+    alias Fretmonk.Accounts.{EmailSignIn, EmailSignInLink, EmailSignInRequest}
+
+    @device :crypto.hash(:sha256, "device-nonce")
+
+    defp ask(address, place) do
+      EmailSignIn.request_link(address,
+        return_to: nil,
+        locale: "en-US",
+        place: place,
+        device_hash: @device
+      )
+    end
+
+    defp address_rows(address) do
+      key = EmailSignIn.key_hash(:address, address)
+      Repo.aggregate(from(r in EmailSignInRequest, where: r.key_hash == ^key), :count)
+    end
+
+    setup do
+      user = AccountsFixtures.email_user_fixture("ana@example.com")
+      {:ok, :queued} = ask("ana@example.com", "10.0.0.1")
+      {:ok, :queued} = ask("bia@example.com", "10.0.0.2")
+      %{email_user: user, scope: ExercisesFixtures.scope_fixture(user)}
+    end
+
+    for {name, delete} <- [
+          own: &Accounts.delete_own_account/1,
+          admin: &Accounts.delete_account/1
+        ] do
+      test "deleting it (#{name}) erases its link and address records only", ctx do
+        assert address_rows("ana@example.com") == 1
+        assert address_rows("bia@example.com") == 1
+
+        arg = if unquote(name) == :own, do: ctx.scope, else: ctx.email_user
+        assert {:ok, _} = unquote(delete).(arg)
+
+        refute Repo.get_by(EmailSignInLink, email: "ana@example.com")
+        assert Repo.get_by(EmailSignInLink, email: "bia@example.com")
+        assert address_rows("ana@example.com") == 0
+        assert address_rows("bia@example.com") == 1
+      end
+    end
+
+    test "an unused link then shows the expired page and a new link starts a new account", ctx do
+      token = EmailSignIn.new_token()
+
+      Repo.update_all(from(l in EmailSignInLink, where: l.email == "ana@example.com"),
+        set: [token_hash: EmailSignIn.hash_token(token)]
+      )
+
+      assert {:ok, _} = Accounts.delete_own_account(ctx.scope)
+      assert :expired = EmailSignIn.consume(token, "en-US")
+
+      AccountsFixtures.age_sign_in_requests(61)
+      assert {:ok, :queued} = ask("ana@example.com", "10.0.0.1")
+
+      token = EmailSignIn.new_token()
+
+      Repo.update_all(from(l in EmailSignInLink, where: l.email == "ana@example.com"),
+        set: [token_hash: EmailSignIn.hash_token(token)]
+      )
+
+      assert {:created, again, _} = EmailSignIn.consume(token, "en-US")
+      refute again.id == ctx.email_user.id
+      assert Accounts.display_name_pending?(again)
+    end
+  end
 end

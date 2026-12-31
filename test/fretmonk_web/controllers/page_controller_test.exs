@@ -151,6 +151,22 @@ defmodule FretmonkWeb.PageControllerTest do
   end
 
   describe "the sign-in screen at /sign-in" do
+    test "link=expired shows the notice inside the live region and focuses the email field", %{
+      conn: conn
+    } do
+      doc = conn |> get(~p"/sign-in?link=expired") |> document()
+
+      assert LazyHTML.query(doc, "#sign-in-notice #notice-link-expired") |> Enum.count() == 1
+      assert LazyHTML.query(doc, "#email-sign-in-address[autofocus]") |> Enum.count() == 1
+    end
+
+    test "without link=expired there is no such notice and no autofocus", %{conn: conn} do
+      doc = conn |> get(~p"/sign-in") |> document()
+
+      assert LazyHTML.query(doc, "#notice-link-expired") |> Enum.count() == 0
+      assert LazyHTML.query(doc, "#email-sign-in-address[autofocus]") |> Enum.count() == 0
+    end
+
     test "shows the brand-only bar, the introduction and the card in contract order", %{
       conn: conn
     } do
@@ -186,13 +202,19 @@ defmodule FretmonkWeb.PageControllerTest do
         |> Enum.map(&(&1 |> LazyHTML.attribute("id") |> List.first()))
 
       assert ids == ~w(sign-in-notice sign-in-alert sign-in-title sign-in-explain
-                       google-sign-in sign-in-data-use sign-in-divider sign-in-agreement)
+                       google-sign-in sign-in-data-use email-sign-in-divider email-sign-in-form
+                       sign-in-divider sign-in-agreement)
 
       assert doc |> LazyHTML.query("#terms-link") |> LazyHTML.attribute("href") == ["/terms"]
       assert doc |> LazyHTML.query("#privacy-link") |> LazyHTML.attribute("href") == ["/privacy"]
       refute has_selector?(doc, "#sign-in-header, #introduction, .legal-links")
 
-      for selector <- ["form", "input", "a[href='/plan']", "a[href^='/plan']"] do
+      # The only form is the email option (spec 066); it has one visible field besides `return_to`.
+      assert LazyHTML.query(doc, "form") |> Enum.count() == 1
+      assert has_selector?(doc, "form#email-sign-in-form[action='/sign-in/email'][method='post']")
+      assert LazyHTML.query(doc, "input:not([type='hidden'])") |> Enum.count() == 1
+
+      for selector <- ["a[href='/plan']", "a[href^='/plan']"] do
         refute has_selector?(doc, selector), "unexpected #{selector}"
       end
     end
@@ -202,10 +224,13 @@ defmodule FretmonkWeb.PageControllerTest do
       refute has_selector?(doc, ".notice:not([hidden])")
     end
 
-    test "the Google button is the only button in main", %{conn: conn} do
+    test "the Google button is the only button in main besides the email submit", %{conn: conn} do
       doc = conn |> get(~p"/sign-in") |> document()
 
-      assert [button] = doc |> LazyHTML.query("main button") |> Enum.to_list()
+      assert [button] =
+               doc |> LazyHTML.query("main button:not(#email-sign-in-submit)") |> Enum.to_list()
+
+      assert has_selector?(doc, "main #email-sign-in-submit[type='submit']")
       assert LazyHTML.attribute(button, "id") == ["google-sign-in"]
       assert LazyHTML.attribute(button, "type") == ["button"]
       assert has_selector?(doc, "#google-sign-in img[src^='/images/google-g.svg'][alt='']")

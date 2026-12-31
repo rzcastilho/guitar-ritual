@@ -9,6 +9,48 @@ defmodule Fretmonk.AccountsTest do
   import Fretmonk.AccountsFixtures
   import Fretmonk.PlansFixtures, only: []
 
+  describe "display name step" do
+    test "only an email account without a name is pending" do
+      assert Accounts.display_name_pending?(email_user_fixture(nil, name: nil))
+      assert Accounts.display_name_pending?(email_user_fixture(nil, name: "  "))
+      refute Accounts.display_name_pending?(email_user_fixture(nil, name: "Ana"))
+      refute Accounts.display_name_pending?(user_fixture())
+    end
+
+    test "a pending account shows the catalog default, never the address" do
+      user = email_user_fixture("ana@example.com", name: nil)
+      refute Accounts.display_name(user) =~ "ana@example.com"
+      assert Accounts.display_name(user) != ""
+    end
+
+    test "save_display_name/2 trims and saves the scope's own user" do
+      user = email_user_fixture(nil, name: nil)
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      assert {:ok, saved} = Accounts.save_display_name(scope, %{"name" => "  Ana Maria  "})
+      assert saved.name == "Ana Maria"
+      refute Accounts.display_name_pending?(saved)
+    end
+
+    test "save_display_name/2 refuses empty, long and address-shaped names" do
+      user = email_user_fixture(nil, name: nil)
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      for name <- ["", "   ", String.duplicate("a", 61), "a@b.co"] do
+        assert {:error, %Ecto.Changeset{valid?: false}} =
+                 Accounts.save_display_name(scope, %{"name" => name})
+      end
+
+      assert Repo.get!(User, user.id).name == nil
+    end
+
+    test "change_display_name/2 validates without writing" do
+      user = email_user_fixture(nil, name: nil)
+      refute Accounts.change_display_name(user, %{"name" => ""}).valid?
+      assert Accounts.change_display_name(user, %{"name" => "Ana"}).valid?
+    end
+  end
+
   describe "account deletion and chords" do
     import Fretmonk.ExercisesFixtures
 

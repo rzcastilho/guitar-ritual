@@ -1,0 +1,23 @@
+<Layouts.public centered>
+  <section
+    id="email-link-confirm-card"
+    class="email-sign-in-card"
+    aria-labelledby="email-link-confirm-title"
+  >
+    <div id="email-link-confirm">
+      <h1 id="email-link-confirm-title">{gettext("sign_in.email.confirm.title")}</h1>
+      <p id="email-link-confirm-text">{gettext("sign_in.email.confirm.text")}</p>
+    </div>
+    <div class="email-sign-in-actions">
+      <.form for={%{}} id="email-link-confirm-form" action={~p"/auth/email/open"} method="post">
+        <input type="hidden" name="token" value={@token} />
+        <button id="email-link-confirm-submit" type="submit" class="primary-button">
+          {gettext("sign_in.email.confirm.submit")}
+        </button>
+      </.form>
+      <.link id="email-link-leave" href={~p"/"} class="email-sign-in-link">
+        {gettext("sign_in.email.confirm.leave")}
+      </.link>
+    </div>
+  </section>
+</Layouts.public>

@@ -54,18 +54,18 @@ msgstr ""
 msgid "menu.gallery"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:51
+#: lib/fretmonk_web/controllers/page_controller.ex:65
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:59
+#: lib/fretmonk_web/controllers/page_controller.ex:73
 #: lib/fretmonk_web/public_pages.ex:88
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:62
+#: lib/fretmonk_web/controllers/page_controller.ex:76
 #: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "page_title.privacy"
@@ -145,7 +145,7 @@ msgstr ""
 msgid "offline.notice.try_again"
 msgstr ""
 
-#: lib/fretmonk/accounts.ex:166
+#: lib/fretmonk/accounts.ex:179
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr ""
@@ -170,22 +170,23 @@ msgstr ""
 msgid "account.menu.open"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:57
+#: lib/fretmonk_web/components/account_menu.ex:131
 #, elixir-autogen, elixir-format
 msgid "account.provider.google"
 msgstr ""
 
 #: lib/fretmonk_web/components/account_menu.ex:111
+#: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:57
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:55
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.body"
 msgstr ""
@@ -741,22 +742,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:177
+#: lib/fretmonk_web/components/account_menu.ex:180
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:242
+#: lib/fretmonk_web/components/account_menu.ex:245
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:243
+#: lib/fretmonk_web/components/account_menu.ex:246
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:244
+#: lib/fretmonk_web/components/account_menu.ex:247
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -817,29 +818,30 @@ msgstr ""
 msgid "login.feature.progress.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:73
 #, elixir-autogen, elixir-format
 msgid "login.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "login.explain"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:70
 #: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:79
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "login.with_google"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:71
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:78
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:18
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:80
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:87
 #, elixir-autogen, elixir-format
 msgid "login.retry_with_google"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:82
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:91
 #, elixir-autogen, elixir-format
 msgid "login.data_use"
 msgstr ""
@@ -871,22 +873,23 @@ msgstr ""
 msgid "login.restricted.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:53
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:60
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:8
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:63
 #, elixir-autogen, elixir-format
 msgid "login.failed.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:61
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
 #, elixir-autogen, elixir-format
 msgid "login.failed.text"
 msgstr ""
@@ -2307,17 +2310,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:216
+#: lib/fretmonk_web/components/account_menu.ex:219
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:234
+#: lib/fretmonk_web/components/account_menu.ex:237
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:233
+#: lib/fretmonk_web/components/account_menu.ex:236
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -2327,12 +2330,12 @@ msgstr ""
 msgid "landing.intro.skip"
 msgstr ""
 
-#: lib/fretmonk_web/components/layouts.ex:403
+#: lib/fretmonk_web/components/layouts.ex:436
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr ""
 
-#: lib/fretmonk_web/components/layouts.ex:407
+#: lib/fretmonk_web/components/layouts.ex:440
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr ""
@@ -3026,7 +3029,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:148
+#: lib/fretmonk_web/components/account_menu.ex:151
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -4630,4 +4633,256 @@ msgstr ""
 #: lib/fretmonk_web/controllers/page_html/offline.html.heex:33
 #, elixir-autogen, elixir-format
 msgid "offline.notice.back_to_practice"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:83
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.button"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:80
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.from_name"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:82
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.heading"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:85
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.ignore"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:87
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.privacy"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:81
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.subject"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:86
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.terms"
+msgstr ""
+
+#: lib/fretmonk/accounts/sign_in_email.ex:84
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.validity"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_controller.ex:119
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_email_sent"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:93
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.divider"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:122
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.explain"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:104
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.label"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:125
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.offline.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:124
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.offline.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:20
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:32
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:45
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.use_another"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:128
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.submit"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "name_step.error.address"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:100
+#, elixir-autogen, elixir-format
+msgid "name_step.error.blank"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "name_step.error.too_long"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:62
+#, elixir-autogen, elixir-format
+msgid "name_step.hint"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:71
+#, elixir-autogen, elixir-format
+msgid "name_step.label"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:24
+#, elixir-autogen, elixir-format
+msgid "name_step.page_title"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "name_step.save"
+msgstr ""
+
+#: lib/fretmonk_web/live/display_name_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "name_step.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:13
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.failed.back"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.failed.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:94
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_link_expired"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.send_another"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.link_expired"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:104
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_google_account"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:17
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:22
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.continue"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:54
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_link_confirm"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:19
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.leave"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.submit"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.text"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.title"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:67
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.invalid"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:21
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again_ready"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:19
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:31
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again_wait"
+msgstr ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html.ex:18
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.throttled.minutes.one"
+msgid_plural "sign_in.email.throttled.minutes.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/controllers/email_sign_in_html.ex:27
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.throttled.seconds.one"
+msgid_plural "sign_in.email.throttled.seconds.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/account_menu.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.provider.email"
 msgstr ""

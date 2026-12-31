@@ -100,6 +100,71 @@ defmodule FretmonkWeb.UserAuthTest do
     end
   end
 
+  describe "account that has not chosen its display name (spec 066)" do
+    import Fretmonk.AccountsFixtures, only: [email_user_fixture: 2]
+
+    setup %{conn: conn} do
+      user = email_user_fixture("new@example.com", name: nil)
+      %{conn: log_in_user(conn, user), user: user}
+    end
+
+    test "gated pages redirect to the name step with the path to come back to", %{conn: conn} do
+      for path <- ["/plan", "/practice", "/account/export", "/account/delete"] do
+        conn = get(conn, path)
+        assert redirected_to(conn) == "/account/name?" <> URI.encode_query(return_to: path)
+      end
+    end
+
+    test "the return path keeps its query string", %{conn: conn} do
+      conn = get(conn, "/exercises?tab=scales")
+      assert redirected_to(conn) == "/account/name?return_to=%2Fexercises%3Ftab%3Dscales"
+    end
+
+    test "a LiveView mount outside the name step is redirected to it", %{conn: conn} do
+      assert {:error, {:redirect, %{to: to}}} = live(conn, "/practice")
+      assert to == "/account/name?" <> URI.encode_query(return_to: "/practice")
+    end
+
+    test "the name step itself renders", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/account/name")
+      assert has_element?(view, "#display-name-form")
+    end
+
+    test "public pages render as a visitor", %{conn: conn} do
+      for path <- ["/terms", "/privacy"] do
+        doc = conn |> get(path) |> html_response(200) |> LazyHTML.from_document()
+        assert doc |> LazyHTML.query("#account-menu") |> Enum.count() == 0
+      end
+
+      {:ok, view, _html} = live(conn, "/gallery")
+      refute has_element?(view, "#account-menu")
+    end
+
+    test "the sign-in address redirects to the Plan, which redirects to the name step",
+         %{conn: conn} do
+      assert conn |> get("/sign-in") |> redirected_to() == "/plan"
+    end
+
+    test "JSON pipelines answer 403 name_required", %{conn: conn} do
+      conn =
+        conn
+        |> put_req_header("accept", "application/json")
+        |> get("/practice/week")
+
+      assert json_response(conn, 403) == %{"error" => "name_required"}
+    end
+
+    test "the sign-in status still says signed in", %{conn: conn} do
+      conn = conn |> put_req_header("accept", "application/json") |> get("/auth/status")
+      assert json_response(conn, 200) == %{"signed_in" => true}
+    end
+
+    test "signing out works", %{conn: conn} do
+      conn = delete(conn, "/sign-out")
+      assert redirected_to(conn) == "/sign-in"
+    end
+  end
+
   describe "expired session" do
     setup :register_and_sign_in
 

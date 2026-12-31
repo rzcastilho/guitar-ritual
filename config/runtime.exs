@@ -93,7 +93,7 @@ if config_env() in [:prod, :e2e] do
 
   # Reminder emails (spec 063, R-01): Postmark when a server token is set. Without one, prod gets
   # the NotConfigured adapter (every send is a temporary error, so reminders are dropped at 2 h)
-  # and a boot warning; FakeMailbox is never selected in prod. e2e keeps the FakeMailbox default.
+  # and a boot warning (reminders and sign-in links); FakeMailbox is never selected in prod. e2e keeps the FakeMailbox default.
   postmark_token = System.get_env("POSTMARK_SERVER_TOKEN")
   reminder_from_email = System.get_env("REMINDER_FROM_EMAIL")
 
@@ -109,6 +109,11 @@ if config_env() in [:prod, :e2e] do
     message_stream: System.get_env("POSTMARK_MESSAGE_STREAM", "reminders"),
     webhook_secret: System.get_env("POSTMARK_WEBHOOK_SECRET")
 
+  # Sign-in links (spec 066): same mailer, own sender and a transactional stream
+  config :fretmonk, Fretmonk.Accounts.EmailSignIn,
+    from_email: System.get_env("SIGN_IN_FROM_EMAIL") || reminder_from_email || "no-reply@#{host}",
+    message_stream: System.get_env("SIGN_IN_MESSAGE_STREAM", "outbound")
+
   cond do
     postmark_token ->
       config :fretmonk, Fretmonk.Reminders.Mailer,
@@ -119,7 +124,7 @@ if config_env() in [:prod, :e2e] do
       config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Fretmonk.Reminders.NotConfigured
 
       IO.warn(
-        "POSTMARK_SERVER_TOKEN is not set: reminder emails will not be sent",
+        "POSTMARK_SERVER_TOKEN is not set: reminder emails and sign-in links will not be sent",
         []
       )
 

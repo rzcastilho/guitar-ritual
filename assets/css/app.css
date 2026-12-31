@@ -5601,6 +5601,8 @@ button.clip-thumb:hover .clip-thumb-play {
 #sign-in-card {
   flex: 1 1 min(var(--sign-in-card-measure), 100%);
   max-inline-size: var(--sign-in-card-max-measure);
+  /* The email field and the Portuguese labels must not make the card wider than the page container. */
+  min-inline-size: 0;
 }
 
 /* Phone headline: the nearest font-size token (05-brand.md §1.1, research R-03). */
@@ -5664,6 +5666,96 @@ button.clip-thumb:hover .clip-thumb-play {
   }
 }
 /* @tokens-only end sign-in-provider */
+
+/* @tokens-only begin sign-in-email */
+.email-sign-in-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-6);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+}
+
+.email-sign-in-divider::before,
+.email-sign-in-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  border-block-start: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+}
+
+.email-sign-in-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-5);
+}
+
+.email-sign-in-form .text-input {
+  inline-size: 100%;
+}
+
+.email-sign-in-form .field-hint {
+  margin: 0;
+}
+
+.email-sign-in-form .primary-button {
+  inline-size: 100%;
+}
+
+.email-sign-in-form .text-input:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.email-sign-in-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-8);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--sign-in-card-max-measure);
+  margin-inline: auto;
+  padding: var(--fm-space-12);
+  background: var(--fm-color-bg-surface);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-lg);
+}
+
+.email-sign-in-card h1,
+.email-sign-in-card p {
+  margin: 0;
+}
+
+.email-sign-in-card p {
+  color: var(--fm-color-text-secondary);
+}
+
+.email-sign-in-card .text-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.email-sign-in-card .field-error {
+  color: var(--fm-color-text-danger);
+}
+
+.email-sign-in-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-4);
+}
+
+.email-sign-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fm-space-8);
+}
+
+.email-sign-in-link {
+  color: var(--fm-color-text-link);
+  text-decoration: underline;
+}
+/* @tokens-only end sign-in-email */
 
 /* The empty plan (04 § 8): heading, a secondary sentence 6 below, the actions 16 below. */
 #plan-empty > h2 {

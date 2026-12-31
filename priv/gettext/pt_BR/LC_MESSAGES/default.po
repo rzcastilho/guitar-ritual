@@ -55,18 +55,18 @@ msgstr "Exercícios"
 msgid "menu.gallery"
 msgstr "Galeria"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:51
+#: lib/fretmonk_web/controllers/page_controller.ex:65
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:59
+#: lib/fretmonk_web/controllers/page_controller.ex:73
 #: lib/fretmonk_web/public_pages.ex:88
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr "Termos de uso"
 
-#: lib/fretmonk_web/controllers/page_controller.ex:62
+#: lib/fretmonk_web/controllers/page_controller.ex:76
 #: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "page_title.privacy"
@@ -146,7 +146,7 @@ msgstr "O Fretmonk não pode ser aberto sem internet. Verifique sua conexão e t
 msgid "offline.notice.try_again"
 msgstr "Tentar novamente"
 
-#: lib/fretmonk/accounts.ex:166
+#: lib/fretmonk/accounts.ex:179
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Pessoa"
@@ -171,22 +171,23 @@ msgstr "Concluindo o login…"
 msgid "account.menu.open"
 msgstr "Menu da conta de %{name}"
 
-#: lib/fretmonk_web/components/account_menu.ex:57
+#: lib/fretmonk_web/components/account_menu.ex:131
 #, elixir-autogen, elixir-format
 msgid "account.provider.google"
 msgstr "Conectado com Google"
 
 #: lib/fretmonk_web/components/account_menu.ex:111
+#: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
 msgstr "Sair"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:57
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.title"
 msgstr "A janela de login foi bloqueada"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:55
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "sign_in.notice.blocked.body"
 msgstr "Permita pop-ups para este site no navegador e pressione o botão novamente."
@@ -742,22 +743,22 @@ msgstr "Modelos não podem ser alterados. Use Personalizar para criar sua cópia
 msgid "page_title.template"
 msgstr "Modelo de exercício"
 
-#: lib/fretmonk_web/components/account_menu.ex:177
+#: lib/fretmonk_web/components/account_menu.ex:180
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Tema"
 
-#: lib/fretmonk_web/components/account_menu.ex:242
+#: lib/fretmonk_web/components/account_menu.ex:245
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "Sistema"
 
-#: lib/fretmonk_web/components/account_menu.ex:243
+#: lib/fretmonk_web/components/account_menu.ex:246
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Escuro"
 
-#: lib/fretmonk_web/components/account_menu.ex:244
+#: lib/fretmonk_web/components/account_menu.ex:247
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Claro"
@@ -818,29 +819,30 @@ msgstr "Progresso"
 msgid "login.feature.progress.text"
 msgstr "Minutos estudados e evolução do andamento até o alvo."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:73
 #, elixir-autogen, elixir-format
 msgid "login.title"
 msgstr "Entrar"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:65
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "login.explain"
 msgstr "O acesso ao Fretmonk é feito com a sua conta de rede social. Por enquanto, aceitamos Google."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:70
 #: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:79
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "login.with_google"
 msgstr "Entrar com Google"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:71
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:78
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:18
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:80
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:87
 #, elixir-autogen, elixir-format
 msgid "login.retry_with_google"
 msgstr "Tentar de novo com Google"
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:82
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:91
 #, elixir-autogen, elixir-format
 msgid "login.data_use"
 msgstr "Usamos seu nome, e-mail e foto de perfil do Google para criar a sua conta. Não publicamos nada em seu nome."
@@ -872,22 +874,23 @@ msgstr "Esta área é só para quem está conectado."
 msgid "login.restricted.text"
 msgstr "Entre para continuar de onde parou."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:53
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.title"
 msgstr "Login cancelado."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:51
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:54
 #, elixir-autogen, elixir-format
 msgid "login.cancelled.text"
 msgstr "A janela do Google foi fechada antes de concluir. Nada foi alterado, e você pode tentar de novo quando quiser."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:60
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:8
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:63
 #, elixir-autogen, elixir-format
 msgid "login.failed.title"
 msgstr "Não foi possível entrar."
 
-#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:61
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:64
 #, elixir-autogen, elixir-format
 msgid "login.failed.text"
 msgstr "O Google não confirmou o seu acesso desta vez. Verifique a conexão e tente de novo em instantes."
@@ -2308,17 +2311,17 @@ msgstr[1] "%{count} vídeos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:216
+#: lib/fretmonk_web/components/account_menu.ex:219
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Animação ao fim da sessão"
 
-#: lib/fretmonk_web/components/account_menu.ex:234
+#: lib/fretmonk_web/components/account_menu.ex:237
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Desligada"
 
-#: lib/fretmonk_web/components/account_menu.ex:233
+#: lib/fretmonk_web/components/account_menu.ex:236
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "Ligada"
@@ -2328,12 +2331,12 @@ msgstr "Ligada"
 msgid "landing.intro.skip"
 msgstr "Pular"
 
-#: lib/fretmonk_web/components/layouts.ex:403
+#: lib/fretmonk_web/components/layouts.ex:436
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr "Continuar"
 
-#: lib/fretmonk_web/components/layouts.ex:407
+#: lib/fretmonk_web/components/layouts.ex:440
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr "Pular"
@@ -3027,7 +3030,7 @@ msgstr "Repete"
 msgid "material.unavailable"
 msgstr "Este material não pôde ser exibido."
 
-#: lib/fretmonk_web/components/account_menu.ex:148
+#: lib/fretmonk_web/components/account_menu.ex:151
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Idioma"
@@ -4632,3 +4635,255 @@ msgstr "Sair mesmo assim"
 #, elixir-autogen, elixir-format
 msgid "offline.notice.back_to_practice"
 msgstr "Voltar à prática de hoje"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:83
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.button"
+msgstr "Entrar"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:80
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.from_name"
+msgstr "Fretmonk"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:82
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.heading"
+msgstr "Entrar no Fretmonk"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:85
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.ignore"
+msgstr "Se não foi você quem pediu, pode ignorar esta mensagem."
+
+#: lib/fretmonk/accounts/sign_in_email.ex:87
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.privacy"
+msgstr "Aviso de privacidade"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:81
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.subject"
+msgstr "Seu link de acesso ao Fretmonk"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:86
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.terms"
+msgstr "Termos de uso"
+
+#: lib/fretmonk/accounts/sign_in_email.ex:84
+#, elixir-autogen, elixir-format
+msgid "sign_in_email.validity"
+msgstr "Este link funciona uma vez, por %{minutes} minutos."
+
+#: lib/fretmonk_web/controllers/email_sign_in_controller.ex:119
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_email_sent"
+msgstr "Verifique seu email"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:93
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.divider"
+msgstr "ou"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:122
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.explain"
+msgstr "Sem senha. Enviamos um link que funciona uma vez, por 15 minutos. Seu endereço nunca é mostrado a outras pessoas."
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:104
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.label"
+msgstr "Endereço de email"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:125
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.offline.text"
+msgstr "Conecte-se à internet para pedir um link. Seu endereço continua no campo."
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:124
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.offline.title"
+msgstr "Você está offline"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:20
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:32
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again"
+msgstr "Enviar novamente"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.text"
+msgstr "Se este endereço puder receber mensagens, um email com o link de acesso está a caminho. O link funciona uma vez, por 15 minutos."
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.title"
+msgstr "Verifique seu email"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:45
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.use_another"
+msgstr "Usar outro endereço"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:128
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.submit"
+msgstr "Enviar um link para mim"
+
+#: lib/fretmonk_web/live/display_name_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "name_step.error.address"
+msgstr "Use um nome, não um endereço de email."
+
+#: lib/fretmonk_web/live/display_name_live.ex:100
+#, elixir-autogen, elixir-format
+msgid "name_step.error.blank"
+msgstr "Informe um nome de exibição."
+
+#: lib/fretmonk_web/live/display_name_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "name_step.error.too_long"
+msgstr "Use no máximo 60 caracteres."
+
+#: lib/fretmonk_web/live/display_name_live.ex:62
+#, elixir-autogen, elixir-format
+msgid "name_step.hint"
+msgstr "Outras pessoas veem este nome nos planos que você publicar. Seu email nunca é mostrado."
+
+#: lib/fretmonk_web/live/display_name_live.ex:71
+#, elixir-autogen, elixir-format
+msgid "name_step.label"
+msgstr "Nome de exibição"
+
+#: lib/fretmonk_web/live/display_name_live.ex:24
+#, elixir-autogen, elixir-format
+msgid "name_step.page_title"
+msgstr "Escolha seu nome de exibição"
+
+#: lib/fretmonk_web/live/display_name_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "name_step.save"
+msgstr "Salvar e continuar"
+
+#: lib/fretmonk_web/live/display_name_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "name_step.title"
+msgstr "Como devemos chamar você?"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:13
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.failed.back"
+msgstr "Voltar para entrar"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/failed.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.failed.text"
+msgstr "Não foi possível concluir a entrada com esse link. Nada foi alterado; volte e peça um novo link em instantes."
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:94
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_link_expired"
+msgstr "O link não funciona mais"
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.send_another"
+msgstr "Envie-me outro link"
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.text"
+msgstr "Os links de entrada funcionam uma vez e por 15 minutos, e um link novo substitui o anterior. Você pode pedir um novo."
+
+#: lib/fretmonk_web/controllers/email_link_html/expired.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.expired.title"
+msgstr "Este link expirou ou já foi usado"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "sign_in.notice.link_expired"
+msgstr "Esse link não funciona mais. Peça um novo abaixo."
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:104
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_google_account"
+msgstr "Este endereço entra com o Google"
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:17
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:22
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.continue"
+msgstr "Continuar com o Google"
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.text"
+msgstr "A conta deste endereço foi criada com o Google. Use o Google para entrar; nenhuma conta nova foi criada."
+
+#: lib/fretmonk_web/controllers/email_link_html/google_account.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.google_account.title"
+msgstr "Este endereço entra com o Google"
+
+#: lib/fretmonk_web/controllers/email_link_controller.ex:54
+#, elixir-autogen, elixir-format
+msgid "page_title.sign_in_link_confirm"
+msgstr "Entrar neste dispositivo?"
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:19
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.leave"
+msgstr "Agora não"
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.submit"
+msgstr "Entrar neste dispositivo"
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.text"
+msgstr "Este link foi pedido em outro navegador. Entre aqui apenas se foi você."
+
+#: lib/fretmonk_web/controllers/email_link_html/confirm.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.confirm.title"
+msgstr "Entrar neste dispositivo?"
+
+#: lib/fretmonk_web/controllers/page_html/sign_in.html.heex:67
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.invalid"
+msgstr "Informe um endereço de email válido"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:21
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again_ready"
+msgstr "Você já pode enviar o link novamente."
+
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:19
+#: lib/fretmonk_web/controllers/email_sign_in_html/sent.html.heex:31
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.sent.send_again_wait"
+msgstr "Enviar novamente em %{count} s"
+
+#: lib/fretmonk_web/controllers/email_sign_in_html.ex:18
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.throttled.minutes.one"
+msgid_plural "sign_in.email.throttled.minutes.other"
+msgstr[0] "Foram pedidos links demais. Você pode pedir de novo em %{count} minuto."
+msgstr[1] "Foram pedidos links demais. Você pode pedir de novo em %{count} minutos."
+
+#: lib/fretmonk_web/controllers/email_sign_in_html.ex:27
+#, elixir-autogen, elixir-format
+msgid "sign_in.email.throttled.seconds.one"
+msgid_plural "sign_in.email.throttled.seconds.other"
+msgstr[0] "Foram pedidos links demais. Você pode pedir de novo em %{count} segundo."
+msgstr[1] "Foram pedidos links demais. Você pode pedir de novo em %{count} segundos."
+
+#: lib/fretmonk_web/components/account_menu.ex:130
+#, elixir-autogen, elixir-format
+msgid "account.provider.email"
+msgstr "E-mail"

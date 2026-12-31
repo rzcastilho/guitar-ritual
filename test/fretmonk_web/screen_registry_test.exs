@@ -11,7 +11,12 @@ defmodule FretmonkWeb.ScreenRegistryTest do
   # A page route renders a screen: a LiveView or an HTML action of the page controller. The
   # sign-in popup's routes (AuthController), JSON endpoints and development-only simulations
   # render none.
-  @page_plugs [Phoenix.LiveView.Plug, FretmonkWeb.PageController]
+  @page_plugs [
+    Phoenix.LiveView.Plug,
+    FretmonkWeb.PageController,
+    FretmonkWeb.EmailSignInController,
+    FretmonkWeb.EmailLinkController
+  ]
   @dev_prefixes ["/__", "/dev", "/test"]
 
   defp page_routes do

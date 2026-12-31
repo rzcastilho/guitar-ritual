@@ -16,7 +16,7 @@ defmodule Fretmonk.Accounts.User do
   @type t :: %__MODULE__{}
 
   schema "users" do
-    field :provider, Ecto.Enum, values: [:google]
+    field :provider, Ecto.Enum, values: [:google, :email]
     field :provider_uid, :string
     field :name, :string
     field :email, :string
@@ -50,6 +50,48 @@ defmodule Fretmonk.Accounts.User do
     |> validate_inclusion(:locale, Languages.codes())
     |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
     |> check_constraint(:photo_url, name: :users_photo_url_https)
+  end
+
+  @doc """
+  Changeset for a new email account (data-model.md § 1): casts nothing.
+
+  `provider`, `provider_uid`, `email`, `locale` and `last_access_at` are set on the struct; the
+  name stays `nil` until the display name step. `address` is the normalized address.
+  """
+  def email_account_changeset(%__MODULE__{} = user, %{address: address, locale: locale, now: now}) do
+    user
+    |> change(
+      provider: :email,
+      provider_uid: address,
+      email: address,
+      locale: locale,
+      last_access_at: now
+    )
+    |> validate_length(:email, max: 320)
+    |> validate_inclusion(:locale, Languages.codes())
+    |> unique_constraint([:provider, :provider_uid], name: :users_provider_provider_uid_index)
+  end
+
+  @doc """
+  Changeset for the display name step (data-model.md `users.name`): casts only `:name`.
+
+  The name is trimmed, required, 1 to 60 graphemes and must not look like an email address.
+  It is plain text everywhere it is shown.
+  """
+  def display_name_changeset(%__MODULE__{} = user, attrs) do
+    user
+    |> cast(attrs, [:name])
+    |> update_change(:name, &String.trim/1)
+    |> validate_required([:name])
+    |> validate_length(:name, min: 1, max: 60, count: :graphemes)
+    # The column is `varchar(200)`, which counts code points: a name of 60 many-part graphemes
+    # (emoji sequences) must not reach the database as a failed insert.
+    |> validate_length(:name, max: 200, count: :codepoints)
+    |> validate_change(:name, fn :name, name ->
+      if String.match?(name, ~r/@[^@]*\./u),
+        do: [name: "looks like an email address"],
+        else: []
+    end)
   end
 
   @doc """

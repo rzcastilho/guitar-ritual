@@ -445,8 +445,9 @@ Simple columns, one series.
 - Top bar with the brand only.
 - Content top-aligned, starting at `space.13` below the top bar and at the same left edge as the brand, maximum width `size.container-narrow`, two columns that stack. (The design centers the content vertically; the build aligns it with the brand and the rest of the app.)
 - **Introduction column:** `hero` headline, paragraph in 17 `text.secondary`, a list of three items with a 22-point icon in the accent color, title in weight 600 and description in `text.secondary`.
-- **Sign-in card:** maximum width 440, padding 32. Notice (optional), heading "Sign in" (Entrar) in 26, explanation, light provider button, privacy note in 13, and a final line separated by a divider with the links to the terms.
+- **Sign-in card:** maximum width 440, padding 32. Notice (optional), heading "Sign in" (Entrar) in 26, explanation, light provider button, privacy note in 13, the email option (spec 066: an "or" divider, a labelled address field with a one-line hint and the primary button "Send me a link"), and a final line separated by a divider with the links to the terms.
 - The provider button follows the provider's brand guidelines. The symbol used in the design is a placeholder; the build uses the official four-colour "G".
+- **Email option (spec 066).** Below the provider button and its note: the "or" divider (02 §5), the address field (02 §3), the hint in 13 `text.secondary` and one primary button. The card's notices (restricted, link expired, refusal, too many requests, offline) are 02 §8 notices in the `role="status"` and `role="alert"` regions above the heading. The pages that follow ("Check your email", confirmation, expired, Google account, failure) use the same card width, centred, with one `h1`.
 - **Provider button.** Google's neutral theme: background `#f2f2f2`, text `#1f1f1f`, no border, hover a mix of 8 % text over the background. Height `size.button-provider` (52). The colour literals are a documented brand exception to the token rule.
 - **Feature list icons.** Plan: `hero-calendar-days`; Practice: `hero-clock`; Progress: `hero-chart-bar` (the nearest Heroicon to the design's glyph).
 

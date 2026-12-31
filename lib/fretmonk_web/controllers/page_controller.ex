@@ -40,14 +40,28 @@ defmodule FretmonkWeb.PageController do
   end
 
   # The popup flow needs the opener link to survive a hop to Google (R-03).
-  def sign_in(conn, params) do
+  def sign_in(conn, params), do: render_sign_in(conn, params, [])
+
+  @doc """
+  Renders the sign-in screen. `EmailSignInController` calls it to answer a refused request with
+  this same template (spec 066, contracts/http-routes.md): `:email_value` keeps what was typed
+  `:email_error` names the field error and `:email_throttled` (`{unit, count}`) the refusal of a
+  limit, both shown in the alert region.
+  """
+  def render_sign_in(conn, params, opts) do
     conn
+    |> put_view(html: FretmonkWeb.PageHTML)
     |> put_resp_header("cross-origin-opener-policy", "same-origin-allow-popups")
     |> put_resp_header("x-robots-tag", "noindex")
     |> assign(:return_to, FretmonkWeb.ReturnTo.sanitize(params["return_to"]))
     |> assign(:outcome, outcome(params["outcome"]))
     |> assign(:restricted?, Phoenix.Flash.get(conn.assigns.flash, :restricted) != nil)
     |> assign(:account_deleted, FretmonkWeb.AccountDeletion.notice_language(params["deleted"]))
+    |> assign(:link_expired?, params["link"] == "expired")
+    |> assign(:email_focus?, params["email"] == "focus" or params["link"] == "expired")
+    |> assign(:email_value, Keyword.get(opts, :email_value, ""))
+    |> assign(:email_error, Keyword.get(opts, :email_error))
+    |> assign(:email_throttled, Keyword.get(opts, :email_throttled))
     |> render_page(:sign_in, gettext("page_title.sign_in"))
   end
 

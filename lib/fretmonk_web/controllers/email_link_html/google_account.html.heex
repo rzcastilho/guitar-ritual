@@ -1,0 +1,25 @@
+<Layouts.public centered>
+  <section
+    id="email-link-google-account-card"
+    class="email-sign-in-card"
+    aria-labelledby="email-link-google-account-title"
+  >
+    <div id="email-link-google-account">
+      <h1 id="email-link-google-account-title">
+        {gettext("sign_in.email.google_account.title")}
+      </h1>
+      <p id="email-link-google-account-text">{gettext("sign_in.email.google_account.text")}</p>
+    </div>
+    <button
+      id="google-sign-in"
+      type="button"
+      class="google-button"
+      data-label-initial={gettext("sign_in.email.google_account.continue")}
+      data-label-retry={gettext("login.retry_with_google")}
+      data-return-to={@return_to}
+    >
+      <img src={~p"/images/google-g.svg"} alt="" width="20" height="20" />
+      <span id="google-sign-in-label">{gettext("sign_in.email.google_account.continue")}</span>
+    </button>
+  </section>
+</Layouts.public>

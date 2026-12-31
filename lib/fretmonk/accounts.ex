@@ -9,7 +9,7 @@ defmodule Fretmonk.Accounts do
 
   require Logger
 
-  alias Fretmonk.Accounts.{Scope, User, UserSession}
+  alias Fretmonk.Accounts.{EmailSignIn, Scope, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.{Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
 
@@ -107,6 +107,7 @@ defmodule Fretmonk.Accounts do
       Moderation.clear_reasons_for_user!(user.id)
       Publications.erase_for_user!(user.id)
       Reports.detach_reporter!(user.id)
+      erase_sign_in_links(user)
 
       case Repo.delete(user) do
         {:ok, deleted} -> deleted
@@ -135,15 +136,21 @@ defmodule Fretmonk.Accounts do
     # transaction. Copies made by others are separate rows and stay untouched; nothing here
     # touches other users or Team content.
     Repo.transaction(fn ->
-      case Repo.one(from u in User, where: u.id == ^id, select: u.locale, lock: "FOR UPDATE") do
+      case Repo.one(
+             from u in User,
+               where: u.id == ^id,
+               select: {u.locale, u.provider, u.email},
+               lock: "FOR UPDATE"
+           ) do
         nil ->
           Repo.rollback(:not_found)
 
-        locale ->
+        {locale, provider, email} ->
           hashes = Repo.all(from s in UserSession, where: s.user_id == ^id, select: s.token_hash)
           Moderation.clear_reasons_for_user!(id)
           Publications.erase_for_user!(id)
           Reports.detach_reporter!(id)
+          erase_sign_in_links(%User{provider: provider, email: email})
           Repo.delete_all(from u in User, where: u.id == ^id)
           FaultInjection.maybe_fail!(:account_delete, id)
           FaultInjection.maybe_delay!(:account_delete, id)
@@ -158,12 +165,43 @@ defmodule Fretmonk.Accounts do
     _ in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, :failed}
   end
 
+  # An email account's address leaves the sign-in link tables with the account (spec 066, FR-029).
+  defp erase_sign_in_links(%User{provider: :email, email: email}),
+    do: EmailSignIn.erase_for_address(email)
+
+  defp erase_sign_in_links(%User{}), do: :ok
+
   @doc """
   The name to show for `user`: the provider name, or the catalog default
   when the provider gave none. The email is never a fallback (R-06).
   """
   def display_name(%User{name: name}) when is_binary(name) and name != "", do: name
   def display_name(%User{}), do: gettext("account.default_name")
+
+  @doc """
+  Whether `user` still has to choose a display name: an email account is created with none
+  (spec 066, FR-019). Every other account came with a name or has the catalog default.
+  """
+  @spec display_name_pending?(User.t()) :: boolean()
+  def display_name_pending?(%User{provider: :email, name: name}), do: blank?(name)
+  def display_name_pending?(%User{}), do: false
+
+  @doc "The changeset of the display name step, for `to_form/2`."
+  @spec change_display_name(User.t(), map()) :: Ecto.Changeset.t()
+  def change_display_name(%User{} = user, attrs \\ %{}),
+    do: User.display_name_changeset(user, attrs)
+
+  @doc """
+  Saves the display name of the scope's own user (the owner is never taken from input).
+  """
+  @spec save_display_name(Scope.t(), map()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+  def save_display_name(%Scope{user: %User{} = user}, attrs) do
+    user
+    |> User.display_name_changeset(attrs)
+    |> Repo.update()
+  end
+
+  defp blank?(value), do: not is_binary(value) or String.trim(value) == ""
 
   ## Theme preference
 

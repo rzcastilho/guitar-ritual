@@ -1,6 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { brandX, expectedBrandX, mainContentBox } from "../support/container";
 import { expectNoPageHScroll } from "../support/layout";
+import { openNameStep, newAddress, otherDeviceLink, ownPlace, requestLink } from "../support/email-sign-in";
 import { loadStarterPlans, makeSignedInOnly, publishPlan } from "../support/gallery";
 import { seedPlan, signInFresh } from "../support/plans";
 import { expectTargetsLargeEnough } from "../support/targets";
@@ -61,6 +62,39 @@ test.describe("signed out", () => {
     const column = await page.locator("#sign-in-layout").evaluate((node) => node.getBoundingClientRect().left);
     expect(Math.abs(column - (await brandX(page)))).toBeLessThanOrEqual(2);
   });
+});
+
+// 066: the pages of the email sign-in use the same container as the rest: the brand at the container
+// edge, no sideways scroll, targets of 44 points.
+test.describe("email sign-in routes", () => {
+  const STATES = {
+    "/sign-in/email/sent": async (page: Page) => {
+      await ownPlace(page);
+      await requestLink(page, newAddress("layout-sent"));
+      return "/sign-in/email/sent";
+    },
+    "/auth/email/open (confirmation)": async (page: Page, request: APIRequestContext) =>
+      otherDeviceLink(page.context().browser()!, request),
+    "/auth/email/open (expired)": async () => "/auth/email/open?token=garbled",
+    "/account/name": async (page: Page, request: APIRequestContext) => openNameStep(page, request, "layout-name"),
+  };
+
+  for (const [state, open] of Object.entries(STATES)) {
+    test(`${state} at 1440: brand at 40, no overflow, targets`, async ({ page, request }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await served(page, await open(page, request));
+      expect(Math.abs((await brandX(page)) - (await expectedBrandX(page)))).toBeLessThanOrEqual(2);
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+
+    test(`${state} at 320: no overflow, targets`, async ({ page, request }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await served(page, await open(page, request));
+      await expectNoPageHScroll(page);
+      await expectTargetsLargeEnough(page);
+    });
+  }
 });
 
 // 037: the publish page and the two community routes, with a seeded plan and publication.

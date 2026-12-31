@@ -54,7 +54,7 @@ defmodule FretmonkWeb.AccountMenu do
         />
         <p id="account-name" class="account-name" data-user-data>{@name}</p>
         <p id="account-email" class="account-email" data-user-data>{@user.email}</p>
-        <p id="account-provider" class="account-provider">{gettext("account.provider.google")}</p>
+        <p id="account-provider" class="account-provider">{provider_label(@user)}</p>
         <.language_control language={@user.locale} />
         <.theme_control theme={Accounts.theme(@user)} />
         <.session_end_animation_control enabled={@user.animate_session_end} />
@@ -126,6 +126,9 @@ defmodule FretmonkWeb.AccountMenu do
     </div>
     """
   end
+
+  defp provider_label(%{provider: :email}), do: gettext("account.provider.email")
+  defp provider_label(_user), do: gettext("account.provider.google")
 
   attr :language, :string, required: true
 

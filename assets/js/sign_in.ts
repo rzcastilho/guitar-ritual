@@ -83,6 +83,7 @@ export function initSignIn(deps: Partial<SignInDeps> = {}): void {
   const all = {...defaultDeps, ...deps}
   if (document.getElementById("sign-in-outcome")) initOutcomePage(all)
   else if (document.getElementById("google-sign-in")) initSignInScreen(all)
+  else if (document.getElementById("email-send-again")) initSendAgain()
 }
 
 /** The popup's last page: tells the opener what happened, then closes itself. */
@@ -219,6 +220,77 @@ export function initSignInScreen(deps: SignInDeps): {state: () => SignInState} {
     if (state === "waiting" && popup?.closed && document.hasFocus()) void check()
   }, POLL_MS)
 
+  initEmailForm()
   render()
   return {state: () => state}
+}
+
+/**
+ * The email option (spec 066, FR-002): while the browser is offline the post is cancelled, the
+ * offline notice is shown and the typed address stays in the field. Online, the form posts as a
+ * plain form and this does nothing.
+ */
+export function initEmailForm(isOnline: () => boolean = () => navigator.onLine): void {
+  const form = document.getElementById("email-sign-in-form")
+  if (!(form instanceof HTMLFormElement)) return
+
+  const notice = document.getElementById("notice-email-offline")
+  const field = document.getElementById("email-sign-in-address")
+
+  form.addEventListener("submit", event => {
+    if (isOnline()) {
+      if (notice) notice.hidden = true
+      return
+    }
+    event.preventDefault()
+    if (notice) notice.hidden = false
+    if (field instanceof HTMLElement) field.focus()
+  })
+}
+
+export type SendAgainDeps = {
+  /** Runs `tick` once a second; returns a function that stops it. */
+  every: (tick: () => void, ms: number) => () => void
+}
+
+const defaultSendAgainDeps: SendAgainDeps = {
+  every: (tick, ms) => {
+    const id = window.setInterval(tick, ms)
+    return () => window.clearInterval(id)
+  },
+}
+
+/**
+ * The "Send again" button of the "check your email" screen (spec 066, FR-025): while the 60-second
+ * rule applies the server renders it disabled with `data-wait-seconds`; this counts the seconds
+ * down in the label, enables the button at 0 and announces that in the `role="status"` region.
+ * Focus never moves. With reduced motion the label is not updated every second: it keeps the first
+ * count and the button is enabled when the wait ends. The server enforces the rule either way.
+ */
+export function initSendAgain(deps: SendAgainDeps = defaultSendAgainDeps): void {
+  const form = document.getElementById("email-send-again")
+  const button = document.getElementById("email-send-again-submit")
+  const status = document.getElementById("email-send-again-status")
+  if (!(form instanceof HTMLFormElement) || !(button instanceof HTMLButtonElement)) return
+
+  let remaining = Number.parseInt(form.dataset.waitSeconds ?? "", 10)
+  if (!Number.isFinite(remaining) || remaining <= 0) return
+
+  const waitLabel = form.dataset.waitLabel ?? ""
+  const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+  const stop = deps.every(() => {
+    remaining -= 1
+    if (remaining > 0) {
+      if (!reduced) button.textContent = waitLabel.replace("%{count}", String(remaining))
+      return
+    }
+
+    stop()
+    delete form.dataset.waitSeconds
+    button.disabled = false
+    button.removeAttribute("aria-disabled")
+    button.textContent = form.dataset.readyLabel ?? button.textContent
+    if (status) status.textContent = form.dataset.readyText ?? ""
+  }, 1000)
 }

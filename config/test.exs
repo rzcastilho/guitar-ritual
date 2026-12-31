@@ -42,6 +42,16 @@ config :fretmonk, Oban, testing: :manual, plugins: [Oban.Plugins.Pruner]
 # Reminder emails are collected by Swoosh's test adapter
 config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Swoosh.Adapters.Test
 
+# Sign-in links (spec 066): the production defaults, with a fixed sender and the Oban `sign_in`
+# queue left to `Oban.Testing`
+config :fretmonk, Fretmonk.Accounts.EmailSignIn,
+  link_ttl: {15, :minute},
+  resend_after: {60, :second},
+  per_address_per_hour: 5,
+  per_place_per_hour: 20,
+  message_stream: "outbound",
+  from_email: "no-reply@localhost"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

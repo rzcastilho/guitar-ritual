@@ -94,9 +94,11 @@ Reminder emails (spec 063) are sent through Postmark. Four variables, all read i
 
 | Variable | Needed | Meaning |
 |---|---|---|
-| `POSTMARK_SERVER_TOKEN` | to send | Server API token of the Postmark server. Without it the app boots, logs the warning "POSTMARK_SERVER_TOKEN is not set: reminder emails will not be sent", and every send fails as a temporary error, so each reminder is dropped after 2 hours. Production never falls back to the in-memory mailbox. |
+| `POSTMARK_SERVER_TOKEN` | to send | Server API token of the Postmark server. Without it the app boots, logs the warning "POSTMARK_SERVER_TOKEN is not set: reminder emails will not be sent", and every send fails as a temporary error, so each reminder is dropped after 2 hours. Production never falls back to the in-memory mailbox. The same token and mailer also send the sign-in links of Sign in with email (spec 066): without a token a sign-in link is not delivered, the person sees the same "Check your email" page, and the delivery job retries. |
 | `REMINDER_FROM_EMAIL` | with the token | Sender address, on a domain verified in Postmark. The boot fails when the token is set and this is missing. Without a token it defaults to `reminders@<PHX_HOST>` (unused). |
 | `POSTMARK_MESSAGE_STREAM` | no | Postmark message stream id; default `reminders`. Use a broadcast stream, not the transactional one, so unsubscribe handling applies. |
+| `SIGN_IN_FROM_EMAIL` | no | Sender address of the sign-in link, on a domain verified in Postmark. Defaults to `REMINDER_FROM_EMAIL` and, without it, to `no-reply@<PHX_HOST>`. |
+| `SIGN_IN_MESSAGE_STREAM` | no | Postmark message stream id of the sign-in link; default `outbound` (the transactional stream). Never use the `reminders` broadcast stream: a sign-in link carries no unsubscribe link and must not be suppressed by one. |
 | `POSTMARK_WEBHOOK_SECRET` | for bounce handling | Password of the HTTP basic auth on `POST /webhooks/email/postmark` (any user name). Without it the route answers `404`, and bounces and delivery reports are not read. |
 
 Postmark setup, by hand:
