@@ -610,4 +610,15 @@ defmodule Fretmonk.DataExportTest do
       refute json =~ "recorder\""
     end
   end
+
+  describe "an email account" do
+    test "exports its name, the method and its address" do
+      user = Fretmonk.AccountsFixtures.email_user_fixture("ana@example.com", name: "Ana Souza")
+      account = user |> scope_fixture() |> export() |> decode() |> Map.fetch!("account")
+
+      assert account["sign_in_provider"] == "email"
+      assert account["email"] == "ana@example.com"
+      assert account["name"] == "Ana Souza"
+    end
+  end
 end

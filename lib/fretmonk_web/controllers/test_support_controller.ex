@@ -1200,6 +1200,63 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       end
     end
 
+    @doc """
+    `POST /__test__/sign-in/email-account`: creates an email account for `email` (with `name`,
+    default "Ana"), so a link can be tried before the account-creation path is used.
+    """
+    def email_account(conn, %{"email" => email} = params) do
+      {:ok, address} = Fretmonk.Accounts.EmailAddress.normalize(email)
+
+      %User{}
+      |> User.email_account_changeset(%{
+        address: address,
+        locale: "en-US",
+        now: Fretmonk.Clock.utc_now()
+      })
+      |> Ecto.Changeset.change(name: params["name"] || "Ana")
+      |> Repo.insert!(on_conflict: :nothing, conflict_target: [:provider, :provider_uid])
+
+      send_resp(conn, :no_content, "")
+    end
+
+    @doc """
+    `POST /__test__/sign-in/links/age`: moves `inserted_at` and `expires_at` of every sign-in link
+    and `inserted_at` of every request record back by `seconds`, so a link can be aged without
+    waiting. With `only: "requests"` the links are left alone and only the limit records move, so a
+    spec can pass an hour without expiring the live links of other specs. With `email` only that
+    address's link moves (the limit records, which hold no address, stay), so a spec can expire its
+    own link while specs running in parallel keep theirs.
+    """
+    def age_sign_in_links(conn, %{"seconds" => seconds} = params)
+        when is_integer(seconds) and seconds >= 0 do
+      cond do
+        params["only"] == "requests" -> age_requests(seconds)
+        is_binary(params["email"]) -> age_links(seconds, params["email"])
+        true -> age_links(seconds, nil) && age_requests(seconds)
+      end
+
+      send_resp(conn, :no_content, "")
+    end
+
+    def age_sign_in_links(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    defp age_links(seconds, email) do
+      {where, args} = if email, do: {" WHERE email = $2", [seconds, email]}, else: {"", [seconds]}
+
+      Repo.query!(
+        "UPDATE email_sign_in_links SET inserted_at = inserted_at - $1::integer * interval '1 second', " <>
+          "expires_at = expires_at - $1::integer * interval '1 second'" <> where,
+        args
+      )
+    end
+
+    defp age_requests(seconds) do
+      Repo.query!(
+        "UPDATE email_sign_in_requests SET inserted_at = inserted_at - $1::integer * interval '1 second'",
+        [seconds]
+      )
+    end
+
     @doc "`GET /__test__/reminders/mailbox`: the delivered emails."
     def reminders_mailbox(conn, _params) do
       emails =

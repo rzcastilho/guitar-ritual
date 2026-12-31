@@ -92,6 +92,28 @@ defmodule FretmonkWeb.AccountMenuTest do
     end
   end
 
+  describe "an email account" do
+    test "shows the avatar named by the display name, name, own address, method and sign-out",
+         %{conn: conn} do
+      user = Fretmonk.AccountsFixtures.email_user_fixture("ana@example.com", name: "Ana Souza")
+      {:ok, view, _html} = live(log_in_user(conn, user), "/plan")
+
+      refute has_element?(view, "#account-photo")
+      refute has_element?(view, "#account-menu-avatar")
+      assert has_element?(view, "#account-photo-initials[data-initials=AS]")
+      assert has_element?(view, "#account-menu-trigger[aria-label*='Ana Souza']")
+      assert has_element?(view, "#account-name", "Ana Souza")
+      assert has_element?(view, "#account-email", "ana@example.com")
+      assert has_element?(view, "#account-provider", "Email")
+      assert has_element?(view, ~s(#account-menu-panel form[action="/sign-out"] #sign-out))
+    end
+
+    test "a Google account's method line is unchanged", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/plan")
+      assert has_element?(view, "#account-provider", "Conectado com Google")
+    end
+  end
+
   describe "theme control" do
     test "renders the labeled group with one pressed item before sign-out", %{conn: conn} do
       {:ok, view, html} = live(conn, "/plan")

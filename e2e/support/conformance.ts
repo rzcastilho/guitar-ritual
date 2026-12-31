@@ -4,6 +4,7 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { addShape } from "./chords";
 import { fillExercise, openNewExercise, saveExercise } from "./exercises";
 import { deleteAllPlans, editPlanBlock, loadStarterPlans, publishPlan, teamWithdraw } from "./gallery";
+import { newAddress, otherDeviceLink, openNameStep, ownPlace, requestLink } from "./email-sign-in";
 import { seedPlan } from "./plans";
 import { POSITION_5_AND_LEGATO, addTablature } from "./tablature";
 import { TUESDAY_NOON } from "./practice";
@@ -376,7 +377,30 @@ async function expectSwitcher(page: Page, selector: string) {
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
   "/": { signedIn: false, open: async () => "/" },
-  "/sign-in": { signedIn: false, open: async () => "/sign-in" },
+  "/sign-in": { signedIn: false, open: async () => "/sign-in", also: () => ["/sign-in?link=expired"] },
+  // 066: the page that answers a request for a link (the request is made here, in the page's own place).
+  "/sign-in/email/sent": {
+    signedIn: false,
+    open: async (page) => {
+      await page.context().clearCookies();
+      await ownPlace(page);
+      await requestLink(page, newAddress("sent"));
+      return "/sign-in/email/sent";
+    },
+  },
+  // 066: the confirmation of a link asked for in another browser (reading it uses nothing, so the
+  // audit may load it eight times) and, as the second path, the one page of a link that works no more.
+  // The Google-account state renders once per link and has its own test in the audit spec.
+  "/auth/email/open": {
+    signedIn: false,
+    open: async (page) => {
+      await page.context().clearCookies();
+      const browser = page.context().browser()!;
+      return otherDeviceLink(browser, page.request);
+    },
+    also: () => ["/auth/email/open?token=garbled"],
+  },
+  "/account/name": { signedIn: false, open: async (page) => openNameStep(page, page.request) },
   "/terms": { signedIn: false, open: async () => "/terms" },
   "/privacy": { signedIn: false, open: async () => "/privacy" },
   "/pt-BR": { signedIn: false, open: async () => "/pt-BR" },

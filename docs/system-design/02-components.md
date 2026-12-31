@@ -174,6 +174,8 @@ For integer values with a fixed step: duration, tempos, frets, position.
 
 **Page list row.** An exercise list item, directly on the page: `bg.surface` background, `radius.xl`, padding 16 × 20, columns that wrap.
 
+**"Or" divider (spec 066).** Separates two ways of doing one thing inside a card (sign-in: Google, then email). A one-word label in 13 `text.secondary`, centred between two 1-point `border.subtle` rules that fill the row, gap `space.6` (12); `role="separator"`, no interaction.
+
 ## 6. Navigation
 
 ### 6.1 Top bar

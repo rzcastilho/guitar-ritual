@@ -155,4 +155,107 @@ defmodule FretmonkWeb.TestSupportControllerTest do
       assert build_conn() |> get(~p"/__test__/reminders/off-link") |> response(404)
     end
   end
+
+  describe "POST /__test__/sign-in/links/age" do
+    test "moves every link and request record back by the given seconds" do
+      now = Fretmonk.Clock.utc_now()
+
+      link =
+        Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInLink{
+          id: Ecto.UUID.generate(),
+          email: "ana@example.com",
+          device_hash: :crypto.strong_rand_bytes(32),
+          locale: "en-US",
+          inserted_at: now,
+          expires_at: DateTime.add(now, 900, :second)
+        })
+
+      request =
+        Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInRequest{
+          kind: :address,
+          key_hash: :crypto.strong_rand_bytes(32),
+          inserted_at: now
+        })
+
+      conn = post(build_conn(), ~p"/__test__/sign-in/links/age", %{"seconds" => 901})
+      assert response(conn, 204)
+
+      aged = Fretmonk.Repo.reload!(link)
+      assert DateTime.diff(link.inserted_at, aged.inserted_at) == 901
+      assert DateTime.diff(link.expires_at, aged.expires_at) == 901
+      assert DateTime.diff(request.inserted_at, Fretmonk.Repo.reload!(request).inserted_at) == 901
+    end
+
+    test "with only: requests it leaves the links where they are" do
+      now = Fretmonk.Clock.utc_now()
+
+      link =
+        Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInLink{
+          id: Ecto.UUID.generate(),
+          email: "ana@example.com",
+          device_hash: :crypto.strong_rand_bytes(32),
+          locale: "en-US",
+          inserted_at: now,
+          expires_at: DateTime.add(now, 900, :second)
+        })
+
+      request =
+        Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInRequest{
+          kind: :place,
+          key_hash: :crypto.strong_rand_bytes(32),
+          inserted_at: now
+        })
+
+      conn =
+        post(build_conn(), ~p"/__test__/sign-in/links/age", %{
+          "seconds" => 3700,
+          "only" => "requests"
+        })
+
+      assert response(conn, 204)
+      assert Fretmonk.Repo.reload!(link) == link
+
+      assert DateTime.diff(request.inserted_at, Fretmonk.Repo.reload!(request).inserted_at) ==
+               3700
+    end
+
+    test "with an email it moves only that address's link" do
+      now = Fretmonk.Clock.utc_now()
+
+      [ana, bia] =
+        for email <- ["ana@example.com", "bia@example.com"] do
+          Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInLink{
+            id: Ecto.UUID.generate(),
+            email: email,
+            device_hash: :crypto.strong_rand_bytes(32),
+            locale: "en-US",
+            inserted_at: now,
+            expires_at: DateTime.add(now, 900, :second)
+          })
+        end
+
+      request =
+        Fretmonk.Repo.insert!(%Fretmonk.Accounts.EmailSignInRequest{
+          kind: :address,
+          key_hash: :crypto.strong_rand_bytes(32),
+          inserted_at: now
+        })
+
+      conn =
+        post(build_conn(), ~p"/__test__/sign-in/links/age", %{
+          "seconds" => 901,
+          "email" => "ana@example.com"
+        })
+
+      assert response(conn, 204)
+      assert DateTime.diff(ana.expires_at, Fretmonk.Repo.reload!(ana).expires_at) == 901
+      assert Fretmonk.Repo.reload!(bia) == bia
+      assert Fretmonk.Repo.reload!(request) == request
+    end
+
+    test "refuses a body without a whole number of seconds" do
+      conn = post(build_conn(), ~p"/__test__/sign-in/links/age", %{"seconds" => "soon"})
+      assert response(conn, 400)
+    end
+  end
 end

@@ -17,6 +17,7 @@ defmodule FretmonkWeb.UserAuth do
   @token_key "user_token"
   @socket_key "live_socket_id"
   @visit_cookie "_fm_theme_visit"
+  @name_step_path "/account/name"
 
   ## Plugs
 
@@ -30,6 +31,11 @@ defmodule FretmonkWeb.UserAuth do
   @doc """
   Assigns `current_scope` (`nil` when signed out) from the session cookie.
 
+  An email account that has not chosen its display name yet is not a visitor and not a full
+  member either (spec 066, FR-019): `current_scope` stays `nil`, so every public page renders it
+  as a visitor, and its scope is kept in `pending_name_scope` for the gate in
+  `require_authenticated/2` and the JSON pipelines.
+
   A token that no longer resolves (revoked or expired) is removed from the cookie.
   """
   def fetch_current_scope(conn, _opts) do
@@ -41,10 +47,24 @@ defmodule FretmonkWeb.UserAuth do
         do: conn |> delete_session(@token_key) |> delete_session(@socket_key),
         else: conn
 
+    {current, pending} = split_pending(scope)
+
     conn
-    |> assign(:current_scope, scope)
+    |> assign(:current_scope, current)
+    |> assign(:pending_name_scope, pending)
     |> consume_theme_visit(scope)
   end
+
+  defp split_pending(%Accounts.Scope{user: user} = scope) do
+    if Accounts.display_name_pending?(user), do: {nil, scope}, else: {scope, nil}
+  end
+
+  defp split_pending(nil), do: {nil, nil}
+
+  @doc "Whether the request carries a live session, including an account still choosing its name."
+  @spec signed_in?(Plug.Conn.t()) :: boolean()
+  def signed_in?(conn),
+    do: not is_nil(conn.assigns[:current_scope] || conn.assigns[:pending_name_scope])
 
   @doc """
   Sets the interface language of the request, after `fetch_current_scope`
@@ -55,13 +75,9 @@ defmodule FretmonkWeb.UserAuth do
   `"locale"` left in the session is dropped.
   """
   def put_locale(conn, _opts) do
-    case conn.assigns[:current_scope] do
+    case conn.assigns[:current_scope] || conn.assigns[:pending_name_scope] do
       %Accounts.Scope{user: %{locale: locale}} ->
-        locale = if Languages.supported?(locale), do: locale, else: Languages.default()
-
-        conn
-        |> FretmonkWeb.Plugs.Locale.put_locale(locale)
-        |> put_session_locale(locale)
+        put_account_locale(conn, locale)
 
       _signed_out ->
         code =
@@ -74,6 +90,14 @@ defmodule FretmonkWeb.UserAuth do
         |> FretmonkWeb.Plugs.Locale.put_locale(code)
         |> delete_session_locale()
     end
+  end
+
+  defp put_account_locale(conn, locale) do
+    locale = if Languages.supported?(locale), do: locale, else: Languages.default()
+
+    conn
+    |> FretmonkWeb.Plugs.Locale.put_locale(locale)
+    |> put_session_locale(locale)
   end
 
   defp put_session_locale(conn, locale) do
@@ -115,11 +139,12 @@ defmodule FretmonkWeb.UserAuth do
 
   defp theme_visit(_value, _scope), do: :error
 
-  @doc "Sends a signed-in visitor to the Plan."
-  def redirect_if_authenticated(%{assigns: %{current_scope: %{}}} = conn, _opts),
-    do: conn |> redirect(to: ~p"/plan") |> halt()
-
-  def redirect_if_authenticated(conn, _opts), do: conn
+  @doc "Sends a signed-in visitor to the Plan (an account still choosing its name goes on from there)."
+  def redirect_if_authenticated(conn, _opts) do
+    if signed_in?(conn),
+      do: conn |> redirect(to: ~p"/plan") |> halt(),
+      else: conn
+  end
 
   @doc """
   Gates the internal frame: a signed-out visitor goes to the sign-in screen
@@ -131,15 +156,36 @@ defmodule FretmonkWeb.UserAuth do
   def require_authenticated(conn, _opts) do
     conn = put_no_store(conn, [])
 
-    case conn.assigns[:current_scope] do
-      nil ->
+    cond do
+      conn.assigns[:current_scope] ->
+        conn
+
+      conn.assigns[:pending_name_scope] ->
+        if conn.request_path == @name_step_path,
+          do: conn,
+          else: conn |> redirect(to: name_step_path(return_to_for(conn))) |> halt()
+
+      true ->
         conn
         |> put_flash(:restricted, "restricted")
         |> redirect(to: sign_in_path(return_to_for(conn)))
         |> halt()
+    end
+  end
 
-      _scope ->
-        conn
+  @doc """
+  For the JSON pipelines that resolve a scope: an account that has not chosen its display name
+  yet answers `403 {"error":"name_required"}` (contracts/http-routes.md "Name gate"). The
+  sign-in status answer is not gated.
+  """
+  def reject_pending_name(conn, _opts) do
+    if conn.assigns[:pending_name_scope] && conn.request_path != "/auth/status" do
+      conn
+      |> put_status(:forbidden)
+      |> json(%{error: "name_required"})
+      |> halt()
+    else
+      conn
     end
   end
 
@@ -157,6 +203,11 @@ defmodule FretmonkWeb.UserAuth do
   end
 
   defp return_to_for(_conn), do: nil
+
+  defp name_step_path(nil), do: @name_step_path
+
+  defp name_step_path(return_to),
+    do: @name_step_path <> "?" <> URI.encode_query(return_to: return_to)
 
   defp sign_in_path(nil), do: ~p"/sign-in"
   defp sign_in_path(return_to), do: "/sign-in?" <> URI.encode_query(return_to: return_to)
@@ -225,8 +276,13 @@ defmodule FretmonkWeb.UserAuth do
     token = session[@token_key]
 
     case Accounts.fetch_scope_by_token(token) do
-      nil -> {:halt, restrict(socket, nil)}
-      scope -> {:cont, mount_scope(socket, scope, token, session)}
+      nil ->
+        {:halt, restrict(socket, nil)}
+
+      scope ->
+        if name_pending?(scope) and socket.view != FretmonkWeb.DisplayNameLive,
+          do: {:halt, Phoenix.LiveView.redirect(socket, to: name_step_path(nil))},
+          else: {:cont, mount_scope(socket, scope, token, session)}
     end
   end
 
@@ -234,8 +290,13 @@ defmodule FretmonkWeb.UserAuth do
     token = session[@token_key]
 
     case Accounts.fetch_scope_by_token(token) do
-      nil -> {:cont, mount_visitor(socket, session)}
-      scope -> {:cont, mount_scope(socket, scope, token, session)}
+      nil ->
+        {:cont, mount_visitor(socket, session)}
+
+      scope ->
+        if name_pending?(scope),
+          do: {:cont, mount_visitor(socket, session)},
+          else: {:cont, mount_scope(socket, scope, token, session)}
     end
   end
 
@@ -268,6 +329,8 @@ defmodule FretmonkWeb.UserAuth do
       _ -> session
     end
   end
+
+  defp name_pending?(%Accounts.Scope{user: user}), do: Accounts.display_name_pending?(user)
 
   defp mount_scope(socket, scope, token, session) do
     socket

@@ -11,8 +11,9 @@ defmodule FretmonkWeb.ReturnTo do
   @doc """
   Returns `value` as a safe internal path + query, or `nil` when it is not one.
 
-  The fragment is dropped. The sign-in screen, sign-out and the auth and
-  simulator endpoints are never valid destinations.
+  The fragment is dropped. The sign-in screen and its sub-pages (`/sign-in/...`), sign-out, the
+  display name step (`/account/name`) and the auth and simulator endpoints are never valid
+  destinations.
   """
   @spec sanitize(term()) :: String.t() | nil
   def sanitize(value) when is_binary(value) and byte_size(value) <= @max_bytes do
@@ -46,7 +47,7 @@ defmodule FretmonkWeb.ReturnTo do
   defp excluded?(path) do
     path = String.trim_trailing(path, "/")
 
-    path in ["", "/sign-in", "/sign-out", "/auth"] or
-      String.starts_with?(path, ["/auth/", "/__simulated_google/", "/__test__/"])
+    path in ["", "/sign-in", "/sign-out", "/auth", "/account/name"] or
+      String.starts_with?(path, ["/sign-in/", "/auth/", "/__simulated_google/", "/__test__/"])
   end
 end

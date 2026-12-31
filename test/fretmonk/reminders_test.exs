@@ -5,7 +5,7 @@ defmodule Fretmonk.RemindersTest do
   alias Fretmonk.Reminders.Settings
   alias FretmonkWeb.TestSupport.FixedClock
 
-  import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0]
+  import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0, scope_fixture: 1]
 
   setup do
     FixedClock.set(~U[2026-12-29 10:00:00Z])
@@ -234,6 +234,24 @@ defmodule Fretmonk.RemindersTest do
                time_zone: "Asia/Tokyo",
                stopped_for_rejections: false
              }
+    end
+  end
+
+  describe "an email account" do
+    test "its reminder goes to the account address" do
+      user = Fretmonk.AccountsFixtures.email_user_fixture("ana@example.com")
+      summary = %{plans: [%{name: "Warm-up"}], blocks: 2, minutes: 20}
+
+      email =
+        Fretmonk.Reminders.Email.build(user, %{}, summary, "https://example.test/reminders/off/x")
+
+      assert email.to == [{"", "ana@example.com"}]
+    end
+
+    test "saving settings works as for a Google account" do
+      scope = scope_fixture(Fretmonk.AccountsFixtures.email_user_fixture())
+      {:ok, _} = Reminders.save(scope, %{"enabled" => "true", "time_of_day" => "19:00"}, nil)
+      assert %Settings{enabled: true} = Reminders.get_settings(scope)
     end
   end
 end

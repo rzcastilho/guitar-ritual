@@ -1,7 +1,8 @@
 defmodule FretmonkWeb.Router do
   use FretmonkWeb, :router
 
-  import FretmonkWeb.UserAuth, only: [fetch_current_scope: 2, put_locale: 2, put_no_store: 2]
+  import FretmonkWeb.UserAuth,
+    only: [fetch_current_scope: 2, put_locale: 2, put_no_store: 2, reject_pending_name: 2]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -50,6 +51,7 @@ defmodule FretmonkWeb.Router do
     plug :fetch_session
     plug :fetch_current_scope
     plug :put_locale
+    plug :reject_pending_name
   end
 
   # The sign-out a device made offline, finished by the service worker (065, R-09). No CSRF token
@@ -74,6 +76,7 @@ defmodule FretmonkWeb.Router do
     plug :protect_from_forgery
     plug :fetch_current_scope
     plug :put_locale
+    plug :reject_pending_name
   end
 
   # Data export download: session cookie and CSRF token header; the controller answers 401
@@ -84,6 +87,7 @@ defmodule FretmonkWeb.Router do
     plug :protect_from_forgery
     plug :fetch_current_scope
     plug :put_locale
+    plug :reject_pending_name
   end
 
   # Account deletion: session cookie and CSRF token header, JSON in and out; the controller
@@ -95,6 +99,7 @@ defmodule FretmonkWeb.Router do
     plug :protect_from_forgery
     plug :fetch_current_scope
     plug :put_locale
+    plug :reject_pending_name
   end
 
   # Team templates API: Bearer token only; the session is never fetched.
@@ -207,6 +212,18 @@ defmodule FretmonkWeb.Router do
 
     get "/", PageController, :landing
     get "/sign-in", PageController, :sign_in
+    post "/sign-in/email", EmailSignInController, :create
+    get "/sign-in/email/sent", EmailSignInController, :sent
+  end
+
+  # The display name step of a new email account: the gate of the other screens sends it here
+  # and lets this one through (spec 066, contracts/http-routes.md "Name gate").
+  scope "/", FretmonkWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    live_session :name_step, on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}] do
+      live "/account/name", DisplayNameLive
+    end
   end
 
   scope "/", FretmonkWeb do
@@ -347,6 +364,8 @@ defmodule FretmonkWeb.Router do
 
     get "/auth/google", AuthController, :request
     get "/auth/google/callback", AuthController, :callback
+    get "/auth/email/open", EmailLinkController, :open
+    post "/auth/email/open", EmailLinkController, :confirm
   end
 
   scope "/", FretmonkWeb do
@@ -422,6 +441,8 @@ defmodule FretmonkWeb.Router do
       post "/reminders/mailbox/recover", TestSupportController, :reminders_mailbox_recover
       post "/reminders/mailbox/reject", TestSupportController, :reminders_mailbox_reject
       post "/reminders/report", TestSupportController, :reminders_report
+      post "/sign-in/email-account", TestSupportController, :email_account
+      post "/sign-in/links/age", TestSupportController, :age_sign_in_links
       get "/reminders/mailbox", TestSupportController, :reminders_mailbox
       delete "/reminders/mailbox", TestSupportController, :reminders_mailbox_clear
       post "/reports/channel", TestSupportController, :report_channel

@@ -35,6 +35,8 @@ test("the top bar holds only the brand and the card follows the contract order",
     "sign-in-explain",
     "google-sign-in",
     "sign-in-data-use",
+    "email-sign-in-divider",
+    "email-sign-in-form",
     "sign-in-divider",
     "sign-in-agreement",
   ]);

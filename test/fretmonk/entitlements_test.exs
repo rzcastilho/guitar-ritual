@@ -235,4 +235,18 @@ defmodule Fretmonk.EntitlementsTest do
                Entitlements.safety(:take_ms)
     end
   end
+
+  describe "sign-in method" do
+    test "an email account gets the same tier and limits as a Google account" do
+      google = user_fixture()
+      email = email_user_fixture()
+
+      assert email.provider == :email and google.provider == :google
+      assert email.tier == google.tier
+      assert Entitlements.for_user(email) == Entitlements.for_user(google)
+
+      set_tier(email, :pro)
+      assert Entitlements.for_user(Repo.reload!(email)) == Entitlements.for_tier(:pro)
+    end
+  end
 end

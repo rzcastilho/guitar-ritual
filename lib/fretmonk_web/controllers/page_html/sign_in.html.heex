@@ -46,6 +46,9 @@
           <:title>{gettext("login.restricted.title")}</:title>
           {gettext("login.restricted.text")}
         </.notice>
+        <.notice :if={@link_expired?} id="notice-link-expired" kind={:info}>
+          {gettext("sign_in.notice.link_expired")}
+        </.notice>
         <.notice id="notice-canceled" kind={:neutral} hidden={@outcome != :canceled}>
           <:title>{gettext("login.cancelled.title")}</:title>
           {gettext("login.cancelled.text")}
@@ -59,6 +62,12 @@
         <.notice id="notice-failed" kind={:error} hidden={@outcome != :failed}>
           <:title>{gettext("login.failed.title")}</:title>
           {gettext("login.failed.text")}
+        </.notice>
+        <.notice :if={@email_error == :invalid_address} id="notice-email-invalid" kind={:error}>
+          {gettext("sign_in.email.invalid")}
+        </.notice>
+        <.notice :if={@email_throttled} id="notice-email-throttled" kind={:error}>
+          {FretmonkWeb.EmailSignInHTML.throttled_text(@email_throttled)}
         </.notice>
       </div>
       <h2 id="sign-in-title">{gettext("login.title")}</h2>
@@ -80,6 +89,45 @@
         </span>
       </button>
       <p id="sign-in-data-use">{gettext("login.data_use")}</p>
+      <div id="email-sign-in-divider" class="email-sign-in-divider" role="separator">
+        <span>{gettext("sign_in.email.divider")}</span>
+      </div>
+      <.form
+        for={%{}}
+        id="email-sign-in-form"
+        action={~p"/sign-in/email"}
+        method="post"
+        class="email-sign-in-form"
+      >
+        <input type="hidden" name="return_to" value={@return_to} />
+        <label for="email-sign-in-address" class="field-label">
+          {gettext("sign_in.email.label")}
+        </label>
+        <input
+          id="email-sign-in-address"
+          name="email"
+          type="email"
+          class="text-input"
+          autocomplete="email"
+          autofocus={@email_focus?}
+          value={@email_value}
+          aria-invalid={@email_error && "true"}
+          aria-describedby={
+            if @email_error,
+              do: "notice-email-invalid email-sign-in-explain",
+              else: "email-sign-in-explain"
+          }
+          required
+        />
+        <p id="email-sign-in-explain" class="field-hint">{gettext("sign_in.email.explain")}</p>
+        <.notice id="notice-email-offline" kind={:error} hidden>
+          <:title>{gettext("sign_in.email.offline.title")}</:title>
+          {gettext("sign_in.email.offline.text")}
+        </.notice>
+        <button id="email-sign-in-submit" type="submit" class="primary-button">
+          {gettext("sign_in.email.submit")}
+        </button>
+      </.form>
       <hr id="sign-in-divider" />
       <.agreement />
     </section>

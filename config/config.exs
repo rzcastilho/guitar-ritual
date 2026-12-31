@@ -38,7 +38,7 @@ config :fretmonk, FretmonkWeb.Endpoint,
 # Background jobs
 config :fretmonk, Oban,
   repo: Fretmonk.Repo,
-  queues: [default: 10, metrics: 5, reports: 1, reminders: 5],
+  queues: [default: 10, metrics: 5, reports: 1, reminders: 5, sign_in: 5],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day
@@ -51,7 +51,9 @@ config :fretmonk, Oban,
        {"* * * * *", Fretmonk.Reports.Workers.CheckBacklog},
        # Practice reminders: the per-minute scan for due accounts, and the 30-day day-record prune
        {"* * * * *", Fretmonk.Reminders.Workers.Dispatch},
-       {"0 4 * * *", Fretmonk.Reminders.Workers.PruneDays}
+       {"0 4 * * *", Fretmonk.Reminders.Workers.PruneDays},
+       # Sign-in links past their expiry and limit records older than an hour (spec 066, R-07)
+       {"*/15 * * * *", Fretmonk.Accounts.Workers.PruneSignInRecords}
      ]}
   ]
 
@@ -62,6 +64,17 @@ config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 # select the test and Postmark adapters (spec 063, R-01, R-02)
 config :fretmonk, Fretmonk.Reminders.Mailer, adapter: Fretmonk.Reminders.FakeMailbox
 config :swoosh, :api_client, Swoosh.ApiClient.Req
+
+# Sign in with email (spec 066, contracts/contexts.md "Configuration"): the message is sent through
+# the reminders mailer. `from_email` and `message_stream` are set at runtime in production
+# (SIGN_IN_FROM_EMAIL, SIGN_IN_MESSAGE_STREAM). `PruneSignInRecords` runs every 15 minutes.
+config :fretmonk, Fretmonk.Accounts.EmailSignIn,
+  link_ttl: {15, :minute},
+  resend_after: {60, :second},
+  per_address_per_hour: 5,
+  per_place_per_hour: 20,
+  message_stream: "outbound",
+  from_email: nil
 
 # Sign-in and session lifetimes (data-model.md section 6)
 config :fretmonk, Fretmonk.Accounts,
@@ -141,6 +154,7 @@ config :phoenix, :filter_parameters, [
   "password",
   "secret",
   "token",
+  "email",
   "name",
   "instructions",
   "q",

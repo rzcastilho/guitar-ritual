@@ -351,6 +351,39 @@ defmodule FretmonkWeb.Layouts do
   end
 
   @doc """
+  Layout of the display name step (spec 066): the brand lockup and the sign-out button, nothing
+  else. An account that has not chosen its name yet reaches no other screen.
+  """
+  attr :flash, :map, default: %{}
+  slot :inner_block, required: true
+
+  def name_step(assigns) do
+    ~H"""
+    <header id="top-bar" class="top-bar">
+      <div class="fm-container top-bar-inner">
+        <.brand_lockup mode={:text} />
+        <.form for={%{}} id="sign-out-form" action={~p"/sign-out"} method="delete">
+          <button id="sign-out" type="submit" class="outline-button">
+            {gettext("account.sign_out")}
+          </button>
+        </.form>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" class="fm-container page-main page-main-centered">
+      <p
+        :if={Phoenix.Flash.get(@flash, :error)}
+        id="flash-error"
+        role="alert"
+        class="flash-notice flash-error"
+      >
+        {Phoenix.Flash.get(@flash, :error)}
+      </p>
+      {render_slot(@inner_block)}
+    </main>
+    """
+  end
+
+  @doc """
   Layout of the internal frame: top bar (lockup, main navigation, account menu)
   and `<main>`.
 

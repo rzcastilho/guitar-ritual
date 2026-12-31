@@ -1,0 +1,49 @@
+<Layouts.public centered>
+  <section id="email-sent-card" class="email-sign-in-card" aria-labelledby="email-sent-title">
+    <div id="sign-in-alert" role="alert" aria-live="assertive" aria-atomic="true">
+      <.notice :if={@email_throttled} id="notice-email-throttled" kind={:error}>
+        {throttled_text(@email_throttled)}
+      </.notice>
+    </div>
+    <div id="email-sent" role="status">
+      <h1 id="email-sent-title">{gettext("sign_in.email.sent.title")}</h1>
+      <p id="email-sent-text">{gettext("sign_in.email.sent.text")}</p>
+    </div>
+    <div class="email-sign-in-actions">
+      <.form
+        for={%{}}
+        id="email-send-again"
+        action={~p"/sign-in/email"}
+        method="post"
+        data-wait-seconds={@wait_seconds > 0 && @wait_seconds}
+        data-wait-label={gettext("sign_in.email.sent.send_again_wait", count: "%{count}")}
+        data-ready-label={gettext("sign_in.email.sent.send_again")}
+        data-ready-text={gettext("sign_in.email.sent.send_again_ready")}
+      >
+        <input type="hidden" name="resend" value="true" />
+        <button
+          id="email-send-again-submit"
+          type="submit"
+          class="outline-button"
+          disabled={@wait_seconds > 0}
+        >
+          {if @wait_seconds > 0,
+            do: gettext("sign_in.email.sent.send_again_wait", count: @wait_seconds),
+            else: gettext("sign_in.email.sent.send_again")}
+        </button>
+        <span id="email-send-again-status" class="sr-only" role="status"></span>
+      </.form>
+      <.link
+        id="email-use-another"
+        href={
+          if @return_to,
+            do: ~p"/sign-in?#{[email: "focus", return_to: @return_to]}",
+            else: ~p"/sign-in?email=focus"
+        }
+        class="email-sign-in-link"
+      >
+        {gettext("sign_in.email.sent.use_another")}
+      </.link>
+    </div>
+  </section>
+</Layouts.public>

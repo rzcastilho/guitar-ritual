@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PLAN_KEY, VISITS, expectConformant, expectTitle, loadVisitFixtures, readConformance, registryRoutes, seedVisitIds, seedVisitIdsFor, type Ids } from "../support/conformance";
 import { signIn } from "../support/auth";
 import { signInFresh } from "../support/exercises";
+import { openGoogleAccountPage, ownPlace } from "../support/email-sign-in";
 import { TUESDAY_NOON } from "../support/practice";
 import { makeSignedInOnly, publishPlan, sendReport } from "../support/gallery";
 import { seedPlan } from "../support/plans";
@@ -236,6 +237,23 @@ test.describe("visitor states of /gallery", () => {
       }
     }
     await context.close();
+  });
+});
+
+// 066: the Google-account page of the email link. A link is used up by the page that shows it, so
+// each visit asks for a fresh link for a fresh Google-held address.
+test.describe("Google-account state of /auth/email/open", () => {
+  test("conforms in both themes at 1440 and 320", async ({ page, request }) => {
+    await ownPlace(page);
+    for (const scheme of SCHEMES) {
+      await emulateScheme(page, scheme);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await openGoogleAccountPage(page, request, "conformance-google");
+        await expect(page.locator("h1").first()).toBeVisible();
+        await test.step(`google account ${scheme} ${width}`, () => expectConformant(page, "/auth/email/open"));
+      }
+    }
   });
 });
 

@@ -66,7 +66,7 @@ defmodule FretmonkWeb.AuthController do
 
   @doc "`GET /auth/status`: whether this browser holds a session; nothing else."
   def status(conn, _params) do
-    json(conn, %{signed_in: not is_nil(conn.assigns[:current_scope])})
+    json(conn, %{signed_in: FretmonkWeb.UserAuth.signed_in?(conn)})
   end
 
   ## Attempt
