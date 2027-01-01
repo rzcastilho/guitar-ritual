@@ -29,6 +29,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   alias Fretmonk.Plans
   alias Fretmonk.YouTube
+  alias FretmonkWeb.LimitComponents
 
   @impl true
   def mount(_params, _session, socket) do
@@ -39,6 +40,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        entitlements: entitlements,
        max_clips: Entitlements.limit(entitlements, :clips_per_exercise),
        max_audio: Entitlements.limit(entitlements, :audio_links_per_exercise),
+       locked_tools: LimitComponents.locked_tools_attr(entitlements),
        max_tablatures: Entitlements.limit(entitlements, :tablatures_per_exercise),
        exercise: nil,
        template: nil,
@@ -51,6 +53,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        saved?: false,
        confirm: nil,
        limit_notice: nil,
+       pro_notice: nil,
        read_only?: false,
        exercises_limit: Entitlements.limit(entitlements, :exercises),
        save_state: nil,
@@ -491,7 +494,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   # A missing `clips` key would leave the stored list untouched; an empty form means none.
   defp attempt_save(socket, params, version) do
     params = params |> Map.put_new("clips", %{}) |> Map.put_new("audio_items", %{})
-    socket = assign(socket, last_params: params, save_state: nil, limit_notice: nil)
+
+    socket =
+      assign(socket, last_params: params, save_state: nil, limit_notice: nil, pro_notice: nil)
 
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
@@ -513,9 +518,10 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         socket
         |> assign(attempted?: true, saved?: false, warnings: [], confirm: nil)
         |> assign(:audio_alert, audio_save_alert(changeset))
+        |> assign(:pro_notice, pro_part(changeset))
         |> assign_form(changeset, true)
         |> save_result("invalid")
-        |> push_event("exercise:focus_invalid", %{})
+        |> push_event_focus_refusal(changeset)
 
       {:error, :stale, _latest} ->
         socket
@@ -567,6 +573,29 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
         )
         |> save_result("failed")
+    end
+  end
+
+  # The Pro part a refused save names (feature 069, FR-010): one notice for the whole refusal, the
+  # first part in the order audio, region, CAGED, drawing.
+  @pro_errors [
+    {:audio_items, "pro.error.audio_changed", :audio},
+    {:fretboard, "pro.error.region_changed", :region},
+    {:fretboard, "pro.error.caged_changed", :caged},
+    {:fretboard, "pro.error.drawing_changed", :drawing}
+  ]
+
+  defp pro_part(%Ecto.Changeset{errors: errors}) do
+    Enum.find_value(@pro_errors, fn {field, message, part} ->
+      if Enum.any?(errors, &match?({^field, {^message, _}}, &1)), do: part
+    end)
+  end
+
+  # The notice takes focus; otherwise the first invalid field does.
+  defp push_event_focus_refusal(socket, changeset) do
+    case pro_part(changeset) do
+      nil -> push_event(socket, "exercise:focus_invalid", %{})
+      _part -> push_event(socket, "exercise:focus_notice", %{id: "pro-notice"})
     end
   end
 
@@ -706,7 +735,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     errors =
       Keyword.get_values(changeset.errors, :audio_items) ++ Keyword.values(nested)
 
-    case Enum.reject(errors, fn {message, _opts} -> message == "is invalid" end) do
+    case Enum.reject(errors, fn {message, _opts} ->
+           message == "is invalid" or String.starts_with?(message, "pro.error.")
+         end) do
       [] -> nil
       errors -> errors |> Enum.map(&translate_error/1) |> Enum.uniq() |> Enum.join(" ")
     end
@@ -1170,6 +1201,8 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         count={@limit_notice.count}
       />
 
+      <LimitComponents.pro_notice :if={@pro_notice} id="pro-notice" part={@pro_notice} />
+
       <.limit_notice
         :if={@read_only?}
         id="exercise-read-only-notice"
@@ -1271,6 +1304,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
               announcement={@clip_announcement}
               alert={@clip_alert}
               max={@max_clips}
+              locked_tools={@locked_tools}
             />
 
             <.audio_section
@@ -1279,6 +1313,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
               announcement={@audio_announcement}
               alert={@audio_alert}
               max={@max_audio}
+              locked_tools={@locked_tools}
             />
 
             <.tablature_section
@@ -1302,6 +1337,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
               form={@form}
               initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
               tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
+              locked_tools={@locked_tools}
             />
           </fieldset>
 

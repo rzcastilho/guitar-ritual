@@ -211,3 +211,29 @@ describe("the kept takes limit travels with the kept week (068)", () => {
     expect(host.maxKeptTakes?.()).toBe(Number.POSITIVE_INFINITY)
   })
 })
+
+describe("the locked Pro tools travel with the kept week (069)", () => {
+  const LOCKED = ["note_reader", "speed_trainer"]
+
+  it("are stored with the week, as a list or absent, and read back unchanged", async () => {
+    const store = new MemoryStore()
+    await saveKeptWeek(week("owner-1", {locked_tools: LOCKED}), "owner-1", {store})
+    expect((await readKeptWeek("owner-1", {store}))?.locked_tools).toEqual(LOCKED)
+
+    await saveKeptWeek(week("owner-1"), "owner-1", {store})
+    expect((await readKeptWeek("owner-1", {store}))?.locked_tools).toBeUndefined()
+  })
+
+  it("an offline start uses them; an absent or invalid field means nothing locked", () => {
+    expect([...(keptWeekHost(week("owner-1", {locked_tools: LOCKED})).lockedTools?.() ?? [])].sort()).toEqual(LOCKED)
+    expect(keptWeekHost(week("owner-1")).lockedTools?.().size).toBe(0)
+    const invalid = week("owner-1", {locked_tools: "note_reader" as unknown as string[]})
+    expect(keptWeekHost(invalid).lockedTools?.().size).toBe(0)
+  })
+
+  it("the next online refresh replaces them", () => {
+    const host = keptWeekHost(week("owner-1", {locked_tools: LOCKED}))
+    host.replaceWeek(week("owner-1"))
+    expect(host.lockedTools?.().size).toBe(0)
+  })
+})

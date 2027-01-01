@@ -276,6 +276,32 @@ describe("locale files", () => {
     expect(Object.keys(en).filter(isRegionKey).sort()).toEqual(keys.slice().sort())
   })
 
+  it("pro.* keys exist in both locales, filled, one explanation per Pro capability, no price (069)", () => {
+    const pt = load("pt-BR.json")
+    const en = load("en-US.json")
+    const capabilities = [
+      "add_backing_audio", "audio_speed", "clip_speed", "edit_caged",
+      "edit_drawings", "edit_fretboard_regions", "note_reader", "speed_trainer",
+    ]
+    const required = [
+      "pro.tag", "pro.close", "pro.explain.lead", "pro.error.what_to_do",
+      ...capabilities.map(cap => `pro.explain.${cap}`),
+    ]
+    const isProKey = (k: string) => k.startsWith("pro.")
+    for (const [name, catalog] of [["pt-BR", pt], ["en-US", en]] as const) {
+      for (const key of required) {
+        const value = catalog[key]
+        expect(typeof value, `${name}: ${key} missing`).toBe("string")
+        expect((value as string).trim(), `${name}: ${key}`).not.toBe("")
+      }
+      for (const key of Object.keys(catalog).filter(isProKey).filter(k => k.startsWith("pro.explain."))) {
+        expect(key, `${name}: ${key}`).toMatch(new RegExp(`^pro\\.explain\\.(lead|${capabilities.join("|")})$`))
+        expect(catalog[key] as string, `${name}: ${key}`).not.toMatch(/\$|R\$|€|price|preço|buy|compr|trial|teste grátis|assin|subscri/i)
+      }
+    }
+    expect(Object.keys(pt).filter(isProKey).sort()).toEqual(Object.keys(en).filter(isProKey).sort())
+  })
+
   it("practice.metronome.trainer.* and format.tempo_range exist in both locales, filled, with the same placeholders (052)", () => {
     const placeholders = (value: string | Record<string, string>) =>
       (typeof value === "string" ? [value] : Object.values(value))

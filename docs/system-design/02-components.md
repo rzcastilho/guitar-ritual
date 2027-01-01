@@ -240,6 +240,10 @@ The text starts with a short phrase in weight 600 that names the situation, foll
 
 **Limit (Neutral notice, spec 068).** The Neutral notice also explains a refused action on the Free tier (`limit_notice/1`, `role="alert"` and `tabindex="-1"`, focus moved to it when it appears, so the refusal is announced at once). The lead phrase in weight 600 names the limit and its number, then one sentence says what to do now, then the line "Pro raises this limit". The notice has an icon and text, never colour alone, no price and no purchase control. Every number is read from `Fretmonk.Entitlements`.
 
+**Pro tag (spec 069).** The Tag variant that marks a control of a Pro tool on a Free account, beside the control: the text "Pro" (same in both languages), never colour or an icon alone. It follows the Tag measurements above and is linked to the control it marks through `aria-describedby`; the control stays focusable and keeps its name. A Pro account never sees it. Hooks: `pro.tag`; element ids `pro-tag-<tool>` or `<control-id>-pro-tag`.
+
+**Pro explanation (Informational notice, spec 069).** Choosing a Pro tool on Free does not open a dialog and does not block: the Informational notice (`accent.default` border, no icon) opens in the flow right after the control's row (`#pro-explanation`, `role="status"`, polite). The lead phrase in weight 600 is "Part of Pro." (Parte do Pro.), then one sentence saying what the tool does (`pro.explain.<capability>`); no price, no purchase control, no trial wording. It has a close button (icon-only, `aria-label` "Close") and closes on Escape or on the next activation of another control. Focus stays on the control; nothing is trapped, and it never covers the timer or any running tool. At most one is open. The refusal of a save that carries Pro material is the Limit notice above (Neutral, `role="alert"`, `pro_notice/1`), not this notice.
+
 **Empty state.** A paragraph in `text.secondary` in place of the list, saying what is missing and how to resolve it. No illustration.
 
 ## 9. Bars

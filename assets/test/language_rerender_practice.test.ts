@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {Chime} from "../js/practice/chime"
 import {Engine, type LoadReply} from "../js/practice/engine"
 import {MemoryStore} from "../js/practice/store"
+import {closeExplanation} from "../js/pro_tools"
 
 const BLOCKS = [
   {id: "b1", position: 0, duration_minutes: 10, notes: null, tools: [], exercise_name: "Escalas", category: "technique", instructions: null},
@@ -20,7 +21,11 @@ const changeLanguage = (lang: string) => {
   window.dispatchEvent(new CustomEvent("fm:language-changed"))
 }
 
-async function setup(reply: LoadReply) {
+// Every language listener redraws on a switch, and a redraw closes the open Pro explanation: a leftover
+// engine from an earlier test would do it before the one under test.
+const started: Engine[] = []
+
+async function setup(reply: LoadReply, locked: string[] = []) {
   document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
   const root = $("#practice-engine")!
   const facts: unknown[] = []
@@ -37,11 +42,13 @@ async function setup(reply: LoadReply) {
       ownerId: () => "owner-1",
       online: () => true,
       waveform: false,
+      lockedTools: new Set(locked),
       uuid: () => `uuid-${++n}`,
     },
   )
   engine.begin()
   await flush()
+  started.push(engine)
   return {engine, facts}
 }
 
@@ -53,6 +60,13 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  for (const engine of started.splice(0)) {
+    try {
+      engine.destroy()
+    } catch {
+      // The fake clock has no audio context to close; the language listener is gone by then.
+    }
+  }
   vi.unstubAllGlobals()
   vi.useRealTimers()
   document.documentElement.lang = ""
@@ -87,6 +101,29 @@ describe("practice re-render on language change", () => {
     changeLanguage("en-US")
     expect(text("#practice-rest-title")).not.toBe(before)
     expect(text("#practice-rest-title")).toBe("Today is a rest day.")
+  })
+
+  describe("Pro marks (069)", () => {
+    const withTools = () =>
+      okReply({blocks: [{...BLOCKS[0]!, tools: ["metronome", "note_reader"], exercise_id: "ex-1", start_bpm: 60, target_bpm: 80}] as never})
+
+    afterEach(() => closeExplanation())
+
+    it("relabels the Pro tags and an open explanation in the new language, keeping the mode and the tempo", async () => {
+      await setup(withTools(), ["speed_trainer", "note_reader"])
+      expect(text("#pro-tag-speed_trainer")).toBe("Pro")
+      expect(text("#pro-tag-note_reader")).toBe("Pro")
+      ;($("#note-reader-allow, #note-reader-start") as HTMLElement).click()
+      expect(text("#pro-explanation .notice-title")).toBe("Parte do Pro.")
+
+      changeLanguage("en-US")
+
+      expect(text("#pro-tag-speed_trainer")).toBe("Pro")
+      expect(text("#pro-tag-note_reader")).toBe("Pro")
+      expect(text("#pro-explanation .notice-title")).toBe("Part of Pro.")
+      expect(text("#pro-explanation .notice-body")).toContain("Listens through the microphone")
+      expect(($("#metronome-mode-fixed") as HTMLInputElement).checked).toBe(true)
+    })
   })
 
   describe("speed trainer progress (052)", () => {

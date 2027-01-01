@@ -10,95 +10,95 @@
 msgid ""
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:79
+#: lib/fretmonk_web/components/limit_components.ex:130
 #, elixir-autogen
 msgid "limits.exercises"
 msgid_plural "limits.exercises"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:81
+#: lib/fretmonk_web/components/limit_components.ex:132
 #, elixir-autogen
 msgid "limits.plans"
 msgid_plural "limits.plans"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:84
+#: lib/fretmonk_web/components/limit_components.ex:135
 #, elixir-autogen
 msgid "limits.active_plans"
 msgid_plural "limits.active_plans"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:86
+#: lib/fretmonk_web/components/limit_components.ex:137
 #, elixir-autogen
 msgid "limits.clips"
 msgid_plural "limits.clips"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:89
+#: lib/fretmonk_web/components/limit_components.ex:140
 #, elixir-autogen
 msgid "limits.tablatures"
 msgid_plural "limits.tablatures"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:91
+#: lib/fretmonk_web/components/limit_components.ex:142
 #, elixir-autogen
 msgid "limits.history"
 msgid_plural "limits.history"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:94
+#: lib/fretmonk_web/components/limit_components.ex:145
 #, elixir-autogen
 msgid "limits.read_only_plan"
 msgid_plural "limits.read_only_plan"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:98
+#: lib/fretmonk_web/components/limit_components.ex:149
 #, elixir-autogen
 msgid "limits.read_only_exercise"
 msgid_plural "limits.read_only_exercise"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:108
+#: lib/fretmonk_web/components/limit_components.ex:159
 #, elixir-autogen
 msgid "limits.do.delete_to_make_room"
 msgid_plural "limits.do.delete_to_make_room"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/fretmonk_web/components/limit_components.ex:116
+#: lib/fretmonk_web/components/limit_components.ex:167
 #, elixir-autogen
 msgid "limits.do.deactivate"
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:119
+#: lib/fretmonk_web/components/limit_components.ex:170
 #, elixir-autogen
 msgid "limits.do.remove_material"
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:122
+#: lib/fretmonk_web/components/limit_components.ex:173
 #, elixir-autogen
 msgid "limits.do.read_only"
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:124
+#: lib/fretmonk_web/components/limit_components.ex:175
 #, elixir-autogen
 msgid "limits.do.history"
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:126
+#: lib/fretmonk_web/components/limit_components.ex:177
 #, elixir-autogen
 msgid "limits.pro_raises"
 msgstr ""
 
-#: lib/fretmonk_web/components/limit_components.ex:70
+#: lib/fretmonk_web/components/limit_components.ex:115
 #, elixir-autogen
 msgid "limits.tag.read_only"
 msgstr ""

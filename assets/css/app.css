@@ -580,6 +580,22 @@ body:has(.phx-server-error) #server-error {
   font-weight: var(--fm-font-weight-semibold);
 }
 
+/* The close control of the Pro explanation (feature 069): a quiet text button at the end of the well. */
+.pro-explanation-close {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 var(--fm-space-3);
+  border: 0;
+  background: none;
+  color: var(--fm-color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pro-explanation-close:hover {
+  color: var(--fm-color-text-primary);
+}
+
 /* A notice region with no visible notice takes no space. */
 #sign-in-notice:not(:has(> :not([hidden]))),
 #sign-in-alert:not(:has(> :not([hidden]))) {

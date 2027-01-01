@@ -104,6 +104,40 @@ defmodule Fretmonk.EntitlementsSingleSourceTest do
     end
   end
 
+  # Feature 069 (FR-001, SC-010): which tier has which capability is written in
+  # `Fretmonk.Entitlements` only. A line that names a tier and a capability together, or a
+  # capability set of its own, is a second table.
+  @capability_names ~w(clip_speed audio_speed add_backing_audio speed_trainer note_reader
+                       edit_fretboard_regions edit_caged edit_drawings)
+  @pro_tool_files ["lib/fretmonk_web/components/limit_components.ex", "assets/js/pro_tools.ts"]
+
+  defp pro_tool_files do
+    (@pro_tool_files ++ Path.wildcard("lib/fretmonk/exercises/pro_material.ex"))
+    |> Enum.map(&Path.expand/1)
+    |> Enum.filter(&File.exists?/1)
+  end
+
+  test "the Pro tool modules hold no capability-by-tier table" do
+    files = pro_tool_files()
+    assert Enum.any?(files, &String.ends_with?(&1, "pro_tools.ts"))
+
+    capability = Enum.join(@capability_names, "|")
+    tier_then_capability = ~r/\b(free|pro)\b["']?\s*(:|=>|->|=)[^\n]*\b(#{capability})\b/i
+    capability_then_tier = ~r/\b(#{capability})\b["']?\s*(:|=>|->|=)\s*["':]?(free|pro)\b/i
+    own_set = ~r/@(free|pro)_capabilities|\bcapabilities\s*:\s*(MapSet|\[|%)|tiers?\[/
+
+    for file <- files, pattern <- [tier_then_capability, capability_then_tier, own_set] do
+      refute File.read!(file) =~ pattern,
+             "#{Path.relative_to_cwd(file)} holds a capability-by-tier table (#{inspect(pattern)})"
+    end
+  end
+
+  test "no module but the entitlements holds a capability set per tier" do
+    files = files("lib/**/*.ex") ++ files("assets/js/**/*.ts")
+
+    assert hits(files, ~r/@(free|pro)_capabilities/) == []
+  end
+
   test "the guard reads the files it checks" do
     assert files("lib/**/*.ex") != []
     assert files("assets/js/**/*.ts") != []

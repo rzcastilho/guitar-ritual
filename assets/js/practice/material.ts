@@ -7,6 +7,7 @@ import {onLanguageChanged, t} from "../i18n/catalog"
 import type {AudioItem} from "../audio_player/audio_model"
 import {AudioController, type AudioAdapterFactory} from "../audio_player/controller"
 import {htmlAudioAdapter} from "../audio_player/html_audio_adapter"
+import type {Capability} from "../pro_tools"
 import {createAudioView, type AudioView} from "../audio_player/view"
 import type {PeaksLoader} from "../audio_player/waveform"
 import {ClipController, type AdapterFactory} from "../clip_player/controller"
@@ -36,6 +37,8 @@ export type MaterialDeps = {
    * by a notice, and come back in place when the connection does (R-13).
    */
   keptPlan?: boolean
+  /** The Pro tools this account lacks (069): clip and audio speed stay in place, marked Pro. */
+  lockedTools?: ReadonlySet<Capability>
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -160,7 +163,7 @@ export class Material {
       online: deps.online,
       context: "session",
     })
-    const view = createClipPlayerView("practice-player", this.controller, this.el, {layout: "design"})
+    const view = createClipPlayerView("practice-player", this.controller, this.el, {layout: "design", locked: deps.lockedTools})
     view.frame.append(host)
     this.player = view.el
 
@@ -179,7 +182,7 @@ export class Material {
       clock: deps.clock,
       online: deps.online,
     })
-    this.audioView = createAudioView(this.audioController, this.el, {waveform: deps.waveform})
+    this.audioView = createAudioView(this.audioController, this.el, {waveform: deps.waveform, locked: deps.lockedTools})
     const renderAudio = this.audioController.onChange
     this.audioController.onChange = state => {
       renderAudio?.(state)

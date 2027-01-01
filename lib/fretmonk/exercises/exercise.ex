@@ -19,6 +19,7 @@ defmodule Fretmonk.Exercises.Exercise do
     Chords,
     Fretboard,
     NameKey,
+    ProMaterial,
     TabVariation,
     Tablature,
     VideoClip
@@ -77,8 +78,16 @@ defmodule Fretmonk.Exercises.Exercise do
 
   `entitlements` is the account's `Fretmonk.Entitlements` entry: its clip, audio-link and
   tablature maxima bound the lists (`:unlimited` skips the check).
+
+  `baseline` is what the Pro material of the new value is compared with (feature 069): the
+  exercise itself by default (an edit), `nil` for a new exercise with nothing stored, or the team
+  template a copy starts from. A capability the entitlements lack refuses any change of its
+  material, never a removal (`ProMaterial.validate/3`).
   """
-  def changeset(%__MODULE__{} = exercise, attrs, entitlements) do
+  def changeset(%__MODULE__{} = exercise, attrs, entitlements),
+    do: changeset(exercise, attrs, entitlements, exercise)
+
+  def changeset(%__MODULE__{} = exercise, attrs, entitlements, baseline) do
     exercise
     |> cast(attrs, [:instructions], empty_values: [nil])
     |> cast(attrs, [:name], empty_values: [nil])
@@ -131,11 +140,16 @@ defmodule Fretmonk.Exercises.Exercise do
     )
     |> put_name_key()
     |> put_clips(attrs, Entitlements.limit(entitlements, :clips_per_exercise))
-    |> put_audio_items(attrs, Entitlements.limit(entitlements, :audio_links_per_exercise))
+    |> put_audio_items(
+      attrs,
+      Entitlements.limit(entitlements, :audio_links_per_exercise),
+      baseline
+    )
     |> cast_tablatures(attrs, Entitlements.limit(entitlements, :tablatures_per_exercise))
     |> ensure_tablature()
     |> put_fretboard(attrs)
     |> put_chords(attrs)
+    |> ProMaterial.validate(baseline, entitlements)
     |> check_constraint(:tablatures,
       name: :exercises_tablatures_shape,
       message: "tablature.error.limit"
@@ -278,11 +292,13 @@ defmodule Fretmonk.Exercises.Exercise do
   end
 
   # Absent `audio_items` leaves the stored list untouched; present replaces it.
-  defp put_audio_items(changeset, attrs, max) do
+  # What a copy of a team template starts with counts as stored (069, R-03), so a Free account can
+  # customize a template that carries audio; it may keep or remove entries, never add.
+  defp put_audio_items(changeset, attrs, max, baseline) do
     if Map.has_key?(attrs, "audio_items") or Map.has_key?(attrs, :audio_items) do
       changeset
       |> cast_assoc(:audio_items, with: &AudioItem.changeset/3, sort_param: nil)
-      |> validate_growth(:audio_items, max, "audio.error.limit")
+      |> validate_growth(:audio_items, max, "audio.error.limit", baseline_count(baseline))
     else
       changeset
     end
@@ -290,13 +306,17 @@ defmodule Fretmonk.Exercises.Exercise do
 
   # The growth-only rule (068, R-04): a saved list above the limit (a Pro list on Free) may keep
   # or shrink what it holds but never grow; a new exercise follows the plain limit.
-  defp validate_growth(changeset, field, max, message) do
+  defp validate_growth(changeset, field, max, message, baseline_count \\ 0) do
     new_count = changeset |> get_field(field) |> length()
+    stored = max(stored_count(changeset, field), baseline_count)
 
-    if Entitlements.growth_allowed?(stored_count(changeset, field), new_count, max),
+    if Entitlements.growth_allowed?(stored, new_count, max),
       do: changeset,
       else: add_error(changeset, field, message, count: max)
   end
+
+  defp baseline_count(%{audio_items: items}) when is_list(items), do: length(items)
+  defp baseline_count(_none), do: 0
 
   defp stored_count(%Ecto.Changeset{data: data}, field) do
     case Map.fetch!(data, field) do

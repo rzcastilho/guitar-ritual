@@ -154,6 +154,11 @@ export async function keepPlanOnDevice(page: Page, groups: Parameters<typeof see
   await signInFresh(page);
   await seedPlan(page, groups);
   await openPractice(page, groups.length === 0 || groups.every((g) => g.day !== todayWeekday()) ? "rest" : "session");
+  await waitForKeptWeek(page);
+}
+
+/** Waits until the service worker, the kept week and the offline shell are on the device. */
+export async function waitForKeptWeek(page: Page) {
   await page.evaluate(() => navigator.serviceWorker.ready);
 
   await expect

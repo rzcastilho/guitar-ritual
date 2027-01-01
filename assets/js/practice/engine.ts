@@ -40,6 +40,7 @@ import {
   type TrainerSettings,
 } from "./speed_trainer"
 import {getOutbox} from "./outbox"
+import {closeExplanation, isLocked, openExplanation, parseLockedTools, CONTROL_CAPABILITY, type Capability} from "../pro_tools"
 import {engineIO, liveViewHost, type LiveViewHost, type PracticeHost, type PushEventHook} from "./host"
 import {
   adjacentBlock,
@@ -143,6 +144,8 @@ export type EngineDeps = {
   planFrom?: () => string | undefined
   /** Kept takes allowed per exercise on this device (068): `Infinity` or absent means no limit. */
   maxKeptTakes?: number
+  /** The Pro tools this account lacks (069), read once at mount; absent means nothing is locked. */
+  lockedTools?: ReadonlySet<Capability>
   outbox: {
     enqueue(fact: Fact): Promise<void>
     retryNow?(): void
@@ -292,6 +295,8 @@ export class Engine {
   private tapState: TapState = {times: []}
   /** Speed trainer (052): every page load opens in Fixed, the draft keeps what the player typed. */
   private trainerMode: TrainerMode = "fixed"
+  /** The Pro tools this account lacks (069): fixed for the life of the session (FR-017). */
+  private readonly locked: ReadonlySet<Capability>
   private trainerDraft: TrainerDraft = prefillTrainer(null, null)
   /** Exists only while a run plays: the settings snapshot and the step last shown. */
   private trainerRun: {settings: TrainerSettings; shownIndex: number; phase: "climbing" | "holding" | "finished"} | null = null
@@ -339,6 +344,7 @@ export class Engine {
       clock: this.clock,
       online: this.online,
       keptPlan: deps.keptPlan,
+      lockedTools: deps.lockedTools,
     })
     const audio = deps.audio ?? new PracticeAudio()
     this.chime = deps.chime ?? new Chime({audio})
@@ -352,6 +358,7 @@ export class Engine {
     // One "explanation seen" flag for both microphone tools (research R-08).
     const explained = new ExplainedFlag()
     this.tuner = deps.tuner ?? new Tuner({explained})
+    this.locked = deps.lockedTools ?? new Set()
     this.recorder = deps.recorder ?? new Recorder({explained, maxKeptTakes: deps.maxKeptTakes})
     this.noteReader = deps.noteReader ?? new NoteReader({explained})
     this.unsubscribeMetronome.push(
@@ -411,8 +418,23 @@ export class Engine {
   /** Redraws the catalog text from the current model; no state, timer or outbox is touched. */
   private relabel(): void {
     if (this.destroyed) return
+    // A Pro explanation open in a panel that is rebuilt opens again on its control, in the new language (069).
+    const well = document.getElementById("pro-explanation")
+    const explained = well && this.root.contains(well) ? well.dataset.capability : undefined
     if (this.view === "rest" && !this.session) this.renderRest()
     else if (this.session && (this.view === "session" || this.view === "summary")) this.render()
+    if (explained) this.reopenExplanation(explained)
+  }
+
+  private reopenExplanation(cap: string): void {
+    const selector =
+      cap === CONTROL_CAPABILITY["note-reader"]
+        ? "#note-reader-allow, #note-reader-start, #note-reader-retry"
+        : cap === CONTROL_CAPABILITY["metronome-mode"]
+          ? "#metronome-mode-trainer"
+          : null
+    const control = selector ? this.root.querySelector<HTMLElement>(selector) : null
+    if (control?.hasAttribute("data-pro-locked") && !document.getElementById("pro-explanation")) openExplanation(control, cap)
   }
 
   /** The session's date, fixed here and never recomputed (FR-012, R-03). */
@@ -813,6 +835,7 @@ export class Engine {
       this.tempoDragged = false
       return
     }
+    if (this.onProModeClick(event)) return
     const target = (event.target as HTMLElement | null)?.closest("button")
     if (!target) return
     if (target.getAttribute("aria-disabled") === "true") return
@@ -1293,6 +1316,8 @@ export class Engine {
   private render(): void {
     const session = this.session
     if (!session) return
+    // A redraw is a block change or the end of the session: the explanation of a Pro tool goes with it (069, FR-003).
+    closeExplanation()
     if (viewOf(session) !== "summary") this.summaryDismissed = false
     const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
     this.pendingFocus = null
@@ -1410,7 +1435,7 @@ export class Engine {
     if (tools.includes("metronome")) panels.metronome = this.metronomeView()
     if (tools.includes("tuner")) panels.tuner = renderTunerPanel(this.tuner.viewState())
     if (tools.includes("recorder")) panels.recorder = renderRecorderPanel(this.recorder.viewState())
-    if (tools.includes("note_reader")) panels.note_reader = renderNoteReaderPanel(this.noteReader.viewState())
+    if (tools.includes("note_reader")) panels.note_reader = renderNoteReaderPanel(this.noteReader.viewState(), this.locked)
     return renderToolsColumn({tools, panels, hasClips: block.clips.length > 0})
   }
 
@@ -1470,6 +1495,12 @@ export class Engine {
   ///// Note Reader (101)
 
   private onNoteReaderClick(id: string): void {
+    // Locked (069): start, allow and retry explain the tool; no microphone is requested and nothing else stops.
+    if (isLocked(this.locked, CONTROL_CAPABILITY["note-reader"]) && (id === "note-reader-allow" || id === "note-reader-start" || id === "note-reader-retry")) {
+      const button = document.getElementById(id)
+      if (button) openExplanation(button, CONTROL_CAPABILITY["note-reader"])
+      return
+    }
     // The microphone is Note Reader's from here: the tuner stops and a recording stops into review first (FR-012).
     if (id === "note-reader-allow" || id === "note-reader-start" || id === "note-reader-retry") {
       this.tuner.stop()
@@ -1507,7 +1538,7 @@ export class Engine {
     }
     const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
     this.pendingFocus = null
-    current.replaceWith(renderNoteReaderPanel(state))
+    current.replaceWith(renderNoteReaderPanel(state, this.locked))
     // A new error moves focus to Try again.
     if (state.phase === "error") document.getElementById("note-reader-retry")?.focus()
     else if (keep && !this.root.contains(document.activeElement)) document.getElementById(keep)?.focus()
@@ -1741,6 +1772,7 @@ export class Engine {
       withTimer: this.withTimer,
       soundBlocked: this.metronome.soundState === "blocked",
       trainer: {mode: this.trainerMode, draft: this.trainerDraft, progress: this.trainerProgress(), run: this.trainerRunView()},
+      locked: this.locked,
     })
   }
 
@@ -1768,7 +1800,10 @@ export class Engine {
     const current = this.root.querySelector("#metronome")
     if (!block || !current || !this.hasMetronome(block)) return
     const keep = (document.activeElement as HTMLElement | null)?.id
+    const explained = current.querySelector("#pro-explanation") ? "speed_trainer" : null
     current.replaceWith(this.metronomeView())
+    const trainerRadio = this.root.querySelector<HTMLElement>("#metronome-mode-trainer")
+    if (explained && trainerRadio?.hasAttribute("data-pro-locked")) openExplanation(trainerRadio, explained)
     const add = this.root.querySelector("#tempo-log-add")
     if (add) add.textContent = t("practice.tempo_log.add", {bpm: this.metroBpm})
     if (keep && this.root.contains(document.activeElement) === false) document.getElementById(keep)?.focus()
@@ -2123,8 +2158,32 @@ export class Engine {
     if (key.key === "Escape") this.recorder.disarm()
   }
 
+  /**
+   * A locked Pro mode (069): choosing the speed trainer on Free is refused before it changes anything
+   * (click, Space and the arrow keys all arrive as a click on the radio) and explained in place. The
+   * mode, the tempo, the timer and the clicks are not touched, and no usage is recorded (FR-003, FR-023).
+   */
+  private onProModeClick(event: Event): boolean {
+    const input = (event.target as HTMLElement | null)?.closest<HTMLInputElement>("input[data-pro-locked]")
+    if (!input || input.name !== "metronome-mode") return false
+    event.preventDefault()
+    // The browser puts the checked radio back after a cancelled click; this keeps any other host the same.
+    input.checked = false
+    const fixed = this.root.querySelector<HTMLInputElement>("#metronome-mode-fixed")
+    if (fixed) fixed.checked = true
+    openExplanation(input, CONTROL_CAPABILITY["metronome-mode"])
+    return true
+  }
+
   private onChange = (event: Event) => {
     const input = event.target as HTMLInputElement | null
+    if (input?.name === "metronome-mode" && input.value === "trainer" && isLocked(this.locked, CONTROL_CAPABILITY["metronome-mode"])) {
+      // Never reached by a click (refused above); a safety net for any other way a change arrives.
+      input.checked = false
+      const fixed = this.root.querySelector<HTMLInputElement>("#metronome-mode-fixed")
+      if (fixed) fixed.checked = true
+      return
+    }
     if (input?.name === "metronome-mode") return this.setTrainerMode(input.value === "trainer" ? "trainer" : "fixed")
     if (input?.name === "metronome-trainer-at-target") {
       this.trainerDraft = {...this.trainerDraft, atTarget: input.value === "stop" ? "stop" : "hold"}
@@ -2550,12 +2609,15 @@ export async function mountPracticeEngine(
   if (cancelled()) return null
   // Read once at mount (068, R-08): the server's attribute on the live page, the kept week's value offline.
   const maxKeptTakes = host.maxKeptTakes?.() ?? parseMaxKeptTakes(root.dataset.maxKeptTakes)
+  // Read once too (069, FR-017): a tier change mid-session never re-reads it.
+  const lockedTools = host.lockedTools?.() ?? parseLockedTools(root.dataset.lockedTools)
   const engine = new Engine(root, engineIO(host), {
     store,
     outbox,
     keptPlan: host.keptPlan,
     planFrom: host.planFrom?.bind(host),
     maxKeptTakes,
+    lockedTools,
   })
   const stopConnection = host.onConnection(() => engine.reconnected())
   engine.begin()

@@ -1,0 +1,42 @@
+## "msgid"s in this file come from POT (.pot) files.
+##
+## Do not add, change, or remove "msgid"s manually here as
+## they're tied to the ones in the corresponding POT file
+## (with the same domain).
+##
+## Use "mix gettext.extract --merge" or "mix gettext.merge"
+## to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/fretmonk_web/components/limit_components.ex:119
+#, elixir-autogen, elixir-format
+msgid "pro.error.audio_changed"
+msgstr "Backing audio is part of Pro, so it can't be added or changed on Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:121
+#, elixir-autogen, elixir-format
+msgid "pro.error.caged_changed"
+msgstr "A CAGED shape is part of Pro, so it can't be set or changed on Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:122
+#, elixir-autogen, elixir-format
+msgid "pro.error.drawing_changed"
+msgstr "Drawing on the fretboard diagram is part of Pro, so marks can't be added on Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:123
+#, elixir-autogen, elixir-format
+msgid "pro.error.note_reader"
+msgstr "Note Reader is part of Pro, so it can't be turned on for a block on Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:120
+#, elixir-autogen, elixir-format
+msgid "pro.error.region_changed"
+msgstr "A fret range or notes-per-string region is part of Pro, so it can't be set or changed on Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:101
+#, elixir-autogen, elixir-format
+msgid "pro.error.what_to_do"
+msgstr "Remove it, or keep it as it was."

@@ -7,6 +7,7 @@
 import type {Clip} from "./clip_player/clip_model"
 import {ClipController, type AdapterFactory} from "./clip_player/controller"
 import {createClipPlayerView} from "./clip_player/view"
+import {parseLockedTools} from "./pro_tools"
 import {youtubeAdapter} from "./clip_player/youtube_adapter"
 
 export const PREVIEW_PREFIX = "clip-preview-player"
@@ -52,7 +53,7 @@ export function bindClipPreview(container: HTMLElement, deps: ClipPreviewDeps = 
     context: "preview",
   })
   // The row already holds the saved "Repetir trecho" setting: the preview shows no second one.
-  const view = createClipPlayerView(PREVIEW_PREFIX, controller, container, {layout: "design", loop: false})
+  const view = createClipPlayerView(PREVIEW_PREFIX, controller, container, {layout: "design", loop: false, locked: parseLockedTools(container.dataset.lockedTools)})
   view.frame.append(host)
 
   let selected: string | null = null

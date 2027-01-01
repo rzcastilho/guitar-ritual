@@ -136,6 +136,66 @@ defmodule FretmonkWeb.LimitComponentsTest do
     end
   end
 
+  # Feature 069: `<.pro_notice>` for a refused write of Pro material (FR-004, FR-010, FR-020)
+  describe "pro_notice/1" do
+    @parts [:audio, :region, :caged, :drawing, :note_reader]
+
+    defp pro_notice(part, locale) do
+      Gettext.with_locale(FretmonkWeb.Gettext, locale, fn ->
+        render_component(&LimitComponents.pro_notice/1, id: "pro-test-notice", part: part)
+      end)
+      |> LazyHTML.from_fragment()
+    end
+
+    defp pro_text(key, locale) do
+      Gettext.with_locale(FretmonkWeb.Gettext, locale, fn ->
+        Gettext.dgettext(FretmonkWeb.Gettext, "pro", key)
+      end)
+    end
+
+    for part <- @parts, locale <- @locales do
+      test "#{part} in #{locale}: names the part, says what to do, announces itself" do
+        doc = pro_notice(unquote(part), unquote(locale))
+
+        assert LazyHTML.query(doc, "#pro-test-notice[role=alert][tabindex='-1'][phx-mounted]")
+               |> Enum.count() == 1
+
+        assert LazyHTML.query(doc, "#pro-test-notice .notice-icon") |> Enum.count() == 1
+
+        lead = doc |> LazyHTML.query(".notice-title") |> text()
+        what_to_do = pro_text("pro.error.what_to_do", unquote(locale))
+
+        key =
+          "pro.error." <>
+            if(unquote(part) == :note_reader, do: "note_reader", else: "#{unquote(part)}_changed")
+
+        assert lead == pro_text(key, unquote(locale))
+        assert lead != key
+        assert what_to_do != "pro.error.what_to_do"
+        assert String.ends_with?(text(doc), what_to_do)
+      end
+
+      test "#{part} in #{locale}: no price and no purchase element" do
+        doc = pro_notice(unquote(part), unquote(locale))
+
+        assert LazyHTML.query(doc, "a, button, form, input") |> Enum.count() == 0
+        refute text(doc) =~ ~r/R\$|\$|€|£|\d+[.,]\d{2}\b/
+      end
+    end
+
+    test "the catalog of the two languages is filled for every refusal key" do
+      for locale <- @locales,
+          key <-
+            ~w(audio_changed region_changed caged_changed drawing_changed note_reader what_to_do) do
+        full = "pro.error." <> key
+        assert pro_text(full, locale) not in ["", full]
+      end
+
+      assert pro_text("pro.error.what_to_do", "en") == "Remove it, or keep it as it was."
+      assert pro_text("pro.error.what_to_do", "pt_BR") == "Remova ou mantenha como estava."
+    end
+  end
+
   describe "read_only_tag/1" do
     for locale <- @locales do
       test "renders a Tag with the id in #{locale}" do

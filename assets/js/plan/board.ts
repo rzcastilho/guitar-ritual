@@ -39,6 +39,7 @@ import {LoadState} from "../states/load_state"
 import {SaveIndicator} from "../states/save_indicator"
 import {listSkeleton, loadFailed} from "../states/skeleton"
 import {SyncQueue, type Activity, type Reply} from "./sync"
+import {CONTROL_CAPABILITY, closeExplanation, isLocked, openExplanation, parseLockedTools, proTag, type Capability} from "../pro_tools"
 import {BLOCK_MOVES, el, PLAN_TOOL_CHIPS, type PlanTool, renderEditor, renderWeek, toolChipId} from "./render"
 import {stepValue, stepperInput, syncSteppers} from "../stepper"
 
@@ -94,6 +95,8 @@ export class Board {
   private readonly planId: string
   /** Free keeps this plan above its limit: the board shows it and changes nothing (068 FR-010). */
   private readonly readOnly: boolean
+  /** The Pro tools this account lacks (069), read once from the board root. */
+  private readonly locked: ReadonlySet<Capability>
 
   constructor(
     private readonly root: HTMLElement,
@@ -103,6 +106,7 @@ export class Board {
     this.uuid = options.uuid ?? (() => crypto.randomUUID())
     this.planId = root.dataset.planId ?? ""
     this.readOnly = root.dataset.readOnly === "true"
+    this.locked = parseLockedTools(root.dataset.lockedTools)
     this.indicator = new SaveIndicator({
       retryId: "plan-save-retry",
       onRetry: () => this.retrySave(),
@@ -150,11 +154,16 @@ export class Board {
         ? {id: inPanel.id, value: inPanel.value, start: inPanel.selectionStart, end: inPanel.selectionEnd, editing: inPanel.dataset.editing}
         : null
     const focusId = inPanel?.id ?? ""
+    // The open Pro explanation is a child of the panel being rebuilt: open it again, in the new language (069).
+    const well = document.getElementById("pro-explanation")
+    const explained = well && this.panel?.contains(well) ? well.dataset.capability : undefined
     if (this.panel) {
       this.panel.replaceChildren()
       this.panelFor = null
     }
     this.render()
+    const chip = document.getElementById(toolChipId("note_reader"))
+    if (explained && chip) openExplanation(chip, explained)
     if (typed) {
       const input = document.getElementById(typed.id) as HTMLInputElement | HTMLTextAreaElement | null
       if (input) {
@@ -304,6 +313,10 @@ export class Board {
       return
     }
     if (state && tool) {
+      if (this.noteReaderLocked(tool)) {
+        openExplanation(chip as HTMLElement, CONTROL_CAPABILITY["block-note-reader"])
+        return
+      }
       this.toggleTool(state, tool)
       return
     }
@@ -341,7 +354,15 @@ export class Board {
     return state?.selectedBlockId ? findBlock(state, state.selectedBlockId) : undefined
   }
 
+  /** Note Reader is locked and off on the selected block: choosing it explains and sends nothing (069, R-08). */
+  private noteReaderLocked(tool: PlanTool): boolean {
+    if (tool !== "note_reader" || !isLocked(this.locked, CONTROL_CAPABILITY["block-note-reader"])) return false
+    const block = this.selectedBlock()
+    return !!block && !block.tools.includes(tool)
+  }
+
   private toggleTool(state: PlanState, tool: PlanTool): void {
+    closeExplanation()
     const block = this.selectedBlock()
     if (!block) return
     const on = !block.tools.includes(tool)
@@ -737,6 +758,19 @@ export class Board {
     for (const tool of PLAN_TOOL_CHIPS) {
       document.getElementById(toolChipId(tool))?.setAttribute("aria-pressed", String(selected.tools.includes(tool)))
     }
+    this.syncProTag(selected)
+  }
+
+  // The Pro tag shows on the Note Reader chip while it is locked and off; a block that has it on
+  // keeps a plain chip that can be turned off (069, US4-3).
+  private syncProTag(selected: BlockView): void {
+    const chip = document.getElementById(toolChipId("note_reader"))
+    if (!chip) return
+    const tagId = `${chip.id}-pro-tag`
+    const wanted = isLocked(this.locked, CONTROL_CAPABILITY["block-note-reader"]) && !selected.tools.includes("note_reader")
+    const present = document.getElementById(tagId)
+    if (wanted && !present) chip.append(" ", proTag(tagId))
+    if (!wanted && present) present.remove()
   }
 
   // Unavailable moves stay focusable: `aria-disabled` plus the reason as description.

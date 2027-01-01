@@ -1418,7 +1418,8 @@ defmodule Fretmonk.Plans do
     with {:ok, block_id} <- cast_id(Map.get(change, "block_id"), :block_id),
          {:ok, tool} <- cast_tool(Map.get(change, "tool")),
          {:ok, on} <- cast_on(Map.get(change, "on")),
-         {:ok, block} <- fetch_block(plan, block_id) do
+         {:ok, block} <- fetch_block(plan, block_id),
+         :ok <- ensure_tool_allowed(plan, block, tool, on) do
       tools = if on, do: Enum.uniq(block.tools ++ [tool]), else: List.delete(block.tools, tool)
 
       block
@@ -1553,6 +1554,23 @@ defmodule Fretmonk.Plans do
       :error -> {:invalid, %{tool: "plan.error.tool_unavailable"}}
     end
   end
+
+  # Turning Note Reader on is a Pro capability read from the stored tier (R-05). Already on is
+  # idempotent and off is always allowed, so a block copied onto Free keeps and sheds its tool.
+  defp ensure_tool_allowed(%Plan{user_id: user_id}, block, :note_reader, true) do
+    cond do
+      :note_reader in block.tools ->
+        :ok
+
+      Entitlements.capability?(Entitlements.for_user_id(user_id), :note_reader) ->
+        :ok
+
+      true ->
+        {:invalid, %{tool: "pro.error.note_reader"}}
+    end
+  end
+
+  defp ensure_tool_allowed(_plan, _block, _tool, _on), do: :ok
 
   defp cast_on(on) when is_boolean(on), do: {:ok, on}
   defp cast_on(_), do: {:invalid, %{on: "plan.error.change_invalid"}}

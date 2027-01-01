@@ -12,6 +12,7 @@ defmodule Fretmonk.FreeTierHelpers do
 
   alias Fretmonk.Accounts.{Scope, User}
   alias Fretmonk.Exercises.{Exercise, NameKey}
+  alias Fretmonk.{ExercisesFixtures, Plans, PlansFixtures, TemplateMaterialFixtures}
   alias Fretmonk.Plans.Plan
   alias Fretmonk.Repo
 
@@ -86,6 +87,71 @@ defmodule Fretmonk.FreeTierHelpers do
       |> Ecto.Changeset.put_change(:updated_at, stamp)
       |> Ecto.Changeset.put_change(:order_position, if(active?, do: n))
       |> Repo.insert!()
+    end
+  end
+
+  @doc """
+  Creates the Pro material of feature 069 the way a Pro account would, then puts the account's
+  tier back to what it was (so a Free account ends up Free with its Pro material stored):
+
+    * an exercise with 3 audio entries, a CAGED region at position 2 with marks, and 3 tablature
+      variations;
+    * a plan (the account's active plan, or a new active one) with a block of that exercise whose
+      Note Reader is on.
+
+  Returns `%{exercise: ..., plan: ..., block: ...}`. Options: `:name` of the exercise.
+  """
+  @spec seed_pro_material(Scope.t(), keyword()) :: %{
+          exercise: Exercise.t(),
+          plan: Plan.t(),
+          block: map()
+        }
+  def seed_pro_material(%Scope{user: %User{id: id} = user} = scope, opts \\ []) do
+    previous = Repo.one!(from u in User, where: u.id == ^id, select: u.tier)
+    set_tier(user, :pro)
+
+    try do
+      fretboard =
+        TemplateMaterialFixtures.fretboard_attrs(%{
+          "region" => ExercisesFixtures.default_region(%{"kind" => "caged", "position" => 2}),
+          "marks" => [
+            %{"string" => 6, "fret" => 3, "type" => "root"},
+            %{"string" => 5, "fret" => 5, "type" => "note"}
+          ]
+        })
+
+      attrs =
+        ExercisesFixtures.exercise_attrs_with_tablature(
+          [
+            tablatures:
+              for label <- ~w(One Two Three) do
+                %{"label" => label, "notes" => [[6, 1, 5, nil]]}
+              end
+          ],
+          Map.take(Map.new(opts), [:name])
+        )
+        |> Map.put("audio_items", ExercisesFixtures.audio_attrs(3))
+        |> Map.put("fretboard", Jason.encode!(fretboard))
+
+      {:ok, exercise, _warnings} = Fretmonk.Exercises.create_exercise(scope, attrs)
+
+      plan = PlansFixtures.plan_fixture(scope, name: "Pro material plan", active: true)
+      block = PlansFixtures.block_fixture(scope, plan, exercise)
+
+      {:ok, _} =
+        Plans.apply_change(
+          scope,
+          PlansFixtures.change(
+            scope,
+            "set_tool",
+            %{"block_id" => block.id, "tool" => "note_reader", "on" => true},
+            plan
+          )
+        )
+
+      %{exercise: exercise, plan: plan, block: Map.put(block, :tools, [:note_reader])}
+    after
+      set_tier(user, previous)
     end
   end
 

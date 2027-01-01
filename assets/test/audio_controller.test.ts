@@ -1,5 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {recordFeatureUse} from "../js/feature_use"
+import {createAudioView} from "../js/audio_player/view"
+import {closeExplanation} from "../js/pro_tools"
 import {AudioController} from "../js/audio_player/controller"
 import type {AudioItem} from "../js/audio_player/audio_model"
 import {fakeAudioFactory, type FakeAudioOptions} from "./support/fake_audio"
@@ -372,5 +374,41 @@ describe("feature use signals (058)", () => {
     ctx.controller.pause()
     ctx.controller.setRate(0.5)
     expect(used()).toEqual([])
+  })
+})
+
+describe("locked audio speed (Pro)", () => {
+  afterEach(() => closeExplanation())
+
+  function view(locked: string[]) {
+    const {controller} = setup()
+    const audioView = createAudioView(controller, document.body, {waveform: false, locked: new Set(locked)})
+    audioView.setItems([ITEM])
+    controller.select(ITEM, {play: false})
+    return controller
+  }
+  const byId = (id: string) => document.getElementById(id) as HTMLElement
+
+  it("marks the speed group Pro and keeps the rate at 1 when another option is chosen", () => {
+    const controller = view(["audio_speed"])
+    expect(byId("practice-audio-pro-tag").textContent).toBe("Pro")
+    expect(byId("practice-audio-speeds").getAttribute("data-pro-locked")).toBe("true")
+    byId("practice-audio-speed-0_75").click()
+    expect(controller.state.rate).toBe(1)
+    expect(byId("pro-explanation").dataset.capability).toBe("audio_speed")
+  })
+
+  it("leaves play and loop unchanged", () => {
+    const controller = view(["audio_speed"])
+    byId("practice-audio-play").click()
+    expect(controller.state.status).not.toBe("idle")
+    expect(document.getElementById("pro-explanation")).toBeNull()
+  })
+
+  it("renders no mark and changes the rate as before when nothing is locked", () => {
+    const controller = view([])
+    expect(document.getElementById("practice-audio-pro-tag")).toBeNull()
+    byId("practice-audio-speed-0_75").click()
+    expect(controller.state.rate).toBe(0.75)
   })
 })

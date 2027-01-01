@@ -800,5 +800,17 @@
   "note_reader.in_use.title": "O microfone está em uso.",
   "note_reader.in_use.text": "Outro programa ou aba está usando o microfone. Feche-o e tente de novo. O resto da sessão continua funcionando.",
   "note_reader.unsupported.title": "Nenhum microfone disponível neste navegador.",
-  "note_reader.unsupported.text": "Este navegador não consegue abrir o microfone. Tente uma versão atual do Chrome, Edge, Firefox ou Safari. O resto da sessão continua funcionando."
+  "note_reader.unsupported.text": "Este navegador não consegue abrir o microfone. Tente uma versão atual do Chrome, Edge, Firefox ou Safari. O resto da sessão continua funcionando.",
+  "pro.tag": "Pro",
+  "pro.close": "Fechar",
+  "pro.explain.lead": "Parte do Pro.",
+  "pro.explain.add_backing_audio": "Adiciona uma base de áudio ao exercício, para você praticar junto.",
+  "pro.explain.audio_speed": "Toca a base de áudio mais devagar ou mais rápido, sem mudar o tom.",
+  "pro.explain.clip_speed": "Toca o vídeo mais devagar ou mais rápido enquanto você pratica um trecho.",
+  "pro.explain.edit_caged": "Marca uma forma e uma posição do CAGED no diagrama do braço.",
+  "pro.explain.edit_drawings": "Deixa você desenhar suas próprias marcas no diagrama do braço.",
+  "pro.explain.edit_fretboard_regions": "Limita o diagrama do braço a uma faixa de casas ou a notas por corda.",
+  "pro.explain.note_reader": "Escuta pelo microfone e confere as notas que você toca.",
+  "pro.explain.speed_trainer": "Aumenta o andamento do metrônomo aos poucos enquanto você toca.",
+  "pro.error.what_to_do": "Remova ou mantenha como estava."
 }

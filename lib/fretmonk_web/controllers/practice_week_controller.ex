@@ -31,7 +31,8 @@ defmodule FretmonkWeb.PracticeWeekController do
   end
 
   # `max_kept_takes` travels with the week so an offline start uses the tier the server last gave
-  # (068, FR-015); it is absent when the account has no limit.
+  # (068, FR-015); it is absent when the account has no limit. `locked_tools` does the same for the
+  # Pro tools the tier lacks (069, FR-018); it is absent when none is locked.
   defp body(week, scope) do
     week
     |> Map.merge(%{
@@ -40,7 +41,11 @@ defmodule FretmonkWeb.PracticeWeekController do
       csrf_token: Plug.CSRFProtection.get_csrf_token()
     })
     |> put_max_kept_takes(Entitlements.limit(scope, :kept_takes_per_exercise))
+    |> put_locked_tools(Entitlements.locked_tools(scope))
   end
+
+  defp put_locked_tools(body, []), do: body
+  defp put_locked_tools(body, locked), do: Map.put(body, :locked_tools, locked)
 
   defp put_max_kept_takes(body, max) when is_integer(max), do: Map.put(body, :max_kept_takes, max)
   defp put_max_kept_takes(body, :unlimited), do: body

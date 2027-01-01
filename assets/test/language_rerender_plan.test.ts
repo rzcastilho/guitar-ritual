@@ -3,6 +3,7 @@ import {Board, type BoardIO, type LoadReply} from "../js/plan/board"
 import {PlanLibrary} from "../js/plan/library"
 import type {ServerBlock} from "../js/plan/model"
 import type {Reply} from "../js/plan/sync"
+import {closeExplanation} from "../js/pro_tools"
 
 const MONDAY = new Date("2026-12-08T01:00:00Z")
 
@@ -20,10 +21,10 @@ const changeLanguage = (lang: string) => {
 }
 const order = () => Array.from(document.querySelectorAll("#day-3 .plan-block")).map(node => node.id)
 
-function mountBoard() {
+function mountBoard(locked: string[] = []) {
   document.body.innerHTML = `
     <p id="plan-summary"><span id="week-total"></span><span id="study-days"></span></p>
-    <div id="plan-board-p1" class="plan-board" data-plan-id="p1"></div>
+    <div id="plan-board-p1" class="plan-board" data-plan-id="p1" data-locked-tools='${JSON.stringify(locked)}'></div>
     <div id="plan-save-indicator" role="status"></div><div id="plan-alert" role="alert"></div>`
   const pushed: {event: string; reply: (reply: Reply | LoadReply) => void}[] = []
   const io: BoardIO = {push: (event, _payload, reply) => pushed.push({event, reply})}
@@ -58,6 +59,24 @@ describe("plan board re-render on language change", () => {
     expect(board.state).toBe(state)
     expect(order()).toEqual(before)
     expect(board.state?.selectedDay).toBe(state?.selectedDay)
+    board.destroy()
+  })
+
+  it("re-renders the Pro tag and an open explanation in the new language (069)", () => {
+    const board = mountBoard(["note_reader"])
+    document.getElementById("block-a-select")!.click()
+    document.getElementById("block-note_reader")!.click()
+    expect(text("#pro-explanation .notice-title")).toBe("Parte do Pro.")
+    expect(text("#block-note_reader-pro-tag")).toBe("Pro")
+
+    changeLanguage("en-US")
+
+    expect(text("#pro-explanation .notice-title")).toBe("Part of Pro.")
+    expect(text("#pro-explanation .notice-body")).toContain("Listens through the microphone")
+    expect(document.getElementById("pro-explanation-close")?.getAttribute("aria-label")).toBe("Close")
+    expect(text("#block-note_reader-pro-tag")).toBe("Pro")
+    expect(document.getElementById("block-note_reader")?.getAttribute("aria-pressed")).toBe("false")
+    closeExplanation()
     board.destroy()
   })
 

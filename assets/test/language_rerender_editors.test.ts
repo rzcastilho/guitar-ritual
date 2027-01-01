@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {mountEditor as mountTab, type EditorHandle as TabHandle} from "../js/tablature/editor"
 import {mountEditor as mountFret, type EditorHandle as FretHandle} from "../js/fretboard/editor"
 import {ExerciseEditor} from "../js/exercise_editor"
+import {closeExplanation} from "../js/pro_tools"
 
 const lang = (value: string) => {
   document.documentElement.lang = value

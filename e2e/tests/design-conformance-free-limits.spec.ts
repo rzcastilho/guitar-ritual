@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { brandX, expectedBrandX, mainContentBox } from "../support/container";
 import { expectNoPageHScroll } from "../support/layout";
 import { fillExercise, openList, openNewExercise, signInFresh } from "../support/exercises";
 import { loadStarterPlans } from "../support/gallery";
-import { openPlans } from "../support/plans";
+import { openPlanBoard, openPlans, seedPlan } from "../support/plans";
 import { WEDNESDAY_NOON_UTC, openProgress, seedCompletedSessions } from "../support/progress";
-import { openPractice } from "../support/practice";
+import { TUESDAY_NOON, openPractice } from "../support/practice";
 import { openRecorder, recordFor, recorder } from "../support/recorder";
 import { expectTargetsLargeEnough } from "../support/targets";
 import { emulateScheme, type Scheme } from "../support/theme";
@@ -35,7 +36,7 @@ async function post(page: Page, path: string, form: Record<string, string>) {
 const setTier = (page: Page, tier: "free" | "pro") => post(page, "/__test__/tier", { tier });
 
 // The state is on screen when this runs; it is measured at 1440 and 320, light and dark.
-async function expectConformant(page: Page, notice: string) {
+async function expectConformant(page: Page, notice: string, { targets = true } = {}) {
   for (const scheme of SCHEMES) {
     await emulateScheme(page, scheme);
     for (const { width, height } of VIEWS) {
@@ -47,7 +48,7 @@ async function expectConformant(page: Page, notice: string) {
           expect(Math.abs((await mainContentBox(page)).width - 1360)).toBeLessThanOrEqual(2);
         }
         await expectNoPageHScroll(page);
-        await expectTargetsLargeEnough(page);
+        if (targets) await expectTargetsLargeEnough(page);
       });
     }
   }
@@ -146,5 +147,114 @@ test.describe("free limits: practice", () => {
     await page.locator("#recorder-start").click();
     await expect(page.locator("#recorder-kept-limit-notice")).toBeVisible();
     await expectConformant(page, "#recorder-kept-limit-notice");
+  });
+});
+
+// Feature 069 (design system, Principle VIII): on a Free account the Pro tag (02 §8, Tag) and the
+// Pro explanation (02 §8, Informational notice, in the flow, no dialog) keep the container, no
+// sideways scroll and 44-point targets at 1440 and 320, in light and dark; both pass the contrast rule,
+// the marked control shows a focus indicator, and the explanation never sits over the timer.
+
+async function expectProContrast(page: Page, ...selectors: string[]) {
+  for (const scheme of SCHEMES) {
+    await emulateScheme(page, scheme);
+    for (const { width, height } of VIEWS) {
+      await page.setViewportSize({ width, height });
+      let axe = new AxeBuilder({ page }).withRules(["color-contrast"]);
+      for (const selector of selectors) axe = axe.include(selector);
+      const results = await axe.analyze();
+      expect(results.violations, `${width} ${scheme}`).toEqual([]);
+    }
+  }
+}
+
+async function expectFocusIndicator(page: Page, control: string) {
+  const handle = await page.locator(control).elementHandle();
+  await handle!.scrollIntoViewIfNeeded();
+  await handle!.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const shown = await handle!.evaluate((e) => {
+    const s = getComputedStyle(e);
+    return (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== "none";
+  });
+  expect(shown, `${control} shows a focus indicator`).toBe(true);
+}
+
+// The close button of the explanation is the only control the feature adds; the marked controls keep their own size.
+async function expectCloseTarget(page: Page) {
+  for (const { width, height } of VIEWS) {
+    await page.setViewportSize({ width, height });
+    const box = await page.locator("#pro-explanation-close").boundingBox();
+    expect(box, `close at ${width}`).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(43.5);
+    expect(box!.height).toBeGreaterThanOrEqual(43.5);
+  }
+}
+
+// The explanation lives in the flow: it may push the timer, never cover it.
+async function expectNotOverTimer(page: Page) {
+  const timer = await page.locator("#practice-timer").boundingBox();
+  const notice = await page.locator("#pro-explanation").boundingBox();
+  expect(timer).not.toBeNull();
+  expect(notice).not.toBeNull();
+  const apart = notice!.y >= timer!.y + timer!.height - 1 || timer!.y >= notice!.y + notice!.height - 1 || notice!.x >= timer!.x + timer!.width - 1 || timer!.x >= notice!.x + notice!.width - 1;
+  expect(apart, "the explanation does not overlap the timer").toBe(true);
+}
+
+test.describe("pro tools: free states", () => {
+  test.use({ locale: "en-US", timezoneId: "America/Sao_Paulo" });
+
+  test("practice: the Note Reader well marked Pro with its explanation open", async ({ page }) => {
+    await page.clock.install({ time: TUESDAY_NOON });
+    await signInFresh(page);
+    await setTier(page, "pro");
+    await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 10, tools: ["metronome", "note_reader"] }]);
+    await setTier(page, "free");
+    await openPractice(page);
+
+    await expect(page.locator("#pro-tag-note_reader")).toHaveText("Pro");
+    await page.locator("#note-reader-allow, #note-reader-start").first().click();
+    await expect(page.locator("#pro-explanation")).toBeVisible();
+    await expectNotOverTimer(page);
+    await expectConformant(page, "#pro-tag-note_reader", { targets: false });
+    await expectConformant(page, "#pro-explanation", { targets: false });
+    await expectCloseTarget(page);
+    await expectNotOverTimer(page);
+    await expectProContrast(page, "#pro-tag-note_reader", "#pro-explanation");
+    await expectFocusIndicator(page, "#pro-explanation-close");
+    await expect(page.locator("#practice-timer")).toBeVisible();
+  });
+
+  test("editor: the audio Add marked Pro with its explanation open", async ({ page }) => {
+    await signInFresh(page);
+    await setTier(page, "free");
+    await openNewExercise(page);
+
+    await expect(page.locator("#add-audio-pro-tag")).toHaveText("Pro");
+    await page.locator("#add-audio").click();
+    await expect(page.locator("#pro-explanation")).toBeVisible();
+    await expectConformant(page, "#add-audio-pro-tag");
+    await expectConformant(page, "#pro-explanation", { targets: false });
+    await expectCloseTarget(page);
+    await expectProContrast(page, "#add-audio-pro-tag", "#pro-explanation");
+    await expectFocusIndicator(page, "#add-audio");
+  });
+
+  test("plan: the Note Reader chip marked Pro with its explanation open", async ({ page }) => {
+    await signInFresh(page);
+    await setTier(page, "free");
+    await seedPlan(page, [{ day: 2, count: 1, duration_minutes: 15 }], { name: "Pro conformance", active: true });
+    await openPlanBoard(page);
+    await page.locator("#day-2 .plan-block-select").first().click();
+
+    await expect(page.locator("#block-note_reader-pro-tag")).toHaveText("Pro");
+    await page.locator("#block-note_reader").click();
+    await expect(page.locator("#pro-explanation")).toBeVisible();
+    await expectConformant(page, "#block-note_reader-pro-tag");
+    await expectConformant(page, "#pro-explanation", { targets: false });
+    await expectCloseTarget(page);
+    await expectProContrast(page, "#block-note_reader-pro-tag", "#pro-explanation");
+    await expectFocusIndicator(page, "#block-note_reader");
   });
 });
