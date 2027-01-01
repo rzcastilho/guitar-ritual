@@ -66,7 +66,9 @@ config :fretmonk, Oban,
        # (spec 070, billing-api.md "Workers")
        {"* * * * *", Fretmonk.Billing.Workers.EndPaidPeriods},
        {"* * * * *", Fretmonk.Billing.Workers.ExpirePixCodes},
-       {"0 * * * *", Fretmonk.Billing.Workers.DispatchPixReminders}
+       {"0 * * * *", Fretmonk.Billing.Workers.DispatchPixReminders},
+       # Renewal graces whose last day passed without a payment (spec 071, R-05)
+       {"* * * * *", Fretmonk.Billing.Workers.ExpireRenewalGraces}
      ]}
   ]
 
@@ -104,10 +106,19 @@ config :fretmonk, Fretmonk.Entitlements,
     {:usd, :yearly} => 3900,
     {:brl, :monthly} => nil,
     {:brl, :yearly} => nil
-  }
+  },
+  # Spec 071 (data-model.md § 8): a failed renewal keeps Pro for 7 days and the company retries at
+  # least 3 times, the last within the final 24 hours; a screen waits 5 s for the company before it
+  # says "not done". The seller named on receipts is unset here, so sales cannot open until the
+  # team sets it (config/runtime.exs reads it from the environment in production).
+  renewal_grace_days: 7,
+  minimum_renewal_retries: 3,
+  provider_wait_ms: 5_000,
+  seller: %{name: nil, identification: nil}
 
-# Sales open only when in-product cancelling exists (spec 070, R-03); feature 004 turns this on.
-config :fretmonk, :cancel_in_product, false
+# Sales open only when in-product cancelling exists (spec 070, R-03); feature 071 delivers it
+# (R-14). Sales still stay closed until the team opens them, sets the prices and the seller name.
+config :fretmonk, :cancel_in_product, true
 
 # Payments (spec 070, R-01, R-02): the company adapter is chosen per env (config/runtime.exs for
 # prod, the simulator in dev/test/e2e); a Pix code is valid for 30 minutes.

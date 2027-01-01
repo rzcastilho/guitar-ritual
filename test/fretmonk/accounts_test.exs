@@ -67,6 +67,51 @@ defmodule Fretmonk.AccountsTest do
     end
   end
 
+  describe "account deletion and the subscription" do
+    import Fretmonk.BillingFixtures, only: [free!: 1]
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.SubscriptionFixtures
+
+    alias Fretmonk.Billing.Subscription
+    alias Fretmonk.Billing.Workers.CancelDeletedSubscription
+
+    test "delete_own_account/1 ends the subscription and queues its cancellation in one step" do
+      user = free!(user_fixture())
+      sub = card_account!(user)
+
+      assert {:ok, _} = Accounts.delete_own_account(scope_fixture(user))
+
+      assert Repo.get(User, user.id) == nil
+
+      assert %{state: :ended, ended_reason: :account_deleted, user_id: nil} =
+               Repo.get!(Subscription, sub.id)
+
+      assert_enqueued(
+        worker: CancelDeletedSubscription,
+        args: %{"subscription_ref" => sub.provider_subscription_ref}
+      )
+
+      refute_enqueued(worker: Fretmonk.Billing.Workers.DeliverSubscriptionEmail)
+    end
+
+    test "a deletion that fails leaves the subscription and the queue untouched" do
+      user = free!(user_fixture())
+      sub = card_account!(user)
+
+      FaultInjection.fail_next!(:account_delete, user.id)
+      assert {:error, :failed} = Accounts.delete_own_account(scope_fixture(user))
+
+      assert Repo.get!(Subscription, sub.id).state == :active
+      assert all_enqueued(worker: CancelDeletedSubscription) == []
+    end
+
+    test "an account without a subscription deletes as before" do
+      user = user_fixture()
+      assert {:ok, _} = Accounts.delete_own_account(scope_fixture(user))
+      assert all_enqueued(worker: CancelDeletedSubscription) == []
+    end
+  end
+
   describe "account deletion and publications" do
     alias Fretmonk.Publications.Publication
     alias Fretmonk.Plans.Plan

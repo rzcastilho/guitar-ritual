@@ -84,9 +84,19 @@ if Application.compile_env(:fretmonk, :simulated_payments, false) do
     for the period that starts at `period_start`. The event id follows the period, so sending it
     again is the same delivery twice.
     """
-    @spec renew(Purchase.t(), DateTime.t(), DateTime.t()) :: [pos_integer()]
-    def renew(%Purchase{} = purchase, %DateTime{} = period_start, now \\ DateTime.utc_now()) do
+    @spec renew(Purchase.t(), DateTime.t(), DateTime.t(), map()) :: [pos_integer()]
+    def renew(
+          %Purchase{} = purchase,
+          %DateTime{} = period_start,
+          now \\ DateTime.utc_now(),
+          terms \\ %{}
+        ) do
       start = DateTime.to_unix(period_start)
+
+      # A scheduled plan switch changes what the company charges from its start (spec 071, FR-012).
+      plan = Map.get(terms, :plan, purchase.plan)
+      amount = Map.get(terms, :amount, purchase.amount)
+      currency = Map.get(terms, :currency, purchase.currency)
 
       [
         send_event(
@@ -95,14 +105,14 @@ if Application.compile_env(:fretmonk, :simulated_payments, false) do
           |> put_in(["data", "object"], %{
             "id" => "in_renewal_#{start}_" <> purchase.id,
             "subscription" => subscription_ref(purchase),
-            "amount_paid" => purchase.amount,
-            "currency" => Atom.to_string(purchase.currency),
+            "amount_paid" => amount,
+            "currency" => Atom.to_string(currency),
             "lines" => %{
               "data" => [
                 %{
                   "period" => %{
                     "start" => start,
-                    "end" => period_start |> Period.add(purchase.plan) |> DateTime.to_unix()
+                    "end" => period_start |> Period.add(plan) |> DateTime.to_unix()
                   }
                 }
               ]
@@ -113,6 +123,131 @@ if Application.compile_env(:fretmonk, :simulated_payments, false) do
         )
       ]
     end
+
+    # The simulated company retries a failed renewal at +1, +3 and +5 days and a last time at
+    # +6 days 23 hours: at least three retries, the last one within the final 24 hours of a 7-day
+    # grace (spec 071, FR-008, R-05).
+    @retry_offsets_s [1, 3, 5] |> Enum.map(&(&1 * 86_400)) |> Kernel.++([6 * 86_400 + 23 * 3_600])
+
+    @doc "The instants, after the due instant, at which the simulated company retries a failed renewal."
+    @spec retry_schedule(DateTime.t()) :: [DateTime.t()]
+    def retry_schedule(%DateTime{} = due_at),
+      do: Enum.map(@retry_offsets_s, &DateTime.add(due_at, &1, :second))
+
+    @doc """
+    Sends `invoice.payment_failed` for the renewal due at `due_at`; `attempt` is the company's
+    attempt count. The invoice follows the due instant, so attempts of one renewal are one invoice
+    and a repeat of an attempt is the same delivery twice.
+    """
+    @spec payment_failed(Purchase.t(), DateTime.t(), pos_integer()) :: [pos_integer()]
+    def payment_failed(%Purchase{} = purchase, %DateTime{} = due_at, attempt \\ 1)
+        when is_integer(attempt) and attempt >= 1 do
+      start = DateTime.to_unix(due_at)
+
+      [
+        send_event(
+          purchase
+          |> event_for("invoice.payment_failed", "failed_#{start}_#{attempt}")
+          |> put_in(["data", "object"], %{
+            "id" => invoice_ref(purchase, due_at),
+            "subscription" => subscription_ref(purchase),
+            "amount_due" => purchase.amount,
+            "currency" => Atom.to_string(purchase.currency),
+            "attempt_count" => attempt,
+            "billing_reason" => "subscription_cycle",
+            "lines" => %{
+              "data" => [
+                %{
+                  "period" => %{
+                    "start" => start,
+                    "end" => due_at |> Period.add(purchase.plan) |> DateTime.to_unix()
+                  }
+                }
+              ]
+            },
+            "subscription_details" => %{"metadata" => %{"purchase_id" => purchase.id}}
+          })
+        )
+      ]
+    end
+
+    @doc "The invoice the simulated company raises for the renewal due at `due_at`."
+    @spec invoice_ref(Purchase.t(), DateTime.t()) :: String.t()
+    def invoice_ref(%Purchase{id: id}, %DateTime{} = due_at),
+      do: "in_renewal_#{DateTime.to_unix(due_at)}_" <> id
+
+    @doc """
+    Sends `customer.subscription.updated` with what the company holds now (`status`,
+    `cancel_at_period_end`, `current_period_end` as a `DateTime`, `schedule`); the version tags
+    the event id, so two updates are two deliveries.
+    """
+    @spec subscription_updated(Purchase.t(), map(), String.t()) :: [pos_integer()]
+    def subscription_updated(%Purchase{} = purchase, attrs, version \\ "1") when is_map(attrs) do
+      object =
+        %{
+          "id" => subscription_ref(purchase),
+          "status" => Map.get(attrs, :status, "active"),
+          "cancel_at_period_end" => Map.get(attrs, :cancel_at_period_end, false),
+          "current_period_end" => unix(Map.get(attrs, :current_period_end)),
+          "schedule" => Map.get(attrs, :schedule)
+        }
+
+      [
+        send_event(
+          purchase
+          |> event_for("customer.subscription.updated", "updated_#{version}")
+          |> put_in(["data", "object"], object)
+        )
+      ]
+    end
+
+    @doc "Sends `customer.subscription.deleted`: the subscription ended at the company."
+    @spec subscription_deleted(Purchase.t()) :: [pos_integer()]
+    def subscription_deleted(%Purchase{} = purchase) do
+      [
+        send_event(
+          purchase
+          |> event_for("customer.subscription.deleted", "deleted")
+          |> put_in(["data", "object"], %{"id" => subscription_ref(purchase)})
+        )
+      ]
+    end
+
+    @doc "Sends the completion of a card-change (setup) session that the owner finished."
+    @spec setup_completed(Purchase.t(), String.t()) :: [pos_integer()]
+    def setup_completed(%Purchase{} = purchase, session_ref) when is_binary(session_ref) do
+      [
+        send_event(
+          purchase
+          |> event_for("checkout.session.completed", "setup_done_" <> session_ref)
+          |> put_in(["data", "object"], %{
+            "id" => session_ref,
+            "mode" => "setup",
+            "setup_intent" => "seti_" <> session_ref,
+            "metadata" => %{"subscription_ref" => subscription_ref(purchase)}
+          })
+        )
+      ]
+    end
+
+    @doc "Sends the expiry of a card-change (setup) session the owner abandoned."
+    @spec setup_expired(Purchase.t(), String.t()) :: [pos_integer()]
+    def setup_expired(%Purchase{} = purchase, session_ref) when is_binary(session_ref) do
+      [
+        send_event(
+          purchase
+          |> event_for("checkout.session.expired", "setup_expired_" <> session_ref)
+          |> put_in(["data", "object"], %{
+            "id" => session_ref,
+            "mode" => "setup",
+            "metadata" => %{"subscription_ref" => subscription_ref(purchase)}
+          })
+        )
+      ]
+    end
+
+    defp unix(%DateTime{} = at), do: DateTime.to_unix(at)
+    defp unix(_none), do: nil
 
     @doc "The reference the company gives the subscription of `purchase`."
     @spec subscription_ref(Purchase.t()) :: String.t()

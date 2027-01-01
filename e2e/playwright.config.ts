@@ -47,6 +47,8 @@ const mediaSpecs = /\/(clips-.*|clip-player-real|audio-.*)\.spec\.ts$/;
 const plansSpecs = /\/(plan-.*|plans-.*|progress.*)\.spec\.ts$/;
 const billingSpecs = /\/billing-.*\.spec\.ts$/;
 const billingSalesClosedSpec = specFile(["billing-sales-closed"]);
+// `billing-failures` also switches the company down for a moment, so it takes its turn here too.
+const billingProviderDownSpec = specFile(["billing-subscription-provider-down", "billing-failures"]);
 
 const desktop = { ...devices["Desktop Chrome"] };
 
@@ -101,7 +103,22 @@ const projects = [
     workers: 1,
     use: desktop,
   },
-  { name: "billing", testMatch: billingSpecs, testIgnore: billingSalesClosedSpec, use: desktop },
+  {
+    // Switches the simulated payment company down (and slow) for seconds at a time, and that switch
+    // is global to the server: every other billing spec would fail to start a payment meanwhile. So
+    // it runs alone on one worker, after `billing-sales-closed` and before `billing`.
+    name: "billing-provider-down",
+    testMatch: billingProviderDownSpec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    name: "billing",
+    testMatch: billingSpecs,
+    testIgnore: [billingSalesClosedSpec, billingProviderDownSpec],
+    use: desktop,
+  },
   {
     name: "shell",
     testIgnore: otherSpecs,
@@ -208,6 +225,11 @@ const dependenciesOf = (name: string): string[] => {
   return index === 0 ? [] : groups[index - 1].projects;
 };
 
+// Inside the billing group the two specs that change what every billing spec shares run first, one
+// after the other: the closed shop, then the company's down switch.
+const billingDependencies = (name: string): string[] =>
+  name === "billing-provider-down" ? ["billing-sales-closed"] : name === "billing" ? ["billing-provider-down"] : [];
+
 export default defineConfig({
   testDir: "./tests",
   outputDir: "./results",
@@ -236,7 +258,7 @@ export default defineConfig({
   globalSetup: "./support/reset-templates.ts",
   projects: projects.map((project) => ({
     ...project,
-    dependencies: [...dependenciesOf(project.name), ...(project.name === "billing" ? ["billing-sales-closed"] : [])],
+    dependencies: [...dependenciesOf(project.name), ...billingDependencies(project.name)],
   })),
   webServer: {
     command: "../scripts/e2e/start_prod.sh",

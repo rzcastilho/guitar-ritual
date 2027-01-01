@@ -301,4 +301,47 @@ defmodule FretmonkWeb.ShellComponentsTest do
                0
     end
   end
+
+  describe "account_menu/1 Subscription link (spec 071, FR-001)" do
+    defp member_menu(user) do
+      doc(
+        render_component(&FretmonkWeb.AccountMenu.account_menu/1,
+          current_scope: %Fretmonk.Accounts.Scope{user: user}
+        )
+      )
+    end
+
+    setup do
+      %{user: Fretmonk.AccountsFixtures.user_with_methods(:google, name: "A")}
+    end
+
+    test "an account that ever paid sees Subscription, not the Pro link, sales open or closed",
+         %{user: user} do
+      Fretmonk.SubscriptionFixtures.card_account!(user)
+
+      for open? <- [true, false] do
+        Fretmonk.Billing.Sales.put(open?, "test")
+        doc = member_menu(user)
+
+        assert attrs(doc, "#account-menu-subscription", "href") == ["/account/subscription"]
+        assert doc |> LazyHTML.query("#account-menu-pro") |> Enum.count() == 0
+      end
+    end
+
+    test "a never-paid account sees the Pro link while sales are open", %{user: user} do
+      Fretmonk.Billing.Sales.put(true, "test")
+      doc = member_menu(user)
+
+      assert attrs(doc, "#account-menu-pro", "href") == ["/account/pro"]
+      assert doc |> LazyHTML.query("#account-menu-subscription") |> Enum.count() == 0
+    end
+
+    test "a never-paid account sees neither while sales are closed", %{user: user} do
+      Fretmonk.Billing.Sales.put(false, "test")
+      doc = member_menu(user)
+
+      assert doc |> LazyHTML.query("#account-menu-pro") |> Enum.count() == 0
+      assert doc |> LazyHTML.query("#account-menu-subscription") |> Enum.count() == 0
+    end
+  end
 end

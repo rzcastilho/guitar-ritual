@@ -140,7 +140,7 @@ msgstr "Fretmonk can't be opened without internet. Check your connection and try
 msgid "offline.notice.try_again"
 msgstr "Try again"
 
-#: lib/fretmonk/accounts.ex:279
+#: lib/fretmonk/accounts.ex:280
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr "Person"
@@ -160,12 +160,12 @@ msgstr "Continue"
 msgid "sign_in.popup.working"
 msgstr "Finishing sign-in…"
 
-#: lib/fretmonk_web/components/account_menu.ex:41
+#: lib/fretmonk_web/components/account_menu.ex:44
 #, elixir-autogen, elixir-format
 msgid "account.menu.open"
 msgstr "%{name}'s account menu"
 
-#: lib/fretmonk_web/components/account_menu.ex:132
+#: lib/fretmonk_web/components/account_menu.ex:143
 #: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
@@ -726,22 +726,22 @@ msgstr "Templates can't be changed. Use Customize to make your own copy."
 msgid "page_title.template"
 msgstr "Exercise template"
 
-#: lib/fretmonk_web/components/account_menu.ex:204
+#: lib/fretmonk_web/components/account_menu.ex:215
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr "Theme"
 
-#: lib/fretmonk_web/components/account_menu.ex:269
+#: lib/fretmonk_web/components/account_menu.ex:280
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr "System"
 
-#: lib/fretmonk_web/components/account_menu.ex:270
+#: lib/fretmonk_web/components/account_menu.ex:281
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr "Dark"
 
-#: lib/fretmonk_web/components/account_menu.ex:271
+#: lib/fretmonk_web/components/account_menu.ex:282
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr "Light"
@@ -1574,7 +1574,7 @@ msgstr "Plan deleted."
 msgid "plan.empty.pick_ready_made"
 msgstr "Pick a ready-made plan"
 
-#: lib/fretmonk/data_export.ex:226
+#: lib/fretmonk/data_export.ex:258
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:341
 #, elixir-autogen, elixir-format
@@ -2294,17 +2294,17 @@ msgstr[1] "%{count} videos"
 msgid "exercise.material.separator"
 msgstr " · "
 
-#: lib/fretmonk_web/components/account_menu.ex:243
+#: lib/fretmonk_web/components/account_menu.ex:254
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr "Session-end animation"
 
-#: lib/fretmonk_web/components/account_menu.ex:261
+#: lib/fretmonk_web/components/account_menu.ex:272
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr "Off"
 
-#: lib/fretmonk_web/components/account_menu.ex:260
+#: lib/fretmonk_web/components/account_menu.ex:271
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr "On"
@@ -3013,7 +3013,7 @@ msgstr "Loops"
 msgid "material.unavailable"
 msgstr "This material could not be shown."
 
-#: lib/fretmonk_web/components/account_menu.ex:175
+#: lib/fretmonk_web/components/account_menu.ex:186
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr "Language"
@@ -3049,7 +3049,7 @@ msgstr "%{count}th"
 msgid "format.ordinal.two"
 msgstr "%{count}nd"
 
-#: lib/fretmonk_web/components/account_menu.ex:113
+#: lib/fretmonk_web/components/account_menu.ex:124
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr "Export my data"
@@ -3155,82 +3155,82 @@ msgstr "Exporting needs a connection. It will be available again when you're bac
 msgid "account.export.page_title"
 msgstr "Export my data"
 
-#: lib/fretmonk_web/components/account_menu.ex:120
+#: lib/fretmonk_web/components/account_menu.ex:131
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr "Delete account"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:29
+#: lib/fretmonk_web/live/account_delete_live.ex:32
 #, elixir-autogen, elixir-format
 msgid "account.delete.page_title"
 msgstr "Delete account"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:50
+#: lib/fretmonk_web/live/account_delete_live.ex:55
 #, elixir-autogen, elixir-format
 msgid "account.delete.back"
 msgstr "Back to plan"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:54
+#: lib/fretmonk_web/live/account_delete_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "account.delete.title"
 msgstr "Delete account"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:57
+#: lib/fretmonk_web/live/account_delete_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "account.delete.subtitle"
 msgstr "This permanently erases your account and everything in it. It cannot be undone."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:63
+#: lib/fretmonk_web/live/account_delete_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.heading"
 msgstr "What will be erased"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:205
+#: lib/fretmonk_web/live/account_delete_live.ex:228
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.exercises"
 msgstr "Your exercises, with their clips, audio, tablature and fretboards"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:206
+#: lib/fretmonk_web/live/account_delete_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.plans"
 msgstr "Your plans"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:207
+#: lib/fretmonk_web/live/account_delete_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.blocks"
 msgstr "The blocks of every plan"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:208
+#: lib/fretmonk_web/live/account_delete_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.tempo_log"
 msgstr "Your tempo log entries"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:209
+#: lib/fretmonk_web/live/account_delete_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.sessions"
 msgstr "Your completed sessions"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:210
+#: lib/fretmonk_web/live/account_delete_live.ex:233
 #, elixir-autogen, elixir-format
 msgid "account.delete.erased.publications"
 msgstr "Your gallery publications"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:75
+#: lib/fretmonk_web/live/account_delete_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "account.delete.export.heading"
 msgstr "Export your data first"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:77
+#: lib/fretmonk_web/live/account_delete_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "account.delete.export.text"
 msgstr "Recommended first step: download a copy of your data before deleting."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:84
+#: lib/fretmonk_web/live/account_delete_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "account.delete.export.link"
 msgstr "Export my data"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:90
+#: lib/fretmonk_web/live/account_delete_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "account.delete.recordings"
 msgstr "Recordings stay on this device. They are outside our reach and remain until you clear your browser data."
@@ -3240,59 +3240,59 @@ msgstr "Recordings stay on this device. They are outside our reach and remain un
 msgid "account.delete.confirm_word"
 msgstr "DELETE"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:111
+#: lib/fretmonk_web/live/account_delete_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "account.delete.confirm_label"
 msgstr "Type %{word} to confirm"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:125
+#: lib/fretmonk_web/live/account_delete_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "account.delete.confirm_hint"
 msgstr "The button turns on when the word matches."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:137
+#: lib/fretmonk_web/live/account_delete_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "account.delete.cancel"
 msgstr "Cancel"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:148
+#: lib/fretmonk_web/live/account_delete_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "account.delete.action"
 msgstr "Delete my account"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:157
+#: lib/fretmonk_web/live/account_delete_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "account.delete.armed"
 msgstr "Ready to delete"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:158
-#: lib/fretmonk_web/live/account_delete_live.ex:170
+#: lib/fretmonk_web/live/account_delete_live.ex:177
+#: lib/fretmonk_web/live/account_delete_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "account.delete.busy"
 msgstr "Deleting your account…"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:182
+#: lib/fretmonk_web/live/account_delete_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "account.delete.error.title"
 msgstr "Your account could not be deleted."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:183
+#: lib/fretmonk_web/live/account_delete_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "account.delete.error.body"
 msgstr "Nothing was erased and you are still signed in. Check your connection and try again."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:185
+#: lib/fretmonk_web/live/account_delete_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "account.delete.retry"
 msgstr "Try again"
 
-#: lib/fretmonk_web/live/account_delete_live.ex:159
-#: lib/fretmonk_web/live/account_delete_live.ex:197
+#: lib/fretmonk_web/live/account_delete_live.ex:178
+#: lib/fretmonk_web/live/account_delete_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "account.delete.offline"
 msgstr "You are offline. Connect to the internet to delete your account."
 
-#: lib/fretmonk_web/live/account_delete_live.ex:130
+#: lib/fretmonk_web/live/account_delete_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "account.delete.mismatch"
 msgstr "The word does not match. Type it exactly as shown."
@@ -4404,12 +4404,12 @@ msgstr "today, practiced"
 msgid "progress.streak.failed"
 msgstr "Your streak could not be loaded. Reload the page to try again."
 
-#: lib/fretmonk_web/components/account_menu.ex:73
+#: lib/fretmonk_web/components/account_menu.ex:84
 #, elixir-autogen, elixir-format
 msgid "account.pro.menu"
 msgstr "Fretmonk Pro"
 
-#: lib/fretmonk_web/components/account_menu.ex:80
+#: lib/fretmonk_web/components/account_menu.ex:91
 #, elixir-autogen, elixir-format
 msgid "account.reminders.menu"
 msgstr "Reminders"
@@ -4584,37 +4584,37 @@ msgstr "Three reminders in a row could not be delivered, so we stopped sending t
 msgid "reminders.stopped.title"
 msgstr "Reminders stopped"
 
-#: lib/fretmonk_web/components/account_menu.ex:97
+#: lib/fretmonk_web/components/account_menu.ex:108
 #, elixir-autogen, elixir-format
 msgid "account.install.menu"
 msgstr "Install app"
 
-#: lib/fretmonk_web/components/account_menu.ex:101
+#: lib/fretmonk_web/components/account_menu.ex:112
 #, elixir-autogen, elixir-format
 msgid "account.install.step_menu"
 msgstr "Open your browser's menu, or the Share button on iPhone and iPad."
 
-#: lib/fretmonk_web/components/account_menu.ex:102
+#: lib/fretmonk_web/components/account_menu.ex:113
 #, elixir-autogen, elixir-format
 msgid "account.install.step_choose"
 msgstr "Choose \"Install app\" or \"Add to Home Screen\"."
 
-#: lib/fretmonk_web/components/account_menu.ex:103
+#: lib/fretmonk_web/components/account_menu.ex:114
 #, elixir-autogen, elixir-format
 msgid "account.install.step_open"
 msgstr "Open Fretmonk from the new icon."
 
-#: lib/fretmonk_web/components/account_menu.ex:105
+#: lib/fretmonk_web/components/account_menu.ex:116
 #, elixir-autogen, elixir-format
 msgid "account.install.other_browser"
 msgstr "If your browser has no such command, another browser on this device may offer it."
 
-#: lib/fretmonk_web/components/account_menu.ex:142
+#: lib/fretmonk_web/components/account_menu.ex:153
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.cancel"
 msgstr "Stay signed in"
 
-#: lib/fretmonk_web/components/account_menu.ex:139
+#: lib/fretmonk_web/components/account_menu.ex:150
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.confirm"
 msgstr "Sign out anyway"
@@ -4911,14 +4911,14 @@ msgid "sign_in_methods.last_hint"
 msgstr "This is your only way to sign in. Add another one before you remove this one."
 
 #: lib/fretmonk/accounts/method_notice_email.ex:109
-#: lib/fretmonk_web/components/account_menu.ex:155
+#: lib/fretmonk_web/components/account_menu.ex:166
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.email"
 msgstr "Email"
 
 #: lib/fretmonk/accounts/method_notice_email.ex:108
-#: lib/fretmonk_web/components/account_menu.ex:154
+#: lib/fretmonk_web/components/account_menu.ex:165
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.google"
@@ -5148,7 +5148,7 @@ msgstr "That address was not connected: you signed in with a different Google ac
 msgid "sign_in_methods.connect.not_connected.taken"
 msgstr "That address was not connected: another account already uses it."
 
-#: lib/fretmonk_web/components/account_menu.ex:87
+#: lib/fretmonk_web/components/account_menu.ex:98
 #, elixir-autogen, elixir-format
 msgid "account.sign_in_methods.menu"
 msgstr "Sign-in methods"
@@ -5158,102 +5158,102 @@ msgstr "Sign-in methods"
 msgid "sign_in_methods.offline"
 msgstr "You need a connection to change sign-in methods."
 
-#: lib/fretmonk_web/live/pro_live.ex:437
+#: lib/fretmonk_web/live/pro_live.ex:441
 #, elixir-autogen, elixir-format
 msgid "pro_page.age.label"
 msgstr "I confirm I am %{age} or older."
 
-#: lib/fretmonk_web/live/pro_live.ex:446
+#: lib/fretmonk_web/live/pro_live.ex:450
 #, elixir-autogen, elixir-format
 msgid "pro_page.age.required"
 msgstr "Tick the box to continue: you must be %{age} or older to pay."
 
-#: lib/fretmonk_web/live/pro_live.ex:392
+#: lib/fretmonk_web/live/pro_live.ex:396
 #, elixir-autogen, elixir-format
 msgid "pro_page.brazil.label"
 msgstr "I'm paying from Brazil"
 
-#: lib/fretmonk_web/live/pro_live.ex:491
+#: lib/fretmonk_web/live/pro_live.ex:495
 #, elixir-autogen, elixir-format
 msgid "pro_page.continue"
 msgstr "Continue to payment"
 
-#: lib/fretmonk_web/live/pro_live.ex:833
+#: lib/fretmonk_web/live/pro_live.ex:840
 #, elixir-autogen, elixir-format
 msgid "pro_page.currency.brl"
 msgstr "Brazilian reais"
 
-#: lib/fretmonk_web/live/pro_live.ex:832
+#: lib/fretmonk_web/live/pro_live.ex:839
 #, elixir-autogen, elixir-format
 msgid "pro_page.currency.usd"
 msgstr "US dollars"
 
-#: lib/fretmonk_web/live/pro_live.ex:327
+#: lib/fretmonk_web/live/pro_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "pro_page.free.title"
 msgstr "Free"
 
-#: lib/fretmonk_web/live/pro_live.ex:357
+#: lib/fretmonk_web/live/pro_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "pro_page.free_forever"
 msgstr "The daily practice loop stays free, always: your weekly plan, the timer, the fixed metronome, the tuner, the tempo log, this week's progress, and browsing, copying and publishing in the gallery."
 
-#: lib/fretmonk_web/live/pro_live.ex:296
+#: lib/fretmonk_web/live/pro_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "pro_page.lead"
 msgstr "Compare Free and Pro, then choose how you want to pay. You see the full price before anything is charged."
 
-#: lib/fretmonk_web/live/pro_live.ex:800
+#: lib/fretmonk_web/live/pro_live.ex:807
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.active_plans"
 msgstr "Active plans"
 
-#: lib/fretmonk_web/live/pro_live.ex:804
+#: lib/fretmonk_web/live/pro_live.ex:811
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.audio_links_per_exercise"
 msgstr "Audio links per exercise"
 
-#: lib/fretmonk_web/live/pro_live.ex:801
+#: lib/fretmonk_web/live/pro_live.ex:808
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.clips_per_exercise"
 msgstr "Clips per exercise"
 
-#: lib/fretmonk_web/live/pro_live.ex:798
+#: lib/fretmonk_web/live/pro_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.exercises"
 msgstr "Exercises"
 
-#: lib/fretmonk_web/live/pro_live.ex:812
+#: lib/fretmonk_web/live/pro_live.ex:819
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.history_weeks"
 msgstr "Weeks of history"
 
-#: lib/fretmonk_web/live/pro_live.ex:810
+#: lib/fretmonk_web/live/pro_live.ex:817
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.kept_takes_per_exercise"
 msgstr "Kept takes per exercise"
 
-#: lib/fretmonk_web/live/pro_live.ex:799
+#: lib/fretmonk_web/live/pro_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.plans"
 msgstr "Plans"
 
-#: lib/fretmonk_web/live/pro_live.ex:807
+#: lib/fretmonk_web/live/pro_live.ex:814
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.tablatures_per_exercise"
 msgstr "Tablatures per exercise"
 
-#: lib/fretmonk_web/live/pro_live.ex:829
+#: lib/fretmonk_web/live/pro_live.ex:836
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.card"
 msgstr "Card"
 
-#: lib/fretmonk_web/live/pro_live.ex:397
+#: lib/fretmonk_web/live/pro_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.legend"
 msgstr "Payment method"
 
-#: lib/fretmonk_web/live/pro_live.ex:830
+#: lib/fretmonk_web/live/pro_live.ex:837
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.pix"
 msgstr "Pix"
@@ -5264,175 +5264,177 @@ msgid "pro_page.page_title"
 msgstr "Fretmonk Pro"
 
 #: lib/fretmonk/billing/email.ex:109
-#: lib/fretmonk_web/live/pro_live.ex:826
+#: lib/fretmonk/billing/subscription_email.ex:190
+#: lib/fretmonk_web/live/pro_live.ex:833
 #, elixir-autogen, elixir-format
 msgid "pro_page.period.monthly"
 msgstr "One month"
 
 #: lib/fretmonk/billing/email.ex:110
-#: lib/fretmonk_web/live/pro_live.ex:827
+#: lib/fretmonk/billing/subscription_email.ex:189
+#: lib/fretmonk_web/live/pro_live.ex:834
 #, elixir-autogen, elixir-format
 msgid "pro_page.period.yearly"
 msgstr "One year"
 
-#: lib/fretmonk_web/live/pro_live.ex:424
+#: lib/fretmonk_web/live/pro_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix_reminder.label"
 msgstr "Email me 7 days before Pro ends. Pix does not renew, so this is the only reminder. Optional."
 
-#: lib/fretmonk_web/live/pro_live.ex:369
+#: lib/fretmonk_web/live/pro_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.legend"
 msgstr "Plan"
 
-#: lib/fretmonk_web/live/pro_live.ex:823
+#: lib/fretmonk_web/live/pro_live.ex:830
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.monthly"
 msgstr "Monthly"
 
-#: lib/fretmonk_web/live/pro_live.ex:824
+#: lib/fretmonk_web/live/pro_live.ex:831
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.yearly"
 msgstr "Yearly"
 
-#: lib/fretmonk_web/live/pro_live.ex:457
+#: lib/fretmonk_web/live/pro_live.ex:461
 #, elixir-autogen, elixir-format
 msgid "pro_page.privacy.link"
 msgstr "privacy policy"
 
-#: lib/fretmonk_web/live/pro_live.ex:340
+#: lib/fretmonk_web/live/pro_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "pro_page.pro.title"
 msgstr "Pro"
 
-#: lib/fretmonk_web/live/pro_live.ex:347
+#: lib/fretmonk_web/live/pro_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "pro_page.pro.tools"
 msgstr "Tools only on Pro"
 
-#: lib/fretmonk_web/live/pro_live.ex:589
-#: lib/fretmonk_web/live/pro_live.ex:758
+#: lib/fretmonk_web/live/pro_live.ex:596
+#: lib/fretmonk_web/live/pro_live.ex:765
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.currency"
 msgstr "Currency"
 
-#: lib/fretmonk_web/live/pro_live.ex:537
-#: lib/fretmonk_web/live/pro_live.ex:766
+#: lib/fretmonk_web/live/pro_live.ex:541
+#: lib/fretmonk_web/live/pro_live.ex:773
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.method"
 msgstr "Payment method"
 
-#: lib/fretmonk_web/live/pro_live.ex:542
-#: lib/fretmonk_web/live/pro_live.ex:594
-#: lib/fretmonk_web/live/pro_live.ex:774
+#: lib/fretmonk_web/live/pro_live.ex:546
+#: lib/fretmonk_web/live/pro_live.ex:601
+#: lib/fretmonk_web/live/pro_live.ex:781
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.next_charge"
 msgstr "Next charge: %{date}. It renews until you cancel."
 
-#: lib/fretmonk_web/live/pro_live.ex:599
-#: lib/fretmonk_web/live/pro_live.ex:688
-#: lib/fretmonk_web/live/pro_live.ex:779
+#: lib/fretmonk_web/live/pro_live.ex:606
+#: lib/fretmonk_web/live/pro_live.ex:695
+#: lib/fretmonk_web/live/pro_live.ex:786
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.no_renewal"
 msgstr "Pix does not renew by itself. Pro ends on %{date}."
 
-#: lib/fretmonk_web/live/pro_live.ex:529
-#: lib/fretmonk_web/live/pro_live.ex:581
-#: lib/fretmonk_web/live/pro_live.ex:679
-#: lib/fretmonk_web/live/pro_live.ex:762
+#: lib/fretmonk_web/live/pro_live.ex:533
+#: lib/fretmonk_web/live/pro_live.ex:588
+#: lib/fretmonk_web/live/pro_live.ex:686
+#: lib/fretmonk_web/live/pro_live.ex:769
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.period"
 msgstr "Period"
 
-#: lib/fretmonk_web/live/pro_live.ex:533
-#: lib/fretmonk_web/live/pro_live.ex:585
-#: lib/fretmonk_web/live/pro_live.ex:675
-#: lib/fretmonk_web/live/pro_live.ex:754
+#: lib/fretmonk_web/live/pro_live.ex:537
+#: lib/fretmonk_web/live/pro_live.ex:592
+#: lib/fretmonk_web/live/pro_live.ex:682
+#: lib/fretmonk_web/live/pro_live.ex:761
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.price"
 msgstr "Price"
 
-#: lib/fretmonk_web/live/pro_live.ex:771
+#: lib/fretmonk_web/live/pro_live.ex:778
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.starts"
 msgstr "This period starts on %{date}, when your current Pro period ends. You lose no paid day."
 
-#: lib/fretmonk_web/live/pro_live.ex:751
+#: lib/fretmonk_web/live/pro_live.ex:758
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.title"
 msgstr "Your purchase"
 
-#: lib/fretmonk_web/live/pro_live.ex:413
+#: lib/fretmonk_web/live/pro_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.unavailable"
 msgstr "This price is not available right now."
 
-#: lib/fretmonk_web/live/pro_live.ex:455
+#: lib/fretmonk_web/live/pro_live.ex:459
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.and"
 msgstr "and the"
 
-#: lib/fretmonk_web/live/pro_live.ex:453
+#: lib/fretmonk_web/live/pro_live.ex:457
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.link"
 msgstr "terms"
 
-#: lib/fretmonk_web/live/pro_live.ex:451
+#: lib/fretmonk_web/live/pro_live.ex:455
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.notice"
 msgstr "By continuing you accept the"
 
-#: lib/fretmonk_web/live/pro_live.ex:293
+#: lib/fretmonk_web/live/pro_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "pro_page.title"
 msgstr "Fretmonk Pro"
 
-#: lib/fretmonk_web/live/pro_live.ex:814
+#: lib/fretmonk_web/live/pro_live.ex:821
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.add_backing_audio"
 msgstr "Backing audio on an exercise"
 
-#: lib/fretmonk_web/live/pro_live.ex:815
+#: lib/fretmonk_web/live/pro_live.ex:822
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.audio_speed"
 msgstr "Audio speed"
 
-#: lib/fretmonk_web/live/pro_live.ex:816
+#: lib/fretmonk_web/live/pro_live.ex:823
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.clip_speed"
 msgstr "Clip speed"
 
-#: lib/fretmonk_web/live/pro_live.ex:817
+#: lib/fretmonk_web/live/pro_live.ex:824
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_caged"
 msgstr "CAGED editor"
 
-#: lib/fretmonk_web/live/pro_live.ex:818
+#: lib/fretmonk_web/live/pro_live.ex:825
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_drawings"
 msgstr "Drawings on the fretboard"
 
-#: lib/fretmonk_web/live/pro_live.ex:819
+#: lib/fretmonk_web/live/pro_live.ex:826
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_fretboard_regions"
 msgstr "Fretboard regions"
 
-#: lib/fretmonk_web/live/pro_live.ex:820
+#: lib/fretmonk_web/live/pro_live.ex:827
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.note_reader"
 msgstr "Note Reader"
 
-#: lib/fretmonk_web/live/pro_live.ex:821
+#: lib/fretmonk_web/live/pro_live.ex:828
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.speed_trainer"
 msgstr "Speed trainer"
 
-#: lib/fretmonk_web/live/pro_live.ex:795
+#: lib/fretmonk_web/live/pro_live.ex:802
 #, elixir-autogen, elixir-format
 msgid "pro_page.value.none"
 msgstr "None"
 
-#: lib/fretmonk_web/live/pro_live.ex:794
+#: lib/fretmonk_web/live/pro_live.ex:801
 #, elixir-autogen, elixir-format
 msgid "pro_page.value.unlimited"
 msgstr "Unlimited"
@@ -5478,43 +5480,43 @@ msgstr "Your Fretmonk Pro payment is confirmed"
 msgid "billing.email.from_name"
 msgstr "Fretmonk"
 
-#: lib/fretmonk_web/live/pro_live.ex:578
+#: lib/fretmonk_web/live/pro_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirmation.title"
 msgstr "Payment confirmed. Welcome to Pro!"
 
-#: lib/fretmonk_web/live/pro_live.ex:560
+#: lib/fretmonk_web/live/pro_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirming.body"
 msgstr "This usually takes a few seconds. This page updates by itself; you do not need to pay again."
 
-#: lib/fretmonk_web/live/pro_live.ex:559
+#: lib/fretmonk_web/live/pro_live.ex:566
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirming.title"
 msgstr "Your payment is being confirmed"
 
-#: lib/fretmonk_web/live/pro_live.ex:318
-#: lib/fretmonk_web/live/pro_live.ex:488
+#: lib/fretmonk_web/live/pro_live.ex:322
+#: lib/fretmonk_web/live/pro_live.ex:492
 #, elixir-autogen, elixir-format
 msgid "pro_page.continue.sending"
 msgstr "Starting payment…"
 
-#: lib/fretmonk_web/live/pro_live.ex:217
+#: lib/fretmonk_web/live/pro_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.already_pro"
 msgstr "Your account is already on Pro."
 
-#: lib/fretmonk_web/live/pro_live.ex:463
+#: lib/fretmonk_web/live/pro_live.ex:467
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.not_started"
 msgstr "Payment could not be started. Nothing was charged and nothing changed. Try again later."
 
-#: lib/fretmonk_web/live/pro_live.ex:220
+#: lib/fretmonk_web/live/pro_live.ex:224
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.sales_closed"
 msgstr "Fretmonk Pro is not available right now."
 
-#: lib/fretmonk_web/live/pro_live.ex:608
+#: lib/fretmonk_web/live/pro_live.ex:615
 #, elixir-autogen, elixir-format
 msgid "pro_page.refused"
 msgstr "The payment did not go through. Try again or use another card."
@@ -5583,69 +5585,718 @@ msgstr "This link is no longer valid"
 msgid "pro.reminders.off.title"
 msgstr "Stop the Pro reminders?"
 
-#: lib/fretmonk_web/live/pro_live.ex:658
+#: lib/fretmonk_web/live/pro_live.ex:665
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.code_label"
 msgstr "Pix copy-and-paste code"
 
-#: lib/fretmonk_web/live/pro_live.ex:640
+#: lib/fretmonk_web/live/pro_live.ex:647
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.copied"
 msgstr "Code copied"
 
-#: lib/fretmonk_web/live/pro_live.ex:641
-#: lib/fretmonk_web/live/pro_live.ex:661
+#: lib/fretmonk_web/live/pro_live.ex:648
+#: lib/fretmonk_web/live/pro_live.ex:668
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.copy"
 msgstr "Copy code"
 
-#: lib/fretmonk_web/live/pro_live.ex:312
+#: lib/fretmonk_web/live/pro_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.expired.body"
 msgstr "Nothing was charged. Ask for a new code to pay."
 
-#: lib/fretmonk_web/live/pro_live.ex:311
-#: lib/fretmonk_web/live/pro_live.ex:642
+#: lib/fretmonk_web/live/pro_live.ex:315
+#: lib/fretmonk_web/live/pro_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.expired.title"
 msgstr "This Pix code has expired"
 
-#: lib/fretmonk_web/live/pro_live.ex:646
+#: lib/fretmonk_web/live/pro_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.instructions"
 msgstr "Scan the QR code or copy the code and pay in your bank's app. Pro starts as soon as the payment is confirmed, even if you close this page."
 
-#: lib/fretmonk_web/live/pro_live.ex:321
+#: lib/fretmonk_web/live/pro_live.ex:325
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.new_code"
 msgstr "Get a new code"
 
-#: lib/fretmonk_web/live/pro_live.ex:652
+#: lib/fretmonk_web/live/pro_live.ex:659
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.qr_alt"
 msgstr "QR code of the Pix payment"
 
-#: lib/fretmonk_web/live/pro_live.ex:683
+#: lib/fretmonk_web/live/pro_live.ex:690
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.remaining"
 msgstr "Time left to pay"
 
-#: lib/fretmonk_web/live/pro_live.ex:645
+#: lib/fretmonk_web/live/pro_live.ex:652
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.title"
 msgstr "Pay with Pix"
 
-#: lib/fretmonk_web/live/pro_live.ex:547
+#: lib/fretmonk_web/live/pro_live.ex:551
 #, elixir-autogen, elixir-format
 msgid "pro_page.current.ends"
 msgstr "Pro ends on %{date}. Nothing renews by itself."
 
-#: lib/fretmonk_web/live/pro_live.ex:526
+#: lib/fretmonk_web/live/pro_live.ex:530
 #, elixir-autogen, elixir-format
 msgid "pro_page.current.title"
 msgstr "Your plan: Pro"
 
-#: lib/fretmonk_web/live/pro_live.ex:481
+#: lib/fretmonk_web/live/pro_live.ex:485
 #, elixir-autogen, elixir-format
 msgid "pro_page.offline"
 msgstr "You are offline. A connection is needed to buy."
+
+#: lib/fretmonk/billing/subscription_email.ex:91
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.ends"
+msgstr "Fretmonk Pro stays active until %{date}."
+
+#: lib/fretmonk/billing/subscription_email.ex:103
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.intro"
+msgstr "Your subscription is cancelled."
+
+#: lib/fretmonk/billing/subscription_email.ex:105
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.manage"
+msgstr "Change your mind? Keep your subscription"
+
+#: lib/fretmonk/billing/subscription_email.ex:94
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.no_more_charges"
+msgstr "You will not be charged again."
+
+#: lib/fretmonk/billing/subscription_email.ex:102
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.subject"
+msgstr "Your Fretmonk Pro cancellation is confirmed"
+
+#: lib/fretmonk/billing/subscription_email.ex:96
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_confirmed.switch_discarded"
+msgstr "The plan switch you had scheduled will not happen."
+
+#: lib/fretmonk/billing/subscription_email.ex:112
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_undone.intro"
+msgstr "Your subscription continues: the cancellation is undone."
+
+#: lib/fretmonk/billing/subscription_email.ex:114
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_undone.next_charge"
+msgstr "Your next charge is on %{date}."
+
+#: lib/fretmonk/billing/subscription_email.ex:111
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.cancellation_undone.subject"
+msgstr "Your Fretmonk Pro subscription continues"
+
+#: lib/fretmonk/billing/subscription_email.ex:181
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.card_changed.card"
+msgstr "Your new card: %{card}."
+
+#: lib/fretmonk/billing/subscription_email.ex:179
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.card_changed.intro"
+msgstr "The card for your Fretmonk Pro subscription was changed."
+
+#: lib/fretmonk/billing/subscription_email.ex:178
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.card_changed.subject"
+msgstr "Your Fretmonk Pro card was changed"
+
+#: lib/fretmonk/billing/subscription_email.ex:76
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.from_name"
+msgstr "Fretmonk"
+
+#: lib/fretmonk/billing/subscription_email.ex:118
+#: lib/fretmonk/billing/subscription_email.ex:137
+#: lib/fretmonk/billing/subscription_email.ex:146
+#: lib/fretmonk/billing/subscription_email.ex:185
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.manage"
+msgstr "Manage your subscription"
+
+#: lib/fretmonk/billing/subscription_email.ex:156
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_failed.grace_ends"
+msgstr "Your Pro access continues until %{date}."
+
+#: lib/fretmonk/billing/subscription_email.ex:155
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_failed.how_to_fix"
+msgstr "Update your card or try the payment again on your subscription page."
+
+#: lib/fretmonk/billing/subscription_email.ex:153
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_failed.intro"
+msgstr "We could not renew your Fretmonk Pro subscription."
+
+#: lib/fretmonk/billing/subscription_email.ex:160
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_failed.manage"
+msgstr "Fix the payment"
+
+#: lib/fretmonk/billing/subscription_email.ex:152
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_failed.subject"
+msgstr "We could not renew your Fretmonk Pro"
+
+#: lib/fretmonk/billing/subscription_email.ex:167
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_not_fixed.intro"
+msgstr "Your Fretmonk Pro subscription ended."
+
+#: lib/fretmonk/billing/subscription_email.ex:172
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_not_fixed.manage"
+msgstr "See your subscription"
+
+#: lib/fretmonk/billing/subscription_email.ex:170
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_not_fixed.nothing_deleted"
+msgstr "Nothing was deleted: your exercises, plans and history are all still there."
+
+#: lib/fretmonk/billing/subscription_email.ex:166
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_not_fixed.subject"
+msgstr "Your Fretmonk Pro subscription ended"
+
+#: lib/fretmonk/billing/subscription_email.ex:169
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.renewal_not_fixed.why"
+msgstr "The renewal payment did not go through in time, so Pro ended and your account is now Free."
+
+#: lib/fretmonk/billing/subscription_email.ex:133
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_scheduled.effective"
+msgstr "The change happens on %{date}."
+
+#: lib/fretmonk/billing/subscription_email.ex:125
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_scheduled.intro"
+msgstr "Your plan switch is scheduled."
+
+#: lib/fretmonk/billing/subscription_email.ex:127
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_scheduled.plan"
+msgstr "New plan: %{plan}."
+
+#: lib/fretmonk/billing/subscription_email.ex:130
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_scheduled.price"
+msgstr "Price: %{price}."
+
+#: lib/fretmonk/billing/subscription_email.ex:124
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_scheduled.subject"
+msgstr "Your Fretmonk Pro plan switch is scheduled"
+
+#: lib/fretmonk/billing/subscription_email.ex:144
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_undone.intro"
+msgstr "Your scheduled plan switch was undone."
+
+#: lib/fretmonk/billing/subscription_email.ex:143
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_undone.subject"
+msgstr "Your Fretmonk Pro plan switch was undone"
+
+#: lib/fretmonk/billing/subscription_email.ex:145
+#, elixir-autogen, elixir-format
+msgid "billing.subscription_email.switch_undone.unchanged"
+msgstr "Your plan stays as it is."
+
+#: lib/fretmonk_web/components/account_menu.ex:76
+#, elixir-autogen, elixir-format
+msgid "account.subscription.menu"
+msgstr "Subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:560
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.buy_again"
+msgstr "See Fretmonk Pro plans"
+
+#: lib/fretmonk_web/live/subscription_live.ex:570
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.buy_another_period"
+msgstr "Buy another period"
+
+#: lib/fretmonk_web/live/subscription_live.ex:729
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ended.cancelled"
+msgstr "You cancelled your subscription. Pro ended on %{date}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:744
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ended.generic"
+msgstr "Your subscription has ended."
+
+#: lib/fretmonk_web/live/subscription_live.ex:742
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ended.pix"
+msgstr "Your Pix period ended on %{date}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:736
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ended.renewal_failed"
+msgstr "The renewal of %{due} could not be charged, so Pro ended on %{date}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:726
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ends.cancelled"
+msgstr "Pro until %{date}. It will not renew."
+
+#: lib/fretmonk_web/live/subscription_live.ex:715
+#: lib/fretmonk_web/live/subscription_live.ex:721
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.ends.no_renewal"
+msgstr "Pro until %{date}. This period does not renew."
+
+#: lib/fretmonk_web/live/subscription_live.ex:300
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.method"
+msgstr "Payment method"
+
+#: lib/fretmonk_web/live/subscription_live.ex:697
+#: lib/fretmonk_web/live/subscription_live.ex:701
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:128
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.method.card"
+msgstr "Card"
+
+#: lib/fretmonk_web/live/subscription_live.ex:306
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.next_charge"
+msgstr "Next charge on %{date}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:34
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.page_title"
+msgstr "Subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:707
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:69
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.period"
+msgstr "%{from} to %{until}"
+
+#: lib/fretmonk_web/live/subscription_live.ex:598
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.receipt"
+msgstr "Receipt"
+
+#: lib/fretmonk_web/live/subscription_live.ex:704
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:131
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.state.disputed"
+msgstr "Disputed"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.state.paid"
+msgstr "Paid"
+
+#: lib/fretmonk_web/live/subscription_live.ex:703
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.state.refunded"
+msgstr "Refunded"
+
+#: lib/fretmonk_web/live/subscription_live.ex:575
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.payments.title"
+msgstr "Payments"
+
+#: lib/fretmonk_web/live/subscription_live.ex:688
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:122
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.period.monthly"
+msgstr "Fretmonk Pro, monthly"
+
+#: lib/fretmonk_web/live/subscription_live.ex:690
+#: lib/fretmonk_web/live/subscription_live.ex:692
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:124
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.period.unknown"
+msgstr "Fretmonk Pro"
+
+#: lib/fretmonk_web/live/subscription_live.ex:689
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:123
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.period.yearly"
+msgstr "Fretmonk Pro, yearly"
+
+#: lib/fretmonk_web/live/subscription_live.ex:292
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.plan"
+msgstr "Plan"
+
+#: lib/fretmonk_web/live/subscription_live.ex:296
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.price"
+msgstr "Price"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.amount"
+msgstr "Amount"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:48
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.back"
+msgstr "Back to Subscription"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:59
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.date"
+msgstr "Date"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:26
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.page_title"
+msgstr "Receipt"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.period"
+msgstr "Period covered"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.print"
+msgstr "Print receipt"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.reference"
+msgstr "Payment reference"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.seller"
+msgstr "Sold by"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:96
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.state"
+msgstr "Status"
+
+#: lib/fretmonk_web/live/subscription_receipt_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.receipt.title"
+msgstr "Receipt"
+
+#: lib/fretmonk_web/live/subscription_live.ex:683
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.state.active"
+msgstr "Your subscription is active"
+
+#: lib/fretmonk_web/live/subscription_live.ex:684
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.state.cancelled"
+msgstr "Your subscription is cancelled"
+
+#: lib/fretmonk_web/live/subscription_live.ex:686
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.state.ended"
+msgstr "Your subscription has ended"
+
+#: lib/fretmonk_web/live/subscription_live.ex:685
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.state.past_due"
+msgstr "Your last renewal could not be charged"
+
+#: lib/fretmonk_web/live/subscription_live.ex:605
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.terms.lead"
+msgstr "Read the"
+
+#: lib/fretmonk_web/live/subscription_live.ex:611
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.terms.privacy"
+msgstr "privacy policy"
+
+#: lib/fretmonk_web/live/subscription_live.ex:522
+#: lib/fretmonk_web/live/subscription_live.ex:607
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.terms.terms"
+msgstr "terms of use"
+
+#: lib/fretmonk_web/live/subscription_live.ex:275
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.title"
+msgstr "Subscription"
+
+#: lib/fretmonk_web/live/pro_live.ex:554
+#, elixir-autogen, elixir-format
+msgid "pro_page.current.manage"
+msgstr "Manage my subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:675
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.action.not_allowed"
+msgstr "This cannot be done now. Reload the page to see your subscription."
+
+#: lib/fretmonk_web/live/subscription_live.ex:674
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.action.not_done"
+msgstr "We could not confirm this with the payment company. Nothing was changed. Try again in a moment."
+
+#: lib/fretmonk_web/live/subscription_live.ex:634
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.already"
+msgstr "Your subscription is already cancelled. Pro stays until the end of the paid period."
+
+#: lib/fretmonk_web/live/subscription_live.ex:387
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.button"
+msgstr "Cancel subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:533
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.confirm"
+msgstr "Confirm cancellation"
+
+#: lib/fretmonk_web/live/subscription_live.ex:631
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.done"
+msgstr "Subscription cancelled. Pro stays until the end of the paid period. You can undo this until then."
+
+#: lib/fretmonk_web/live/subscription_live.ex:541
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.keep"
+msgstr "Keep my subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:509
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.last_day"
+msgstr "Your last day of Pro is %{date}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:514
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.no_more_charges"
+msgstr "Nothing more will be charged."
+
+#: lib/fretmonk_web/live/subscription_live.ex:517
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.nothing_deleted"
+msgstr "Nothing of yours is deleted."
+
+#: lib/fretmonk_web/live/subscription_live.ex:505
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.title"
+msgstr "Cancel your subscription?"
+
+#: lib/fretmonk_web/live/subscription_live.ex:395
+#: lib/fretmonk_web/live/subscription_live.ex:531
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.cancel.working"
+msgstr "Working…"
+
+#: lib/fretmonk_web/live/subscription_live.ex:639
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.undo_cancel.already"
+msgstr "Your subscription is not cancelled."
+
+#: lib/fretmonk_web/live/subscription_live.ex:397
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.undo_cancel.button"
+msgstr "Keep my subscription"
+
+#: lib/fretmonk_web/live/subscription_live.ex:636
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.undo_cancel.done"
+msgstr "Your subscription continues. The next charge date is unchanged."
+
+#: lib/fretmonk_web/live/subscription_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.grace.body"
+msgstr "You still have Pro. Change your card before %{date} and we will try again. If it is not fixed, Pro ends that day and nothing is deleted."
+
+#: lib/fretmonk_web/live/subscription_live.ex:347
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.grace.change_card"
+msgstr "Change card"
+
+#: lib/fretmonk_web/live/subscription_live.ex:333
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.grace.title"
+msgstr "We could not charge your renewal"
+
+#: lib/fretmonk_web/live/subscription_live.ex:626
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.unavailable.cancelled"
+msgstr "You cannot switch plan after cancelling. Keep your subscription first, then switch."
+
+#: lib/fretmonk_web/live/subscription_live.ex:623
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.unavailable.past_due"
+msgstr "You cannot switch plan while a renewal is unpaid. Change your card to fix the payment first."
+
+#: lib/fretmonk_web/live/subscription_live.ex:645
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.already"
+msgstr "Your plan change was already scheduled."
+
+#: lib/fretmonk_web/live/subscription_live.ex:650
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.already_undone"
+msgstr "No plan change is scheduled. Your plan is unchanged."
+
+#: lib/fretmonk_web/live/subscription_live.ex:468
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.amount"
+msgstr "Full price: %{amount}"
+
+#: lib/fretmonk_web/live/subscription_live.ex:619
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.button.monthly"
+msgstr "Switch to monthly"
+
+#: lib/fretmonk_web/live/subscription_live.ex:620
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.button.yearly"
+msgstr "Switch to yearly"
+
+#: lib/fretmonk_web/live/subscription_live.ex:476
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.charge_date"
+msgstr "First charge on the new plan: %{date}"
+
+#: lib/fretmonk_web/live/subscription_live.ex:490
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.confirm"
+msgstr "Confirm the switch"
+
+#: lib/fretmonk_web/live/subscription_live.ex:642
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.done"
+msgstr "Plan change scheduled. Nothing was charged today."
+
+#: lib/fretmonk_web/live/subscription_live.ex:493
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.keep"
+msgstr "Keep my plan"
+
+#: lib/fretmonk_web/live/subscription_live.ex:463
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.new_plan"
+msgstr "New plan: %{plan}"
+
+#: lib/fretmonk_web/live/subscription_live.ex:473
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.nothing_today"
+msgstr "Nothing is charged today."
+
+#: lib/fretmonk_web/live/subscription_live.ex:659
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.price_changed"
+msgstr "The price changed. Check the new amount below before you confirm."
+
+#: lib/fretmonk_web/live/subscription_live.ex:431
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.scheduled.body"
+msgstr "You stay on %{plan} until %{date}. From then on you are on %{new_plan} at %{amount}."
+
+#: lib/fretmonk_web/live/subscription_live.ex:428
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.scheduled.title"
+msgstr "Plan change scheduled"
+
+#: lib/fretmonk_web/live/subscription_live.ex:459
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.title"
+msgstr "Switch your plan?"
+
+#: lib/fretmonk_web/live/subscription_live.ex:446
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.undo"
+msgstr "Keep my plan"
+
+#: lib/fretmonk_web/live/subscription_live.ex:647
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.undone"
+msgstr "Plan change cancelled. Your plan and price are unchanged."
+
+#: lib/fretmonk_web/live/subscription_live.ex:444
+#: lib/fretmonk_web/live/subscription_live.ex:488
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.switch.working"
+msgstr "Working…"
+
+#: lib/fretmonk_web/live/subscription_live.ex:416
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.card.change"
+msgstr "Change card"
+
+#: lib/fretmonk_web/live/subscription_live.ex:653
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.card.changed"
+msgstr "Card changed. The next charge uses your new card."
+
+#: lib/fretmonk_web/live/subscription_live.ex:656
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.card.not_changed"
+msgstr "Card not changed. Your subscription keeps the card it had."
+
+#: lib/fretmonk_web/live/subscription_live.ex:652
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.card.pending"
+msgstr "Confirming the new card with the payment company…"
+
+#: lib/fretmonk_web/live/subscription_live.ex:345
+#: lib/fretmonk_web/live/subscription_live.ex:414
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.card.working"
+msgstr "Opening the payment company…"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "account.delete.subscription.notice"
+msgstr "Your subscription ends with your account and nothing more will be charged. No refund is made inside the product for the unused part of the period. See the"
+
+#: lib/fretmonk_web/live/account_delete_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "account.delete.subscription.terms"
+msgstr "terms of use."
+
+#: lib/fretmonk_web/live/subscription_live.ex:321
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.last_known"
+msgstr "What you see is the last information we have. The payment company did not answer, so changes to your subscription cannot be made right now. Try again later."
+
+#: lib/fretmonk_web/live/subscription_live.ex:662
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.not_done.cancel"
+msgstr "Your subscription was not cancelled: the payment company did not confirm it. It will keep renewing until you try again. Your Pro and your practice are not affected."
+
+#: lib/fretmonk_web/live/subscription_live.ex:673
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.not_done.card"
+msgstr "Your card was not changed: the payment company did not answer. Your current card stays on the subscription. Try again in a moment."
+
+#: lib/fretmonk_web/live/subscription_live.ex:668
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.not_done.switch"
+msgstr "Your plan was not changed: the payment company did not confirm it. You keep your current plan and price. Try again in a moment."
+
+#: lib/fretmonk_web/live/subscription_live.ex:665
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.not_done.undo_cancel"
+msgstr "Your subscription is still cancelled: the payment company did not confirm the change. It will end as planned unless you try again before then."
+
+#: lib/fretmonk_web/live/subscription_live.ex:671
+#, elixir-autogen, elixir-format
+msgid "billing.subscription.not_done.undo_switch"
+msgstr "The scheduled plan change was not released: the payment company did not confirm it. It will still happen on its date unless you try again before then."

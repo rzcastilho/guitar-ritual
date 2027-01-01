@@ -11,7 +11,7 @@ defmodule Fretmonk.Accounts do
 
   alias Fretmonk.Accounts.{EmailSignIn, Scope, SignInMethod, SignInMethods, User, UserSession}
   alias Fretmonk.Exercises.FaultInjection
-  alias Fretmonk.{Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
+  alias Fretmonk.{Billing, Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
 
   @max_name 200
   @max_photo_url 2048
@@ -245,6 +245,7 @@ defmodule Fretmonk.Accounts do
           Publications.erase_for_user!(id)
           Reports.detach_reporter!(id)
           erase_sign_in_links(id)
+          Billing.end_for_deleted_account!(id)
           Repo.delete_all(from u in User, where: u.id == ^id)
           FaultInjection.maybe_fail!(:account_delete, id)
           FaultInjection.maybe_delay!(:account_delete, id)

@@ -10,7 +10,8 @@ defmodule FretmonkWeb.AccountDeleteLive do
 
   import FretmonkWeb.ShellComponents, only: [page_header: 1, back_link: 1]
 
-  alias FretmonkWeb.AccountDeletion
+  alias Fretmonk.Billing
+  alias FretmonkWeb.{AccountDeletion, PublicPages}
   alias Phoenix.LiveView.JS
 
   @erased ~w(exercises plans blocks tempo_log sessions publications)a
@@ -26,7 +27,10 @@ defmodule FretmonkWeb.AccountDeleteLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: gettext("account.delete.page_title"))}
+    {:ok,
+     socket
+     |> assign(page_title: gettext("account.delete.page_title"))
+     |> assign(:delete_notice, Billing.delete_notice(socket.assigns.current_scope))}
   end
 
   @impl true
@@ -36,6 +40,7 @@ defmodule FretmonkWeb.AccountDeleteLive do
       |> assign(:erased, Enum.map(@erased, &{&1, erased_text(&1)}))
       |> assign(:owned, @owned_attributes)
       |> assign(:word, AccountDeletion.confirmation_word(assigns.current_scope.user.locale))
+      |> assign(:terms_path, PublicPages.path(:terms, notice_locale(assigns.current_scope.user)))
 
     ~H"""
     <Layouts.frame
@@ -88,6 +93,20 @@ defmodule FretmonkWeb.AccountDeleteLive do
         <div id="account-delete-recordings" class="notice notice-neutral">
           <.icon name="hero-information-circle" class="notice-icon" />
           <p class="notice-body">{gettext("account.delete.recordings")}</p>
+        </div>
+
+        <div
+          :if={@delete_notice == :subscription_ends}
+          id="delete-subscription-notice"
+          class="notice notice-neutral"
+        >
+          <.icon name="hero-information-circle" class="notice-icon" />
+          <p class="notice-body">
+            {gettext("account.delete.subscription.notice")}
+            <.link id="delete-subscription-terms" href={@terms_path}>
+              {gettext("account.delete.subscription.terms")}
+            </.link>
+          </p>
         </div>
 
         <.form
@@ -201,6 +220,10 @@ defmodule FretmonkWeb.AccountDeleteLive do
     </Layouts.frame>
     """
   end
+
+  # A pseudo locale (tests) names no language; the link then follows the default one.
+  defp notice_locale(%{locale: locale}),
+    do: if(Fretmonk.Languages.supported?(locale), do: locale, else: Fretmonk.Languages.default())
 
   defp erased_text(:exercises), do: gettext("account.delete.erased.exercises")
   defp erased_text(:plans), do: gettext("account.delete.erased.plans")

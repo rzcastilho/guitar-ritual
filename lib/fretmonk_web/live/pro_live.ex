@@ -83,6 +83,10 @@ defmodule FretmonkWeb.ProLive do
   def handle_info({:tier_changed, _tier}, socket),
     do: {:noreply, socket |> refresh_return() |> assign_view()}
 
+  # The subscription itself changed (a renewal, a failure, an ending): the current view re-reads.
+  def handle_info({:subscription_changed, _id}, socket),
+    do: {:noreply, assign_view(socket)}
+
   # The Pix code on screen changed state: paid (the confirmation shows without a reload), expired
   # (a new code can be asked for) or voided by a newer one.
   defp refresh_pix(%{assigns: %{pix: %{id: id}}} = socket, id) do
@@ -546,6 +550,9 @@ defmodule FretmonkWeb.ProLive do
       <p :if={not @current.renews?} id="current-plan-ends" class="pro-summary-note">
         {gettext("pro_page.current.ends", date: Format.day(@current.ends_at, @locale))}
       </p>
+      <.link id="current-plan-manage" navigate={~p"/account/subscription"} class="outline-button">
+        {gettext("pro_page.current.manage")}
+      </.link>
     </section>
     """
   end

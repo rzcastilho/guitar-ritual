@@ -15,6 +15,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Accounts.SignInMethods
   alias Fretmonk.Accounts.User
+  alias Fretmonk.Billing
   alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Exercises.YouTubeLink
@@ -26,7 +27,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Repo
   alias Fretmonk.Templates
 
-  @format_version 1
+  @format_version 2
   @weekdays ~w(monday tuesday wednesday thursday friday saturday sunday)
 
   @type document :: Jason.OrderedObject.t()
@@ -82,9 +83,40 @@ defmodule Fretmonk.DataExport do
       {"plans", plans(scope, user)},
       {"publications", publications(user)},
       {"tempo_log", tempo_log(user, own_ids)},
-      {"sessions", sessions(user)}
+      {"sessions", sessions(user)},
+      {"billing", billing(user)}
     ])
   end
+
+  # --- billing -----------------------------------------------------------------------------
+
+  @subscription_keys ~w(plan state currency amount started_at current_period_end next_charge_at
+                        cancel_effective_at ended_at ended_reason scheduled_switch)a
+  @payment_keys ~w(paid_at amount currency plan method state covers_from covers_until)a
+  @switch_keys ~w(to_plan amount currency effective_at)a
+
+  # Spec 071, FR-021: the subscription and every payment as plain data; `Billing.export/1` never
+  # carries the card's short form, a company reference or a Pix code, and none is added here.
+  defp billing(user) do
+    %{subscriptions: subscriptions, payments: payments} = Billing.export(user)
+
+    object([
+      {"subscriptions", Enum.map(subscriptions, &subscription_entry/1)},
+      {"payments", Enum.map(payments, &ordered(&1, @payment_keys))}
+    ])
+  end
+
+  defp subscription_entry(subscription) do
+    subscription
+    |> Map.update!(:scheduled_switch, fn
+      nil -> nil
+      switch -> ordered(switch, @switch_keys)
+    end)
+    |> ordered(@subscription_keys)
+  end
+
+  defp ordered(map, keys),
+    do: object(for key <- keys, do: {Atom.to_string(key), Map.fetch!(map, key)})
 
   # --- account -----------------------------------------------------------------------------
 

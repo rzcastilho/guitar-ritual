@@ -60,6 +60,32 @@ defmodule Fretmonk.Billing.SalesTest do
     refute Sales.open?()
   end
 
+  test "stored open is not enough while the seller is not named" do
+    Application.put_env(:fretmonk, Entitlements,
+      prices: Entitlements.prices(),
+      seller: %{name: nil, identification: nil}
+    )
+
+    Sales.put(true, "test")
+    refute Sales.openable?()
+    refute Sales.open?()
+
+    Application.put_env(:fretmonk, Entitlements,
+      prices: Entitlements.prices(),
+      seller: %{name: "  ", identification: "CNPJ 00.000.000/0001-00"}
+    )
+
+    refute Sales.openable?()
+
+    Application.put_env(:fretmonk, Entitlements,
+      prices: Entitlements.prices(),
+      seller: %{name: "Fretmonk Test Ltda", identification: nil}
+    )
+
+    assert Sales.openable?()
+    assert Sales.open?()
+  end
+
   test "a missing row is closed" do
     Repo.delete_all(SalesState)
     refute Sales.open?()

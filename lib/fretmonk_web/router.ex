@@ -285,6 +285,12 @@ defmodule FretmonkWeb.Router do
         live "/account/sign-in-methods", SignInMethodsLive
         live "/account/reminders", RemindersLive
         live "/account/delete", AccountDeleteLive
+
+        # Spec 071: reachable whatever the sales state (an account that paid keeps its screen);
+        # the LiveView applies the FR-001 access rule itself.
+        live "/account/subscription", SubscriptionLive, :index
+        live "/account/subscription/card/return", SubscriptionLive, :card_return
+        live "/account/subscription/receipts/:id", SubscriptionReceiptLive, :show
       end
 
       scope "/" do
@@ -495,6 +501,15 @@ defmodule FretmonkWeb.Router do
         post "/payments/forged", TestSupportController, :forge_payment
         post "/payments/down", TestSupportController, :payments_down
         post "/payments/expire", TestSupportController, :expire_payment
+
+        # Spec 071 (contracts/http-routes.md § Test-support routes)
+        post "/billing/renewal-failed", TestSupportController, :billing_renewal_failed
+        post "/billing/renewal-paid", TestSupportController, :billing_renewal_paid
+        post "/billing/advance", TestSupportController, :billing_advance
+        post "/billing/card-change", TestSupportController, :billing_card_change
+        post "/billing/state-mismatch", TestSupportController, :billing_state_mismatch
+        get "/billing/emails", TestSupportController, :billing_emails
+        get "/billing/company-calls", TestSupportController, :billing_company_calls
       end
 
       post "/seed/exercises", TestSupportController, :seed_free_exercises

@@ -242,6 +242,32 @@ defmodule Fretmonk.Entitlements do
   @spec minimum_purchase_age() :: pos_integer()
   def minimum_purchase_age, do: @minimum_purchase_age
 
+  @doc "Calendar days a failed renewal keeps Pro while the customer fixes the card (spec 071, FR-008)."
+  @spec renewal_grace_days() :: pos_integer()
+  def renewal_grace_days, do: setting(:renewal_grace_days, 7)
+
+  @doc "The fewest retries the payment company makes during a grace (spec 071, FR-008)."
+  @spec minimum_renewal_retries() :: pos_integer()
+  def minimum_renewal_retries, do: setting(:minimum_renewal_retries, 3)
+
+  @doc "Milliseconds a call to the payment company may take before it counts as down (FR-022)."
+  @spec provider_wait_ms() :: pos_integer()
+  def provider_wait_ms, do: setting(:provider_wait_ms, 5_000)
+
+  @doc "The seller named on receipts (FR-004); both values are `nil` until the team sets them."
+  @spec seller() :: %{name: String.t() | nil, identification: String.t() | nil}
+  def seller do
+    seller = setting(:seller, %{})
+
+    %{name: Map.get(seller, :name), identification: Map.get(seller, :identification)}
+  end
+
+  defp setting(key, default) do
+    :fretmonk
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.get(key, default)
+  end
+
   @doc """
   What the plans page renders (FR-001): both tiers side by side and the Pro tools Free lacks.
   Equals `for_tier/1` and `locked_tools(:free)`, so the page never restates a number.

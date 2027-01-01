@@ -1,0 +1,15 @@
+<main id="main" tabindex="-1" class="fm-container">
+  <h1>Simulated payment company</h1>
+  <p id="sim-card-summary">Change the card of the subscription</p>
+  <.form
+    for={%{}}
+    id="simulated-card-form"
+    action={~p"/__simulated_payments/checkout/#{@session}/decide"}
+  >
+    <label for="sim-last4">Last four digits of the new card</label>
+    <input id="sim-last4" type="text" name="last4" value="4242" inputmode="numeric" maxlength="4" />
+    <button id="sim-pay" type="submit" name="action" value="pay">Save the card</button>
+    <button id="sim-refuse" type="submit" name="action" value="refuse">Refuse the card</button>
+    <button id="sim-leave" type="submit" name="action" value="leave">Leave without saving</button>
+  </.form>
+</main>

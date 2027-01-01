@@ -381,6 +381,18 @@ async function openSales(page: Page) {
   expect([200, 204]).toContain(response.status());
 }
 
+// 071: an account that paid by card, so the Subscription screen and its receipt have something to
+// show. The shop is opened for the purchase; the simulator's page pays at once.
+async function subscribeByCard(page: Page) {
+  await openSales(page);
+  await page.goto("/account/pro?plan=monthly&brazil=0");
+  await page.locator("#age-confirmed").check();
+  await page.locator("#continue-to-payment").click();
+  await expect(page).toHaveURL(/\/__simulated_payments\/checkout\//);
+  await page.locator("#sim-pay").click();
+  await expect(page.locator("#payment-confirmation")).toBeVisible({ timeout: 60_000 });
+}
+
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
   "/": { signedIn: false, open: async () => "/" },
@@ -523,6 +535,31 @@ export const VISITS: Record<string, Visit> = {
       return "/account/pro/return";
     },
     also: () => ["/account/pro/return?canceled=1"],
+  },
+  // 071: the Subscription screen, its return from the company's card page and one receipt, each
+  // with a card payment made for the visit (states per account are read by billing-subscription-*).
+  "/account/subscription": {
+    signedIn: true,
+    open: async (page) => {
+      await subscribeByCard(page);
+      return "/account/subscription";
+    },
+  },
+  "/account/subscription/card/return": {
+    signedIn: true,
+    open: async (page) => {
+      await subscribeByCard(page);
+      return "/account/subscription/card/return?canceled=1";
+    },
+  },
+  "/account/subscription/receipts/:id": {
+    signedIn: true,
+    open: async (page) => {
+      await subscribeByCard(page);
+      await page.goto("/account/subscription");
+      const href = await page.locator("[id^='receipt-link-']").first().getAttribute("href");
+      return href as string;
+    },
   },
   // 070: the personal Pix reminder stop link of the account (made by the test route) and, as the
   // second path, the one neutral page of a link that matches nothing.

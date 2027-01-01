@@ -77,4 +77,54 @@ defmodule FretmonkWeb.AccountDeleteLiveTest do
     {:ok, _view, _html} = live(conn, ~p"/account/delete")
     assert Fretmonk.Repo.get(Fretmonk.Accounts.User, user.id)
   end
+
+  describe "the subscription notice" do
+    import Fretmonk.BillingFixtures, only: [free!: 1]
+    import Fretmonk.SubscriptionFixtures
+
+    test "is absent for an account without a subscription", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/account/delete")
+      refute has_element?(view, "#delete-subscription-notice")
+    end
+
+    test "is shown for a subscriber, with the terms link", %{conn: conn, user: user} do
+      card_account!(free!(user))
+
+      {:ok, view, _html} = live(conn, ~p"/account/delete")
+
+      assert has_element?(view, "#delete-subscription-notice")
+      assert has_element?(view, "#delete-subscription-notice a#delete-subscription-terms[href]")
+    end
+
+    test "is shown for a subscription cancelled at its period end", %{conn: conn, user: user} do
+      user |> free!() |> card_account!() |> cancel_at_period_end!()
+
+      {:ok, view, _html} = live(conn, ~p"/account/delete")
+      assert has_element?(view, "#delete-subscription-notice")
+    end
+
+    test "is absent once the subscription has ended", %{conn: conn, user: user} do
+      ended_account!(free!(user))
+
+      {:ok, view, _html} = live(conn, ~p"/account/delete")
+      refute has_element?(view, "#delete-subscription-notice")
+    end
+
+    test "sits before the confirmation form and follows the account language", %{
+      conn: conn,
+      user: user
+    } do
+      card_account!(free!(user))
+
+      {:ok, _} =
+        Fretmonk.Accounts.update_locale(Fretmonk.ExercisesFixtures.scope_fixture(user), "en-US")
+
+      html = conn |> get(~p"/account/delete") |> html_response(200)
+
+      assert html =~ "Your subscription ends with your account"
+
+      assert :binary.match(html, ~s(id="delete-subscription-notice")) |> elem(0) <
+               :binary.match(html, ~s(id="account-delete-form")) |> elem(0)
+    end
+  end
 end

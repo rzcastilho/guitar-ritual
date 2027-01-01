@@ -5,13 +5,15 @@ defmodule FretmonkWeb.AccountMenu do
   A disclosure: a pill trigger showing the avatar and name, and a floating panel
   with the photo, name, email, the connected sign-in methods and a sign-out button. Opening and
   closing are client-side `Phoenix.LiveView.JS` commands. This is the only place
-  an email is rendered (FR-006). The "Fretmonk Pro" link shows only while sales are open
-  (spec 070, FR-017).
+  an email is rendered (FR-006). An account that ever paid gets "Subscription" instead of the
+  "Fretmonk Pro" link, whatever the sales state (spec 071, FR-001); others see "Fretmonk Pro" only
+  while sales are open (spec 070, FR-017).
   """
   use FretmonkWeb, :html
 
   alias Fretmonk.Accounts
   alias Fretmonk.Accounts.SignInMethods
+  alias Fretmonk.Billing
   alias Fretmonk.Billing.Sales
   alias Fretmonk.Languages
   alias Phoenix.LiveView.JS
@@ -23,6 +25,7 @@ defmodule FretmonkWeb.AccountMenu do
     assigns = assign(assigns, :name, Accounts.display_name(assigns.user))
     assigns = assign(assigns, :methods, SignInMethods.list(assigns.current_scope))
     assigns = assign(assigns, :sales_open?, Sales.open?())
+    assigns = assign(assigns, :ever_paid?, Billing.ever_paid?(assigns.current_scope))
 
     ~H"""
     <div
@@ -65,7 +68,15 @@ defmodule FretmonkWeb.AccountMenu do
         <.session_end_animation_control enabled={@user.animate_session_end} />
         <%!-- The only trace of paid plans outside their own page; absent while sales are closed (070). --%>
         <.link
-          :if={@sales_open?}
+          :if={@ever_paid?}
+          id="account-menu-subscription"
+          navigate={~p"/account/subscription"}
+          class="outline-button account-action"
+        >
+          {gettext("account.subscription.menu")}
+        </.link>
+        <.link
+          :if={@sales_open? and not @ever_paid?}
           id="account-menu-pro"
           navigate={~p"/account/pro"}
           class="outline-button account-action"

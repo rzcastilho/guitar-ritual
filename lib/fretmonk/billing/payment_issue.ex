@@ -9,7 +9,15 @@ defmodule Fretmonk.Billing.PaymentIssue do
 
   alias Fretmonk.Accounts.User
 
-  @kinds [:forged, :unknown_account, :mismatch, :duplicate_paid, :refund, :chargeback]
+  @kinds [
+    :forged,
+    :unknown_account,
+    :mismatch,
+    :duplicate_paid,
+    :refund,
+    :chargeback,
+    :cancel_pending
+  ]
 
   @type t :: %__MODULE__{}
 
