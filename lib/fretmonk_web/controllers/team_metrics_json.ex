@@ -51,9 +51,31 @@ defmodule FretmonkWeb.TeamMetricsJSON do
                 end)
             }
           end)
-      }
+      },
+      tiers: tiers(signals.tiers)
     }
   end
+
+  defp tiers(%{accounts: accounts, trials: trials}) do
+    %{
+      accounts: Map.take(accounts, [:on_trial, :free, :pro_subscribed, :pro_other, :total]),
+      trials: Map.new(trials, fn {origin, counts} -> {origin, trial_figures(counts)} end)
+    }
+  end
+
+  defp trial_figures(%{conversion_share: share} = counts) do
+    %{
+      decided: counts.decided,
+      undecided: counts.undecided,
+      converted: counts.converted,
+      conversion_share: conversion_share(share)
+    }
+  end
+
+  defp conversion_share(nil), do: %{available: false, percent: nil}
+
+  defp conversion_share(%Decimal{} = share),
+    do: %{available: true, percent: Decimal.to_string(share, :normal)}
 
   def unavailable(_assigns), do: %{error: "unavailable"}
 

@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.HonestFreePromiseTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
 
   # specs/056-honest-free-promise/contracts/public-copy.md §§ 1-2
 

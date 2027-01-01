@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signInFresh } from "../support/exercises";
 
 // 071 US1: the receipt of a payment: its content, owner only, and the print control.
@@ -14,6 +15,7 @@ test.use({ locale: "en-US" });
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

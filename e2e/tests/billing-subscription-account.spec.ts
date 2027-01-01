@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US6: deleting the account or exporting the data covers the subscription. The confirmation
@@ -56,6 +57,7 @@ test.beforeEach(async ({ page }) => {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   await signIn(page, { sub: `acct-${id}`, email: `acct-${id}@example.com`, name: "Account Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

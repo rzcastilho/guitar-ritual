@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signInFresh } from "../support/exercises";
 
 // 070 US2: pay by card and become Pro. The simulated payment company's page stands in for the
@@ -17,6 +18,7 @@ const setTier = (page: Page, tier: "free" | "pro") => post(page, "/__test__/tier
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await setTier(page, "free");
 });
 

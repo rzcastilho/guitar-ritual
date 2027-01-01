@@ -13,23 +13,13 @@ defmodule FretmonkWeb.ProLive do
   use FretmonkWeb, :live_view
 
   import FretmonkWeb.ShellComponents, only: [page_header: 1]
+  import FretmonkWeb.TierCopy, only: [limit_label: 1, limit_value: 1, tool_label: 1]
 
   alias Fretmonk.{Billing, Entitlements, Languages}
-  alias Fretmonk.Billing.{Purchase, Sales}
-  alias FretmonkWeb.{Format, PublicPages}
+  alias Fretmonk.Billing.{Purchase, Sales, Trials}
+  alias FretmonkWeb.{Format, PublicPages, TierCopy}
 
   on_mount {__MODULE__, :sales_open}
-
-  @limit_keys [
-    :exercises,
-    :plans,
-    :active_plans,
-    :clips_per_exercise,
-    :audio_links_per_exercise,
-    :tablatures_per_exercise,
-    :kept_takes_per_exercise,
-    :history_weeks
-  ]
 
   @doc false
   # Live navigation skips the router pipeline, so the sales check runs here too: a full page load
@@ -57,7 +47,8 @@ defmodule FretmonkWeb.ProLive do
      |> assign(:current, nil)
      |> assign(:pix_expired?, false)
      |> assign(:pix_expired_id, nil)
-     |> assign(:pix_reminder_opt_in?, false)}
+     |> assign(:pix_reminder_opt_in?, false)
+     |> assign_trial_note()}
   end
 
   @impl true
@@ -81,7 +72,7 @@ defmodule FretmonkWeb.ProLive do
 
   # Paid in another tab or elsewhere: this page stops offering a second purchase (US5-3).
   def handle_info({:tier_changed, _tier}, socket),
-    do: {:noreply, socket |> refresh_return() |> assign_view()}
+    do: {:noreply, socket |> refresh_return() |> assign_view() |> assign_trial_note()}
 
   # The subscription itself changed (a renewal, a failure, an ending): the current view re-reads.
   def handle_info({:subscription_changed, _id}, socket),
@@ -137,6 +128,9 @@ defmodule FretmonkWeb.ProLive do
   defp assign_return(socket, _params) do
     socket |> assign(:return_purchase_id, nil) |> assign(:return_view, :offers)
   end
+
+  defp assign_trial_note(socket),
+    do: assign(socket, :trial_note, Trials.plans_note(socket.assigns.current_scope))
 
   defp refresh_return(%{assigns: %{return_purchase_id: nil}} = socket), do: socket
 
@@ -280,7 +274,7 @@ defmodule FretmonkWeb.ProLive do
     assigns =
       assigns
       |> assign(:comparison, Entitlements.comparison())
-      |> assign(:limit_keys, @limit_keys)
+      |> assign(:limit_keys, TierCopy.limit_keys())
       |> assign(:date_locale, date_locale)
       |> assign(:terms_path, PublicPages.path(:terms, date_locale))
       |> assign(:privacy_path, PublicPages.path(:privacy, date_locale))
@@ -325,6 +319,16 @@ defmodule FretmonkWeb.ProLive do
             {gettext("pro_page.pix.new_code")}
           </button>
         </section>
+
+        <%!-- A running trial: when it ends and that nothing is charged until a purchase (072). --%>
+        <p
+          :if={@trial_note && offers?(@return_view, @pix, @current)}
+          id="pro-trial-note"
+          class="pro-trial-note"
+          role="status"
+        >
+          {gettext("trial.plans_note", date: Format.day(@trial_note.ends_at, @date_locale))}
+        </p>
 
         <div :if={offers?(@return_view, @pix, @current)} id="pro-comparison" class="pro-comparison">
           <section id="pro-free-column" class="card pro-column" aria-labelledby="pro-free-title">
@@ -797,35 +801,6 @@ defmodule FretmonkWeb.ProLive do
       :unset -> ""
     end
   end
-
-  defp limit_value(:unlimited), do: gettext("pro_page.value.unlimited")
-  defp limit_value(0), do: gettext("pro_page.value.none")
-  defp limit_value(number) when is_integer(number), do: Format.decimal(number, 0)
-
-  defp limit_label(:exercises), do: gettext("pro_page.limit.exercises")
-  defp limit_label(:plans), do: gettext("pro_page.limit.plans")
-  defp limit_label(:active_plans), do: gettext("pro_page.limit.active_plans")
-  defp limit_label(:clips_per_exercise), do: gettext("pro_page.limit.clips_per_exercise")
-
-  defp limit_label(:audio_links_per_exercise),
-    do: gettext("pro_page.limit.audio_links_per_exercise")
-
-  defp limit_label(:tablatures_per_exercise),
-    do: gettext("pro_page.limit.tablatures_per_exercise")
-
-  defp limit_label(:kept_takes_per_exercise),
-    do: gettext("pro_page.limit.kept_takes_per_exercise")
-
-  defp limit_label(:history_weeks), do: gettext("pro_page.limit.history_weeks")
-
-  defp tool_label("add_backing_audio"), do: gettext("pro_page.tool.add_backing_audio")
-  defp tool_label("audio_speed"), do: gettext("pro_page.tool.audio_speed")
-  defp tool_label("clip_speed"), do: gettext("pro_page.tool.clip_speed")
-  defp tool_label("edit_caged"), do: gettext("pro_page.tool.edit_caged")
-  defp tool_label("edit_drawings"), do: gettext("pro_page.tool.edit_drawings")
-  defp tool_label("edit_fretboard_regions"), do: gettext("pro_page.tool.edit_fretboard_regions")
-  defp tool_label("note_reader"), do: gettext("pro_page.tool.note_reader")
-  defp tool_label("speed_trainer"), do: gettext("pro_page.tool.speed_trainer")
 
   defp plan_name(:monthly), do: gettext("pro_page.plan.monthly")
   defp plan_name(:yearly), do: gettext("pro_page.plan.yearly")

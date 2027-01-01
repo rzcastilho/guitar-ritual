@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.ProReminderOffControllerTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
 
   import Fretmonk.AccountsFixtures, only: [user_fixture: 0]
 

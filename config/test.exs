@@ -93,7 +93,13 @@ config :fretmonk, Fretmonk.Entitlements,
     {:brl, :yearly} => 14900
   },
   # Spec 071: the seller named on receipts (a placeholder company)
-  seller: %{name: "Fretmonk Test Ltda", identification: "CNPJ 00.000.000/0001-00"}
+  seller: %{name: "Fretmonk Test Ltda", identification: "CNPJ 00.000.000/0001-00"},
+  # Spec 072: the production trial values, fixed here so a test never depends on the environment
+  trial_days: 14,
+  trial_notice_hours: 72,
+  session_bound_ms: 14_400_000,
+  conversion_window_days: 7,
+  email_retry_window_hours: 24
 
 config :fretmonk,
   cancel_in_product: true,

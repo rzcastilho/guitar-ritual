@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.SubscriptionReceiptLiveTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import Fretmonk.SubscriptionFixtures

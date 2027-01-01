@@ -3,6 +3,8 @@ defmodule Fretmonk.BillingFixtures do
   Payment events as the company sends them, and the reduced form `Billing.apply_event/1` reads,
   for the billing tests (spec 070).
   """
+  import Ecto.Query, only: [from: 2]
+
   alias Fretmonk.Billing.{Event, ProEntitlement, Purchase, Signature, Subscription}
   alias Fretmonk.Repo
 
@@ -10,8 +12,14 @@ defmodule Fretmonk.BillingFixtures do
 
   def secret, do: @secret
 
-  @doc "Puts `user` on Free, as the billing tests start from an unpaid account."
-  def free!(user), do: user |> Ecto.Changeset.change(tier: :free) |> Repo.update!()
+  @doc """
+  Puts `user` on Free, as the billing tests start from an unpaid account. Its trial, if any, goes
+  too, so an account made while sales were open is a plain Free one (spec 072, R-17).
+  """
+  def free!(user) do
+    Repo.delete_all(from(t in Fretmonk.Billing.Trial, where: t.user_id == ^user.id))
+    user |> Ecto.Changeset.change(tier: :free) |> Repo.update!()
+  end
 
   def purchase_fixture(user, attrs \\ %{}) do
     Repo.insert!(

@@ -3,6 +3,9 @@ defmodule Fretmonk.BillingTest do
   use Oban.Testing, repo: Fretmonk.Repo
 
   import Fretmonk.AccountsFixtures
+  import Fretmonk.BillingFixtures
+  import Fretmonk.SubscriptionFixtures
+  import Fretmonk.TrialFixtures
 
   alias Fretmonk.Accounts.Scope
   alias Fretmonk.Billing
@@ -713,6 +716,63 @@ defmodule Fretmonk.BillingTest do
 
       assert {:paid, %{plan: :monthly, amount: 500, currency: :usd, next_charge_at: ^until}} =
                Billing.return_view(scope_for(user), purchase.id)
+    end
+  end
+
+  describe "end_paid_periods/1 with trials (spec 072, FR-017)" do
+    @now ~U[2027-03-10 12:00:00Z]
+
+    setup do
+      Sales.put(true, "test")
+      :ok
+    end
+
+    defp tier_of(user), do: Repo.reload!(user).tier
+    defp later(seconds), do: DateTime.add(@now, seconds, :second)
+
+    test "a paid period that ends inside a running trial keeps Pro" do
+      user = user_fixture()
+      pix_period!(user, later(-60))
+      trial_fixture(user, state: :running, starts_at: later(-5 * 86_400))
+
+      assert Billing.end_paid_periods(@now) == 0
+      assert tier_of(user) == :pro
+    end
+
+    test "a paid period that ends after the trial ended moves to Free" do
+      user = user_fixture()
+      pix_period!(user, later(-60))
+      trial_fixture(user, state: :ended, starts_at: later(-15 * 86_400))
+
+      assert Billing.end_paid_periods(@now) == 1
+      assert tier_of(user) == :free
+    end
+
+    test "a paid period ending while a converted trial still runs keeps Pro" do
+      user = user_fixture()
+      pix_period!(user, later(-60))
+      trial_fixture(user, state: :converted, starts_at: later(-5 * 86_400))
+
+      assert Billing.end_paid_periods(@now) == 0
+      assert tier_of(user) == :pro
+    end
+
+    test "a renewal grace that ends while the trial is still running keeps Pro" do
+      user = user_fixture()
+      {_subscription, grace} = grace_open_account!(user, due_at: later(-8 * 86_400 + 3_600))
+      trial_fixture(user, state: :running, starts_at: later(-5 * 86_400))
+
+      assert Billing.end_paid_periods(grace.grace_ends_at) == 0
+      assert tier_of(user) == :pro
+    end
+
+    test "a renewal grace that ends after the trial ended moves to Free" do
+      user = user_fixture()
+      {_subscription, grace} = grace_open_account!(user, due_at: later(-8 * 86_400 + 3_600))
+      trial_fixture(user, state: :ended, starts_at: later(-16 * 86_400))
+
+      assert Billing.end_paid_periods(grace.grace_ends_at) == 1
+      assert tier_of(user) == :free
     end
   end
 end

@@ -16,6 +16,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Accounts.SignInMethods
   alias Fretmonk.Accounts.User
   alias Fretmonk.Billing
+  alias Fretmonk.Billing.Trials
   alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.Exercises.YouTubeLink
@@ -27,7 +28,7 @@ defmodule Fretmonk.DataExport do
   alias Fretmonk.Repo
   alias Fretmonk.Templates
 
-  @format_version 2
+  @format_version 3
   @weekdays ~w(monday tuesday wednesday thursday friday saturday sunday)
 
   @type document :: Jason.OrderedObject.t()
@@ -75,17 +76,56 @@ defmodule Fretmonk.DataExport do
     exercises = load_exercises(user)
     own_ids = MapSet.new(exercises, & &1.id)
 
-    object([
-      {"format_version", @format_version},
-      {"generated_at", timestamp(now)},
-      {"account", account(scope, user)},
-      {"exercises", Enum.map(exercises, &exercise(&1, user))},
-      {"plans", plans(scope, user)},
-      {"publications", publications(user)},
-      {"tempo_log", tempo_log(user, own_ids)},
-      {"sessions", sessions(user)},
-      {"billing", billing(user)}
-    ])
+    object(
+      [
+        {"format_version", @format_version},
+        {"generated_at", timestamp(now)},
+        {"account", account(scope, user)}
+      ] ++
+        trial_section(user) ++
+        [
+          {"exercises", Enum.map(exercises, &exercise(&1, user))},
+          {"plans", plans(scope, user)},
+          {"publications", publications(user)},
+          {"tempo_log", tempo_log(user, own_ids)},
+          {"sessions", sessions(user)},
+          {"billing", billing(user)}
+        ]
+    )
+  end
+
+  # --- trial -------------------------------------------------------------------------------
+
+  # Spec 072, FR-020: the account's one trial as plain data, right after the account; the key is
+  # absent when there is none. The state is the word the product shows, in the account's language.
+  defp trial_section(user) do
+    case Trials.export(user) do
+      nil ->
+        []
+
+      trial ->
+        [
+          {"trial",
+           object([
+             {"origin", Atom.to_string(trial.origin)},
+             {"starts_at", timestamp(trial.starts_at)},
+             {"ends_at", timestamp(trial.ends_at)},
+             {"state", state_word(trial.state, user)},
+             {"converted_at", trial.converted_at && timestamp(trial.converted_at)}
+           ])}
+        ]
+    end
+  end
+
+  defp state_word(state, user) do
+    Gettext.with_locale(FretmonkWeb.Gettext, Languages.gettext_locale(user.locale), fn ->
+      case state do
+        :running -> gettext("trial.state.running")
+        :paused -> gettext("trial.state.paused")
+        :converted -> gettext("trial.state.converted")
+        :ended -> gettext("trial.state.ended")
+      end
+    end)
   end
 
   # --- billing -----------------------------------------------------------------------------

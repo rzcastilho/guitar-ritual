@@ -68,7 +68,10 @@ config :fretmonk, Oban,
        {"* * * * *", Fretmonk.Billing.Workers.ExpirePixCodes},
        {"0 * * * *", Fretmonk.Billing.Workers.DispatchPixReminders},
        # Renewal graces whose last day passed without a payment (spec 071, R-05)
-       {"* * * * *", Fretmonk.Billing.Workers.ExpireRenewalGraces}
+       {"* * * * *", Fretmonk.Billing.Workers.ExpireRenewalGraces},
+       # Trials that reached their end, the 72-hour notice, emails to retry and trials missed at
+       # sign-up (spec 072, R-04)
+       {"* * * * *", Fretmonk.Billing.Workers.TrialSweep}
      ]}
   ]
 
@@ -114,7 +117,16 @@ config :fretmonk, Fretmonk.Entitlements,
   renewal_grace_days: 7,
   minimum_renewal_retries: 3,
   provider_wait_ms: 5_000,
-  seller: %{name: nil, identification: nil}
+  seller: %{name: nil, identification: nil},
+  # Spec 072 (data-model.md § 4): a trial lasts 14 days and its ending is announced 72 hours ahead;
+  # a session outlives a tier change for at most 4 hours; a payment up to 7 days after a trial
+  # ended still counts as its conversion; a failed email is retried for 24 hours. config/runtime.exs
+  # lets production override them by environment.
+  trial_days: 14,
+  trial_notice_hours: 72,
+  session_bound_ms: 14_400_000,
+  conversion_window_days: 7,
+  email_retry_window_hours: 24
 
 # Sales open only when in-product cancelling exists (spec 070, R-03); feature 071 delivers it
 # (R-14). Sales still stay closed until the team opens them, sets the prices and the seller name.

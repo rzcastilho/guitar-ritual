@@ -375,6 +375,13 @@ defmodule FretmonkWeb.Router do
   end
 
   scope "/", FretmonkWeb do
+    pipe_through [:browser, :require_authenticated]
+
+    # Spec 072: dismisses the opening announcement of the shell; renders no page.
+    post "/account/trial-announcement/dismiss", TrialAnnouncementController, :dismiss
+  end
+
+  scope "/", FretmonkWeb do
     pipe_through :export_download
 
     post "/account/export", DataExportController, :create
@@ -493,6 +500,11 @@ defmodule FretmonkWeb.Router do
       post "/tier", TestSupportController, :set_tier
       post "/sales", TestSupportController, :set_sales
       post "/billing/paid-until", TestSupportController, :set_paid_until
+      post "/billing/trial", TestSupportController, :set_trial
+      post "/billing/trial-sweep", TestSupportController, :trial_sweep
+      post "/billing/launch/open", TestSupportController, :launch_open
+      post "/billing/launch/close", TestSupportController, :launch_close
+      post "/billing/cancel-in-product", TestSupportController, :cancel_in_product
       get "/billing/pix-reminder-link", TestSupportController, :pix_reminder_link
 
       # The payment company's side exists only with the simulated payments (spec 070, R-01).

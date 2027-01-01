@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signInFresh } from "../support/exercises";
 
 // 070 US5: a subscriber sees the current plan, not a second purchase. The simulator stands in for
@@ -15,6 +16,7 @@ async function post(page: Page, path: string, form: Record<string, string>) {
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

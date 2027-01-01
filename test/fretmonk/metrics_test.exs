@@ -4,7 +4,9 @@ defmodule Fretmonk.MetricsTest do
   import Fretmonk.AccountsFixtures, only: [user_fixture: 0]
   import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1, scope_fixture: 1]
   import Fretmonk.PracticeFixtures, only: [tempo_entry_row_fixture: 2]
+  import Fretmonk.TrialFixtures, only: [trial_fixture: 2]
 
+  alias Fretmonk.Billing.ProEntitlement
   alias Fretmonk.Metrics
   alias Fretmonk.Metrics.UsageEvent
   alias Fretmonk.Repo
@@ -160,5 +162,140 @@ defmodule Fretmonk.MetricsTest do
 
   test "as_of defaults to the UTC date" do
     assert Metrics.signals().as_of == DateTime.to_date(Fretmonk.Clock.utc_now())
+  end
+
+  describe "tiers" do
+    @day 86_400
+
+    defp account!(tier) do
+      user = user_fixture()
+      user |> Ecto.Changeset.change(tier: tier) |> Repo.update!()
+    end
+
+    defp on_trial!(opts \\ []) do
+      user = account!(:pro)
+      trial_fixture(user, Keyword.merge([state: :running], opts))
+      user
+    end
+
+    defp paid!(user, paid_until) do
+      Repo.insert!(%ProEntitlement{user_id: user.id, paid_until: paid_until, source: :card})
+    end
+
+    # A trial whose 14 days ended `days_ago` days ago, in `state`.
+    defp finished!(state, days_ago, origin \\ :at_sign_up) do
+      user = account!(if(state == :converted, do: :pro, else: :free))
+      now = DateTime.utc_now(:second)
+      ends_at = DateTime.add(now, -days_ago * @day, :second)
+
+      trial_fixture(user,
+        state: state,
+        origin: origin,
+        starts_at: DateTime.add(ends_at, -14 * @day, :second),
+        ends_at: ends_at
+      )
+
+      user
+    end
+
+    defp tiers, do: Metrics.signals(@today).tiers
+
+    test "on trial, Free and subscribed accounts sum to the total" do
+      for _ <- 1..4, do: on_trial!()
+      for _ <- 1..3, do: account!(:free)
+
+      for _ <- 1..2 do
+        user = account!(:pro)
+        paid!(user, DateTime.add(DateTime.utc_now(:second), 10 * @day, :second))
+      end
+
+      assert %{on_trial: 4, free: 3, pro_subscribed: 2, pro_other: 0, total: 9} =
+               tiers().accounts
+    end
+
+    test "pro_other counts accounts on Pro by neither a trial nor a paid period" do
+      account!(:pro)
+      expired = account!(:pro)
+      paid!(expired, DateTime.add(DateTime.utc_now(:second), -@day, :second))
+      account!(:free)
+
+      assert %{on_trial: 0, free: 1, pro_subscribed: 0, pro_other: 2, total: 3} =
+               tiers().accounts
+    end
+
+    test "a converted trial with a paid period counts as subscribed, not on trial" do
+      user = account!(:pro)
+      trial_fixture(user, state: :converted)
+      paid!(user, DateTime.add(DateTime.utc_now(:second), 20 * @day, :second))
+
+      assert %{on_trial: 0, pro_subscribed: 1, pro_other: 0, total: 1} = tiers().accounts
+    end
+
+    test "10 decided trials of which 3 converted give 30.0" do
+      for _ <- 1..3, do: finished!(:converted, 2)
+      for _ <- 1..7, do: finished!(:ended, 10)
+      for _ <- 1..5, do: on_trial!()
+
+      assert %{
+               decided: 10,
+               undecided: 5,
+               converted: 3,
+               conversion_share: share
+             } = tiers().trials.all
+
+      assert Decimal.equal?(share, Decimal.new("30.0"))
+      assert Decimal.to_string(share) == "30.0"
+    end
+
+    test "no decided trials give no share, never 0.0" do
+      on_trial!()
+      finished!(:ended, 3)
+
+      assert %{decided: 0, undecided: 2, converted: 0, conversion_share: nil} =
+               tiers().trials.all
+
+      assert %{decided: 0, undecided: 0, converted: 0, conversion_share: nil} =
+               tiers().trials.at_opening
+    end
+
+    test "an ended trial is decided exactly 7 days after it ended" do
+      finished!(:ended, 6)
+      finished!(:ended, 8)
+      paused = account!(:pro)
+      trial_fixture(paused, state: :paused)
+
+      assert %{decided: 1, undecided: 2} = tiers().trials.all
+    end
+
+    test "trials are split by origin" do
+      finished!(:converted, 1, :at_opening)
+      finished!(:ended, 9, :at_opening)
+      finished!(:ended, 9, :at_opening)
+      finished!(:ended, 9, :at_opening)
+      finished!(:converted, 1, :at_sign_up)
+      finished!(:ended, 9, :at_sign_up)
+      on_trial!(origin: :at_sign_up)
+
+      assert %{decided: 4, undecided: 0, converted: 1, conversion_share: opening} =
+               tiers().trials.at_opening
+
+      assert Decimal.to_string(opening) == "25.0"
+
+      assert %{decided: 2, undecided: 1, converted: 1, conversion_share: sign_up} =
+               tiers().trials.at_sign_up
+
+      assert Decimal.to_string(sign_up) == "50.0"
+      assert %{decided: 6, undecided: 1, converted: 2} = tiers().trials.all
+    end
+
+    test "only counts, no identifier, email or name" do
+      user = on_trial!()
+
+      refute inspect(tiers()) =~ user.id
+      refute inspect(tiers()) =~ user.email
+
+      assert tiers() |> Map.keys() |> Enum.sort() == [:accounts, :trials]
+      assert tiers().trials |> Map.keys() |> Enum.sort() == [:all, :at_opening, :at_sign_up]
+    end
   end
 end

@@ -6,6 +6,8 @@ defmodule FretmonkWeb.LandingComponents do
   """
   use FretmonkWeb, :html
 
+  alias FretmonkWeb.{Format, PublicPages, TierCopy}
+
   @separator "\u001F"
 
   @doc """
@@ -82,6 +84,125 @@ defmodule FretmonkWeb.LandingComponents do
       <p class="landing-step-text">{@text}</p>
     </li>
     """
+  end
+
+  attr :comparison, :map, required: true
+  attr :prices, :map, required: true
+  attr :trial_days, :integer, required: true
+  attr :page_language, :string, default: nil
+
+  @doc """
+  Free and Pro side by side, the four prices, the trial line and the legal links (spec 072,
+  FR-030). Shown only with sales open. The limits, tools and prices are read from
+  `Fretmonk.Entitlements`, never written here.
+  """
+  def tiers(assigns) do
+    ~H"""
+    <section
+      id="landing-tiers"
+      class="landing-section landing-band"
+      aria-labelledby="landing-tiers-title"
+    >
+      <div class="landing-container landing-tiers-inner">
+        <p class="landing-eyebrow">{gettext("landing.tiers.eyebrow")}</p>
+        <h2 id="landing-tiers-title" class="landing-section-title">
+          {gettext("landing.tiers.title")}
+        </h2>
+        <p class="landing-section-text">{gettext("landing.tiers.text")}</p>
+        <p id="landing-trial-line" class="tag tag-active landing-trial-line">
+          {ngettext("landing.tiers.trial.one", "landing.tiers.trial.other", @trial_days)}
+        </p>
+        <div class="landing-tier-grid">
+          <section
+            id="landing-tier-free"
+            class="landing-tier"
+            aria-labelledby="landing-tier-free-title"
+          >
+            <h3 id="landing-tier-free-title" class="landing-tier-title">
+              {gettext("landing.tiers.free.title")}
+            </h3>
+            <p class="landing-tier-text">{gettext("landing.tiers.free.text")}</p>
+            <ul class="landing-tier-list">
+              <li :for={key <- TierCopy.limit_keys()} id={"landing-tier-free-limit-#{key}"}>
+                <span>{TierCopy.limit_label(key)}</span>
+                <strong>{TierCopy.limit_value(@comparison.free.limits[key])}</strong>
+              </li>
+            </ul>
+          </section>
+          <section
+            id="landing-tier-pro"
+            class="landing-tier landing-tier-pro"
+            aria-labelledby="landing-tier-pro-title"
+          >
+            <h3 id="landing-tier-pro-title" class="landing-tier-title">
+              {gettext("landing.tiers.pro.title")}
+            </h3>
+            <p class="landing-tier-text">{gettext("landing.tiers.pro.text")}</p>
+            <ul class="landing-tier-list">
+              <li :for={key <- TierCopy.limit_keys()} id={"landing-tier-pro-limit-#{key}"}>
+                <span>{TierCopy.limit_label(key)}</span>
+                <strong>{TierCopy.limit_value(@comparison.pro.limits[key])}</strong>
+              </li>
+            </ul>
+            <p class="landing-tier-subtitle">{gettext("landing.tiers.pro.tools")}</p>
+            <ul class="landing-tier-list landing-tier-tools">
+              <li :for={tool <- @comparison.pro_tools} id={"landing-tier-tool-#{tool}"}>
+                {TierCopy.tool_label(tool)}
+              </li>
+            </ul>
+            <dl id="landing-prices" class="landing-prices">
+              <div :for={currency <- [:usd, :brl]} class="landing-price-row">
+                <dt>{currency_name(currency)}</dt>
+                <dd :for={plan <- [:monthly, :yearly]}>
+                  <span>{plan_name(plan)}</span>
+                  <strong id={"landing-price-#{currency}-#{plan}"}>
+                    {price(@prices, currency, plan)}
+                  </strong>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        <p class="landing-legal">
+          <a id="landing-terms-link" href={PublicPages.path(:terms, @page_language)}>
+            {gettext("login.terms")}
+          </a>
+          <a id="landing-privacy-link" href={PublicPages.path(:privacy, @page_language)}>
+            {gettext("login.privacy")}
+          </a>
+        </p>
+      </div>
+    </section>
+    """
+  end
+
+  defp price(prices, currency, plan) do
+    case Map.get(prices, {currency, plan}) do
+      cents when is_integer(cents) -> Format.money(cents, currency)
+      _ -> ""
+    end
+  end
+
+  defp currency_name(:usd), do: gettext("pro_page.currency.usd")
+  defp currency_name(:brl), do: gettext("pro_page.currency.brl")
+
+  defp plan_name(:monthly), do: gettext("pro_page.plan.monthly")
+  defp plan_name(:yearly), do: gettext("pro_page.plan.yearly")
+
+  @doc """
+  The answer of the price question with sales open (spec 072, FR-030): the daily loop is free, the
+  trial, and the four prices. It replaces 056's answer, which says paid features "may come later".
+  """
+  def price_answer(prices, trial_days) do
+    ngettext(
+      "landing.tiers.faq.a.one",
+      "landing.tiers.faq.a.other",
+      trial_days,
+      usd_monthly: price(prices, :usd, :monthly),
+      usd_yearly: price(prices, :usd, :yearly),
+      brl_monthly: price(prices, :brl, :monthly),
+      brl_yearly: price(prices, :brl, :yearly)
+    )
   end
 
   attr :id, :string, required: true

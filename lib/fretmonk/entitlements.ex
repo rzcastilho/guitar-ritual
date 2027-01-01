@@ -20,7 +20,7 @@ defmodule Fretmonk.Entitlements do
   require Logger
 
   alias Fretmonk.Accounts.{Scope, User}
-  alias Fretmonk.Repo
+  alias Fretmonk.{Clock, Repo}
 
   @type tier :: :free | :pro
   @type limit :: non_neg_integer() | :unlimited
@@ -148,6 +148,22 @@ defmodule Fretmonk.Entitlements do
   def for_scope(%Scope{user: %User{} = user}), do: for_user(user)
 
   @doc """
+  The entry a live session uses (spec 072, FR-012, FR-016, R-13). `scope` is the one the session
+  mounted with, so while `now - mounted_at < session_bound_ms/0` the entry is the mount-time one:
+  a trial that ends under a session does not take its tools away. Past the bound the tier is read
+  again (`for_user_id/1`) and a new server check sees what the account is now; the session is not
+  closed and facts it queued are still accepted.
+  """
+  @spec for_session(Scope.t(), DateTime.t(), DateTime.t()) :: t()
+  def for_session(scope, mounted_at, now \\ Clock.utc_now())
+
+  def for_session(%Scope{user: %User{id: id}} = scope, %DateTime{} = mounted_at, now) do
+    if DateTime.diff(now, mounted_at, :millisecond) < session_bound_ms(),
+      do: for_scope(scope),
+      else: for_user_id(id)
+  end
+
+  @doc """
   Reads `users.tier` now (one `SELECT tier`). Used inside write transactions so a check
   sees the stored tier (R-06). A missing row gives Pro.
   """
@@ -253,6 +269,26 @@ defmodule Fretmonk.Entitlements do
   @doc "Milliseconds a call to the payment company may take before it counts as down (FR-022)."
   @spec provider_wait_ms() :: pos_integer()
   def provider_wait_ms, do: setting(:provider_wait_ms, 5_000)
+
+  @doc "Days of Pro every account gets once sales open (spec 072, FR-004)."
+  @spec trial_days() :: pos_integer()
+  def trial_days, do: setting(:trial_days, 14)
+
+  @doc "Hours before a trial ends when the account is told (spec 072, FR-014)."
+  @spec trial_notice_hours() :: pos_integer()
+  def trial_notice_hours, do: setting(:trial_notice_hours, 72)
+
+  @doc "Milliseconds after which a live session re-reads the tier (spec 072, FR-016)."
+  @spec session_bound_ms() :: pos_integer()
+  def session_bound_ms, do: setting(:session_bound_ms, 14_400_000)
+
+  @doc "Days after a trial ends in which a payment still counts as its conversion (spec 072, R-11)."
+  @spec conversion_window_days() :: pos_integer()
+  def conversion_window_days, do: setting(:conversion_window_days, 7)
+
+  @doc "Hours a failed trial email is retried before it counts as failed (spec 072, FR-006)."
+  @spec email_retry_window_hours() :: pos_integer()
+  def email_retry_window_hours, do: setting(:email_retry_window_hours, 24)
 
   @doc "The seller named on receipts (FR-004); both values are `nil` until the team sets them."
   @spec seller() :: %{name: String.t() | nil, identification: String.t() | nil}

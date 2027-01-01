@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signInFresh } from "../support/exercises";
 
 // 070 US3: pay with Pix, even with the page closed. The simulator stands in for the company; the
@@ -14,6 +15,7 @@ async function post(page: Page, path: string, form: Record<string, string>) {
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

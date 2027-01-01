@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.ShellComponentsTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
 
   import Phoenix.Component
   import Phoenix.LiveViewTest

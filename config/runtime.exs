@@ -140,6 +140,37 @@ if config_env() in [:prod, :e2e] do
       seller: %{name: seller_name, identification: System.get_env("SELLER_IDENTIFICATION")}
   end
 
+  # Trial values (spec 072, R-16): the defaults are in config/config.exs; the team changes one with
+  # an environment variable and a restart. An unset variable leaves the default; a value that is
+  # not a positive integer stops the start rather than silently changing a promise made to users.
+  trial_overrides =
+    [
+      trial_days: "TRIAL_DAYS",
+      trial_notice_hours: "TRIAL_NOTICE_HOURS",
+      session_bound_ms: "SESSION_BOUND_MS",
+      conversion_window_days: "TRIAL_CONVERSION_WINDOW_DAYS",
+      email_retry_window_hours: "EMAIL_RETRY_WINDOW_HOURS"
+    ]
+    |> Enum.flat_map(fn {key, variable} ->
+      case System.get_env(variable) do
+        nil ->
+          []
+
+        raw ->
+          case Integer.parse(raw) do
+            {value, ""} when value > 0 ->
+              [{key, value}]
+
+            _ ->
+              raise "environment variable #{variable} must be a positive integer, got #{inspect(raw)}"
+          end
+      end
+    end)
+
+  if trial_overrides != [] do
+    config :fretmonk, Fretmonk.Entitlements, trial_overrides
+  end
+
   cond do
     postmark_token ->
       config :fretmonk, Fretmonk.Reminders.Mailer,

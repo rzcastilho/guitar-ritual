@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US2: cancel in two presses and change my mind. The simulator stands in for the payment
@@ -18,6 +19,7 @@ test.beforeEach(async ({ page }) => {
   email = `cancel-${id}@example.com`;
   await signIn(page, { sub: `cancel-${id}`, email, name: "Cancel Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

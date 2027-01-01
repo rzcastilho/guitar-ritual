@@ -21,7 +21,7 @@ defmodule Fretmonk.Billing.Sales do
   def openable?,
     do:
       Entitlements.prices_set?() and
-        Application.get_env(:fretmonk, :cancel_in_product, false) == true and
+        Fretmonk.Billing.cancel_in_product?() and
         seller_named?()
 
   @doc "Turns the stored switch on or off; `changed_by` is free text (`\"mix\"`, `\"test\"`)."

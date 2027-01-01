@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 import { TUESDAY_NOON, openPractice, practiceItems, seedPlan } from "../support/practice";
 
@@ -33,6 +34,7 @@ test.beforeEach(async ({ page }) => {
   email = `down-${id}@example.com`;
   await signIn(page, { sub: `down-${id}`, email, name: "Down Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

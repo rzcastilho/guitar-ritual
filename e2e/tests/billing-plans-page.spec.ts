@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signInFresh } from "../support/exercises";
 
 // 070 US1: the plans page. Sales are opened through the sales test route (T063), the account is on
@@ -12,6 +13,7 @@ async function setSales(page: Page, open: boolean) {
     form: { open: String(open), _csrf_token: csrf },
   });
   expect([200, 204]).toContain(response.status());
+  if (open) await clearTrial(page);
 }
 
 // The shop stays open: the switch is shared by every billing spec, and the closed shop is the

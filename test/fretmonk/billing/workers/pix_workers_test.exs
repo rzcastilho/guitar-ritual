@@ -1,7 +1,8 @@
 defmodule Fretmonk.Billing.Workers.PixWorkersTest do
-  use Fretmonk.DataCase, async: true
+  use Fretmonk.DataCase, async: false
   use Oban.Testing, repo: Fretmonk.Repo
 
+  import Ecto.Query, only: [from: 2]
   import Fretmonk.AccountsFixtures
   import Fretmonk.BillingFixtures
   import Swoosh.TestAssertions
@@ -23,7 +24,12 @@ defmodule Fretmonk.Billing.Workers.PixWorkersTest do
   end
 
   defp now, do: DateTime.utc_now(:second)
-  defp pro!(user), do: user |> Ecto.Changeset.change(tier: :pro) |> Repo.update!()
+  # An account made while sales are open starts a trial (072); these tests are about paid periods.
+  defp pro!(user) do
+    Repo.delete_all(from(t in Fretmonk.Billing.Trial, where: t.user_id == ^user.id))
+    user |> Ecto.Changeset.change(tier: :pro) |> Repo.update!()
+  end
+
   defp tier(user), do: Repo.get!(User, user.id).tier
 
   defp entitlement!(user, paid_until, attrs \\ %{}) do

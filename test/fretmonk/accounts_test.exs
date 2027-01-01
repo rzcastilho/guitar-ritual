@@ -67,6 +67,40 @@ defmodule Fretmonk.AccountsTest do
     end
   end
 
+  describe "account deletion and the trial (spec 072, FR-020)" do
+    import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
+    import Fretmonk.TrialFixtures, only: [trial_fixture: 2]
+
+    alias Fretmonk.Billing.Trial
+
+    test "erases the trial and leaves no row that refers to the deleted account" do
+      user = user_fixture()
+      trial_fixture(user, state: :ended)
+      other = user_fixture()
+      trial_fixture(other, state: :running)
+      before = trace_counts()
+
+      assert {:ok, _} = Accounts.delete_own_account(scope_fixture(user))
+
+      assert Repo.get(Trial, user.id) == nil
+      assert %Trial{} = Repo.get(Trial, other.id)
+      assert Repo.aggregate(from(t in Trial, where: t.user_id == ^user.id), :count) == 0
+
+      # Only the trial row is gone: no other table gains a row (no tombstone, no ledger).
+      after_counts = trace_counts()
+      assert after_counts == %{before | trials: before.trials - 1, users: before.users - 1}
+    end
+
+    defp trace_counts do
+      tables = ~w(users trials sales_state sales_openings subscriptions pro_entitlements payments)
+
+      Map.new(tables, fn table ->
+        %{rows: [[count]]} = Repo.query!("SELECT count(*) FROM #{table}")
+        {String.to_atom(table), count}
+      end)
+    end
+  end
+
   describe "account deletion and the subscription" do
     import Fretmonk.BillingFixtures, only: [free!: 1]
     import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]

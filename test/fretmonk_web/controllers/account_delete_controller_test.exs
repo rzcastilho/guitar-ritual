@@ -157,4 +157,18 @@ defmodule FretmonkWeb.AccountDeleteControllerTest do
       end
     end
   end
+
+  test "the deletion erases the trial with no trace and the wording stays", %{
+    conn: conn,
+    user: user
+  } do
+    Fretmonk.TrialFixtures.trial_fixture(user, state: :ended)
+
+    conn = post(conn, ~p"/account/delete", %{"confirmation" => "excluir"})
+
+    assert %{"status" => "deleted"} = json_response(conn, 200)
+    refute exists?(user)
+    refute Repo.exists?(from t in Fretmonk.Billing.Trial, where: t.user_id == ^user.id)
+    assert Repo.aggregate(Fretmonk.Billing.Trial, :count) == 0
+  end
 end

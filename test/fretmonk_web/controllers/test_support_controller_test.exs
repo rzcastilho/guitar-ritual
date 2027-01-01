@@ -350,6 +350,109 @@ defmodule FretmonkWeb.TestSupportControllerTest do
              |> response(400)
     end
 
+    test "POST /__test__/billing/trial puts the signed-in account's trial at a state and an instant",
+         %{conn: conn, user: user} do
+      Sales.put(true, "test")
+      Repo.delete_all(Fretmonk.Billing.Trial)
+      start = DateTime.utc_now(:second) |> DateTime.add(-5, :day)
+
+      assert conn
+             |> post(~p"/__test__/billing/trial", %{
+               "state" => "running",
+               "starts_at" => DateTime.to_iso8601(start)
+             })
+             |> response(204)
+
+      trial = Repo.get!(Fretmonk.Billing.Trial, user.id)
+      assert trial.state == :running
+      assert trial.starts_at == start
+      assert DateTime.diff(trial.ends_at, start) == 14 * 86_400
+      assert Repo.get!(Fretmonk.Accounts.User, user.id).tier == :pro
+
+      assert conn |> post(~p"/__test__/billing/trial", %{"state" => "ended"}) |> response(204)
+      assert Repo.get!(Fretmonk.Billing.Trial, user.id).state == :ended
+
+      assert conn |> post(~p"/__test__/billing/trial", %{"state" => "none"}) |> response(204)
+      assert Repo.get(Fretmonk.Billing.Trial, user.id) == nil
+      assert Repo.get!(Fretmonk.Accounts.User, user.id).tier == :free
+
+      assert conn |> post(~p"/__test__/billing/trial", %{"state" => "bogus"}) |> response(400)
+
+      assert conn
+             |> post(~p"/__test__/billing/trial", %{"state" => "running", "starts_at" => "x"})
+             |> response(400)
+    end
+
+    test "POST /__test__/billing/trial-sweep ends a due trial at the given instant",
+         %{conn: conn, user: user} do
+      Sales.put(true, "test")
+      Repo.delete_all(Fretmonk.Billing.Trial)
+      start = DateTime.utc_now(:second) |> DateTime.add(-11, :day)
+
+      conn
+      |> post(~p"/__test__/billing/trial", %{
+        "state" => "running",
+        "starts_at" => DateTime.to_iso8601(start)
+      })
+      |> response(204)
+
+      past_end = start |> DateTime.add(14 * 86_400 + 60) |> DateTime.to_iso8601()
+
+      assert %{"ended" => 1} =
+               conn
+               |> post(~p"/__test__/billing/trial-sweep", %{"now" => past_end})
+               |> json_response(200)
+
+      assert Repo.get!(Fretmonk.Billing.Trial, user.id).state == :ended
+      assert Repo.get!(Fretmonk.Accounts.User, user.id).tier == :free
+    end
+
+    test "POST /__test__/billing/launch/open and close run the team action; cancel-in-product toggles its flag",
+         %{conn: conn, user: user} do
+      Sales.put(false, "test")
+      Repo.delete_all(Fretmonk.Billing.Trial)
+
+      assert %{"result" => "refused", "missing" => ["terms_statement", "test_purchase_statement"]} =
+               conn
+               |> post(~p"/__test__/billing/launch/open", %{"by" => "Ana"})
+               |> json_response(200)
+
+      refute Sales.open?()
+
+      params = %{"by" => "Ana", "terms_published" => "true", "test_purchase_passed" => true}
+
+      assert %{"result" => "opened", "info" => %{"kind" => "open", "trials_granted" => 1}} =
+               conn |> post(~p"/__test__/billing/launch/open", params) |> json_response(200)
+
+      assert Sales.open?()
+      assert Repo.get!(Fretmonk.Billing.Trial, user.id).origin == :at_opening
+
+      assert %{"result" => "already_open"} =
+               conn |> post(~p"/__test__/billing/launch/open", params) |> json_response(200)
+
+      assert %{"result" => "closed", "info" => %{"trials_paused" => 1}} =
+               conn
+               |> post(~p"/__test__/billing/launch/close", %{"by" => "Ana"})
+               |> json_response(200)
+
+      refute Sales.open?()
+
+      on_exit(fn -> Application.put_env(:fretmonk, :cancel_in_product, true) end)
+
+      assert conn
+             |> post(~p"/__test__/billing/cancel-in-product", %{"available" => "false"})
+             |> response(204)
+
+      refute Fretmonk.Billing.cancel_in_product?()
+
+      assert conn
+             |> post(~p"/__test__/billing/cancel-in-product", %{"available" => "true"})
+             |> response(204)
+
+      assert Fretmonk.Billing.cancel_in_product?()
+      assert conn |> post(~p"/__test__/billing/cancel-in-product", %{}) |> response(400)
+    end
+
     test "GET /__test__/billing/pix-reminder-link gives the account a working stop link", %{
       conn: conn,
       user: user

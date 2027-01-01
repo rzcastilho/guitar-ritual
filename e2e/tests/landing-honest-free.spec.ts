@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { closeShop } from "../support/billing";
 
 // 056 US1-US3: the landing's free fact and price FAQ no longer say "no paid tier", and the terms disclose optional paid features (contracts/public-copy.md §§ 1-3).
 
@@ -16,6 +17,12 @@ const languages = [
 for (const language of languages) {
   test.describe(language.name, () => {
     test.use({ locale: language.locale });
+
+    // 072: with the shop open the landing carries the open wording (`billing-trial-landing`); these
+    // tests are about the closed one.
+    test.beforeEach(async ({ page }) => {
+      await closeShop(page);
+    });
 
     test(`the free fact reads "${language.label}" and Start free stays`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });

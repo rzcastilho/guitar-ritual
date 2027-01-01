@@ -34,7 +34,7 @@ defmodule FretmonkWeb.DataExportControllerTest do
     assert [disposition] = get_resp_header(conn, "content-disposition")
     assert disposition =~ ~r/\Aattachment; filename="fretmonk-data-\d{4}-\d{2}-\d{2}\.json"\z/
 
-    assert %{"format_version" => 2, "exercises" => []} = Jason.decode!(conn.resp_body)
+    assert %{"format_version" => 3, "exercises" => []} = Jason.decode!(conn.resp_body)
   end
 
   test "extra params and path segments are ignored", %{conn: conn, user: user} do
@@ -148,7 +148,7 @@ defmodule FretmonkWeb.DataExportControllerTest do
       refute log =~ "format_version"
       refute log =~ user.email
 
-      assert %{"format_version" => 2} =
+      assert %{"format_version" => 3} =
                Jason.decode!(response(post(conn, ~p"/account/export"), 200))
     end
 
