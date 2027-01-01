@@ -84,3 +84,19 @@ config :phoenix_live_view,
 config :fretmonk, Fretmonk.Reports,
   channel: Fretmonk.Reports.Channel.Simulated,
   simulate: if(System.get_env("REPORT_CHANNEL_SIMULATE") == "fail", do: :fail, else: :succeed)
+
+# Payments (spec 070): working BRL placeholders (R$ 19,90 and R$ 149), cancelling counted as present
+# and the simulated company instead of Stripe
+config :fretmonk, Fretmonk.Entitlements,
+  prices: %{
+    {:usd, :monthly} => 500,
+    {:usd, :yearly} => 3900,
+    {:brl, :monthly} => 1990,
+    {:brl, :yearly} => 14900
+  }
+
+config :fretmonk,
+  cancel_in_product: true,
+  simulated_payments: true
+
+config :fretmonk, Fretmonk.Billing, provider: Fretmonk.Billing.SimulatedProvider

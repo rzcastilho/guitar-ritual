@@ -374,6 +374,13 @@ async function expectSwitcher(page: Page, selector: string) {
   await expect(page.locator(`${selector} [role=tab]`)).toHaveCount(2);
 }
 
+/** Opens the sales (spec 070 test route); the CSRF token is on any page of the signed-in session. */
+async function openSales(page: Page) {
+  const csrf = (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
+  const response = await page.request.post("/__test__/sales", { form: { open: "true", _csrf_token: csrf } });
+  expect([200, 204]).toContain(response.status());
+}
+
 // How the audit reaches each registry route. A registry route with no entry fails the suite.
 export const VISITS: Record<string, Visit> = {
   "/": { signedIn: false, open: async () => "/" },
@@ -497,6 +504,36 @@ export const VISITS: Record<string, Visit> = {
       return ((await response.json()) as { path: string }).path;
     },
     also: () => ["/reminders/off/garbled"],
+  },
+  // 070: the plans page and the page after the payment company's page; the shop is open for the
+  // visit (the switch is shared by the billing specs). The states that need a purchase (confirming,
+  // confirmed, refused) are read by billing-layout.spec.ts.
+  "/account/pro": {
+    signedIn: true,
+    open: async (page) => {
+      await openSales(page);
+      return "/account/pro";
+    },
+    also: () => ["/account/pro?plan=yearly&brazil=1&method=pix"],
+  },
+  "/account/pro/return": {
+    signedIn: true,
+    open: async (page) => {
+      await openSales(page);
+      return "/account/pro/return";
+    },
+    also: () => ["/account/pro/return?canceled=1"],
+  },
+  // 070: the personal Pix reminder stop link of the account (made by the test route) and, as the
+  // second path, the one neutral page of a link that matches nothing.
+  "/pro/reminders/off/:token": {
+    signedIn: true,
+    open: async (page) => {
+      const response = await page.request.get("/__test__/billing/pix-reminder-link");
+      expect(response.status()).toBe(200);
+      return ((await response.json()) as { path: string }).path;
+    },
+    also: () => ["/pro/reminders/off/garbled"],
   },
   "/gallery": { signedIn: true, open: async () => "/gallery", also: () => ["/gallery?source=community"] },
   "/plan/:id/publish": {

@@ -6,6 +6,7 @@ defmodule Fretmonk.Application do
   require Logger
 
   @simulated_google Application.compile_env(:fretmonk, :simulated_google, false)
+  @simulated_payments Application.compile_env(:fretmonk, :simulated_payments, false)
 
   @impl true
   def start(_type, _args) do
@@ -21,6 +22,7 @@ defmodule Fretmonk.Application do
         Fretmonk.Accounts.SignInMonitor
       ] ++
         simulated_google_children() ++
+        simulated_payments_children() ++
         report_channel_children() ++
         reminder_mailbox_children() ++
         [
@@ -57,6 +59,13 @@ defmodule Fretmonk.Application do
     defp simulated_google_children, do: [Fretmonk.Accounts.SimulatedGoogle.Store]
   else
     defp simulated_google_children, do: []
+  end
+
+  # The simulated payment company exists only in builds compiled with it (spec 070, R-01).
+  if @simulated_payments do
+    defp simulated_payments_children, do: [Fretmonk.Billing.SimulatedProvider.Store]
+  else
+    defp simulated_payments_children, do: []
   end
 
   # The recording team endpoint exists only where the test-only routes are compiled in.

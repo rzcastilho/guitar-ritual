@@ -26,6 +26,13 @@ defmodule FretmonkWeb.Router do
     plug FretmonkWeb.Plugs.PageLanguage, "pt-BR"
   end
 
+  # The buying addresses exist only while sales are open (spec 070, R-12): closed, they answer the
+  # 404 of an unknown address. Listed before `:browser` and authentication in `pipe_through`, so a
+  # signed-out visitor learns nothing either.
+  pipeline :sales_open do
+    plug FretmonkWeb.Plugs.RequireSalesOpen
+  end
+
   # Signed-out visitors are sent to sign in; responses are never cached.
   pipeline :require_authenticated do
     plug FretmonkWeb.UserAuth, :require_authenticated
@@ -138,6 +145,19 @@ defmodule FretmonkWeb.Router do
     plug :put_no_store
   end
 
+  # The stop link of the Pix reminder email (spec 070, contracts/http-routes.md § 5): the same
+  # composition, plus the forgery check of the confirmation button's POST. Outside the sales gate.
+  pipeline :pro_reminders_off do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :put_root_layout, html: {FretmonkWeb.Layouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug :fetch_current_scope
+    plug :put_locale
+    plug :put_no_store
+  end
+
   # One-click unsubscribe (RFC 8058, contracts/http-routes.md § 3): the mail provider posts with
   # no cookie, CSRF token or content negotiation.
   pipeline :reminders_one_click do
@@ -148,6 +168,12 @@ defmodule FretmonkWeb.Router do
   pipeline :email_webhook do
     plug :accepts, ["json"]
     plug FretmonkWeb.Plugs.BodyLimit, max: 64 * 1024
+  end
+
+  # Payment confirmations (spec 070, contracts/http-routes.md § 4): JSON, no session, no CSRF, no
+  # sales gate; the controller verifies the signature over the raw body kept by the endpoint.
+  pipeline :payment_webhook do
+    plug FretmonkWeb.Plugs.BodyLimit, max: 256 * 1024
   end
 
   # Crawler files and the web app manifest: no session, CSRF, auth or locale; the same answer for everyone.
@@ -167,9 +193,22 @@ defmodule FretmonkWeb.Router do
   end
 
   scope "/", FretmonkWeb do
+    pipe_through :pro_reminders_off
+
+    get "/pro/reminders/off/:token", ProReminderOffController, :show
+    post "/pro/reminders/off/:token", ProReminderOffController, :update
+  end
+
+  scope "/", FretmonkWeb do
     pipe_through :email_webhook
 
     post "/webhooks/email/postmark", EmailWebhookController, :create
+  end
+
+  scope "/", FretmonkWeb do
+    pipe_through :payment_webhook
+
+    post "/webhooks/payments/stripe", PaymentWebhookController, :create
   end
 
   scope "/", FretmonkWeb do
@@ -226,21 +265,34 @@ defmodule FretmonkWeb.Router do
     end
   end
 
+  # The buying addresses share the frame's live session but pass the sales gate first, before the
+  # sign-in check, so a closed shop looks like a missing page to everyone (spec 070, R-12).
   scope "/", FretmonkWeb do
-    pipe_through [:browser, :require_authenticated]
+    pipe_through :browser
 
     live_session :frame,
       on_mount: [{FretmonkWeb.UserAuth, :require_authenticated}, FretmonkWeb.FrameHooks],
       session: {FretmonkWeb.UserAuth, :client_session, []} do
-      live "/practice", PracticeLive
-      live "/exercises", ExercisesLive
-      live "/exercises/new", ExerciseEditorLive, :new
-      live "/exercises/:id", ExerciseEditorLive, :edit
-      live "/progress", ProgressLive
-      live "/account/export", DataExportLive
-      live "/account/sign-in-methods", SignInMethodsLive
-      live "/account/reminders", RemindersLive
-      live "/account/delete", AccountDeleteLive
+      scope "/" do
+        pipe_through :require_authenticated
+
+        live "/practice", PracticeLive
+        live "/exercises", ExercisesLive
+        live "/exercises/new", ExerciseEditorLive, :new
+        live "/exercises/:id", ExerciseEditorLive, :edit
+        live "/progress", ProgressLive
+        live "/account/export", DataExportLive
+        live "/account/sign-in-methods", SignInMethodsLive
+        live "/account/reminders", RemindersLive
+        live "/account/delete", AccountDeleteLive
+      end
+
+      scope "/" do
+        pipe_through [:sales_open, :require_authenticated]
+
+        live "/account/pro", ProLive, :index
+        live "/account/pro/return", ProLive, :return
+      end
     end
   end
 
@@ -386,6 +438,16 @@ defmodule FretmonkWeb.Router do
     end
   end
 
+  # The simulated payment company's hosted card page, compiled only with the simulated payments.
+  if Application.compile_env(:fretmonk, :simulated_payments, false) do
+    scope "/__simulated_payments", FretmonkWeb do
+      pipe_through :browser
+
+      get "/checkout/:session", SimulatedPaymentsController, :checkout
+      post "/checkout/:session/decide", SimulatedPaymentsController, :decide
+    end
+  end
+
   # Routes that always raise, compiled only in the test environment.
   if Application.compile_env(:fretmonk, :test_routes, false) do
     scope "/__test__", FretmonkWeb do
@@ -423,6 +485,18 @@ defmodule FretmonkWeb.Router do
       post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
       post "/tier", TestSupportController, :set_tier
+      post "/sales", TestSupportController, :set_sales
+      post "/billing/paid-until", TestSupportController, :set_paid_until
+      get "/billing/pix-reminder-link", TestSupportController, :pix_reminder_link
+
+      # The payment company's side exists only with the simulated payments (spec 070, R-01).
+      if Application.compile_env(:fretmonk, :simulated_payments, false) do
+        post "/payments/confirm", TestSupportController, :confirm_payment
+        post "/payments/forged", TestSupportController, :forge_payment
+        post "/payments/down", TestSupportController, :payments_down
+        post "/payments/expire", TestSupportController, :expire_payment
+      end
+
       post "/seed/exercises", TestSupportController, :seed_free_exercises
       post "/seed/plans", TestSupportController, :seed_free_plans
       post "/seed/clips", TestSupportController, :seed_free_clips

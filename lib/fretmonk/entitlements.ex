@@ -57,6 +57,9 @@ defmodule Fretmonk.Entitlements do
           capabilities: MapSet.t(capability())
         }
   @type subject :: t() | Scope.t() | User.t()
+  @type currency :: :usd | :brl
+  @type plan :: :monthly | :yearly
+  @type comparison :: %{free: t(), pro: t(), pro_tools: [String.t()]}
 
   @view_capabilities [:view_fretboard_regions, :view_caged, :view_drawings]
 
@@ -206,6 +209,56 @@ defmodule Fretmonk.Entitlements do
   @doc "A safety limit: the same for every account (FR-007), never `:unlimited`."
   @spec safety(safety_key()) :: pos_integer()
   def safety(key), do: Map.fetch!(@safety, key)
+
+  @minimum_purchase_age 18
+
+  @doc """
+  The four prices in minor units, keyed `{currency, plan}` (spec 070, R-04). `nil` means the team
+  has not set that price yet. The numbers live in config, nowhere else.
+  """
+  @spec prices() :: %{{currency(), plan()} => pos_integer() | nil}
+  def prices do
+    :fretmonk
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.get(:prices, %{})
+    |> then(&Map.merge(unset_prices(), &1))
+  end
+
+  @doc "The price of `plan` in `currency`, or `:unset`."
+  @spec price(currency(), plan()) :: {:ok, pos_integer()} | :unset
+  def price(currency, plan) do
+    case Map.get(prices(), {currency, plan}) do
+      cents when is_integer(cents) and cents > 0 -> {:ok, cents}
+      _ -> :unset
+    end
+  end
+
+  @doc "True when all four prices are set."
+  @spec prices_set?() :: boolean()
+  def prices_set?,
+    do: Enum.all?(unset_prices(), fn {key, _} -> match?({:ok, _}, price_of(key)) end)
+
+  @doc "The age from which an account may buy Pro (FR-007)."
+  @spec minimum_purchase_age() :: pos_integer()
+  def minimum_purchase_age, do: @minimum_purchase_age
+
+  @doc """
+  What the plans page renders (FR-001): both tiers side by side and the Pro tools Free lacks.
+  Equals `for_tier/1` and `locked_tools(:free)`, so the page never restates a number.
+  """
+  @spec comparison() :: comparison()
+  def comparison do
+    %{free: for_tier(:free), pro: for_tier(:pro), pro_tools: locked_tools(for_tier(:free))}
+  end
+
+  defp price_of({currency, plan}), do: price(currency, plan)
+
+  defp unset_prices do
+    for currency <- [:usd, :brl],
+        plan <- [:monthly, :yearly],
+        into: %{},
+        do: {{currency, plan}, nil}
+  end
 
   defp entry(%Scope{} = scope), do: for_scope(scope)
   defp entry(%User{} = user), do: for_user(user)

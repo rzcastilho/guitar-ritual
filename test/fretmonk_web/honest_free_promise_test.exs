@@ -126,6 +126,12 @@ defmodule FretmonkWeb.HonestFreePromiseTest do
   end
 
   describe "no hint of prices or a way to buy" do
+    # spec 070: while sales are closed the landing is as it was before payments existed
+    setup do
+      Fretmonk.Billing.Sales.put(false, "test")
+      :ok
+    end
+
     # contract §4: checked on the six public addresses, as a visitor
     @guarded [
       {"/", "en-US,en;q=0.9"},

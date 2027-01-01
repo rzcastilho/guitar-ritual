@@ -264,4 +264,41 @@ defmodule FretmonkWeb.ShellComponentsTest do
       assert Enum.find_index(ids, &(&1 == "account-export-link")) > reminders
     end
   end
+
+  describe "account_menu/1 Fretmonk Pro link (spec 070, FR-017)" do
+    defp menu_doc do
+      scope = %Fretmonk.Accounts.Scope{user: user_with_methods(:google, name: "A")}
+      doc(render_component(&FretmonkWeb.AccountMenu.account_menu/1, current_scope: scope))
+    end
+
+    defp link_hrefs(doc),
+      do: doc |> LazyHTML.query("#account-menu-panel a") |> LazyHTML.attribute("href")
+
+    test "is absent while sales are closed, and nothing else in the menu changes" do
+      Fretmonk.Billing.Sales.put(false, "test")
+      doc = menu_doc()
+
+      assert doc |> LazyHTML.query("#account-menu-pro") |> Enum.count() == 0
+      refute "/account/pro" in link_hrefs(doc)
+      refute LazyHTML.text(doc) =~ ~r/Pro\b|(\$|R\$)\s*\d/
+    end
+
+    test "is present and links to the plans page once sales are open, with no banner or price" do
+      Fretmonk.Billing.Sales.put(false, "test")
+      closed_links = link_hrefs(menu_doc())
+
+      Fretmonk.Billing.Sales.put(true, "test")
+      doc = menu_doc()
+
+      assert doc |> LazyHTML.query("#account-menu-pro") |> LazyHTML.attribute("href") ==
+               ["/account/pro"]
+
+      assert link_hrefs(doc) -- closed_links == ["/account/pro"]
+      assert doc |> LazyHTML.query("#account-menu-pro") |> LazyHTML.text() =~ "Pro"
+      refute LazyHTML.text(doc) =~ ~r/(\$|R\$)\s*\d/
+
+      assert doc |> LazyHTML.query("#account-menu-panel [role=alert], .banner") |> Enum.count() ==
+               0
+    end
+  end
 end

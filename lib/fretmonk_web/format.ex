@@ -37,6 +37,28 @@ defmodule FretmonkWeb.Format do
   end
 
   @doc """
+  A price given in minor units (cents): the one formatter for prices (spec 070). The separators come
+  from the catalog like `decimal/2`; whole amounts drop the fraction.
+
+  `3900` USD is "US$39"; `1990` BRL is "R$ 19,90" in Portuguese and "R$ 19.90" in English.
+  """
+  @spec money(non_neg_integer(), :usd | :brl) :: String.t()
+  def money(cents, currency) when is_integer(cents) and cents >= 0 and currency in [:usd, :brl] do
+    whole = decimal(div(cents, 100), 0)
+
+    amount =
+      case rem(cents, 100) do
+        0 -> whole
+        fraction -> whole <> gettext("format.decimal.separator") <> pad(fraction)
+      end
+
+    currency_symbol(currency) <> amount
+  end
+
+  defp currency_symbol(:usd), do: "US$"
+  defp currency_symbol(:brl), do: "R$ "
+
+  @doc """
   An ordinal number: "3rd" in English, "3ª" in Portuguese.
 
       iex> FretmonkWeb.Format.ordinal(3)

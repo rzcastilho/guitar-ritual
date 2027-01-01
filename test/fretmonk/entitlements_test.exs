@@ -321,6 +321,41 @@ defmodule Fretmonk.EntitlementsTest do
     end
   end
 
+  describe "prices and comparison (spec 070)" do
+    test "the test config sets all four prices" do
+      assert Entitlements.prices_set?()
+      assert Entitlements.price(:usd, :monthly) == {:ok, 500}
+      assert Entitlements.price(:usd, :yearly) == {:ok, 3900}
+      assert Entitlements.price(:brl, :monthly) == {:ok, 1990}
+      assert Entitlements.price(:brl, :yearly) == {:ok, 14_900}
+
+      assert Entitlements.prices() == %{
+               {:usd, :monthly} => 500,
+               {:usd, :yearly} => 3900,
+               {:brl, :monthly} => 1990,
+               {:brl, :yearly} => 14_900
+             }
+    end
+
+    test "an unknown currency or plan is unset" do
+      assert Entitlements.price(:eur, :monthly) == :unset
+      assert Entitlements.price(:usd, :weekly) == :unset
+    end
+
+    test "the minimum purchase age is 18" do
+      assert Entitlements.minimum_purchase_age() == 18
+    end
+
+    test "the comparison is the two tiers and the tools Free lacks" do
+      comparison = Entitlements.comparison()
+
+      assert comparison.free == Entitlements.for_tier(:free)
+      assert comparison.pro == Entitlements.for_tier(:pro)
+      assert comparison.pro_tools == Entitlements.locked_tools(Entitlements.for_tier(:free))
+      assert comparison.pro_tools != []
+    end
+  end
+
   test "no function of the module writes the tier" do
     {:ok, source} = File.read("lib/fretmonk/entitlements.ex")
 

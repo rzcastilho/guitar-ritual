@@ -2,7 +2,15 @@ defmodule FretmonkWeb.TestSupportControllerTest do
   # The load seams live in :persistent_term, so this file does not run concurrently.
   use FretmonkWeb.ConnCase, async: false
 
+  use Oban.Testing, repo: Fretmonk.Repo
+
+  import Fretmonk.BillingFixtures, only: [purchase_fixture: 2, free!: 1]
+
+  alias Fretmonk.Billing.{PaymentIssue, ProEntitlement, Purchase, Sales}
+  alias Fretmonk.Billing.SimulatedProvider.Store
+  alias Fretmonk.Billing.Workers.ApplyEvent
   alias Fretmonk.Exercises.FaultInjection
+  alias Fretmonk.Repo
 
   # contracts/live-events.md § 6
 
@@ -297,6 +305,151 @@ defmodule FretmonkWeb.TestSupportControllerTest do
     test "refuses a body without a whole number of seconds" do
       conn = post(build_conn(), ~p"/__test__/sign-in/links/age", %{"seconds" => "soon"})
       assert response(conn, 400)
+    end
+  end
+
+  # spec 070, contracts/http-routes.md § 6
+
+  describe "billing test support" do
+    setup %{user: user} do
+      on_exit(&Store.reset/0)
+      %{user: free!(user)}
+    end
+
+    test "POST /__test__/sales opens and closes the sales", %{conn: conn} do
+      assert conn |> post(~p"/__test__/sales", %{"open" => "true"}) |> response(204)
+      assert Repo.one(Fretmonk.Billing.SalesState).open
+      assert conn |> post(~p"/__test__/sales", %{"open" => "false"}) |> response(204)
+      refute Repo.one(Fretmonk.Billing.SalesState).open
+      assert conn |> post(~p"/__test__/sales", %{"open" => "maybe"}) |> response(400)
+      refute Sales.open?()
+    end
+
+    test "POST /__test__/billing/paid-until moves the end of the signed-in account's period", %{
+      conn: conn,
+      user: user
+    } do
+      Repo.insert!(%ProEntitlement{
+        user_id: user.id,
+        paid_until: DateTime.utc_now(:second),
+        source: :pix
+      })
+
+      soon = DateTime.utc_now(:second) |> DateTime.add(3, :day)
+
+      assert conn
+             |> post(~p"/__test__/billing/paid-until", %{
+               "paid_until" => DateTime.to_iso8601(soon)
+             })
+             |> response(204)
+
+      assert Repo.get!(ProEntitlement, user.id).paid_until == soon
+
+      assert conn
+             |> post(~p"/__test__/billing/paid-until", %{"paid_until" => "soon"})
+             |> response(400)
+    end
+
+    test "GET /__test__/billing/pix-reminder-link gives the account a working stop link", %{
+      conn: conn,
+      user: user
+    } do
+      body = conn |> get(~p"/__test__/billing/pix-reminder-link") |> json_response(200)
+
+      assert "/pro/reminders/off/" <> token = body["path"]
+      assert {:ok, _locale} = Fretmonk.Billing.pix_reminder_off_locale(token)
+      assert Repo.get!(ProEntitlement, user.id).source == :pix
+
+      # A second call keeps the entitlement and the same link.
+      assert conn |> get(~p"/__test__/billing/pix-reminder-link") |> json_response(200) == body
+    end
+
+    test "POST /__test__/payments/confirm sends a signed paid event that the webhook queues", %{
+      conn: conn,
+      user: user
+    } do
+      purchase = purchase_fixture(user, %{})
+
+      params = %{"purchase_id" => purchase.id, "kind" => "paid"}
+      assert conn |> post(~p"/__test__/payments/confirm", params) |> response(204)
+
+      assert_enqueued(worker: ApplyEvent, args: %{"purchase_id" => purchase.id})
+      assert length(all_enqueued(worker: ApplyEvent)) == 2
+    end
+
+    test "a Pix purchase is confirmed by the Pix event", %{conn: conn, user: user} do
+      purchase = purchase_fixture(user, %{method: :pix, currency: :brl, amount: 1900})
+      params = %{"purchase_id" => purchase.id, "kind" => "paid"}
+
+      assert conn |> post(~p"/__test__/payments/confirm", params) |> response(204)
+      assert [%{args: %{"type" => "payment_intent.succeeded"}}] = all_enqueued(worker: ApplyEvent)
+    end
+
+    test "a refusal and a repeated renewal are queued once per event", %{conn: conn, user: user} do
+      purchase = purchase_fixture(user, %{})
+
+      refused = %{"purchase_id" => purchase.id, "kind" => "refused"}
+      assert conn |> post(~p"/__test__/payments/confirm", refused) |> response(204)
+
+      renewal = %{"purchase_id" => purchase.id, "kind" => "renewal", "repeat" => "2"}
+      assert conn |> post(~p"/__test__/payments/confirm", renewal) |> response(204)
+
+      types = for job <- all_enqueued(worker: ApplyEvent), do: job.args["type"]
+      assert Enum.sort(types) == ["invoice.paid", "payment_intent.payment_failed"]
+    end
+
+    test "confirm answers 422 for an unknown purchase, kind or repeat", %{conn: conn, user: user} do
+      purchase = purchase_fixture(user, %{})
+
+      for params <- [
+            %{"purchase_id" => Ecto.UUID.generate(), "kind" => "paid"},
+            %{"purchase_id" => "nope", "kind" => "paid"},
+            %{"purchase_id" => purchase.id, "kind" => "gift"},
+            %{"purchase_id" => purchase.id, "kind" => "paid", "repeat" => "0"},
+            %{"purchase_id" => purchase.id, "kind" => "paid", "delay_s" => "-1"}
+          ] do
+        assert conn |> post(~p"/__test__/payments/confirm", params) |> response(422)
+      end
+
+      assert all_enqueued(worker: ApplyEvent) == []
+    end
+
+    test "POST /__test__/payments/forged is refused by the webhook and recorded", %{
+      conn: conn,
+      user: user
+    } do
+      purchase = purchase_fixture(user, %{})
+
+      assert conn
+             |> post(~p"/__test__/payments/forged", %{"purchase_id" => purchase.id})
+             |> response(204)
+
+      assert [%PaymentIssue{kind: :forged}] = Repo.all(PaymentIssue)
+      assert all_enqueued(worker: ApplyEvent) == []
+    end
+
+    test "POST /__test__/payments/down switches the company down and up", %{conn: conn} do
+      assert conn |> post(~p"/__test__/payments/down", %{"on" => "true"}) |> response(204)
+      assert Store.down?()
+      assert conn |> post(~p"/__test__/payments/down", %{"on" => "false"}) |> response(204)
+      refute Store.down?()
+      assert conn |> post(~p"/__test__/payments/down", %{}) |> response(400)
+    end
+
+    test "POST /__test__/payments/expire expires the Pix code now", %{conn: conn, user: user} do
+      purchase =
+        purchase_fixture(user, %{
+          method: :pix,
+          currency: :brl,
+          amount: 1900,
+          expires_at: DateTime.utc_now(:second) |> DateTime.add(1, :hour)
+        })
+
+      params = %{"purchase_id" => purchase.id}
+      assert conn |> post(~p"/__test__/payments/expire", params) |> response(204)
+      assert %Purchase{state: :expired} = Repo.get!(Purchase, purchase.id)
+
+      assert conn |> post(~p"/__test__/payments/expire", %{"purchase_id" => "x"}) |> response(422)
     end
   end
 end

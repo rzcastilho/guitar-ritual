@@ -810,6 +810,170 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     def set_tier(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
+    `POST /__test__/sales`: opens or closes the sales (`open`, `true` or `false`), writing the
+    `sales_state` row (spec 070, http-routes.md § 6).
+    """
+    def set_sales(conn, %{"open" => open}) when open in ["true", "false"] do
+      :ok = Fretmonk.Billing.Sales.put(open == "true", "test")
+      send_resp(conn, :no_content, "")
+    end
+
+    def set_sales(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/billing/paid-until`: sets `pro_entitlements.paid_until` of the signed-in
+    account (`paid_until`, ISO 8601), so the Pix tail scenarios need no waiting.
+    """
+    def set_paid_until(conn, %{"paid_until" => paid_until}) when is_binary(paid_until) do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           {:ok, at, _offset} <- DateTime.from_iso8601(paid_until),
+           {1, _} <-
+             Repo.update_all(
+               from(e in Fretmonk.Billing.ProEntitlement, where: e.user_id == ^user_id),
+               set: [paid_until: DateTime.truncate(at, :second)]
+             ) do
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def set_paid_until(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `GET /__test__/billing/pix-reminder-link`: the path of the signed-in account's personal Pix
+    reminder stop link (`/pro/reminders/off/:token`), giving the account a Pix entitlement when it
+    has none, so the conformance audit can open the confirmation page.
+    """
+    def pix_reminder_link(conn, _params) do
+      case conn.assigns[:current_scope] do
+        %{user: %User{id: user_id}} ->
+          now = DateTime.utc_now(:second)
+
+          Repo.insert!(
+            %Fretmonk.Billing.ProEntitlement{
+              user_id: user_id,
+              paid_until: DateTime.add(now, 3, :day),
+              source: :pix,
+              pix_reminders_on_at: now
+            },
+            on_conflict: :nothing
+          )
+
+          path = URI.parse(Fretmonk.Billing.pix_reminder_stop_url(user_id)).path
+          json(conn, %{"path" => path})
+
+        _none ->
+          send_resp(conn, :not_found, "")
+      end
+    end
+
+    # The payment company's side: compiled only with the simulated payments.
+    if Application.compile_env(:fretmonk, :simulated_payments, false) do
+      alias Fretmonk.Billing
+      alias Fretmonk.Billing.{Purchase, Subscription}
+      alias Fretmonk.Billing.SimulatedProvider.{Store, Webhook}
+
+      @max_delay_s 15
+
+      @doc """
+      `POST /__test__/payments/confirm`: the simulator sends the signed event the company would
+      send for `purchase_id`. `kind` is `paid`, `refused` or `renewal`; `repeat` sends the same
+      event that many times; `delay_s` waits before sending.
+      """
+      def confirm_payment(conn, %{"purchase_id" => id, "kind" => kind} = params)
+          when kind in ["paid", "refused", "renewal"] do
+        with %Purchase{} = purchase <- get_purchase(id),
+             {:ok, repeat} <- int_param(params["repeat"], 1, 1..10),
+             {:ok, delay_s} <- int_param(params["delay_s"], 0, 0..@max_delay_s) do
+          if delay_s > 0, do: Process.sleep(delay_s * 1_000)
+          for _ <- 1..repeat, do: send_confirmation(kind, purchase)
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def confirm_payment(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      defp send_confirmation("paid", %Purchase{method: :pix} = purchase),
+        do: Webhook.pay_pix(purchase)
+
+      defp send_confirmation("paid", purchase), do: Webhook.pay_card(purchase)
+      defp send_confirmation("refused", purchase), do: Webhook.refuse(purchase)
+
+      defp send_confirmation("renewal", purchase) do
+        ref = Webhook.subscription_ref(purchase)
+
+        period_start =
+          Repo.one(
+            from s in Subscription,
+              where: s.provider_subscription_ref == ^ref,
+              select: s.current_period_end
+          ) || DateTime.utc_now(:second)
+
+        Webhook.renew(purchase, period_start)
+      end
+
+      @doc "`POST /__test__/payments/forged`: an event whose signature is not the company's."
+      def forge_payment(conn, %{"purchase_id" => id}) do
+        case get_purchase(id) do
+          %Purchase{} = purchase ->
+            Webhook.forge(purchase)
+            send_resp(conn, :no_content, "")
+
+          nil ->
+            send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def forge_payment(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc "`POST /__test__/payments/down`: the company answers every start with an error (`on`)."
+      def payments_down(conn, %{"on" => on}) when on in ["true", "false"] do
+        Store.set_down(on == "true")
+        send_resp(conn, :no_content, "")
+      end
+
+      def payments_down(conn, _params), do: send_resp(conn, :bad_request, "")
+
+      @doc "`POST /__test__/payments/expire`: the Pix code of `purchase_id` expires now."
+      def expire_payment(conn, %{"purchase_id" => id}) do
+        case get_purchase(id) do
+          %Purchase{method: :pix} = purchase ->
+            past = DateTime.utc_now(:second) |> DateTime.add(-1, :second)
+
+            Repo.update_all(from(p in Purchase, where: p.id == ^purchase.id),
+              set: [expires_at: past]
+            )
+
+            Billing.expire_pix_codes()
+            send_resp(conn, :no_content, "")
+
+          _other ->
+            send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def expire_payment(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      defp get_purchase(id) do
+        with {:ok, id} <- Ecto.UUID.cast(id), do: Repo.get(Purchase, id)
+      end
+
+      defp int_param(nil, default, _range), do: {:ok, default}
+
+      defp int_param(value, _default, range) when is_binary(value) do
+        case Integer.parse(value) do
+          {n, ""} -> if n in range, do: {:ok, n}, else: :error
+          _ -> :error
+        end
+      end
+
+      defp int_param(_value, _default, _range), do: :error
+    end
+
+    @doc """
     `POST /__test__/seed/exercises`: inserts `count` own exercises for the signed-in user with
     strictly increasing `updated_at` (one second apart, all in the past, so a later edit is the
     newest). Params: `count`, `touch_order` (`asc`, the default, or `desc`), `prefix`. The tier
