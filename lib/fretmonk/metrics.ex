@@ -195,9 +195,67 @@ defmodule Fretmonk.Metrics do
       tempo_progress: tempo_progress(),
       retention: %{cohorts: retention(today)},
       growth: %{months: growth(today)},
-      feature_use: %{weeks: feature_use(today)}
+      feature_use: %{weeks: feature_use(today)},
+      tiers: tiers(Clock.utc_now())
     }
   end
+
+  # Accounts by tier and trial conversion (data-model.md § 6). Counts only: no id, email or name
+  # leaves the queries. `pro_subscribed` is a paid period covering now on an account not on trial;
+  # `pro_other` is whatever else is on Pro (sales closed, or created while closed).
+  defp tiers(now) do
+    [[on_trial, pro_subscribed, free, total]] =
+      """
+      SELECT count(*) FILTER (WHERE u.tier = 'pro' AND t.state = 'running'),
+             count(*) FILTER (WHERE u.tier = 'pro' AND t.state IS DISTINCT FROM 'running'
+                                AND e.paid_until > $1),
+             count(*) FILTER (WHERE u.tier = 'free'),
+             count(*)
+        FROM users u
+        LEFT JOIN trials t ON t.user_id = u.id
+        LEFT JOIN pro_entitlements e ON e.user_id = u.id
+      """
+      |> query!([now])
+
+    per_origin =
+      """
+      SELECT t.origin,
+             count(*) FILTER (WHERE t.state = 'converted'
+                                OR t.state = 'ended' AND t.ends_at + interval '7 days' <= $1),
+             count(*) FILTER (WHERE t.state <> 'converted'
+                                AND NOT (t.state = 'ended' AND t.ends_at + interval '7 days' <= $1)),
+             count(*) FILTER (WHERE t.state = 'converted')
+        FROM trials t
+       GROUP BY t.origin
+      """
+      |> query!([now])
+      |> Map.new(fn [origin, decided, undecided, converted] ->
+        {origin, %{decided: decided, undecided: undecided, converted: converted}}
+      end)
+
+    empty = %{decided: 0, undecided: 0, converted: 0}
+    at_opening = Map.get(per_origin, "at_opening", empty)
+    at_sign_up = Map.get(per_origin, "at_sign_up", empty)
+    all = Map.merge(at_opening, at_sign_up, fn _key, a, b -> a + b end)
+
+    %{
+      accounts: %{
+        on_trial: on_trial,
+        free: free,
+        pro_subscribed: pro_subscribed,
+        pro_other: total - on_trial - pro_subscribed - free,
+        total: total
+      },
+      trials: %{
+        all: with_share(all),
+        at_opening: with_share(at_opening),
+        at_sign_up: with_share(at_sign_up)
+      }
+    }
+  end
+
+  defp with_share(%{decided: decided, converted: converted} = counts),
+    do: Map.put(counts, :conversion_share, percent(converted, decided))
 
   # 12 weeks x 9 features, always all 108 cells (data-model.md § 4). Active accounts are the union
   # of accounts with a completed session and accounts with any feature-use row that week.

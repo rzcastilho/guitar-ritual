@@ -157,14 +157,29 @@
     </div>
   </section>
 
+  <.tiers
+    :if={@sales_open?}
+    comparison={@comparison}
+    prices={@prices}
+    trial_days={@trial_days}
+    page_language={assigns[:page_language]}
+  />
+
   <section id="faq" class="landing-section" aria-labelledby="landing-faq-title">
     <div class="landing-container landing-faq-inner">
       <p class="landing-eyebrow">{gettext("landing.faq.eyebrow")}</p>
       <h2 id="landing-faq-title" class="landing-section-title">{gettext("landing.faq.title")}</h2>
       <.question
+        :if={!@sales_open?}
         id="landing-q-free"
         question={gettext("landing.faq.free.q")}
         answer={gettext("landing.faq.free.a")}
+      />
+      <.question
+        :if={@sales_open?}
+        id="landing-faq-price"
+        question={gettext("landing.faq.free.q")}
+        answer={price_answer(@prices, @trial_days)}
       />
       <.question
         id="landing-q-install"

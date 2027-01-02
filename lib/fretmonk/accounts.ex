@@ -10,6 +10,7 @@ defmodule Fretmonk.Accounts do
   require Logger
 
   alias Fretmonk.Accounts.{EmailSignIn, Scope, SignInMethod, SignInMethods, User, UserSession}
+  alias Fretmonk.Billing.Trials
   alias Fretmonk.Exercises.FaultInjection
   alias Fretmonk.{Billing, Clock, Languages, Metrics, Moderation, Publications, Reports, Repo}
 
@@ -132,7 +133,13 @@ defmodule Fretmonk.Accounts do
     Repo.transaction(fn ->
       with {:ok, user} <- Repo.insert(changeset),
            {:ok, method} <- insert_google_method(user, sub, attrs.email, now) do
-        if method.user_id == user.id, do: user, else: Repo.rollback(:lost_race)
+        if method.user_id == user.id do
+          # In the creation transaction: the account never exists without its trial (FR-010).
+          Trials.grant_at_sign_up!(user, now)
+          user
+        else
+          Repo.rollback(:lost_race)
+        end
       else
         {:error, _changeset} -> Repo.rollback(:account_error)
       end

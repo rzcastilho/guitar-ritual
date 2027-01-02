@@ -25,7 +25,9 @@ defmodule Fretmonk.Billing do
     RenewalGrace,
     Subscription,
     SubscriptionEmail,
-    SubscriptionEvent
+    SubscriptionEvent,
+    Tier,
+    Trials
   }
 
   alias Fretmonk.Billing.Workers.{
@@ -65,6 +67,14 @@ defmodule Fretmonk.Billing do
           next_charge_at: DateTime.t() | nil,
           ends_at: DateTime.t() | nil
         }
+
+  @doc """
+  True when the product can cancel a subscription itself (spec 071, FR-016; spec 072 contracts/
+  trial-api.md). The one reader of the `:cancel_in_product` capability: `Sales.openable?/0` and
+  the opening action both ask here.
+  """
+  @spec cancel_in_product?() :: boolean()
+  def cancel_in_product?, do: Application.get_env(:fretmonk, :cancel_in_product, false) == true
 
   @doc """
   The PubSub topic of one account: `{:purchase_updated, purchase_id}` and `{:tier_changed, :pro}`
@@ -451,7 +461,8 @@ defmodule Fretmonk.Billing do
   @doc """
   Moves to Free the Pro accounts whose paid period ran out (FR-020, R-07) and returns how many.
   Only while sales are open (FR-017: with sales closed nothing changes), only accounts that ever
-  paid (a row in `pro_entitlements`), and never an account a live subscription still covers.
+  paid (a row in `pro_entitlements`), and never an account `Tier.desired/2` keeps on Pro: a live
+  subscription, a renewal grace or a trial that has not ended (spec 072, FR-017).
   Each account is locked and re-checked, so a payment applied meanwhile wins. `{:tier_changed,
   :free}` is broadcast after each commit.
   """
@@ -481,7 +492,7 @@ defmodule Fretmonk.Billing do
 
         if user && user.tier == :pro && entitlement &&
              DateTime.compare(entitlement.paid_until, now) != :gt &&
-             not subscription_covering?(user_id, now) do
+             Tier.desired(user_id, now) == :free do
           user |> Ecto.Changeset.change(tier: :free) |> Repo.update!()
           record_pro_end(entitlement, user_id, now)
           true
@@ -521,15 +532,6 @@ defmodule Fretmonk.Billing do
       %Subscription{cancel_effective_at: %DateTime{}} -> :cancelled
       _pix_or_other -> :pix_ended
     end
-  end
-
-  defp subscription_covering?(user_id, now) do
-    Repo.exists?(
-      from s in Subscription,
-        where:
-          s.user_id == ^user_id and s.state in [:active, :past_due] and
-            s.current_period_end > ^now
-    )
   end
 
   @doc """
@@ -2737,6 +2739,9 @@ defmodule Fretmonk.Billing do
     tier_changed? = user.tier != :pro
     if tier_changed?, do: user |> Ecto.Changeset.change(tier: :pro) |> Repo.update!()
 
+    # A payment converts the account's trial (spec 072, US4): the menu line goes at once.
+    converted? = Trials.record_payment!(user.id, payment.paid_at) == :converted
+
     Oban.insert!(DeliverPaymentConfirmation.new(%{"payment_id" => payment.id}))
 
     for other_id <-
@@ -2750,7 +2755,10 @@ defmodule Fretmonk.Billing do
     end
 
     broadcasts = [{user.id, {:purchase_updated, purchase.id}}]
-    if tier_changed?, do: broadcasts ++ [{user.id, {:tier_changed, :pro}}], else: broadcasts
+
+    if tier_changed? or converted?,
+      do: broadcasts ++ [{user.id, {:tier_changed, :pro}}],
+      else: broadcasts
   end
 
   defp owner_broadcast(%Purchase{user_id: user_id, id: id}, acc) when is_binary(user_id),

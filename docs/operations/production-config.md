@@ -131,6 +131,69 @@ Stripe setup, by hand:
 
 Card and bank data never reach the product or its logs, and webhook bodies are not stored. The real test purchase is checked by a person before sales open (`specs/070-subscribe-to-pro/tasks.md`, "Pre-merge manual verification").
 
+## Opening Pro to the public and the 14-day trial (spec 072)
+
+Sales stay closed until the team runs one deliberate action, outside the product: no screen, route or
+request can run it. Running it makes sales open, gives every account without a paid history a 14-day Pro
+trial, and queues the one-time announcement email (research R-01, R-03).
+
+### Order before opening
+
+Do these first, in this order:
+
+1. **Prices**: all four prices set (USD and BRL, monthly and yearly) in `config/config.exs`.
+2. **Seller name**: `SELLER_NAME` (and `SELLER_IDENTIFICATION`) set, see "Pro payments (Stripe)".
+3. **Terms and privacy** published, in both languages.
+4. **A test purchase of each period and payment method** (monthly and yearly, card and Pix) done and working.
+5. **Open** with the action below.
+
+### Commands
+
+In production, where Mix is absent, from the release:
+
+```sh
+bin/fretmonk eval 'Fretmonk.Release.open_sales(by: "Name", terms_published: true, test_purchase_passed: true)'
+bin/fretmonk eval 'Fretmonk.Release.close_sales(by: "Name")'
+bin/fretmonk eval 'Fretmonk.Release.sales_status()'
+```
+
+In dev: `mix sales.open --by "Name" --terms-published --test-purchase-passed`, `mix sales.close --by "Name"`
+and `mix sales.status`.
+
+- `by` is the name of the person running it. The two statements (`terms_published`,
+  `test_purchase_passed`) are theirs: they are stored with the name and the instant in `sales_openings`,
+  a table the product never writes.
+- **Refusal**: the action checks everything and writes nothing if any item is missing. It lists every
+  missing one, in this order: `prices` (an unset price), `seller_name` (`SELLER_NAME` unset),
+  `cancel_in_product` (in-product cancelling not enabled), `terms_statement` (`terms_published: true` and a
+  non-blank `by` are both required) and `test_purchase_statement` (`test_purchase_passed: true`). The
+  exit status of the Mix task is 1; fix the items and run it again.
+- **Running it again is safe**: a second run on open sales reports "already open since ..." and only
+  completes what a first, interrupted run left undone (missing trials, announcement emails not yet
+  queued); it never grants a second trial or sends a second email.
+- **Closing** (`close_sales/1`) pauses every running trial with its days left, and puts every account on
+  Pro while sales are closed. Subscriptions are untouched. Opening again resumes each paused trial with
+  the same days left and does not repeat the announcement.
+- `sales_status/0` prints open or closed, the first opening instant, the trials per state and the
+  announcement and ending emails per state (`pending`, `sent`, `failed`). The email counts are final
+  only after the email jobs have run.
+
+### Trial values
+
+The defaults are in `config/config.exs` (`config :fretmonk, Fretmonk.Entitlements`). To change one in
+production, set its variable and restart; no release is needed. Unset keeps the default; a value that is
+not a positive integer stops the start.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TRIAL_DAYS` | `14` | Length of a trial, in days |
+| `TRIAL_NOTICE_HOURS` | `72` | How long before the end the "trial ends soon" notice and email go out |
+| `SESSION_BOUND_MS` | `14400000` (4 hours) | The longest an open session can keep a stale tier after the tier changed |
+| `TRIAL_CONVERSION_WINDOW_DAYS` | `7` | A payment this many days after a trial ended still counts as its conversion in the team figures |
+| `EMAIL_RETRY_WINDOW_HOURS` | `24` | How long a failed announcement or ending email is retried before it stays `failed` |
+
+Changing `TRIAL_DAYS` affects only trials granted after the restart; running trials keep their end.
+
 ## Running the image
 
 ```text

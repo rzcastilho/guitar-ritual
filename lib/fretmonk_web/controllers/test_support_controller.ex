@@ -841,6 +841,142 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     def set_paid_until(conn, _params), do: send_resp(conn, :bad_request, "")
 
     @doc """
+    `POST /__test__/billing/launch/open` (spec 072, contracts/launch-action.md): runs
+    `Fretmonk.Billing.Launch.open/1` with `by`, `terms_published` and `test_purchase_passed`
+    (booleans, or the strings `"true"`/`"false"`); answers the result as JSON. The one way a browser
+    spec reaches the action: no product route does.
+    """
+    def launch_open(conn, params) do
+      opts = [
+        by: params["by"],
+        terms_published: truthy?(params["terms_published"]),
+        test_purchase_passed: truthy?(params["test_purchase_passed"])
+      ]
+
+      json(conn, launch_json(Fretmonk.Billing.Launch.open(opts)))
+    end
+
+    @doc """
+    `POST /__test__/billing/trial-sweep` (spec 072, R-06): runs `TrialSweep` once, at the optional
+    `now` (ISO 8601; the real time when absent). Answers the counts of each pass as JSON.
+    """
+    def trial_sweep(conn, params) do
+      now =
+        with iso when is_binary(iso) <- params["now"],
+             {:ok, at, _offset} <- DateTime.from_iso8601(iso) do
+          DateTime.truncate(at, :second)
+        else
+          _ -> Fretmonk.Clock.utc_now()
+        end
+
+      result =
+        if Fretmonk.Billing.Sales.open?(),
+          do: Fretmonk.Billing.Workers.TrialSweep.sweep(now),
+          else: %{granted: 0, noticed: 0, ended: 0}
+
+      json(conn, result)
+    end
+
+    @doc "`POST /__test__/billing/launch/close`: runs `Launch.close/1` with `by`; answers JSON."
+    def launch_close(conn, params) do
+      json(conn, launch_json(Fretmonk.Billing.Launch.close(by: params["by"])))
+    end
+
+    @doc """
+    `POST /__test__/billing/cancel-in-product`: `{available}` turns the capability flag on or off,
+    so a spec can see the opening refuse without it. Restore it with `available: true`.
+    """
+    def cancel_in_product(conn, %{"available" => available}) do
+      Application.put_env(:fretmonk, :cancel_in_product, truthy?(available))
+      send_resp(conn, :no_content, "")
+    end
+
+    def cancel_in_product(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    defp truthy?(value), do: value in [true, "true"]
+
+    defp launch_json({tag, info}) when is_map(info) do
+      %{result: tag, info: Map.new(info, fn {k, v} -> {k, launch_value(v)} end)}
+    end
+
+    defp launch_json({:refused, missing}), do: %{result: :refused, missing: missing}
+
+    defp launch_value(%DateTime{} = at), do: DateTime.to_iso8601(at)
+    defp launch_value(value), do: value
+
+    @trial_states ~w(running paused ended converted)
+
+    @doc """
+    `POST /__test__/billing/trial` (spec 072): puts the signed-in account's trial at an instant
+    and a state. Params: `state` (`none` deletes the trial; `running`, `paused`, `ended` or
+    `converted` writes it), `starts_at` (ISO 8601, default now; the end is the start plus the
+    trial days), `announced` (`true`: a trial of the opening, announced and not dismissed). The tier is recomputed by the one rule (`Fretmonk.Billing.Tier`).
+    """
+    def set_trial(conn, %{"state" => "none"}) do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        Repo.delete_all(from(t in Fretmonk.Billing.Trial, where: t.user_id == ^user_id))
+        Fretmonk.Billing.Tier.apply!(user_id)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def set_trial(conn, %{"state" => state} = params) when state in @trial_states do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           {:ok, starts_at} <- trial_start(params["starts_at"]) do
+        state = String.to_existing_atom(state)
+        ends_at = DateTime.add(starts_at, Entitlements.trial_days() * 86_400, :second)
+
+        fields = [
+          origin: :at_sign_up,
+          starts_at: starts_at,
+          ends_at: ends_at,
+          state: state,
+          remaining_seconds: if(state == :paused, do: 86_400),
+          converted_at: if(state == :converted, do: starts_at),
+          updated_at: DateTime.utc_now(:second)
+        ]
+
+        # `announced=true`: the trial is one the opening announced, with its notice not dismissed.
+        fields =
+          if params["announced"] == "true",
+            do:
+              Keyword.merge(fields,
+                origin: :at_opening,
+                announced_at: DateTime.utc_now(:second),
+                announcement_email_state: :pending,
+                notice_dismissed_at: nil
+              ),
+            else: fields
+
+        Repo.insert!(
+          struct!(Fretmonk.Billing.Trial, [user_id: user_id, inserted_at: starts_at] ++ fields),
+          on_conflict: [set: fields],
+          conflict_target: [:user_id]
+        )
+
+        Fretmonk.Billing.Tier.apply!(user_id)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def set_trial(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    defp trial_start(nil), do: {:ok, DateTime.utc_now(:second)}
+
+    defp trial_start(value) when is_binary(value) do
+      case DateTime.from_iso8601(value) do
+        {:ok, at, _offset} -> {:ok, DateTime.truncate(at, :second)}
+        _ -> :error
+      end
+    end
+
+    defp trial_start(_value), do: :error
+
+    @doc """
     `GET /__test__/billing/pix-reminder-link`: the path of the signed-in account's personal Pix
     reminder stop link (`/pro/reminders/off/:token`), giving the account a Pix entitlement when it
     has none, so the conformance audit can open the confirmation page.
@@ -1090,6 +1226,7 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
                   select: {e.kind, count(e.id)}
               )
               |> Map.new(fn {kind, n} -> {SubscriptionEmail.for_event(kind) || kind, n} end)
+              |> Map.merge(other_billing_emails(user_id))
 
             json(conn, %{emails: counts})
 
@@ -1099,6 +1236,27 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       end
 
       def billing_emails(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      # The payment confirmation of 070 and the two trial emails of 072, counted by the instant or
+      # state the delivery workers write (spec 072, US4: a purchase on a trial sends the one).
+      defp other_billing_emails(user_id) do
+        confirmations =
+          Repo.aggregate(
+            from(p in Fretmonk.Billing.Payment,
+              where: p.user_id == ^user_id and not is_nil(p.confirmation_email_sent_at)
+            ),
+            :count
+          )
+
+        trial = Repo.get(Fretmonk.Billing.Trial, user_id)
+
+        %{
+          "payment_confirmation" => confirmations,
+          "trial_announcement" =>
+            if(trial && trial.announcement_email_state == :sent, do: 1, else: 0),
+          "trial_ending" => if(trial && trial.ending_email_state == :sent, do: 1, else: 0)
+        }
+      end
 
       @doc """
       `GET /__test__/billing/company-calls`: how many cancellations the simulated company received

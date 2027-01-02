@@ -6297,6 +6297,121 @@ button.clip-thumb:hover .clip-thumb-play {
   color: var(--fm-color-text-secondary);
 }
 
+/* Free and Pro, shown with sales open (spec 072) ------------------------------------ */
+.landing .landing-tiers-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-6);
+}
+
+.landing .landing-trial-line {
+  margin: 0;
+}
+
+.landing .landing-tier-grid {
+  display: grid;
+  align-self: stretch;
+  gap: var(--fm-space-8);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--landing-tier-column-measure)), 1fr));
+}
+
+.landing .landing-tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-5);
+  padding: var(--fm-space-11);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-subtle);
+  border-radius: var(--fm-radius-xl);
+  background: var(--fm-color-bg-surface);
+}
+
+.landing .landing-tier-pro {
+  border-color: var(--fm-color-accent-default);
+}
+
+.landing .landing-tier-title {
+  margin: 0;
+  font-family: var(--fm-font-family-display);
+}
+
+.landing .landing-tier-text {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+}
+
+.landing .landing-tier-subtitle {
+  margin: var(--fm-space-5) 0 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.landing .landing-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fm-font-size-body-small);
+}
+
+.landing .landing-tier-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fm-space-5);
+}
+
+.landing .landing-tier-tools > li {
+  justify-content: flex-start;
+}
+
+.landing .landing-prices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-5);
+  margin: var(--fm-space-5) 0 0;
+}
+
+.landing .landing-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3) var(--fm-space-8);
+}
+
+.landing .landing-price-row dt {
+  flex-basis: 100%;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.landing .landing-price-row dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.landing .landing-price-row strong {
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-title);
+}
+
+.landing .landing-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-3) var(--fm-space-8);
+  margin: 0;
+}
+
+.landing .landing-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--fm-size-target-min);
+  color: var(--fm-color-text-link);
+}
+
 /* Closing call and footer ----------------------------------------------------------- */
 .landing .landing-closing-panel {
   display: flex;
@@ -6348,6 +6463,7 @@ button.clip-thumb:hover .clip-thumb-play {
   --landing-fact-column-measure: 220px;
   --landing-card-column-measure: 320px;
   --landing-step-column-measure: 260px;
+  --landing-tier-column-measure: 288px;
   --landing-plan-day-measure: 96px;
   --landing-closing-measure: 880px;
   --landing-container-measure: 1240px;
@@ -9297,6 +9413,24 @@ button.clip-thumb:hover .clip-thumb-play {
   inline-size: 100%;
 }
 
+/* The trial line of the account menu (072): the same outline button as "Fretmonk Pro", with the end
+   date under it in the last three days. */
+.account-trial {
+  flex-direction: column;
+  gap: var(--fm-space-1);
+}
+
+.pro-trial-note {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body);
+}
+
+.account-trial-end {
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
 /* "Install app" entry of the account menu (064, contracts/ui-install-entry.md): the button keeps the
    outline-button 44-point target; the explanation panel wraps inside the menu at 320 wide. */
 .account-install {
@@ -11277,4 +11411,46 @@ button.clip-thumb:hover .clip-thumb-play {
   body:has(#receipt) #print-receipt {
     display: none;
   }
+}
+
+/* The announcement of the opening (072, contracts/ui-and-routes.md): an informational notice at the
+   top of the page content. Text carries the meaning; the buttons keep the 44-point outline target. */
+.trial-announcement {
+  margin: 0 0 var(--fm-space-8);
+  padding: var(--fm-space-7);
+  border: var(--fm-border-width-default) solid var(--fm-color-border-control);
+  border-radius: var(--fm-radius-md);
+  background: var(--fm-color-bg-raised);
+  color: var(--fm-color-text-primary);
+  display: grid;
+  gap: var(--fm-space-3);
+}
+
+.trial-announcement-heading {
+  margin: 0;
+  font-size: var(--fm-font-size-body);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.trial-announcement-line {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body);
+}
+
+.trial-announcement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-5);
+  margin-block-start: var(--fm-space-4);
+}
+
+.trial-announcement-actions form {
+  margin: 0;
+}
+
+.trial-announcement-action {
+  box-sizing: border-box;
+  min-block-size: var(--fm-size-target-min);
+  min-inline-size: var(--fm-size-target-min);
 }

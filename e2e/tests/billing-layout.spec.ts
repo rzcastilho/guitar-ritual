@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import AxeBuilder from "@axe-core/playwright";
 import { signInFresh } from "../support/exercises";
 import { expectLayoutSound, expectNoPageHScroll } from "../support/layout";
@@ -21,6 +22,7 @@ async function post(page: Page, path: string, form: Record<string, string>) {
 test.beforeEach(async ({ page }) => {
   await signInFresh(page);
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

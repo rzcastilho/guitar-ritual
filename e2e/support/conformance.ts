@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { clearTrial } from "./billing";
 import { resolve } from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { addShape } from "./chords";
@@ -379,6 +380,7 @@ async function openSales(page: Page) {
   const csrf = (await page.locator("meta[name='csrf-token']").getAttribute("content")) ?? "";
   const response = await page.request.post("/__test__/sales", { form: { open: "true", _csrf_token: csrf } });
   expect([200, 204]).toContain(response.status());
+  await clearTrial(page);
 }
 
 // 071: an account that paid by card, so the Subscription screen and its receipt have something to

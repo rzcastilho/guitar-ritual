@@ -258,6 +258,23 @@ defmodule FretmonkWeb.ProLiveTest do
     end
   end
 
+  describe "the trial note" do
+    test "a running trial shows when it ends and that the paid period starts today",
+         %{conn: conn, user: user} do
+      Fretmonk.TrialFixtures.trial_fixture(user, state: :running)
+
+      {:ok, view, _html} = live(conn, ~p"/account/pro")
+      assert has_element?(view, "#pro-trial-note")
+    end
+
+    test "no note without a running trial", %{conn: conn, user: user} do
+      Fretmonk.TrialFixtures.trial_fixture(user, state: :ended)
+
+      {:ok, view, _html} = live(conn, ~p"/account/pro")
+      refute has_element?(view, "#pro-trial-note")
+    end
+  end
+
   describe "buying by card" do
     import Fretmonk.BillingFixtures
 

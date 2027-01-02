@@ -20,6 +20,7 @@ defmodule Fretmonk.Accounts.EmailSignIn do
   }
 
   alias Fretmonk.Accounts.Workers.DeliverSignInLink
+  alias Fretmonk.Billing.Trials
   alias Fretmonk.{Clock, Languages, Metrics, Repo}
   alias FretmonkWeb.ReturnTo
 
@@ -489,6 +490,8 @@ defmodule Fretmonk.Accounts.EmailSignIn do
          {:ok, _method} <- insert_email_method(user, link.email, now) do
       case Repo.get_by!(SignInMethod, [kind: :email, identifier: link.email], log: false) do
         %SignInMethod{user_id: ^id} ->
+          # In the creation transaction: the account never exists without its trial (FR-010).
+          Trials.grant_at_sign_up!(user, now)
           {:created, user, return_to}
 
         %SignInMethod{user_id: winner_id} ->

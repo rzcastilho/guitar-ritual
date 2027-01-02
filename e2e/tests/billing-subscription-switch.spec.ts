@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US4: switch between monthly and yearly and see what I will pay. The simulator stands in for
@@ -21,6 +22,7 @@ test.beforeEach(async ({ page }) => {
   email = `switch-${id}@example.com`;
   await signIn(page, { sub: `switch-${id}`, email, name: "Switch Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 
@@ -93,7 +95,12 @@ test.describe("English", () => {
 
     await expect(page.locator("#switch-confirm")).toHaveCount(0);
     await expect(page.locator("#switch-plan")).toBeVisible();
-    expect(await emails(page)).toEqual({});
+    // Only the purchase may have sent an email (its confirmation goes out in the background).
+    expect(await emails(page)).toEqual({
+      payment_confirmation: expect.any(Number),
+      trial_announcement: 0,
+      trial_ending: 0,
+    });
   });
 
   test("undo keeps the plan; switching again is a new effect with its own email", async ({ page }) => {

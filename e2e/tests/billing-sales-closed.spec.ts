@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signInFresh } from "../support/exercises";
+import { launchClose, launchOpen } from "../support/billing";
 
 // 070 US6: nothing is visible until the team opens sales. The sales test route (T063) closes and
 // opens the shop; the confirmation test route sends the signed confirmations the company would.
@@ -62,6 +63,39 @@ test("the account menu and the landing page show no trace of paid plans", async 
   await page.goto("/");
   await expect(page.locator("body")).not.toContainText(/US\$\s?\d|R\$\s?[1-9]/);
   await expect(page.locator("a[href*='/account/pro']")).toHaveCount(0);
+});
+
+test("072: a new account made while closed is Pro with no trial, no plans entry and no price", async ({ page }) => {
+  // signInFresh made the account in beforeEach, with the shop closed.
+  await page.goto("/practice");
+  await page.locator("#account-menu-trigger").click();
+  await expect(page.locator("#account-menu-panel")).toBeVisible();
+  await expect(page.locator("#account-menu-trial, #account-menu-pro, #trial-announcement")).toHaveCount(0);
+  await expect(page.locator("#account-menu-panel a[href='/account/pro']")).toHaveCount(0);
+  await expectNotFound(page, "/account/pro");
+
+  await page.goto("/");
+  await expect(page.locator("#landing-tiers, #landing-trial-line")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(/US\$\s?\d|R\$\s?[1-9]/);
+});
+
+test("072: after an opening and a closing every account is Pro and nothing is visible", async ({ page }) => {
+  const opened = await launchOpen(page, { by: "e2e", terms_published: true, test_purchase_passed: true });
+  expect(opened.result).toBe("opened");
+  await page.goto("/plan");
+  await page.locator("#account-menu-trigger").click();
+  await expect(page.locator("#account-menu-trial")).toBeVisible();
+
+  const closed = await launchClose(page);
+  expect(closed.result).toBe("closed");
+
+  await page.goto("/plan");
+  await page.locator("#account-menu-trigger").click();
+  await expect(page.locator("#account-menu-panel")).toBeVisible();
+  await expect(page.locator("#account-menu-trial, #account-menu-pro, #trial-announcement")).toHaveCount(0);
+  await expectNotFound(page, "/account/pro");
+  await page.goto("/");
+  await expect(page.locator("#landing-tiers")).toHaveCount(0);
 });
 
 test("opening sales makes the entry and the page appear on reload, with no release", async ({ page }) => {

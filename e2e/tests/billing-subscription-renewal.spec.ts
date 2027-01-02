@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US3: a failed renewal gives a grace of 7 days, then ends fairly. The simulator stands in for
@@ -19,6 +20,7 @@ test.beforeEach(async ({ page }) => {
   email = `renewal-${id}@example.com`;
   await signIn(page, { sub: `renewal-${id}`, email, name: "Renewal Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

@@ -54,18 +54,18 @@ msgstr ""
 msgid "menu.gallery"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:65
+#: lib/fretmonk_web/controllers/page_controller.ex:81
 #, elixir-autogen
 msgid "page_title.sign_in"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:73
+#: lib/fretmonk_web/controllers/page_controller.ex:89
 #: lib/fretmonk_web/public_pages.ex:88
 #, elixir-autogen
 msgid "page_title.terms"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:76
+#: lib/fretmonk_web/controllers/page_controller.ex:92
 #: lib/fretmonk_web/public_pages.ex:89
 #, elixir-autogen
 msgid "page_title.privacy"
@@ -145,7 +145,7 @@ msgstr ""
 msgid "offline.notice.try_again"
 msgstr ""
 
-#: lib/fretmonk/accounts.ex:280
+#: lib/fretmonk/accounts.ex:287
 #, elixir-autogen, elixir-format
 msgid "account.default_name"
 msgstr ""
@@ -165,12 +165,12 @@ msgstr ""
 msgid "sign_in.popup.working"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:44
+#: lib/fretmonk_web/components/account_menu.ex:45
 #, elixir-autogen, elixir-format
 msgid "account.menu.open"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:149
+#: lib/fretmonk_web/components/account_menu.ex:168
 #: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
@@ -731,22 +731,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:232
+#: lib/fretmonk_web/components/account_menu.ex:251
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:297
+#: lib/fretmonk_web/components/account_menu.ex:316
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:298
+#: lib/fretmonk_web/components/account_menu.ex:317
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:299
+#: lib/fretmonk_web/components/account_menu.ex:318
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -840,12 +840,14 @@ msgstr ""
 msgid "login.agreement"
 msgstr ""
 
+#: lib/fretmonk_web/components/landing_components.ex:168
 #: lib/fretmonk_web/components/layouts.ex:306
 #: lib/fretmonk_web/controllers/page_html.ex:110
 #, elixir-autogen, elixir-format
 msgid "login.terms"
 msgstr ""
 
+#: lib/fretmonk_web/components/landing_components.ex:171
 #: lib/fretmonk_web/components/layouts.ex:307
 #: lib/fretmonk_web/controllers/page_html.ex:116
 #, elixir-autogen, elixir-format
@@ -1048,19 +1050,19 @@ msgstr ""
 msgid "plan.library.item_meta"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:201
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:216
 #: lib/fretmonk_web/landing_catalog.ex:86
 #, elixir-autogen, elixir-format
 msgid "landing.cta.action"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:199
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:214
 #: lib/fretmonk_web/landing_catalog.ex:85
 #, elixir-autogen, elixir-format
 msgid "landing.cta.text"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:197
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:212
 #: lib/fretmonk_web/landing_catalog.ex:84
 #, elixir-autogen, elixir-format
 msgid "landing.cta.title"
@@ -1072,43 +1074,43 @@ msgstr ""
 msgid "landing.demo.alt"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:133
+#: lib/fretmonk_web/components/landing_components.ex:254
 #: lib/fretmonk_web/landing_catalog.ex:41
 #, elixir-autogen, elixir-format
 msgid "landing.demo.beat"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:111
+#: lib/fretmonk_web/components/landing_components.ex:232
 #: lib/fretmonk_web/landing_catalog.ex:33
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.chords"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:113
+#: lib/fretmonk_web/components/landing_components.ex:234
 #: lib/fretmonk_web/landing_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.improv"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:112
+#: lib/fretmonk_web/components/landing_components.ex:233
 #: lib/fretmonk_web/landing_catalog.ex:34
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.riff"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:110
+#: lib/fretmonk_web/components/landing_components.ex:231
 #: lib/fretmonk_web/landing_catalog.ex:32
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block.warmup"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:137
+#: lib/fretmonk_web/components/landing_components.ex:258
 #: lib/fretmonk_web/landing_catalog.ex:36
 #, elixir-autogen, elixir-format
 msgid "landing.demo.block_meta"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:126
+#: lib/fretmonk_web/components/landing_components.ex:247
 #: lib/fretmonk_web/landing_catalog.ex:31
 #, elixir-autogen, elixir-format
 msgid "landing.demo.day"
@@ -1127,27 +1129,27 @@ msgstr ""
 msgid "landing.demo.resume"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:160
-#: lib/fretmonk_web/components/landing_components.ex:202
+#: lib/fretmonk_web/components/landing_components.ex:281
+#: lib/fretmonk_web/components/landing_components.ex:323
 #: lib/fretmonk_web/landing_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "landing.demo.tempo"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:161
-#: lib/fretmonk_web/components/landing_components.ex:203
+#: lib/fretmonk_web/components/landing_components.ex:282
+#: lib/fretmonk_web/components/landing_components.ex:324
 #: lib/fretmonk_web/landing_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "landing.demo.tempo_unit"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:144
+#: lib/fretmonk_web/components/landing_components.ex:265
 #: lib/fretmonk_web/landing_catalog.ex:37
 #, elixir-autogen, elixir-format
 msgid "landing.demo.timer_label"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:146
+#: lib/fretmonk_web/components/landing_components.ex:267
 #: lib/fretmonk_web/landing_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "landing.demo.timer_start"
@@ -1183,55 +1185,56 @@ msgstr ""
 msgid "landing.facts.tools.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:167
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:176
 #: lib/fretmonk_web/landing_catalog.ex:71
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:166
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:175
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:181
 #: lib/fretmonk_web/landing_catalog.ex:70
 #, elixir-autogen, elixir-format
 msgid "landing.faq.free.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:177
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:192
 #: lib/fretmonk_web/landing_catalog.ex:75
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:176
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:191
 #: lib/fretmonk_web/landing_catalog.ex:74
 #, elixir-autogen, elixir-format
 msgid "landing.faq.google.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:172
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:187
 #: lib/fretmonk_web/landing_catalog.ex:73
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:171
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:186
 #: lib/fretmonk_web/landing_catalog.ex:72
 #, elixir-autogen, elixir-format
 msgid "landing.faq.install.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:163
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:171
 #: lib/fretmonk_web/landing_catalog.ex:69
 #, elixir-autogen, elixir-format
 msgid "landing.faq.title"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:182
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:197
 #: lib/fretmonk_web/landing_catalog.ex:77
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.a"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:181
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:196
 #: lib/fretmonk_web/landing_catalog.ex:76
 #, elixir-autogen, elixir-format
 msgid "landing.faq.upload.q"
@@ -1327,13 +1330,13 @@ msgstr ""
 msgid "landing.hero.text"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:19
+#: lib/fretmonk_web/components/landing_components.ex:21
 #: lib/fretmonk_web/landing_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "landing.hero.title"
 msgstr ""
 
-#: lib/fretmonk_web/components/landing_components.ex:35
+#: lib/fretmonk_web/components/landing_components.ex:37
 #: lib/fretmonk_web/landing_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "landing.hero.title_highlight"
@@ -1424,7 +1427,7 @@ msgstr ""
 msgid "landing.start_free"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_controller.ex:24
+#: lib/fretmonk_web/controllers/page_controller.ex:26
 #: lib/fretmonk_web/landing_catalog.ex:12
 #: lib/fretmonk_web/public_pages.ex:87
 #, elixir-autogen, elixir-format
@@ -1455,7 +1458,7 @@ msgstr ""
 msgid "landing.facts.days.value"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:162
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:170
 #: lib/fretmonk_web/landing_catalog.ex:68
 #, elixir-autogen, elixir-format
 msgid "landing.faq.eyebrow"
@@ -1579,7 +1582,7 @@ msgstr ""
 msgid "plan.empty.pick_ready_made"
 msgstr ""
 
-#: lib/fretmonk/data_export.ex:258
+#: lib/fretmonk/data_export.ex:298
 #: lib/fretmonk_web/components/gallery_components.ex:192
 #: lib/fretmonk_web/live/plans_live.ex:341
 #, elixir-autogen, elixir-format
@@ -2030,13 +2033,13 @@ msgstr ""
 msgid "landing.plans.cta"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:186
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:201
 #: lib/fretmonk_web/landing_catalog.ex:78
 #, elixir-autogen
 msgid "landing.faq.beginners.q"
 msgstr ""
 
-#: lib/fretmonk_web/controllers/page_html/landing.html.heex:187
+#: lib/fretmonk_web/controllers/page_html/landing.html.heex:202
 #: lib/fretmonk_web/landing_catalog.ex:79
 #, elixir-autogen
 msgid "landing.faq.beginners.a"
@@ -2299,17 +2302,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:271
+#: lib/fretmonk_web/components/account_menu.ex:290
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:289
+#: lib/fretmonk_web/components/account_menu.ex:308
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:288
+#: lib/fretmonk_web/components/account_menu.ex:307
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -2319,12 +2322,12 @@ msgstr ""
 msgid "landing.intro.skip"
 msgstr ""
 
-#: lib/fretmonk_web/components/layouts.ex:436
+#: lib/fretmonk_web/components/layouts.ex:450
 #, elixir-autogen, elixir-format
 msgid "welcome.continue"
 msgstr ""
 
-#: lib/fretmonk_web/components/layouts.ex:440
+#: lib/fretmonk_web/components/layouts.ex:454
 #, elixir-autogen, elixir-format
 msgid "welcome.skip"
 msgstr ""
@@ -3018,7 +3021,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:203
+#: lib/fretmonk_web/components/account_menu.ex:222
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -3054,7 +3057,7 @@ msgstr ""
 msgid "format.ordinal.two"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:124
+#: lib/fretmonk_web/components/account_menu.ex:143
 #, elixir-autogen, elixir-format
 msgid "account.export.menu"
 msgstr ""
@@ -3160,7 +3163,7 @@ msgstr ""
 msgid "account.export.page_title"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:131
+#: lib/fretmonk_web/components/account_menu.ex:150
 #, elixir-autogen, elixir-format
 msgid "account.delete.menu"
 msgstr ""
@@ -4111,7 +4114,7 @@ msgstr ""
 msgid "plans.error.move_invalid"
 msgstr ""
 
-#: lib/fretmonk_web/live/practice_live.ex:158
+#: lib/fretmonk_web/live/practice_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "practice.plan_order_link"
 msgstr ""
@@ -4409,12 +4412,12 @@ msgstr ""
 msgid "progress.streak.failed"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:84
+#: lib/fretmonk_web/components/account_menu.ex:103
 #, elixir-autogen, elixir-format
 msgid "account.pro.menu"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:91
+#: lib/fretmonk_web/components/account_menu.ex:110
 #, elixir-autogen, elixir-format
 msgid "account.reminders.menu"
 msgstr ""
@@ -4589,37 +4592,37 @@ msgstr ""
 msgid "reminders.stopped.title"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:108
+#: lib/fretmonk_web/components/account_menu.ex:127
 #, elixir-autogen, elixir-format
 msgid "account.install.menu"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:112
+#: lib/fretmonk_web/components/account_menu.ex:131
 #, elixir-autogen, elixir-format
 msgid "account.install.step_menu"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:113
+#: lib/fretmonk_web/components/account_menu.ex:132
 #, elixir-autogen, elixir-format
 msgid "account.install.step_choose"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:114
+#: lib/fretmonk_web/components/account_menu.ex:133
 #, elixir-autogen, elixir-format
 msgid "account.install.step_open"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:116
+#: lib/fretmonk_web/components/account_menu.ex:135
 #, elixir-autogen, elixir-format
 msgid "account.install.other_browser"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:170
+#: lib/fretmonk_web/components/account_menu.ex:189
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.cancel"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:167
+#: lib/fretmonk_web/components/account_menu.ex:186
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.confirm"
 msgstr ""
@@ -4916,14 +4919,14 @@ msgid "sign_in_methods.last_hint"
 msgstr ""
 
 #: lib/fretmonk/accounts/method_notice_email.ex:109
-#: lib/fretmonk_web/components/account_menu.ex:183
+#: lib/fretmonk_web/components/account_menu.ex:202
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.email"
 msgstr ""
 
 #: lib/fretmonk/accounts/method_notice_email.ex:108
-#: lib/fretmonk_web/components/account_menu.ex:182
+#: lib/fretmonk_web/components/account_menu.ex:201
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.google"
@@ -5153,7 +5156,7 @@ msgstr ""
 msgid "sign_in_methods.connect.not_connected.taken"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:98
+#: lib/fretmonk_web/components/account_menu.ex:117
 #, elixir-autogen, elixir-format
 msgid "account.sign_in_methods.menu"
 msgstr ""
@@ -5163,283 +5166,287 @@ msgstr ""
 msgid "sign_in_methods.offline"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:441
+#: lib/fretmonk_web/live/pro_live.ex:445
 #, elixir-autogen, elixir-format
 msgid "pro_page.age.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:450
+#: lib/fretmonk_web/live/pro_live.ex:454
 #, elixir-autogen, elixir-format
 msgid "pro_page.age.required"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:396
+#: lib/fretmonk_web/live/pro_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "pro_page.brazil.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:495
+#: lib/fretmonk_web/live/pro_live.ex:499
 #, elixir-autogen, elixir-format
 msgid "pro_page.continue"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:840
+#: lib/fretmonk_web/components/landing_components.ex:187
+#: lib/fretmonk_web/live/pro_live.ex:815
 #, elixir-autogen, elixir-format
 msgid "pro_page.currency.brl"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:839
+#: lib/fretmonk_web/components/landing_components.ex:186
+#: lib/fretmonk_web/live/pro_live.ex:814
 #, elixir-autogen, elixir-format
 msgid "pro_page.currency.usd"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:331
+#: lib/fretmonk_web/live/pro_live.ex:335
 #, elixir-autogen, elixir-format
 msgid "pro_page.free.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:361
+#: lib/fretmonk_web/live/pro_live.ex:365
 #, elixir-autogen, elixir-format
 msgid "pro_page.free_forever"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:300
+#: lib/fretmonk_web/live/pro_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "pro_page.lead"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:807
+#: lib/fretmonk_web/tier_copy.ex:34
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.active_plans"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:811
+#: lib/fretmonk_web/tier_copy.ex:38
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.audio_links_per_exercise"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:808
+#: lib/fretmonk_web/tier_copy.ex:35
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.clips_per_exercise"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:805
+#: lib/fretmonk_web/tier_copy.ex:32
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.exercises"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:819
+#: lib/fretmonk_web/tier_copy.ex:46
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.history_weeks"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:817
+#: lib/fretmonk_web/tier_copy.ex:44
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.kept_takes_per_exercise"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:806
+#: lib/fretmonk_web/tier_copy.ex:33
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.plans"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:814
+#: lib/fretmonk_web/tier_copy.ex:41
 #, elixir-autogen, elixir-format
 msgid "pro_page.limit.tablatures_per_exercise"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:836
+#: lib/fretmonk_web/live/pro_live.ex:811
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.card"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:401
+#: lib/fretmonk_web/live/pro_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.legend"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:837
+#: lib/fretmonk_web/live/pro_live.ex:812
 #, elixir-autogen, elixir-format
 msgid "pro_page.method.pix"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:49
+#: lib/fretmonk_web/live/pro_live.ex:39
 #, elixir-autogen, elixir-format
 msgid "pro_page.page_title"
 msgstr ""
 
 #: lib/fretmonk/billing/email.ex:109
 #: lib/fretmonk/billing/subscription_email.ex:190
-#: lib/fretmonk_web/live/pro_live.ex:833
+#: lib/fretmonk_web/live/pro_live.ex:808
 #, elixir-autogen, elixir-format
 msgid "pro_page.period.monthly"
 msgstr ""
 
 #: lib/fretmonk/billing/email.ex:110
 #: lib/fretmonk/billing/subscription_email.ex:189
-#: lib/fretmonk_web/live/pro_live.ex:834
+#: lib/fretmonk_web/live/pro_live.ex:809
 #, elixir-autogen, elixir-format
 msgid "pro_page.period.yearly"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:428
+#: lib/fretmonk_web/live/pro_live.ex:432
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix_reminder.label"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:373
+#: lib/fretmonk_web/live/pro_live.ex:377
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.legend"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:830
+#: lib/fretmonk_web/components/landing_components.ex:189
+#: lib/fretmonk_web/live/pro_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.monthly"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:831
+#: lib/fretmonk_web/components/landing_components.ex:190
+#: lib/fretmonk_web/live/pro_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "pro_page.plan.yearly"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:461
+#: lib/fretmonk_web/live/pro_live.ex:465
 #, elixir-autogen, elixir-format
 msgid "pro_page.privacy.link"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:344
+#: lib/fretmonk_web/live/pro_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "pro_page.pro.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:351
+#: lib/fretmonk_web/live/pro_live.ex:355
 #, elixir-autogen, elixir-format
 msgid "pro_page.pro.tools"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:596
-#: lib/fretmonk_web/live/pro_live.ex:765
+#: lib/fretmonk_web/live/pro_live.ex:600
+#: lib/fretmonk_web/live/pro_live.ex:769
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.currency"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:541
-#: lib/fretmonk_web/live/pro_live.ex:773
+#: lib/fretmonk_web/live/pro_live.ex:545
+#: lib/fretmonk_web/live/pro_live.ex:777
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.method"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:546
-#: lib/fretmonk_web/live/pro_live.ex:601
-#: lib/fretmonk_web/live/pro_live.ex:781
+#: lib/fretmonk_web/live/pro_live.ex:550
+#: lib/fretmonk_web/live/pro_live.ex:605
+#: lib/fretmonk_web/live/pro_live.ex:785
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.next_charge"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:606
-#: lib/fretmonk_web/live/pro_live.ex:695
-#: lib/fretmonk_web/live/pro_live.ex:786
+#: lib/fretmonk_web/live/pro_live.ex:610
+#: lib/fretmonk_web/live/pro_live.ex:699
+#: lib/fretmonk_web/live/pro_live.ex:790
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.no_renewal"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:533
-#: lib/fretmonk_web/live/pro_live.ex:588
-#: lib/fretmonk_web/live/pro_live.ex:686
-#: lib/fretmonk_web/live/pro_live.ex:769
+#: lib/fretmonk_web/live/pro_live.ex:537
+#: lib/fretmonk_web/live/pro_live.ex:592
+#: lib/fretmonk_web/live/pro_live.ex:690
+#: lib/fretmonk_web/live/pro_live.ex:773
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.period"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:537
-#: lib/fretmonk_web/live/pro_live.ex:592
-#: lib/fretmonk_web/live/pro_live.ex:682
-#: lib/fretmonk_web/live/pro_live.ex:761
+#: lib/fretmonk_web/live/pro_live.ex:541
+#: lib/fretmonk_web/live/pro_live.ex:596
+#: lib/fretmonk_web/live/pro_live.ex:686
+#: lib/fretmonk_web/live/pro_live.ex:765
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.price"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:778
+#: lib/fretmonk_web/live/pro_live.ex:782
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.starts"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:758
+#: lib/fretmonk_web/live/pro_live.ex:762
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:417
+#: lib/fretmonk_web/live/pro_live.ex:421
 #, elixir-autogen, elixir-format
 msgid "pro_page.summary.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:459
+#: lib/fretmonk_web/live/pro_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.and"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:457
+#: lib/fretmonk_web/live/pro_live.ex:461
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.link"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:455
+#: lib/fretmonk_web/live/pro_live.ex:459
 #, elixir-autogen, elixir-format
 msgid "pro_page.terms.notice"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:297
+#: lib/fretmonk_web/live/pro_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "pro_page.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:821
+#: lib/fretmonk_web/tier_copy.ex:49
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.add_backing_audio"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:822
+#: lib/fretmonk_web/tier_copy.ex:50
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.audio_speed"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:823
+#: lib/fretmonk_web/tier_copy.ex:51
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.clip_speed"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:824
+#: lib/fretmonk_web/tier_copy.ex:52
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_caged"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:825
+#: lib/fretmonk_web/tier_copy.ex:53
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_drawings"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:826
+#: lib/fretmonk_web/tier_copy.ex:54
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.edit_fretboard_regions"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:827
+#: lib/fretmonk_web/tier_copy.ex:55
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.note_reader"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:828
+#: lib/fretmonk_web/tier_copy.ex:56
 #, elixir-autogen, elixir-format
 msgid "pro_page.tool.speed_trainer"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:802
+#: lib/fretmonk_web/tier_copy.ex:28
 #, elixir-autogen, elixir-format
 msgid "pro_page.value.none"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:801
+#: lib/fretmonk_web/tier_copy.ex:27
 #, elixir-autogen, elixir-format
 msgid "pro_page.value.unlimited"
 msgstr ""
@@ -5485,43 +5492,43 @@ msgstr ""
 msgid "billing.email.from_name"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:585
+#: lib/fretmonk_web/live/pro_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirmation.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:567
+#: lib/fretmonk_web/live/pro_live.ex:571
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirming.body"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:566
+#: lib/fretmonk_web/live/pro_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "pro_page.confirming.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:322
-#: lib/fretmonk_web/live/pro_live.ex:492
+#: lib/fretmonk_web/live/pro_live.ex:316
+#: lib/fretmonk_web/live/pro_live.ex:496
 #, elixir-autogen, elixir-format
 msgid "pro_page.continue.sending"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:221
+#: lib/fretmonk_web/live/pro_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.already_pro"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:467
+#: lib/fretmonk_web/live/pro_live.ex:471
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.not_started"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:224
+#: lib/fretmonk_web/live/pro_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "pro_page.notice.sales_closed"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:615
+#: lib/fretmonk_web/live/pro_live.ex:619
 #, elixir-autogen, elixir-format
 msgid "pro_page.refused"
 msgstr ""
@@ -5590,69 +5597,69 @@ msgstr ""
 msgid "pro.reminders.off.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:665
+#: lib/fretmonk_web/live/pro_live.ex:669
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.code_label"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:647
+#: lib/fretmonk_web/live/pro_live.ex:651
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.copied"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:648
-#: lib/fretmonk_web/live/pro_live.ex:668
+#: lib/fretmonk_web/live/pro_live.ex:652
+#: lib/fretmonk_web/live/pro_live.ex:672
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.copy"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:316
+#: lib/fretmonk_web/live/pro_live.ex:310
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.expired.body"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:315
-#: lib/fretmonk_web/live/pro_live.ex:649
+#: lib/fretmonk_web/live/pro_live.ex:309
+#: lib/fretmonk_web/live/pro_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.expired.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:653
+#: lib/fretmonk_web/live/pro_live.ex:657
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.instructions"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:325
+#: lib/fretmonk_web/live/pro_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.new_code"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:659
+#: lib/fretmonk_web/live/pro_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.qr_alt"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:690
+#: lib/fretmonk_web/live/pro_live.ex:694
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.remaining"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:652
+#: lib/fretmonk_web/live/pro_live.ex:656
 #, elixir-autogen, elixir-format
 msgid "pro_page.pix.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:551
+#: lib/fretmonk_web/live/pro_live.ex:555
 #, elixir-autogen, elixir-format
 msgid "pro_page.current.ends"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:530
+#: lib/fretmonk_web/live/pro_live.ex:534
 #, elixir-autogen, elixir-format
 msgid "pro_page.current.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:485
+#: lib/fretmonk_web/live/pro_live.ex:489
 #, elixir-autogen, elixir-format
 msgid "pro_page.offline"
 msgstr ""
@@ -5820,7 +5827,7 @@ msgstr ""
 msgid "billing.subscription_email.switch_undone.unchanged"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:76
+#: lib/fretmonk_web/components/account_menu.ex:77
 #, elixir-autogen, elixir-format
 msgid "account.subscription.menu"
 msgstr ""
@@ -6043,7 +6050,7 @@ msgstr ""
 msgid "billing.subscription.title"
 msgstr ""
 
-#: lib/fretmonk_web/live/pro_live.ex:554
+#: lib/fretmonk_web/live/pro_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "pro_page.current.manage"
 msgstr ""
@@ -6305,3 +6312,219 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "billing.subscription.not_done.undo_switch"
 msgstr ""
+
+#: lib/fretmonk_web/components/account_menu.ex:87
+#, elixir-autogen, elixir-format
+msgid "trial.menu.days.one"
+msgid_plural "trial.menu.days.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/account_menu.ex:92
+#, elixir-autogen, elixir-format
+msgid "trial.menu.ends_on"
+msgstr ""
+
+#: lib/fretmonk_web/live/pro_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "trial.plans_note"
+msgstr ""
+
+#: lib/fretmonk_web/components/trial_components.ex:62
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.dismiss"
+msgstr ""
+
+#: lib/fretmonk_web/components/trial_components.ex:41
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.no_charge"
+msgstr ""
+
+#: lib/fretmonk_web/components/trial_components.ex:42
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.nothing_deleted"
+msgstr ""
+
+#: lib/fretmonk_web/components/trial_components.ex:49
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.plans"
+msgstr ""
+
+#: lib/fretmonk_web/components/trial_components.ex:32
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.tiers"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:78
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.free"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:87
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.no_charge"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:88
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.nothing_deleted"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:92
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.plans"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:114
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.prices"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:79
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.pro"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:50
+#, elixir-autogen, elixir-format
+msgid "trial.email.from_name"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:101
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.changes"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:99
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.intro"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:103
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.nothing_deleted"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:105
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.plans"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:98
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.subject"
+msgstr ""
+
+#: lib/fretmonk/billing/trial_email.ex:102
+#, elixir-autogen, elixir-format
+msgid "trial.email.ending_soon.unchanged"
+msgstr ""
+
+#: lib/fretmonk/data_export.ex:125
+#, elixir-autogen, elixir-format
+msgid "trial.state.converted"
+msgstr ""
+
+#: lib/fretmonk/data_export.ex:126
+#, elixir-autogen, elixir-format
+msgid "trial.state.ended"
+msgstr ""
+
+#: lib/fretmonk/data_export.ex:124
+#, elixir-autogen, elixir-format
+msgid "trial.state.paused"
+msgstr ""
+
+#: lib/fretmonk/data_export.ex:123
+#, elixir-autogen, elixir-format
+msgid "trial.state.running"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:107
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.eyebrow"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:197
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.faq.a.one"
+msgid_plural "landing.tiers.faq.a.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/landing_components.ex:124
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.free.text"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:122
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.free.title"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:140
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.pro.text"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:138
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.pro.title"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:147
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.pro.tools"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:111
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.text"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:109
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.title"
+msgstr ""
+
+#: lib/fretmonk_web/components/landing_components.ex:113
+#, elixir-autogen, elixir-format
+msgid "landing.tiers.trial.one"
+msgid_plural "landing.tiers.trial.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/trial_components.ex:26
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.heading.one"
+msgid_plural "trial.announcement.heading.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/trial_components.ex:34
+#, elixir-autogen, elixir-format
+msgid "trial.announcement.trial.one"
+msgid_plural "trial.announcement.trial.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk/billing/trial_email.ex:70
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.intro.one"
+msgid_plural "trial.email.announcement.intro.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk/billing/trial_email.ex:64
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.subject.one"
+msgid_plural "trial.email.announcement.subject.other"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk/billing/trial_email.ex:81
+#, elixir-autogen, elixir-format
+msgid "trial.email.announcement.trial.one"
+msgid_plural "trial.email.announcement.trial.other"
+msgstr[0] ""
+msgstr[1] ""

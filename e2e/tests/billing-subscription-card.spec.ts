@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US5: the card is changed on the payment company's own page; the result is applied from the
@@ -19,6 +20,7 @@ test.beforeEach(async ({ page }) => {
   email = `card-${id}@example.com`;
   await signIn(page, { sub: `card-${id}`, email, name: "Card Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 

@@ -46,7 +46,7 @@ const diagramsSpecs = /\/(fretboard|chords)-.*\.spec\.ts$/;
 const mediaSpecs = /\/(clips-.*|clip-player-real|audio-.*)\.spec\.ts$/;
 const plansSpecs = /\/(plan-.*|plans-.*|progress.*)\.spec\.ts$/;
 const billingSpecs = /\/billing-.*\.spec\.ts$/;
-const billingSalesClosedSpec = specFile(["billing-sales-closed"]);
+const billingSalesClosedSpec = specFile(["billing-sales-closed", "billing-launch"]);
 // `billing-failures` also switches the company down for a moment, so it takes its turn here too.
 const billingProviderDownSpec = specFile(["billing-subscription-provider-down", "billing-failures"]);
 

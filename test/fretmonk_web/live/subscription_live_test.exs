@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.SubscriptionLiveTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
 
   import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest

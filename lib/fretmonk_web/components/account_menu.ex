@@ -14,7 +14,7 @@ defmodule FretmonkWeb.AccountMenu do
   alias Fretmonk.Accounts
   alias Fretmonk.Accounts.SignInMethods
   alias Fretmonk.Billing
-  alias Fretmonk.Billing.Sales
+  alias Fretmonk.Billing.{Sales, Trials}
   alias Fretmonk.Languages
   alias Phoenix.LiveView.JS
 
@@ -26,6 +26,7 @@ defmodule FretmonkWeb.AccountMenu do
     assigns = assign(assigns, :methods, SignInMethods.list(assigns.current_scope))
     assigns = assign(assigns, :sales_open?, Sales.open?())
     assigns = assign(assigns, :ever_paid?, Billing.ever_paid?(assigns.current_scope))
+    assigns = assign(assigns, :trial, Trials.menu_line(assigns.current_scope))
 
     ~H"""
     <div
@@ -75,8 +76,26 @@ defmodule FretmonkWeb.AccountMenu do
         >
           {gettext("account.subscription.menu")}
         </.link>
+        <%!-- While the trial runs, "Fretmonk Pro" becomes the trial line; it links to the same page (072). --%>
         <.link
-          :if={@sales_open? and not @ever_paid?}
+          :if={@trial}
+          id="account-menu-trial"
+          navigate={~p"/account/pro"}
+          class="outline-button account-action account-trial"
+        >
+          <span>
+            {ngettext("trial.menu.days.one", "trial.menu.days.other", @trial.days_left,
+              count: @trial.days_left
+            )}
+          </span>
+          <span :if={@trial.show_end_date?} id="account-menu-trial-end" class="account-trial-end">
+            {gettext("trial.menu.ends_on",
+              date: FretmonkWeb.Format.day(@trial.ends_at, @user.locale)
+            )}
+          </span>
+        </.link>
+        <.link
+          :if={@sales_open? and not @ever_paid? and is_nil(@trial)}
           id="account-menu-pro"
           navigate={~p"/account/pro"}
           class="outline-button account-action"

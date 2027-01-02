@@ -3,6 +3,7 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
 
   import Fretmonk.AccountsFixtures, only: [user_fixture: 0]
   import Fretmonk.TemplatesFixtures, only: [team_identity_fixture: 1]
+  import Fretmonk.TrialFixtures, only: [trial_fixture: 2]
 
   alias Fretmonk.Metrics.{FeatureUse, UsageEvent}
   alias Fretmonk.Repo
@@ -51,7 +52,7 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
     assert get_resp_header(conn, "cache-control") == ["no-store"]
 
     assert body |> Map.keys() |> Enum.sort() ==
-             ~w(as_of consistency feature_use growth retention tempo_progress)
+             ~w(as_of consistency feature_use growth retention tempo_progress tiers)
 
     assert length(body["consistency"]["weeks"]) == 12
     assert length(body["retention"]["cohorts"]) == 12
@@ -66,6 +67,65 @@ defmodule FretmonkWeb.TeamMetricsControllerTest do
     assert %{"accounts" => 1} = hd(body["growth"]["months"])
 
     refute inspect(body) =~ account
+  end
+
+  test "tiers has the contract shape, strings for the share and no identifier", ctx do
+    %{conn: conn, token: token} = ctx
+    user = user_fixture()
+    user |> Ecto.Changeset.change(tier: :pro) |> Repo.update!()
+    trial_fixture(user, state: :running)
+
+    for n <- 1..10 do
+      other = user_fixture()
+      other |> Ecto.Changeset.change(tier: if(n <= 3, do: :pro, else: :free)) |> Repo.update!()
+      ends_at = DateTime.add(DateTime.utc_now(:second), -10 * 86_400, :second)
+
+      trial_fixture(other,
+        state: if(n <= 3, do: :converted, else: :ended),
+        origin: :at_opening,
+        starts_at: DateTime.add(ends_at, -14 * 86_400, :second),
+        ends_at: ends_at
+      )
+    end
+
+    body = conn |> authed(token) |> get("/team/metrics") |> json_response(200)
+
+    assert %{
+             "accounts" => %{
+               "on_trial" => 1,
+               "free" => 7,
+               "pro_subscribed" => 0,
+               "pro_other" => 3,
+               "total" => 11
+             },
+             "trials" => trials
+           } = body["tiers"]
+
+    assert trials["at_opening"] == %{
+             "decided" => 10,
+             "undecided" => 0,
+             "converted" => 3,
+             "conversion_share" => %{"available" => true, "percent" => "30.0"}
+           }
+
+    assert trials["at_sign_up"] == %{
+             "decided" => 0,
+             "undecided" => 1,
+             "converted" => 0,
+             "conversion_share" => %{"available" => false, "percent" => nil}
+           }
+
+    assert %{"decided" => 10, "undecided" => 1, "converted" => 3} = trials["all"]
+
+    refute inspect(body["tiers"]) =~ user.id
+    refute inspect(body["tiers"]) =~ user.email
+  end
+
+  test "a signed-in user's session grants no access to the tier figures", %{conn: conn} do
+    user = user_fixture()
+    body = conn |> log_in_user(user) |> get("/team/metrics") |> json_response(401)
+
+    refute Map.has_key?(body, "tiers")
   end
 
   test "feature_use has 12 weeks of 9 features, with the contract shape and no identifier",

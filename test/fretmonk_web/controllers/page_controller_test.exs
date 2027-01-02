@@ -110,6 +110,19 @@ defmodule FretmonkWeb.PageControllerTest do
       refute has_selector?(doc, "#google-sign-in")
     end
 
+    test "with sales closed the landing page is the 056 page: no tiers, prices or trial" do
+      doc = build_conn() |> get(~p"/") |> document()
+
+      refute has_selector?(doc, "#landing-tiers")
+      refute has_selector?(doc, "#landing-trial-line")
+      refute has_selector?(doc, "#landing-price-usd-monthly")
+      refute has_selector?(doc, "#landing-faq-price")
+      assert has_selector?(doc, "#landing-q-free")
+
+      text = doc |> LazyHTML.text()
+      refute text =~ ~r/US\$|R\$ ?\d|14 days|trial/i
+    end
+
     test "sends a signed-in visitor to the Plan" do
       conn = build_conn() |> log_in_user(user_fixture()) |> get(~p"/")
       assert redirected_to(conn) == "/plan"

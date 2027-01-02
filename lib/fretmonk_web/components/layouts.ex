@@ -396,6 +396,15 @@ defmodule FretmonkWeb.Layouts do
   slot :inner_block, required: true
 
   def frame(assigns) do
+    # Above the page, never in the practice area: a session is not touched by the trial (FR-037).
+    assigns =
+      assign(
+        assigns,
+        :announcement,
+        assigns.current_destination != :practice &&
+          Fretmonk.Billing.Trials.announcement(assigns.current_scope)
+      )
+
     ~H"""
     <header id="top-bar" class="top-bar">
       <div class="fm-container top-bar-inner">
@@ -407,6 +416,11 @@ defmodule FretmonkWeb.Layouts do
     <.offline_banner context={offline_context(@current_destination)} />
     <main id="main" tabindex="-1" class="fm-container page-main">
       <.welcome_intro :if={is_nil(@current_scope.user.welcomed_at)} />
+      <FretmonkWeb.TrialComponents.trial_announcement
+        :if={@announcement}
+        announcement={@announcement}
+        locale={@current_scope.user.locale}
+      />
       <p :if={Phoenix.Flash.get(@flash, :info)} id="flash-info" role="status" class="flash-notice">
         {Phoenix.Flash.get(@flash, :info)}
       </p>

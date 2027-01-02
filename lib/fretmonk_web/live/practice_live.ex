@@ -16,17 +16,27 @@ defmodule FretmonkWeb.PracticeLive do
   alias FretmonkWeb.LimitComponents
   alias FretmonkWeb.PracticeMessages
 
+  # A session in progress keeps the tools it started with when a trial ends under it (spec 072,
+  # R-13): it reads the entitlements once, at mount, does not follow `tier_changed`, and any
+  # tier-dependent server check made from it goes through `session_entitlements/1`, which holds
+  # the mount-time entry for `Entitlements.session_bound_ms/0` and reads the tier again after.
   @impl true
   def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
+    socket = assign(socket, mounted_at: Fretmonk.Clock.utc_now())
+    entitlements = session_entitlements(socket)
 
     {:ok,
      assign(socket,
        status: Plans.practice_status(scope),
-       kept_takes_limit: Entitlements.limit(scope, :kept_takes_per_exercise),
-       locked_tools: LimitComponents.locked_tools_attr(scope),
+       kept_takes_limit: Entitlements.limit(entitlements, :kept_takes_per_exercise),
+       locked_tools: LimitComponents.locked_tools_attr(entitlements),
        order_link?: Plans.active_count(scope) >= 2
      )}
+  end
+
+  defp session_entitlements(socket) do
+    Entitlements.for_session(socket.assigns.current_scope, socket.assigns.mounted_at)
   end
 
   @impl true

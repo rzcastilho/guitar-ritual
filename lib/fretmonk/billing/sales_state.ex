@@ -15,5 +15,6 @@ defmodule Fretmonk.Billing.SalesState do
     field :open, :boolean, default: false
     field :changed_at, :utc_datetime
     field :changed_by, :string
+    field :first_opened_at, :utc_datetime
   end
 end

@@ -17,6 +17,20 @@ defmodule Fretmonk.Billing.SalesTest do
     :ok
   end
 
+  test "cancel_in_product?/0 is the one reader of the capability" do
+    assert Fretmonk.Billing.cancel_in_product?()
+
+    Application.put_env(:fretmonk, :cancel_in_product, false)
+    refute Fretmonk.Billing.cancel_in_product?()
+    refute Sales.openable?()
+
+    Application.delete_env(:fretmonk, :cancel_in_product)
+    refute Fretmonk.Billing.cancel_in_product?()
+
+    Application.put_env(:fretmonk, :cancel_in_product, "yes")
+    refute Fretmonk.Billing.cancel_in_product?()
+  end
+
   test "the migration leaves sales closed" do
     assert %SalesState{id: 1, open: false} = Repo.get!(SalesState, 1)
     refute Sales.open?()

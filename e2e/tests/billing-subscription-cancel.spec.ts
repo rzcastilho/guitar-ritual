@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import { signIn } from "../support/auth";
 
 // 071 US2: cancel in two presses and change my mind. The simulator stands in for the payment
@@ -18,6 +19,7 @@ test.beforeEach(async ({ page }) => {
   email = `cancel-${id}@example.com`;
   await signIn(page, { sub: `cancel-${id}`, email, name: "Cancel Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 
@@ -77,7 +79,12 @@ test.describe("English", () => {
 
     await expect(page.locator("#cancel-confirm")).toHaveCount(0);
     await expect(page.locator("#subscription-summary")).toHaveAttribute("data-state", "active");
-    expect(await emails(page)).toEqual({});
+    // Only the purchase may have sent an email (its confirmation goes out in the background).
+    expect(await emails(page)).toEqual({
+      payment_confirmation: expect.any(Number),
+      trial_announcement: 0,
+      trial_ending: 0,
+    });
   });
 
   test("undo keeps the subscription and the next charge date", async ({ page }) => {

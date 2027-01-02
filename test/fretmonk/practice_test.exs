@@ -62,6 +62,26 @@ defmodule Fretmonk.PracticeTest do
     end
   end
 
+  describe "record_fact/2 after the trial ended (spec 072, FR-013)" do
+    test "a fact queued on the device before the end is accepted once, never lost or doubled",
+         ctx do
+      %{scope: scope, plan_id: plan_id, day1: blocks} = ctx
+      fact = session_fact(plan_id, blocks)
+
+      # The trial ended while the device was offline: the account is Free when the fact arrives.
+      Repo.update_all(from(u in Fretmonk.Accounts.User, where: u.id == ^scope.user.id),
+        set: [tier: :free]
+      )
+
+      free_scope = %{scope | user: Repo.reload!(scope.user)}
+      assert free_scope.user.tier == :free
+
+      assert {:ok, :applied} = Practice.record_fact(free_scope, fact)
+      assert {:ok, :duplicate} = Practice.record_fact(free_scope, fact)
+      assert [%CompletedSession{minutes: 30}] = Practice.list_sessions(free_scope, today())
+    end
+  end
+
   describe "record_fact/2 session_completed" do
     test "the same fact twice gives one record", ctx do
       %{scope: scope, plan_id: plan_id, day1: blocks} = ctx

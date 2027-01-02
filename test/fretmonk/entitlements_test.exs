@@ -386,6 +386,48 @@ defmodule Fretmonk.EntitlementsTest do
     end
   end
 
+  describe "trial values (spec 072, data-model.md § 4)" do
+    test "carry the documented defaults" do
+      assert Entitlements.trial_days() == 14
+      assert Entitlements.trial_notice_hours() == 72
+      assert Entitlements.session_bound_ms() == 14_400_000
+      assert Entitlements.conversion_window_days() == 7
+      assert Entitlements.email_retry_window_hours() == 24
+    end
+  end
+
+  describe "for_session/3 (spec 072, R-13)" do
+    @mounted ~U[2027-03-10 12:00:00Z]
+
+    setup do
+      user = user_fixture()
+      %{user: user, scope: %Scope{user: user}}
+    end
+
+    test "holds the mount-time entry inside the bound, whatever the account is now", ctx do
+      %{user: user, scope: scope} = ctx
+      assert scope.user.tier == :pro
+      set_tier(user, :free)
+
+      inside = DateTime.add(@mounted, Entitlements.session_bound_ms() - 1, :millisecond)
+
+      assert Entitlements.for_session(scope, @mounted, @mounted) == Entitlements.for_tier(:pro)
+      assert Entitlements.for_session(scope, @mounted, inside) == Entitlements.for_tier(:pro)
+    end
+
+    test "reads the tier again once the bound has passed", %{user: user, scope: scope} do
+      set_tier(user, :free)
+      at_bound = DateTime.add(@mounted, Entitlements.session_bound_ms(), :millisecond)
+
+      assert Entitlements.for_session(scope, @mounted, at_bound) == Entitlements.for_tier(:free)
+    end
+
+    test "past the bound an account that is still Pro stays Pro", %{scope: scope} do
+      late = DateTime.add(@mounted, Entitlements.session_bound_ms() + 1, :millisecond)
+      assert Entitlements.for_session(scope, @mounted, late) == Entitlements.for_tier(:pro)
+    end
+  end
+
   describe "sign-in method" do
     test "an email account gets the same tier and limits as a Google account" do
       google = user_fixture()

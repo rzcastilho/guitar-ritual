@@ -3,7 +3,8 @@ defmodule FretmonkWeb.PageController do
 
   require Logger
 
-  alias Fretmonk.Gallery
+  alias Fretmonk.{Entitlements, Gallery}
+  alias Fretmonk.Billing.Sales
   alias Fretmonk.Languages
   alias FretmonkWeb.PublicPages
 
@@ -21,7 +22,22 @@ defmodule FretmonkWeb.PageController do
     |> assign(:body_class, "landing")
     |> assign(:bare_title, true)
     |> assign(:landing_plans, landing_plans())
+    |> assign_sales()
     |> render_public_page(:landing, gettext("page_title.landing"))
+  end
+
+  # With sales open the page also shows Free and Pro and the four prices, read from the same places
+  # as the plans page (FR-030); closed, it assigns nothing more and the page keeps 056's wording.
+  defp assign_sales(conn) do
+    if Sales.open?() do
+      conn
+      |> assign(:sales_open?, true)
+      |> assign(:prices, Entitlements.prices())
+      |> assign(:comparison, Entitlements.comparison())
+      |> assign(:trial_days, Entitlements.trial_days())
+    else
+      assign(conn, :sales_open?, false)
+    end
   end
 
   # The newest team plans in the language the page is rendered in. The landing page must always

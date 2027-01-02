@@ -2,6 +2,7 @@ defmodule FretmonkWeb.PracticeLiveTest do
   # async: false: the load-seam tests arm the global fault-injection seam.
   use FretmonkWeb.ConnCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 1]
 
@@ -22,6 +23,47 @@ defmodule FretmonkWeb.PracticeLiveTest do
   test "signed-out visitors are redirected to sign in" do
     assert {:error, {:redirect, %{to: "/sign-in?return_to=%2Fpractice"}}} =
              live(Phoenix.ConnTest.build_conn(), ~p"/practice")
+  end
+
+  describe "a session across the end of a trial (spec 072, FR-012)" do
+    defp set_tier!(user, tier) do
+      Fretmonk.Repo.update_all(
+        from(u in Fretmonk.Accounts.User, where: u.id == ^user.id),
+        set: [tier: tier]
+      )
+    end
+
+    defp session_limits(view) do
+      assigns = :sys.get_state(view.pid).socket.assigns
+      {assigns.kept_takes_limit, assigns.locked_tools}
+    end
+
+    test "keeps every Pro tool and is told nothing when the account becomes Free",
+         %{conn: conn, user: user} do
+      {:ok, view, _html} = live(conn, ~p"/practice")
+      assert {:unlimited, locked} = session_limits(view)
+
+      set_tier!(user, :free)
+
+      Phoenix.PubSub.broadcast(
+        Fretmonk.PubSub,
+        Fretmonk.Billing.topic(user.id),
+        {:tier_changed, :free}
+      )
+
+      # The push reached the process (and was ignored) before the next call is answered.
+      assert {:unlimited, ^locked} = session_limits(view)
+      assert Process.alive?(view.pid)
+      refute render(view) =~ "upgrade"
+    end
+
+    test "a remount after the end shows Free", %{conn: conn, user: user} do
+      set_tier!(user, :free)
+      {:ok, view, _html} = live(conn, ~p"/practice")
+      assert {limit, _locked} = session_limits(view)
+      assert limit == Fretmonk.Entitlements.for_tier(:free).limits.kept_takes_per_exercise
+      assert limit != :unlimited
+    end
   end
 
   describe "chords in the load reply" do

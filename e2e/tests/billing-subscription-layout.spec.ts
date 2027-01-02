@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { clearTrial } from "../support/billing";
 import AxeBuilder from "@axe-core/playwright";
 import { signIn } from "../support/auth";
 import { expectLayoutSound, expectNoPageHScroll } from "../support/layout";
@@ -25,6 +26,7 @@ test.beforeEach(async ({ page }) => {
   email = `sublayout-${id}@example.com`;
   await signIn(page, { sub: `sublayout-${id}`, email, name: "Layout Tester" });
   await post(page, "/__test__/sales", { open: "true" });
+  await clearTrial(page);
   await post(page, "/__test__/tier", { tier: "free" });
 });
 
