@@ -758,6 +758,12 @@
   "recorder.announce.discarded": "Gravação descartada.",
   "recorder.announce.deleted": "Gravação excluída.",
   "recorder.list_label": "Gravações deste exercício",
+  "recorder.limit.kept_takes": {
+    "one": "O Free guarda {count} gravação por exercício neste dispositivo.",
+    "other": "O Free guarda {count} gravações por exercício neste dispositivo."
+  },
+  "recorder.limit.delete_to_record": "Exclua uma gravação abaixo para gravar de novo. Suas gravações continuam tocando.",
+  "recorder.limit.pro_raises": "O Pro aumenta esse limite.",
   "recorder.count": {
     "one": "{count} gravação",
     "other": "{count} gravações"

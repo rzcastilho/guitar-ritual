@@ -326,7 +326,7 @@ defmodule FretmonkWeb.CatalogCoverageTest do
       view = live_editor(conn)
       for _ <- 1..20, do: submit_clip(view, %{})
 
-      assert has_element?(view, "#clip-limit")
+      assert has_element?(view, "#clips-limit-notice")
       assert_translated(render(view))
 
       html = submit_clip(view, %{})

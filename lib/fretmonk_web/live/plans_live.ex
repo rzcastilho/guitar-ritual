@@ -19,7 +19,7 @@ defmodule FretmonkWeb.PlansLive do
     {:ok,
      socket
      |> assign(page_title: gettext("page_title.plans"))
-     |> assign(request_id: Ecto.UUID.generate(), status: nil)
+     |> assign(request_id: Ecto.UUID.generate(), status: nil, limit_notice: nil)
      |> assign(renaming_id: nil, rename_form: nil, rename_error: nil)
      |> assign(plans_count: 0, has_active?: false, active_count: 0)
      |> stream_configure(:plans, dom_id: &"plans-#{&1.id}")
@@ -34,7 +34,7 @@ defmodule FretmonkWeb.PlansLive do
 
     case guarded(fn -> Plans.create_plan(scope, request_id, :default) end) do
       {:ok, %{plan: plan}} -> {:noreply, push_navigate(socket, to: ~p"/plan/#{plan.id}")}
-      {:limit, limit} -> {:noreply, put_flash(socket, :error, limit_message(limit))}
+      {:limit, limit} -> {:noreply, plans_limit(socket, limit)}
       _refusal -> {:noreply, put_flash(socket, :error, gettext("plan.error.action_failed"))}
     end
   end
@@ -75,7 +75,7 @@ defmodule FretmonkWeb.PlansLive do
          |> load_rows()}
 
       {:limit, limit} ->
-        {:noreply, put_flash(socket, :error, limit_message(limit))}
+        {:noreply, plans_limit(socket, limit)}
 
       :gone ->
         {:noreply, not_found(socket)}
@@ -114,6 +114,9 @@ defmodule FretmonkWeb.PlansLive do
 
       {:invalid, errors} ->
         {:noreply, invalid_name(socket, name, errors)}
+
+      {:read_only, :plan, %{limit: limit}} ->
+        {:noreply, socket |> close_rename() |> read_only_notice(limit) |> load_rows()}
 
       :gone ->
         {:noreply, not_found(socket)}
@@ -204,7 +207,7 @@ defmodule FretmonkWeb.PlansLive do
 
   defp done(socket, status) do
     socket
-    |> assign(request_id: Ecto.UUID.generate(), status: status)
+    |> assign(request_id: Ecto.UUID.generate(), status: status, limit_notice: nil)
     |> load_rows()
     |> push_event("kept-week-stale", %{})
   end
@@ -216,19 +219,39 @@ defmodule FretmonkWeb.PlansLive do
     |> load_rows()
   end
 
-  # The fourth activation changed nothing: tell why and keep the list as it is.
+  # A refused activation changed nothing: show the Neutral limit notice beside the list, with
+  # the deactivate hint (FR-005).
   defp active_limit(socket) do
-    put_flash(
-      socket,
-      :error,
-      gettext("plans.error.active_limit",
-        count: Plans.max_active_plans(socket.assigns.current_scope)
-      )
+    limit = Plans.max_active_plans(socket.assigns.current_scope)
+
+    assign(socket,
+      limit_notice: %{
+        id: "active-plans-limit-notice",
+        kind: :active_plans,
+        limit: limit,
+        count: nil
+      }
     )
   end
 
-  defp limit_message(limit),
-    do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
+  # A rename the server refused because the plan is read-only (a stale screen): the same notice
+  # as the one on the Plan screen.
+  defp read_only_notice(socket, limit) do
+    assign(socket,
+      limit_notice: %{
+        id: "plans-read-only-notice",
+        kind: :read_only_plan,
+        limit: limit,
+        count: nil
+      }
+    )
+  end
+
+  defp plans_limit(socket, %{limit: limit, count: count}) do
+    assign(socket,
+      limit_notice: %{id: "plans-limit-notice", kind: :plans, limit: limit, count: count}
+    )
+  end
 
   defp open_rename(socket, id, name) do
     assign(socket,
@@ -275,6 +298,8 @@ defmodule FretmonkWeb.PlansLive do
       |> Plans.list_plan_rows()
       |> Enum.map(&Map.put(&1, :publication, Map.get(marks, &1.id)))
 
+    editable = Plans.editable_plan_ids(scope)
+    rows = Enum.map(rows, &Map.put(&1, :read_only?, Plans.read_only_id?(editable, &1.id)))
     rows = rank_active(rows)
 
     socket
@@ -350,6 +375,14 @@ defmodule FretmonkWeb.PlansLive do
       </.page_header>
 
       <p :if={@status} id="plans-action-status" role="status" class="plan-notice">{@status}</p>
+
+      <.limit_notice
+        :if={@limit_notice}
+        id={@limit_notice.id}
+        kind={@limit_notice.kind}
+        limit={@limit_notice.limit}
+        count={@limit_notice.count}
+      />
 
       <p
         :if={@plans_count > 0 and not @has_active?}
@@ -509,12 +542,18 @@ defmodule FretmonkWeb.PlansLive do
       </.form>
       <p id={"plans-summary-#{@row.id}"} class="plans-row-summary">{summary(@row)}</p>
       <ul
-        :if={@row.active or @row.origin == :gallery or published?(@row) or team_withdrawn?(@row)}
+        :if={
+          @row.active or @row.read_only? or @row.origin == :gallery or published?(@row) or
+            team_withdrawn?(@row)
+        }
         class="plans-row-tags"
         aria-label={gettext("plans.status.label")}
       >
         <li :if={@row.active} id={"plans-active-tag-#{@row.id}"} class="tag tag-active">
           {gettext("plans.status.active")}
+        </li>
+        <li :if={@row.read_only?} class="contents">
+          <.read_only_tag id={"plans-read-only-tag-#{@row.id}"} />
         </li>
         <li :if={@row.origin == :gallery} id={"plans-copied-tag-#{@row.id}"} class="tag">
           <%= if @row.source_author == "team" do %>
@@ -591,6 +630,7 @@ defmodule FretmonkWeb.PlansLive do
         {gettext("plan.duplicate")}
       </button>
       <button
+        :if={!@row.read_only?}
         type="button"
         id={"plans-rename-#{@row.id}"}
         class="outline-button"

@@ -1,0 +1,104 @@
+## This is a PO Template file.
+##
+## `msgid`s here are often extracted from source code.
+## Add new translations manually only if they're dynamic
+## translations that can't be statically extracted.
+##
+## Run `mix gettext.extract` to bring this file up to
+## date. Leave `msgstr`s empty as changing them here has no
+## effect: edit them in PO (`.po`) files instead.
+msgid ""
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:79
+#, elixir-autogen
+msgid "limits.exercises"
+msgid_plural "limits.exercises"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:81
+#, elixir-autogen
+msgid "limits.plans"
+msgid_plural "limits.plans"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:84
+#, elixir-autogen
+msgid "limits.active_plans"
+msgid_plural "limits.active_plans"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:86
+#, elixir-autogen
+msgid "limits.clips"
+msgid_plural "limits.clips"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:89
+#, elixir-autogen
+msgid "limits.tablatures"
+msgid_plural "limits.tablatures"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:91
+#, elixir-autogen
+msgid "limits.history"
+msgid_plural "limits.history"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:94
+#, elixir-autogen
+msgid "limits.read_only_plan"
+msgid_plural "limits.read_only_plan"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:98
+#, elixir-autogen
+msgid "limits.read_only_exercise"
+msgid_plural "limits.read_only_exercise"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:108
+#, elixir-autogen
+msgid "limits.do.delete_to_make_room"
+msgid_plural "limits.do.delete_to_make_room"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/fretmonk_web/components/limit_components.ex:116
+#, elixir-autogen
+msgid "limits.do.deactivate"
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:119
+#, elixir-autogen
+msgid "limits.do.remove_material"
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:122
+#, elixir-autogen
+msgid "limits.do.read_only"
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:124
+#, elixir-autogen
+msgid "limits.do.history"
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:126
+#, elixir-autogen
+msgid "limits.pro_raises"
+msgstr ""
+
+#: lib/fretmonk_web/components/limit_components.ex:70
+#, elixir-autogen
+msgid "limits.tag.read_only"
+msgstr ""

@@ -758,6 +758,12 @@
   "recorder.announce.discarded": "Recording discarded.",
   "recorder.announce.deleted": "Recording deleted.",
   "recorder.list_label": "Recordings for this exercise",
+  "recorder.limit.kept_takes": {
+    "one": "Free keeps {count} recording per exercise on this device.",
+    "other": "Free keeps {count} recordings per exercise on this device."
+  },
+  "recorder.limit.delete_to_record": "Delete a recording below to record again. Your recordings stay playable.",
+  "recorder.limit.pro_raises": "Pro raises this limit.",
   "recorder.count": {
     "one": "{count} recording",
     "other": "{count} recordings"

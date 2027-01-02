@@ -792,6 +792,211 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       end
     end
 
+    @doc """
+    `POST /__test__/tier`: sets `users.tier` of the signed-in test user. Params: `tier`, `free` or
+    `pro`. The only place the tier is written (test-only exception, feature 068 data-model.md
+    `users.tier`; product code never writes it, FR-023).
+    """
+    def set_tier(conn, %{"tier" => tier}) when tier in ["free", "pro"] do
+      with %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        tier = if tier == "free", do: :free, else: :pro
+        Repo.update_all(from(u in User, where: u.id == ^user_id), set: [tier: tier])
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    def set_tier(conn, _params), do: send_resp(conn, :bad_request, "")
+
+    @doc """
+    `POST /__test__/seed/exercises`: inserts `count` own exercises for the signed-in user with
+    strictly increasing `updated_at` (one second apart, all in the past, so a later edit is the
+    newest). Params: `count`, `touch_order` (`asc`, the default, or `desc`), `prefix`. The tier
+    limit is bypassed: it models an account that was Pro.
+    """
+    def seed_free_exercises(conn, params) do
+      prefix = if is_binary(params["prefix"]), do: params["prefix"], else: "Seed"
+      order = Map.get(params, "touch_order", "asc")
+
+      with {:ok, count} <- seed_int(params["count"], 1..@max_seed_count),
+           true <- order in ["asc", "desc"],
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        now = DateTime.utc_now()
+
+        rows =
+          for n <- 1..count do
+            name = "#{prefix} #{n |> Integer.to_string() |> String.pad_leading(3, "0")}"
+            age = if order == "asc", do: count - n + 1, else: n
+
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              name: name,
+              name_key: NameKey.normalize(name),
+              category: :technique,
+              default_duration_minutes: 15,
+              default_start_bpm: 60,
+              default_target_bpm: 120,
+              instructions: "",
+              lock_version: 1,
+              inserted_at: DateTime.add(now, -age, :second),
+              updated_at: DateTime.add(now, -age, :second)
+            }
+          end
+
+        rows |> Enum.chunk_every(1_000) |> Enum.each(&Repo.insert_all(Exercise, &1))
+        json(conn, %{exercise_ids: Enum.map(rows, & &1.id)})
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/seed/plans`: creates `count` empty plans for the signed-in user, `active` of
+    them (the first ones) stored-active, with strictly increasing `updated_at`. Bypasses the tier
+    limits to model an account that was Pro. Params: `count`, `active` (default 0), `prefix`.
+    """
+    def seed_free_plans(conn, params) do
+      prefix = if is_binary(params["prefix"]), do: params["prefix"], else: "Seed plan"
+
+      with {:ok, count} <- seed_int(params["count"], 1..@max_count),
+           {:ok, active} <- seed_int(Map.get(params, "active", 0), 0..count),
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        now = DateTime.utc_now()
+
+        ids =
+          for n <- 1..count do
+            stamp = DateTime.add(now, -(count - n + 1), :second)
+            active? = n <= active
+
+            plan =
+              Plans.Plan.create_changeset(user_id, "#{prefix} #{n}", active?)
+              |> Ecto.Changeset.put_change(:inserted_at, stamp)
+              |> Ecto.Changeset.put_change(:updated_at, stamp)
+              |> Ecto.Changeset.put_change(:order_position, if(active?, do: n))
+              |> Repo.insert!()
+
+            plan.id
+          end
+
+        json(conn, %{plan_ids: ids})
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    @doc """
+    `POST /__test__/seed/clips`: replaces the clips and tablatures of an exercise of the signed-in
+    user with `count` clips and, when `tablatures` is given (1 up to the Pro limit, the column's
+    bound), that many tablatures, bypassing the Free limits. Params: `exercise_id`, `count`, `tablatures`.
+    """
+    def seed_free_clips(conn, params) do
+      with {:ok, count} <- seed_int(Map.get(params, "count", 0), 0..@max_count),
+           {:ok, tab_count} <- seed_tablature_count(params),
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope],
+           id when is_binary(id) <- params["exercise_id"],
+           {:ok, _} <- Ecto.UUID.cast(id),
+           %Exercise{} = exercise <- Repo.get_by(Exercise, id: id, user_id: user_id) do
+        now = DateTime.utc_now()
+
+        Repo.delete_all(from(c in VideoClip, where: c.exercise_id == ^exercise.id))
+
+        rows =
+          for n <- 1..count//1 do
+            %{
+              id: Ecto.UUID.generate(),
+              exercise_id: exercise.id,
+              position: n - 1,
+              video_id: "seedclip" <> String.pad_leading(Integer.to_string(n), 3, "0"),
+              start_seconds: 0,
+              end_seconds: 10,
+              name: "Clip #{n}",
+              loop: false,
+              inserted_at: now,
+              updated_at: now
+            }
+          end
+
+        Repo.insert_all(VideoClip, rows)
+
+        if tab_count do
+          tablatures =
+            for n <- 1..tab_count do
+              Fretmonk.Exercises.Tablature.default()
+              |> Map.merge(%{label: "Tab #{n}", tempo_hint: nil})
+              |> TabVariation.from_decoded()
+            end
+
+          exercise
+          |> Ecto.Changeset.change()
+          |> Ecto.Changeset.put_embed(:tablatures, tablatures)
+          |> Repo.update!()
+        end
+
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    # The column holds 1..8 tablatures (`exercises_tablatures_shape`), the Pro limit; absent leaves
+    # the tablatures alone.
+    defp seed_tablature_count(%{"tablatures" => value}),
+      do:
+        seed_int(
+          value,
+          1..Entitlements.limit(Entitlements.for_tier(:pro), :tablatures_per_exercise)
+        )
+
+    defp seed_tablature_count(_params), do: {:ok, nil}
+
+    @doc """
+    `POST /__test__/seed/history`: logs one completed practice session in each of the last
+    `weeks` weeks (the current week included) for the signed-in user. Params: `weeks`.
+    """
+    def seed_free_history(conn, params) do
+      with {:ok, weeks} <- seed_int(params["weeks"], 1..520),
+           %{user: %User{id: user_id}} <- conn.assigns[:current_scope] do
+        now = DateTime.utc_now()
+        today = Date.utc_today()
+
+        rows =
+          for n <- 0..(weeks - 1) do
+            date = Date.add(today, -7 * n)
+
+            %{
+              id: Ecto.UUID.generate(),
+              user_id: user_id,
+              plan_id: nil,
+              date: date,
+              weekday: Date.day_of_week(date),
+              minutes: 10,
+              block_count: 1,
+              inserted_at: now
+            }
+          end
+
+        Repo.insert_all(Fretmonk.Practice.CompletedSession, rows)
+        send_resp(conn, :no_content, "")
+      else
+        _ -> send_resp(conn, :bad_request, "")
+      end
+    end
+
+    # A JSON body carries integers, a form body strings.
+    defp seed_int(value, %Range{} = range) when is_integer(value),
+      do: if(value in range, do: {:ok, value}, else: :error)
+
+    defp seed_int(value, %Range{} = range) when is_binary(value) do
+      case Integer.parse(value) do
+        {int, ""} -> seed_int(int, range)
+        _ -> :error
+      end
+    end
+
+    defp seed_int(_value, _range), do: :error
+
     defp insert_seed_plan(%{user: user}, params) do
       name =
         case params["name"] do

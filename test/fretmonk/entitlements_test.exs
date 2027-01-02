@@ -108,6 +108,48 @@ defmodule Fretmonk.EntitlementsTest do
     end
   end
 
+  describe "a tier that cannot be read (068, edge cases)" do
+    test "a scope or user without a readable tier gives Pro: no limit is invented" do
+      pro = Entitlements.for_tier(:pro)
+      user = %Fretmonk.Accounts.User{id: Ecto.UUID.generate(), tier: nil}
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      for subject <- [user, scope] do
+        capture_log([level: :warning], fn ->
+          assert Entitlements.limit(subject, :exercises) == :unlimited
+          assert Entitlements.limit(subject, :kept_takes_per_exercise) == :unlimited
+          assert Entitlements.limit(subject, :history_weeks) == :unlimited
+          assert Entitlements.limit(subject, :plans) == Entitlements.limit(pro, :plans)
+        end)
+      end
+    end
+
+    test "the warning names the user id only" do
+      user = %Fretmonk.Accounts.User{
+        id: Ecto.UUID.generate(),
+        email: "someone@example.com",
+        tier: nil
+      }
+
+      log = capture_log([level: :warning], fn -> Entitlements.for_user(user) end)
+
+      assert log =~ "unknown account tier"
+      assert log =~ user.id
+      refute log =~ "someone@example.com"
+    end
+
+    test "the last tier known keeps applying: a stale scope is not re-read" do
+      user = user_fixture()
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+      assert Entitlements.limit(scope, :history_weeks) == :unlimited
+
+      # The stored tier changes after the scope was loaded: the scope still answers as loaded.
+      set_tier(user, :free)
+      assert Entitlements.limit(scope, :history_weeks) == :unlimited
+      assert Entitlements.for_user_id(user.id).tier == :free
+    end
+  end
+
   describe "limit/2" do
     test "accepts an entry, a scope and a user" do
       user = user_fixture()
@@ -179,6 +221,45 @@ defmodule Fretmonk.EntitlementsTest do
 
     test "no real account is on Free: a new account is Pro" do
       assert Entitlements.for_user(user_fixture()).tier == :pro
+    end
+  end
+
+  describe "growth_allowed?/3" do
+    test "is always true when the limit is unlimited" do
+      assert Entitlements.growth_allowed?(0, 0, :unlimited)
+      assert Entitlements.growth_allowed?(500, 501, :unlimited)
+    end
+
+    test "allows growth while the new count is under the limit" do
+      assert Entitlements.growth_allowed?(0, 1, 3)
+      assert Entitlements.growth_allowed?(1, 2, 3)
+    end
+
+    test "allows growth up to and including the limit" do
+      assert Entitlements.growth_allowed?(2, 3, 3)
+    end
+
+    test "refuses growth past the limit" do
+      refute Entitlements.growth_allowed?(3, 4, 3)
+      refute Entitlements.growth_allowed?(2, 4, 3)
+    end
+
+    test "allows shrinking while over the limit" do
+      assert Entitlements.growth_allowed?(5, 4, 3)
+      assert Entitlements.growth_allowed?(5, 0, 3)
+    end
+
+    test "refuses growing while over the limit" do
+      refute Entitlements.growth_allowed?(5, 6, 3)
+    end
+
+    test "allows staying equal while over the limit" do
+      assert Entitlements.growth_allowed?(5, 5, 3)
+    end
+
+    test "a zero limit refuses growth from empty" do
+      refute Entitlements.growth_allowed?(0, 1, 0)
+      assert Entitlements.growth_allowed?(0, 0, 0)
     end
   end
 

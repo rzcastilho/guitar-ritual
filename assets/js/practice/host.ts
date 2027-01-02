@@ -7,6 +7,7 @@ import {t} from "../i18n/catalog"
 import {formatConfirmedAt} from "../i18n/format"
 import type {DayReply, EngineIO, LoadReply} from "./engine"
 import type {KeptDay, KeptWeek} from "./kept_week"
+import {parseMaxKeptTakes} from "./recorder_model"
 import type {PracticeStore} from "./store"
 import type {StreakSnapshot} from "./streak"
 
@@ -18,6 +19,8 @@ export interface PracticeHost {
   readonly keptPlan?: boolean
   /** The "Plan from …" text of a kept plan; undefined when the plan is live (065, FR-014). */
   planFrom?(): string | undefined
+  /** The kept-takes limit the host knows (068): the kept week's; the live page reads the element's attribute. */
+  maxKeptTakes?(): number | undefined
   /** Today's opening for the device date. */
   load(date: string, weekday: number, onReply: (reply: LoadReply) => void): void
   /** Rest-day choice: the blocks of another weekday for the same device date. */
@@ -138,6 +141,9 @@ export function keptWeekHost(week: KeptWeek, options: {store?: PracticeStore} = 
     keptPlan: true,
     replaceWeek(next) {
       week = next
+    },
+    maxKeptTakes() {
+      return parseMaxKeptTakes(week.max_kept_takes)
     },
     planFrom() {
       const when = formatConfirmedAt(week.confirmed_at, new Date(), week.locale === "en" ? "en-US" : "pt-BR", week.time_zone)

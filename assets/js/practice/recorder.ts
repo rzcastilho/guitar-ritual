@@ -31,7 +31,7 @@ export type RecorderViewState = {
   /** Set in phase `error`. */
   error: MicError | null
   /** Shown in `review` and `ready`. */
-  notice: "limit" | "disconnected" | null
+  notice: "limit" | "disconnected" | "kept_takes" | null
   /** Shown in `review`; `no_space` also disables Start. */
   storageError: StoreFailure | null
   /** The click will be part of the recording (shown while recording). */
@@ -44,6 +44,8 @@ export type RecorderViewState = {
   take: {durationMs: number; positionMs: number; playing: boolean} | null
   /** Newest first. */
   recordings: RecordingRow[]
+  /** The account's kept-takes limit, shown by the `kept_takes` notice; `null` when there is none. */
+  maxKeptTakes: number | null
   /** The row whose delete is armed (two-step delete). */
   armedId: string | null
   /** Keep is in flight. */
@@ -72,6 +74,8 @@ export type RecorderDeps = {
   /** `Date.now`, for `recorded_at`. */
   wallClock?: () => number
   scheduler?: {set(fn: () => void, ms: number): unknown; clear(handle: unknown): void}
+  /** Kept takes allowed per exercise on this device; `Infinity` (default) means no limit (068, R-08). Read once. */
+  maxKeptTakes?: number
   /** Default `MAX_TAKE_MS`; the e2e seam is `window.__fmRecorderLimitMs`. */
   limitMs?: number
   playback?: RecorderPlayback
@@ -124,6 +128,8 @@ export class Recorder {
   readonly wallClock: () => number
   readonly scheduler: {set(fn: () => void, ms: number): unknown; clear(handle: unknown): void}
   readonly limitMs: number
+  /** Read once at mount: a tier change mid-session takes effect with the next mount (FR-017). */
+  readonly maxKeptTakes: number
   readonly announce: (text: string) => void
 
   private readonly playback: RecorderPlayback
@@ -150,6 +156,8 @@ export class Recorder {
   private keeping = false
   private unplayable = new Set<string>()
   private destroyed = false
+  /** The kept-takes check of a Record press is reading the store. */
+  private checking = false
 
   constructor(deps: RecorderDeps = {}) {
     this.capture = deps.capture ?? openCapture
@@ -159,6 +167,7 @@ export class Recorder {
     this.wallClock = deps.wallClock ?? (() => Date.now())
     this.scheduler = deps.scheduler ?? defaultScheduler
     this.limitMs = deps.limitMs ?? seamLimit() ?? MAX_TAKE_MS
+    this.maxKeptTakes = deps.maxKeptTakes ?? Number.POSITIVE_INFINITY
     this.announce = deps.announce ?? (() => {})
     this.playback =
       deps.playback ??
@@ -198,6 +207,7 @@ export class Recorder {
             }
           : null,
       recordings: this.records.map(record => this.row(record)),
+      maxKeptTakes: Number.isFinite(this.maxKeptTakes) ? this.maxKeptTakes : null,
       armedId: this.armedId,
       keeping: this.keeping,
     }
@@ -270,9 +280,43 @@ export class Recorder {
 
   /** "Record": opens the microphone; the recording begins when the capture reports its start. */
   start(): void {
-    if (this.destroyed || this.active_ || this.keeping) return
+    if (this.destroyed || this.active_ || this.keeping || this.checking) return
     if (this.phase !== "ready" && this.phase !== "error") return
     if (this.storageError === "no_space" || this.heldTake()) return
+    if (this.blockId === null || this.exerciseId === null || this.ownerId === null) return
+    if (Number.isFinite(this.maxKeptTakes)) void this.startIfRoom(this.blockId, this.exerciseId, this.ownerId)
+    else this.begin()
+  }
+
+  /**
+   * Free keeps a limited number of takes per exercise on this device (068, FR-015): the store is read
+   * before the microphone is touched, and a full list shows the notice instead of recording. A store
+   * that cannot be read does not refuse: the take could not be kept either way, and the server never
+   * refuses sooner than the device.
+   */
+  private async startIfRoom(blockId: string, exerciseId: string, ownerId: string): Promise<void> {
+    this.checking = true
+    let kept: RecordingRecord[] | null = null
+    try {
+      const store = await this.store()
+      kept = store ? await store.list(ownerId, exerciseId) : null
+    } catch {
+      kept = null
+    } finally {
+      this.checking = false
+    }
+    if (this.destroyed || this.active_ || this.heldTake()) return
+    if (this.blockId !== blockId || this.exerciseId !== exerciseId || this.ownerId !== ownerId) return
+    if (kept !== null && kept.length >= this.maxKeptTakes) {
+      this.records = kept
+      this.notice = "kept_takes"
+      this.notify()
+      return
+    }
+    this.begin()
+  }
+
+  private begin(): void {
     if (this.blockId === null || this.exerciseId === null || this.ownerId === null) return
     const active: Active = {
       token: ++this.tokens,
@@ -438,6 +482,8 @@ export class Recorder {
     if (current?.kind === "recording" && current.id === id) this.playback.stop()
     // Freed space lets a full device record again (FR-015).
     if (this.storageError === "no_space") this.storageError = null
+    // Room under the kept-takes limit takes the notice away: Record works again.
+    if (this.notice === "kept_takes" && this.records.length < this.maxKeptTakes) this.notice = null
     this.announce(t("recorder.announce.deleted"))
     this.notify()
   }

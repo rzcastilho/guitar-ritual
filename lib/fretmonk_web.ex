@@ -87,6 +87,7 @@ defmodule FretmonkWeb do
       # Core UI components
       import FretmonkWeb.CoreComponents
       import FretmonkWeb.ShellComponents
+      import FretmonkWeb.LimitComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

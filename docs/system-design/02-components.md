@@ -236,7 +236,9 @@ The text starts with a short phrase in weight 600 that names the situation, foll
 
 **Confirmation of a destructive action in place.** A neutral notice that opens below the action instead of a dialog, for example withdrawing a publication on the Plan screen: a heading that names the item, one sentence on the consequence, then "Cancel" (outline) and the confirm button (outline, armed in `text.danger` and `border.danger`). It takes focus when it opens, and Cancel returns focus to the button that opened it. The danger colour on the confirm button is allowed because it is a confirmation (`06-screens.md` section 2).
 
-**Tag.** Outline pill, padding 4 × 12, text 13 `text.secondary`. Use: "Sample data" (Dados de exemplo).
+**Tag.** Outline pill, padding 4 × 12, text 13 `text.secondary`. Use: "Sample data" (Dados de exemplo); "Read-only" (Somente leitura), on an exercise or plan kept above the Free limit (spec 068, `read_only_tag/1`).
+
+**Limit (Neutral notice, spec 068).** The Neutral notice also explains a refused action on the Free tier (`limit_notice/1`, `role="alert"` and `tabindex="-1"`, focus moved to it when it appears, so the refusal is announced at once). The lead phrase in weight 600 names the limit and its number, then one sentence says what to do now, then the line "Pro raises this limit". The notice has an icon and text, never colour alone, no price and no purchase control. Every number is read from `Fretmonk.Entitlements`.
 
 **Empty state.** A paragraph in `text.secondary` in place of the list, saying what is missing and how to resolve it. No illustration.
 

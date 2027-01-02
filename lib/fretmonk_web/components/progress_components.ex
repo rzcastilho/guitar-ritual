@@ -6,6 +6,8 @@ defmodule FretmonkWeb.ProgressComponents do
   """
   use FretmonkWeb, :html
 
+  import FretmonkWeb.LimitComponents, only: [limit_notice: 1]
+
   alias Fretmonk.Plans.Day
   alias FretmonkWeb.WeekLabel
 
@@ -42,6 +44,21 @@ defmodule FretmonkWeb.ProgressComponents do
         <.icon name="hero-chevron-right" />
       </button>
     </nav>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :limit, :integer, required: true, doc: "the weeks of history, from `Fretmonk.Entitlements`"
+
+  @doc """
+  The state of a week older than the Free history window (feature 068): the limit notice stands
+  in place of the week's numbers (the "absent" stat state), and the week is never queried.
+  """
+  def history_limited(assigns) do
+    ~H"""
+    <div id={"#{@id}-week"} class="progress-week-limited">
+      <.limit_notice id={@id} kind={:history} limit={@limit} />
+    </div>
     """
   end
 

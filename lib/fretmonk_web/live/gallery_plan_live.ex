@@ -347,8 +347,8 @@ defmodule FretmonkWeb.GalleryPlanLive do
 
         {:reply, %{outcome: "refused"}, assign(socket, copy_error: message)}
 
-      {:limit, limit} ->
-        {:reply, %{outcome: "refused"}, assign(socket, copy_error: limit_message(limit))}
+      {:limit, %{limit: _, count: _} = limit} ->
+        {:reply, %{outcome: "refused"}, assign(socket, copy_error: limit)}
 
       _failed_or_invalid ->
         {:reply, %{outcome: "refused"}, assign(socket, copy_error: gettext("plan.copy.failed"))}
@@ -356,9 +356,6 @@ defmodule FretmonkWeb.GalleryPlanLive do
   end
 
   defp run_copy(socket, _request_id, _again?), do: {:noreply, socket}
-
-  defp limit_message(limit),
-    do: dngettext("errors", "plan.error.limit", "plan.error.limit.other", limit, limit: limit)
 
   defp open_href(%{kind: :community, id: id}, filters, _prefix),
     do: &~p"/gallery/publications/#{id}/exercises/#{&1}?#{query(filters)}"

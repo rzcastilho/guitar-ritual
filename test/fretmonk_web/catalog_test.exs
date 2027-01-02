@@ -375,7 +375,7 @@ defmodule FretmonkWeb.CatalogTest do
     @exercise_keys ~w(
      clip.add clip.added clip.adding clip.default_name  clip.empty
      clip.field.end clip.field.name  clip.field.start 
-     clip.field.url clip.field.url_hint clip.form.legend clip.interval_label clip.limit_reached
+     clip.field.url clip.field.url_hint clip.form.legend clip.interval_label
       clip.new_tab_hint clip.offline clip.open_on_youtube clip.open_on_youtube_named
        clip.removed  clip.unavailable
      common.confirm_delete common.decrease common.delete common.edit

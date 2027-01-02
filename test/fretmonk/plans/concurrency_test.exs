@@ -2,9 +2,16 @@ defmodule Fretmonk.Plans.ConcurrencyTest do
   # Parallel activations need the sandbox in shared mode.
   use Fretmonk.DataCase, async: false
 
+  alias Fretmonk.Entitlements
+  alias Fretmonk.Exercises.Exercise
   alias Fretmonk.Plans
+  alias Fretmonk.Plans.Plan
+  alias Fretmonk.Repo
 
+  import Ecto.Query, only: [from: 2]
   import Fretmonk.ExercisesFixtures, only: [scope_fixture: 0]
+  import Fretmonk.FreeTierHelpers
+  import Fretmonk.GalleryFixtures, only: [shared_template_plan!: 0]
   import Fretmonk.PlansFixtures, except: [change: 1, change: 2]
 
   test "parallel activations never leave more than 3 active plans (SC-004)" do
@@ -56,7 +63,7 @@ defmodule Fretmonk.Plans.ConcurrencyTest do
     |> Enum.map(fn {:ok, result} -> result end)
     |> then(fn results ->
       assert Enum.count(results, &match?({:ok, _}, &1)) == 1
-      assert Enum.count(results, &match?({:limit, 100}, &1)) == 7
+      assert Enum.count(results, &match?({:limit, %{limit: 100}}, &1)) == 7
     end)
 
     assert length(Plans.list_plans(scope)) == 100
@@ -101,5 +108,52 @@ defmodule Fretmonk.Plans.ConcurrencyTest do
     ranks = Plans.plan_ranks(scope)
     assert Enum.sort(Map.keys(ranks)) == Enum.sort(ids)
     assert Enum.sort(Map.values(ranks)) == [1, 2, 3]
+  end
+
+  describe "gallery copy at the Free plan limit (068)" do
+    setup do
+      limit = Entitlements.limit(Entitlements.for_tier(:free), :plans)
+      %{limit: limit, source: shared_template_plan!()}
+    end
+
+    test "a copy at the limit is refused and nothing is partly created", ctx do
+      scope = scope_fixture() |> set_tier(:free)
+      seed_plans(scope, ctx.limit)
+
+      assert {:limit, %{limit: limit, count: count}} =
+               Plans.copy_ready_plan(scope, Ecto.UUID.generate(), ctx.source.key)
+
+      assert {limit, count} == {ctx.limit, ctx.limit}
+
+      assert Repo.aggregate(from(p in Plan, where: p.user_id == ^scope.user.id), :count) ==
+               ctx.limit
+
+      assert Repo.aggregate(from(e in Exercise, where: e.user_id == ^scope.user.id), :count) == 0
+    end
+
+    test "parallel copies with one slot left create exactly one whole plan", ctx do
+      scope = scope_fixture() |> set_tier(:free)
+      seed_plans(scope, ctx.limit - 1)
+
+      results =
+        1..4
+        |> Task.async_stream(
+          fn _ ->
+            Plans.copy_ready_plan(scope, Ecto.UUID.generate(), ctx.source.key, again: true)
+          end,
+          max_concurrency: 4,
+          timeout: :infinity
+        )
+        |> Enum.map(fn {:ok, result} -> result end)
+
+      assert Enum.count(results, &match?({:ok, %{exercises_count: 2}}, &1)) == 1
+      assert Enum.count(results, &match?({:limit, %{limit: _, count: _}}, &1)) == 3
+
+      assert Repo.aggregate(from(p in Plan, where: p.user_id == ^scope.user.id), :count) ==
+               ctx.limit
+
+      # The one copy brought its two exercises, the refused ones brought none.
+      assert Repo.aggregate(from(e in Exercise, where: e.user_id == ^scope.user.id), :count) == 2
+    end
   end
 end

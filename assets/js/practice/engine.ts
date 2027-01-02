@@ -20,6 +20,7 @@ import type {AudioAdapterFactory} from "../audio_player/controller"
 import {Material} from "./material"
 import {mountLogoAnimation, prefersReducedMotion, type Handle} from "../logo_animation"
 import {Recorder} from "./recorder"
+import {parseMaxKeptTakes} from "./recorder_model"
 import {Tuner, type TunerString} from "./tuner"
 import {ExplainedFlag} from "./tuner_explained"
 import {NoteReader} from "./note_reader"
@@ -140,6 +141,8 @@ export type EngineDeps = {
   keptPlan?: boolean
   /** The "Plan from …" line of a kept plan (065, FR-014); absent on the live plan. */
   planFrom?: () => string | undefined
+  /** Kept takes allowed per exercise on this device (068): `Infinity` or absent means no limit. */
+  maxKeptTakes?: number
   outbox: {
     enqueue(fact: Fact): Promise<void>
     retryNow?(): void
@@ -349,7 +352,7 @@ export class Engine {
     // One "explanation seen" flag for both microphone tools (research R-08).
     const explained = new ExplainedFlag()
     this.tuner = deps.tuner ?? new Tuner({explained})
-    this.recorder = deps.recorder ?? new Recorder({explained})
+    this.recorder = deps.recorder ?? new Recorder({explained, maxKeptTakes: deps.maxKeptTakes})
     this.noteReader = deps.noteReader ?? new NoteReader({explained})
     this.unsubscribeMetronome.push(
       this.tuner.onChange(() => this.refreshTuner()),
@@ -1576,7 +1579,14 @@ export class Engine {
     const keep = this.pendingFocus ?? (document.activeElement as HTMLElement | null)?.id ?? null
     const state = this.recorder.viewState()
     const wasError = current.getAttribute("data-phase") === "error"
+    const hadKeptNotice = current.querySelector("#recorder-kept-limit-notice") !== null
     current.replaceWith(renderRecorderPanel(state))
+    // The kept-takes notice takes focus when it appears, once; later redraws leave focus alone (068).
+    if (state.notice === "kept_takes" && !hadKeptNotice) {
+      this.pendingFocus = null
+      document.getElementById("recorder-kept-limit-notice")?.focus()
+      return
+    }
     // A new error moves focus to Try again; later redraws of the same error leave it alone.
     if (state.phase === "error" && !wasError) {
       this.pendingFocus = null
@@ -2538,7 +2548,15 @@ export async function mountPracticeEngine(
 ): Promise<MountedEngine | null> {
   const [{store}, outbox] = await Promise.all([sharedStore(), getOutbox()])
   if (cancelled()) return null
-  const engine = new Engine(root, engineIO(host), {store, outbox, keptPlan: host.keptPlan, planFrom: host.planFrom?.bind(host)})
+  // Read once at mount (068, R-08): the server's attribute on the live page, the kept week's value offline.
+  const maxKeptTakes = host.maxKeptTakes?.() ?? parseMaxKeptTakes(root.dataset.maxKeptTakes)
+  const engine = new Engine(root, engineIO(host), {
+    store,
+    outbox,
+    keptPlan: host.keptPlan,
+    planFrom: host.planFrom?.bind(host),
+    maxKeptTakes,
+  })
   const stopConnection = host.onConnection(() => engine.reconnected())
   engine.begin()
   return {

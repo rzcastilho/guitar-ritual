@@ -35,6 +35,28 @@ defmodule FretmonkWeb.PracticeWeekControllerTest do
       assert get_resp_header(conn, "cache-control") |> Enum.join() =~ "no-store"
     end
 
+    test "the week carries the kept takes limit on Free and none on Pro (068)", %{
+      conn: conn,
+      scope: scope
+    } do
+      import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
+
+      set_tier(scope, :free)
+
+      limit =
+        Fretmonk.Entitlements.limit(
+          Fretmonk.Entitlements.for_tier(:free),
+          :kept_takes_per_exercise
+        )
+
+      url = ~p"/practice/week?date=#{iso_today()}"
+
+      assert conn |> get(url) |> json_response(200) |> Map.get("max_kept_takes") == limit
+
+      set_tier(scope, :pro)
+      refute conn |> get(url) |> json_response(200) |> Map.has_key?("max_kept_takes")
+    end
+
     test "today's day carries the opening of the plan", %{conn: conn, weekday: weekday} do
       body = conn |> get(~p"/practice/week?date=#{iso_today()}") |> json_response(200)
 

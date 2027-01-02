@@ -50,6 +50,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
        attempted?: false,
        saved?: false,
        confirm: nil,
+       limit_notice: nil,
+       read_only?: false,
+       exercises_limit: Entitlements.limit(entitlements, :exercises),
        save_state: nil,
        last_params: nil,
        tablature_draft: nil,
@@ -171,6 +174,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         |> assign(template: nil, prefill: nil)
         |> assign(page_title: gettext("page_title.exercise_edit"))
         |> assign(exercise: exercise, lock_version: exercise.lock_version)
+        |> assign(read_only?: Exercises.read_only?(socket.assigns.current_scope, exercise))
         |> assign(attempted?: false, saved?: false, warnings: [])
         |> assign(
           confirm: nil,
@@ -220,20 +224,20 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         without_hook_fields(params)
       )
 
-    clips = recovered_clips(params, socket.assigns.max_clips)
+    clips = recovered_clips(params)
 
     {:noreply,
      socket
      |> assign(saved?: false, warnings: [], last_params: params)
      |> assign(
        :tablature_draft,
-       recovered_tablatures(base(socket), params, socket.assigns.max_tablatures)
+       recovered_tablatures(base(socket), params)
      )
      |> assign(:fretboard_draft, recovered_fretboard(params))
      |> assign(:chords_draft, recovered_chords(params))
      |> assign(:label_mode_draft, recovered_label_mode(params))
      |> assign_clips(clips)
-     |> assign_audio(recovered_audio(params, socket.assigns.max_audio))
+     |> assign_audio(recovered_audio(params))
      |> assign_form(changeset, socket.assigns.attempted?)}
   end
 
@@ -481,10 +485,13 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     {:noreply, assign(socket, :clips, apply_lookup(socket.assigns.clips, video_id, info))}
   end
 
+  defp stored_tablature_count(nil), do: 0
+  defp stored_tablature_count(exercise), do: length(exercise.tablatures || [])
+
   # A missing `clips` key would leave the stored list untouched; an empty form means none.
   defp attempt_save(socket, params, version) do
     params = params |> Map.put_new("clips", %{}) |> Map.put_new("audio_items", %{})
-    socket = assign(socket, last_params: params, save_state: nil)
+    socket = assign(socket, last_params: params, save_state: nil, limit_notice: nil)
 
     case persist(socket, params, version) do
       {:ok, exercise, warnings} ->
@@ -531,6 +538,27 @@ defmodule FretmonkWeb.ExerciseEditorLive do
         socket
         |> put_flash(:info, gettext("exercise.template.read_only"))
         |> save_result("invalid")
+
+      # Refused at the limit: nothing was stored and the typed form stays as it is (FR-006).
+      {:limit, :exercises, %{limit: limit, count: count}} ->
+        socket
+        |> assign(saved?: false, warnings: [], confirm: nil)
+        |> assign(limit_notice: %{limit: limit, count: count})
+        |> assign_form(
+          Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
+        )
+        |> save_result("refused")
+        |> push_event("exercise:focus_notice", %{id: "exercise-limit-notice"})
+
+      # The exercise went read-only after the screen opened: nothing was stored (FR-010).
+      {:read_only, :exercise, _limit} ->
+        socket
+        |> assign(saved?: false, warnings: [], confirm: nil, read_only?: true)
+        |> assign_form(
+          Exercises.change_exercise(socket.assigns.current_scope, base(socket), params)
+        )
+        |> save_result("refused")
+        |> push_event("exercise:focus_notice", %{id: "exercise-read-only-notice"})
 
       :failed ->
         socket
@@ -606,10 +634,12 @@ defmodule FretmonkWeb.ExerciseEditorLive do
 
   # The draft of the tablature section from a recovered form: decoded with the same rules as
   # `Tablature.decode_list/2`, keeping the stored value when it is not valid (editor-form.md § 3).
-  defp recovered_tablatures(base, params, max) do
+  # The count is not cut here: a recovered list that grows past what is stored is refused on save
+  # by the growth-only rule (068, R-04), and a list kept above the limit is recovered whole.
+  defp recovered_tablatures(base, params) do
     tuning = recovered_tuning(params["tuning"], base.tuning)
 
-    case Tablature.decode_list(params["tablatures"], max) do
+    case Tablature.decode_list(params["tablatures"], :unlimited) do
       {:ok, tablatures} ->
         Tablature.to_payload(%{tuning: tuning, tablatures: tablatures})
 
@@ -741,7 +771,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   end
 
   # Rows with a missing or malformed value are dropped; a missing `clips` means none.
-  defp recovered_clips(%{"clips" => rows}, max) when is_map(rows) do
+  defp recovered_clips(%{"clips" => rows}) when is_map(rows) do
     rows
     |> Enum.flat_map(fn {index, row} ->
       with {position, ""} <- Integer.parse(to_string(index)),
@@ -754,10 +784,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.map(&elem(&1, 1))
     |> Enum.uniq_by(& &1.key)
-    |> take_up_to(max)
   end
 
-  defp recovered_clips(_params, _max), do: []
+  defp recovered_clips(_params), do: []
 
   defp recovered_clip(%{"key" => key, "video_id" => video_id} = row)
        when is_binary(key) and is_binary(video_id) do
@@ -909,7 +938,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
   defp stored_audio(_draft, exercise), do: draft_audio(exercise)
 
   # Rows with a missing or malformed value are dropped; a missing `audio_items` means none.
-  defp recovered_audio(%{"audio_items" => rows}, max) when is_map(rows) do
+  defp recovered_audio(%{"audio_items" => rows}) when is_map(rows) do
     rows
     |> Enum.flat_map(fn {index, row} ->
       with {position, ""} <- Integer.parse(to_string(index)),
@@ -922,13 +951,9 @@ defmodule FretmonkWeb.ExerciseEditorLive do
     |> Enum.sort_by(&elem(&1, 0))
     |> Enum.map(&elem(&1, 1))
     |> Enum.uniq_by(& &1.key)
-    |> take_up_to(max)
   end
 
-  defp recovered_audio(_params, _max), do: []
-
-  defp take_up_to(list, :unlimited), do: list
-  defp take_up_to(list, max), do: Enum.take(list, max)
+  defp recovered_audio(_params), do: []
 
   defp recovered_audio_item(%{"key" => key, "url" => url} = row)
        when is_binary(key) and is_binary(url) do
@@ -1125,6 +1150,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
             {gettext("common.cancel")}
           </.link>
           <button
+            :if={!@read_only?}
             type="submit"
             form="exercise-form"
             id="save-exercise"
@@ -1135,6 +1161,21 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           </button>
         </:aside>
       </.page_header>
+
+      <.limit_notice
+        :if={@limit_notice}
+        id="exercise-limit-notice"
+        kind={:exercises}
+        limit={@limit_notice.limit}
+        count={@limit_notice.count}
+      />
+
+      <.limit_notice
+        :if={@read_only?}
+        id="exercise-read-only-notice"
+        kind={:read_only_exercise}
+        limit={@exercises_limit}
+      />
 
       <div class="exercise-editor">
         <.form
@@ -1149,110 +1190,120 @@ defmodule FretmonkWeb.ExerciseEditorLive do
           data-failed-message={gettext("exercises.delete_failed")}
           data-baseline={baseline_json(@exercise || @prefill)}
         >
-          <section id="exercise-info" class="card" aria-labelledby="exercise-info-heading">
-            <h2 id="exercise-info-heading">{gettext("editor.info.title")}</h2>
+          <%!-- A read-only exercise (Free, over the limit) is shown with every field disabled; the
+               clips, tablatures, chords and diagram stay listed. Delete is outside it. --%>
+          <fieldset
+            id="exercise-fields"
+            class="contents"
+            disabled={@read_only?}
+            data-read-only={to_string(@read_only?)}
+          >
+            <section id="exercise-info" class="card" aria-labelledby="exercise-info-heading">
+              <h2 id="exercise-info-heading">{gettext("editor.info.title")}</h2>
 
-            <.text_field
-              field={@form[:name]}
-              label={gettext("exercise.field.name")}
-              autocomplete="off"
+              <.text_field
+                field={@form[:name]}
+                label={gettext("exercise.field.name")}
+                autocomplete="off"
+              />
+
+              <fieldset id="exercise-category" class="field">
+                <legend class="field-label">{gettext("exercise.field.category")}</legend>
+                <.category_chip
+                  :for={category <- Category.all()}
+                  variant={:radio}
+                  category={category}
+                  id={"exercise_category_#{category}"}
+                  name={@form[:category].name}
+                  checked={@form[:category].value in [category, Atom.to_string(category)]}
+                  invalid={@form[:category].errors != []}
+                />
+                <.field_errors field={@form[:category]} />
+              </fieldset>
+
+              <div class="stepper-group">
+                <.stepper
+                  id="stepper-duration"
+                  field={@form[:default_duration_minutes]}
+                  label={gettext("exercise.field.duration")}
+                  unit={gettext("exercise.unit.minutes")}
+                  min={5}
+                  max={120}
+                  step={5}
+                />
+                <.stepper
+                  id="stepper-start-bpm"
+                  field={@form[:default_start_bpm]}
+                  label={gettext("exercise.field.start_bpm")}
+                  unit={gettext("exercise.unit.bpm")}
+                  min={40}
+                  max={240}
+                />
+                <.stepper
+                  id="stepper-target-bpm"
+                  field={@form[:default_target_bpm]}
+                  label={gettext("exercise.field.target_bpm")}
+                  unit={gettext("exercise.unit.bpm")}
+                  min={40}
+                  max={240}
+                />
+              </div>
+
+              <div class="field">
+                <label for={@form[:instructions].id} class="field-label">
+                  {gettext("exercise.field.instructions")}
+                </label>
+                <textarea
+                  id={@form[:instructions].id}
+                  name={@form[:instructions].name}
+                  rows="3"
+                  placeholder={gettext("exercise.field.instructions_placeholder")}
+                  aria-describedby={describedby(@form[:instructions])}
+                  aria-invalid={@form[:instructions].errors != [] && "true"}
+                >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
+                <.field_errors field={@form[:instructions]} />
+              </div>
+            </section>
+
+            <.clip_section
+              clips={@clips}
+              clip_form={@clip_form}
+              announcement={@clip_announcement}
+              alert={@clip_alert}
+              max={@max_clips}
             />
 
-            <fieldset id="exercise-category" class="field">
-              <legend class="field-label">{gettext("exercise.field.category")}</legend>
-              <.category_chip
-                :for={category <- Category.all()}
-                variant={:radio}
-                category={category}
-                id={"exercise_category_#{category}"}
-                name={@form[:category].name}
-                checked={@form[:category].value in [category, Atom.to_string(category)]}
-                invalid={@form[:category].errors != []}
-              />
-              <.field_errors field={@form[:category]} />
-            </fieldset>
+            <.audio_section
+              items={@audio_items}
+              audio_form={@audio_form}
+              announcement={@audio_announcement}
+              alert={@audio_alert}
+              max={@max_audio}
+            />
 
-            <div class="stepper-group">
-              <.stepper
-                id="stepper-duration"
-                field={@form[:default_duration_minutes]}
-                label={gettext("exercise.field.duration")}
-                unit={gettext("exercise.unit.minutes")}
-                min={5}
-                max={120}
-                step={5}
-              />
-              <.stepper
-                id="stepper-start-bpm"
-                field={@form[:default_start_bpm]}
-                label={gettext("exercise.field.start_bpm")}
-                unit={gettext("exercise.unit.bpm")}
-                min={40}
-                max={240}
-              />
-              <.stepper
-                id="stepper-target-bpm"
-                field={@form[:default_target_bpm]}
-                label={gettext("exercise.field.target_bpm")}
-                unit={gettext("exercise.unit.bpm")}
-                min={40}
-                max={240}
-              />
-            </div>
+            <.tablature_section
+              form={@form}
+              max={@max_tablatures}
+              stored_count={stored_tablature_count(@exercise)}
+              initial={
+                @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
+              }
+            />
 
-            <div class="field">
-              <label for={@form[:instructions].id} class="field-label">
-                {gettext("exercise.field.instructions")}
-              </label>
-              <textarea
-                id={@form[:instructions].id}
-                name={@form[:instructions].name}
-                rows="3"
-                placeholder={gettext("exercise.field.instructions_placeholder")}
-                aria-describedby={describedby(@form[:instructions])}
-                aria-invalid={@form[:instructions].errors != [] && "true"}
-              >{Phoenix.HTML.Form.normalize_value("textarea", @form[:instructions].value)}</textarea>
-              <.field_errors field={@form[:instructions]} />
-            </div>
-          </section>
+            <.chord_section
+              form={@form}
+              initial={chords_initial(@chords_draft, @exercise || @prefill || base_defaults())}
+              label_mode={
+                label_mode_initial(@label_mode_draft, @exercise || @prefill || base_defaults())
+              }
+            />
 
-          <.clip_section
-            clips={@clips}
-            clip_form={@clip_form}
-            announcement={@clip_announcement}
-            alert={@clip_alert}
-            max={@max_clips}
-          />
-
-          <.audio_section
-            items={@audio_items}
-            audio_form={@audio_form}
-            announcement={@audio_announcement}
-            alert={@audio_alert}
-            max={@max_audio}
-          />
-
-          <.tablature_section
-            form={@form}
-            max={@max_tablatures}
-            initial={
-              @tablature_draft || Tablature.to_payload(@exercise || @prefill || base_defaults())
-            }
-          />
-
-          <.chord_section
-            form={@form}
-            initial={chords_initial(@chords_draft, @exercise || @prefill || base_defaults())}
-            label_mode={
-              label_mode_initial(@label_mode_draft, @exercise || @prefill || base_defaults())
-            }
-          />
-
-          <.fretboard_section
-            form={@form}
-            initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
-            tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
-          />
+            <.fretboard_section
+              form={@form}
+              initial={fretboard_initial(@fretboard_draft, @exercise || @prefill || base_defaults())}
+              tuning={to_string((@exercise || @prefill || base_defaults()).tuning)}
+            />
+          </fieldset>
 
           <%!-- Sticky at the bottom of the viewport once the header's Save has scrolled out of
                view (#52, #59 G), so Save is in reach on a long page and the two Save buttons are
@@ -1284,6 +1335,7 @@ defmodule FretmonkWeb.ExerciseEditorLive do
                 {gettext("common.cancel")}
               </.link>
               <button
+                :if={!@read_only?}
                 type="submit"
                 id="save-exercise-bottom"
                 class="primary-button"

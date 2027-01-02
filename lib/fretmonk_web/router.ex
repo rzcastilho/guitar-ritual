@@ -422,6 +422,11 @@ defmodule FretmonkWeb.Router do
       get "/practice/tempo-entries", TestSupportController, :practice_tempo_entries
       post "/practice/tempo-entries/seed", TestSupportController, :seed_tempo_entries
       get "/youtube/thumb/:id/mqdefault.jpg", TestSupportController, :youtube_thumb
+      post "/tier", TestSupportController, :set_tier
+      post "/seed/exercises", TestSupportController, :seed_free_exercises
+      post "/seed/plans", TestSupportController, :seed_free_plans
+      post "/seed/clips", TestSupportController, :seed_free_clips
+      post "/seed/history", TestSupportController, :seed_free_history
     end
 
     # The oEmbed client asks for JSON, which the browser pipeline would refuse.

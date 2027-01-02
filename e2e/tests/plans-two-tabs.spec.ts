@@ -41,7 +41,7 @@ test("two tabs racing for the last slot leave three active and one limit message
   ]);
 
   await expect
-    .poll(async () => (await page.locator("#flash-error").count()) + (await other.locator("#flash-error").count()))
+    .poll(async () => (await page.locator("#active-plans-limit-notice").count()) + (await other.locator("#active-plans-limit-notice").count()))
     .toBe(1);
   await page.reload();
   await expect(page.locator("#plans-list [id^='plans-active-tag-']")).toHaveCount(3);

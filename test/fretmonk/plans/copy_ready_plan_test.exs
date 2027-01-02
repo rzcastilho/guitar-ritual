@@ -3,13 +3,17 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
   import Ecto.Query
   import Fretmonk.ExercisesFixtures
+  import Fretmonk.FreeTierHelpers
   import Fretmonk.GalleryFixtures
   import Fretmonk.TemplatesFixtures
 
-  alias Fretmonk.Exercises.Exercise
+  alias Fretmonk.Entitlements
+  alias Fretmonk.Exercises
+  alias Fretmonk.Exercises.{Exercise, VideoClip}
   alias Fretmonk.Plans
   alias Fretmonk.Plans.{Block, Plan}
   alias Fretmonk.Repo
+  alias Fretmonk.TemplateMaterialFixtures
 
   defp copy!(scope, key) do
     {:ok, result} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), key)
@@ -561,7 +565,9 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
       before = counts(scope)
 
-      assert {:limit, 100} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+      assert {:limit, %{limit: 100}} =
+               Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
       assert counts(scope) == before
     end
 
@@ -576,7 +582,9 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
 
       before = counts(scope)
 
-      assert {:limit, ^max} = Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+      assert {:limit, %{limit: ^max}} =
+               Plans.copy_ready_plan(scope, Ecto.UUID.generate(), source.key)
+
       assert counts(scope) == before
     end
 
@@ -853,6 +861,155 @@ defmodule Fretmonk.Plans.CopyReadyPlanTest do
                from(a in Fretmonk.Exercises.AudioItem, where: a.exercise_id == ^exercise_id),
                :count
              ) == 1
+    end
+  end
+
+  describe "a gallery copy on Free (068)" do
+    # The first of twelve exercises carries more clips and tablatures than the Free per-exercise
+    # limits allow; the copy must arrive whole anyway.
+    setup do
+      free = Entitlements.for_tier(:free)
+      clips = Entitlements.limit(free, :clips_per_exercise) + 2
+      tablatures = Entitlements.limit(free, :tablatures_per_exercise) + 1
+
+      keys = for n <- 1..12, do: "free-copy-#{System.unique_integer([:positive])}-#{n}"
+
+      templates =
+        keys
+        |> Enum.with_index()
+        |> Enum.map(fn
+          {key, 0} ->
+            template_attrs(%{
+              key: key,
+              clips:
+                for(
+                  n <- 1..clips,
+                  do: TemplateMaterialFixtures.clip_attrs(%{"name" => "Clip #{n}"})
+                ),
+              tablatures:
+                TemplateMaterialFixtures.tablatures_attrs(
+                  for(n <- 1..tablatures, do: %{"label" => "Tab #{n}"})
+                )
+            })
+
+          {key, _} ->
+            template_attrs(%{key: key})
+        end)
+
+      blocks =
+        keys
+        |> Enum.with_index(1)
+        |> Enum.map(fn {key, position} ->
+          %{
+            "template" => key,
+            "day" => 1,
+            "position" => position,
+            "duration_minutes" => 10,
+            "start_bpm" => 60,
+            "target_bpm" => 80
+          }
+        end)
+
+      input = plan_input(%{blocks: blocks})
+      load_plans!([input], templates: templates)
+
+      scope = scope_fixture() |> set_tier(:free)
+      own = Entitlements.limit(free, :exercises)
+      plans = Entitlements.limit(free, :plans) - 1
+
+      seed_exercises(scope, own)
+      seed_plans(scope, plans)
+
+      %{scope: scope, key: input["key"], own: own, clips: clips, tablatures: tablatures}
+    end
+
+    test "arrives whole at the exercise limit and one plan below the plan limit", ctx do
+      %{plan: plan, exercises_count: 12} = copy!(ctx.scope, ctx.key)
+
+      assert length(blocks_of(plan)) == 12
+
+      [first | _] =
+        Repo.all(
+          from(e in Exercise,
+            where: e.user_id == ^ctx.scope.user.id and not is_nil(e.source_key),
+            order_by: e.name
+          )
+        )
+
+      assert Repo.aggregate(
+               from(e in Exercise,
+                 where: e.user_id == ^ctx.scope.user.id and not is_nil(e.source_key)
+               ),
+               :count
+             ) == 12
+
+      with_media =
+        Repo.all(
+          from(e in Exercise,
+            where: e.user_id == ^ctx.scope.user.id and not is_nil(e.source_key),
+            select: {e.id, fragment("jsonb_array_length(?)", e.tablatures)}
+          )
+        )
+
+      assert Enum.any?(with_media, fn {_id, n} -> n == ctx.tablatures end)
+
+      {copied_id, _} = Enum.find(with_media, fn {_id, n} -> n == ctx.tablatures end)
+
+      assert Repo.aggregate(from(c in VideoClip, where: c.exercise_id == ^copied_id), :count) ==
+               ctx.clips
+
+      assert first.source_author == "team"
+    end
+
+    test "never counts toward the own-exercise limit, before or after editing", ctx do
+      assert Exercises.count_own_exercises(ctx.scope) == ctx.own
+
+      copy!(ctx.scope, ctx.key)
+      assert Exercises.count_own_exercises(ctx.scope) == ctx.own
+      assert Exercises.count_exercises(ctx.scope) == ctx.own + 12
+
+      copied =
+        Repo.one!(
+          from(e in Exercise,
+            where: e.user_id == ^ctx.scope.user.id and not is_nil(e.source_key),
+            order_by: e.name,
+            limit: 1
+          )
+        )
+
+      {:ok, edited, _} =
+        Exercises.update_exercise(ctx.scope, copied.id, copied.lock_version, %{
+          "name" => "Renamed copy"
+        })
+
+      assert edited.name == "Renamed copy"
+      assert edited.source_key == copied.source_key
+      assert Exercises.count_own_exercises(ctx.scope) == ctx.own
+    end
+
+    test "a copied exercise cannot become an own one through an edit", ctx do
+      copy!(ctx.scope, ctx.key)
+
+      copied =
+        Repo.one!(
+          from(e in Exercise,
+            where: e.user_id == ^ctx.scope.user.id and not is_nil(e.source_key),
+            order_by: e.name,
+            limit: 1
+          )
+        )
+
+      {:ok, edited, _} =
+        Exercises.update_exercise(ctx.scope, copied.id, copied.lock_version, %{
+          "name" => "Another name",
+          "source_key" => nil,
+          "source_title" => nil,
+          "source_author" => nil
+        })
+
+      assert edited.source_key == copied.source_key
+      assert edited.source_author == copied.source_author
+      assert Exercises.count_own_exercises(ctx.scope) == ctx.own
     end
   end
 end

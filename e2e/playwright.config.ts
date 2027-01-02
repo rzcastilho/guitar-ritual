@@ -30,6 +30,7 @@ const i18nPseudoSpec = specFile(["i18n-pseudo-layout"]);
 const audit045Spec = specFile(["audit-045-layout"]);
 const loadFaultsSpec = specFile(["system-states-load"]);
 const timingSpec = specFile(["practice-metronome-timing"]);
+const serverClockSpec = specFile(["account-reminders-email", "account-reminders-off"]);
 
 // The catch-all is split by feature area into groups of at most ~400 tests and ~8 minutes of
 // single-worker test time (constitution, Development Workflow). Patterns anchor on the file name:
@@ -70,7 +71,8 @@ const otherSpecs = [
 const projects = [
   { name: "a11y", testMatch: a11ySpec, use: desktop },
   // `accountSpecs` also matches `sign-in-methods-*` (its `sign-in.*`); those run apart in `sign-in`.
-  { name: "account", testMatch: accountSpecs, testIgnore: signInSpecs, use: desktop },
+  // The reminder specs that set the server clock stay in `server-clock`.
+  { name: "account", testMatch: accountSpecs, testIgnore: [signInSpecs, serverClockSpec], use: desktop },
   {
     // `age-proofs` and `fail-notices` change state every browser shares (every pending proof, the
     // capture mailbox), so these specs run one after the other on one worker.
@@ -149,6 +151,16 @@ const projects = [
     // `quiet` group needs (FR-002).
     name: "load-faults",
     testMatch: loadFaultsSpec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  {
+    // These specs set the one clock of the server to a past day. An account that signs in meanwhile
+    // gets a session of that day, which has expired once the real time is back, so they run one
+    // after the other while no other test signs in.
+    name: "server-clock",
+    testMatch: serverClockSpec,
     fullyParallel: false,
     workers: 1,
     use: desktop,

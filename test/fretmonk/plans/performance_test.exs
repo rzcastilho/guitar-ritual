@@ -30,7 +30,7 @@ defmodule Fretmonk.Plans.PerformanceTest do
     assert {:ok, _} =
              timed(fn -> Plans.rename_plan(scope, Ecto.UUID.generate(), plan.id, "Renamed") end)
 
-    assert {:limit, 100} =
+    assert {:limit, %{limit: 100}} =
              timed(fn -> Plans.create_plan(scope, Ecto.UUID.generate(), "Plan 101") end)
 
     assert length(timed(fn -> Plans.list_plans(scope) end)) == 100

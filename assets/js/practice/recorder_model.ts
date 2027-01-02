@@ -33,3 +33,13 @@ export function limitFraction(ms: number, limitMs: number): number {
   if (!(limitMs > 0)) return 0
   return Math.min(Math.max(ms / limitMs, 0), 1)
 }
+
+/**
+ * The account's kept-takes-per-exercise limit as the server gives it (`data-max-kept-takes`, or the
+ * `max_kept_takes` of the kept week): a whole number from 1, else `Infinity`. A missing or invalid
+ * value never refuses sooner than the server (feature 068, R-08).
+ */
+export function parseMaxKeptTakes(raw: unknown): number {
+  const value = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : NaN
+  return Number.isInteger(value) && value >= 1 ? value : Number.POSITIVE_INFINITY
+}

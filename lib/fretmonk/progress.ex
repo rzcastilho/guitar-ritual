@@ -15,7 +15,7 @@ defmodule Fretmonk.Progress do
   alias Fretmonk.Plans.{Block, Plan}
   alias Fretmonk.Practice.{CompletedSession, TempoEntry}
   alias Fretmonk.Progress.{Meter, Sample, Streak}
-  alias Fretmonk.{Clock, Practice, Repo}
+  alias Fretmonk.{Clock, Entitlements, Practice, Repo}
 
   @repo_opts [log: false]
   @fallback_zone "America/Sao_Paulo"
@@ -90,7 +90,7 @@ defmodule Fretmonk.Progress do
   @doc """
   The week whose Monday is the given date, keeping the base week's `zone` and `today`.
 
-  The caller guarantees the date is a Monday within bounds (see `normalize_week/3`).
+  The caller guarantees the date is a Monday within bounds (see `normalize_week/4`).
   """
   @spec week_for(week(), Date.t()) :: week()
   def week_for(base, %Date{} = monday) do
@@ -107,15 +107,40 @@ defmodule Fretmonk.Progress do
   end
 
   @doc """
+  The oldest Monday the account may open: the base week's Monday minus `limit - 1` weeks, or
+  `nil` when the history is unlimited (Pro). Free's limit of 4 gives the current Monday minus 21
+  days (feature 068, R-09). The limit is read from `Fretmonk.Entitlements`.
+  """
+  @spec history_floor(Scope.t(), week()) :: Date.t() | nil
+  def history_floor(%Scope{} = scope, base) do
+    case Entitlements.limit(scope, :history_weeks) do
+      :unlimited -> nil
+      weeks -> Date.add(base.monday, -7 * (weeks - 1))
+    end
+  end
+
+  @doc """
   Maps the `week` URL parameter to a Monday within `[earliest, base.monday]`.
 
-  Returns `{monday, canonical?}`; `canonical?` is false when the address should be rewritten
-  (the current week's address is `/progress`, so its ISO string is not canonical).
+  Returns `{monday, canonical?, visibility}`; `canonical?` is false when the address should be
+  rewritten (the current week's address is `/progress`, so its ISO string is not canonical).
+  `visibility` is `:beyond_limit` when the Monday is older than `floor` (see `history_floor/2`),
+  else `:visible`; the caller must not query a `:beyond_limit` week.
   """
-  @spec normalize_week(String.t() | nil, week(), Date.t()) :: {Date.t(), boolean()}
-  def normalize_week(nil, base, _earliest), do: {base.monday, true}
+  @spec normalize_week(String.t() | nil, week(), Date.t(), Date.t() | nil) ::
+          {Date.t(), boolean(), :visible | :beyond_limit}
+  def normalize_week(param, base, earliest, floor) do
+    {monday, canonical?} = clamp_week(param, base, earliest)
 
-  def normalize_week(param, base, earliest) when is_binary(param) do
+    visibility =
+      if floor != nil and Date.compare(monday, floor) == :lt, do: :beyond_limit, else: :visible
+
+    {monday, canonical?, visibility}
+  end
+
+  defp clamp_week(nil, base, _earliest), do: {base.monday, true}
+
+  defp clamp_week(param, base, earliest) when is_binary(param) do
     case Date.from_iso8601(param) do
       {:ok, date} ->
         monday = Date.beginning_of_week(date, :monday)
@@ -131,7 +156,7 @@ defmodule Fretmonk.Progress do
     end
   end
 
-  def normalize_week(_param, base, _earliest), do: {base.monday, false}
+  defp clamp_week(_param, base, _earliest), do: {base.monday, false}
 
   @doc """
   Monday (in the week's zone) of the earliest of sign-up, first completed session and first
@@ -420,11 +445,12 @@ defmodule Fretmonk.Progress do
 
   defp plan_targets(%Scope{user: %{id: user_id}} = scope, exercise_ids) do
     ranks = Plans.plan_ranks(scope)
+    active_ids = Map.keys(ranks)
 
     from(b in Block,
       join: p in Plan,
       on: p.id == b.plan_id,
-      where: p.user_id == ^user_id and p.active and b.exercise_id in ^exercise_ids,
+      where: p.user_id == ^user_id and p.id in ^active_ids and b.exercise_id in ^exercise_ids,
       select: %{
         exercise_id: b.exercise_id,
         target_bpm: b.target_bpm,

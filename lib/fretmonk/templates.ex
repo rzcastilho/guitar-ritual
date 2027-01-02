@@ -272,6 +272,9 @@ defmodule Fretmonk.Templates do
     %{key: item.key, status: :loaded}
   end
 
+  # Team content only: `existing` is found by `team_key`, so it is a template row (`user_id` is
+  # null) that no user owns, never read-only (068 R-07). A user's customized copy is a separate
+  # row that changes only through `Exercises.update_exercise/4`, which does check read-only.
   defp apply_item(identity, item, %Exercise{} = existing) do
     if unchanged?(existing, item) do
       %{key: item.key, status: :unchanged}

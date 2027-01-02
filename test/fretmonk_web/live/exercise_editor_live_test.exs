@@ -998,7 +998,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       for _ <- 1..20, do: add_clip(view)
 
       assert has_element?(view, "#add-clip[disabled]")
-      assert has_element?(view, "#clip-limit")
+      assert has_element?(view, "#clips-limit-notice")
 
       add_clip(view)
       assert length(clip_keys(view)) == 20
@@ -1007,7 +1007,7 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       view |> element("#clip-remove-#{first}") |> render_click()
 
       refute has_element?(view, "#add-clip[disabled]")
-      refute has_element?(view, "#clip-limit")
+      refute has_element?(view, "#clips-limit-notice")
     end
   end
 
@@ -3048,12 +3048,12 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       {:ok, view, _} = live(conn, ~p"/exercises/new")
 
       for n <- 1..max do
-        refute has_element?(view, "#clip-limit")
+        refute has_element?(view, "#clips-limit-notice")
         submit_nth_clip(view, n)
       end
 
       assert count_nth_rows(view, ".clip-row") == max
-      assert has_element?(view, "#clip-limit", Integer.to_string(max))
+      assert has_element?(view, "#clips-limit-notice", Integer.to_string(max))
       assert has_element?(view, "#add-clip[disabled]")
 
       submit_nth_clip(view, max + 1)
@@ -3223,6 +3223,272 @@ defmodule FretmonkWeb.ExerciseEditorLiveTest do
       assert has_element?(view, "#tablature-error")
       assert Exercises.list_exercises(scope) == []
       assert stored_tier(user) == :free
+    end
+  end
+
+  describe "the Free exercise limit explains itself and loses nothing (068)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_exercises: 3]
+
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      scope = scope_fixture(user)
+      set_tier(scope, :free)
+
+      %{
+        scope: scope,
+        max: Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :exercises)
+      }
+    end
+
+    defp submit_new(view, name, notes) do
+      view
+      |> form("#exercise-form", exercise: %{name: name, instructions: notes})
+      |> render_submit()
+    end
+
+    test "a refused Save shows the notice and keeps what was typed; room makes it succeed", %{
+      conn: conn,
+      scope: scope,
+      max: max
+    } do
+      [first | _] = seed_exercises(scope, max, [])
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      refute has_element?(view, "#exercise-limit-notice")
+      submit_new(view, "Typed name", "Typed notes")
+
+      assert has_element?(view, "#exercise-limit-notice", Integer.to_string(max))
+      assert has_element?(view, "#exercise-limit-notice[role=alert]")
+      assert has_element?(view, "#exercise_name[value='Typed name']")
+      assert render(view) =~ "Typed notes"
+      assert Exercises.count_own_exercises(scope) == max
+
+      :ok = Exercises.delete_exercise(scope, first.id)
+      submit_new(view, "Typed name", "Typed notes")
+
+      refute has_element?(view, "#exercise-limit-notice")
+      assert Exercises.count_own_exercises(scope) == max
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+    end
+
+    test "one below the limit the Save succeeds", %{conn: conn, scope: scope, max: max} do
+      seed_exercises(scope, max - 1, [])
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_new(view, "The thirtieth", "")
+
+      refute has_element?(view, "#exercise-limit-notice")
+      assert Exercises.count_own_exercises(scope) == max
+    end
+
+    test "add-clip is disabled at the clip limit with the notice; Pro sees none", %{
+      conn: conn,
+      scope: scope
+    } do
+      max =
+        Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :clips_per_exercise)
+
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      for n <- 1..max do
+        refute has_element?(view, "#clips-limit-notice")
+
+        view
+        |> element("#clip-form")
+        |> render_submit(%{
+          "clip" => %{
+            "url" => "https://youtu.be/dQw4w9WgXcQ",
+            "start" => "",
+            "end" => "1:00",
+            "name" => "C#{n}"
+          }
+        })
+      end
+
+      assert has_element?(view, "#add-clip[disabled]")
+      assert has_element?(view, "#clips-limit-notice", Integer.to_string(max))
+
+      set_tier(scope, :pro)
+      {:ok, pro_view, _} = live(conn, ~p"/exercises/new")
+      refute has_element?(pro_view, "#clips-limit-notice")
+      refute has_element?(pro_view, "#add-clip[disabled]")
+    end
+
+    test "a stored exercise at the tablature limit shows the notice; Pro shows none", %{
+      conn: conn,
+      scope: scope
+    } do
+      max =
+        Fretmonk.Entitlements.limit(
+          Fretmonk.Entitlements.for_tier(:free),
+          :tablatures_per_exercise
+        )
+
+      exercise = exercise_fixture(scope)
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      assert has_element?(view, "#tablatures-limit-notice") == length(exercise.tablatures) >= max
+
+      set_tier(scope, :pro)
+      {:ok, pro_view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+      refute has_element?(pro_view, "#tablatures-limit-notice")
+    end
+
+    test "Pro is never refused at the Free count", %{conn: conn, scope: scope, max: max} do
+      seed_exercises(scope, max, [])
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/exercises/new")
+
+      submit_new(view, "Pro extra", "")
+
+      refute has_element?(view, "#exercise-limit-notice")
+      assert Exercises.count_own_exercises(scope) == max + 1
+    end
+  end
+
+  describe "a read-only exercise after a move to Free (068 US3)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_exercises: 3]
+
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      scope = scope_fixture(user)
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :exercises)
+      exercises = seed_exercises(scope, max + 1, [])
+      set_tier(scope, :free)
+      %{scope: scope, read_only: hd(exercises), editable: List.last(exercises)}
+    end
+
+    test "opens with the notice, disabled fields, no Save and Delete kept", %{
+      conn: conn,
+      read_only: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert has_element?(view, "#exercise-read-only-notice[role=alert]")
+      assert has_element?(view, "#exercise-fields[disabled]")
+      refute has_element?(view, "#save-exercise")
+      refute has_element?(view, "#save-exercise-bottom")
+      assert has_element?(view, "#delete-exercise")
+    end
+
+    test "a save sent to the server is refused and stores nothing", %{
+      conn: conn,
+      read_only: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      render_hook(view, "save", %{"exercise" => %{"name" => "Changed", "category" => "technique"}})
+
+      assert Fretmonk.Repo.get!(Fretmonk.Exercises.Exercise, exercise.id).name == exercise.name
+    end
+
+    test "an editable exercise has no notice, fields enabled and a Save", %{
+      conn: conn,
+      editable: exercise
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      refute has_element?(view, "#exercise-read-only-notice")
+      refute has_element?(view, "#exercise-fields[disabled]")
+      assert has_element?(view, "#save-exercise")
+    end
+
+    test "Pro: no notice", %{conn: conn, scope: scope, read_only: exercise} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      refute has_element?(view, "#exercise-read-only-notice")
+      assert has_element?(view, "#save-exercise")
+    end
+  end
+
+  describe "extras above the Free limit are kept, listed and removable (068)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_exercises: 3]
+
+    alias Fretmonk.Entitlements
+    alias Fretmonk.Exercises.{TabVariation, VideoClip}
+
+    setup :register_and_sign_in
+
+    setup %{user: user} do
+      scope = scope_fixture(user)
+      set_tier(scope, :free)
+      free = Entitlements.for_tier(:free)
+      clips = Entitlements.limit(free, :clips_per_exercise) + 3
+      tablatures = Entitlements.limit(free, :tablatures_per_exercise) + 1
+
+      [exercise] = seed_exercises(scope, 1, [])
+
+      for position <- 0..(clips - 1) do
+        Repo.insert!(%VideoClip{
+          exercise_id: exercise.id,
+          position: position,
+          video_id: "dQw4w9WgXc#{position}",
+          name: "Kept #{position}"
+        })
+      end
+
+      Repo.update_all(from(e in Fretmonk.Exercises.Exercise, where: e.id == ^exercise.id),
+        set: [tablatures: for(n <- 1..tablatures, do: %TabVariation{label: "V#{n}"})]
+      )
+
+      %{scope: scope, exercise: exercise, clips: clips, tablatures: tablatures}
+    end
+
+    test "every stored clip is listed, adding is disabled, removing works", %{
+      conn: conn,
+      exercise: exercise,
+      clips: clips
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      assert view
+             |> render()
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query(".clip-row")
+             |> Enum.count() ==
+               clips
+
+      assert has_element?(view, "#add-clip[disabled]")
+      assert has_element?(view, "#clips-limit-notice")
+
+      [first | _] =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(".clip-row")
+        |> Enum.to_list()
+
+      [id] = LazyHTML.attribute(first, "id")
+      key = String.replace_prefix(id, "clip-row-", "")
+
+      view |> element("#clip-remove-#{key}") |> render_click()
+
+      assert view
+             |> render()
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query(".clip-row")
+             |> Enum.count() ==
+               clips - 1
+    end
+
+    test "a name edit saves the exercise with every clip and tablature kept", %{
+      conn: conn,
+      scope: scope,
+      exercise: exercise,
+      clips: clips,
+      tablatures: tablatures
+    } do
+      {:ok, view, _} = live(conn, ~p"/exercises/#{exercise.id}")
+
+      view |> form("#exercise-form", exercise: %{name: "Renamed"}) |> render_submit()
+
+      assert_push_event(view, "exercise:save_result", %{status: "saved"})
+      stored = Exercises.get_exercise(scope, exercise.id)
+      assert stored.name == "Renamed"
+      assert length(stored.clips) == clips
+      assert length(stored.tablatures) == tablatures
     end
   end
 end

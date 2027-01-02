@@ -13,7 +13,7 @@ defmodule FretmonkWeb.PlanLive do
 
   alias Fretmonk.Exercises
   alias Fretmonk.Exercises.{Category, FaultInjection}
-  alias Fretmonk.{Plans, Publications}
+  alias Fretmonk.{Entitlements, Plans, Publications}
 
   @max_query_length 200
 
@@ -22,6 +22,7 @@ defmodule FretmonkWeb.PlanLive do
     {:ok,
      socket
      |> assign(plan: nil, active_name: nil, active_count: 0, active_plans: [], publish: nil)
+     |> assign(read_only?: false, plans_limit: nil)
      |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(make_public_confirm?: false, make_public_request_id: nil, public_notice?: false)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
@@ -44,6 +45,7 @@ defmodule FretmonkWeb.PlanLive do
            public_notice?: Phoenix.Flash.get(socket.assigns.flash, :publish_public) != nil
          )
          |> consume_publish_status()
+         |> load_read_only(plan)
          |> load_plans()
          |> load_publish_state()
          |> load_library()}
@@ -88,7 +90,7 @@ defmodule FretmonkWeb.PlanLive do
       {:ok, %{plan: plan}} ->
         {:noreply, created(socket, plan)}
 
-      {:limit, limit} ->
+      {:limit, %{limit: limit}} ->
         {:noreply, put_flash(socket, :error, limit_message(limit))}
 
       _refusal ->
@@ -273,6 +275,11 @@ defmodule FretmonkWeb.PlanLive do
       {:unavailable, _direction} ->
         %{status: "unavailable", message: gettext("plan.error.generic")}
 
+      # The plan went read-only after the screen opened (a delete elsewhere, a tier change):
+      # the board reloads and the next render shows it read-only.
+      {:read_only, :plan, _limit} ->
+        %{status: "unavailable", message: gettext("plan.error.generic")}
+
       :gone ->
         %{status: "gone", message: gettext("plan.status.gone")}
 
@@ -361,6 +368,18 @@ defmodule FretmonkWeb.PlanLive do
     end
   end
 
+  # Free keeps a bounded set of plans editable; the others open read-only (FR-009, FR-010).
+  defp load_read_only(socket, nil), do: assign(socket, read_only?: false)
+
+  defp load_read_only(socket, plan) do
+    scope = socket.assigns.current_scope
+
+    assign(socket,
+      read_only?: Plans.read_only?(scope, plan),
+      plans_limit: Entitlements.limit(scope, :plans)
+    )
+  end
+
   # "Practice today" is labelled by how many plans are active; with exactly one active plan
   # that is not the selected one, by its name.
   defp load_plans(socket) do
@@ -433,6 +452,14 @@ defmodule FretmonkWeb.PlanLive do
               active_plans={@active_plans}
               request_id={@request_id}
               publish={@publish}
+              read_only?={@read_only?}
+            />
+
+            <.limit_notice
+              :if={@read_only?}
+              id="plan-read-only-notice"
+              kind={:read_only_plan}
+              limit={@plans_limit}
             />
 
             <.withdraw_panel :if={@withdraw_confirm?} plan={@plan} />
@@ -453,6 +480,7 @@ defmodule FretmonkWeb.PlanLive do
 
             <div class="plan-layout">
               <.library_panel
+                :if={!@read_only?}
                 streams={@streams}
                 q={@q}
                 category={@category}
@@ -466,6 +494,7 @@ defmodule FretmonkWeb.PlanLive do
                   id={"plan-board-#{@plan.id}"}
                   class="plan-board"
                   data-plan-id={@plan.id}
+                  data-read-only={to_string(@read_only?)}
                   phx-hook="PlanBoard"
                   phx-update="ignore"
                 >

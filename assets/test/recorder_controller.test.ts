@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {Recorder, type RecorderViewState} from "../js/practice/recorder"
 import type {PlaybackSource, RecorderPlayback} from "../js/practice/recorder_playback"
+import {parseMaxKeptTakes} from "../js/practice/recorder_model"
 import {MemoryRecordingStore} from "../js/practice/recorder_store"
 import {ExplainedFlag} from "../js/practice/tuner_explained"
 import {FakeCapture} from "./support/fake_capture"
@@ -50,7 +51,9 @@ type Harness = {
   ticks: Array<() => void>
 }
 
-function harness(options: {capture?: ConstructorParameters<typeof FakeCapture>[0]; seen?: boolean} = {}): Harness {
+function harness(
+  options: {capture?: ConstructorParameters<typeof FakeCapture>[0]; seen?: boolean; maxKeptTakes?: number} = {},
+): Harness {
   const capture = new FakeCapture(options.capture)
   const store = new MemoryRecordingStore()
   const playback = new StubPlayback()
@@ -73,6 +76,7 @@ function harness(options: {capture?: ConstructorParameters<typeof FakeCapture>[0
       clear: () => {},
     },
     limitMs: 120_000,
+    maxKeptTakes: options.maxKeptTakes,
     playback: playback as unknown as RecorderPlayback,
     announce: text => announced.push(text),
   })
@@ -699,5 +703,112 @@ describe("Recorder US6: problems with the microphone", () => {
     expect(h.states.length).toBe(before + 1)
     h.recorder.setMetronome(false)
     expect(h.recorder.viewState().metronome).toBe(false)
+  })
+})
+
+describe("Recorder: kept takes limit of the account (068)", () => {
+  // The limit is a plain number given by the server; the tests pick their own so none is a literal of the product.
+  const LIMIT = 2
+
+  it("with the list full, Record does not start, does not open the microphone and shows the notice", async () => {
+    const h = harness({maxKeptTakes: LIMIT})
+    await focus(h)
+    await keepMany(h, LIMIT)
+    const calls = h.capture.calls
+    h.recorder.start()
+    await settle()
+
+    const state = h.recorder.viewState()
+    expect(h.capture.calls).toBe(calls)
+    expect(h.recorder.active).toBe(false)
+    expect(state.phase).toBe("ready")
+    expect(state.notice).toBe("kept_takes")
+    expect(state.maxKeptTakes).toBe(LIMIT)
+    expect(state.recordings).toHaveLength(LIMIT)
+  })
+
+  it("reads the store, not only what it shows: takes kept elsewhere on the device count", async () => {
+    const h = harness({maxKeptTakes: LIMIT})
+    await focus(h)
+    await keepMany(h, LIMIT)
+    // A second tab of the page keeps one more: the open page's list is behind the store.
+    await h.store.add({
+      id: "other-tab",
+      owner_id: "u1",
+      exercise_id: "ex-1",
+      recorded_at: 9_000_000,
+      duration_ms: 1000,
+      mime_type: "audio/webm",
+      audio: new Blob([new Uint8Array(1)]),
+    })
+    const calls = h.capture.calls
+    h.recorder.start()
+    await settle()
+    expect(h.capture.calls).toBe(calls)
+    expect(h.recorder.viewState().notice).toBe("kept_takes")
+  })
+
+  it("under the limit it records; after a delete from a full list it records again", async () => {
+    const h = harness({maxKeptTakes: LIMIT})
+    await focus(h)
+    await keepMany(h, LIMIT - 1)
+    await begin(h)
+    expect(h.recorder.active).toBe(true)
+    h.clock.value += 1000
+    h.recorder.stop()
+    await settle()
+    await h.recorder.keep()
+
+    h.recorder.start()
+    await settle()
+    expect(h.recorder.viewState().notice).toBe("kept_takes")
+
+    const [row] = h.recorder.viewState().recordings
+    h.recorder.armDelete(row.id)
+    h.recorder.armDelete(row.id)
+    await settle()
+    expect(h.recorder.viewState().notice).toBeNull()
+
+    const calls = h.capture.calls
+    await begin(h)
+    expect(h.capture.calls).toBe(calls + 1)
+    expect(h.recorder.active).toBe(true)
+  })
+
+  it("a take already started is always kept, even when the list fills in the meantime", async () => {
+    const h = harness({maxKeptTakes: LIMIT})
+    await focus(h)
+    await keepMany(h, LIMIT - 1)
+    await begin(h)
+    h.clock.value += 1000
+    h.recorder.stop()
+    await settle()
+    // Another take lands from another tab while this one waits in review: Keep still stores it.
+    await h.store.add({
+      id: "late",
+      owner_id: "u1",
+      exercise_id: "ex-1",
+      recorded_at: 8_000_000,
+      duration_ms: 1000,
+      mime_type: "audio/webm",
+      audio: new Blob([new Uint8Array(1)]),
+    })
+    await h.recorder.keep()
+    expect(await h.store.list("u1", "ex-1")).toHaveLength(LIMIT + 1)
+  })
+
+  it("an absent or invalid limit means no limit", async () => {
+    for (const raw of [undefined, "", "0", "-1", "abc", "1.5", "2x", null]) {
+      expect(parseMaxKeptTakes(raw)).toBe(Number.POSITIVE_INFINITY)
+    }
+    expect(parseMaxKeptTakes("7")).toBe(7)
+    expect(parseMaxKeptTakes(7)).toBe(7)
+
+    const h = harness()
+    await focus(h)
+    await keepMany(h, LIMIT + 2)
+    await begin(h)
+    expect(h.recorder.active).toBe(true)
+    expect(h.recorder.viewState().maxKeptTakes).toBeNull()
   })
 })

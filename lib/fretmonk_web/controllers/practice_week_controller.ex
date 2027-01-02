@@ -6,6 +6,7 @@ defmodule FretmonkWeb.PracticeWeekController do
   """
   use FretmonkWeb, :controller
 
+  alias Fretmonk.Entitlements
   alias Fretmonk.Practice
 
   # Puts the session's CSRF token in the session, so the `csrf_token` of the answer is accepted
@@ -20,7 +21,7 @@ defmodule FretmonkWeb.PracticeWeekController do
   def show(%{assigns: %{current_scope: scope}} = conn, params) do
     with {:ok, date} <- parse_date(params["date"]),
          {:ok, week} <- Practice.open_week(scope, date, params["tz"]) do
-      json(conn, body(week))
+      json(conn, body(week, scope))
     else
       _ -> conn |> put_status(:unprocessable_entity) |> json(%{status: "invalid"})
     end
@@ -29,14 +30,20 @@ defmodule FretmonkWeb.PracticeWeekController do
       conn |> put_status(:service_unavailable) |> json(%{status: "retry"})
   end
 
-  defp body(week) do
+  # `max_kept_takes` travels with the week so an offline start uses the tier the server last gave
+  # (068, FR-015); it is absent when the account has no limit.
+  defp body(week, scope) do
     week
     |> Map.merge(%{
       status: "ok",
       schema: @schema,
       csrf_token: Plug.CSRFProtection.get_csrf_token()
     })
+    |> put_max_kept_takes(Entitlements.limit(scope, :kept_takes_per_exercise))
   end
+
+  defp put_max_kept_takes(body, max) when is_integer(max), do: Map.put(body, :max_kept_takes, max)
+  defp put_max_kept_takes(body, :unlimited), do: body
 
   defp parse_date(date) when is_binary(date) do
     case Date.from_iso8601(date) do

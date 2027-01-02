@@ -148,7 +148,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       view |> element("#plans-activate-#{fourth.id}") |> render_click()
 
       max_active = Fretmonk.Entitlements.limit(scope, :active_plans)
-      assert has_element?(view, "#flash-error", Integer.to_string(max_active))
+      assert has_element?(view, "#active-plans-limit-notice", Integer.to_string(max_active))
       assert length(Plans.list_active_plans(scope)) == max_active
       refute has_element?(view, "#plans-active-tag-#{fourth.id}")
       assert has_element?(view, "#plans-activate-#{fourth.id}")
@@ -218,14 +218,17 @@ defmodule FretmonkWeb.PlansLiveTest do
       assert List.first(Plans.list_active_plans(scope)).id == first.id
     end
 
-    test "Novo plano at the limit flashes and creates nothing", %{conn: conn, scope: scope} do
+    test "Novo plano at the limit shows the notice and creates nothing", %{
+      conn: conn,
+      scope: scope
+    } do
       for n <- 3..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: plan_fixture(scope, name: "P#{n}", active: false)
 
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-new") |> render_click()
 
-      assert has_element?(view, "#flash-error")
+      assert has_element?(view, "#plans-limit-notice", "100")
       assert length(Plans.list_plans(scope)) == 100
     end
 
@@ -250,7 +253,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       assert Plans.get_plan(scope, first.id).active
     end
 
-    test "Duplicar at the limit flashes and creates nothing", %{
+    test "Duplicar at the limit shows the notice and creates nothing", %{
       conn: conn,
       scope: scope,
       first: first
@@ -261,7 +264,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       {:ok, view, _} = live(conn, ~p"/plans")
       view |> element("#plans-duplicate-#{first.id}") |> render_click()
 
-      assert has_element?(view, "#flash-error")
+      assert has_element?(view, "#plans-limit-notice", "100")
       assert length(Plans.list_plans(scope)) == 100
     end
 
@@ -694,7 +697,7 @@ defmodule FretmonkWeb.PlansLiveTest do
 
       assert has_element?(
                view,
-               "#flash-error",
+               "#active-plans-limit-notice",
                Integer.to_string(Fretmonk.Entitlements.limit(scope, :active_plans))
              )
 
@@ -731,7 +734,7 @@ defmodule FretmonkWeb.PlansLiveTest do
       view |> element("#plans-activate-#{second.id}") |> render_click(@forged_up)
 
       free_max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :active_plans)
-      assert has_element?(view, "#flash-error", Integer.to_string(free_max))
+      assert has_element?(view, "#active-plans-limit-notice", Integer.to_string(free_max))
       assert length(Plans.list_active_plans(scope)) == free_max
       assert stored_tier(user) == :free
     end
@@ -758,9 +761,119 @@ defmodule FretmonkWeb.PlansLiveTest do
         Map.put(@forged_up, "request_id", Ecto.UUID.generate())
       )
 
-      assert has_element?(free_view, "#flash-error")
+      assert has_element?(free_view, "#plans-limit-notice")
       assert length(Plans.list_plans(scope)) == 4
       assert stored_tier(user) == :free
+    end
+  end
+
+  describe "the Free plan limits explain themselves (068)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_plans: 3]
+
+    setup %{scope: scope} do
+      set_tier(scope, :free)
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :plans)
+      %{max: max}
+    end
+
+    test "create and duplicate at the limit show #plans-limit-notice, not a flash", %{
+      conn: conn,
+      scope: scope,
+      max: max
+    } do
+      [first | _] = seed_plans(scope, max, active: 1)
+      {:ok, view, _} = live(conn, ~p"/plans")
+      refute has_element?(view, "#plans-limit-notice")
+
+      view |> element("#plans-new") |> render_click()
+      assert has_element?(view, "#plans-limit-notice", Integer.to_string(max))
+      refute has_element?(view, "#flash-error")
+
+      view |> element("#plans-duplicate-#{first.id}") |> render_click()
+      assert has_element?(view, "#plans-limit-notice")
+      refute has_element?(view, "#flash-error")
+      assert length(Plans.list_plans(scope)) == max
+    end
+
+    test "a refused activation shows #active-plans-limit-notice with the deactivate hint", %{
+      conn: conn,
+      scope: scope,
+      max: max
+    } do
+      [_active, second | _] = seed_plans(scope, max, active: 1)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-activate-#{second.id}") |> render_click()
+
+      assert has_element?(view, "#active-plans-limit-notice")
+      refute has_element?(view, "#flash-error")
+      assert length(Plans.list_active_plans(scope)) == 1
+    end
+
+    test "Pro sees no notice", %{conn: conn, scope: scope, max: max} do
+      seed_plans(scope, max, active: 1)
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      view |> element("#plans-new") |> render_click()
+
+      {path, _flash} = assert_redirect(view)
+      assert path =~ "/plan/"
+      assert length(Plans.list_plans(scope)) == max + 1
+    end
+  end
+
+  describe "read-only plans after a move to Free (068 US3)" do
+    import Fretmonk.FreeTierHelpers, only: [set_tier: 2, seed_plans: 3]
+
+    setup %{scope: scope} do
+      max = Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:free), :plans)
+      # The first plans are the least recently changed: read-only once the account is on Free.
+      plans = seed_plans(scope, max + 2, active: 3)
+      set_tier(scope, :free)
+      %{plans: plans, max: max}
+    end
+
+    test "the Tag is on read-only plans only; rename is hidden there", %{
+      conn: conn,
+      plans: plans,
+      max: max
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+      {read_only, editable} = Enum.split(plans, 2)
+      assert length(editable) == max
+
+      for plan <- read_only do
+        assert has_element?(view, "#plans-read-only-tag-#{plan.id}")
+        refute has_element?(view, "#plans-rename-#{plan.id}")
+        # Practice order, activation, delete and open stay.
+        assert has_element?(view, "#plans-open-#{plan.id}")
+        assert has_element?(view, "#plans-delete-#{plan.id}")
+      end
+
+      for plan <- editable do
+        refute has_element?(view, "#plans-read-only-tag-#{plan.id}")
+        assert has_element?(view, "#plans-rename-#{plan.id}")
+      end
+    end
+
+    test "only the first stored-active plan shows active (effective set)", %{
+      conn: conn,
+      plans: [first | rest]
+    } do
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      assert has_element?(view, "#plans-active-tag-#{first.id}")
+
+      for plan <- Enum.take(rest, 2),
+          do: refute(has_element?(view, "#plans-active-tag-#{plan.id}"))
+    end
+
+    test "Pro shows no Tag", %{conn: conn, scope: scope, plans: plans} do
+      set_tier(scope, :pro)
+      {:ok, view, _} = live(conn, ~p"/plans")
+
+      for plan <- plans, do: refute(has_element?(view, "#plans-read-only-tag-#{plan.id}"))
     end
   end
 end

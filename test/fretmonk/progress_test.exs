@@ -7,6 +7,7 @@ defmodule Fretmonk.ProgressTest do
     only: [exercise_fixture: 1, exercise_fixture: 2, scope_fixture: 0]
 
   import Fretmonk.PlansFixtures, only: [block_fixture: 4, plan_fixture: 1, plan_fixture: 2]
+  import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
   import Fretmonk.PracticeFixtures
 
   @fallback "America/Sao_Paulo"
@@ -600,6 +601,84 @@ defmodule Fretmonk.ProgressTest do
 
       assert summary.empty?
       assert summary.tempos == 0
+    end
+  end
+
+  describe "history window on Free (feature 068)" do
+    setup %{scope: scope} do
+      %{base: Progress.resolve_week(scope, "UTC", Date.to_iso8601(Date.utc_today()))}
+    end
+
+    test "history_floor/2 is the base Monday minus 21 days on Free and nil on Pro", %{
+      scope: scope,
+      base: base
+    } do
+      assert Progress.history_floor(set_tier(scope, :free), base) == Date.add(base.monday, -21)
+      assert Progress.history_floor(set_tier(scope, :pro), base) == nil
+    end
+
+    test "normalize_week/4 flags weeks below the floor as :beyond_limit", %{
+      scope: scope,
+      base: base
+    } do
+      floor = Progress.history_floor(set_tier(scope, :free), base)
+      earliest = Date.add(base.monday, -70)
+      older = Date.add(floor, -7)
+
+      assert {^floor, true, :visible} =
+               Progress.normalize_week(Date.to_iso8601(floor), base, earliest, floor)
+
+      assert {^older, true, :beyond_limit} =
+               Progress.normalize_week(Date.to_iso8601(older), base, earliest, floor)
+
+      assert {^earliest, false, :beyond_limit} =
+               Progress.normalize_week("2000-01-03", base, earliest, floor)
+
+      assert {^older, true, :visible} =
+               Progress.normalize_week(Date.to_iso8601(older), base, earliest, nil)
+
+      assert {_, true, :visible} = Progress.normalize_week(nil, base, earliest, floor)
+    end
+
+    test "with under 4 weeks of history the earliest clamp stays above the floor", %{
+      scope: scope,
+      base: base
+    } do
+      floor = Progress.history_floor(set_tier(scope, :free), base)
+      earliest = Date.add(base.monday, -14)
+
+      assert {^earliest, false, :visible} =
+               Progress.normalize_week("2000-01-03", base, earliest, floor)
+    end
+
+    test "streak, tempo rows and this week's totals are unchanged by the tier with 10 weeks of history",
+         %{scope: scope, base: base} do
+      exercise = exercise_fixture(scope, %{name: "Ten weeks", default_target_bpm: 120})
+
+      for n <- 0..9 do
+        monday = Date.add(base.monday, -7 * n)
+        completed_session_fixture(scope, monday, 10 + n)
+
+        tempo_entry_row_fixture(scope,
+          exercise: exercise,
+          bpm: 60 + n,
+          logged_at: DateTime.new!(monday, ~T[12:00:00.000000])
+        )
+      end
+
+      pro = set_tier(scope, :pro)
+
+      pro_view =
+        {Progress.streak(pro, base), Progress.exercise_rows(pro),
+         Progress.week_summary(pro, base)}
+
+      free = set_tier(scope, :free)
+
+      assert {Progress.streak(free, base), Progress.exercise_rows(free),
+              Progress.week_summary(free, base)} == pro_view
+
+      assert [%{entries: 10, first: 69, last: 60}] = Progress.exercise_rows(free)
+      assert Progress.week_summary(free, base).minutes == 10
     end
   end
 end

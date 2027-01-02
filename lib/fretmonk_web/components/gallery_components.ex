@@ -328,9 +328,10 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :copy, :map, default: nil, doc: "the just-made copy (`id`, `name`), once there is one"
   attr :warn_again, :boolean, default: false, doc: "the user already has a copy of this plan"
 
-  attr :copy_error, :string,
+  attr :copy_error, :any,
     default: nil,
-    doc: "why the last copy was refused or did not complete"
+    doc:
+      "why the last copy was refused or did not complete: a text, or the `%{limit, count}` of the plan limit"
 
   attr :report, :atom,
     values: [:closed, :open, :sent],
@@ -793,7 +794,7 @@ defmodule FretmonkWeb.GalleryComponents do
   attr :plan, :map, required: true
   attr :copy, :map, default: nil
   attr :warn_again, :boolean, default: false
-  attr :copy_error, :string, default: nil
+  attr :copy_error, :any, default: nil
 
   # The copy button, its status region and the "make it active?" question (ui-copy.md §§ 2–3).
   defp copy_control(assigns) do
@@ -811,7 +812,14 @@ defmodule FretmonkWeb.GalleryComponents do
         {gettext("gallery.copy.button")}
       </button>
       <div id="gallery-copy-status" role="status" aria-live="polite" class="gallery-copy-status">
-        <p :if={@copy_error} id="gallery-copy-error" role="alert">{@copy_error}</p>
+        <p :if={is_binary(@copy_error)} id="gallery-copy-error" role="alert">{@copy_error}</p>
+        <.limit_notice
+          :if={is_map(@copy_error)}
+          id="plans-limit-notice"
+          kind={:plans}
+          limit={@copy_error.limit}
+          count={@copy_error.count}
+        />
       </div>
     </div>
 

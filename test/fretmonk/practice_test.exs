@@ -642,4 +642,78 @@ defmodule Fretmonk.PracticeTest do
       assert state.blocks[b1.id] == %{"remaining_ms" => 9_000, "completed" => false}
     end
   end
+
+  describe "a tier change never refuses practice facts (068, FR-010, FR-017)" do
+    import Fretmonk.ExercisesFixtures, only: [exercise_fixture: 1, scope_fixture: 0]
+    import Fretmonk.FreeTierHelpers
+    import Fretmonk.PlansFixtures, only: [block_fixture: 4, plan_fixture: 2]
+
+    alias Fretmonk.{Entitlements, Exercises, Plans}
+    alias Fretmonk.Practice.TempoEntry
+
+    @free Entitlements.for_tier(:free)
+
+    test "tempo log, block completion and session facts reach read-only plans and exercises" do
+      scope = scope_fixture()
+      plan = plan_fixture(scope, name: "Old plan", active: true)
+      exercise = exercise_fixture(scope)
+      block = block_fixture(scope, plan, exercise, %{day: 1})
+
+      # Both are the least recently changed, then the account has more than Free keeps.
+      long_ago = DateTime.add(DateTime.utc_now(), -86_400 * 30)
+
+      Repo.update_all(from(p in Fretmonk.Plans.Plan, where: p.id == ^plan.id),
+        set: [updated_at: long_ago]
+      )
+
+      Repo.update_all(from(e in Fretmonk.Exercises.Exercise, where: e.id == ^exercise.id),
+        set: [updated_at: long_ago]
+      )
+
+      seed_plans(scope, Entitlements.limit(@free, :plans))
+      seed_exercises(scope, Entitlements.limit(@free, :exercises))
+      free = set_tier(scope, :free)
+
+      assert Plans.read_only?(free, Repo.get!(Fretmonk.Plans.Plan, plan.id))
+      assert Exercises.read_only?(free, Repo.get!(Fretmonk.Exercises.Exercise, exercise.id))
+
+      entry_id = tempo_entry_fixture(free, exercise)
+      assert Repo.get!(TempoEntry, entry_id).exercise_id == exercise.id
+
+      save_state!(free, plan.id, %{block.id => {0, true}}, focus: block.id)
+      assert {:ok, :applied} = Practice.record_fact(free, session_fact(plan.id, [block]))
+      assert [%{block_count: 1}] = Repo.all(CompletedSession)
+      assert state_row(free).counted_block_ids == [block.id]
+    end
+
+    test "a session opened on Pro finishes after the tier turns Free" do
+      scope = scope_fixture()
+      [_a, b] = active_practice_plans_fixture(scope, 2, 1, 2)
+      [b1, b2] = b.blocks
+      assert {:ok, %{blocks: opened}} = Practice.open(scope, today(), 1)
+      assert length(opened) == 4
+
+      save_state!(scope, nil, %{b1.id => {0, true}}, focus: b1.id)
+
+      # The tier turns Free in the middle of the session: plan B is no longer effectively active.
+      free = set_tier(scope, :free)
+      refute Plans.effectively_active?(free, b.plan)
+
+      tempo_id = tempo_entry_fixture(free, exercise_fixture(free))
+      assert Repo.get!(TempoEntry, tempo_id)
+
+      save_state!(free, nil, %{b1.id => {0, true}, b2.id => {0, true}}, focus: b2.id)
+      assert {:ok, :applied} = Practice.record_fact(free, session_fact(b.plan.id, [b1, b2]))
+
+      assert [%{block_count: 2, plan_id: plan_id}] = Repo.all(CompletedSession)
+      assert plan_id == b.plan.id
+      assert Enum.sort(state_row(free).counted_block_ids) == Enum.sort([b1.id, b2.id])
+
+      # And back on Pro the day opens as before, with the facts kept.
+      pro = set_tier(free, :pro)
+      assert {:ok, %{blocks: reopened, state: state}} = Practice.open(pro, today(), 1)
+      assert length(reopened) == 4
+      assert state.blocks[b2.id]["completed"]
+    end
+  end
 end

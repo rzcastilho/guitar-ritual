@@ -334,7 +334,7 @@ defmodule Fretmonk.Plans.ManagementTest do
       for n <- 1..Fretmonk.Entitlements.limit(Fretmonk.Entitlements.for_tier(:pro), :plans),
           do: plan_fixture(scope, name: "P#{n}")
 
-      assert {:limit, 100} = Plans.create_plan(scope, Ecto.UUID.generate(), "One more")
+      assert {:limit, %{limit: 100}} = Plans.create_plan(scope, Ecto.UUID.generate(), "One more")
       assert length(Plans.list_plans(scope)) == 100
     end
 
@@ -565,7 +565,9 @@ defmodule Fretmonk.Plans.ManagementTest do
 
       source = hd(Plans.list_plans(scope))
 
-      assert {:limit, 100} = Plans.duplicate_plan(scope, Ecto.UUID.generate(), source.id)
+      assert {:limit, %{limit: 100}} =
+               Plans.duplicate_plan(scope, Ecto.UUID.generate(), source.id)
+
       assert length(Plans.list_plans(scope)) == 100
     end
 

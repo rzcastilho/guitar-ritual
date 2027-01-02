@@ -72,9 +72,9 @@ test("the 20-clip limit disables add and removing one re-enables it", async ({ p
   for (let i = 0; i < 20; i++) await addClip(page, { url: LINK_FORMS[0], end: "1:00" });
 
   await expect(page.locator("#add-clip")).toBeDisabled();
-  await expect(page.locator("#clip-limit")).toBeVisible();
+  await expect(page.locator("#clips-limit-notice")).toBeVisible();
 
   await page.locator(".clip-row").first().locator(".clip-remove").click();
   await expect(page.locator("#add-clip")).toBeEnabled();
-  await expect(page.locator("#clip-limit")).toHaveCount(0);
+  await expect(page.locator("#clips-limit-notice")).toHaveCount(0);
 });

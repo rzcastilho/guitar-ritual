@@ -9,6 +9,7 @@ import {
   usableForToday,
   type KeptWeek,
 } from "../js/practice/kept_week"
+import {keptWeekHost} from "../js/practice/host"
 import {MemoryStore} from "../js/practice/store"
 
 function week(owner = "owner-1", extra: Partial<KeptWeek> = {}): KeptWeek {
@@ -182,5 +183,31 @@ describe("refreshKeptWeek", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe("the kept takes limit travels with the kept week (068)", () => {
+  // A plain number given by the server in the week; the tests pick their own.
+  const LIMIT = 2
+
+  it("is stored with the week, as a number or absent, and read back unchanged", async () => {
+    const store = new MemoryStore()
+    await saveKeptWeek(week("owner-1", {max_kept_takes: LIMIT}), "owner-1", {store})
+    expect((await readKeptWeek("owner-1", {store}))?.max_kept_takes).toBe(LIMIT)
+
+    await saveKeptWeek(week("owner-1"), "owner-1", {store})
+    expect((await readKeptWeek("owner-1", {store}))?.max_kept_takes).toBeUndefined()
+  })
+
+  it("an offline start uses it; an absent or invalid value means no limit", () => {
+    expect(keptWeekHost(week("owner-1", {max_kept_takes: LIMIT})).maxKeptTakes?.()).toBe(LIMIT)
+    expect(keptWeekHost(week("owner-1")).maxKeptTakes?.()).toBe(Number.POSITIVE_INFINITY)
+    expect(keptWeekHost(week("owner-1", {max_kept_takes: 0})).maxKeptTakes?.()).toBe(Number.POSITIVE_INFINITY)
+  })
+
+  it("the next online refresh replaces it", () => {
+    const host = keptWeekHost(week("owner-1", {max_kept_takes: LIMIT}))
+    host.replaceWeek(week("owner-1"))
+    expect(host.maxKeptTakes?.()).toBe(Number.POSITIVE_INFINITY)
   })
 })

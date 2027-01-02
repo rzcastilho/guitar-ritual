@@ -162,7 +162,7 @@ test("editor: sections in order, save stays in view, no player until a thumbnail
   await openSeededExercise(page);
 
   const ids = await page
-    .locator("#exercise-form > section, #exercise-form > .card")
+    .locator("#exercise-fields > section, #exercise-fields > .card")
     .evaluateAll((cards) => cards.map((c) => c.id));
   const want = ["exercise-info", "clips-section", "audio-section", "exercise-tablature", "exercise-fretboard"];
   expect(ids.filter((id) => want.includes(id))).toEqual(want);
