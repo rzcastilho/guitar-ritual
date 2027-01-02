@@ -41,8 +41,9 @@ function page() {
   return document.getElementById("plan-board-p1") as HTMLElement
 }
 
-function harness(plan: ServerPlan = {id: "p1", name: "Meu plano", blocks: []}) {
+function harness(plan: ServerPlan = {id: "p1", name: "Meu plano", blocks: []}, locked: string[] = []) {
   const root = page()
+  if (locked.length > 0) root.dataset.lockedTools = JSON.stringify(locked)
   const pushed: Pushed[] = []
   const io: BoardIO = {push: (event, payload, reply) => pushed.push({event, payload: payload as never, reply})}
   let n = 0
@@ -526,8 +527,8 @@ describe("block panel", () => {
     field.dispatchEvent(new Event("input", {bubbles: true}))
     field.dispatchEvent(new Event("change", {bubbles: true}))
   }
-  const open = (extra: Partial<ServerBlock> = {}) => {
-    const h = harness({id: "p1", name: "x", blocks: [block("a", 3, 0, extra), block("b", 3, 1)]})
+  const open = (extra: Partial<ServerBlock> = {}, locked: string[] = []) => {
+    const h = harness({id: "p1", name: "x", blocks: [block("a", 3, 0, extra), block("b", 3, 1)]}, locked)
     document.getElementById("block-a-select")?.click()
     return h
   }
@@ -710,6 +711,58 @@ describe("block panel", () => {
     expect(changes().at(-1)?.payload).toMatchObject({op: "set_tool", tool, on: true})
     document.getElementById(id)?.click()
     expect(document.getElementById(id)?.getAttribute("aria-pressed")).toBe("false")
+  })
+
+  describe("Note Reader locked on Free (069, US4-3)", () => {
+    const tagOf = () => document.getElementById("block-note_reader-pro-tag")
+
+    it("off: the chip carries the Pro tag, opens the explanation and sends nothing", () => {
+      const {changes} = open({}, ["note_reader", "edit_caged"])
+      expect(tagOf()?.textContent).toBe("Pro")
+
+      press("block-note_reader")
+      expect(document.getElementById("pro-explanation")?.getAttribute("role")).toBe("status")
+      expect(document.getElementById("pro-explanation")?.getAttribute("data-capability")).toBe("note_reader")
+      expect(changes()).toHaveLength(0)
+      expect(document.getElementById("block-note_reader")?.getAttribute("aria-pressed")).toBe("false")
+    })
+
+    it("on: the chip is plain and can be turned off", () => {
+      const {changes} = open({tools: ["note_reader"]}, ["note_reader"])
+      expect(tagOf()).toBeNull()
+      expect(document.getElementById("block-note_reader")?.getAttribute("aria-pressed")).toBe("true")
+
+      press("block-note_reader")
+      expect(document.getElementById("pro-explanation")).toBeNull()
+      expect(changes().at(-1)?.payload).toMatchObject({op: "set_tool", tool: "note_reader", on: false})
+      expect(tagOf()?.textContent).toBe("Pro")
+    })
+
+    it("the metronome, tuner and recorder chips stay free", () => {
+      const {changes} = open({}, ["note_reader"])
+      for (const tool of ["metronome", "tuner", "recorder"]) {
+        expect(document.querySelector(`#block-${tool} .tag`)).toBeNull()
+        press(`block-${tool}`)
+        expect(document.getElementById(`block-${tool}`)?.getAttribute("aria-pressed")).toBe("true")
+      }
+      expect(changes().length).toBeGreaterThan(0)
+      expect(document.getElementById("pro-explanation")).toBeNull()
+    })
+
+    it("nothing locked: no tag and the chip turns on as before", () => {
+      const {changes} = open()
+      expect(tagOf()).toBeNull()
+      press("block-note_reader")
+      expect(changes().at(-1)?.payload).toMatchObject({op: "set_tool", tool: "note_reader", on: true})
+    })
+
+    it("the server refusal of a hand-made turn-on shows its message and reloads the block", () => {
+      const {changes, pushed} = open()
+      press("block-note_reader")
+      changes().at(-1)?.reply({status: "invalid", errors: {tool: "Note Reader is part of Pro"}})
+      expect(text("plan-alert")).toContain("Note Reader is part of Pro")
+      expect(pushed.at(-1)?.event).toBe("load")
+    })
   })
 
   it("the tools group holds the metronome, tuner, recorder and Note Reader chips", () => {

@@ -11,95 +11,95 @@ msgstr ""
 "Language: pt_BR\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/fretmonk_web/components/limit_components.ex:79
+#: lib/fretmonk_web/components/limit_components.ex:130
 #, elixir-autogen
 msgid "limits.exercises"
 msgid_plural "limits.exercises"
 msgstr[0] "Você chegou ao limite do Free de %{count} exercício seu."
 msgstr[1] "Você chegou ao limite do Free de %{count} exercícios seus."
 
-#: lib/fretmonk_web/components/limit_components.ex:81
+#: lib/fretmonk_web/components/limit_components.ex:132
 #, elixir-autogen
 msgid "limits.plans"
 msgid_plural "limits.plans"
 msgstr[0] "Você chegou ao limite do Free de %{count} plano."
 msgstr[1] "Você chegou ao limite do Free de %{count} planos."
 
-#: lib/fretmonk_web/components/limit_components.ex:84
+#: lib/fretmonk_web/components/limit_components.ex:135
 #, elixir-autogen
 msgid "limits.active_plans"
 msgid_plural "limits.active_plans"
 msgstr[0] "Você chegou ao limite do Free de %{count} plano ativo."
 msgstr[1] "Você chegou ao limite do Free de %{count} planos ativos."
 
-#: lib/fretmonk_web/components/limit_components.ex:86
+#: lib/fretmonk_web/components/limit_components.ex:137
 #, elixir-autogen
 msgid "limits.clips"
 msgid_plural "limits.clips"
 msgstr[0] "Você chegou ao limite do Free de %{count} trecho de vídeo por exercício."
 msgstr[1] "Você chegou ao limite do Free de %{count} trechos de vídeo por exercício."
 
-#: lib/fretmonk_web/components/limit_components.ex:89
+#: lib/fretmonk_web/components/limit_components.ex:140
 #, elixir-autogen
 msgid "limits.tablatures"
 msgid_plural "limits.tablatures"
 msgstr[0] "Você chegou ao limite do Free de %{count} tablatura por exercício."
 msgstr[1] "Você chegou ao limite do Free de %{count} tablaturas por exercício."
 
-#: lib/fretmonk_web/components/limit_components.ex:91
+#: lib/fretmonk_web/components/limit_components.ex:142
 #, elixir-autogen
 msgid "limits.history"
 msgid_plural "limits.history"
 msgstr[0] "No Free, o Progresso mostra a última %{count} semana."
 msgstr[1] "No Free, o Progresso mostra as últimas %{count} semanas."
 
-#: lib/fretmonk_web/components/limit_components.ex:94
+#: lib/fretmonk_web/components/limit_components.ex:145
 #, elixir-autogen
 msgid "limits.read_only_plan"
 msgid_plural "limits.read_only_plan"
 msgstr[0] "Somente leitura: o Free mantém %{count} plano editável, o alterado mais recentemente."
 msgstr[1] "Somente leitura: o Free mantém %{count} planos editáveis, os alterados mais recentemente."
 
-#: lib/fretmonk_web/components/limit_components.ex:98
+#: lib/fretmonk_web/components/limit_components.ex:149
 #, elixir-autogen
 msgid "limits.read_only_exercise"
 msgid_plural "limits.read_only_exercise"
 msgstr[0] "Somente leitura: o Free mantém %{count} exercício seu editável, o alterado mais recentemente."
 msgstr[1] "Somente leitura: o Free mantém %{count} exercícios seus editáveis, os alterados mais recentemente."
 
-#: lib/fretmonk_web/components/limit_components.ex:108
+#: lib/fretmonk_web/components/limit_components.ex:159
 #, elixir-autogen
 msgid "limits.do.delete_to_make_room"
 msgid_plural "limits.do.delete_to_make_room"
 msgstr[0] "Exclua %{count} para abrir espaço; o que você digitou continua aqui."
 msgstr[1] "Exclua %{count} para abrir espaço; o que você digitou continua aqui."
 
-#: lib/fretmonk_web/components/limit_components.ex:116
+#: lib/fretmonk_web/components/limit_components.ex:167
 #, elixir-autogen
 msgid "limits.do.deactivate"
 msgstr "Desative o plano ativo para abrir espaço."
 
-#: lib/fretmonk_web/components/limit_components.ex:119
+#: lib/fretmonk_web/components/limit_components.ex:170
 #, elixir-autogen
 msgid "limits.do.remove_material"
 msgstr "Remova um para adicionar outro. Tudo aqui continua tocando."
 
-#: lib/fretmonk_web/components/limit_components.ex:122
+#: lib/fretmonk_web/components/limit_components.ex:173
 #, elixir-autogen
 msgid "limits.do.read_only"
 msgstr "Você ainda pode abrir, praticar e excluir."
 
-#: lib/fretmonk_web/components/limit_components.ex:124
+#: lib/fretmonk_web/components/limit_components.ex:175
 #, elixir-autogen
 msgid "limits.do.history"
 msgstr "As semanas anteriores estão guardadas e voltam com o Pro."
 
-#: lib/fretmonk_web/components/limit_components.ex:126
+#: lib/fretmonk_web/components/limit_components.ex:177
 #, elixir-autogen
 msgid "limits.pro_raises"
 msgstr "O Pro aumenta esse limite."
 
-#: lib/fretmonk_web/components/limit_components.ex:70
+#: lib/fretmonk_web/components/limit_components.ex:115
 #, elixir-autogen
 msgid "limits.tag.read_only"
 msgstr "Somente leitura"

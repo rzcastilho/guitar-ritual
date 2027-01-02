@@ -4,6 +4,7 @@
 import {onLanguageChanged, t} from "../i18n/catalog"
 import {formatSpeed} from "../i18n/format"
 import type {ClipController, PlaybackState} from "./controller"
+import {CONTROL_CAPABILITY, isLocked, openExplanation, proTag, type Capability} from "../pro_tools"
 import {SPEEDS, clipLength, elapsed, formatClipTime, watchUrl, type Status} from "./clip_model"
 
 /** "0,5×" in pt-BR, "0.5×" in en: the one speed formatter. */
@@ -14,6 +15,8 @@ export type ClipPlayerOptions = {
   layout?: "default" | "design"
   /** `false` leaves the loop button out (the editor preview: the clip row holds that setting). */
   loop?: boolean
+  /** The Pro tools this account lacks (069): a locked speed control stays, marked Pro, and explains itself. */
+  locked?: ReadonlySet<Capability>
 }
 
 export type ClipPlayerView = {
@@ -133,6 +136,15 @@ export function createClipPlayerView(
   const speedOptions = el("div", {class: "segmented segmented-pill"})
   const speedsLabel = el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label"))
   speeds.append(speedsLabel, speedOptions)
+  // Locked (069): the group stays, marked Pro; 1× stays selected and every other option explains the tool.
+  const speedLocked = options.locked !== undefined && isLocked(options.locked, CONTROL_CAPABILITY["clip-speed"])
+  const proTagId = id("pro-tag")
+  if (speedLocked) {
+    speeds.setAttribute("data-pro-locked", "true")
+    speeds.setAttribute("data-pro-row", "")
+    speeds.setAttribute("aria-describedby", proTagId)
+    speeds.append(proTag(proTagId))
+  }
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = button(id(`speed-${speedKey(rate)}`), speedOption(rate))
@@ -183,6 +195,7 @@ export function createClipPlayerView(
   })
   for (const [rate, b] of speedButtons) {
     guarded(b, () => {
+      if (speedLocked && rate !== 1) return openExplanation(b, CONTROL_CAPABILITY["clip-speed"])
       controller.setRate(rate)
       announce(t("clip_player.status.speed", {speed: rate}))
     })

@@ -13,6 +13,7 @@ defmodule FretmonkWeb.PracticeLive do
   alias Fretmonk.Plans
   alias Fretmonk.Practice
   alias Fretmonk.Progress
+  alias FretmonkWeb.LimitComponents
   alias FretmonkWeb.PracticeMessages
 
   @impl true
@@ -23,6 +24,7 @@ defmodule FretmonkWeb.PracticeLive do
      assign(socket,
        status: Plans.practice_status(scope),
        kept_takes_limit: Entitlements.limit(scope, :kept_takes_per_exercise),
+       locked_tools: LimitComponents.locked_tools_attr(scope),
        order_link?: Plans.active_count(scope) >= 2
      )}
   end
@@ -187,6 +189,7 @@ defmodule FretmonkWeb.PracticeLive do
         data-view="loading"
         data-metronome-probe={metronome_probe()}
         data-max-kept-takes={is_integer(@kept_takes_limit) && @kept_takes_limit}
+        data-locked-tools={@locked_tools}
         data-animate-session-end={to_string(@current_scope.user.animate_session_end)}
       >
       </div>

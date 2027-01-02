@@ -111,7 +111,7 @@ msgstr[1] "Um exercício pode ter no máximo %{count} trechos."
 msgid "plan.error.notes_too_long"
 msgstr "As anotações podem ter no máximo 2.000 caracteres."
 
-#: lib/fretmonk_web/live/plan_live.ex:273
+#: lib/fretmonk_web/live/plan_live.ex:275
 #, elixir-autogen
 msgid "plan.error.day_full"
 msgstr "Este dia já tem 30 blocos."
@@ -154,7 +154,7 @@ msgstr "Informe um nome para o plano."
 msgid "plan.error.name_too_long"
 msgstr "O nome pode ter no máximo %{limit} caracteres."
 
-#: lib/fretmonk_web/live/plan_live.ex:356
+#: lib/fretmonk_web/live/plan_live.ex:358
 #, elixir-autogen, elixir-format
 msgid "plan.error.limit"
 msgid_plural "plan.error.limit.other"

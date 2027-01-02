@@ -57,6 +57,41 @@ defmodule FretmonkWeb.PracticeWeekControllerTest do
       refute conn |> get(url) |> json_response(200) |> Map.has_key?("max_kept_takes")
     end
 
+    test "the week lists the locked Pro tools on Free and omits them on Pro (069)", %{
+      conn: conn,
+      scope: scope
+    } do
+      import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
+
+      url = ~p"/practice/week?date=#{iso_today()}"
+
+      set_tier(scope, :free)
+      locked = conn |> get(url) |> json_response(200) |> Map.get("locked_tools")
+
+      assert locked == Fretmonk.Entitlements.locked_tools(Fretmonk.Entitlements.for_tier(:free))
+      assert locked != []
+
+      set_tier(scope, :pro)
+      refute conn |> get(url) |> json_response(200) |> Map.has_key?("locked_tools")
+    end
+
+    test "a tier, capabilities or locked_tools param changes nothing (069, FR-012)", %{
+      conn: conn,
+      scope: scope
+    } do
+      import Fretmonk.FreeTierHelpers, only: [set_tier: 2]
+
+      set_tier(scope, :free)
+      free = Fretmonk.Entitlements.locked_tools(Fretmonk.Entitlements.for_tier(:free))
+      url = ~p"/practice/week?date=#{iso_today()}&tier=pro&capabilities=all&locked_tools="
+
+      assert conn |> get(url) |> json_response(200) |> Map.get("locked_tools") == free
+
+      set_tier(scope, :pro)
+      url = ~p"/practice/week?date=#{iso_today()}&tier=free&locked_tools=note_reader"
+      refute conn |> get(url) |> json_response(200) |> Map.has_key?("locked_tools")
+    end
+
     test "today's day carries the opening of the plan", %{conn: conn, weekday: weekday} do
       body = conn |> get(~p"/practice/week?date=#{iso_today()}") |> json_response(200)
 

@@ -952,11 +952,20 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :initial, :map, default: nil
   attr :tuning, :string, required: true
 
+  attr :locked_tools, :string,
+    default: "[]",
+    doc: "the JSON list of the Pro tools the account lacks (feature 069), `\"[]\"` on Pro"
+
   def fretboard_section(assigns) do
     value = if assigns.initial, do: Jason.encode!(assigns.initial), else: "blank"
 
-    assigns =
-      assign(assigns, error: Enum.at(assigns.form[:fretboard].errors, 0), value: value)
+    # A refused Pro part is announced by the editor's `<.pro_notice>`, not by this field error.
+    error =
+      Enum.find(assigns.form[:fretboard].errors, fn {message, _opts} ->
+        not String.starts_with?(message, "pro.error.")
+      end)
+
+    assigns = assign(assigns, error: error, value: value)
 
     ~H"""
     <section id="exercise-fretboard" class="card" aria-labelledby="fretboard-heading">
@@ -971,6 +980,7 @@ defmodule FretmonkWeb.ExerciseComponents do
         phx-update="ignore"
         data-initial={@value}
         data-tuning={@tuning}
+        data-locked-tools={@locked_tools}
       >
         <input type="hidden" id="exercise_fretboard" name="exercise[fretboard]" value={@value} />
       </div>
@@ -1203,6 +1213,10 @@ defmodule FretmonkWeb.ExerciseComponents do
   attr :alert, :string, default: nil
   attr :max, :any, required: true, doc: "the account's clip limit, an integer or `:unlimited`"
 
+  attr :locked_tools, :string,
+    default: "[]",
+    doc: "the JSON list of the Pro tools the account lacks (feature 069), `\"[]\"` on Pro"
+
   def clip_section(assigns) do
     ~H"""
     <section id="clips-section" class="clips-section card" aria-labelledby="clips-heading">
@@ -1214,7 +1228,14 @@ defmodule FretmonkWeb.ExerciseComponents do
         <.clip_row :for={{clip, index} <- Enum.with_index(@clips)} clip={clip} index={index} />
       </ol>
       <p :if={@clips == []} id="clips-empty" class="muted">{gettext("clip.empty")}</p>
-      <div id="clip-preview" class="clip-preview" phx-hook="ClipPreview" phx-update="ignore" hidden>
+      <div
+        id="clip-preview"
+        class="clip-preview"
+        phx-hook="ClipPreview"
+        phx-update="ignore"
+        data-locked-tools={@locked_tools}
+        hidden
+      >
       </div>
 
       <fieldset id="clip-fields" class="clip-fields">
@@ -1443,12 +1464,31 @@ defmodule FretmonkWeb.ExerciseComponents do
     required: true,
     doc: "the account's audio-link limit, an integer or `:unlimited`"
 
+  attr :locked_tools, :string,
+    default: "[]",
+    doc: "the JSON list of the Pro tools the account lacks (feature 069), `\"[]\"` on Pro"
+
   def audio_section(assigns) do
+    # On Free the limit is 0 audio links, but "Add" stays pressable: the device explains the Pro
+    # part instead of the add form (069, R-08), and the server still refuses a hand-made add.
+    assigns =
+      assign(
+        assigns,
+        :add_locked?,
+        "add_backing_audio" in locked_tool_names(assigns.locked_tools)
+      )
+
     ~H"""
     <section id="audio-section" class="audio-section card" aria-labelledby="audio-heading">
       <h2 id="audio-heading">{gettext("audio.heading")}</h2>
       <p id="audio-description" class="section-description">{gettext("audio.description")}</p>
-      <ol :if={@items != []} id="audio-list" class="audio-list">
+      <ol
+        :if={@items != []}
+        id="audio-list"
+        class="audio-list"
+        data-locked-tools={@locked_tools}
+        data-pro-row
+      >
         <.audio_row :for={{item, index} <- Enum.with_index(@items)} item={item} index={index} />
       </ol>
       <p :if={@items == []} id="audio-empty" class="muted">{gettext("audio.empty")}</p>
@@ -1457,11 +1497,12 @@ defmodule FretmonkWeb.ExerciseComponents do
         class="audio-preview"
         phx-hook="AudioPreview"
         phx-update="ignore"
+        data-locked-tools={@locked_tools}
         hidden
       >
       </div>
 
-      <fieldset id="audio-fields" class="audio-fields">
+      <fieldset id="audio-fields" class="audio-fields" data-pro-row>
         <legend class="field-label">{gettext("audio.form.legend")}</legend>
         <.clip_field
           prefix="audio"
@@ -1508,13 +1549,13 @@ defmodule FretmonkWeb.ExerciseComponents do
           form="audio-form"
           id="add-audio"
           class="secondary-button"
-          disabled={Entitlements.at_limit?(length(@items), @max)}
+          disabled={Entitlements.at_limit?(length(@items), @max) and not @add_locked?}
         >
           {gettext("audio.add")}
         </button>
         <p id="audio_url_hint" class="field-hint">{gettext("audio.field.url_hint")}</p>
         <p
-          :if={Entitlements.at_limit?(length(@items), @max)}
+          :if={Entitlements.at_limit?(length(@items), @max) and not @add_locked?}
           id="audio-limit"
           role="note"
           class="muted"
@@ -1535,6 +1576,13 @@ defmodule FretmonkWeb.ExerciseComponents do
       </div>
     </section>
     """
+  end
+
+  defp locked_tool_names(json) do
+    case Jason.decode(json) do
+      {:ok, names} when is_list(names) -> names
+      _ -> []
+    end
   end
 
   @doc "The name of an audio item, or its source domain when it has none."

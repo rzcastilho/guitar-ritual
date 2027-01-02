@@ -1,0 +1,42 @@
+## "msgid"s in this file come from POT (.pot) files.
+##
+## Do not add, change, or remove "msgid"s manually here as
+## they're tied to the ones in the corresponding POT file
+## (with the same domain).
+##
+## Use "mix gettext.extract --merge" or "mix gettext.merge"
+## to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/fretmonk_web/components/limit_components.ex:119
+#, elixir-autogen, elixir-format
+msgid "pro.error.audio_changed"
+msgstr "A base de áudio é parte do Pro, então não dá para adicionar nem alterar no Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:121
+#, elixir-autogen, elixir-format
+msgid "pro.error.caged_changed"
+msgstr "Uma forma do CAGED é parte do Pro, então não dá para definir nem alterar no Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:122
+#, elixir-autogen, elixir-format
+msgid "pro.error.drawing_changed"
+msgstr "Desenhar no diagrama do braço é parte do Pro, então não dá para adicionar marcas no Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:123
+#, elixir-autogen, elixir-format
+msgid "pro.error.note_reader"
+msgstr "O Note Reader é parte do Pro, então não dá para ligá-lo em um bloco no Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:120
+#, elixir-autogen, elixir-format
+msgid "pro.error.region_changed"
+msgstr "Uma faixa de casas ou de notas por corda é parte do Pro, então não dá para definir nem alterar no Free."
+
+#: lib/fretmonk_web/components/limit_components.ex:101
+#, elixir-autogen, elixir-format
+msgid "pro.error.what_to_do"
+msgstr "Remova ou mantenha como estava."

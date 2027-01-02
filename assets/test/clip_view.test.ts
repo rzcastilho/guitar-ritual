@@ -1,10 +1,11 @@
-import {beforeEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import en from "../js/i18n/locales/en-US.json"
 import ptBR from "../js/i18n/locales/pt-BR.json"
 import {registerLocale} from "../js/i18n/catalog"
 import {ClipController} from "../js/clip_player/controller"
 import {createClipPlayerView} from "../js/clip_player/view"
 import type {Clip} from "../js/clip_player/clip_model"
+import {closeExplanation} from "../js/pro_tools"
 import {fakeFactory, type FakeVideoOptions} from "./support/fake_video"
 
 const CLIP: Clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo intro", loop: true}
@@ -295,5 +296,59 @@ describe("design layout", () => {
   it("has no poster in the default layout", () => {
     setup()
     expect(document.querySelector(".clip-player-poster")).toBeNull()
+  })
+})
+
+describe("locked clip speed (Pro)", () => {
+  function lockedSetup(locked: string[]) {
+    const fake = fakeFactory({})
+    const host = document.createElement("div")
+    document.body.append(host)
+    const controller = new ClipController(host, {adapter: fake.factory, context: "session"})
+    const view = createClipPlayerView("practice-player", controller, document.body, {layout: "design", locked: new Set(locked)})
+    return {controller, view}
+  }
+
+  afterEach(() => closeExplanation())
+
+  it("marks the speed group Pro and keeps every option enabled", async () => {
+    const {controller} = lockedSetup(["clip_speed"])
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect($("#practice-player-pro-tag").textContent).toBe("Pro")
+    expect($("#practice-player-speeds").getAttribute("aria-describedby")).toBe("practice-player-pro-tag")
+    expect($("#practice-player-speeds").getAttribute("data-pro-locked")).toBe("true")
+    expect($("#practice-player-speed-0.5").getAttribute("aria-disabled")).toBeNull()
+  })
+
+  it("keeps 1× and the rate when another option is chosen, and explains instead", async () => {
+    const {controller} = lockedSetup(["clip_speed"])
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    $("#practice-player-speed-0.5").click()
+    expect(controller.state.rate).toBe(1)
+    expect($("#practice-player-speed-1").getAttribute("aria-pressed")).toBe("true")
+    expect($("#pro-explanation").dataset.capability).toBe("clip_speed")
+  })
+
+  it("leaves play, loop and restart unchanged", async () => {
+    const {controller} = lockedSetup(["clip_speed"])
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    $("#practice-player-play").click()
+    expect(text("#practice-player-play")).toBe(ptBR["clip_player.pause"])
+    $("#practice-player-loop").click()
+    expect($("#practice-player-loop").getAttribute("aria-pressed")).toBe("false")
+    expect($("#pro-explanation")).toBeNull()
+  })
+
+  it("renders no mark and changes the rate as before when nothing is locked", async () => {
+    const {controller} = lockedSetup([])
+    controller.select(CLIP, {play: false})
+    await vi.advanceTimersByTimeAsync(100)
+    expect(document.getElementById("practice-player-pro-tag")).toBeNull()
+    $("#practice-player-speed-0.5").click()
+    expect(controller.state.rate).toBe(0.5)
+    expect($("#pro-explanation")).toBeNull()
   })
 })

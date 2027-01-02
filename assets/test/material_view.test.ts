@@ -178,3 +178,45 @@ describe("MaterialView chords", () => {
     expect(el.querySelector(".material-unavailable")).not.toBeNull()
   })
 })
+
+describe("MaterialView with Pro tools locked (069, FR-006)", () => {
+  const locked = JSON.stringify(["edit_caged", "edit_fretboard_regions", "edit_drawings", "audio_speed"])
+
+  it("still draws a stored region and marks", () => {
+    const el = host("fretboard", {
+      ...fretboard,
+      mode: "manual",
+      region: {kind: "caged", from: 0, to: 17, shape: "E", position: 2},
+      marks: [
+        {string: 6, fret: 3, type: "root"},
+        {string: 5, fret: 5, type: "note"},
+      ],
+    })
+    el.dataset.lockedTools = locked
+    renderMaterial(el)
+
+    expect(el.querySelector(".material-unavailable")).toBeNull()
+    expect(el.querySelector(".fb-session")).not.toBeNull()
+    expect(el.querySelectorAll("[data-kind]")).toHaveLength(2)
+  })
+
+  it("keeps every tablature variation selectable", () => {
+    const el = host("tablatures", [
+      {...tablature, label: "One"},
+      {...tablature, label: "Two", notes: [[1, 1, 12, null]]},
+      {...tablature, label: "Three", notes: [[2, 1, 3, null]]},
+    ])
+    el.dataset.lockedTools = locked
+    renderMaterial(el)
+
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>("#template-tablature-switcher [role=tab]")]
+    expect(tabs).toHaveLength(3)
+    for (const [index, tab] of tabs.entries()) {
+      expect(tab.disabled).toBe(false)
+      tab.click()
+      expect(tab.getAttribute("aria-selected")).toBe("true")
+      // The first tab is already selected on open, so clicking it announces nothing new.
+      if (index > 0) expect(el.querySelector("#template-tablature-announce")?.textContent).toBe(`${["One", "Two", "Three"][index]}, ${index + 1} of 3`)
+    }
+  })
+})

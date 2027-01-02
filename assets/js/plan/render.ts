@@ -250,7 +250,7 @@ export function renderEditor(state: PlanState): HTMLElement[] {
   const steppers = el("div", {class: "block-steppers"})
   for (const spec of STEPPERS) steppers.append(blockStepper(spec, fieldValue(selected, spec.field) as number))
 
-  const tools = el("div", {id: "block-tools", class: "block-tools", role: "group", "aria-labelledby": "block-tools-label"})
+  const tools = el("div", {id: "block-tools", class: "block-tools", role: "group", "aria-labelledby": "block-tools-label", "data-pro-row": ""})
   tools.append(el("p", {id: "block-tools-label", class: "block-label"}, t("plan.block.tools")), ...toolChips())
   const columns = el("div", {class: "block-editor-columns"})
   columns.append(tools, notesField())

@@ -5,6 +5,7 @@
 import {onLanguageChanged, t, tn} from "../i18n/catalog"
 import {closeDialog, openDialog} from "../dialog"
 import {recordFeatureUse} from "../feature_use"
+import {closeExplanation, isLocked, openExplanation, parseLockedTools, proTag, type Capability} from "../pro_tools"
 import {CHORDS, diagramName, MARK_TYPES, noteKey, SCALES, SHAPES, stringNames, TUNINGS, type MarkType, type Shape, type Tuning} from "../music/theory"
 import {
   addSeventh,
@@ -91,6 +92,57 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     host.append(input)
   }
   const hidden = input
+
+  // The Pro tools this account lacks (069, R-08): the region kinds other than Whole neck, the
+  // stored region's controls and the Manual drawing tools carry the Pro tag and explain instead of
+  // changing the diagram. Removing a region (Whole neck) or a mark (clicking it, Clear) stays free.
+  const locked = parseLockedTools(host.dataset.lockedTools)
+  const lockedCap = (cap: Capability): Capability | null => (isLocked(locked, cap) ? cap : null)
+  const hasMarks = () => (state.config?.marks.length ?? 0) > 0
+
+  /** The Pro capability a click, key or change on `target` would use, when the account lacks it. */
+  const proFor = (target: Element): Capability | null => {
+    if (locked.size === 0) return null
+    if (target.closest("#fretboard-region-caged, #fretboard-shape")) return lockedCap("edit_caged")
+    if (target.closest("#fretboard-region-frets, #fretboard-region-nps, #fretboard-fret-from, #fretboard-fret-to, #fretboard-position")) {
+      return lockedCap("edit_fretboard_regions")
+    }
+    if (target.closest("#fretboard-mode-manual")) {
+      return state.config?.mode !== "manual" && !hasMarks() ? lockedCap("edit_drawings") : null
+    }
+    if (target.closest("#fretboard-marks, #fretboard-start")) return lockedCap("edit_drawings")
+    return null
+  }
+
+  const explain = (anchor: Element, cap: Capability) => {
+    openExplanation(anchor as HTMLElement, cap)
+  }
+
+  /** Puts the Pro tag on every control `proFor` guards; run after each draw, the draw rebuilds controls. */
+  const tagLocked = () => {
+    if (locked.size === 0) return
+    const targets = [
+      "#fretboard-region-frets",
+      "#fretboard-region-nps",
+      "#fretboard-region-caged",
+      "#fretboard-fret-from",
+      "#fretboard-fret-to",
+      "#fretboard-shape",
+      "#fretboard-position",
+      "#fretboard-mode-manual",
+      "#fretboard-marks",
+      "#fretboard-start",
+    ]
+    for (const selector of targets) {
+      const control = host.querySelector<HTMLElement>(selector)
+      if (!control) continue
+      const id = `${control.id}-pro-tag`
+      const wanted = proFor(control) !== null
+      const present = document.getElementById(id)
+      if (wanted && !present) control.append(" ", proTag(id))
+      if (!wanted && present) present.remove()
+    }
+  }
 
   const chips = (id: string, label: string, onPick: (pc: number) => void) => {
     const group = el("div", {id, class: "fb-chips", role: "group", "aria-label": label})
@@ -248,6 +300,37 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     }
   })
 
+  // Capture: the explanation runs before the control's own handler, which never sees the event.
+  const guard = (event: Event) => {
+    const target = event.target instanceof Element ? event.target : null
+    const cap = target ? proFor(target) : null
+    if (!target || cap === null) return false
+    event.preventDefault()
+    event.stopPropagation()
+    explain(target, cap)
+    return true
+  }
+  host.addEventListener("click", guard, true)
+  host.addEventListener(
+    "keydown",
+    (event) => {
+      const input = event.target as HTMLInputElement
+      if (!input.classList?.contains("fb-step-input")) return
+      if (["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) guard(event)
+    },
+    true,
+  )
+  // A typed fret value is reverted: the stored region stays as it was.
+  host.addEventListener(
+    "change",
+    (event) => {
+      const input = event.target as HTMLInputElement
+      if (!input.classList?.contains("fb-step-input")) return
+      if (guard(event)) sync()
+    },
+    true,
+  )
+
   const manualBox = renderManual(state.mark)
   const announce = manualBox.querySelector<HTMLElement>("#fretboard-manual-announce") as HTMLElement
   const markButtons = MARK_TYPES.map((type) => manualBox.querySelector<HTMLButtonElement>(`#fretboard-mark-${type}`) as HTMLButtonElement)
@@ -317,6 +400,16 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     }
   }
   const place = (string: number, fret: number) => {
+    const existing = state.config?.marks.find((m) => m.string === string && m.fret === fret)
+    if (isLocked(locked, "edit_drawings") && state.config?.mode === "manual" && state.config.strings[string - 1]) {
+      // Free: a mark can only be removed, never added or changed (069, FR-008).
+      if (!existing) return explain(boardBox, "edit_drawings")
+      if (existing.type !== state.mark) {
+        const {state: next, outcome} = toggleMark({...state, mark: existing.type}, string, fret)
+        announce.textContent = announcement(outcome, string, fret, existing.type)
+        return void apply({...next, mark: state.mark})
+      }
+    }
     const {state: next, outcome} = toggleMark(state, string, fret)
     if (outcome.kind === "ignored") return
     announce.textContent = announcement(outcome, string, fret, state.mark)
@@ -348,6 +441,8 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     drawBoard(next.config)
   })
   const status = el("p", {id: "fretboard-status", class: "fb-status", "aria-live": "polite"})
+
+  for (const row of [modeField, regionField, manualBox]) row.dataset.proRow = ""
 
   const shown = [rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, regionField, manualBox, stringsField.wrap, labelField.wrap, mirrorField, boardBox, legendBox, status]
   host.append(modeField, rootField.wrap, chordRootField.wrap, scale.wrap, chord.wrap, degreesBox, regionField, manualBox, stringsField.wrap, displayRow, boardBox, legendBox, status)
@@ -388,6 +483,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
       degreesBox.replaceChildren()
       legendBox.replaceChildren()
       status.textContent = ""
+      tagLocked()
       return
     }
     rootField.label.textContent = t(
@@ -433,6 +529,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     const text = statusText(config, state.tuning)
     boardBox.setAttribute("aria-label", text)
     status.textContent = text
+    tagLocked()
   }
 
   // Static labels of the controls; `sync` re-reads the rest (board, degrees, region, status).
@@ -505,6 +602,7 @@ export function mountEditor(host: HTMLElement): EditorHandle {
     state: () => state,
     adopt,
     destroy() {
+      closeExplanation()
       offLanguage()
       tuningHost.removeEventListener("fm:tuning-change", onTuningChange)
       host.replaceChildren(hidden)

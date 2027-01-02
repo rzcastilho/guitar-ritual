@@ -8,13 +8,13 @@ vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
 let handle: EditorHandle | null = null
 let changes = 0
 
-function page(initial: unknown = "blank", tuning = "standard") {
+function page(initial: unknown = "blank", tuning = "standard", locked: string[] = []) {
   document.documentElement.lang = "en"
   const data = typeof initial === "string" ? initial : JSON.stringify(initial)
   document.body.innerHTML = `
     <form id="exercise-form">
       <h2 id="fretboard-heading">Fretboard</h2>
-      <div id="fretboard-editor" data-initial='${data}' data-tuning="${tuning}">
+      <div id="fretboard-editor" data-initial='${data}' data-tuning="${tuning}"${locked.length > 0 ? ` data-locked-tools='${JSON.stringify(locked)}'` : ""}>
         <input type="hidden" id="exercise_fretboard" name="exercise[fretboard]">
       </div>
     </form>`
@@ -712,5 +712,135 @@ describe("feature use signal (058)", () => {
     vi.mocked(recordFeatureUse).mockClear()
     click("#fretboard-root-9")
     expect(recordFeatureUse).not.toHaveBeenCalled()
+  })
+})
+
+describe("Pro tools locked on Free (069, US4)", () => {
+  const LOCKED = ["edit_caged", "edit_drawings", "edit_fretboard_regions", "add_backing_audio"]
+  const tag = (id: string) => document.getElementById(`${id}-pro-tag`)
+  const explanation = () => document.getElementById("pro-explanation")
+  const scale = (region: unknown) => ({...defaultConfig("scale"), region})
+  const frets = {kind: "frets", from: 5, to: 9, shape: "E", position: 1}
+  const caged = {kind: "caged", from: 0, to: 17, shape: "E", position: 2}
+  const marks = [{string: 1, fret: 3, type: "root"}, {string: 2, fret: 5, type: "third"}]
+  const manual = (extra: object = {}) => ({...defaultConfig("manual"), ...extra})
+
+  afterEach(() => explanation()?.remove())
+
+  it("marks Fret range, Notes per string and CAGED shape and explains instead of changing the region", () => {
+    page(scale({kind: "whole", from: 0, to: 17, shape: "E", position: 1}), "standard", LOCKED)
+    for (const kind of ["frets", "nps", "caged"]) expect(tag(`fretboard-region-${kind}`)?.textContent).toBe("Pro")
+    expect(tag("fretboard-region-whole")).toBeNull()
+    const before = stored()
+
+    click("#fretboard-region-frets")
+    expect(explanation()?.dataset.capability).toBe("edit_fretboard_regions")
+    click("#fretboard-region-caged")
+    expect(explanation()?.dataset.capability).toBe("edit_caged")
+    click("#fretboard-region-nps")
+    expect(document.querySelectorAll("#pro-explanation")).toHaveLength(1)
+    expect(stored()).toBe(before)
+    expect(changes).toBe(0)
+  })
+
+  it("Whole neck removes a stored region", () => {
+    page(scale(frets), "standard", LOCKED)
+    click("#fretboard-region-whole")
+    expect(JSON.parse(stored()).region.kind).toBe("whole")
+    expect(explanation()).toBeNull()
+  })
+
+  it("the steppers of a stored region carry the tag and change nothing", () => {
+    page(scale(frets), "standard", LOCKED)
+    expect(tag("fretboard-fret-from")).not.toBeNull()
+    expect(tag("fretboard-fret-to")).not.toBeNull()
+    click("#fretboard-fret-from .fb-step[data-action='inc']")
+    expect(explanation()).not.toBeNull()
+    expect(JSON.parse(stored()).region).toMatchObject({kind: "frets", from: 5, to: 9})
+  })
+
+  it("the shape of a stored CAGED region is tagged and kept", () => {
+    page(scale(caged), "standard", LOCKED)
+    expect(tag("fretboard-shape")).not.toBeNull()
+    click("#fretboard-shape button[data-value='A']")
+    expect(explanation()?.dataset.capability).toBe("edit_caged")
+    expect(JSON.parse(stored()).region).toMatchObject({kind: "caged", shape: "E", position: 2})
+  })
+
+  it("changing the root keeps the stored CAGED shape and position", () => {
+    page(scale(caged), "standard", LOCKED)
+    click("#fretboard-root-2")
+    expect(JSON.parse(stored()).region).toMatchObject({kind: "caged", shape: "E", position: 2})
+  })
+
+  it("the scale, chord and root controls carry no tag and work", () => {
+    page("blank", "standard", LOCKED)
+    expect(tag("fretboard-mode-scale")).toBeNull()
+    click("#fretboard-mode-scale")
+    pick("#fretboard-scale", "minor")
+    expect(JSON.parse(stored())).toMatchObject({mode: "scale", scale: "minor"})
+    expect(explanation()).toBeNull()
+  })
+
+  it("Manual on a diagram with no marks is tagged and explains", () => {
+    page("blank", "standard", LOCKED)
+    expect(tag("fretboard-mode-manual")?.textContent).toBe("Pro")
+    click("#fretboard-mode-scale")
+    click("#fretboard-mode-manual")
+    expect(explanation()?.dataset.capability).toBe("edit_drawings")
+    expect(JSON.parse(stored()).mode).toBe("scale")
+  })
+
+  it("Manual stays free on a diagram that already has marks", () => {
+    page(manual({marks}), "standard", LOCKED)
+    click("#fretboard-mode-scale")
+    expect(tag("fretboard-mode-manual")).toBeNull()
+    click("#fretboard-mode-manual")
+    expect(JSON.parse(stored()).mode).toBe("manual")
+    expect(explanation()).toBeNull()
+  })
+
+  it("the palette and Start are tagged and explain; the mark type does not change", () => {
+    page(manual({marks}), "standard", LOCKED)
+    expect(tag("fretboard-marks")).not.toBeNull()
+    expect(tag("fretboard-start")).not.toBeNull()
+    const before = document.querySelector("#fretboard-marks [aria-pressed='true']")?.id
+    click("#fretboard-mark-third")
+    expect(explanation()?.dataset.capability).toBe("edit_drawings")
+    expect(document.querySelector("#fretboard-marks [aria-pressed='true']")?.id).toBe(before)
+    click("#fretboard-start")
+    expect(explanation()).not.toBeNull()
+    expect(JSON.parse(stored()).marks).toEqual(marks)
+  })
+
+  it("clicking an existing mark removes it whatever the palette; an empty cell adds nothing", () => {
+    page(manual({marks}), "standard", LOCKED)
+    const cell = (string: number, fret: number) =>
+      document.querySelector<HTMLElement>(`#fretboard-board .fb-row[data-string='${string}'] .fb-cell[data-fret='${fret}']`)!
+
+    cell(1, 4).click()
+    expect(JSON.parse(stored()).marks).toEqual(marks)
+    expect(explanation()?.dataset.capability).toBe("edit_drawings")
+
+    cell(2, 5).click()
+    expect(JSON.parse(stored()).marks).toEqual([marks[0]])
+    cell(1, 3).click()
+    expect(JSON.parse(stored()).marks).toEqual([])
+  })
+
+  it("Clear stays available", () => {
+    page(manual({marks}), "standard", LOCKED)
+    click("#fretboard-clear")
+    expect(JSON.parse(stored()).marks).toEqual([])
+  })
+
+  it("nothing locked: no tag anywhere and every control acts", () => {
+    page(scale({kind: "whole", from: 0, to: 17, shape: "E", position: 1}))
+    expect(document.querySelector("[id$='-pro-tag']")).toBeNull()
+    click("#fretboard-region-frets")
+    expect(JSON.parse(stored()).region.kind).toBe("frets")
+    click("#fretboard-mode-manual")
+    expect(JSON.parse(stored()).mode).toBe("manual")
+    expect(explanation()).toBeNull()
   })
 })

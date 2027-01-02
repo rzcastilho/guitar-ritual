@@ -944,5 +944,22 @@
   "sign_in_methods.status.removed": "{method} removed. Your other devices were signed out.",
   "sign_in_methods.subtitle": "The ways you can sign in to your account.",
   "sign_in_methods.title": "Sign-in methods",
-  "sign_in_methods.offline": "You need a connection to change sign-in methods."
+  "sign_in_methods.offline": "You need a connection to change sign-in methods.",
+  "pro.tag": "Pro",
+  "pro.close": "Close",
+  "pro.explain.lead": "Part of Pro.",
+  "pro.explain.add_backing_audio": "Adds a backing track to the exercise, so you can practice along with it.",
+  "pro.explain.audio_speed": "Plays the backing track slower or faster without changing its pitch.",
+  "pro.explain.clip_speed": "Plays the video clip slower or faster while you practice a passage.",
+  "pro.explain.edit_caged": "Marks a CAGED shape and position on the fretboard diagram.",
+  "pro.explain.edit_drawings": "Lets you draw your own marks on the fretboard diagram.",
+  "pro.explain.edit_fretboard_regions": "Limits the fretboard diagram to a fret range or to notes per string.",
+  "pro.explain.note_reader": "Listens through the microphone and checks the notes you play.",
+  "pro.explain.speed_trainer": "Raises the metronome tempo step by step while you play.",
+  "pro.error.audio_changed": "Backing audio is part of Pro, so it can't be added or changed on Free.",
+  "pro.error.caged_changed": "A CAGED shape is part of Pro, so it can't be set or changed on Free.",
+  "pro.error.drawing_changed": "Drawing on the fretboard diagram is part of Pro, so marks can't be added on Free.",
+  "pro.error.note_reader": "Note Reader is part of Pro, so it can't be turned on for a block on Free.",
+  "pro.error.region_changed": "A fret range or notes-per-string region is part of Pro, so it can't be set or changed on Free.",
+  "pro.error.what_to_do": "Remove it, or keep it as it was."
 }

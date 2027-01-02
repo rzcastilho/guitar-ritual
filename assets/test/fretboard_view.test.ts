@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {defaultConfig, fromPayload, type FretboardConfig} from "../js/fretboard/model"
 import {renderBoard, renderDegrees, renderLegend, renderQuick, renderRegion, renderSession, regionHint, statusText, noticeText} from "../js/fretboard/view"
-import {positions} from "../js/music/theory"
+import {positions, regionFrets} from "../js/music/theory"
 
 const config = (change: Partial<FretboardConfig> = {}): FretboardConfig => ({
   ...defaultConfig("scale"),
@@ -529,5 +529,35 @@ describe("Manual board", () => {
     const c = manual([{string: 1, fret: 1, type: "note"}], {region: {kind: "frets", from: 3, to: 5, shape: "E", position: 1}})
     expect(statusText(c, "standard")).not.toMatch(/3–5/)
     expect(statusText(manual([]), "standard")).toContain("no notes marked")
+  })
+})
+
+describe("renderSession with Pro tools locked (069, FR-006)", () => {
+  // The Pro lock is about editing: nothing in the session view reads the locked list, and a
+  // stored region and drawing are drawn as on Pro.
+  beforeEach(() => {
+    document.body.dataset.lockedTools = JSON.stringify(["edit_caged", "edit_fretboard_regions", "edit_drawings"])
+  })
+
+  it("crops a stored CAGED region to its frets", () => {
+    const c = config({region: {kind: "caged", from: 0, to: 17, shape: "E", position: 1}})
+    const view = renderSession(c, "standard")!
+    document.body.replaceChildren(view)
+    const {from, to} = regionFrets(c, "standard")
+    expect(to - from).toBe(4)
+    expect(view.querySelector("#practice-fretboard")?.getAttribute("aria-label")).toContain(`Frets ${from}–${to}`)
+  })
+
+  it("draws every stored mark of a manual drawing", () => {
+    const c = config({
+      mode: "manual",
+      marks: [
+        {string: 6, fret: 3, type: "root"},
+        {string: 5, fret: 5, type: "note"},
+      ],
+    })
+    const view = renderSession(c, "standard")!
+    document.body.replaceChildren(view)
+    expect(view.querySelectorAll("[data-kind]")).toHaveLength(2)
   })
 })

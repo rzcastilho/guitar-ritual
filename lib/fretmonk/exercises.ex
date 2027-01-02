@@ -307,11 +307,10 @@ defmodule Fretmonk.Exercises do
           if Entitlements.at_limit?(count, limit) do
             Repo.rollback({:limit, :exercises, %{limit: limit, count: count}})
           else
-            %Exercise{
-              user_id: user.id,
-              template_id: source_template_id(scope, opts[:template_id])
-            }
-            |> Exercise.changeset(attrs, entitlements)
+            template = source_template(scope, opts[:template_id])
+
+            %Exercise{user_id: user.id, template_id: template && template.id}
+            |> Exercise.changeset(attrs, entitlements, template)
             |> Repo.insert(@repo_opts)
             |> case do
               {:ok, exercise} -> exercise
@@ -369,7 +368,7 @@ defmodule Fretmonk.Exercises do
 
   defp apply_update(%Scope{user: user} = scope, exercise, id, expected_version, attrs) do
     %{exercise | lock_version: expected_version}
-    |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id))
+    |> Exercise.changeset(attrs, Entitlements.for_user_id(user.id), exercise)
     |> Ecto.Changeset.optimistic_lock(:lock_version)
     |> Repo.update([stale_error_field: :lock_version] ++ @repo_opts)
     |> case do
@@ -456,14 +455,10 @@ defmodule Fretmonk.Exercises do
     |> Repo.exists?(@repo_opts)
   end
 
-  defp source_template_id(_scope, nil), do: nil
-
-  defp source_template_id(scope, id) do
-    case get_visible_template(scope, id) do
-      %Exercise{id: template_id} -> template_id
-      nil -> nil
-    end
-  end
+  # The visible team template a new exercise is customized from, with the audio items its Pro
+  # material is compared with; `nil` when none (an id that is not a visible template is ignored).
+  defp source_template(_scope, nil), do: nil
+  defp source_template(scope, id), do: get_visible_template_with_material(scope, id)
 
   defp warnings(scope, exercise),
     do: if(duplicate_name?(scope, exercise.name, exercise.id), do: [:duplicate_name], else: [])

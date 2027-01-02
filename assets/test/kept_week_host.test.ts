@@ -1,7 +1,23 @@
-import {describe, expect, it} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {keptWeekHost} from "../js/practice/host"
+import {mountPracticeEngine} from "../js/practice/engine"
+import {registerLocale} from "../js/i18n/catalog"
+import {closeExplanation} from "../js/pro_tools"
+import en from "../js/i18n/locales/en-US.json"
+import ptBR from "../js/i18n/locales/pt-BR.json"
 import type {KeptDay, KeptOpening, KeptWeek} from "../js/practice/kept_week"
 import {MemoryStore, type DayStateRecord} from "../js/practice/store"
+
+vi.mock("../js/feature_use", () => ({recordFeatureUse: vi.fn()}))
+
+vi.mock("../js/practice/store", async importOriginal => {
+  const original = await importOriginal<typeof import("../js/practice/store")>()
+  return {...original, sharedStore: async () => ({store: new original.MemoryStore()})}
+})
+
+vi.mock("../js/practice/outbox", () => ({
+  getOutbox: async () => ({enqueue: async () => undefined, subscribe: () => () => undefined, stop: () => undefined}),
+}))
 
 const block = {id: "b1", name: "Scales"} as unknown as KeptOpening["blocks"][number]
 
@@ -151,5 +167,76 @@ describe("keptWeekHost offline resume (FR-031, FR-033)", () => {
     const withStreak = {...kept, streak: snapshot}
     const reply = await new Promise<unknown>(resolve => keptWeekHost(withStreak).load("2026-12-30", 3, resolve))
     expect(reply).toMatchObject({status: "ok", streak: snapshot})
+  })
+})
+
+describe("keptWeekHost lockedTools (069, FR-018)", () => {
+  it("gives the kept week's list as a set", () => {
+    const host = keptWeekHost({...week(days), locked_tools: ["speed_trainer", "clip_speed"]})
+    expect([...(host.lockedTools?.() ?? [])].sort()).toEqual(["clip_speed", "speed_trainer"])
+  })
+
+  it("a kept week without the field means nothing locked", () => {
+    expect(keptWeekHost(week(days)).lockedTools?.().size).toBe(0)
+  })
+})
+
+describe("keptWeekHost lockedTools offline (069, FR-018)", () => {
+  const trainerBlock = {id: "b1", position: 0, duration_minutes: 10, notes: null, tools: ["metronome", "note_reader"], exercise_name: "Scales", category: "technique", instructions: null, exercise_id: "ex-1", start_bpm: 80, target_bpm: 100} as unknown as KeptOpening["blocks"][number]
+  const trainerDays = [{...day("2026-12-30", 3, "ok"), opening: opening(3, [trainerBlock])}]
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-12-30T15:00:00Z"))
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(() => callback(performance.now()), 16))
+    registerLocale("en", en as never)
+    registerLocale("pt-BR", ptBR as never)
+    document.documentElement.lang = "en"
+  })
+
+  afterEach(() => {
+    closeExplanation()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  async function startOffline(kept: KeptWeek) {
+    document.body.innerHTML = `<div id="practice-status"></div><div id="practice-alert"></div><div id="practice-engine"></div>`
+    const root = document.getElementById("practice-engine")!
+    const mounted = await mountPracticeEngine(root, keptWeekHost(kept))
+    await vi.advanceTimersByTimeAsync(0)
+    return {root, mounted: mounted!}
+  }
+
+  const $ = (selector: string) => document.querySelector(selector) as HTMLElement | null
+
+  it("starts with the kept week's list: tools marked, the trainer refused with its explanation", async () => {
+    const {root, mounted} = await startOffline({...week(trainerDays), locked_tools: ["speed_trainer", "note_reader"]})
+    expect($("#pro-tag-speed_trainer")?.textContent).toBe("Pro")
+    expect($("#pro-tag-note_reader")?.textContent).toBe("Pro")
+    $("#metronome-mode-trainer")!.click()
+    expect(root.dataset.metronomeMode).toBe("fixed")
+    expect($("#pro-explanation")?.dataset.capability).toBe("speed_trainer")
+    mounted.destroy()
+  })
+
+  it("a kept week without the field renders no Pro tag and no refusal", async () => {
+    const {root, mounted} = await startOffline(week(trainerDays))
+    expect(document.querySelector("[id^=pro-tag]")).toBeNull()
+    expect($("#metronome-mode-trainer")!.hasAttribute("data-pro-locked")).toBe(false)
+    const trainer = $("#metronome-mode-trainer") as HTMLInputElement
+    trainer.checked = true
+    trainer.dispatchEvent(new Event("change", {bubbles: true}))
+    expect(root.dataset.metronomeMode).toBe("trainer")
+    expect($("#pro-explanation")).toBeNull()
+    mounted.destroy()
+  })
+
+  it("a list that cannot be read means nothing locked, never a partial lock", async () => {
+    for (const unreadable of ["speed_trainer", null, {speed_trainer: true}, 7] as unknown[]) {
+      const host = keptWeekHost({...week(days), locked_tools: unreadable as never})
+      expect(host.lockedTools?.().size).toBe(0)
+    }
+    expect([...(keptWeekHost({...week(days), locked_tools: ["speed_trainer", 3, ""] as never}).lockedTools?.() ?? [])]).toEqual(["speed_trainer"])
   })
 })

@@ -5,6 +5,7 @@
 import {onLanguageChanged, t} from "../i18n/catalog"
 import {formatSpeed} from "../i18n/format"
 import {SPEEDS} from "../clip_player/clip_model"
+import {CONTROL_CAPABILITY, isLocked, openExplanation, proTag, type Capability} from "../pro_tools"
 import type {AudioController, AudioState} from "./controller"
 import {
   displayName,
@@ -26,6 +27,8 @@ export type AudioViewOptions = {
   loop?: boolean
   /** Peaks of a file, or `false` for no waveform (progress bar only). */
   waveform?: PeaksLoader | false
+  /** The Pro tools this account lacks (069): a locked speed control stays, marked Pro, and explains itself. */
+  locked?: ReadonlySet<Capability>
 }
 
 export type AudioView = {
@@ -106,6 +109,15 @@ export function createAudioView(
   const speedOptions = el("div", {class: "segmented segmented-pill"})
   const speedsLabel = el("span", {id: id("speeds-label"), class: "clip-player-speeds-label"}, t("clip_player.speed.label"))
   speeds.append(speedsLabel, speedOptions)
+  // Locked (069): the group stays, marked Pro; 1× stays selected and every other option explains the tool.
+  const speedLocked = options.locked !== undefined && isLocked(options.locked, CONTROL_CAPABILITY["audio-speed"])
+  const proTagId = id("pro-tag")
+  if (speedLocked) {
+    speeds.setAttribute("data-pro-locked", "true")
+    speeds.setAttribute("data-pro-row", "")
+    speeds.setAttribute("aria-describedby", proTagId)
+    speeds.append(proTag(proTagId))
+  }
   const speedButtons = new Map<number, HTMLButtonElement>()
   for (const rate of SPEEDS) {
     const b = el("button", {
@@ -165,6 +177,7 @@ export function createAudioView(
   })
   for (const [rate, b] of speedButtons) {
     guarded(b, () => {
+      if (speedLocked && rate !== 1) return openExplanation(b, CONTROL_CAPABILITY["audio-speed"])
       controller.setRate(rate)
       announce(t("clip_player.status.speed", {speed: rate}))
     })

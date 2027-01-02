@@ -14,6 +14,7 @@ defmodule FretmonkWeb.PlanLive do
   alias Fretmonk.Exercises
   alias Fretmonk.Exercises.{Category, FaultInjection}
   alias Fretmonk.{Entitlements, Plans, Publications}
+  alias FretmonkWeb.LimitComponents
 
   @max_query_length 200
 
@@ -23,6 +24,7 @@ defmodule FretmonkWeb.PlanLive do
      socket
      |> assign(plan: nil, active_name: nil, active_count: 0, active_plans: [], publish: nil)
      |> assign(read_only?: false, plans_limit: nil)
+     |> assign(locked_tools: LimitComponents.locked_tools_attr(socket.assigns.current_scope))
      |> assign(withdraw_confirm?: false, withdraw_request_id: nil)
      |> assign(make_public_confirm?: false, make_public_request_id: nil, public_notice?: false)
      |> assign(request_id: Ecto.UUID.generate(), action_status: nil, next_status: nil)
@@ -418,8 +420,12 @@ defmodule FretmonkWeb.PlanLive do
   defp translate_errors(errors),
     do:
       Map.new(errors, fn {field, key} ->
-        {field, Gettext.dgettext(FretmonkWeb.Gettext, "errors", key)}
+        {field, Gettext.dgettext(FretmonkWeb.Gettext, error_domain(key), key)}
       end)
+
+  # Pro refusals (feature 069) live in their own catalog; every other key is in `errors`.
+  defp error_domain("pro." <> _), do: "pro"
+  defp error_domain(_key), do: "errors"
 
   defp load_library(socket) do
     scope = socket.assigns.current_scope
@@ -495,6 +501,7 @@ defmodule FretmonkWeb.PlanLive do
                   class="plan-board"
                   data-plan-id={@plan.id}
                   data-read-only={to_string(@read_only?)}
+                  data-locked-tools={@locked_tools}
                   phx-hook="PlanBoard"
                   phx-update="ignore"
                 >

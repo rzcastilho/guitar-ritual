@@ -51,6 +51,40 @@ defmodule Fretmonk.EntitlementsTest do
     end
   end
 
+  describe "locked_tools/1 (069)" do
+    @free_locked ~w(add_backing_audio audio_speed clip_speed edit_caged edit_drawings
+                    edit_fretboard_regions note_reader speed_trainer)
+
+    test "Pro has nothing locked" do
+      assert Entitlements.locked_tools(Entitlements.for_tier(:pro)) == []
+    end
+
+    test "Free lacks the eight Pro tools, sorted, and never a :view_* capability" do
+      locked = Entitlements.locked_tools(Entitlements.for_tier(:free))
+
+      assert locked == @free_locked
+      assert locked == Enum.sort(locked)
+      refute Enum.any?(locked, &String.starts_with?(&1, "view_"))
+    end
+
+    test "answers for a user and a scope by their tier" do
+      user = %Fretmonk.Accounts.User{id: Ecto.UUID.generate(), tier: :free}
+      scope = %Scope{user: user, session_id: Ecto.UUID.generate()}
+
+      assert Entitlements.locked_tools(user) == @free_locked
+      assert Entitlements.locked_tools(scope) == @free_locked
+      assert Entitlements.locked_tools(%{user | tier: :pro}) == []
+    end
+
+    test "an unknown tier is Pro: nothing locked" do
+      user = %Fretmonk.Accounts.User{id: Ecto.UUID.generate(), tier: nil}
+
+      capture_log([level: :warning], fn ->
+        assert Entitlements.locked_tools(user) == []
+      end)
+    end
+  end
+
   describe "within?/2 and at_limit?/2" do
     test "count is within a limit when it is below it" do
       assert Entitlements.within?(0, 3)

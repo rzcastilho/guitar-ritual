@@ -11,95 +11,95 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/fretmonk_web/components/limit_components.ex:79
+#: lib/fretmonk_web/components/limit_components.ex:130
 #, elixir-autogen
 msgid "limits.exercises"
 msgid_plural "limits.exercises"
 msgstr[0] "You have reached the Free limit of %{count} exercise of your own."
 msgstr[1] "You have reached the Free limit of %{count} exercises of your own."
 
-#: lib/fretmonk_web/components/limit_components.ex:81
+#: lib/fretmonk_web/components/limit_components.ex:132
 #, elixir-autogen
 msgid "limits.plans"
 msgid_plural "limits.plans"
 msgstr[0] "You have reached the Free limit of %{count} plan."
 msgstr[1] "You have reached the Free limit of %{count} plans."
 
-#: lib/fretmonk_web/components/limit_components.ex:84
+#: lib/fretmonk_web/components/limit_components.ex:135
 #, elixir-autogen
 msgid "limits.active_plans"
 msgid_plural "limits.active_plans"
 msgstr[0] "You have reached the Free limit of %{count} active plan."
 msgstr[1] "You have reached the Free limit of %{count} active plans."
 
-#: lib/fretmonk_web/components/limit_components.ex:86
+#: lib/fretmonk_web/components/limit_components.ex:137
 #, elixir-autogen
 msgid "limits.clips"
 msgid_plural "limits.clips"
 msgstr[0] "You have reached the Free limit of %{count} video clip per exercise."
 msgstr[1] "You have reached the Free limit of %{count} video clips per exercise."
 
-#: lib/fretmonk_web/components/limit_components.ex:89
+#: lib/fretmonk_web/components/limit_components.ex:140
 #, elixir-autogen
 msgid "limits.tablatures"
 msgid_plural "limits.tablatures"
 msgstr[0] "You have reached the Free limit of %{count} tablature per exercise."
 msgstr[1] "You have reached the Free limit of %{count} tablatures per exercise."
 
-#: lib/fretmonk_web/components/limit_components.ex:91
+#: lib/fretmonk_web/components/limit_components.ex:142
 #, elixir-autogen
 msgid "limits.history"
 msgid_plural "limits.history"
 msgstr[0] "On Free, Progress shows the last %{count} week."
 msgstr[1] "On Free, Progress shows the last %{count} weeks."
 
-#: lib/fretmonk_web/components/limit_components.ex:94
+#: lib/fretmonk_web/components/limit_components.ex:145
 #, elixir-autogen
 msgid "limits.read_only_plan"
 msgid_plural "limits.read_only_plan"
 msgstr[0] "Read-only: Free keeps %{count} plan editable, the ones changed most recently."
 msgstr[1] "Read-only: Free keeps %{count} plans editable, the ones changed most recently."
 
-#: lib/fretmonk_web/components/limit_components.ex:98
+#: lib/fretmonk_web/components/limit_components.ex:149
 #, elixir-autogen
 msgid "limits.read_only_exercise"
 msgid_plural "limits.read_only_exercise"
 msgstr[0] "Read-only: Free keeps %{count} exercise of your own editable, the ones changed most recently."
 msgstr[1] "Read-only: Free keeps %{count} exercises of your own editable, the ones changed most recently."
 
-#: lib/fretmonk_web/components/limit_components.ex:108
+#: lib/fretmonk_web/components/limit_components.ex:159
 #, elixir-autogen
 msgid "limits.do.delete_to_make_room"
 msgid_plural "limits.do.delete_to_make_room"
 msgstr[0] "Delete %{count} to make room; everything you typed stays here."
 msgstr[1] "Delete %{count} to make room; everything you typed stays here."
 
-#: lib/fretmonk_web/components/limit_components.ex:116
+#: lib/fretmonk_web/components/limit_components.ex:167
 #, elixir-autogen
 msgid "limits.do.deactivate"
 msgstr "Deactivate the active plan to make room."
 
-#: lib/fretmonk_web/components/limit_components.ex:119
+#: lib/fretmonk_web/components/limit_components.ex:170
 #, elixir-autogen
 msgid "limits.do.remove_material"
 msgstr "Remove one to add another. Everything here can still be played."
 
-#: lib/fretmonk_web/components/limit_components.ex:122
+#: lib/fretmonk_web/components/limit_components.ex:173
 #, elixir-autogen
 msgid "limits.do.read_only"
 msgstr "You can still open, practice and delete it."
 
-#: lib/fretmonk_web/components/limit_components.ex:124
+#: lib/fretmonk_web/components/limit_components.ex:175
 #, elixir-autogen
 msgid "limits.do.history"
 msgstr "Older weeks are kept and come back with Pro."
 
-#: lib/fretmonk_web/components/limit_components.ex:126
+#: lib/fretmonk_web/components/limit_components.ex:177
 #, elixir-autogen
 msgid "limits.pro_raises"
 msgstr "Pro raises this limit."
 
-#: lib/fretmonk_web/components/limit_components.ex:70
+#: lib/fretmonk_web/components/limit_components.ex:115
 #, elixir-autogen
 msgid "limits.tag.read_only"
 msgstr "Read-only"

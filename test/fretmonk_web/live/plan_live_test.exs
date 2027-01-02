@@ -237,6 +237,30 @@ defmodule FretmonkWeb.PlanLiveTest do
       assert [%{duration_minutes: 45}] = PlansFixtures.active_snapshot(scope).blocks
     end
 
+    test "Note Reader turned on by a hand-made change on Free replies with the Pro refusal", %{
+      conn: conn,
+      scope: scope,
+      block: block
+    } do
+      Fretmonk.FreeTierHelpers.set_tier(scope, :free)
+      {:ok, view, _} = live(conn, ~p"/plan")
+
+      render_hook(
+        view,
+        "change",
+        PlansFixtures.change(scope, "set_tool", %{
+          "block_id" => block.id,
+          "tool" => "note_reader",
+          "on" => true
+        })
+      )
+
+      assert_reply(view, %{status: "invalid", errors: %{tool: message}})
+      assert message =~ "Pro"
+      refute message =~ "pro.error"
+      assert [%{tools: []}] = PlansFixtures.active_snapshot(scope).blocks
+    end
+
     test "update replies invalid with a translated message", %{
       conn: conn,
       scope: scope,

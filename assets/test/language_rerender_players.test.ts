@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {ClipController} from "../js/clip_player/controller"
 import {createClipPlayerView} from "../js/clip_player/view"
 import type {Clip} from "../js/clip_player/clip_model"
@@ -7,6 +7,7 @@ import {createAudioView} from "../js/audio_player/view"
 import type {AudioItem} from "../js/audio_player/audio_model"
 import {fakeFactory} from "./support/fake_video"
 import {fakeAudioFactory} from "./support/fake_audio"
+import {closeExplanation, openExplanation} from "../js/pro_tools"
 
 const CLIP: Clip = {key: "c1", videoId: "dQw4w9WgXcQ", start: 135, end: 165, name: "Solo intro", loop: true}
 const ITEM: AudioItem = {
@@ -74,6 +75,45 @@ describe("clip player view", () => {
     lang("pt-BR")
     lang("en-US")
     expect(document.getElementById("cp")).toBeNull()
+  })
+})
+
+describe("Pro speed controls (069)", () => {
+  afterEach(() => closeExplanation())
+
+  it("the clip speed tag and an open explanation follow the language", () => {
+    const host = document.createElement("div")
+    document.body.append(host)
+    const controller = new ClipController(host, {adapter: fakeFactory().factory, context: "session"})
+    createClipPlayerView("cp", controller, document.body, {locked: new Set(["clip_speed"])})
+    controller.select(CLIP, {play: false})
+    expect(text("cp-pro-tag")).toBe("Pro")
+    openExplanation(document.getElementById("cp-speeds")!, "clip_speed")
+    expect(text("pro-explanation")).toContain("Parte do Pro.")
+
+    lang("en-US")
+
+    expect(text("cp-pro-tag")).toBe("Pro")
+    expect(document.querySelector("#pro-explanation .notice-title")?.textContent).toBe("Part of Pro.")
+    expect(text("pro-explanation")).toContain("Plays the video clip slower or faster")
+    expect(controller.state.rate).toBe(1)
+  })
+
+  it("the audio speed tag and an open explanation follow the language", () => {
+    const controller = new AudioController({adapter: fakeAudioFactory().factory})
+    const view = createAudioView(controller, document.body, {waveform: false, locked: new Set(["audio_speed"])})
+    view.setItems([ITEM])
+    controller.select(ITEM, {play: false})
+    expect(text("practice-audio-pro-tag")).toBe("Pro")
+    openExplanation(document.getElementById("practice-audio-speeds")!, "audio_speed")
+    expect(text("pro-explanation")).toContain("Parte do Pro.")
+
+    lang("en-US")
+
+    expect(text("practice-audio-pro-tag")).toBe("Pro")
+    expect(document.querySelector("#pro-explanation .notice-title")?.textContent).toBe("Part of Pro.")
+    expect(text("pro-explanation")).toContain("Plays the backing track slower or faster")
+    expect(controller.state.rate).toBe(1)
   })
 })
 

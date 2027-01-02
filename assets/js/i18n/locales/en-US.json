@@ -800,5 +800,17 @@
   "note_reader.in_use.title": "The microphone is in use.",
   "note_reader.in_use.text": "Another program or tab is using the microphone. Close it and try again. The rest of the session keeps working.",
   "note_reader.unsupported.title": "No microphone available in this browser.",
-  "note_reader.unsupported.text": "This browser can't open the microphone. Try an up-to-date Chrome, Edge, Firefox or Safari. The rest of the session keeps working."
+  "note_reader.unsupported.text": "This browser can't open the microphone. Try an up-to-date Chrome, Edge, Firefox or Safari. The rest of the session keeps working.",
+  "pro.tag": "Pro",
+  "pro.close": "Close",
+  "pro.explain.lead": "Part of Pro.",
+  "pro.explain.add_backing_audio": "Adds a backing track to the exercise, so you can practice along with it.",
+  "pro.explain.audio_speed": "Plays the backing track slower or faster without changing its pitch.",
+  "pro.explain.clip_speed": "Plays the video clip slower or faster while you practice a passage.",
+  "pro.explain.edit_caged": "Marks a CAGED shape and position on the fretboard diagram.",
+  "pro.explain.edit_drawings": "Lets you draw your own marks on the fretboard diagram.",
+  "pro.explain.edit_fretboard_regions": "Limits the fretboard diagram to a fret range or to notes per string.",
+  "pro.explain.note_reader": "Listens through the microphone and checks the notes you play.",
+  "pro.explain.speed_trainer": "Raises the metronome tempo step by step while you play.",
+  "pro.error.what_to_do": "Remove it, or keep it as it was."
 }

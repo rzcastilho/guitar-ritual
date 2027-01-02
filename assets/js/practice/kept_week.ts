@@ -37,6 +37,8 @@ export type KeptWeek = {
   csrf_token: string
   /** Kept takes allowed per exercise (068, R-08); absent when the account has no limit. */
   max_kept_takes?: number
+  /** The Pro tools the account lacked when the week was kept (069, FR-018); absent means none locked. */
+  locked_tools?: string[]
   schema: number
 }
 

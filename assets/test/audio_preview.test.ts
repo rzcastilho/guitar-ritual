@@ -123,3 +123,95 @@ describe("audio preview (#70)", () => {
     expect($("audio-preview-player-progress")!.hidden).toBe(true)
   })
 })
+
+describe("audio controls locked on Free (069, US4)", () => {
+  const LOCKED = JSON.stringify(["add_backing_audio", "edit_caged"])
+  const explanation = () => document.getElementById("pro-explanation")
+
+  function lockedPage(locked = LOCKED) {
+    const {form, container} = page()
+    container.dataset.lockedTools = locked
+    const list = document.getElementById("audio-list")!
+    list.dataset.proRow = ""
+    list.querySelector("li")!.insertAdjacentHTML(
+      "beforeend",
+      `<button type="button" id="audio-kind-k1">Reference</button>
+       <button type="button" id="audio-loop-k1" aria-pressed="false">Loop</button>
+       <button type="button" id="audio-remove-k1">Remove</button>`,
+    )
+    document.getElementById("audio-section")!.insertAdjacentHTML(
+      "beforeend",
+      `<fieldset id="audio-fields" data-pro-row><input name="audio[url]"><button type="submit" form="audio-form" id="add-audio">Add</button></fieldset>`,
+    )
+    document.body.insertAdjacentHTML("beforeend", `<form id="audio-form"></form>`)
+    const clicks: string[] = []
+    document.body.addEventListener("click", event => clicks.push((event.target as Element).closest("button")?.id ?? ""))
+    return {form, container, clicks}
+  }
+
+  afterEach(() => {
+    explanation()?.remove()
+    vi.useRealTimers()
+  })
+
+  it("tags Add and the row's kind and loop chips, not play or remove", () => {
+    const {container} = lockedPage()
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    for (const id of ["add-audio", "audio-kind-k1", "audio-loop-k1"]) expect($(`${id}-pro-tag`)?.textContent).toBe("Pro")
+    expect($("audio-preview-open-k1")!.querySelector(".tag")).toBeNull()
+    expect($("audio-remove-k1-pro-tag")).toBeNull()
+  })
+
+  it("Add opens the explanation after the fields and neither submits nor reaches other handlers", () => {
+    const {container, form} = lockedPage()
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    const submitted = vi.fn((event: Event) => event.preventDefault())
+    document.getElementById("audio-form")!.addEventListener("submit", submitted)
+
+    $("add-audio")!.click()
+    expect(explanation()?.dataset.capability).toBe("add_backing_audio")
+    expect($("audio-fields")!.nextElementSibling).toBe(explanation())
+    expect(submitted).not.toHaveBeenCalled()
+    expect(isDirty(form)).toBe(false)
+  })
+
+  it("a submit of the add form (Enter in a field) explains and never reaches the form handlers", () => {
+    const {container} = lockedPage()
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    const reached = vi.fn()
+    document.getElementById("audio-form")!.addEventListener("submit", reached)
+    document.getElementById("audio-form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))
+    expect(reached).not.toHaveBeenCalled()
+    expect(explanation()).not.toBeNull()
+  })
+
+  it("the kind toggle and loop chip explain without reaching other click handlers", () => {
+    const {container, clicks} = lockedPage()
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    $("audio-kind-k1")!.click()
+    expect(explanation()).not.toBeNull()
+    $("audio-loop-k1")!.click()
+    expect(document.querySelectorAll("#pro-explanation")).toHaveLength(1)
+    expect(clicks).toEqual([])
+  })
+
+  it("remove and play keep working", async () => {
+    const {container, clicks} = lockedPage()
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    $("audio-remove-k1")!.click()
+    expect(clicks).toEqual(["audio-remove-k1"])
+    open("k1").click()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(container.hidden).toBe(false)
+    expect(explanation()).toBeNull()
+  })
+
+  it("nothing locked: no tag and Add acts", () => {
+    const {container, clicks} = lockedPage("[]")
+    bindAudioPreview(container, {adapter: fakeAudioFactory().factory, waveform: false})
+    expect(document.querySelector("[id$='-pro-tag']")).toBeNull()
+    $("add-audio")!.click()
+    expect(clicks).toEqual(["add-audio"])
+    expect(explanation()).toBeNull()
+  })
+})

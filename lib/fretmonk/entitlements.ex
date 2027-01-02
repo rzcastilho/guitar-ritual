@@ -190,6 +190,19 @@ defmodule Fretmonk.Entitlements do
   def capability?(subject, capability),
     do: MapSet.member?(entry(subject).capabilities, capability)
 
+  @doc """
+  The capabilities of the Pro set the subject lacks, as sorted names (feature 069, FR-001): the
+  Pro tools a screen marks and explains. `[]` on Pro and on an unknown tier (which maps to Pro).
+  The `:view_*` capabilities are in every tier's set, so they are never listed.
+  """
+  @spec locked_tools(subject()) :: [String.t()]
+  def locked_tools(subject) do
+    @pro_capabilities
+    |> MapSet.difference(entry(subject).capabilities)
+    |> Enum.map(&Atom.to_string/1)
+    |> Enum.sort()
+  end
+
   @doc "A safety limit: the same for every account (FR-007), never `:unlimited`."
   @spec safety(safety_key()) :: pos_integer()
   def safety(key), do: Map.fetch!(@safety, key)

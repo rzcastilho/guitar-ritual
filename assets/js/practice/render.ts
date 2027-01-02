@@ -7,6 +7,7 @@ import {adjacentBlock, completedMinutes, entryOf, findBlock, summaryOf, totalMin
 import type {BlockStatus, DisplayStatus, PlanGroup, PracticeBlock, Session} from "./session"
 import type {Signature} from "./metronome"
 import {MAX_BPM, MIN_BPM, canStep} from "./tempo"
+import {CONTROL_CAPABILITY, isLocked, proTag, type Capability} from "../pro_tools"
 import {prefillTrainer, type AtTarget, type TrainerDraft, type TrainerField, type TrainerMode} from "./speed_trainer"
 import type {StepDelta} from "./tempo"
 import {formatClock} from "./timer"
@@ -314,6 +315,8 @@ export type MetronomeViewState = {
   soundBlocked: boolean
   /** Speed trainer (052); absent means Fixed mode with the default form. */
   trainer?: TrainerView
+  /** The Pro tools this account lacks (069): the speed trainer stays in place, marked Pro. */
+  locked?: ReadonlySet<Capability>
 }
 
 /** A speed-trainer run in progress, as the panel shows it: read-only settings and a meter. */
@@ -344,8 +347,9 @@ const TRAINER_FIELDS: TrainerField[] = ["start", "target", "increment", "bars"]
 const TRAINER_UNITS: Record<TrainerField, string | null> = {start: "bpm", target: "bpm", increment: "bpm", bars: null}
 
 /** The mode control: Fixed or Speed trainer, two native radios in a pill segmented control (02 § 2.3). */
-function renderTrainerMode(mode: TrainerMode): HTMLElement {
-  const fieldset = el("fieldset", {id: "metronome-mode", class: "metronome-signature metronome-mode"})
+function renderTrainerMode(mode: TrainerMode, locked: ReadonlySet<Capability> = new Set()): HTMLElement {
+  // `data-pro-row`: the Pro explanation opens right after this row, inside the metronome well.
+  const fieldset = el("fieldset", {id: "metronome-mode", class: "metronome-signature metronome-mode", "data-pro-row": ""})
   // The two options name themselves: the legend stays for assistive technology only.
   fieldset.append(el("legend", {class: "metronome-legend sr-only"}, t("practice.metronome.trainer.mode_legend")))
   const options = el("div", {class: "metronome-signature-options"})
@@ -356,6 +360,12 @@ function renderTrainerMode(mode: TrainerMode): HTMLElement {
     input.checked = mode === value
     const label = el("label", {for: id, class: "metronome-signature-option"})
     label.append(input, el("span", {}, t(`practice.metronome.trainer.mode_${value}`)))
+    if (value === "trainer" && isLocked(locked, CONTROL_CAPABILITY["metronome-mode"])) {
+      const tagId = "pro-tag-speed_trainer"
+      input.setAttribute("aria-describedby", tagId)
+      input.setAttribute("data-pro-locked", "true")
+      label.append(proTag(tagId))
+    }
     options.append(label)
   }
   return fieldset
@@ -682,7 +692,7 @@ export function renderMetronomePanel(state: MetronomeViewState): HTMLElement {
     steps,
     actions,
     signature,
-    renderTrainerMode(trainer.mode),
+    renderTrainerMode(trainer.mode, state.locked),
     renderTrainerForm(trainer),
     switches,
     shortcuts,
@@ -1001,7 +1011,7 @@ export function paintNoteReaderTrail(root: ParentNode, state: NoteReaderViewStat
 }
 
 /** The Note Reader well's panel (contracts/ui-note-reader.md § 2). */
-export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
+export function renderNoteReaderPanel(state: NoteReaderViewState, locked: ReadonlySet<Capability> = new Set()): HTMLElement {
   const active = state.phase === "starting" || state.phase === "listening"
   const section = el("section", {
     id: "note-reader",
@@ -1010,6 +1020,16 @@ export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
     "data-phase": state.phase,
     "data-has-reading": "false",
   })
+  // Locked (069): the well stays, marked Pro; the start controls open the explanation instead of the microphone.
+  const proLocked = isLocked(locked, CONTROL_CAPABILITY["note-reader"])
+  const gate = (button: HTMLElement): HTMLElement => {
+    if (!proLocked) return button
+    button.setAttribute("aria-describedby", "pro-tag-note_reader")
+    button.setAttribute("data-pro-locked", "true")
+    button.setAttribute("data-pro-row", "")
+    return button
+  }
+  if (proLocked) section.append(proTag("pro-tag-note_reader"))
   // The announcement is written only for a stable note (US2); it is always present so the region is registered.
   section.append(el("p", {id: "note-reader-announce", class: "practice-visually-hidden", role: "status", "aria-live": "polite"}))
 
@@ -1017,7 +1037,7 @@ export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
     section.append(
       el("span", {id: "note-reader-mic-icon", class: "note-reader-mic-icon hero-microphone", "aria-hidden": "true"}),
       el("p", {id: "note-reader-explanation", class: "note-reader-explanation"}, t("note_reader.permission.text")),
-      el("button", {type: "button", id: "note-reader-allow", class: "secondary-button note-reader-action"}, t("note_reader.permission.allow")),
+      gate(el("button", {type: "button", id: "note-reader-allow", class: "secondary-button note-reader-action"}, t("note_reader.permission.allow"))),
     )
     return section
   }
@@ -1030,7 +1050,7 @@ export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
     )
     const notice = el("div", {id: "note-reader-error", class: "notice notice-error", role: "alert", "data-cause": state.error})
     notice.append(errorIcon(), body)
-    section.append(notice, el("button", {type: "button", id: "note-reader-retry", class: "outline-button note-reader-action"}, t("note_reader.retry")))
+    section.append(notice, gate(el("button", {type: "button", id: "note-reader-retry", class: "outline-button note-reader-action"}, t("note_reader.retry"))))
     return section
   }
 
@@ -1054,7 +1074,7 @@ export function renderNoteReaderPanel(state: NoteReaderViewState): HTMLElement {
   section.append(
     active
       ? el("button", {type: "button", id: "note-reader-stop", class: "outline-button note-reader-action"}, t("note_reader.stop"))
-      : el("button", {type: "button", id: "note-reader-start", class: "secondary-button note-reader-action"}, t("note_reader.start")),
+      : gate(el("button", {type: "button", id: "note-reader-start", class: "secondary-button note-reader-action"}, t("note_reader.start"))),
   )
   paintNoteReaderReading(section, state.reading, state)
   paintNoteReaderTrail(section, state)

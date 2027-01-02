@@ -5,6 +5,7 @@
 
 import {t} from "../i18n/catalog"
 import {formatConfirmedAt} from "../i18n/format"
+import {parseLockedTools, type Capability} from "../pro_tools"
 import type {DayReply, EngineIO, LoadReply} from "./engine"
 import type {KeptDay, KeptWeek} from "./kept_week"
 import {parseMaxKeptTakes} from "./recorder_model"
@@ -21,6 +22,8 @@ export interface PracticeHost {
   planFrom?(): string | undefined
   /** The kept-takes limit the host knows (068): the kept week's; the live page reads the element's attribute. */
   maxKeptTakes?(): number | undefined
+  /** The Pro tools the host knows are locked (069): the kept week's; the live page reads the element's attribute. */
+  lockedTools?(): ReadonlySet<Capability>
   /** Today's opening for the device date. */
   load(date: string, weekday: number, onReply: (reply: LoadReply) => void): void
   /** Rest-day choice: the blocks of another weekday for the same device date. */
@@ -144,6 +147,9 @@ export function keptWeekHost(week: KeptWeek, options: {store?: PracticeStore} = 
     },
     maxKeptTakes() {
       return parseMaxKeptTakes(week.max_kept_takes)
+    },
+    lockedTools() {
+      return parseLockedTools(week.locked_tools)
     },
     planFrom() {
       const when = formatConfirmedAt(week.confirmed_at, new Date(), week.locale === "en" ? "en-US" : "pt-BR", week.time_zone)
