@@ -11263,6 +11263,11 @@ button.clip-thumb:hover .clip-thumb-play {
   color: inherit;
 }
 
+/* A payment row wraps its parts on a phone instead of pushing the page wider. */
+#payments .pro-list > li {
+  flex-wrap: wrap;
+}
+
 /* Spec 071: a receipt prints on its own: the shell, the notices and the controls are hidden. */
 @media print {
   body:has(#receipt) #top-bar,
