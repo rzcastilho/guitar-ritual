@@ -45,6 +45,8 @@ const exercisesSpecs = /\/(exercises|tablature)-.*\.spec\.ts$/;
 const diagramsSpecs = /\/(fretboard|chords)-.*\.spec\.ts$/;
 const mediaSpecs = /\/(clips-.*|clip-player-real|audio-.*)\.spec\.ts$/;
 const plansSpecs = /\/(plan-.*|plans-.*|progress.*)\.spec\.ts$/;
+const billingSpecs = /\/billing-.*\.spec\.ts$/;
+const billingSalesClosedSpec = specFile(["billing-sales-closed"]);
 
 const desktop = { ...devices["Desktop Chrome"] };
 
@@ -59,6 +61,7 @@ const otherSpecs = [
   diagramsSpecs,
   mediaSpecs,
   plansSpecs,
+  billingSpecs,
   templatesSpecs,
   gallerySpecs,
   communitySpecs,
@@ -89,6 +92,16 @@ const projects = [
   { name: "diagrams", testMatch: diagramsSpecs, use: desktop },
   { name: "media", testMatch: mediaSpecs, use: desktop },
   { name: "plans", testMatch: plansSpecs, use: desktop },
+  {
+    // Closes the shop that every other billing spec keeps open, so it runs alone on one worker and
+    // first (`billing` depends on it); each billing spec opens the shop again in its own setup.
+    name: "billing-sales-closed",
+    testMatch: billingSalesClosedSpec,
+    fullyParallel: false,
+    workers: 1,
+    use: desktop,
+  },
+  { name: "billing", testMatch: billingSpecs, testIgnore: billingSalesClosedSpec, use: desktop },
   {
     name: "shell",
     testIgnore: otherSpecs,
@@ -221,7 +234,10 @@ export default defineConfig({
     },
   },
   globalSetup: "./support/reset-templates.ts",
-  projects: projects.map((project) => ({ ...project, dependencies: dependenciesOf(project.name) })),
+  projects: projects.map((project) => ({
+    ...project,
+    dependencies: [...dependenciesOf(project.name), ...(project.name === "billing" ? ["billing-sales-closed"] : [])],
+  })),
   webServer: {
     command: "../scripts/e2e/start_prod.sh",
     url: `${baseURL}/health`,

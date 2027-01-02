@@ -38,7 +38,15 @@ config :fretmonk, FretmonkWeb.Endpoint,
 # Background jobs
 config :fretmonk, Oban,
   repo: Fretmonk.Repo,
-  queues: [default: 10, metrics: 5, reports: 1, reminders: 5, sign_in: 5],
+  queues: [
+    default: 10,
+    metrics: 5,
+    reports: 1,
+    reminders: 5,
+    sign_in: 5,
+    billing: 5,
+    billing_email: 5
+  ],
   plugins: [
     Oban.Plugins.Pruner,
     # Expired sessions and old plan changes are pruned once a day
@@ -53,7 +61,12 @@ config :fretmonk, Oban,
        {"* * * * *", Fretmonk.Reminders.Workers.Dispatch},
        {"0 4 * * *", Fretmonk.Reminders.Workers.PruneDays},
        # Sign-in links past their expiry and limit records older than an hour (spec 066, R-07)
-       {"*/15 * * * *", Fretmonk.Accounts.Workers.PruneSignInRecords}
+       {"*/15 * * * *", Fretmonk.Accounts.Workers.PruneSignInRecords},
+       # Paid periods that ran out and Pix codes past their time, each minute; Pix reminders hourly
+       # (spec 070, billing-api.md "Workers")
+       {"* * * * *", Fretmonk.Billing.Workers.EndPaidPeriods},
+       {"* * * * *", Fretmonk.Billing.Workers.ExpirePixCodes},
+       {"0 * * * *", Fretmonk.Billing.Workers.DispatchPixReminders}
      ]}
   ]
 
@@ -82,6 +95,28 @@ config :fretmonk, Fretmonk.Accounts.EmailSignIn,
 config :fretmonk, Fretmonk.Accounts.SignInMethods,
   proof_ttl: {15, :minute},
   notice_ttl: {15, :minute}
+
+# Prices in minor units (spec 070, R-04): the only place the numbers live, read by
+# `Fretmonk.Entitlements`. BRL is unset here, so sales cannot open until the team sets it.
+config :fretmonk, Fretmonk.Entitlements,
+  prices: %{
+    {:usd, :monthly} => 500,
+    {:usd, :yearly} => 3900,
+    {:brl, :monthly} => nil,
+    {:brl, :yearly} => nil
+  }
+
+# Sales open only when in-product cancelling exists (spec 070, R-03); feature 004 turns this on.
+config :fretmonk, :cancel_in_product, false
+
+# Payments (spec 070, R-01, R-02): the company adapter is chosen per env (config/runtime.exs for
+# prod, the simulator in dev/test/e2e); a Pix code is valid for 30 minutes.
+config :fretmonk, Fretmonk.Billing,
+  provider: Fretmonk.Billing.Stripe,
+  pix_code_ttl_s: 1800
+
+# The simulated payment company and its routes are compiled only where this is true
+config :fretmonk, :simulated_payments, false
 
 # Sign-in and session lifetimes (data-model.md section 6)
 config :fretmonk, Fretmonk.Accounts,

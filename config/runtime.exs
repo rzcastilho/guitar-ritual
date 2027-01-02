@@ -114,6 +114,23 @@ if config_env() in [:prod, :e2e] do
     from_email: System.get_env("SIGN_IN_FROM_EMAIL") || reminder_from_email || "no-reply@#{host}",
     message_stream: System.get_env("SIGN_IN_MESSAGE_STREAM", "outbound")
 
+  # Payments (spec 070, R-01): Stripe in prod; unset keys leave the company "not configured", which
+  # refuses to start a purchase. e2e keeps the simulated company from config/e2e.exs. The API base
+  # is optional, for a stand-in server.
+  stripe_settings =
+    [
+      secret_key: System.get_env("STRIPE_SECRET_KEY"),
+      webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET"),
+      api_base: System.get_env("STRIPE_API_BASE")
+    ]
+    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+
+  config :fretmonk, Fretmonk.Billing.Stripe, stripe_settings
+
+  if config_env() == :prod do
+    config :fretmonk, Fretmonk.Billing, provider: Fretmonk.Billing.Stripe
+  end
+
   cond do
     postmark_token ->
       config :fretmonk, Fretmonk.Reminders.Mailer,

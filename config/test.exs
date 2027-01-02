@@ -82,3 +82,25 @@ config :fretmonk, :youtube,
 config :fretmonk, Fretmonk.Reports,
   channel_url: "https://channel.test/reports",
   req_options: [plug: {Req.Test, Fretmonk.Reports.Channel}]
+
+# Payments (spec 070): working BRL placeholders (R$ 19,90 and R$ 149), cancelling counted as present
+# and the simulated company instead of Stripe
+config :fretmonk, Fretmonk.Entitlements,
+  prices: %{
+    {:usd, :monthly} => 500,
+    {:usd, :yearly} => 3900,
+    {:brl, :monthly} => 1990,
+    {:brl, :yearly} => 14900
+  }
+
+config :fretmonk,
+  cancel_in_product: true,
+  simulated_payments: true
+
+config :fretmonk, Fretmonk.Billing, provider: Fretmonk.Billing.SimulatedProvider
+
+# The real Stripe adapter talks to Req.Test stubs
+config :fretmonk, Fretmonk.Billing.Stripe,
+  secret_key: "sk_test_fretmonk",
+  webhook_secret: "whsec_test_fretmonk",
+  req_options: [plug: {Req.Test, Fretmonk.Billing.Stripe}]

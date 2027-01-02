@@ -77,4 +77,27 @@ defmodule FretmonkWeb.FormatTest do
       assert Gettext.get_locale(FretmonkWeb.Gettext) == "en"
     end
   end
+
+  describe "money/2" do
+    test "whole amounts drop the fraction" do
+      assert in_locale("en", fn -> Format.money(3900, :usd) end) == "US$39"
+      assert in_locale("pt_BR", fn -> Format.money(3900, :usd) end) == "US$39"
+      assert in_locale("pt_BR", fn -> Format.money(14_900, :brl) end) == "R$ 149"
+    end
+
+    test "cents use the language's separator" do
+      assert in_locale("pt_BR", fn -> Format.money(1990, :brl) end) == "R$ 19,90"
+      assert in_locale("en", fn -> Format.money(1990, :brl) end) == "R$ 19.90"
+      assert in_locale("en", fn -> Format.money(550, :usd) end) == "US$5.50"
+    end
+
+    test "pads single-digit cents and groups thousands" do
+      assert in_locale("en", fn -> Format.money(1_234_505, :usd) end) == "US$12,345.05"
+      assert in_locale("pt_BR", fn -> Format.money(1_234_505, :brl) end) == "R$ 12.345,05"
+    end
+
+    test "zero" do
+      assert in_locale("en", fn -> Format.money(0, :usd) end) == "US$0"
+    end
+  end
 end

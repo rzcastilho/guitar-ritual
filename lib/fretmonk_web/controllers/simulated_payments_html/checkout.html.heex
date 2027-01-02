@@ -1,0 +1,15 @@
+<main id="main" tabindex="-1" class="fm-container">
+  <h1>Simulated payment company</h1>
+  <p id="sim-pay-summary">
+    {@purchase.plan} · {@purchase.currency} · {@purchase.amount}
+  </p>
+  <.form
+    for={%{}}
+    id="simulated-payment-form"
+    action={~p"/__simulated_payments/checkout/#{@session}/decide"}
+  >
+    <button id="sim-pay" type="submit" name="action" value="pay">Pay</button>
+    <button id="sim-refuse" type="submit" name="action" value="refuse">Refuse the card</button>
+    <button id="sim-leave" type="submit" name="action" value="leave">Leave without paying</button>
+  </.form>
+</main>

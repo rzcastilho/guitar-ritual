@@ -1,0 +1,16 @@
+<Layouts.public centered>
+  <article class="prose-page">
+    <h1 id="pro-reminders-off-title">{gettext("pro.reminders.off.title")}</h1>
+    <p id="pro-reminders-off-text">{gettext("pro.reminders.off.body")}</p>
+    <.form
+      for={%{}}
+      id="pro-reminders-off-form"
+      action={~p"/pro/reminders/off/#{@token}"}
+      method="post"
+    >
+      <button id="pro-reminders-off-confirm" type="submit" class="primary-button">
+        {gettext("pro.reminders.off.confirm")}
+      </button>
+    </.form>
+  </article>
+</Layouts.public>

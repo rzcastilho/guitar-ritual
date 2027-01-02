@@ -109,6 +109,23 @@ Postmark setup, by hand:
 
 Only the account's own address (the one from Google sign-in) is ever a recipient. The email names no exercise, note or tempo. Real sending, real bounce reports, one-click unsubscribe and the email's look in real mail programs are checked by a person before the pull request is merged (`specs/063-practice-reminders/tasks.md`, "Pre-merge manual verification").
 
+## Pro payments (Stripe)
+
+Pro purchases (spec 070) go through Stripe. Three variables, all read in `config/runtime.exs`; none is needed to boot. Without `STRIPE_SECRET_KEY` the company counts as not configured and a purchase is refused before anything is created. Sales also stay closed until the team opens them (the `sales_state` row), all four prices are set and in-product cancelling exists (`:cancel_in_product`).
+
+| Variable | Needed | Meaning |
+|---|---|---|
+| `STRIPE_SECRET_KEY` | to sell | Secret API key of the Stripe account (a restricted key that can create Checkout Sessions, PaymentIntents and read subscriptions is enough). |
+| `STRIPE_WEBHOOK_SECRET` | to confirm | Signing secret (`whsec_...`) of the webhook endpoint below. Without it every call to the webhook fails verification and is dropped, so no payment is ever applied. |
+| `STRIPE_API_BASE` | no | Base URL of the Stripe API; default `https://api.stripe.com`. Only for a stand-in server in a rehearsal. |
+
+Stripe setup, by hand:
+
+- **Webhook endpoint**: `https://<PHX_HOST>/webhooks/payments/stripe`, with these events: `checkout.session.completed`, `checkout.session.expired`, `invoice.paid`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created` (`specs/070-subscribe-to-pro/contracts/webhook.md` section 2). Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`.
+- **Pix**: enable it in the Stripe account's payment methods (Brazil). The product shows the Pix code and QR image itself; it never uses Stripe's hosted Pix page.
+
+Card and bank data never reach the product or its logs, and webhook bodies are not stored. The real test purchase is checked by a person before sales open (`specs/070-subscribe-to-pro/tasks.md`, "Pre-merge manual verification").
+
 ## Running the image
 
 ```text

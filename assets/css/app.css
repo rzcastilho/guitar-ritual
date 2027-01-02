@@ -10994,3 +10994,264 @@ button.clip-thumb:hover .clip-thumb-play {
   opacity: 0.5;
   pointer-events: none;
 }
+
+/* Plans page (spec 070): the comparison, the offers, the choices and the honest summary. */
+.pro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-9);
+}
+
+.pro-comparison {
+  display: grid;
+  gap: var(--fm-space-7);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.pro-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-5);
+}
+
+.pro-column-pro {
+  border-color: var(--fm-color-accent-default);
+}
+
+.pro-column-title {
+  margin-block: 0;
+  font-family: var(--fm-font-family-display);
+  font-size: var(--fm-font-size-title);
+}
+
+.pro-tools-title {
+  margin-block: var(--fm-space-5) 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.pro-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fm-font-size-body-small);
+}
+
+.pro-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fm-space-5);
+}
+
+.pro-tools > li {
+  justify-content: flex-start;
+}
+
+.pro-free-forever {
+  margin-block: 0;
+  color: var(--fm-color-text-secondary);
+}
+
+.pro-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fm-space-7);
+}
+
+.pro-fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pro-legend {
+  padding: 0;
+  margin-block-end: var(--fm-space-4);
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-caption);
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.pro-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+}
+
+.pro-offer {
+  gap: var(--fm-space-5);
+}
+
+.pro-offer-price {
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.pro-summary {
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: var(--fm-space-7);
+  border-radius: var(--fm-radius-lg);
+  background: var(--fm-color-bg-raised);
+}
+
+.pro-summary-title {
+  margin-block: 0 var(--fm-space-5);
+  font-size: var(--fm-font-size-body-large);
+}
+
+.pro-summary-list {
+  display: grid;
+  gap: var(--fm-space-3);
+  margin: 0;
+}
+
+.pro-summary-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fm-space-5);
+}
+
+.pro-summary-list dt {
+  color: var(--fm-color-text-secondary);
+}
+
+.pro-summary-list dd {
+  margin: 0;
+  font-weight: var(--fm-font-weight-semibold);
+}
+
+.pro-summary-note {
+  margin-block: var(--fm-space-5) 0;
+  font-size: var(--fm-font-size-body-small);
+}
+
+.pro-check {
+  display: flex;
+  align-items: center;
+  gap: var(--fm-space-4);
+  font-size: var(--fm-font-size-body-small);
+}
+
+/* The checkbox is a 44-point target that draws a 20-point box, so the whole row can be pressed. */
+.pro-check > input {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--fm-size-target-min);
+  block-size: var(--fm-size-target-min);
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.pro-check > input::before,
+.pro-check > input::after {
+  grid-area: 1 / 1;
+}
+
+.pro-check > input::before {
+  content: "";
+  inline-size: var(--fm-space-9);
+  block-size: var(--fm-space-9);
+  box-sizing: border-box;
+  border: var(--fm-border-width-default) solid var(--fm-color-border-default);
+  border-radius: var(--fm-radius-sm);
+  background: var(--fm-color-bg-surface);
+}
+
+.pro-check > input:checked::before {
+  border-color: var(--fm-color-accent-default);
+  background: var(--fm-color-bg-selected);
+}
+
+.pro-check > input:checked::after {
+  content: "";
+  inline-size: var(--fm-space-3);
+  block-size: var(--fm-space-5);
+  box-sizing: border-box;
+  border: solid var(--fm-color-accent-default);
+  border-width: 0 var(--fm-border-width-emphasis) var(--fm-border-width-emphasis) 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.pro-check > input:focus-visible {
+  outline: var(--fm-focus-ring-width) solid var(--fm-focus-ring-color);
+  outline-offset: var(--fm-focus-ring-offset);
+}
+
+.pro-check > input:disabled {
+  opacity: 0.5;
+}
+
+.pro-hint,
+.pro-terms {
+  margin: 0;
+  color: var(--fm-color-text-secondary);
+  font-size: var(--fm-font-size-body-small);
+}
+
+.pro-hint:empty {
+  display: none;
+}
+
+/* A longer label wraps to a second line instead of pushing the page wider. */
+.pro-form .primary-button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.pro-form .primary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pix-pending {
+  display: grid;
+  gap: var(--fm-space-5);
+}
+
+.pix-grid {
+  display: grid;
+  gap: var(--fm-space-6);
+  align-items: start;
+}
+
+@media (min-width: 40rem) {
+  .pix-grid {
+    grid-template-columns: auto 1fr;
+  }
+}
+
+.pix-qr {
+  inline-size: 12.5rem;
+  block-size: 12.5rem;
+  /* A QR needs a light ground in both themes; this token is white in each. */
+  background: var(--fm-color-text-on-accent);
+  padding: var(--fm-space-3);
+  border-radius: var(--fm-radius-md);
+}
+
+.pix-code-block {
+  display: grid;
+  gap: var(--fm-space-3);
+  justify-items: start;
+}
+
+.pix-code {
+  inline-size: 100%;
+  resize: none;
+  font-family: var(--fm-font-family-mono);
+  font-size: var(--fm-font-size-body-small);
+  word-break: break-all;
+  padding: var(--fm-space-3);
+  border-radius: var(--fm-radius-md);
+  border: 1px solid var(--fm-color-border-control);
+  background: transparent;
+  color: inherit;
+}

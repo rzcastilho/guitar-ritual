@@ -56,6 +56,8 @@ defmodule FretmonkWeb.Endpoint do
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     length: 1_000_000,
+    # Keeps the raw bytes of the payment webhook only, for its signature (spec 070, R-05).
+    body_reader: {FretmonkWeb.Plugs.RawBody, :read_body, []},
     pass: ["*/*"],
     json_decoder: Phoenix.json_library()
 
