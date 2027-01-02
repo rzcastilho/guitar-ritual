@@ -622,9 +622,15 @@ test("L5, L7: the published plan's aside items share a center and library icons 
   await publishPlan(page, planId, { title: `Aside ${Date.now()}` });
   await page.goto(`/plan/${planId}`);
   const ids = ["#plan-published-link", "#plan-published", "#plan-update-publication", "#plan-withdraw", "#practice-today"];
-  const centers: number[] = [];
-  for (const id of ids) centers.push(centerY(await rect(page.locator(id))));
-  for (const c of centers) expect(Math.abs(c - centers[0])).toBeLessThanOrEqual(1);
+  // With the reach tag and its action (059) the aside may take more than one row: the items of a
+  // row share a center, and boxes that overlap vertically are on the same row.
+  const boxes = [];
+  for (const id of ids) boxes.push(await rect(page.locator(id)));
+  for (const a of boxes) {
+    for (const b of boxes) {
+      if (a.y < b.bottom && b.y < a.bottom) expect(Math.abs(centerY(a) - centerY(b))).toBeLessThanOrEqual(1);
+    }
+  }
   const icon = page.locator(".library-item-icon").first();
   await expect(icon).toBeVisible();
   const row = icon.locator("xpath=ancestor::*[contains(@class,'library-item')][1]");

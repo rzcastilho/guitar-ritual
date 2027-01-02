@@ -319,7 +319,8 @@ test.describe("US4 in English", () => {
       const owner = document.body.dataset.userId!;
       const open = (name: string, setup: (db: IDBDatabase) => void) =>
         new Promise<IDBDatabase>((resolve, reject) => {
-          const req = indexedDB.open(name, name === "guitar-ritual" ? 1 : 1);
+          // No version: the app may already have opened its own database at a newer one.
+          const req = indexedDB.open(name);
           req.onupgradeneeded = () => setup(req.result);
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);

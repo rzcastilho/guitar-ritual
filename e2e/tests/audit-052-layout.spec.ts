@@ -90,6 +90,8 @@ async function openSeededExercise(page: Page) {
   await page.locator("#exercises a[id^=edit-]").first().click();
   await expect(page.locator("#exercise-form")).toBeVisible();
   await expect(page.locator("#tablature-editor")).toBeAttached();
+  // The chord editor draws its box once its hook mounts: without the wait its overflow is missed.
+  await expect(page.locator("#chord-box")).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
