@@ -93,7 +93,9 @@ config :fretmonk, Fretmonk.Entitlements,
     {:usd, :yearly} => 3900,
     {:brl, :monthly} => 1990,
     {:brl, :yearly} => 14900
-  }
+  },
+  # Spec 071: the seller named on receipts (a placeholder company)
+  seller: %{name: "Fretmonk Dev Ltda", identification: "CNPJ 00.000.000/0001-00"}
 
 config :fretmonk,
   cancel_in_product: true,

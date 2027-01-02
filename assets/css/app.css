@@ -11131,6 +11131,13 @@ button.clip-thumb:hover .clip-thumb-play {
   font-size: var(--fm-font-size-body-small);
 }
 
+.pro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fm-space-4);
+  margin-block: var(--fm-space-5) 0;
+}
+
 .pro-check {
   display: flex;
   align-items: center;
@@ -11254,4 +11261,20 @@ button.clip-thumb:hover .clip-thumb-play {
   border: 1px solid var(--fm-color-border-control);
   background: transparent;
   color: inherit;
+}
+
+/* A payment row wraps its parts on a phone instead of pushing the page wider. */
+#payments .pro-list > li {
+  flex-wrap: wrap;
+}
+
+/* Spec 071: a receipt prints on its own: the shell, the notices and the controls are hidden. */
+@media print {
+  body:has(#receipt) #top-bar,
+  body:has(#receipt) #offline-banner,
+  body:has(#receipt) .flash-notice,
+  body:has(#receipt) #receipt-back,
+  body:has(#receipt) #print-receipt {
+    display: none;
+  }
 }

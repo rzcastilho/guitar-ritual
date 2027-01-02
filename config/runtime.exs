@@ -131,6 +131,15 @@ if config_env() in [:prod, :e2e] do
     config :fretmonk, Fretmonk.Billing, provider: Fretmonk.Billing.Stripe
   end
 
+  # Seller named on receipts (spec 071, FR-004). Unset, the seller name stays nil and sales cannot
+  # open; the grace, retry and wait values are in config/config.exs.
+  seller_name = System.get_env("SELLER_NAME")
+
+  if seller_name do
+    config :fretmonk, Fretmonk.Entitlements,
+      seller: %{name: seller_name, identification: System.get_env("SELLER_IDENTIFICATION")}
+  end
+
   cond do
     postmark_token ->
       config :fretmonk, Fretmonk.Reminders.Mailer,

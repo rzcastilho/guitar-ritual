@@ -24,6 +24,8 @@ defmodule Fretmonk.Billing.ProEntitlement do
     field :pix_reminders_on_at, :utc_datetime
     field :pix_reminders_off_at, :utc_datetime
     field :reminder_off_token_hash, :binary
+    field :pro_ended_at, :utc_datetime
+    field :pro_ended_reason, Ecto.Enum, values: [:cancelled, :renewal_failed, :pix_ended]
 
     timestamps(type: :utc_datetime)
   end
@@ -38,7 +40,9 @@ defmodule Fretmonk.Billing.ProEntitlement do
       :pix_reminder_for,
       :pix_reminders_on_at,
       :pix_reminders_off_at,
-      :reminder_off_token_hash
+      :reminder_off_token_hash,
+      :pro_ended_at,
+      :pro_ended_reason
     ])
     |> validate_required([:paid_until, :source])
     |> unique_constraint(:reminder_off_token_hash,

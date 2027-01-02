@@ -32,6 +32,11 @@ defmodule Fretmonk.Billing.Payment do
     field :covers_from, :utc_datetime
     field :covers_until, :utc_datetime
     field :confirmation_email_sent_at, :utc_datetime
+    field :state, Ecto.Enum, values: [:paid, :refunded, :disputed], default: :paid
+    field :plan, Ecto.Enum, values: [:monthly, :yearly]
+    # Short form of the card that paid; null for Pix. Never exported
+    field :card_brand, :string
+    field :card_last4, :string
 
     timestamps(type: :utc_datetime, updated_at: false)
   end
@@ -48,7 +53,10 @@ defmodule Fretmonk.Billing.Payment do
       :currency,
       :paid_at,
       :covers_from,
-      :covers_until
+      :covers_until,
+      :plan,
+      :card_brand,
+      :card_last4
     ])
     |> validate_required([
       :provider,
@@ -61,6 +69,7 @@ defmodule Fretmonk.Billing.Payment do
       :covers_until
     ])
     |> validate_number(:amount, greater_than: 0)
+    |> validate_format(:card_last4, ~r/\A[0-9]{4}\z/)
     |> validate_covers()
     |> unique_constraint(:provider_ref, name: :payments_provider_ref_index)
   end

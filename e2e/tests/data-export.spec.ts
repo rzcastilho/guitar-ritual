@@ -34,8 +34,8 @@ test("US1: the account menu leads to a one-click download with everything the us
   const text = await (await import("node:fs/promises")).readFile((await download.path())!, "utf8");
   const doc = JSON.parse(text) as Doc;
 
-  expect(Object.keys(doc)).toEqual(["format_version", "generated_at", "account", "exercises", "plans", "publications", "tempo_log", "sessions"]);
-  expect(doc.format_version).toBe(1);
+  expect(Object.keys(doc)).toEqual(["format_version", "generated_at", "account", "exercises", "plans", "publications", "tempo_log", "sessions", "billing"]);
+  expect(doc.format_version).toBe(2);
   expect(doc.exercises.length).toBeGreaterThanOrEqual(1);
   expect(doc.plans.length).toBeGreaterThanOrEqual(1);
   expect(doc.plans[0].blocks.length).toBe(3);
@@ -103,7 +103,7 @@ test("US2: an account with nothing of its own downloads a valid file with four e
 
   const doc = JSON.parse(await downloadText(page)) as Doc;
 
-  expect(Object.keys(doc)).toEqual(["format_version", "generated_at", "account", "exercises", "plans", "publications", "tempo_log", "sessions"]);
+  expect(Object.keys(doc)).toEqual(["format_version", "generated_at", "account", "exercises", "plans", "publications", "tempo_log", "sessions", "billing"]);
   expect(doc.exercises).toEqual([]);
   expect(doc.plans).toEqual([]);
   expect(doc.tempo_log).toEqual([]);

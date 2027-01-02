@@ -251,6 +251,210 @@ defmodule Fretmonk.Billing.StripeTest do
     end
   end
 
+  describe "subscription management (spec 071)" do
+    # Answers by `{method, path}` and tells the test what it received.
+    defp route(routes) do
+      test_pid = self()
+
+      Req.Test.stub(Stripe, fn conn ->
+        {form, conn} = read_form(conn)
+        query = URI.decode_query(conn.query_string)
+        send(test_pid, {:request, conn.method, conn.request_path, Map.merge(query, form)})
+
+        case Map.fetch(routes, {conn.method, conn.request_path}) do
+          {:ok, {status, body}} -> json(conn, status, body)
+          :error -> json(conn, 404, %{})
+        end
+      end)
+    end
+
+    test "cancel_at_period_end/1 and resume/1 set the flag on the subscription" do
+      route(%{{"POST", "/v1/subscriptions/sub_1"} => {200, %{"id" => "sub_1"}}})
+
+      assert :ok = Stripe.cancel_at_period_end("sub_1")
+
+      assert_receive {:request, "POST", "/v1/subscriptions/sub_1",
+                      %{"cancel_at_period_end" => "true"}}
+
+      assert :ok = Stripe.resume("sub_1")
+
+      assert_receive {:request, "POST", "/v1/subscriptions/sub_1",
+                      %{"cancel_at_period_end" => "false"}}
+    end
+
+    test "a company error or a timeout is :provider_unavailable" do
+      route(%{})
+      assert {:error, :provider_unavailable} = Stripe.cancel_at_period_end("sub_1")
+      assert {:error, :provider_unavailable} = Stripe.resume("sub_1")
+
+      Req.Test.stub(Stripe, fn conn -> Req.Test.transport_error(conn, :timeout) end)
+      assert {:error, :provider_unavailable} = Stripe.cancel_at_period_end("sub_1")
+    end
+
+    test "schedule_switch/2 creates the price once, then a two-phase schedule without proration" do
+      at = ~U[2027-02-01 10:00:00Z]
+
+      route(%{
+        {"GET", "/v1/prices"} => {200, %{"data" => []}},
+        {"POST", "/v1/prices"} => {200, %{"id" => "price_new"}},
+        {"POST", "/v1/subscription_schedules"} =>
+          {200,
+           %{
+             "id" => "sub_sched_1",
+             "phases" => [
+               %{"start_date" => 1_767_000_000, "items" => [%{"price" => "price_old"}]}
+             ]
+           }},
+        {"POST", "/v1/subscription_schedules/sub_sched_1"} => {200, %{"id" => "sub_sched_1"}}
+      })
+
+      assert {:ok, %{schedule_ref: "sub_sched_1"}} =
+               Stripe.schedule_switch("sub_1", %{
+                 plan: :yearly,
+                 currency: :brl,
+                 amount: 14_900,
+                 effective_at: at
+               })
+
+      assert_receive {:request, "GET", "/v1/prices", lookup}
+      assert Enum.any?(Map.values(lookup), &(&1 == "fretmonk_brl_yearly_14900"))
+
+      assert_receive {:request, "POST", "/v1/prices", price}
+      assert price["unit_amount"] == "14900"
+      assert price["currency"] == "brl"
+      assert price["recurring[interval]"] == "year"
+      assert price["lookup_key"] == "fretmonk_brl_yearly_14900"
+
+      assert_receive {:request, "POST", "/v1/subscription_schedules",
+                      %{"from_subscription" => "sub_1"}}
+
+      assert_receive {:request, "POST", "/v1/subscription_schedules/sub_sched_1", phases}
+      assert phases["proration_behavior"] == "none"
+      assert phases["phases[0][items][0][price]"] == "price_old"
+      assert phases["phases[0][end_date]"] == Integer.to_string(DateTime.to_unix(at))
+      assert phases["phases[1][items][0][price]"] == "price_new"
+    end
+
+    test "schedule_switch/2 reuses a price that already exists" do
+      route(%{
+        {"GET", "/v1/prices"} => {200, %{"data" => [%{"id" => "price_found"}]}},
+        {"POST", "/v1/subscription_schedules"} =>
+          {200,
+           %{
+             "id" => "sub_sched_2",
+             "phases" => [%{"start_date" => 1, "items" => [%{"price" => "p"}]}]
+           }},
+        {"POST", "/v1/subscription_schedules/sub_sched_2"} => {200, %{}}
+      })
+
+      assert {:ok, %{schedule_ref: "sub_sched_2"}} =
+               Stripe.schedule_switch("sub_1", %{
+                 plan: :monthly,
+                 currency: :usd,
+                 amount: 500,
+                 effective_at: ~U[2027-02-01 10:00:00Z]
+               })
+
+      refute_received {:request, "POST", "/v1/prices", _}
+    end
+
+    test "unschedule_switch/2 releases the schedule" do
+      route(%{{"POST", "/v1/subscription_schedules/sub_sched_1/release"} => {200, %{}}})
+
+      assert :ok = Stripe.unschedule_switch("sub_1", "sub_sched_1")
+      assert_receive {:request, "POST", "/v1/subscription_schedules/sub_sched_1/release", _}
+    end
+
+    test "start_card_change/2 opens a setup-mode Checkout Session for the customer" do
+      route(%{
+        {"GET", "/v1/subscriptions/sub_1"} => {200, %{"customer" => "cus_1"}},
+        {"POST", "/v1/checkout/sessions"} =>
+          {200,
+           %{"id" => "cs_setup_1", "url" => "https://checkout.stripe.test/c/setup/cs_setup_1"}}
+      })
+
+      assert {:ok,
+              %{
+                session_ref: "cs_setup_1",
+                redirect_url: "https://checkout.stripe.test/c/setup/cs_setup_1"
+              }} =
+               Stripe.start_card_change("sub_1", %{
+                 success_url: "https://fretmonk.test/back",
+                 cancel_url: "https://fretmonk.test/back?canceled=1"
+               })
+
+      assert_receive {:request, "POST", "/v1/checkout/sessions", form}
+      assert form["mode"] == "setup"
+      assert form["customer"] == "cus_1"
+      assert form["success_url"] == "https://fretmonk.test/back"
+      assert form["setup_intent_data[metadata][subscription_ref]"] == "sub_1"
+      refute Map.has_key?(form, "line_items[0][quantity]")
+    end
+
+    test "attach_card/2 sets the default card and returns only brand and last four" do
+      route(%{
+        {"GET", "/v1/setup_intents/seti_1"} =>
+          {200,
+           %{
+             "payment_method" => %{
+               "id" => "pm_1",
+               "card" => %{"brand" => "visa", "last4" => "4242", "exp_month" => 1}
+             }
+           }},
+        {"POST", "/v1/subscriptions/sub_1"} => {200, %{}}
+      })
+
+      assert {:ok, card} = Stripe.attach_card("sub_1", "seti_1")
+      assert card == %{brand: "visa", last4: "4242"}
+
+      assert_receive {:request, "POST", "/v1/subscriptions/sub_1",
+                      %{"default_payment_method" => "pm_1"}}
+    end
+
+    test "retry_open_invoice/1 pays an invoice, or the latest invoice of a subscription" do
+      route(%{
+        {"POST", "/v1/invoices/in_1/pay"} => {200, %{}},
+        {"GET", "/v1/subscriptions/sub_1"} => {200, %{"latest_invoice" => "in_1"}}
+      })
+
+      assert :ok = Stripe.retry_open_invoice("in_1")
+      assert_receive {:request, "POST", "/v1/invoices/in_1/pay", _}
+
+      assert :ok = Stripe.retry_open_invoice("sub_1")
+      assert_receive {:request, "GET", "/v1/subscriptions/sub_1", _}
+      assert_receive {:request, "POST", "/v1/invoices/in_1/pay", _}
+    end
+
+    test "fetch_subscription/1 reduces the company's answer" do
+      route(%{
+        {"GET", "/v1/subscriptions/sub_1"} =>
+          {200,
+           %{
+             "status" => "active",
+             "cancel_at_period_end" => true,
+             "items" => %{"data" => [%{"current_period_end" => 1_770_000_000}]},
+             "schedule" => "sub_sched_1",
+             "default_payment_method" => %{"card" => %{"brand" => "visa", "last4" => "4242"}}
+           }}
+      })
+
+      assert {:ok,
+              %{
+                status: "active",
+                cancel_at_period_end: true,
+                current_period_end: ~U[2026-02-02 02:40:00Z],
+                schedule_ref: "sub_sched_1",
+                card_brand: "visa",
+                card_last4: "4242"
+              }} = Stripe.fetch_subscription("sub_1")
+    end
+
+    test "fetch_subscription/1 with a body it does not understand is unavailable" do
+      route(%{{"GET", "/v1/subscriptions/sub_1"} => {200, %{"status" => "active"}}})
+      assert {:error, :provider_unavailable} = Stripe.fetch_subscription("sub_1")
+    end
+  end
+
   describe "without a secret key" do
     setup do
       previous = Application.get_env(:fretmonk, Stripe)
@@ -273,6 +477,10 @@ defmodule Fretmonk.Billing.StripeTest do
       assert {:error, :not_configured} = Stripe.start_pix(%{@purchase | method: :pix}, 1800)
       assert {:error, :not_configured} = Stripe.void(@purchase)
       assert {:error, :not_configured} = Stripe.cancel_subscription("sub_1")
+      assert {:error, :not_configured} = Stripe.cancel_at_period_end("sub_1")
+      assert {:error, :not_configured} = Stripe.resume("sub_1")
+      assert {:error, :not_configured} = Stripe.retry_open_invoice("in_1")
+      assert {:error, :not_configured} = Stripe.fetch_subscription("sub_1")
       refute_received :called
     end
   end

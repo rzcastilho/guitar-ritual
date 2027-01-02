@@ -167,4 +167,43 @@ defmodule Fretmonk.Billing.PrivacyTest do
     assert reloaded.pix_code == nil
     assert reloaded.pix_qr_url == nil
   end
+
+  describe "a card change (spec 071, SC-009)" do
+    alias Fretmonk.Billing.{Subscription, SubscriptionEvent}
+    alias Fretmonk.Billing.SimulatedProvider.Store
+
+    test "only the brand and the last four are stored or logged", %{user: user} do
+      Store.reset()
+      sub = Fretmonk.SubscriptionFixtures.card_account!(user)
+      Store.put_session("cs_setup_private", %{card: %{brand: "visa", last4: "1881"}})
+
+      event =
+        Fretmonk.BillingFixtures.event(%{}, "checkout.session.completed", %{
+          "id" => "cs_setup_private",
+          "mode" => "setup",
+          "setup_intent" => "seti_cs_setup_private",
+          "customer_email" => "buyer@example.com",
+          "payment_method" => %{"card" => %{"number" => "4242424242424242", "last4" => "1881"}},
+          "metadata" => %{"subscription_ref" => sub.provider_subscription_ref}
+        })
+
+      reduced = reduced(event)
+      refute inspect(reduced) =~ "4242424242424242"
+      refute inspect(reduced) =~ "buyer@example.com"
+
+      log = capture_log(fn -> Billing.apply_event(reduced) end)
+      for value <- @secret_values -- ["4242"], do: refute(log =~ value)
+
+      stored = inspect(Repo.all(SubscriptionEvent)) <> inspect(all_enqueued())
+      for value <- ["4242424242424242", "buyer@example.com"], do: refute(stored =~ value)
+
+      assert %{card_brand: "visa", card_last4: "1881"} = Repo.get!(Subscription, sub.id)
+    end
+
+    test "the address and the params of the card return carry no card field" do
+      fields = Subscription.__schema__(:fields)
+      forbidden = [:card_number, :number, :cvc, :cvv, :expiry, :exp_month, :exp_year, :holder]
+      assert fields -- forbidden == fields
+    end
+  end
 end

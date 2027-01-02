@@ -31,13 +31,13 @@ defmodule Fretmonk.DataExportTest do
     assert %Jason.OrderedObject{values: values} = Jason.decode!(json, objects: :ordered_objects)
 
     assert Keyword.keys(Enum.map(values, fn {k, v} -> {String.to_atom(k), v} end)) ==
-             ~w(format_version generated_at account exercises plans publications tempo_log sessions)a
+             ~w(format_version generated_at account exercises plans publications tempo_log sessions billing)a
   end
 
   test "lists everything the user owns", %{scope: scope, seeded: seeded} do
     doc = scope |> export() |> decode()
 
-    assert doc["format_version"] == 1
+    assert doc["format_version"] == 2
     assert doc["generated_at"] == "2026-12-12T23:59:58Z"
     ids = MapSet.new(doc["exercises"], & &1["id"])
     assert Enum.all?(Map.values(seeded.exercises), &MapSet.member?(ids, &1.id))
@@ -110,7 +110,7 @@ defmodule Fretmonk.DataExportTest do
     test "states the stored tier, pro for a default account", %{scope: scope} do
       doc = scope |> export() |> decode()
       assert doc["account"]["tier"] == "pro"
-      assert doc["format_version"] == 1
+      assert doc["format_version"] == 2
     end
 
     test "states free for an account set to Free", %{scope: scope} do
@@ -122,7 +122,7 @@ defmodule Fretmonk.DataExportTest do
       free_scope = scope_fixture(Repo.get!(Fretmonk.Accounts.User, scope.user.id))
       doc = free_scope |> export() |> decode()
       assert doc["account"]["tier"] == "free"
-      assert doc["format_version"] == 1
+      assert doc["format_version"] == 2
     end
 
     test "places tier after sign_in_methods and before created_at", %{scope: scope} do
@@ -144,7 +144,7 @@ defmodule Fretmonk.DataExportTest do
       assert doc["generated_at"] == "2026-12-12T23:59:58Z"
 
       assert Map.keys(doc) |> Enum.sort() ==
-               ~w(account exercises format_version generated_at plans publications sessions tempo_log)
+               ~w(account billing exercises format_version generated_at plans publications sessions tempo_log)
     end
   end
 
@@ -208,7 +208,7 @@ defmodule Fretmonk.DataExportTest do
       )
 
     doc = scope |> export() |> decode()
-    assert doc["format_version"] == 1
+    assert doc["format_version"] == 2
 
     exported = Enum.find(doc["exercises"], &(&1["id"] == exercise.id))
 
@@ -492,7 +492,7 @@ defmodule Fretmonk.DataExportTest do
       )
 
     doc = scope |> export() |> decode()
-    assert doc["format_version"] == 1
+    assert doc["format_version"] == 2
     assert Enum.all?(doc["exercises"], &is_list(&1["chords"]))
     exported = Enum.find(doc["exercises"], &(&1["id"] == chorded.id))
     assert [%{"name" => "Am", "strings" => [_ | _]}] = exported["chords"]
@@ -514,7 +514,7 @@ defmodule Fretmonk.DataExportTest do
     exported = Enum.find(doc["exercises"], &(&1["id"] == intervals.id))
     assert exported["chord_label_mode"] == "intervals"
     assert [%{"root" => "A", "variation" => "m7"}] = exported["chords"]
-    assert doc["format_version"] == 1
+    assert doc["format_version"] == 2
   end
 
   test "the legacy fretboard_scales tool is not exported", %{scope: scope} do
@@ -606,7 +606,7 @@ defmodule Fretmonk.DataExportTest do
       doc = decode(json)
 
       assert Map.keys(doc) |> Enum.sort() ==
-               ~w(account exercises format_version generated_at plans publications sessions tempo_log)
+               ~w(account billing exercises format_version generated_at plans publications sessions tempo_log)
 
       refute json =~ "feature_use"
       refute json =~ "recorder\""
@@ -673,6 +673,121 @@ defmodule Fretmonk.DataExportTest do
       # The stored activation, not the effective one the tier shows.
       assert Enum.count(free["plans"], & &1["active"]) ==
                Enum.count(pro["plans"], & &1["active"])
+    end
+  end
+
+  describe "billing section (spec 071, FR-021)" do
+    import Fretmonk.BillingFixtures, only: [free!: 1]
+    import Fretmonk.SubscriptionFixtures
+
+    test "a never-paid account exports empty lists and the format version", %{scope: scope} do
+      doc = scope |> export() |> decode()
+
+      assert doc["format_version"] == 2
+      assert doc["billing"] == %{"subscriptions" => [], "payments" => []}
+    end
+
+    test "the billing section closes the document, after the sessions", %{scope: scope} do
+      assert %Jason.OrderedObject{values: values} =
+               scope |> export() |> Jason.decode!(objects: :ordered_objects)
+
+      assert values |> List.last() |> elem(0) == "billing"
+    end
+
+    test "a subscriber exports the subscription and every payment, as plain data" do
+      user = free!(Fretmonk.AccountsFixtures.user_fixture())
+      scope = scope_fixture(user)
+      sub = card_account!(user, plan: :yearly, amount: 4900, currency: :usd)
+      switch = scheduled_switch!(sub, to_plan: :monthly, amount: 500)
+
+      doc = scope |> export() |> decode()
+
+      assert %{"subscriptions" => [subscription], "payments" => [payment]} = doc["billing"]
+
+      assert %{"plan" => "yearly", "state" => "active", "currency" => "usd", "amount" => 4900} =
+               subscription
+
+      assert subscription["current_period_end"] ==
+               sub.current_period_end |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+
+      assert subscription["next_charge_at"] == subscription["current_period_end"]
+      assert subscription["ended_at"] == nil
+      assert subscription["cancel_effective_at"] == nil
+
+      assert %{"to_plan" => "monthly", "amount" => 500, "currency" => "usd"} =
+               subscription["scheduled_switch"]
+
+      assert switch.state == :scheduled
+
+      assert %{"amount" => 4900, "currency" => "usd", "plan" => "yearly", "method" => "card"} =
+               payment
+
+      assert payment["state"] == "paid"
+      assert is_binary(payment["paid_at"])
+    end
+
+    test "an ended subscription carries its reason and date" do
+      user = free!(Fretmonk.AccountsFixtures.user_fixture())
+      scope = scope_fixture(user)
+      ended_account!(user, :renewal_failed)
+
+      doc = scope |> export() |> decode()
+
+      assert [
+               %{"state" => "ended", "ended_reason" => "renewal_failed", "next_charge_at" => nil} =
+                 ended
+             ] =
+               doc["billing"]["subscriptions"]
+
+      assert is_binary(ended["ended_at"])
+      assert [%{"method" => "card"}] = doc["billing"]["payments"]
+    end
+
+    test "a Pix payer exports the payment and no subscription" do
+      user = free!(Fretmonk.AccountsFixtures.user_fixture())
+      pix_account!(user, DateTime.add(DateTime.utc_now(:second), 10, :day))
+
+      doc = user |> scope_fixture() |> export() |> decode()
+
+      assert doc["billing"]["subscriptions"] == []
+
+      assert [%{"method" => "pix", "currency" => "brl", "state" => "paid"}] =
+               doc["billing"]["payments"]
+    end
+
+    test "carries no card brand, last four digits or company reference" do
+      user = free!(Fretmonk.AccountsFixtures.user_fixture())
+      scope = scope_fixture(user)
+      sub = card_account!(user)
+      payment = Repo.one!(from p in Fretmonk.Billing.Payment, where: p.subscription_id == ^sub.id)
+
+      json = export(scope)
+      doc = decode(json)
+
+      refute json =~ "visa"
+      refute json =~ "4242"
+      refute json =~ sub.provider_subscription_ref
+      refute json =~ payment.provider_ref
+      refute json =~ "card_brand"
+      refute json =~ "card_last4"
+      refute json =~ "provider"
+
+      assert doc["billing"]["subscriptions"] |> hd() |> Map.keys() |> Enum.sort() ==
+               ~w(amount ended_at ended_reason next_charge_at plan scheduled_switch started_at state)
+               |> Kernel.++(~w(cancel_effective_at currency current_period_end))
+               |> Enum.sort()
+
+      assert doc["billing"]["payments"] |> hd() |> Map.keys() |> Enum.sort() ==
+               ~w(amount covers_from covers_until currency method paid_at plan state)
+    end
+
+    test "only the account's own payments are exported" do
+      user = free!(Fretmonk.AccountsFixtures.user_fixture())
+      other = free!(Fretmonk.AccountsFixtures.user_fixture())
+      card_account!(other)
+
+      assert user |> scope_fixture() |> export() |> decode() |> get_in(["billing", "payments"]) ==
+               []
     end
   end
 end

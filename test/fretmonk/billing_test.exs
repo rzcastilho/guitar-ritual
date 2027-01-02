@@ -1,5 +1,5 @@
 defmodule Fretmonk.BillingTest do
-  use Fretmonk.DataCase, async: true
+  use Fretmonk.DataCase, async: false
   use Oban.Testing, repo: Fretmonk.Repo
 
   import Fretmonk.AccountsFixtures

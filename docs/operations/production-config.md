@@ -111,18 +111,23 @@ Only the account's own address (the one from Google sign-in) is ever a recipient
 
 ## Pro payments (Stripe)
 
-Pro purchases (spec 070) go through Stripe. Three variables, all read in `config/runtime.exs`; none is needed to boot. Without `STRIPE_SECRET_KEY` the company counts as not configured and a purchase is refused before anything is created. Sales also stay closed until the team opens them (the `sales_state` row), all four prices are set and in-product cancelling exists (`:cancel_in_product`).
+Pro purchases (spec 070) go through Stripe. Five variables, all read in `config/runtime.exs`; none is needed to boot. Without `STRIPE_SECRET_KEY` the company counts as not configured and a purchase is refused before anything is created. Sales also stay closed until the team opens them (the `sales_state` row), all four prices are set and in-product cancelling exists (`:cancel_in_product`).
 
 | Variable | Needed | Meaning |
 |---|---|---|
 | `STRIPE_SECRET_KEY` | to sell | Secret API key of the Stripe account (a restricted key that can create Checkout Sessions, PaymentIntents and read subscriptions is enough). |
 | `STRIPE_WEBHOOK_SECRET` | to confirm | Signing secret (`whsec_...`) of the webhook endpoint below. Without it every call to the webhook fails verification and is dropped, so no payment is ever applied. |
 | `STRIPE_API_BASE` | no | Base URL of the Stripe API; default `https://api.stripe.com`. Only for a stand-in server in a rehearsal. |
+| `SELLER_NAME` | to sell | Name of the seller printed on every receipt (spec 071). Unset, sales cannot open. |
+| `SELLER_IDENTIFICATION` | no | Tax identification of the seller (for Brazil, the CNPJ or CPF), printed under the name on receipts. |
 
 Stripe setup, by hand:
 
 - **Webhook endpoint**: `https://<PHX_HOST>/webhooks/payments/stripe`, with these events: `checkout.session.completed`, `checkout.session.expired`, `invoice.paid`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created` (`specs/070-subscribe-to-pro/contracts/webhook.md` section 2). Copy the endpoint's signing secret into `STRIPE_WEBHOOK_SECRET`.
 - **Pix**: enable it in the Stripe account's payment methods (Brazil). The product shows the Pix code and QR image itself; it never uses Stripe's hosted Pix page.
+- **Webhook events added by spec 071**: add `invoice.payment_failed` (a renewal failed: opens the 7-day grace), `customer.subscription.updated` (a cancellation or plan switch was applied at the company) and, in `setup` mode, `checkout.session.completed` and `checkout.session.expired` (the card change finished or was abandoned; the first two are already on the endpoint for purchases, the product tells the two uses apart by the session mode). Without them a failed renewal or a card change is never seen by the product.
+- **Retry schedule for failed renewals** (Billing settings, subscriptions and emails, "Manage failed payments"): turn Smart Retries off and use a custom schedule of at least three retries, the last one within the final 24 hours of the 7 days after the due date (for example days 1, 3, 5 and 7 after the due date), then choose "leave the subscription past due". The product, not Stripe, ends the grace: its per-minute job `ExpireRenewalGraces` moves the account to Free at exactly the 7th day and cancels the subscription at the company, so a retry after that day can never charge the card again. The 7 days and the minimum of three retries are held in `config/config.exs` (`Fretmonk.Entitlements`: `renewal_grace_days`, `minimum_renewal_retries`); changing the Stripe schedule without them leaves the customer's notice out of step with the charges.
+- **Seller on receipts**: set `SELLER_NAME` (and `SELLER_IDENTIFICATION`) before opening sales. Receipts are read from the product's own payment rows, so they need no Stripe setting. The wait for Stripe on a screen action (`provider_wait_ms`, 5 seconds) is in the same config block; past it the action answers "not done" and nothing is written.
 
 Card and bank data never reach the product or its logs, and webhook bodies are not stored. The real test purchase is checked by a person before sales open (`specs/070-subscribe-to-pro/tasks.md`, "Pre-merge manual verification").
 

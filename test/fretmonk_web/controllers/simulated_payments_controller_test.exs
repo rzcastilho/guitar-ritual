@@ -1,5 +1,5 @@
 defmodule FretmonkWeb.SimulatedPaymentsControllerTest do
-  use FretmonkWeb.ConnCase, async: true
+  use FretmonkWeb.ConnCase, async: false
   use Oban.Testing, repo: Fretmonk.Repo
 
   import Fretmonk.AccountsFixtures

@@ -3,7 +3,8 @@ defmodule Fretmonk.Billing.Sales do
   Whether Pro may be bought (spec 070, R-03; contracts/billing-api.md "Sales").
 
   Sales are open only when the stored switch is on **and** the product can honour a purchase:
-  all four prices are set and cancelling exists in the product. The switch starts closed and no
+  all four prices are set, cancelling exists in the product and the seller is named (spec 071,
+  R-14: a receipt must name who sold). The switch starts closed and no
   product route writes it; `put/2` is for team tooling and tests.
   """
   import Ecto.Query, only: [from: 2]
@@ -15,12 +16,13 @@ defmodule Fretmonk.Billing.Sales do
   @spec open?() :: boolean()
   def open?, do: stored_open?() and openable?()
 
-  @doc "True when all four prices are set and cancelling exists in the product."
+  @doc "True when all four prices are set, cancelling exists in the product and the seller is named."
   @spec openable?() :: boolean()
   def openable?,
     do:
       Entitlements.prices_set?() and
-        Application.get_env(:fretmonk, :cancel_in_product, false) == true
+        Application.get_env(:fretmonk, :cancel_in_product, false) == true and
+        seller_named?()
 
   @doc "Turns the stored switch on or off; `changed_by` is free text (`\"mix\"`, `\"test\"`)."
   @spec put(boolean(), String.t()) :: :ok
@@ -32,6 +34,13 @@ defmodule Fretmonk.Billing.Sales do
     )
 
     :ok
+  end
+
+  defp seller_named? do
+    case Entitlements.seller().name do
+      name when is_binary(name) -> String.trim(name) != ""
+      _ -> false
+    end
   end
 
   defp stored_open? do

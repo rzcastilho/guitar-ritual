@@ -429,6 +429,112 @@ defmodule Fretmonk.Billing.ApplyEventTest do
     end
   end
 
+  describe "a cancelled subscription (spec 071)" do
+    setup %{purchase: purchase} do
+      apply!(invoice_paid(purchase))
+      %{subscription: Repo.one!(Subscription)}
+    end
+
+    defp cancel!(subscription) do
+      subscription
+      |> Ecto.Changeset.change(
+        cancel_requested_at: DateTime.utc_now(:second),
+        cancel_effective_at: subscription.current_period_end
+      )
+      |> Repo.update!()
+    end
+
+    test "subscription.deleted records when it ended and that it was a cancellation", %{
+      subscription: subscription
+    } do
+      cancel!(subscription)
+      apply!(event(%{}, "customer.subscription.deleted", %{"id" => "sub_1"}))
+
+      assert %Subscription{state: :ended, ended_reason: :cancelled, ended_at: %DateTime{}} =
+               Repo.one(Subscription)
+    end
+
+    test "a reason already set is kept, and a repeat changes nothing", %{
+      subscription: subscription
+    } do
+      subscription |> Ecto.Changeset.change(ended_reason: :renewal_failed) |> Repo.update!()
+      apply!(event(%{}, "customer.subscription.deleted", %{"id" => "sub_1"}))
+      %Subscription{ended_at: ended_at} = Repo.one(Subscription)
+
+      apply!(event(%{}, "customer.subscription.deleted", %{"id" => "sub_1"}))
+
+      assert %Subscription{state: :ended, ended_reason: :renewal_failed, ended_at: ^ended_at} =
+               Repo.one(Subscription)
+    end
+
+    test "EndPaidPeriods records why and when Pro ended, with sales open", %{
+      user: user,
+      subscription: subscription
+    } do
+      cancel!(subscription)
+      apply!(event(%{}, "customer.subscription.deleted", %{"id" => "sub_1"}))
+      Fretmonk.Billing.Sales.put(true, "test")
+
+      past = DateTime.add(DateTime.utc_now(:second), -60, :second)
+
+      Repo.update_all(from(e in ProEntitlement, where: e.user_id == ^user.id),
+        set: [paid_until: past]
+      )
+
+      assert Billing.end_paid_periods() == 1
+
+      assert tier(user) == :free
+
+      assert %ProEntitlement{pro_ended_reason: :cancelled, pro_ended_at: %DateTime{}} =
+               entitlement(user)
+    end
+
+    test "with sales closed the subscription ends but Pro stays (R-13)", %{
+      user: user,
+      subscription: subscription
+    } do
+      cancel!(subscription)
+      apply!(event(%{}, "customer.subscription.deleted", %{"id" => "sub_1"}))
+
+      assert Billing.end_paid_periods() == 0
+      assert tier(user) == :pro
+      assert %ProEntitlement{pro_ended_at: nil, pro_ended_reason: nil} = entitlement(user)
+      assert %Subscription{state: :ended} = Repo.one(Subscription)
+    end
+
+    test "subscription.updated corrects a row that disagrees with the company", %{
+      subscription: subscription
+    } do
+      apply!(
+        event(%{}, "customer.subscription.updated", %{
+          "id" => "sub_1",
+          "status" => "active",
+          "cancel_at_period_end" => true,
+          "current_period_end" => DateTime.to_unix(subscription.current_period_end)
+        })
+      )
+
+      assert %Subscription{cancel_effective_at: at} = Repo.one(Subscription)
+      assert at == subscription.current_period_end
+      assert [_mismatch] = issues(:mismatch)
+    end
+
+    test "subscription.updated that agrees with the row writes nothing", %{
+      subscription: subscription
+    } do
+      apply!(
+        event(%{}, "customer.subscription.updated", %{
+          "id" => "sub_1",
+          "status" => "active",
+          "cancel_at_period_end" => false,
+          "current_period_end" => DateTime.to_unix(subscription.current_period_end)
+        })
+      )
+
+      assert [] = issues(:mismatch)
+    end
+  end
+
   describe "sales state" do
     test "applies with sales closed (US4-6)", %{user: user, purchase: purchase} do
       refute Fretmonk.Billing.Sales.open?()

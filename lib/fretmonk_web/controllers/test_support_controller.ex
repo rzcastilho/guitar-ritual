@@ -871,7 +871,8 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
     # The payment company's side: compiled only with the simulated payments.
     if Application.compile_env(:fretmonk, :simulated_payments, false) do
       alias Fretmonk.Billing
-      alias Fretmonk.Billing.{Purchase, Subscription}
+      alias Fretmonk.Billing.{ProEntitlement, Purchase, RenewalGrace, Subscription}
+      alias Fretmonk.Billing.{SubscriptionEmail, SubscriptionEvent}
       alias Fretmonk.Billing.SimulatedProvider.{Store, Webhook}
 
       @max_delay_s 15
@@ -929,10 +930,19 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
 
       def forge_payment(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
 
-      @doc "`POST /__test__/payments/down`: the company answers every start with an error (`on`)."
-      def payments_down(conn, %{"on" => on}) when on in ["true", "false"] do
-        Store.set_down(on == "true")
-        send_resp(conn, :no_content, "")
+      @doc """
+      `POST /__test__/payments/down`: the company answers every start with an error (`on`). With
+      `delay_ms` every call first waits that long, to pass the screen's bounded wait (spec 071,
+      FR-022); `on=false` also ends the delay.
+      """
+      def payments_down(conn, %{"on" => on} = params) when on in ["true", "false"] do
+        with {:ok, delay_ms} <- int_param(params["delay_ms"], 0, 0..60_000) do
+          Store.set_down(on == "true")
+          Store.set_delay(if on == "true", do: delay_ms, else: 0)
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :bad_request, "")
+        end
       end
 
       def payments_down(conn, _params), do: send_resp(conn, :bad_request, "")
@@ -956,6 +966,265 @@ if Application.compile_env(:fretmonk, :test_routes, false) do
       end
 
       def expire_payment(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      # Spec 071 (contracts/http-routes.md § Test-support routes). Each one finds the account by
+      # `email`, acts as the company would (events through the real webhook) or moves instants back
+      # so a sweep acts now; none of them writes what the product itself decides.
+
+      @doc """
+      `POST /__test__/billing/renewal-failed`: the company reports `attempts` (default 1) failed
+      charges of the renewal that is next due (`invoice.payment_failed`).
+      """
+      def billing_renewal_failed(conn, %{"email" => email} = params) do
+        with {:ok, attempts} <- int_param(params["attempts"], 1, 1..10),
+             {:ok, subscription, purchase} <- find_subscription(email),
+             %DateTime{} = due_at <- open_due_at(subscription) do
+          for attempt <- 1..attempts, do: Webhook.payment_failed(purchase, due_at, attempt)
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def billing_renewal_failed(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `POST /__test__/billing/renewal-paid`: the company reports the renewal paid: the retry of the
+      open grace worked, or the next period was charged (`invoice.paid`).
+      """
+      def billing_renewal_paid(conn, %{"email" => email}) do
+        with {:ok, subscription, purchase} <- find_subscription(email),
+             %DateTime{} = due_at <- open_due_at(subscription) do
+          Webhook.renew(purchase, due_at, DateTime.utc_now(), switch_terms(subscription, due_at))
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def billing_renewal_paid(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `POST /__test__/billing/advance`: moves the account's instants back until `to` (`period_end`
+      or `grace_end`) has just passed, then runs the sweeps. A subscription that was cancelled at
+      period end also gets the company's `customer.subscription.deleted`.
+      """
+      def billing_advance(conn, %{"email" => email, "to" => to})
+          when to in ["period_end", "grace_end"] do
+        with {:ok, subscription, purchase} <- find_subscription(email) do
+          shift_back(subscription, to)
+
+          if to == "period_end" and subscription.cancel_effective_at,
+            do: Webhook.subscription_deleted(purchase)
+
+          # The grace sweep first: it ends the subscription, so Pro's end finds the reason.
+          run_sweep(Fretmonk.Billing.Workers.ExpireRenewalGraces)
+          Billing.end_paid_periods()
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def billing_advance(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `POST /__test__/billing/card-change`: the owner finished the company's card page: `accepted`
+      (the card's `last4`, default 4242) sends `checkout.session.completed`; `refused` and
+      `abandoned` send `checkout.session.expired`, nothing changes.
+      """
+      def billing_card_change(conn, %{"session_ref" => ref, "outcome" => outcome} = params)
+          when outcome in ["accepted", "refused", "abandoned"] do
+        with %{kind: :setup, subscription_ref: sub_ref} = session <- Store.get_session(ref),
+             %Subscription{purchase_id: purchase_id} <-
+               Repo.get_by(Subscription, provider_subscription_ref: sub_ref),
+             %Purchase{} = purchase <- Repo.get(Purchase, purchase_id),
+             last4 = params["last4"] || "4242",
+             true <- last4 =~ ~r/\A[0-9]{4}\z/ do
+          if outcome == "accepted" do
+            Store.put_session(ref, Map.put(session, :card, %{brand: "visa", last4: last4}))
+            Webhook.setup_completed(purchase, ref)
+          else
+            Webhook.setup_expired(purchase, ref)
+          end
+
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def billing_card_change(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `POST /__test__/billing/state-mismatch`: the company's copy of the subscription stops
+      agreeing with the row (its cancel flag is the opposite), so a refresh must correct the row.
+      """
+      def billing_state_mismatch(conn, %{"email" => email}) do
+        with {:ok, subscription, _purchase} <- find_subscription(email) do
+          Store.put_subscription(subscription.provider_subscription_ref, %{
+            cancel_at_period_end: is_nil(subscription.cancel_effective_at),
+            current_period_end: subscription.current_period_end
+          })
+
+          send_resp(conn, :no_content, "")
+        else
+          _ -> send_resp(conn, :unprocessable_entity, "")
+        end
+      end
+
+      def billing_state_mismatch(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `GET /__test__/billing/emails?email=`: how many subscription emails of each kind were sent
+      to the account (`{"emails": {"cancellation_confirmed": 1}}`), to prove "once".
+      """
+      def billing_emails(conn, %{"email" => email}) do
+        case Repo.get_by(User, email: email) do
+          %User{id: user_id} ->
+            counts =
+              Repo.all(
+                from e in SubscriptionEvent,
+                  where: e.user_id == ^user_id and not is_nil(e.email_sent_at),
+                  group_by: e.kind,
+                  select: {e.kind, count(e.id)}
+              )
+              |> Map.new(fn {kind, n} -> {SubscriptionEmail.for_event(kind) || kind, n} end)
+
+            json(conn, %{emails: counts})
+
+          nil ->
+            send_resp(conn, :not_found, "")
+        end
+      end
+
+      def billing_emails(conn, _params), do: send_resp(conn, :unprocessable_entity, "")
+
+      @doc """
+      `GET /__test__/billing/company-calls`: how many cancellations the simulated company received
+      (`cancels`) and how many `cancel_pending` issues exist (`cancel_pending`), to prove that a
+      deleted account's subscription was cancelled at once, or is being retried (spec 071, US6).
+      Counts are node-wide: a spec compares them before and after.
+      """
+      def billing_company_calls(conn, _params) do
+        json(conn, %{
+          cancels: length(Store.calls(:cancel_subscription)),
+          cancel_pending: length(Billing.list_issues(kind: :cancel_pending))
+        })
+      end
+
+      defp find_subscription(email) when is_binary(email) do
+        with %User{id: user_id} <- Repo.get_by(User, email: email),
+             %Subscription{purchase_id: purchase_id} = subscription <-
+               Repo.one(
+                 from s in Subscription,
+                   where: s.user_id == ^user_id,
+                   order_by: [desc: s.inserted_at],
+                   limit: 1
+               ),
+             %Purchase{} = purchase <- Repo.get(Purchase, purchase_id) do
+          {:ok, subscription, purchase}
+        else
+          _ -> :error
+        end
+      end
+
+      # What a switch scheduled for the renewal starting at `due_at` makes the company charge.
+      defp switch_terms(%Subscription{id: id}, due_at) do
+        Repo.one(
+          from s in Fretmonk.Billing.PlanSwitch,
+            where:
+              s.subscription_id == ^id and s.state == :scheduled and s.effective_at == ^due_at,
+            select: %{plan: s.to_plan, amount: s.amount, currency: s.currency}
+        ) || %{}
+      end
+
+      # The renewal that is due: the open grace's, else the period end of the subscription.
+      defp open_due_at(%Subscription{id: id, current_period_end: period_end}) do
+        Repo.one(
+          from g in RenewalGrace,
+            where: g.subscription_id == ^id and is_nil(g.outcome),
+            select: g.due_at
+        ) || period_end
+      end
+
+      defp shift_back(%Subscription{} = subscription, "period_end") do
+        shift_by = shift_seconds(subscription.current_period_end)
+
+        Repo.update_all(from(s in Subscription, where: s.id == ^subscription.id),
+          set: [current_period_end: DateTime.add(subscription.current_period_end, -shift_by)]
+        )
+
+        # A scheduled switch starts at the period end: it moves with it.
+        Repo.update_all(
+          from(w in Fretmonk.Billing.PlanSwitch,
+            where: w.subscription_id == ^subscription.id and w.state == :scheduled
+          ),
+          set: [effective_at: DateTime.add(subscription.current_period_end, -shift_by)]
+        )
+
+        move_paid_until(subscription.user_id, shift_by)
+      end
+
+      defp shift_back(%Subscription{id: id, user_id: user_id}, "grace_end") do
+        # An open grace, or one closed by a cancellation (Pro still runs to its end).
+        with %RenewalGrace{} = grace <-
+               Repo.one(
+                 from g in RenewalGrace,
+                   where:
+                     g.subscription_id == ^id and (is_nil(g.outcome) or g.outcome == :cancelled),
+                   order_by: [desc: g.due_at],
+                   limit: 1
+               ) do
+          shift_by = shift_seconds(grace.grace_ends_at)
+
+          Repo.update_all(
+            from(s in Subscription, where: s.id == ^id and not is_nil(s.cancel_effective_at)),
+            set: [
+              cancel_effective_at:
+                dynamic(
+                  [s],
+                  fragment(
+                    "? - ? * interval '1 second'",
+                    s.cancel_effective_at,
+                    type(^shift_by, :integer)
+                  )
+                )
+            ]
+          )
+
+          Repo.update_all(from(g in RenewalGrace, where: g.id == ^grace.id),
+            set: [
+              due_at: DateTime.add(grace.due_at, -shift_by),
+              grace_ends_at: DateTime.add(grace.grace_ends_at, -shift_by)
+            ]
+          )
+
+          move_paid_until(user_id, shift_by)
+        end
+      end
+
+      # Far enough back that `instant` is one second in the past.
+      defp shift_seconds(%DateTime{} = instant),
+        do: max(DateTime.diff(instant, DateTime.utc_now(:second)) + 1, 0)
+
+      defp move_paid_until(user_id, shift_by) do
+        Repo.update_all(
+          from(e in ProEntitlement, where: e.user_id == ^user_id),
+          set: [
+            paid_until:
+              dynamic(
+                [e],
+                fragment("? - ? * interval '1 second'", e.paid_until, type(^shift_by, :integer))
+              )
+          ]
+        )
+      end
+
+      # The per-minute sweeps; one that the product does not have yet is skipped.
+      defp run_sweep(worker) do
+        if Code.ensure_loaded?(worker), do: apply(worker, :perform, [%Oban.Job{args: %{}}])
+      end
 
       defp get_purchase(id) do
         with {:ok, id} <- Ecto.UUID.cast(id), do: Repo.get(Purchase, id)
