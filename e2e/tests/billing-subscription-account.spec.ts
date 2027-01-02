@@ -76,7 +76,7 @@ test.describe("English", () => {
     await expect(page.locator("#delete-subscription-notice")).toHaveCount(0);
 
     const { doc } = await exported(page);
-    expect(doc.format_version).toBe(2);
+    expect(doc.format_version).toBe(3);
     expect(doc.billing).toEqual({ subscriptions: [], payments: [] });
   });
 
@@ -119,7 +119,7 @@ test.describe("English", () => {
 
     const { text, doc } = await exported(page);
 
-    expect(doc.format_version).toBe(2);
+    expect(doc.format_version).toBe(3);
     expect(doc.billing.subscriptions).toHaveLength(1);
     expect(doc.billing.subscriptions[0]).toMatchObject({ plan: "monthly", state: "active", currency: "usd" });
     expect(doc.billing.subscriptions[0].current_period_end).toMatch(/^\d{4}-\d{2}-\d{2}T/);

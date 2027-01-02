@@ -54,7 +54,7 @@ test("the data export carries the chords of an own exercise", async ({ page, req
   const text = await (await import("node:fs/promises")).readFile((await download.path())!, "utf8");
   const doc = JSON.parse(text) as { format_version: number; exercises: { chords: StoredChord[] }[] };
 
-  expect(doc.format_version).toBe(2);
+  expect(doc.format_version).toBe(3);
   expect(doc.exercises.some((exercise) => exercise.chords.map((chord) => chord.name).join() === "Am")).toBe(true);
   expect(doc.exercises.every((exercise) => Array.isArray(exercise.chords))).toBe(true);
 });

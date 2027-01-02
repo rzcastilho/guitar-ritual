@@ -35,7 +35,7 @@ test("US1: the account menu leads to a one-click download with everything the us
   const doc = JSON.parse(text) as Doc;
 
   expect(Object.keys(doc)).toEqual(["format_version", "generated_at", "account", "exercises", "plans", "publications", "tempo_log", "sessions", "billing"]);
-  expect(doc.format_version).toBe(2);
+  expect(doc.format_version).toBe(3);
   expect(doc.exercises.length).toBeGreaterThanOrEqual(1);
   expect(doc.plans.length).toBeGreaterThanOrEqual(1);
   expect(doc.plans[0].blocks.length).toBe(3);
