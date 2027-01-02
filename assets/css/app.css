@@ -11200,6 +11200,12 @@ button.clip-thumb:hover .clip-thumb-play {
   display: none;
 }
 
+/* A longer label wraps to a second line instead of pushing the page wider. */
+.pro-form .primary-button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
 .pro-form .primary-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
