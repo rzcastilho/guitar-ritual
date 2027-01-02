@@ -170,7 +170,7 @@ msgstr ""
 msgid "account.menu.open"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:120
+#: lib/fretmonk_web/components/account_menu.ex:126
 #: lib/fretmonk_web/components/layouts.ex:367
 #, elixir-autogen, elixir-format
 msgid "account.sign_out"
@@ -737,22 +737,22 @@ msgstr ""
 msgid "page_title.template"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:192
+#: lib/fretmonk_web/components/account_menu.ex:209
 #, elixir-format, elixir-autogen
 msgid "account.theme.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:257
+#: lib/fretmonk_web/components/account_menu.ex:274
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.system"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:258
+#: lib/fretmonk_web/components/account_menu.ex:275
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.dark"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:259
+#: lib/fretmonk_web/components/account_menu.ex:276
 #, elixir-format, elixir-autogen
 msgid "account.theme.option.light"
 msgstr ""
@@ -2305,17 +2305,17 @@ msgstr[1] ""
 msgid "exercise.material.separator"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:231
+#: lib/fretmonk_web/components/account_menu.ex:248
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.label"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:249
+#: lib/fretmonk_web/components/account_menu.ex:266
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.off"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:248
+#: lib/fretmonk_web/components/account_menu.ex:265
 #, elixir-autogen, elixir-format
 msgid "account.session_end_animation.on"
 msgstr ""
@@ -3024,7 +3024,7 @@ msgstr ""
 msgid "material.unavailable"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:163
+#: lib/fretmonk_web/components/account_menu.ex:180
 #, elixir-autogen, elixir-format
 msgid "account.language.label"
 msgstr ""
@@ -4615,12 +4615,12 @@ msgstr ""
 msgid "account.install.other_browser"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:130
+#: lib/fretmonk_web/components/account_menu.ex:147
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.cancel"
 msgstr ""
 
-#: lib/fretmonk_web/components/account_menu.ex:127
+#: lib/fretmonk_web/components/account_menu.ex:144
 #, elixir-autogen, elixir-format
 msgid "account.sign_out.confirm"
 msgstr ""
@@ -4917,14 +4917,14 @@ msgid "sign_in_methods.last_hint"
 msgstr ""
 
 #: lib/fretmonk/accounts/method_notice_email.ex:109
-#: lib/fretmonk_web/components/account_menu.ex:143
+#: lib/fretmonk_web/components/account_menu.ex:160
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.email"
 msgstr ""
 
 #: lib/fretmonk/accounts/method_notice_email.ex:108
-#: lib/fretmonk_web/components/account_menu.ex:142
+#: lib/fretmonk_web/components/account_menu.ex:159
 #: lib/fretmonk_web/live/sign_in_methods_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "sign_in_methods.method.google"

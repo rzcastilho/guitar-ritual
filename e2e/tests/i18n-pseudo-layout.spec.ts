@@ -54,6 +54,8 @@ for (const signedIn of [false, true]) {
     for (const [route, visit] of Object.entries(VISITS).filter(([, v]) => v.signedIn === signedIn)) {
       test(`${route} stays sound with 40% longer text at 1440 and 320`, async ({ page }) => {
         const paths = [await visit.open(page, ids), ...(visit.also?.(ids) ?? [])];
+        // The email sign-in visits start from a clean browser, which drops the pseudo-language too.
+        if (!signedIn) await usePseudoLanguage(page);
         for (const path of paths) {
           for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 900 });

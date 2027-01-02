@@ -5758,6 +5758,17 @@ button.clip-thumb:hover .clip-thumb-play {
   gap: var(--fm-space-8);
 }
 
+/* A longer translation wraps inside the button instead of widening the card at 320. */
+.email-sign-in-actions > form {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.email-sign-in-actions :is(.primary-button, .outline-button) {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
 .email-sign-in-link {
   color: var(--fm-color-text-link);
   text-decoration: underline;
@@ -10026,9 +10037,21 @@ button.clip-thumb:hover .clip-thumb-play {
   border-radius: var(--fm-radius-lg);
 }
 
+/* At 320 the six 44-point string columns (264) need the card's whole inner width: the well runs
+   edge to edge in the card, its text keeps the card's inset and the box runs edge to edge in it. */
 @media (max-width: 400px) {
   .chord-draw {
-    padding: var(--fm-space-6);
+    margin-inline: calc(-1 * var(--fm-space-9));
+    border-inline-width: 0;
+    border-radius: 0;
+  }
+
+  .chord-box-host {
+    margin-inline: calc(-1 * var(--fm-space-9));
+  }
+
+  .chord-box--editor {
+    margin-inline: auto;
   }
 }
 

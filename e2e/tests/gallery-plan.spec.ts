@@ -49,10 +49,12 @@ test("a plan shows the whole week in order with totals, and its exercises open r
   await expect(page.locator("#gallery-plan-totals")).toContainText("4 dias · 1h 20 por semana");
 
   // No editing controls anywhere on the plan (the filter form is not part of this screen): the
-  // only control is Copy, which makes the user's own copy and leaves this plan untouched.
+  // only controls are Copy, which makes the user's own copy, and Share (061: its button and the
+  // read-only address field); both leave this plan untouched.
   const controls = page.locator("#gallery-plan").locator(EDIT_CONTROLS);
-  await expect(controls).toHaveCount(1);
-  await expect(controls).toHaveId("gallery-copy");
+  await expect(controls).toHaveCount(3);
+  expect(await controls.evaluateAll((nodes) => nodes.map((n) => n.id))).toEqual(["gallery-copy", "plan-share-button", "plan-share-url"]);
+  await expect(page.locator("#plan-share-url")).toHaveAttribute("readonly", "");
 
   // Open an exercise.
   await page.locator("#gallery-block-1-1-open").click();

@@ -7,7 +7,7 @@ const focusRing = (page: import("@playwright/test").Page) =>
     return { width: parseFloat(s.outlineWidth), style: s.outlineStyle };
   });
 
-test("sign-in: Tab reaches the Google button, terms, then privacy with a visible focus ring", async ({ page }) => {
+test("sign-in: Tab reaches the Google button, the email form, terms, then privacy with a visible focus ring", async ({ page }) => {
   await page.goto("/sign-in");
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip-link")).toBeFocused();
@@ -18,6 +18,12 @@ test("sign-in: Tab reaches the Google button, terms, then privacy with a visible
   await page.keyboard.press("Tab");
   await expect(page.locator("#google-sign-in")).toBeFocused();
   expect((await focusRing(page)).width).toBeGreaterThanOrEqual(2);
+
+  for (const id of ["email-sign-in-address", "email-sign-in-submit"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    expect((await focusRing(page)).width).toBeGreaterThanOrEqual(2);
+  }
 
   await page.keyboard.press("Tab");
   await expect(page.locator("main a[href='/terms']")).toBeFocused();

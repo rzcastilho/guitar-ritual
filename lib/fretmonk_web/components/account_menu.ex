@@ -114,14 +114,31 @@ defmodule FretmonkWeb.AccountMenu do
           method="delete"
           class="account-sign-out"
           phx-hook="SignOutGuard"
-          phx-update="ignore"
         >
-          <button id="sign-out" type="submit" class="outline-button">
+          <%!-- The hook owns only `hidden` and the warning text: the labels stay the server's, so they
+          follow a language switch. --%>
+          <button
+            id="sign-out"
+            type="submit"
+            class="outline-button"
+            phx-mounted={JS.ignore_attributes("hidden")}
+          >
             {gettext("account.sign_out")}
           </button>
           <%!-- Shown by the SignOutGuard hook when facts still wait on this device. --%>
-          <div id="sign-out-warning" class="sign-out-warning" hidden>
-            <p id="sign-out-warning-text" class="sign-out-warning-text" tabindex="-1" role="status">
+          <div
+            id="sign-out-warning"
+            class="sign-out-warning"
+            phx-mounted={JS.ignore_attributes("hidden")}
+            hidden
+          >
+            <p
+              id="sign-out-warning-text"
+              class="sign-out-warning-text"
+              tabindex="-1"
+              role="status"
+              phx-update="ignore"
+            >
             </p>
             <button id="sign-out-confirm" type="button" class="outline-button sign-out-confirm">
               {gettext("account.sign_out.confirm")}
